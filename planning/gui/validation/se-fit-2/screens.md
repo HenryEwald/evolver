@@ -422,3 +422,23 @@ kept the chooser and selected JSON visible. Run disabled and the status
 label contained Engine unavailable. B restored after reconnecting the
 pointer. Synchronous widget check only. Warning visibility and clipping,
 worker loss and foreground focus remain unverified.
+
+### Session 102 (2026-12-22). Screen 05 partial
+
+Agent review of 12 downscaled clients against approved 05 dark and light.
+Combined forward state passes at both scales and all three sizes. Full
+1:1 and Wipe review, foreground focus and user approval remain open.
+
+- The blue diamond ring and selected forward row agree at 30 degrees.
+  Study shows Bo [12,13] and both run IDs above JSON. The amber square
+  series continues through the blue 60 degree gap. The legend uses Gap
+  and the chart uses an x. The reference labels the break on the plot.
+- The disagreement warning sits above the chart. The 15 to 30 degree
+  flagged pair sits above the table. History and enabled CSV controls
+  sit below it. The reference groups evidence in Results and CSV in
+  the header. At 1000 wide the trailing columns need horizontal scrolling.
+- Shared content, dock and status boundaries in logical px follow s97
+  for both themes and scales. At 1440x900 these are 165/1110/868, at
+  1280x800 165/950/768 and at 1000x768 165/670/736. Native Study width
+  accounts for the canonical +64 px dock shift and status starts 4 px
+  higher. No save dialog, reverse switch on this record or physics verdict.

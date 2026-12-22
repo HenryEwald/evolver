@@ -590,3 +590,26 @@ selection and restores it before event processing. Checked Run disabled,
 reason text, comparison checked, history visible, exact rows and visible
 selected JSON. Rechecked B bounds, IDs, JSON and CSV after restoration.
 Synthetic records. No engine termination or native dialog.
+
+Session 102 (2026-12-22) Screen 05 combined forward 30 degree fixture
+limit-search setup off desktop, retry 0. final100 QT_SCALE_FACTOR 0.6666666667
+and final150 native, 326/326 each. Before recording, six new checks failed
+in fit102/cap because the cancelled CSV did not match the display rows.
+After selecting the 14-row history record, checked active family, exact rows,
+warning, full preview text and enabled unobscured Export CSV alongside
+existing plot, selection, flagged pair, bounds and evidence checks.
+Synthetic presentation only. No save dialog or solver qualification.
+SHA-256
+75a44b9044b44b217a41bc0c77f6e3c483f7c3492e36036a74ab4ce26f3b6b09  build-gui/fit102/final100/limit-search/05-fixture-forward-dark-1000.png
+42173ed070a65159f0a8bfacdb149233773dce2d189c630ee6781f00308e649c  build-gui/fit102/final100/limit-search/05-fixture-forward-dark-1280.png
+75349ed99a1ec3a8942e64d4f07c5fd1119734e18c261ba4fd9a78df200a491f  build-gui/fit102/final100/limit-search/05-fixture-forward-dark-1440.png
+7e9bab45d2f4f82e5ed60dba46abb8feff9a8d62b314449d18767d36d2e86bcb  build-gui/fit102/final100/limit-search/05-fixture-forward-light-1000.png
+38683adbe3790fec36b08e637b65e8324c5bb878b68488f0f39cd83e611c7e90  build-gui/fit102/final100/limit-search/05-fixture-forward-light-1280.png
+73888c2a96490f812caca2d334096b6d7af8c5d9d32485150c8016e4873b1e38  build-gui/fit102/final100/limit-search/05-fixture-forward-light-1440.png
+2b8ed1b483afadbefca171517d311c8b6d8d1876475178d21e99c023571f14da  build-gui/fit102/final150/limit-search/05-fixture-forward-dark-1000.png
+e65ea23c057fdf48508ba7ff04c573035d38b7cbac809f2e4027a1101449d2c7  build-gui/fit102/final150/limit-search/05-fixture-forward-dark-1280.png
+c2fc997ef91fda50376146a9937e17fa9e4bc624a3cc9168629019be3f5e1b85  build-gui/fit102/final150/limit-search/05-fixture-forward-dark-1440.png
+3b777a5cad432b2c9efdcd841751217f1c7dd00c3fb7b573d801b5a027973ae4  build-gui/fit102/final150/limit-search/05-fixture-forward-light-1000.png
+c48b2aeef2a63a19ba2244ed7c33f1308e15a7d0c15e84a84e7a7caacb741e39  build-gui/fit102/final150/limit-search/05-fixture-forward-light-1280.png
+69dc4b18cb5b6da34ff2a27721dccee8c321a62f468ff3639382feb4584599d6  build-gui/fit102/final150/limit-search/05-fixture-forward-light-1440.png
+0940ca59177f8cfb2e32151040257b8e8672a516b727399d76450de50266fe79  bin/evolver-gui.exe

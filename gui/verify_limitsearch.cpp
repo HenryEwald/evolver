@@ -9,7 +9,7 @@
 #include <QMenuBar>
 #include "fluid/limitsearch.h"
 #include "fluid/limitsearchpanel.h"
-QJsonObject recordLimitFamilyFixture(Shell &,const QJsonObject &,const QByteArray &);
+QJsonObject recordLimitFamilyFixture(Shell &,const QJsonArray &,const QByteArray &);
 #include <QTime>
 #include <QHeaderView>
 #include <QFileInfo>
@@ -863,6 +863,34 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     auto interrupted=sample;
                     interrupted[4]=QJsonObject{{"case","fixture-4"},{"geometry","fixture"},{"angle","60"},
                         {"trace","forward"},{"branch","f"},{"status","failed"},{"reason","Upper probe failed twice"}};
+                    std::vector<Limit::FamilyRow> records;
+                    for(const auto &value:interrupted){
+                        const auto row=value.toObject();
+                        auto field=[&](QString key){return row[key].toString().toStdString();};
+                        Limit::FamilyRow item;
+                        item.geometry=field("geometry");
+                        item.angle=row["angle"].toString().toDouble();
+                        item.trace=field("trace");
+                        item.branch=field("branch");
+                        item.event="plane";
+                        item.parameter="Bo";
+                        item.parameterUnit="dimensionless";
+                        item.status=field("status");
+                        item.reason=field("reason");
+                        if(item.status=="done"){
+                            item.lo=row["lower"].toString().toDouble();
+                            item.hi=row["upper"].toString().toDouble();
+                            item.loRun=field("lower_run");
+                            item.hiRun=field("upper_run");
+                        }
+                        records.push_back(item);
+                    }
+                    const auto combinedCsv=QByteArray::fromStdString(Limit::familyCsv(records));
+                    const auto combined=recordLimitFamilyFixture(shell,interrupted,combinedCsv);
+                    auto chooser=shell.findChild<QComboBox *>("limitFamilyHistory");
+                    QTest::qWait(450);
+                    if(chooser)chooser->setCurrentIndex(chooser->findData(combined["family_id"].toString()));
+                    QTest::qWait(450);
                     const auto points=Fluid::familyPlot(interrupted);
                     check(points.size()==14 && !points[4].bounds && points[4].previousRow==-1
                           && points[5].bounds && points[5].previousRow==-1 && points[6].previousRow==5
@@ -879,7 +907,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                 // Pending panel refreshes restore the cancelled job. Install the
                                 // display rows only for synchronous selection, paint and capture.
                                 const bool atGap=index==4||index==9;
-                                const auto &display=atGap?interrupted:sample;
+                                const auto &display=(atGap||index==2)?interrupted:sample;
                                 table->setRows(display);
                                 if(atGap && size.width()==1000){
                                     view->selectRow(index-1);
@@ -1023,6 +1051,15 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                           && cell.width()>=view->fontMetrics().horizontalAdvance("Upper probe failed twice")+6,
                                           tag+" full forward failure reason visible");
                                 }
+                                if(index==2){
+                                    const auto expected=QString::fromUtf8(combinedCsv).replace("\r\n","\n");
+                                    check(limitFamilyRecord(shell)["result"].toObject()==combined
+                                          && table->sourceRows()==interrupted && warning && warning->isVisible()
+                                          && csvView && csvView->toPlainText()==expected && !expected.isEmpty()
+                                          && saveCsv && saveCsv->isEnabled() && saveCsv->isVisible()
+                                          && (QRegion(saveCsv->rect())-saveCsv->visibleRegion()).isEmpty(),
+                                          tag+" forward gap with disagreement and visible enabled Export CSV");
+                                }
                                 const auto frame=shell.screen()->grabWindow(shell.winId());
                                 check(frame.save(directory+"/"+tag+".png")&&frame.size()==size*shell.devicePixelRatioF()
                                       &&shell.size()==size&&view->currentIndex().row()==index
@@ -1101,6 +1138,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     }
                     table->setRows(rows);
                     view->clearSelection();
+                    if(chooser)chooser->setCurrentIndex(chooser->findData(r["family_id"].toString()));
                 }
                 check(qualified,"05 qualified fixture distinguishes both 30 degree intervals and renders flagged pair");
                 set("family_angles","0, 45, 90");
@@ -1144,7 +1182,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                         row["attempts"]=QJsonArray{attemptPath(tag)};
                         item.attempts={attemptPath(tag).toStdString()};
                     }
-                    return recordLimitFamilyFixture(shell,row,QByteArray::fromStdString(Limit::familyCsv({item})));
+                    return recordLimitFamilyFixture(shell,{row},QByteArray::fromStdString(Limit::familyCsv({item})));
                 };
                 const auto negative=fixture("negative",-13),crossing=fixture("cross",-1,2);
                 const auto a=fixture("history-a",12),b=fixture("history-b",26);

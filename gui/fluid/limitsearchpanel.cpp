@@ -702,13 +702,13 @@ bool Shell::dispatch(const LimitFamilyJob &request) {
 }
 
 // Route-only presentation records use the window's private artifact store.
-QJsonObject recordLimitFamilyFixture(Shell &s,const QJsonObject &row,const QByteArray &csv) {
+QJsonObject recordLimitFamilyFixture(Shell &s,const QJsonArray &rows,const QByteArray &csv) {
     auto c=controller(s);
     Mcp::RunStore store(c->sessions.project);
     QString folder;
     const auto id=store.create("limit_family",&folder);
     if(id.isEmpty()||!store.writeArtifact(id,"family.csv",csv))return {};
-    QJsonObject record{{"family_id",id},{"rows",row.isEmpty()?QJsonArray{}:QJsonArray{row}},{"job_state","done"},
+    QJsonObject record{{"family_id",id},{"rows",rows},{"job_state","done"},
                        {"csv",QUrl::fromLocalFile(store.artifactPath(id,"family.csv")).toString()}};
     if(!store.writeArtifact(id,"family.json",QJsonDocument(record).toJson()))return {};
     c->familyHistory.prepend(record);
