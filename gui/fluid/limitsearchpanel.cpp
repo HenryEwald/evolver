@@ -1246,8 +1246,10 @@ QWidget *limitSearchPanel(Shell &s) {
                 for(const auto &entry:searches.value(search)){
                     const auto probe=entry.toObject();
                     if(probe["attempt_id"]==parts.last()&&probe["run_id"]==id){
-                        endpointLog->setPlainText(id+" | "+workerLog(c,probe));
-                        return;
+                        // A stale attempt can cite the same run before its valid probe.
+                        bool verified=false;
+                        endpointLog->setPlainText(id+" | "+workerLog(c,probe,&verified));
+                        if(verified)return;
                     }
                 }
             }

@@ -1343,6 +1343,21 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                         +QString::fromUtf8(transcriptBytes("high").right(65536)),
                         "05 intact upper tail reopens after lower verification failure");
                     if(!store.writeArtifact(lowerId,"transcript.txt",original,true))return false;
+                    auto replaceProbes=[&](const QJsonArray &entries){
+                        return store.writeArtifact(search,"limit-search.json",
+                            QJsonDocument(QJsonObject{{"probes",entries}}).toJson(),true);
+                    };
+                    auto mismatched=probes.first().toObject();
+                    mismatched["run_id"]=upperId;
+                    if(!replaceProbes({mismatched,probes.last()}))return false;
+                    QTest::keyClick(low,Qt::Key_Space);
+                    check(log->isVisible()&&log->toPlainText()==lowerId+" | Worker log unavailable.",
+                        "05 matching attempt with wrong run clears previous log");
+                    QTest::keyClick(high,Qt::Key_Space);
+                    check(log->isVisible()&&log->toPlainText()==upperId+" | SHA-256 verified (last 64 KiB)\n"
+                        +QString::fromUtf8(transcriptBytes("high").right(65536)),
+                        "05 upper log still verifies with duplicate run in wrong attempt");
+                    if(!replaceProbes(probes))return false;
                     auto cleared=[&]{return log->isHidden()&&log->toPlainText().isEmpty()&&!low->isEnabled()&&!high->isEnabled();};
                     view->selectRow(1);
                     if(!cleared())return false;

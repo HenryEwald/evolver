@@ -2603,3 +2603,18 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: JSON, Lower log, Upper log, transcript.
 - Evidence: [Session 109 checks](validation/se-fit-2/checks.txt), bounds/base then fixed/base and fixed/scaled with explicit QWidget tab order.
 - Status: Verified
+
+### FIX-187: A stale family attempt masks a verified endpoint log
+
+- Date: 2026-12-22
+- Build: 2771ae38 with session 112 assertions
+- Kind: broken
+- Class: application
+- Origin: feature
+- Session: SE-FIT 112
+- Card: SE-FIT A5
+- Tried: Point the lower attempt to the upper run, keeping its original digest.
+- Observed: Upper stopped at the stale digest and reported verification failure.
+- Expected: Lower unavailable and Upper verified against its own probe.
+- Evidence: [Session 112 checks](validation/se-fit-2/checks.txt)
+- Status: Verified

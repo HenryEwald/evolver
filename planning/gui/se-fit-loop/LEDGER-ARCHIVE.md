@@ -114,3 +114,9 @@ Closed items moved out of LEDGER.md.
 
 - 48: rebuilt gui + gui-unit with s47 cores; FamilyRun core (portable 125/125, stub 116/125);
   withOrientation + familyOrientation suite. bin/ evolver-gui, evolver-gui-unit updated (cmp ok). MCP header WIP shelved at build-gui/fit48/family-mcp-header-wip.patch.
+
+- 107: A5 IDs display only. See screens.md s107. No bin changes.
+- 108: A5 endpoint logs. bin/evolver-gui.exe cmp OK. See checks s108.
+- 109: FIX-186 endpoint tabs. bin/evolver-gui.exe cmp OK. See checks s109.
+- 110: A5 long endpoint tails. bin/evolver-gui.exe cmp OK. See checks s110.
+- 111: A5 prefix mismatch passed. bin/evolver-gui.exe cmp OK.

@@ -705,3 +705,15 @@ message excluded both tails. Upper verified again before fixture restore.
 GUI build and bin/evolver-gui.exe cmp passed. SHA-256
 GUI A800E4826449DDC8B53F28FF51E70C256EDFE367E78336EEB358914529308450
 fixture source C0396ACCD72C86ED54FF856AF3C049D221EACD9E50A3779D519110BA6E7A89E4
+
+Session 112 (2026-12-22) | Screen 05 A5
+Base 2771ae38 plus assertions, build-gui/fit112/cap at both scales
+562/563 exit 1. First matching run failed digest and masked valid Upper.
+FIX-187 continues until verification succeeds. Serial focus routes blocked.
+build-gui/fit112/fixed/cap{1,0.6666666667} limit-search setup off desktop,
+NO_FOCUS, retry 0. Both 563/563 exit 0. Synthetic lower attempt kept
+its ID and digest but referenced the upper run. Lower unavailable and
+Upper exact verified tail passed. Restored probes before deselection.
+GUI build and bin/evolver-gui.exe cmp passed. SHA-256
+GUI 5A6C9F0F43F47A4F13D918F09C4E692066A6E33F04A25CA1694219FCB1FEC1C5
+fixture source B153B91EA449A66293C6DEA67401414324F393725AD44A434BF1EDDB1B9B1128

@@ -535,3 +535,8 @@ Functional checks only. No foreground focus or new visual verdict.
 Compact light theme after both endpoint checks at 1000 x 768. Local Space
 on Lower replaced Upper with only the lower ID and verification error.
 Upper reopened with its exact verified tail. Functional evidence only.
+
+### Session 112 | Screen 05 partial
+At 1000 x 768 in light theme, local Space on Lower cleared the previous
+Upper tail and showed only the lower ID and Worker log unavailable.
+Upper reopened with its exact verified tail. Functional checks only.
