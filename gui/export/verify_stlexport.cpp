@@ -19,6 +19,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -208,6 +209,8 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
     QTest::qWait(50);
     check(!c->staleReason().isEmpty() && !button("stlExport_save")->isEnabled(), "after r the preview is stale and Save is disabled: " + c->staleReason());
     check(label("stlExport_status") == c->staleReason(), "status shows the stale reason");
+    check(shell.viewport->showingExportPreview() && shell.viewport->exportPreviewChipText().contains("Source changed: read again"),
+          "stale preview chip: " + QString(shell.viewport->exportPreviewChipText()).replace('\n', " | "));
     {
         const QString dest = out.filePath("cube-body1-ascii17.stl");
         const QByteArray was = bytes(dest);
@@ -457,6 +460,57 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
     }
     check(c->suggestedPath().endsWith("halfcat-free-reflectx.stl"), "suggested file name " + QFileInfo(c->suggestedPath()).fileName());
     shot("screen12-halfcat-reflect.png");
+    // D-EXP-5: while the Export STL tab is visible the viewport draws the
+    // export plan itself (original, reflected copy, merged seam, open loops).
+    {
+        Viewport *vp = shell.viewport;
+        QTest::qWait(50);
+        const auto &p = c->plan();
+        const Fluid::DesignScene &scene = vp->exportPreviewScene();
+        int original = 0, mirrored = 0;
+        for (const auto &t : scene.triangles) ++(t.face == 0 ? original : mirrored);
+        note(QString("preview scene: triangles %1 (copy 0 %2, copy 1 %3) seam lines %4 boundary lines %5 x [%6, %7]")
+                 .arg(scene.triangles.size()).arg(original).arg(mirrored).arg(scene.pinnedLines.size())
+                 .arg(scene.windowLines.size()).arg(scene.low[0]).arg(scene.high[0]));
+        check(vp->showingExportPreview() && scene.triangles.size() == p.triangles.size() && original == n && mirrored == n,
+              "viewport shows the export preview: plan triangles, n original + n reflected");
+        check(scene.pinnedLines.size() == seamEdges && p.seamSegments.size() == seamEdges,
+              QString("merged seam drawn: %1 seam lines = %2 seam edges").arg(scene.pinnedLines.size()).arg(seamEdges));
+        check(scene.windowLines.size() == p.d.boundaryEdges && std::abs(scene.low[0] + scene.high[0]) <= 1e-6 * std::max(1.0, double(scene.high[0])),
+              "open boundary drawn for every boundary edge; the preview spans both halves");
+        const QString chip = vp->exportPreviewChipText();
+        check(chip.startsWith("STL preview / halfcat.fe") &&
+                  chip.contains(QLocale(QLocale::English).toString(qlonglong(2 * n)) + " triangles") && !chip.contains("Source changed"),
+              "chip: " + QString(chip).replace('\n', " | "));
+        // Framing: saturated (surface or line) pixels of the preview frame must
+        // not touch the viewport border, so the camera shows the whole export.
+        const QImage framed = vp->grabFramebuffer().convertToFormat(QImage::Format_RGB32);
+        const auto saturated = [](QRgb q) { return std::max({qRed(q), qGreen(q), qBlue(q)}) - std::min({qRed(q), qGreen(q), qBlue(q)}) > 40; };
+        QRect box; int surface = 0;
+        for (int y = 0; y < framed.height(); ++y) {
+            const QRgb *row = reinterpret_cast<const QRgb *>(framed.constScanLine(y));
+            for (int x = 0; x < framed.width(); ++x)
+                if (saturated(row[x])) { ++surface; box |= QRect(x, y, 1, 1); }
+        }
+        note(QString("preview frame %1x%2: %3 saturated pixels in [%4,%5]-[%6,%7]").arg(framed.width()).arg(framed.height())
+                 .arg(surface).arg(box.left()).arg(box.top()).arg(box.right()).arg(box.bottom()));
+        check(surface > 1000 && box.left() > 2 && box.top() > 2 && box.right() < framed.width() - 3 && box.bottom() < framed.height() - 3,
+              "the camera frames the whole preview (no surface pixel on the viewport border)");
+        framed.save(out.filePath("viewport-halfcat-preview.png"));
+        QTabWidget *t = tabs();
+        int report = -1;
+        for (int i = 0; t && i < t->count(); ++i)
+            if (t->tabText(i) == "Report") report = i;
+        if (t && report >= 0) t->setCurrentIndex(report);
+        QTest::qWait(100);
+        check(report >= 0 && !vp->showingExportPreview() && vp->exportPreviewChipText().isEmpty(),
+              "Report tab: the preview is cleared and the live surface returns");
+        const QImage liveFrame = vp->grabFramebuffer().convertToFormat(QImage::Format_RGB32);
+        liveFrame.save(out.filePath("viewport-halfcat-live.png"));
+        check(liveFrame.size() == framed.size() && liveFrame != framed, "live frame differs from the preview frame");
+        check(openTab() && (QTest::qWait(50), vp->showingExportPreview()) && vp->exportPreviewScene().triangles.size() == p.triangles.size(),
+              "Export STL tab again: the preview returns");
+    }
     precision(17);
     check(ackOpen() && save("halfcat-reflectx.stl") && facetLines("halfcat-reflectx.stl") == 2 * n, "saved halfcat reflect X");
     auto transformExpected = [&](const QString &file, const StlExport::Diagnostics &d) {

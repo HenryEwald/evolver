@@ -57,6 +57,7 @@ public:
     void setExportPreview(const Fluid::DesignScene &scene,const QString &chip) {exportPreview=scene;exportPreviewChip=chip;update();}
     bool showingExportPreview() const {return !exportPreview.triangles.isEmpty();}
     const Fluid::DesignScene &exportPreviewScene() const {return exportPreview;}
+    const QString &exportPreviewChipText() const {return exportPreviewChip;}
     int ghostTriangles() const {return int(ghostGeometry.triangles.size());}
     void setDesignScene(const Fluid::DesignScene &);
     const Fluid::DesignScene &designScene() const {return designGeometry;}

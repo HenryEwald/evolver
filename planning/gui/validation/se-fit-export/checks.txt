@@ -100,3 +100,13 @@ s4 2026-12-22 base bce49bc5
   `mirror_rel` 1e-12 fixed before the first run): doubled faces 0 and mirror image across x = 0
   (worst 3.92e-17) for the 4 halfcat outputs. Negative probes: halfcat STL plus 5 repeated
   triangles -> 5 doubled; cube body STL mirror worst 0.577 (both detected).
+
+## Session 10 (2026-12-22): viewport STL preview in the route (D-EXP-5)
+- `--verify-stl-export` (bin/evolver-gui.exe s10, 1280x800 window off the desktop, real engine)
+  121 PASS, 0 FAIL, exit 0. New: stale cube preview chip ends "Source changed: read again";
+  halfcat reflect X preview scene 384 triangles (192 copy 0 + 192 copy 1) = plan, 8 seam lines
+  = 8 seam edges, 48 boundary lines = boundary edges, x [-1.50888, 1.50888]; chip
+  "STL preview / halfcat.fe | 384 triangles"; preview frame 708x513, 80862 saturated pixels in
+  [169,20]-[687,378] (nothing on the border: the engine camera frames the export); Report tab
+  clears the preview and chip, live frame differs; the Export STL tab brings it back.
+- `stl_reader.py check` on the same output: 116 PASS, 0 FAIL.

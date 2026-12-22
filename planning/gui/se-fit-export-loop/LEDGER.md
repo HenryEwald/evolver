@@ -125,3 +125,11 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   stlExportPreview 7 PASS; route 112 PASS, 0 FAIL (route does not assert the preview yet).
   Camera is the live engine camera (no refit for the doubled extent) - check in captures.
   `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated again (cmp).
+- s10 2026-12-22: route asserts the viewport preview (section 5 stale chip, section 9 scene
+  counts, seam/boundary lines, chip, framing by saturated-pixel border test, Report tab clears,
+  tab return); `Viewport::exportPreviewChipText()` accessor (viewport.h, shared, +1 line).
+  Route 121 PASS, reader 116 PASS. Framing decision: keep the engine camera (no refit). Reason:
+  the engine owns the camera (D-003, gui/AGENTS.md); halfcat's display already includes its
+  mirror so the frame fits. A reflection beyond the live display extent (e.g. Reflect Z on a
+  model without that transform) can exceed the frame; recorded as optional polish (gap).
+  `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).

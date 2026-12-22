@@ -27,7 +27,7 @@
 - gui/verificationroutes.inc: +1 row at the end (`stl-export`).
 - planning/gui/validation/regression-routes.txt: +1 line at the end (`stl-export`).
 - gui/shell.cpp: +1 line after `if(agentStateChanged) agentStateChanged();`.
-- gui/viewport.h (s9): +5 lines after setGhostScene (setExportPreview, showingExportPreview, exportPreviewScene), +2 after `designGeometry,ghostGeometry` members. gui/viewport.cpp (s9): +1 `else if (live && !exportPreview...)` before `else if (live)` in paintGL, +1 `else if(!exportPreview...)` chip line before `else if(sectionEnabled)paintSection`. gui/CMakeLists.txt (s9): +2 tail lines.
+- gui/viewport.h (s9): +5 lines after setGhostScene (setExportPreview, showingExportPreview, exportPreviewScene), +2 after `designGeometry,ghostGeometry` members. gui/viewport.cpp (s9): +1 `else if (live && !exportPreview...)` before `else if (live)` in paintGL, +1 `else if(!exportPreview...)` chip line before `else if(sectionEnabled)paintSection`. gui/CMakeLists.txt (s9): +2 tail lines. s10: +1 line `exportPreviewChipText()` after `exportPreviewScene()`.
 - gui/inspector.cpp: pumpElementQueries guard gains `|| exportQueryInFlight`.
 - gui/fluid/resultspanel.cpp: +1 include, +1 addTab line ("Export STL").
 
