@@ -886,3 +886,28 @@ Each crop shows Disagreement at 30 deg, Forward f [12, 13] and Reverse r
 Reverse shows fixture-11-lo and fixture-11-hi. The JSON pane and both
 Lower log and Upper log buttons are visible together. This review does
 not cover the plot, table or control behavior.
+
+### Session 146 - Screen 05 forward 30 deg at 1440x900 (partial)
+
+Agent review of approved/05-{dark,light}.png under se-fit-mockups against
+build-gui/fit144/cap/limit-search/05-fixture-forward-{dark,light}-1440.png.
+Same findings in both themes at 52% viewing scale. Fixture values differ
+from the illustration. Compared selection and relationships only.
+
+- Forward 30 ring and highlighted row agree with Study [12,13] and
+  fixture-2-lo/hi. Study now shows Reverse [16,17] alongside Forward,
+  resolving the s136 interval visibility gap for this selection. The
+  warning above the plot still applies to the whole family.
+- Forward breaks at 60 with a cross and an empty bounds row explaining
+  the failed upper probe. Reverse continues. Upper-left circle/square/gap
+  key differs from the upper-right circle/diamond/unresolved key.
+  Dashes identify the flagged forward 15 to 30 span here, whereas the
+  reference uses dashes for reverse. The ring replaces the vertical guide.
+  Plot lacks the visible signed Bo title and midpoint explanation.
+- All 14 rows fit in schedule order with unused space on the right.
+  The two 30 rows remain separated. Approved shows five rows with the
+  pair adjacent. The flag and endpoint IDs appear above the table.
+  Study shows JSON, log buttons and solver settings. Results groups
+  prediction, fallback and span metrics with Inspect bracket in approved.
+  Run family remains primary and Export CSV stays below the table.
+  This capture does not establish combined fallback or action parity.

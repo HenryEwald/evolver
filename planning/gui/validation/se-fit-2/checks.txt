@@ -939,3 +939,6 @@ GUI build and bin cmp OK. No production changes or new visual verdict.
 
 Session 145. Agent visual check of ten s144 Study crops passed (screens.md).
 Contact sheet build-gui/fit145/grid.png. Static review only. No route rerun.
+
+Session 146. Four 1440x900 inputs verified. Static review in screens.md.
+Downscaled copies in build-gui/fit146. No route or Export CSV interaction.
