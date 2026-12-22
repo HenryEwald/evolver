@@ -215,3 +215,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 75: Screen 05 keyboard and accessible Reason. Setup 98/98 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 76: Compact Reason fits. Setup 102/102 both scales. bin/evolver-gui.exe updated (cmp passed). Close FIX-059.
 - 77: Screen 05 selected angle gap label. Setup 126/126 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 78: Screen 05 amber reverse trace and legend. Setup 126/130 -> 130/130 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.

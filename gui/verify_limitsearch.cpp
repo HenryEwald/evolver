@@ -54,6 +54,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
     auto check=[&](bool ok,QString text){log<<(ok?"PASS ":"FAIL ")<<text<<'\n';log.flush();pass&=ok;return ok;};
     QScopedValueRollback<bool> autosave(shell.autosaveEnabled,false);
     if(!check(QGuiApplication::platformName()=="windows"&&shell.viewport->isValid()&&!shell.viewport->renderer.toLower().contains("software"),"native hardware OpenGL"))return 1;
+    shell.viewport->setPresentation(ViewPresentation::legacy());
     log<<"renderer "<<shell.viewport->renderer<<" DPR "<<shell.devicePixelRatioF()<<" Qt "<<qVersion()<<'\n';
     shell.setProperty("limitSearchDirectory",QDir(directory).absolutePath());
     // Windows can clamp a resizable off-desktop window to the monitor at 150%.
@@ -896,6 +897,20 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                     scheme==Theme::Scheme::Dark?"dark":"light").arg(size.width());
                                 shell.repaint();
                                 QApplication::sendPostedEvents(nullptr,QEvent::UpdateRequest);
+                                if(!atGap && size.width()==1440){
+                                    const auto plotImage=chart->grab().toImage();
+                                    const auto background=plotImage.pixelColor(5,5);
+                                    const int split=qRound(30*plotImage.devicePixelRatio());
+                                    int legendPixels=0,tracePixels=0;
+                                    for(int y=0;y<plotImage.height();++y)
+                                        for(int x=0;x<plotImage.width();++x){
+                                            const auto c=plotImage.pixelColor(x,y);
+                                            if(c.hsvHue()<30 || c.hsvHue()>45 || c.hsvSaturation()<160)continue;
+                                            if(y<split && Theme::contrast(c,background)>=4.5)++legendPixels;
+                                            if(y>=split && Theme::contrast(c,background)>=3.0)++tracePixels;
+                                        }
+                                    check(legendPixels>=10 && tracePixels>=50,tag+" amber legend 4.5 and trace 3.0 contrast");
+                                }
                                 auto gapLabel=chart->findChild<QLabel *>("limitGapLabel");
                                 check(gapLabel && (atGap
                                       ? gapLabel->isVisible() && gapLabel->text()=="Forward gap at 60 deg"

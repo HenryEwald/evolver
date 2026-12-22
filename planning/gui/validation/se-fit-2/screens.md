@@ -188,3 +188,13 @@ and hiding checks for qualified fixtures. Against fit76/final, compact
 dark captures for both selections differed only within pixel rows
 368-378 at 1x and 552-568 at 1.5x on a 4 by 2 sampling grid.
 Synthetic fixture only. Screen 05 remains partial, including reverse colour.
+
+### Session 78 reverse colour
+
+The reverse squares, connecting lines and Reverse legend now use theme amber
+as in the reference, darkened in Light for readability. Both 30 degree
+selections in the synthetic 1440 fixture passed rendered pixel checks in
+both themes at 100% and 150%. At least 10 amber legend pixels reached
+4.5:1 and 50 plot pixels reached 3:1 against the chart background.
+Screen 05 remains partial. This check does not cover evidence grouping,
+run links or final visual approval.

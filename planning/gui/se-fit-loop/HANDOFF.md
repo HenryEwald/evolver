@@ -9,9 +9,11 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 77 (2026-12-21) was the last worked session. Next is session 78.
+Session 78 (2026-12-21) was the last worked session. Next is session 79.
 
 ## Where things stand
+- s78 reverse squares, lines and legend use amber. Screen 05 partial.
+  Setup contrast checks cover 1440 in both themes. V14 still has 22 errors.
 - s77 labels gaps below the plot for either direction at the selected angle.
   Setup 126/126 both scales. Screen 05 partial. Close FIX-059.
 - s76 fixed compact Reason visibility for both 60 degree selections. Failed
@@ -61,14 +63,13 @@ Session 77 (2026-12-21) was the last worked session. Next is session 78.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s77 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
+- bin/ evolver-gui s78 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
   s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A5: match reverse trace and legend to reference amber with contrast checks in both themes. See fit77/{cap,native} and se-fit-2/screens.md.
-2. Optional default limit-search run.
-3. Optional: why the 10 deg predicted window fell back
+1. Optional. Run default limit-search off desktop without SETUP or RETRY. Record results.
+2. Optional: why the 10 deg predicted window fell back
    (build-gui/fit52/smoke/job.json).
 
 ## Needs the user
@@ -86,10 +87,10 @@ Session 77 (2026-12-21) was the last worked session. Next is session 78.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit78/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit79/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
-  exercises the family in 21 s but has FIX-185 failures after the family checks.
+  exercises setup in about 26 s. FIX-185 has been intermittent.
   Do not relink evolver-gui-unit during a route.
 - The cancelled family run in the route leaves an attempt-log.txt in the
   shared private root; route log lookups must filter by run id.

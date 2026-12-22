@@ -355,3 +355,11 @@ before 102/126. All 24 new label checks failed.
 cap and native PASS 126/126 each. GUI cmp passed.
 GUI SHA256 2FDF4DEC35FD3E605FB1A999B64408624558EDCF32C2FDAC97F10D024791E642
 Close wrote local handoff then failed on existing FIX-059 status.
+
+Session 78 Screen 05 off-desktop limit-search setup, retry 0, build-gui/fit78
+before 126/130. All four amber checks failed. cap and native PASS 130/130 each.
+Qt 6.8.3 hardware OpenGL DPR 1 and 1.5. GUI cmp passed. Base ec2bc2fb.
+GUI SHA256 2D063DB5B3F122B8D0CA26256E57FB98C5BE619AC60DA01A73D6212C5E733F84
+Engine SHA256 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
+Fixture source verify_limitsearch.cpp SHA256 35F10663BBB9D655E547B9C3F729ADB70498491B331505AC6D0F7AF01E27D6C0
+V14 failed on 22 existing authoring entries. Close failed on FIX-059 status.

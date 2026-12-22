@@ -63,7 +63,7 @@ public:
     explicit FamilyPlotView(QTableView *view):table(view) {
         setObjectName("limitFamilyPlot");
         setAccessibleName("Family intervals by angle");
-        setToolTip("Left and Right select scheduled cases and show any cold fallback. Select the later case of a dashed segment to inspect the flagged span change.");
+        setToolTip("Circles mark forward intervals. Amber squares mark reverse intervals. Left and Right select scheduled cases and show any cold fallback. Select the later case of a dashed segment to inspect the flagged span change.");
         setAccessibleDescription(toolTip());
         setFocusPolicy(Qt::StrongFocus);
         setFixedHeight(190);
@@ -157,7 +157,17 @@ public:
         }
         const QRectF area(66,38,qMax(1,width()-92),98);
         p.setPen(ink);
-        p.drawText(10,20,QStringLiteral("\u25cb Forward    \u25a1 Reverse    \u00d7 Gap"));
+        const auto scheme=Theme::current();
+        auto amber=Theme::tokens(scheme).warning;
+        if(scheme==Theme::Scheme::Light)amber=amber.darker(120);
+        const auto forwardKey=QStringLiteral("\u25cb Forward    ");
+        const auto reverseKey=QStringLiteral("\u25a1 Reverse    ");
+        const int reverseX=10+p.fontMetrics().horizontalAdvance(forwardKey);
+        p.drawText(10,20,forwardKey);
+        p.setPen(amber);
+        p.drawText(reverseX,20,reverseKey);
+        p.setPen(ink);
+        p.drawText(reverseX+p.fontMetrics().horizontalAdvance(reverseKey),20,QStringLiteral("\u00d7 Gap"));
         p.drawText(8,181,QString("%1 to %2 deg").arg(left).arg(right));
         if(valid){
             p.drawText(4,42,QString::number(high,'g',4));
@@ -172,7 +182,7 @@ public:
             const bool reverse=v.trace=="reverse";
             const double x=left==right?area.center().x():area.left()+area.width()*((v.angle-left)/(right-left));
             QPointF mark(x,154);
-            const QColor color=reverse?ink:accent;
+            const QColor color=reverse?amber:accent;
             p.setPen(QPen(color,1.6));
             if(v.bounds){
                 const double a=y(v.bounds->lower),b=y(v.bounds->upper);
