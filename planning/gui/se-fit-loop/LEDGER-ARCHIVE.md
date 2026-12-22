@@ -64,3 +64,6 @@ Closed items moved out of LEDGER.md.
 - 46: 01 pinned Copy as JSON / Run search (before 552/556, after 556/556);
   02 axis bracket ends (before 556/557, after 557/557). gui-unit not rerun.
   bin/ evolver-gui updated (cmp ok).
+- 47: gui-unit PASS on s46 HEAD (364 s); bin/ evolver-gui-unit updated (cmp ok). A3, A4, A5
+  pure cores (stubs 75/86, 94/102, 111/114; real 114/114 portable). gui-unit not rebuilt with
+  the cores. Retry 64/64 and finish 61/61 on the s46 gui build.

@@ -449,3 +449,10 @@ Off-desktop no-focus setup, retry 0, 253/253 each (27 s, 26 s).
 or Study scrollbar changes. Target visible in 8 forward gap probes only.
 Diagnostics excluded from pass count. Existing Down/Up and capture checks
 passed. bin/evolver-gui.exe cmp passed. Close failed on existing FIX-059.
+
+Session 89 (2026-12-21) Screen 05 compact JSON Tab chain
+build-gui/fit89/run-{1,0.6666666667}/limit-search/checks.txt
+Off-desktop no-focus setup, retry 0, 261/261 each (27 s, 26 s).
+16/16 previous limitCompareTraces, next designStudy_detach, readOnly=1,
+tabChangesFocus=0. Ctrl probes diagnostic only. GUI cmp passed.
+Session close failed on existing FIX-059 status.

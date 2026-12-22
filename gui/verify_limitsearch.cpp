@@ -909,6 +909,27 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                     return (QRegion(evidence->cursorRect(cursor))-evidence->viewport()->visibleRegion()).isEmpty();
                                 };
                                 if(size.width()==1000){
+                                    // Inspect Tab traversal without activating the verification window.
+                                    auto neighbor=[&](bool forward)->QWidget *{
+                                        QWidget *w=evidence;
+                                        for(;;){
+                                            w=forward?w->nextInFocusChain():w->previousInFocusChain();
+                                            if(w==evidence)return nullptr;
+                                            if(w->isVisible() && w->isEnabled() && (w->focusPolicy()&Qt::TabFocus)
+                                               && !w->focusProxy())return w;
+                                        }
+                                    };
+                                    auto before=neighbor(false),after=neighbor(true);
+                                    auto describe=[](QWidget *w){
+                                        return w?QString("%1/%2").arg(w->metaObject()->className(),w->objectName()):QString("none");
+                                    };
+                                    log<<tag<<" JSON previous="<<describe(before)<<" next="<<describe(after)
+                                       <<" readOnly="<<int(evidence->isReadOnly())
+                                       <<" tabChangesFocus="<<int(evidence->tabChangesFocus())<<"\n";
+                                    check((evidence->focusPolicy()&Qt::TabFocus)
+                                          && (evidence->isReadOnly() || evidence->tabChangesFocus())
+                                          && before && after && !evidence->isAncestorOf(before) && !evidence->isAncestorOf(after),
+                                          tag+" JSON has external Tab stops in both directions");
                                     if(area){
                                         auto outer=area->verticalScrollBar();
                                         const int savedOuter=outer->value(),savedJson=jsonScroll->value();

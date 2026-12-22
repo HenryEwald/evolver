@@ -153,9 +153,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 
 ## Sessions
 - 35-46: archived in LEDGER-ARCHIVE.md.
-- 47: gui-unit PASS on s46 HEAD (364 s); bin/ evolver-gui-unit updated (cmp ok). A3, A4, A5
-  pure cores (stubs 75/86, 94/102, 111/114; real 114/114 portable). gui-unit not rebuilt with
-  the cores. Retry 64/64 and finish 61/61 on the s46 gui build.
+- 47: archived in LEDGER-ARCHIVE.md.
 - 35+: see STATUS.md and checks.txt.
 - 48: rebuilt gui + gui-unit with s47 cores; FamilyRun core (portable 125/125, stub 116/125);
   withOrientation + familyOrientation suite. bin/ evolver-gui, evolver-gui-unit updated (cmp ok). MCP header WIP shelved at build-gui/fit48/family-mcp-header-wip.patch.
@@ -223,3 +221,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 86: Screen 05 flagged pair visible with bounds. Updated bin/evolver-gui.exe (cmp passed).
 - 87: Screen 05 compact JSON keyboard traversal. Updated bin/evolver-gui.exe (cmp passed).
 - 88: Screen 05 Ctrl+End/Home ignored. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 89: Screen 05 JSON external Tab stops both ways. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.

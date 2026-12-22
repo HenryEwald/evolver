@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 88 (2026-12-21) was the last worked session. Next is session 89.
+Session 89 (2026-12-21) was the last worked session. Next is session 90.
 
 ## Where things stand
+- s89 JSON Tab chain has external stops both ways. Setup 261/261 both scales. Screen 05 partial. Close FIX-059.
 - s88 Ctrl+End/Home ignored, neither scrollbar moved. Down/Up pass.
   Screen 05 partial. Close FIX-059.
 - s87 compact JSON Down and Up passed both scales. Screen 05 partial.
@@ -78,15 +79,14 @@ Session 88 (2026-12-21) was the last worked session. Next is session 89.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s88 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
+- bin/ evolver-gui s89 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
   s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Inspect compact Screen 05 Study JSON Tab order via nextInFocusChain
-   and previousInFocusChain. Record visible enabled Tab neighbors and
-   whether navigation can leave the editor. No window activation or
-   global input. Keep Ctrl shortcuts diagnostic only.
+1. Capture Screen 05 cold fallback on the existing synthetic unresolved
+   forward 15 degree row in verify_limitsearch.cpp. Check Study note
+   visibility at compact size in both themes without activating windows.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -103,7 +103,7 @@ Session 88 (2026-12-21) was the last worked session. Next is session 89.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit89/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit90/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 26 s. FIX-185 has been intermittent.

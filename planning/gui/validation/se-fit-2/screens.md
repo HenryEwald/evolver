@@ -289,3 +289,11 @@ At 1000x768 in both themes and scales, the read-only editor ignored
 Ctrl+End and Ctrl+Home. Study stayed in place. Only the forward gap
 already showed both endpoints. Use Down and Up for longer records.
 These widget-local probes do not establish system keyboard behavior.
+
+### Session 89 (2026-12-21) Screen 05 compact keyboard review, partial
+
+At 1000x768 both themes, scales, traces and gap states have visible,
+enabled Tab stops outside the read-only JSON editor. The chain permits
+Shift+Tab to limitCompareTraces and Tab to designStudy_detach. Read-only
+mode prevents Tab insertion even with tabChangesFocus off. No focus
+transfer or global input was exercised.
