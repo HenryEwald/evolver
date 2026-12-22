@@ -719,3 +719,11 @@ clears the pair because only row 2 has span_step. This leaves reverse inspection
 unproven. FamilyPlotView::flaggedPair requires from_run to match the previous
 lower run, which for reverse row 11 would be fixture-10-lo at 45 [17,18].
 Midpoint fallback has no span_step and supplies no flag evidence.
+
+### Session 133 - Screen 05 reverse flagged pair (partial, agent review)
+Reviewed comparison and Study crops of 05-reverse-flag-{dark,light}-{1000,1280,1440}.png
+under build-gui/fit133/cap/limit-search. Absolute change 1, 45 deg [17,18]
+to 30 deg [16,17] and fixture-10-lo/hi and fixture-11-lo/hi appear together
+with reverse 30 deg bounds in Study. Exact label and visibility checks passed.
+The table crop shows earlier rows. Check row 11 visibility after reset separately.
+Synthetic display evidence only. No solver or user approval claim.

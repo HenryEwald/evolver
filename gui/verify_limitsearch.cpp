@@ -829,6 +829,10 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                         return bounds && bounds->isVisible() && bounds->text()==trace+" 30 deg | Bo (dimensionless)\nLower "+lower+"\nUpper "+upper;
                     };
                     auto pair=shell.findChild<QLabel *>("limitFlaggedPair");
+                    auto fullyVisible=[](QLabel *label){
+                        return label->isVisible() && (QRegion(label->rect())-label->visibleRegion()).isEmpty()
+                            && label->height()>=label->heightForWidth(label->width());
+                    };
                     view->selectRow(2);
                     check(showsBounds("forward","12   fixture-2-lo","13   fixture-2-hi"),"05 forward bound run IDs");
                     check(pair && pair->isVisible() && pair->text().contains("fixture-1-lo")
@@ -837,6 +841,11 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     view->selectRow(11);
                     check(showsBounds("reverse","16   fixture-11-lo","17   fixture-11-hi"),"05 reverse bound run IDs");
                     check(pair && pair->isHidden(),"05 reverse selection clears flagged pair");
+                    auto reverseFlagged=sample;
+                    auto reverseRow=sample.at(11).toObject();
+                    reverseRow["span_step"]=QJsonObject{{"from_run","fixture-10-lo"},{"previous","2"},
+                        {"change","1"},{"flags",QJsonArray{"absolute"}}};
+                    reverseFlagged[11]=reverseRow;
                     auto predicted=sample;
                     auto checkSource=[&](int index,QString source,QString expected){
                         auto item=sample.at(index).toObject();
@@ -1052,10 +1061,6 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                       && visibleCursor(QTextCursor(evidence->document())),
                                       tag+" full bounds and JSON start visible");
                                 if(index==2 && pair && bounds){
-                                    auto fullyVisible=[](QLabel *label){
-                                        return label->isVisible() && (QRegion(label->rect())-label->visibleRegion()).isEmpty()
-                                            && label->height()>=label->heightForWidth(label->width());
-                                    };
                                     check(pair->text()=="Flagged span change (absolute): 1\n15 deg [11, 12]  fixture-1-lo / fixture-1-hi  to  30 deg [12, 13]  fixture-2-lo / fixture-2-hi"
                                           && fullyVisible(pair) && fullyVisible(bounds),
                                           tag+" flagged pair and bounds fully visible together");
@@ -1152,6 +1157,21 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                           tag+" history returns to first forward case with matching CSV and evidence");
                                 }
                             }
+                            if(area && pair && bounds){
+                                table->setRows(reverseFlagged);
+                                view->selectRow(11);
+                                QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
+                                area->verticalScrollBar()->setValue(bounds->mapTo(area->widget(),QPoint()).y()-4);
+                                const auto tag=QString("05-reverse-flag-%1-%2")
+                                    .arg(scheme==Theme::Scheme::Dark?"dark":"light").arg(size.width());
+                                check(view->currentIndex().row()==11
+                                      && showsBounds("reverse","16   fixture-11-lo","17   fixture-11-hi")
+                                      && pair->text()=="Flagged span change (absolute): 1\n45 deg [17, 18]  fixture-10-lo / fixture-10-hi  to  30 deg [16, 17]  fixture-11-lo / fixture-11-hi"
+                                      && fullyVisible(pair) && fullyVisible(bounds),
+                                      tag+" flagged pair and bounds fully visible together");
+                                check(shell.grab().save(directory+"/"+tag+".png"),tag+" capture");
+                                table->setRows(sample);
+                            }else check(false,"05 reverse flagged pair widgets");
                             if(size.width()==1000){
                                 check(area && fallbackNote && bounds,"05 compact fallback widgets");
                                 if(!area || !fallbackNote || !bounds)continue;

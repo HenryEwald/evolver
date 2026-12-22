@@ -256,4 +256,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 129: Compact tails (archive).
 - 130: FIX-188 (archive).
 - 131: Wider previews (archive).
-- 132: Gate 05 audit. Forward pair proven, reverse flag untested. No bin changes.
+- 132: Flag audit (archive).
+- 133: Reverse pair passed 6 captures. Setup 716/716. bin/evolver-gui.exe cmp OK. Close FIX-059.

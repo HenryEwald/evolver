@@ -869,3 +869,8 @@ Matched 18 PNGs to PASS lines in build-gui/fit131/cap/limit-search/checks.txt.
 Dark/light x 1000/1280/1440 x fixture-forward, return-forward and fixture-reverse.
 12 forward pair and bounds visibility checks, 6 reverse clearing checks.
 Reverse flagged visibility untested. No executable changes.
+
+Session 133 | limit-search setup | build-gui/fit133/cap | 716/716 PASS, exit 0, retry 0
+EVOLVER_VERIFY_NO_FOCUS=1 EVOLVER_VERIFY_LIMIT_SETUP=1 QT_SCALE_FACTOR=0.6666666667
+Six reverse flag assertions and six PNG saves. Original unflagged clearing and midpoint checks retained.
+GUI rebuilt and copied to bin/evolver-gui.exe, cmp exit 0. Session close failed on existing FIX-059 status.
