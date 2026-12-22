@@ -12,7 +12,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | Card | State | Evidence |
 |---|---|---|
 | E1 | core + unit (s2); dock (s3); route + reader + CLI compare (s4); retained mesh source, route 78 PASS, reader 80 PASS (s5); docs + 9 help entries, route race fix (s6) | checks.txt s2, s4, s5 |
-| E2 | engine publishes transform matrices + facet no_transform (s6); core/UI/route next (D-EXP-4) | checks.txt s6 |
+| E2 | engine publishes transform matrices + facet no_transform (s6); core + 3 unit suites (s7); panel/route/fixture next (D-EXP-4) | checks.txt s6; LEDGER s7 |
 | E3 | not started | |
 | E4 | not started | |
 | E5 | not started | |
@@ -161,3 +161,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   3 new suites (stlExportReflectedHalfBox 14, CoincidentSeams 4, ViewTransforms 15); all 9 stlExport
   suites 90 PASS. A test expectation (reflect Y "copies do not touch") was wrong: the half box y=0
   face lies on that mirror and is correctly removed as an interior wall; assertion corrected.
+  `bin/evolver-gui-unit.exe` and `bin/evolver-gui.exe` rebuilt and copied (cmp OK); the GUI
+  only gains the sidecar `transform` object until the panel exposes the options. Panel not started.
