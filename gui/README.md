@@ -2425,6 +2425,8 @@ Copy as JSON (the job specification) and Run search stay pinned at the Study doc
 `limit_family_find` (MCP only so far, SE-FIT A5) repeats the search over gravity
 orientation angles, one window at a time, and writes `family.json` and `family.csv`;
 a case that cannot run stays a gap with its reason.
+In `family.json`, the predicted decision records the qualified case key in
+`source_case` even if the search later falls back to a cold window.
 Done rows carry the accepted lower run's span on the search axis; optional
 `span_absolute`, `span_relative` and `span_floor` flag span changes between
 consecutive cases on a trace (SE-FIT A3), and a gap or new branch breaks the comparison.

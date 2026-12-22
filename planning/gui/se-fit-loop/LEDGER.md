@@ -242,3 +242,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 112: A5 wrong run rejected. bin/evolver-gui.exe cmp OK.
 - 113: Compact endpoint logs passed agent review (8 crops). No bin changes.
 - 114: Screen 05 Prediction provenance audit partial. See screens.md. No bin changes.
+- 115: Screen 05 predicted source_case saved. 223 checks passed. bin/evolver-gui.exe, evolver-gui-unit.exe and evolver-mcp.exe cmp OK (MCP via build-mcp-gui). Close blocked by FIX-059.

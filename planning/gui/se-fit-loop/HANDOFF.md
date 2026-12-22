@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 114 (2026-12-22) was the last worked session. Next is session 115.
+Session 115 (2026-12-22) was the last worked session. Next is session 116.
 
 ## Where things stand
+- s115 Screen 05 predicted decisions retain source_case across fallback. Serializer tested. Display pending.
 - s114 Screen 05 Prediction audit found source key in prose only and endpoint sides outside family rows. Partial. No bin changes.
 - s113 Screen 05 A5 compact endpoint controls and verified status passed agent review in eight widget captures. Screen partial. No bin changes.
 - s112 Screen 05 A5 fixed FIX-187. Lower rejected a matching attempt with the wrong run and Upper verified independently. Setup passed 563/563 at both scales. Screen partial.
@@ -48,16 +49,14 @@ Session 114 (2026-12-22) was the last worked session. Next is session 115.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s112 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
-  s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui, evolver-gui-unit and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A4/A5. Persist the qualified source case key on predicted
-   decisions in family.json. Carry previous->caseKey from planWindow to
-   the family serializer without parsing reason. Test mcpLimitFamily
-   forward/reverse, cold absence and retention across fallback. See
-   screens.md s114. Leave endpoint evidence and display for later steps.
+1. Screen 05 A4/A5. Show the prediction source angle for a selected
+   case using decisions[].source_case and the same family and trace.
+   Test forward/reverse and missing legacy keys in limit-search setup.
+   Leave endpoint sides for later. See screens.md s114.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -74,7 +73,7 @@ Session 114 (2026-12-22) was the last worked session. Next is session 115.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit115/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit116/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

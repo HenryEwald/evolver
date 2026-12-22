@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 115 (2026-12-22). Screen 05 predicted decisions now save source_case across fallback. Three unit suites passed 223 checks. Source angle display and endpoint evidence pending.
+
 SE-FIT session 114 (2026-12-22). Screen 05 Prediction audit traced source case, endpoint sides and fallback through saved records. Structured source link missing. Screen partial.
 
 SE-FIT session 113 (2026-12-22). Screen 05 A5 compact endpoint controls and verified status passed agent review in eight widget captures. Screen partial.

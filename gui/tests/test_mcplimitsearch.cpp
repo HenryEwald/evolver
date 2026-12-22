@@ -306,6 +306,13 @@ UNIT_SUITE(mcpLimitFamily)
     Table model;
     auto cell = [&](int row, Table::Column col) { return model.index(row, col).data().toString(); };
     auto result = limitFamilyResult(smooth.run, *req); auto rows = result.value("rows").toArray(); QJsonObject h;
+    auto decision = [&](int row, int index) {
+        return rows.at(row).toObject().value("decisions").toArray().at(index).toObject();
+    };
+    u.check(!decision(0, 0).contains("source_case") && !decision(3, 0).contains("source_case"), "family cold starts have no prediction source");
+    for (int i : {1, 2, 4, 5})
+        u.check(decision(i, 0).value("source_case").isString() && decision(i, 0).value("source_case") == rows.at(i - 1).toObject().value("case"),
+                "family prediction links the qualified case on its own trace");
     int done = 0; for (const auto &v : rows) done += v.toObject().value("status") == "done";
     u.check(smooth.terminal && smooth.run.state == "done" && rows.size() == 6 && done == 6, "family run: six qualified rows over two traces");
     u.check(smooth.order.size() == 6 && smooth.order.value(0) == "bubble|forward|0@cold-0:cold" && smooth.order.value(1) == "bubble|reverse|20@cold-0:cold"
@@ -327,6 +334,8 @@ UNIT_SUITE(mcpLimitFamily)
     const auto jumpReq = parseLimitFamily(args, &why);
     auto jump = jumpReq ? driveFamily(*jumpReq, [](double a) { return a >= 20 ? 0.8 : 0.1; }) : FamilyOutcome{};
     rows = jumpReq ? limitFamilyResult(jump.run, *jumpReq).value("rows").toArray() : QJsonArray{}; rowAt(rows, 2, h);
+    u.check(decision(2, 0).value("source_case") == "bubble|forward|10" && decision(2, 1).value("step") == "fallback"
+            && !decision(2, 1).contains("source_case"), "family fallback preserves source only on original prediction");
     QStringList steps; for (const auto &d : h.value("decisions").toArray()) steps << d.toObject().value("step").toString();
     u.check(jump.run.state == "done" && h.value("status") == "done" && h.value("branch") == "cold-1" && steps.contains("fallback") && h.value("searches").toInt() == 2,
             "family fallback: jump forces a cold search on branch cold-1 (" + steps.join(",") + ")");

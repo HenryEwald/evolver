@@ -732,8 +732,11 @@ QJsonObject limitFamilyResult(const L::FamilyRun &run, const LimitFamilyRequest 
         const auto &t = table[i]; const auto &c = run.cases[i];
         QJsonArray attempts, decisions;
         for (const auto &a : t.attempts) attempts.append(QString::fromStdString(a));
-        for (const auto &d : c.plan.decisions)
-            decisions.append(QJsonObject{{"step", L::windowStepName(d.step)}, {"lower", exactOrNull(d.lo)}, {"upper", exactOrNull(d.hi)}, {"reason", QString::fromStdString(d.reason)}});
+        for (const auto &d : c.plan.decisions) {
+            QJsonObject decision{{"step", L::windowStepName(d.step)}, {"lower", exactOrNull(d.lo)}, {"upper", exactOrNull(d.hi)}, {"reason", QString::fromStdString(d.reason)}};
+            if (!d.sourceCase.empty()) decision["source_case"] = QString::fromStdString(d.sourceCase);
+            decisions.append(decision);
+        }
         QJsonObject row{{"case", QString::fromStdString(c.scheduled.key)}, {"geometry", QString::fromStdString(t.geometry)}, {"angle", exactDecimal(t.angle)},
             {"trace", QString::fromStdString(t.trace)}, {"branch", QString::fromStdString(t.branch)}, {"status", QString::fromStdString(t.status)},
             {"lower", exactOrNull(t.lo)}, {"upper", exactOrNull(t.hi)}, {"searches", c.searches}, {"probes", c.probes}, {"attempts", attempts}, {"decisions", decisions}};

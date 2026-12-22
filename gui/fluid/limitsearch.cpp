@@ -418,6 +418,7 @@ WindowPlan planWindow(const WindowPolicy &policy, const std::string &caseKey, co
     w.pad = std::max(policy.margin * (previous->hi - previous->lo), policy.minPad);
     w.lo = std::max(previous->lo - w.pad, policy.lo); w.hi = std::min(previous->hi + w.pad, policy.hi);
     decide(w, WindowStep::Predicted, "From " + previous->caseKey + " [" + number(previous->lo) + ", " + number(previous->hi) + "] padded by " + number(w.pad));
+    w.decisions.back().sourceCase = previous->caseKey;
     return w;
 }
 void afterSearch(WindowPlan &w, const Search &s, bool coldAffordable)

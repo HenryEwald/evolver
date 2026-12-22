@@ -729,3 +729,6 @@ Session 114 (2026-12-22) Screen 05 static audit at 690b4a49.
 Compared approved/05-dark.png Results crop with sessions 90-94, setup
 fixture, selection, window planner and family/search serialization.
 See screens.md s114. No runtime or visual pass claimed. No bin changes.
+
+Session 115 | Screen 05 prediction source (partial)
+mcpLimitFamily 50 pass / 5 fail before, 55/55 after. limitFamilyResult (family.json serializer) links four forward/reverse predictions, omits source_case on two cold starts and retains it only on the prediction through fallback. limitSearch 131/131, mcpLimitSearch 37/37. Logs build-gui/fit115. No window route or visual verdict.

@@ -198,7 +198,7 @@ struct WindowPolicy {
 std::string validate(const WindowPolicy &);
 enum class WindowStep { Cold, Predicted, Widened, Fallback, Accepted, Unresolved };
 const char *windowStepName(WindowStep);
-struct WindowDecision { WindowStep step; double lo, hi; std::string reason; };
+struct WindowDecision { WindowStep step; double lo, hi; std::string reason, sourceCase = {}; };
 // One case on one trace. state: "search" (run a Search over [lo, hi]),
 // "done" (qualified interval found) or "unresolved". cold is true once the
 // window is the full outer bracket; a prediction never authorizes a warm state.
