@@ -1,0 +1,66 @@
+// Fixture for scripts/threaded-hessian.cmake (D-279).
+// Square tube, side 1, contact angle 60 deg, heavy liquid above the
+// interface. Body 1 is the light side, so gravity_constant is -BOND.
+// The interface loses stability between BOND 8.20 and 8.25 on this mesh:
+// 0 negative modes at 8, 2 at 8.5.
+PARAMETER THETA = 60
+PARAMETER BOND = 0.5
+gravity_constant -BOND
+#define WET cos(THETA*pi/180)
+constraint 1
+formula: y = 0
+energy:
+e1: WET*z
+e2: 0
+e3: 0
+constraint 2
+formula: x = 1
+energy:
+e1: 0
+e2: WET*z
+e3: 0
+constraint 3
+formula: y = 1
+energy:
+e1: -WET*z
+e2: 0
+e3: 0
+constraint 4
+formula: x = 0
+energy:
+e1: 0
+e2: -WET*z
+e3: 0
+vertices
+1 0 0 1 constraint 1 4
+2 1 0 1 constraint 1 2
+3 1 1 1 constraint 2 3
+4 0 1 1 constraint 3 4
+5 .5 .5 1
+edges
+1 1 2 constraint 1
+2 2 3 constraint 2
+3 3 4 constraint 3
+4 4 1 constraint 4
+5 1 5
+6 2 5
+7 3 5
+8 4 5
+faces
+1 1 6 -5
+2 2 7 -6
+3 3 8 -7
+4 4 5 -8
+bodies
+1 1 2 3 4 volume 1 density 1
+read
+quiet on
+hold := { gravity_constant := -BOND; g 5; hessian; hessian; hessian;
+  convert_to_quantities; g 3; eigenprobe 0; nneg := eigenneg;
+  ritz(-20,1);
+  printf "CHECK BOND %.1f neg %d low %.7f ",BOND,nneg,last_eigenvalue;
+  hessian;
+  printf "energy %.8f volume %.8f pressure %.6f\n",
+    total_energy,body[1].volume,body[1].pressure }
+check_all := { g 10; r; g 10; r; g 20; r; g 40; hessian; hessian;
+  BOND := 0.5; hold; BOND := 8; hold; BOND := 8.5; hold }

@@ -1796,26 +1796,13 @@ struct thread_data *win_get_thread_data(DWORD key)
 #endif
 
 #ifdef PTHREADS
+/* One mutex for all elements, as in the Windows build. */
 int mylock_element(element_id id)
-{
-  /* Using lock field in element structure.             */
-  /* using lock count semantics, i.e. lock=1 is locked. */
-  /* Note we have to save ebx, since caller assumes saved. */
-#ifdef TIMING
-  __asm__ (
-  "       pushl  %ebx\n"
-  "       pushl  8(%ebp)\n"
-  "       call   elptr\n"
-  "       addl   $4,%esp\n"
-  "       movl   %eax,%ebx\n"
-  "       addl   $16,%ebx\n"
-  ".L8889j:   \n"
-  "       movl   $1,%eax\n"
-  "LOCK   cmpxchgl    %eax,0(%ebx)\n"
-  "       jz     .L8889j  \n"
-  "       popl   %ebx\n"
-  );
-#endif
+{ pthread_mutex_lock(&element_mutex);
+  return 0;  /* so can be used in conditionals */
+}
+int myunlock_element(element_id id)
+{ pthread_mutex_unlock(&element_mutex);
   return 0;
 }
 #endif
