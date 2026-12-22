@@ -79,4 +79,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 ## Sessions
 - s1 2026-12-22: builds started (native done: smoke pass, `bin/evolver.exe`
   and `bin/evolver-engine.exe` rebuilt in place by CMake output dir, headless
-  CLI); GUI build was mid-way at wind-down; inventory + E1 design recorded.
+  CLI); GUI built, `bin/evolver-gui.exe` and `bin/evolver-gui-unit.exe` updated (cmp); inventory + E1 design recorded.

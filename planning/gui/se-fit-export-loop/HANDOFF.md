@@ -14,12 +14,11 @@ Session 1 (2026-12-22) ended at the soft context wind-down. Next is session 2.
 - `build-native` configured and built (TDM-GCC 10.3, headless + engine);
   smoke check passed. CMake writes `evolver.exe`/`evolver-engine.exe`
   straight into repo `bin/` (EVOLVER_OUTPUT_DIRECTORY), so they are current.
-- `build-gui` configured; a background `cmake --build build-gui --parallel 4`
-  was at ~29% when the session ended. It may have finished or been killed:
-  check `build-gui/build.log` tail, rerun the build (same PATH as
-  `gui/README.md` "Pinned Windows kit") and copy `evolver-gui.exe`,
-  `evolver-gui-unit.exe` (and `evolver-mcp.exe` if rebuilt) from
-  `build-gui/gui/bin/` to `bin/` with `cmp`.
+- `build-gui` built cleanly at 1d502d10 (session 1, after the commit);
+  `evolver-gui.exe` and `evolver-gui-unit.exe` copied to `bin/` and
+  `cmp`-verified. This configuration builds no `evolver-mcp.exe`, so
+  `bin/evolver-mcp.exe` is still the seeded copy. The unit baseline has not
+  run yet.
 - Inventory done and in LEDGER.md "Inventory". E1 design recorded as
   D-EXP-1 / D-EXP-2 in LEDGER.md "Decisions" (not yet coded; move them to
   `DECISIONS-EXPORT.md` when the code lands).
@@ -27,8 +26,8 @@ Session 1 (2026-12-22) ended at the soft context wind-down. Next is session 2.
 - Uncommitted work: none.
 
 ## Next
-1. Finish/verify the GUI build, run `ctest --test-dir build-gui -R gui-unit`
-   as the baseline (Qt kit on PATH), copy exes to `bin/`.
+1. Run `ctest --test-dir build-gui -R gui-unit` as the baseline (Qt kit on
+   PATH); record the result in checks.txt.
 2. E1 core: `gui/export/stlexport.{h,cpp}` per D-EXP-1 plus
    `gui/tests/test_stlexport.cpp` (fixture pages for a unit cube: 24
    triangles, volume 1; reversed body; open film loops; degenerate; stale
