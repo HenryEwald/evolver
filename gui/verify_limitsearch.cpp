@@ -1338,6 +1338,9 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                               tag+" midpoint CSV endpoints and ten ordered attempts "+QString::fromStdString(error));
                                         if(matches && csvView){
                                             QTest::qWait(150); // Let the preview and both scroll bars finish layout.
+                                            const int top=view->rowViewportPosition(adjacent);
+                                            check(top>=0 && top+view->rowHeight(adjacent)<=view->viewport()->height(),
+                                                  tag+" selected midpoint fully visible during CSV preview");
                                             auto panel=csvView->parentWidget();
                                             const auto prefix=directory+"/"+tag+"-csv";
                                             check(panel->grab().save(prefix+"-start.png"),tag+" CSV initial view");

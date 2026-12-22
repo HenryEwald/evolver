@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 130 (2026-12-22). Screen 05 partial. FIX-188 verified. Compact preview keeps both trace selections visible. Setup 648/648.
+
 SE-FIT session 129 (2026-12-22). Screen 05 partial. Compact CSV tails reachable. Reverse selection hidden (FIX-188). Setup 644/644.
 
 SE-FIT session 128 (2026-12-22). Screen 05 partial. Recorded midpoint CSV previews and selection passed both traces and themes. Setup 636/636 at both scales.

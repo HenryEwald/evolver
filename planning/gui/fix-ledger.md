@@ -2631,4 +2631,5 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: SE-FIT 129
 - Capture: build-gui/fit129/settled/limit-search/05-reverse-fallback-dark-1000-csv-start.png
 - Triage: reproduced
-- Status: open
+- Evidence: [Session 130 checks](validation/se-fit-2/checks.txt)
+- Status: Verified

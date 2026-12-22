@@ -850,3 +850,10 @@ build-gui/fit129/cap and settled each PASS 644/644. Final run
 20261222-061929-8c1cf8d6 waits 150 ms for layout. Cursor at tenth
 attempt visible after horizontal scroll on both traces and themes.
 Gap history restored. Export unopened. Visual exception FIX-188.
+
+s130 FIX-188 limit-search setup, off desktop, no focus, scale 0.6666666667, retry 0.
+build-gui/fit130/before 20261222-062237-a6024afb FAIL 646/648 reverse row
+outside viewport in both themes. after 20261222-062404-25c813ed PASS 648/648.
+Both traces, full row height, tenth attempt and gap history verified. Export unopened.
+Serial routes blocked by focus restriction (workspace-navigation, workspace-visual,
+usability, fluid-core, design-workspace, fluid-results).

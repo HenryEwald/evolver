@@ -1174,7 +1174,14 @@ QWidget *limitSearchPanel(Shell &s) {
     csvView->setLineWrapMode(QPlainTextEdit::NoWrap);
     csvView->hide();
     layout->addWidget(csvView);
-    QObject::connect(previewCsv,&QPushButton::toggled,csvView,&QWidget::setVisible);
+    QObject::connect(previewCsv,&QPushButton::toggled,csvView,[csvView,layout,results](bool visible){
+        csvView->setVisible(visible);
+        if(visible && results->currentIndex().isValid()){
+            // Scroll against the smaller table viewport after showing the preview.
+            layout->activate();
+            results->scrollTo(results->currentIndex());
+        }
+    });
     // Bind the original artifact to this table, including gaps and both directions.
     auto bytes=std::make_shared<QByteArray>();
     QObject::connect(familyTable,&QAbstractItemModel::modelReset,csvView,[=]{

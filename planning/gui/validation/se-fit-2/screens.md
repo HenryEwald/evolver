@@ -694,3 +694,9 @@ to the selected record's tenth attempt reveals the final p06.a1 suffix
 in all four cases. Forward 30 deg stays highlighted with cold-1 and
 0.375 to 0.4375. Reverse shows rows 5 through 9 at both positions,
 hiding the selected case (FIX-188). Selected context fails reverse.
+
+### s130 Screen 05 compact CSV selection (partial, agent review)
+
+Eight table crops from build-gui/fit130/after/limit-search/*1000-csv-*.png
+show highlighted 30 deg forward row 3 or reverse row 12 with bounds
+0.375 and 0.4375 at preview start and tail in both themes. FIX-188 passes.

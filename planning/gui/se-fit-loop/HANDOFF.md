@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 129 (2026-12-22) was the last worked session. Next is session 130.
+Session 130 (2026-12-22) was the last worked session. Next is session 131.
 
 ## Where things stand
+- s130 FIX-188 verified. Compact preview selection visible both traces and themes. Setup 648/648. Screen 05 partial.
 - s129 Compact CSV tails passed. Reverse selection outside visible table in both themes. Screen 05 partial.
 - s128 Compact recorded midpoint previews parsed for both traces and themes. Gap history restored. Screen 05 partial.
 - s127 CSV audit only. Midpoint preview disabled for both unrecorded variants. Screen 05 partial. No bin changes.
@@ -63,15 +64,13 @@ Session 129 (2026-12-22) was the last worked session. Next is session 130.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s129, evolver-gui-unit s119 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185, FIX-188.
+- bin/ evolver-gui s130, evolver-gui-unit s119 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A5 FIX-188. Add a failing selected-row viewport check after
-   preview layout in verify_limitsearch.cpp. Keep the current row visible
-   when Preview CSV shrinks the family table in limitsearchpanel.cpp.
-   Recheck both themes and directions, tail access and restored history.
-   Never open Export CSV.
+1. Screen 05 A5. Extend the recorded midpoint preview checks to 1280 and
+   1440 px clients. Verify selection, CSV tail and history in both directions
+   and themes. Review table and preview crops. Never open Export CSV.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -88,7 +87,7 @@ Session 129 (2026-12-22) was the last worked session. Next is session 130.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit130/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit131/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.
