@@ -1099,10 +1099,41 @@ after the read: a new revision, a restart or a different model for the current
 source, or different file contents (SHA-256) for a saved mesh. Reread to
 continue. The STL and its sidecar are written atomically, so a cancelled or
 failed save leaves an existing file unchanged. <strong>Cancel</strong> stops a
-read or clears the preview; it never writes. Torus and symmetry models,
+read or clears the preview; it never writes. Torus and symmetry-group models,
 strings, simplices and space dimensions other than 3 are refused. Quadratic
 and Lagrange models export their corner triangles and say so in the
 sidecar.</p>
+<p><strong>Transformed copies</strong> adds copies to the file only; the
+model, its view transforms and the engine are not changed.
+<strong>Operation</strong> is a reflection across X=0, Y=0 or Z=0, one of the
+model's view transforms, or all of them; view transform items appear when the
+model defines more than one, and use the engine's own matrices. Copies are
+made from the model's own facets, not from the drawn copies, so nothing is
+applied twice. <strong>Copies</strong> applies a reflection or single view
+transform 1 to 64 times; a copy that repeats an earlier one is skipped and
+counted, and an export over 2,000,000 triangles is refused. A mirrored copy
+(negative determinant) has its corner order reversed, so its normals still
+point out of the body; <strong>Reflected normals</strong> says how many copies
+were mirrored. <strong>Seam</strong> &quot;Merge coincident edges&quot; joins
+copies that touch: vertices of different copies closer than 1e-9 of the
+bounding-box diagonal become one, and a face two copies share is removed
+(both copies when it is an interior wall). &quot;Keep copies separate&quot;
+writes every copy unchanged. Facets marked <code>no_transform</code> are not
+copied by view transforms. The sidecar records the operation, matrices,
+copies and seam counts.</p>
+<p><em>Lesson: complete a surface from its fundamental patch.</em> Many
+minimal surfaces are computed as one small patch and completed by symmetry. A
+minimal patch that meets a plane at right angles continues as its mirror
+image across that plane, and a patch bounded by a straight line continues by a
+half turn about the line (Schwarz reflection). The adjoint (conjugate) surface
+of a minimal patch swaps the two: its straight boundary lines become curves in
+symmetry planes and the reverse, which is how patches of surfaces such as
+Schwarz's are found from a polygon spanned by a film. Evolve the patch with
+its symmetry plane through the origin, choose the matching reflection (or the
+model's view transforms for the full group), keep Merge coincident edges so
+the seam closes, and check that the preview shows no open boundary on the
+mirror plane and that the triangle count doubles less the removed seam
+faces.</p>
 <h2 id="fluid-commands">Command dialogs</h2>
 <p>Create (Extrude, Revolve, Box, Cylinder, Sphere, Spherical cap, Plate, Rod, Ring,
 Cylindrical tank, Box tank), Move, Rotate, Place on face, Fill tank, Offset plane,

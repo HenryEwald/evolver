@@ -38633,6 +38633,89 @@
       "undo": "none",
       "manual": "../gui/user-guide.html#stl-export",
       "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_operation",
+      "object": "stlExport_operation",
+      "workspace": "design",
+      "title": "STL transformed copies",
+      "short": "Add mirrored or view-transform copies to the export only.",
+      "what": "Chooses the operation applied to export copies: none, a reflection across X=0, Y=0 or Z=0, one engine view transform, or all view transforms.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_operation",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "select",
+      "how": "Copies are built from the engine's exact fundamental-region data; the model, its display transforms and the engine are never changed. View transform items come from the engine's view transform matrices and appear only when the source has more than one; facets marked no_transform are not copied. Changing it clears the open-film acknowledgement.",
+      "when": "Use a reflection to complete a symmetric half model, or the view transforms to write the whole displayed surface.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E2"
+    },
+    {
+      "id": "design.stlExport_copies",
+      "object": "stlExport_copies",
+      "workspace": "design",
+      "title": "STL copy count",
+      "short": "Apply the operation 1 to 64 times.",
+      "what": "Sets how many times the reflection or single view transform is applied.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_copies",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "set",
+      "how": "Copy k uses the operation matrix to the power k. A copy equal to an earlier one (within 1e-12, identity included) is skipped and counted, so a reflection gives one copy. The export is refused above 64 copies or 2,000,000 triangles. Disabled for None and All view transforms.",
+      "when": "Raise it for a rotation or translation that should repeat several times.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E2"
+    },
+    {
+      "id": "design.stlExport_seam",
+      "object": "stlExport_seam",
+      "workspace": "design",
+      "title": "STL seam handling",
+      "short": "Merge coincident edges or keep copies separate.",
+      "what": "Chooses how copies that touch are joined.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_seam",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "select",
+      "how": "Merge coincident edges welds vertices of different copies closer than 1e-9 of the bounding-box diagonal and removes faces two copies share: same orientation keeps one, opposite orientation is an interior wall and both are removed. Keep copies separate writes every copy unchanged. Disabled when no operation is chosen.",
+      "when": "Merge for a watertight solid across a mirror plane; Keep to inspect copies individually.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E2"
+    },
+    {
+      "id": "design.stlExport_reflectedNormals",
+      "object": "stlExport_reflectedNormals",
+      "workspace": "design",
+      "title": "Reflected normals",
+      "short": "Shows how mirrored copies keep their winding.",
+      "what": "Reports how many copies are mirror images and whether their corner order was reversed.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_reflectedNormals",
+        "gui/export/stlexport.cpp"
+      ],
+      "how": "A copy whose homogeneous matrix has a negative determinant is a mirror image; its triangle corners are reversed so normals still point out of the body, as the engine's display does. The count is also written to the .stl.json sidecar.",
+      "when": "Check it after choosing a reflection or a view transform that mirrors.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E2"
     }
   ]
 }

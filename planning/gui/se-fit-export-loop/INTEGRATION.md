@@ -13,12 +13,13 @@
 - s6-s7: E2 engine transform fields (bridge.c), E2 core + 3 unit suites (campaign files only).
 - s8: E2 panel controls, fixture `planning/gui/validation/se-fit-export/fixtures/halfcat.fe`
   (opened by the route from the worktree root), route section 9, reader checks; campaign files only.
+- s9: E2 help (4 entries), docs (README subsection, user-guide paragraphs + symmetry lesson note).
 
 ## Shared files modified
 - src/bridge.c (s6): facet `no_transform` (+2 lines after `nodisplay`), `view_transform_matrices` block before the element-visibility comment in add_display, cap `transform_matrix_array` (+1 line). planning/gui/protocol.md (+1 paragraph after the periods paragraph), gui/protocol/schema.json (+3 display keys, +1 element key). Engine rebuild required after integration.
-- gui/help/controls.json: 9 entries appended before the closing `]` (design.stlExport_*).
-- gui/README.md: new section "STL export (SE-FIT E1)" inserted before "Checkpoints and recovery (phase 20)".
-- gui/user-guide.html: new `<h2 id="stl-export">` inserted before `<h2 id="fluid-commands">`.
+- gui/help/controls.json: 9 (s6) + 4 (s9, E2) entries appended before the closing `]` (design.stlExport_*).
+- gui/README.md: new section "STL export (SE-FIT E1)" inserted before "Checkpoints and recovery (phase 20)"; s9 adds its "### Transformed copies (SE-FIT E2)" subsection.
+- gui/user-guide.html: new `<h2 id="stl-export">` inserted before `<h2 id="fluid-commands">`; s9 appends two `<p>` (transformed copies, symmetry lesson) inside it.
 - gui/CMakeLists.txt: lines appended at the end only (stlexport.cpp, stlexportpanel.cpp, verify_stlexport.cpp + qt6_wrap_cpp EVOLVER_EXPORT_MOC, test_stlexport.cpp).
 - gui/shell.h: +4 lines after `agentQueryInFlight` (exportStateChanged, exportQueryInFlight);
   +1 line after `int verifyFluidVanes(...)` (verifyStlExport declaration).

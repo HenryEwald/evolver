@@ -975,8 +975,43 @@ Assumptions recorded in the `<file>.stl.json` sidecar:
   open-film acknowledgement for open selections and writes through
   `AtomicWrite`; a refused, cancelled or failed write keeps the destination.
 
-Torus and symmetry models (E2), strings, simplices and `sdim != 3` are
-refused. Checks: unit suite `stlExport`, route `--verify-stl-export`, and the
+### Transformed copies (SE-FIT E2)
+
+The "Transformed copies" rows add copies made in the export only (D-EXP-4).
+Operation is None, Reflect across X=0 / Y=0 / Z=0 (defined by the export), View
+transform k or All view transforms. View transforms are the engine's own
+matrices from the optional `display.view_transform_matrices` state field
+(capability `transform_matrix_array`); the items appear only when the source
+holds more than one, and are refused when the list is truncated or absent.
+The source is always the engine's fundamental-region element pages, never the
+displayed copies, so no transform is applied twice, and the engine is never
+sent `transforms` or `transform_expr`.
+
+- Copies n applies the operation 1..n times (matrix power). A copy whose
+  matrix equals an earlier one within 1e-12 (identity included) is skipped and
+  counted, so a reflection yields one copy. Bounds: at most 64 copies and
+  2,000,000 triangles, else the export is refused.
+- Matrices must be affine (last row 0..0 w, w != 0) and non-singular
+  (|det| > 1e-12). Winding: a copy whose full homogeneous matrix has a negative
+  determinant is a mirror image and its corner order is reversed, the same rule
+  as `view_transform_det` in `src/graphgen.c`; normals keep pointing out of
+  the body. View-transform copies skip facets marked `no_transform`, as the
+  engine's display does.
+- Seam "Merge coincident edges" (default) welds vertices of different copies
+  within 1e-9 x bounding-box diagonal (snapped to the earlier copy's
+  coordinates) and removes coincident faces of different copies: same
+  orientation keeps one, opposite orientation is an interior wall and both are
+  removed. "Keep copies separate" welds nothing. Vertices within one copy are
+  never welded.
+- The sidecar gains a `transform` object: operation, matrices, copies,
+  skipped copies, mirrored count, weld tolerance and seam counts.
+
+Torus and symmetry-group (quotient) models, strings, simplices and
+`sdim != 3` are refused: a torus cell or quotient needs periodic or group
+copies this export does not build. Checks: unit suites `stlExport*`
+(including `stlExportReflectedHalfBox`, `stlExportCoincidentSeams`,
+`stlExportViewTransforms`), route `--verify-stl-export` (fixture
+`planning/gui/validation/se-fit-export/fixtures/halfcat.fe`), and the
 independent stdlib reader `planning/gui/validation/se-fit-export/stl_reader.py`.
 
 ## Checkpoints and recovery (phase 20)

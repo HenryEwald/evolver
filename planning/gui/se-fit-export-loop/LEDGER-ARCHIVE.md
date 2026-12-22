@@ -1,0 +1,74 @@
+# SE-FIT-EXPORT ledger archive
+
+Closed session entries moved from LEDGER.md (verbatim).
+
+- s1 2026-12-22: builds started (native done: smoke pass, `bin/evolver.exe`
+  and `bin/evolver-engine.exe` rebuilt in place by CMake output dir, headless
+  CLI); GUI built, `bin/evolver-gui.exe` and `bin/evolver-gui-unit.exe` updated (cmp); inventory + E1 design recorded.
+- s2 2026-12-22: unit baseline PASS; E1 core `gui/export/stlexport.{h,cpp}` and
+  `gui/tests/test_stlexport.cpp` (57 PASS) registered at the gui/CMakeLists.txt
+  tail (additive). `bin/evolver-gui-unit.exe` updated (cmp). `evolver-gui` NOT
+  rebuilt this session (its source list now includes stlexport.cpp, unused yet);
+  `bin/evolver-gui.exe` is still the s1 build.
+  Degenerate rule: doubled area <= 1e-12 x squared bbox diagonal, omitted and
+  counted (sidecar). Topology uses engine vertex identity, not welded coords.
+  Selections: Body (front as-is, back reversed), FreeFacets, AllFacets (engine
+  orientation, for comparison with CLI `fe/stl.cmd`).
+- Live-reader design (s2, for s3): the Results dock form is rebuilt on every
+  render (`gui/fluid/designpanels.cpp:123`; old children are disconnected and
+  renamed), so the Export STL tab must be a view rebuilt from a persistent
+  controller (`StlExportController`, QObject child of Shell, new files in
+  `gui/export/`) holding Source, plan, options, ack and status; connect widgets
+  to the controller, not Shell. Add the tab in `resultspanel.cpp:228`
+  (`tabs->addTab(...,"Export STL")`). Hook: shell.h `exportStateChanged` +
+  `exportQueryInFlight`, called beside `agentStateChanged` (`shell.cpp:1487`);
+  `pumpElementQueries` (`inspector.cpp:168`) also waits on the flag. Reply
+  match as `shellworkspace.cpp:34`: `engine->stateRequest==req &&
+  engine->elementPageRequest==req`; page has `elements`, `more`,
+  `next_offset`; identity `engine->stateGeneration/stateRevision`; start a page
+  only when `engine->ready && !engine->busy() && !engine->readPending()` and no
+  inspector/agent/binding read is pending; afterwards clear the flag and
+  `pumpElementQueries()`. Save: `TestWritePolicy::writeRefused` first, then
+  `StlExport::save` with the live identity. Retained mesh (step 5) is not wired.
+- s3 2026-12-22: E1 live reader + dock coded and built, NOT yet route-verified.
+  New `gui/export/stlexportpanel.{h,cpp}`: `StlExportController::of(shell)`
+  (lazy QObject child of Shell; Phase Empty/Reading/Ready/Failed; pages
+  vertex then facet, 200/page, 10 s page deadline, 30 s ready wait; rejects
+  generation/revision drift between pages and a facet total different from
+  published `counts.facets`; ack resets on selection change; `saveBlocked()`
+  order: reading, unread, plan problem, no triangles, stale, unacknowledged
+  open film; `saveTo(path)` = `TestWritePolicy::writeRefused` then
+  `StlExport::save`; `choosePath`/`writer` hooks for routes; first view
+  auto-reads once). View objectNames `stlExport_{source,selection,scale,unit,
+  precision,read,triangles,boundaries,walls,winding,volume,bounds,warning,
+  warningText,ack,status,cancel,save}`; Save tooltip and `unavailable`
+  property carry the reason. Scale = spin box + unit combo (model length, mm,
+  cm, m, in) so dock rebuilds lose no draft. Shell hooks `exportStateChanged`,
+  `exportQueryInFlight`. moc via `qt6_wrap_cpp(EVOLVER_EXPORT_MOC)` (gui has
+  no AUTOMOC). Only the "Current" source is offered (retained = later step).
+  `bin/evolver-gui.exe` updated (cmp); gui-unit unaffected.
+- s4 2026-12-22: `--verify-stl-export` route (gui/export/verify_stlexport.cpp,
+  registered in shell.h, verificationroutes.inc, CMake tail, regression-routes.txt;
+  route-inventory 0 errors) 55 PASS; first run found the selection carrying over
+  between models -> fixed: a new model (label#generation) defaults to its first
+  body, else free facets (decision: per-model default beats a sticky choice
+  because body ordinals and free facets are model-specific). Independent reader
+  `planning/gui/validation/se-fit-export/stl_reader.py` 66 PASS on 7 outputs +
+  CLI `fe/stl.cmd` comparison PASS. Route captures the tab page
+  (stlExportPage, 294x715) and window; the dock is only ~120 px tall in a
+  1280x800 route window, so Screen 12 canonical captures need a 1440x900 dock
+  arrangement (later). `bin/evolver-gui.exe` updated (cmp); gui-unit not
+  rebuilt (only a shell.h declaration changed for it; s2 build still current).
+- s5 2026-12-22: E1 retained mesh (D-EXP-3): Source combo "Saved mesh..." (hook
+  `chooseMesh`) -> `readRetained(path)`: SHA-256 of the file, then a disposable
+  sandboxed `Mcp::HeadlessWorkspace` (engine = live `executablePath()`, cwd and
+  transcript in a QTemporaryDir, Policy roots: scratch rw, mesh dir ro) loads it,
+  queryState (counts, representation, caps) then the same vertex/facet pages;
+  digest rechecked after the read; workspace shut down (policy+scratch kept alive
+  by the shutdown lambda). Identity = content hash: display uses a size+mtime
+  cache, Save rehashes. Live engine never queried (no exportQueryInFlight).
+  Reason: content identity survives copies and detects edits; a separate engine
+  keeps the live document and revision untouched (plan E1, E4 isolation).
+  Route 78 PASS, reader 80 PASS + retained-vs-live compare. `bin/evolver-gui.exe`
+  updated (cmp). Docs (gui/README.md, user-guide.html) and help catalog entries
+  for the stlExport_* controls are still missing for all of E1 (next session).
