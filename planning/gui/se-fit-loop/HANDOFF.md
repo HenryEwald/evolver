@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 120 (2026-12-22) was the last worked session. Next is session 121.
+Session 121 (2026-12-22) was the last worked session. Next is session 122.
 
 ## Where things stand
+- s121 Screen 05 compact initial sides, source and fallback passed agent review for both traces. Setup 576/576 twice. Screen partial.
 - s120 Study shows initial predicted low/high sides from matching private evidence. Setup 572/572. Screen 05 partial. V14 passes with the tracked R7 tally (see checks).
 - s119 Fluid::initialPredictionSides in gui/fluid/limitprediction.h takes family digest, row and saved search. Pure lookup tested. No UI yet.
 - s118 Saved fit52 initial endpoints below/above survived cold fallback. Audit only. No bin changes.
@@ -54,14 +55,14 @@ Session 120 (2026-12-22) was the last worked session. Next is session 121.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s120, evolver-gui-unit s119 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui s121, evolver-gui-unit s119 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A4/A5. Verify compact initial sides with source angle and
-   cold fallback visible together in both themes. Extend the qualified
-   30 deg fixture in verify_limitsearch.cpp with saved evidence like
-   inspectPrediction. Check clipping and review widget crops at both scales.
+1. Screen 05 A4/A5. Audit the synthetic compact fallback against the
+   saved fit52 forward 10 case. Check whether source, sides, reason and
+   qualified bounds can occur together as modeled. Identify the smallest
+   realistic fixture change. See s118 screens and s121 checks.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -78,7 +79,7 @@ Session 120 (2026-12-22) was the last worked session. Next is session 121.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit121/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit122/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

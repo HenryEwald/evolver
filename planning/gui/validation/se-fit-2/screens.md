@@ -603,3 +603,12 @@ accepted, successful probe at each original bound within that search.
 Keep missing, inconsistent, ambiguous or indeterminate evidence unknown.
 Do not match the initial branch against the final branch or infer
 endpoint failure from a later probe. See s118 checks for identity fields.
+
+## Screen 05 compact prediction sides (s121, partial)
+
+Agent pass for 1000 px Study labels in dark and light at scales 1 and
+0.6666666667. Reviewed 16 widget crops under build-gui/fit121/<scale>/
+limit-search/*-1000-{prediction,reason}.png. At 30 deg, forward showed
+15 deg source and reverse 45 deg. Both showed below/above and the full
+cold fallback reason without clipping. Synthetic bounds and reason test
+layout only. Full screen comparison and user approval remain open.

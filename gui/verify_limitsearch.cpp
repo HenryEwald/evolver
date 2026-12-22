@@ -788,6 +788,19 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                 auto table=view?dynamic_cast<Fluid::LimitFamilyTable *>(view->model()):nullptr;
                 auto chart=shell.findChild<QWidget *>("limitFamilyPlot");
                 bool qualified=false;
+                auto savePrediction=[](Mcp::RunStore &store,const QString &id,const QJsonObject &spec){
+                    const auto parameter=spec["parameter"].toObject();
+                    const auto low=parameter["lower"].toString();
+                    QJsonArray probes,attempts;
+                    for(QString bond:{low,parameter["upper"].toString()}){
+                        attempts.append(QJsonObject{{"attempt_id",bond},{"status","completed"}});
+                        probes.append(QJsonObject{{"attempt_id",bond},{"run_id","initial-"+bond},{"bond",bond},
+                            {"side",bond==low?"below":"above"},{"delivery","accepted"},
+                            {"convergence_known",true},{"converged",true}});
+                    }
+                    QJsonObject search{{"search_id",id},{"spec",spec},{"probes",probes},{"attempts",attempts}};
+                    return store.writeArtifact(id,"limit-search.json",QJsonDocument(search).toJson());
+                };
                 if(table&&chart&&evidence){
                     QJsonArray sample;
                     for(int i=0;i<14;++i){
@@ -1204,6 +1217,18 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                     prediction["source_case"]=reverse?"fixture-10":"fixture-1";
                                     decisions[0]=prediction;
                                     selected["decisions"]=decisions;
+                                    QDirIterator roots(directory,{"limit-search-*"},QDir::Dirs|QDir::NoDotAndDotDot);
+                                    if(!roots.hasNext()){check(false,tag+" private root");continue;}
+                                    Mcp::RunStore store(roots.next());
+                                    QString folder;
+                                    const auto id=store.create("limit_search",&folder);
+                                    QJsonObject family{{"family_sha256","fixture-digest"},{"search",1},{"window","predicted"}};
+                                    for(auto field:{"case","angle","trace"})family[field]=selected.value(field);
+                                    QJsonObject spec{{"family",family},{"parameter",prediction}};
+                                    check(savePrediction(store,id,spec)
+                                          && store.writeArtifact(id,"spec.json",QJsonDocument(spec).toJson()),
+                                          tag+" save initial probes");
+                                    selected["attempts"]=QJsonArray{id+"/2",id+"/3","cold/0"};
                                     fixture[adjacent]=selected;
                                     table->setRows(fixture);
                                     view->selectRow(adjacent);
@@ -1213,7 +1238,8 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                         return label->isVisible() && label->height()>=label->heightForWidth(label->width())
                                             && (QRegion(label->rect())-label->visibleRegion()).isEmpty();
                                     };
-                                    check(bounds->text().endsWith(reverse?"Predicted from 45 deg":"Predicted from 15 deg")
+                                    check(bounds->text().endsWith(QString(reverse?"Predicted from 45 deg":"Predicted from 15 deg")
+                                          +"\nInitial sides (low/high): below/above")
                                           && fallbackNote->text()==noteText && fullLabel(bounds) && fullLabel(fallbackNote)
                                           && QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==selected
                                           && bounds->grab().save(directory+"/"+tag+"-prediction.png")
@@ -1286,15 +1312,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     QJsonObject family{{"case","same-case"},{"trace","forward"},{"angle","30"},
                         {"family_sha256","fixture-digest"},{"search",1},{"window","predicted"}};
                     QJsonObject spec{{"family",family},{"parameter",window}};
-                    QJsonArray probes,attempts;
-                    for(QString bond:{"0","1"}){
-                        attempts.append(QJsonObject{{"attempt_id",bond},{"status","completed"}});
-                        probes.append(QJsonObject{{"attempt_id",bond},{"run_id","initial-"+bond},{"bond",bond},
-                            {"side",bond=="0"?"below":"above"},{"delivery","accepted"},
-                            {"convergence_known",true},{"converged",true}});
-                    }
-                    QJsonObject search{{"search_id",id},{"spec",spec},{"probes",probes},{"attempts",attempts}};
-                    if(!store.writeArtifact(id,"limit-search.json",QJsonDocument(search).toJson()))return false;
+                    if(!savePrediction(store,id,spec))return false;
                     auto row=a["rows"].toArray().first().toObject();
                     row["attempts"]=QJsonArray{id+"/0",id+"/1","cold/0"};
                     row["decisions"]=QJsonArray{window,QJsonObject{{"step","fallback"}}};

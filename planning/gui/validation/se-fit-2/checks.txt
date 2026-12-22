@@ -769,3 +769,10 @@ through fallback. Missing spec, missing search and changed spec hide sides.
 V14 default 22 authoring failures. Passed with published --tally
 planning/fluid/validation/R7-final-validation/final-post63c/source-only-tally.csv
 (no inventory diff). Session close blocked by existing FIX-059.
+
+s121 Screen 05 compact prediction. limit-search setup 576/576 at each
+QT_SCALE_FACTOR 0.6666666667 and 1, NO_FOCUS off desktop, retry 0.
+build-gui/fit121/<scale>/limit-search. Four saved probe pairs per run.
+Checks both label regions and heights together after scrolling to bounds,
+source angle, sides, reason and selected JSON. Synthetic display test only.
+Session close blocked by existing FIX-059.
