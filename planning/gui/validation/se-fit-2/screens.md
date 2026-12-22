@@ -946,3 +946,12 @@ mean flagged span on either trace. Only the tooltip explains them.
 The Gap key indicates absent bounds. The ring selects one interval.
 The table ordering and Study grouping differences from s146 remain
 outside this plot review. No CSV action or solver qualification.
+
+### Session 149 - Screen 05 flagged span legend (partial)
+
+Agent review of the upper plot in fit149/cap/limit-search/
+05-fixture-forward-{dark,light}-1000.png at 1000x768. Both crops show
+three dashes before Flagged span, clear of Gap and the signed Bo key.
+Dashes still identify flagged spans on either trace. Reverse keeps its
+amber squares. No change to selection or flag calculation. Compact
+150% and wider visual comparison pending. No Export CSV interaction.

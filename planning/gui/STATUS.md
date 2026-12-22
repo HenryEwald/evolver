@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 149 (2026-12-22). Screen 05 partial. A dashed Flagged span sample explains changes on either trace beside the signed Bo key.
+
 SE-FIT session 148 (2026-12-22). Screen 05 partial. Signed Bo key cleared compact 150% and wider 100% plot review in both themes.
 
 SE-FIT session 147 (2026-12-22). Screen 05 partial. Family plot identifies signed Bo interval midpoints beside the legend.

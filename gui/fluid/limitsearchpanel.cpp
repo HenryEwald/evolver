@@ -61,12 +61,16 @@ class FamilyPlotView final : public QWidget {
     QList<Fluid::FamilyPlotPoint> points;
     QLabel *gapLabel=new QLabel(this);
     QLabel *axis=new QLabel("Signed Bo: interval midpoints",this);
+    QLabel *flag=new QLabel("Flagged span",this);
 public:
     explicit FamilyPlotView(QTableView *view):table(view) {
         setObjectName("limitFamilyPlot");
         axis->setObjectName("limitFamilyAxis");
         axis->setAttribute(Qt::WA_TransparentForMouseEvents);
         axis->hide();
+        flag->setObjectName("limitFamilyFlag");
+        flag->setAttribute(Qt::WA_TransparentForMouseEvents);
+        flag->hide();
         setAccessibleName("Family intervals by angle");
         setToolTip("Ticks show scheduled angles in degrees. Closely spaced labels are omitted. Circles mark forward intervals. Amber squares mark reverse intervals. Left and Right select scheduled cases and show any cold fallback. Select the later case of a dashed segment to inspect the flagged span change.");
         setToolTip(axis->text()+". Crosses mark gaps without bounds. "+toolTip());
@@ -80,12 +84,17 @@ public:
     void setRows(const QJsonArray &rows) {
         points=Fluid::familyPlot(rows);
         axis->setVisible(!points.isEmpty());
+        flag->setVisible(!points.isEmpty());
         refreshGap();
     }
     void resizeEvent(QResizeEvent *) override {
         gapLabel->setGeometry(width()/3,188,width()-width()/3-8,24);
         axis->adjustSize();
         axis->move(width()-10-axis->width(),15-axis->height()/2);
+        flag->adjustSize();
+        const int legendEnd=10+fontMetrics().horizontalAdvance(
+            QStringLiteral("\u25cb Forward    \u25a1 Reverse    \u00d7 Gap"));
+        flag->move((legendEnd+30+axis->x()-flag->width())/2,15-flag->height()/2);
     }
     void refreshGap() {
         update();
@@ -177,6 +186,9 @@ public:
         p.drawText(reverseX,20,reverseKey);
         p.setPen(ink);
         p.drawText(reverseX+p.fontMetrics().horizontalAdvance(reverseKey),20,QStringLiteral("\u00d7 Gap"));
+        p.setPen(QPen(ink,1.6,Qt::DashLine));
+        p.drawLine(flag->x()-30,15,flag->x()-6,15);
+        p.setPen(ink);
         auto angleX=[&](double angle){
             return left==right?area.center().x():area.left()+area.width()*((angle-left)/(right-left));
         };

@@ -1124,6 +1124,14 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                           QStringLiteral("\u25cb Forward    \u25a1 Reverse    \u00d7 Gap"))
                                       && chart->rect().contains(axis->geometry()) && axis->geometry().bottom()<32,
                                       tag+" signed Bo midpoint key fits beside legend");
+                                auto flag=chart->findChild<QLabel *>("limitFamilyFlag");
+                                check(flag && flag->isVisible() && flag->text()=="Flagged span"
+                                      && flag->width()>=flag->sizeHint().width()
+                                      && flag->x()>=46+chart->fontMetrics().horizontalAdvance(
+                                          QStringLiteral("\u25cb Forward    \u25a1 Reverse    \u00d7 Gap"))
+                                      && axis && flag->geometry().right()+6<axis->x()
+                                      && chart->rect().contains(flag->geometry()) && flag->geometry().bottom()<32,
+                                      tag+" dashed flagged span key fits between legend and signed Bo");
                                 const auto ticks=chart->grab().toImage();
                                 const auto scale=ticks.devicePixelRatio();
                                 bool readable=true;

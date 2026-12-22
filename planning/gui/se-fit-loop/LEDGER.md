@@ -267,3 +267,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 146: Forward 30 canonical audit both themes. Plot context and grouping partial (screens.md). No bin changes.
 - 147: Signed Bo midpoint plot key. Screen 05 partial. bin/evolver-gui.exe updated (cmp OK).
 - 148: Screen 05 plot key passed six crops (se-fit-2/screens.md). No bin changes.
+- 149: Screen 05 dashed Flagged span legend added. Partial. bin/evolver-gui.exe updated (cmp OK).
