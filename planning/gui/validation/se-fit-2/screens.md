@@ -387,3 +387,5 @@ at all three sizes and both scales. Compared cropped clients with approved
   330 px Study dock versus 394 px approved. Native status is 4 px taller.
 - Single synthetic interval only. No solver verdict, two-trace comparison,
   focus test or user approval. Session 94 remaining layout and edge cases stand.
+
+Session 98. Screen 05 empty family cleared selection, bounds, JSON and CSV and hid table and plot in both themes. Setup 300/300. Screen partial. Synthetic zero-row history entry after B with Preview CSV open at 1440x900. Preview and export disabled. History also hides with comparison. Programmatic reset only, no claim of user recovery or pixel review.

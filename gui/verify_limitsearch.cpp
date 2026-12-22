@@ -1140,6 +1140,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     return recordLimitFamilyFixture(shell,row,QByteArray::fromStdString(Limit::familyCsv({item})));
                 };
                 const auto a=fixture("history-a",12),b=fixture("history-b",26);
+                const auto empty=recordLimitFamilyFixture(shell,{},QByteArray::fromStdString(Limit::familyCsv({})));
                 QTest::qWait(450);
                 auto qualifiedRecall=[&](const QJsonObject &record,QString expected){
                     if(!recall(record))return false;
@@ -1177,6 +1178,22 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                         check(qualifiedRecall(b,"Lower 26   history-b-lo\nUpper 27   history-b-hi")&&shell.size()==size&&captureHistory(tag+"-B"),
                               tag+" qualified history B restores 30 degree bounds, run IDs, JSON and CSV");
                     }
+                    auto plot=shell.findChild<QWidget *>("limitFamilyPlot");
+                    auto bounds=shell.findChild<QLabel *>("limitSelectedBounds");
+                    const int index=history?history->findData(empty["family_id"].toString()):-1;
+                    const bool populated=index>=0&&plot&&plot->isVisible()&&view&&view->isVisible()
+                        &&bounds&&bounds->isVisible()&&csvView&&csvView->isVisible()&&previewCsv&&previewCsv->isChecked();
+                    if(populated)history->setCurrentIndex(index);
+                    QTest::qWait(450);
+                    check(populated&&table&&table->rowCount()==0&&!view->currentIndex().isValid()
+                          &&!view->isVisible()&&!plot->isVisible()
+                          &&!bounds->isVisible()&&bounds->text().isEmpty()
+                          &&evidence&&!evidence->isVisible()&&evidence->toPlainText().isEmpty()
+                          &&!csvView->isVisible()&&csvView->toPlainText().isEmpty()
+                          &&!previewCsv->isChecked()&&!previewCsv->isEnabled()&&saveCsv&&!saveCsv->isEnabled(),
+                          QString("05 empty family clears comparison and CSV ")+(scheme==Theme::Scheme::Dark?"dark":"light"));
+                    // Empty results hide the comparison, including its history chooser.
+                    if(history)history->setCurrentIndex(history->findData(b["family_id"].toString()));
                 }
             }
             set("span_relative","");set("span_floor","");

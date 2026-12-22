@@ -538,3 +538,6 @@ d83dc410993f30b4c6da73488e2ffe2ec68c130de07858d29a3953d3f5a88ceb  05-history-lig
 807b5fff405fa1b5104e833b22e39f62757c5461abf91900bcf525b306ded657  05-history-light-1280-B.png
 89f764c59f70cdca3e80283f875a23491916067138873f5fd0aca24fd20b8b93  05-history-light-1440-A.png
 bdbc86cdaa8030fa23fae315a18580e30d2659d4535d271e87255b8672f0e2aa  05-history-light-1440-B.png
+
+Session 98. Screen 05 empty family cleared selection, bounds, JSON and CSV and hid table and plot in both themes. Setup 300/300. Screen partial.
+Off-desktop limit-search setup, QT_SCALE_FACTOR=0.6666666667, retry 0. build-gui/fit98/cap failed 7 light checks after dark hid history. Reset fixture between themes via chooser index. fit98/final exit 0, 38s. No dialogs.
