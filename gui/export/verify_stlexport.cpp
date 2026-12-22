@@ -11,6 +11,9 @@
 #include "../engine.h"
 #include "../viewport.h"
 #include "../theme.h"
+#include "../fluid/browseroverlay.h"
+#include <QScrollBar>
+#include <QToolButton>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCryptographicHash>
@@ -381,6 +384,10 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
         check(shell.dispatch("r", "Console") && settled(before), "halfcat r");
         before = shell.engine->stateRevision;
         check(shell.dispatch("r", "Console") && settled(before), "halfcat r again");
+        // Evolve toward the catenoid so the Screen 12 preview reads as one.
+        // The cut stays on constraint 1 (x = 0) and the counts do not change.
+        before = shell.engine->stateRevision;
+        check(shell.dispatch("g 20", "Console") && settled(before), "halfcat g 20");
     }
     shell.showDesignPanel("Results");
     openTab();
@@ -630,6 +637,17 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
             QWidget *card = shell.findChild<QWidget *>("designStartCard");
             check(card && !card->isVisible(), "Design: the Start a design card is hidden while the export preview shows");
         }
+        // Approved 12 has no Browser over the viewport: fold it the way a
+        // user does (its header button), so the preview is not covered.
+        BrowserOverlay *browser = nullptr;   // no Q_OBJECT: findChild cannot cast to it
+        for (QWidget *x : shell.findChildren<QWidget *>())
+            if (!browser) browser = dynamic_cast<BrowserOverlay *>(x);
+        if (browser) {
+            if (!browser->collapsed())
+                if (auto *fold = browser->findChild<QToolButton *>("browserCollapse")) fold->click();
+            QTest::qWait(150);
+            check(browser->collapsed(), "Design Browser folded to its header for the capture");
+        }
         // Side view so the original (x > 0) and its mirror copy sit side by side.
         const double side[3] = {0.35, -1.0, 0.45};
         shell.viewport->standardView(side);
@@ -683,6 +701,10 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
             for (const QSize &size : {client, QSize(1280, 800), QSize(1000, 768)}) {
                 shell.setFixedSize(size);
                 if (size == client) shell.resizeDocks({shell.designResultsDock}, {394}, Qt::Horizontal);
+                // Every capture starts at the top of the dock (Source first), as approved.
+                if (QWidget *first = w("stlExport_source"))
+                    for (QWidget *p = first->parentWidget(); p; p = p->parentWidget())
+                        if (auto *area = qobject_cast<QScrollArea *>(p)) area->verticalScrollBar()->setValue(0);
                 QTest::qWait(450);
                 const QString tag = QString("screen12-%1-%2").arg(theme).arg(size.width());
                 // QWidget::grab omits the OpenGL painter overlays on Windows.
