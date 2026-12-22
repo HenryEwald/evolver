@@ -1157,3 +1157,40 @@ each visit. Expect the selected cold-1 interval with no flagged span
 line on cold recall, the original flag on return, and the correct
 opposite interval and endpoint IDs throughout. Cover both directions.
 No GUI run or Export CSV interaction this session.
+
+## Session 171 - Screen 05 consolidated agent verdict (partial)
+
+Review of recorded gate 05 evidence through s170. Each column covers dark
+and light. Visual results combine revisions. Compact plot and table reviews
+used 150% scaling, larger clients 100%. No fresh capture or user approval.
+
+| Synthetic two-trace fixture | 1440x900 | 1280x800 | 1000x768 |
+| --- | --- | --- | --- |
+| Signed Bo midpoint key, circle/square, flagged span legend (s147-150) | Pass | Pass | Pass |
+| 30 deg selection ring, flagged segment, 60 deg gap and intact reverse trace (s153) | Pass | Pass | Pass |
+| Selected table row visible (s154) | Both selections | Both selections | Both selections |
+| Opposite row fully visible (s154) | Forward selected only | Neither | Neither |
+| Study disagreement, separate f [12,13] and r [16,17], selected marker, JSON and log controls (s157) | Pass | Pass | Pass |
+| Flagged to cold to flagged recall, comparison and CSV preview (checks.txt s167-170) | Both directions | Both directions | Both directions |
+
+Study keeps bounds separate without averaging. Compact precision reviews
+(s158, s161, s163, s165) cover wrapped bounds, opposite row and IDs,
+selected span warning and both log buttons. They do not establish a fresh
+full-client comparison of the latest dock at every size. Plot keys track
+selection across gaps (checks.txt s104, s156). The s166 fallback review
+covers scripted unresolved and recovered cases. Setup passed 1087/1087
+in s170 including 36 recall visits. CSV reconstruction including gaps has
+separate unit evidence (s63). Export dialog stayed closed.
+
+First gap is simultaneous status inspection. Only 2/12 table views show
+both complete rows and none group by angle. Study now supplies opposite
+IDs but limitsearchpanel.cpp traceComparison still omits opposite status.
+Check a paired status display in Study before reconsidering table grouping.
+Keep source order for keyboard navigation, prediction and CSV. Record the
+layout difference for user review even if that display fits.
+
+Solver evidence is separate. The s50 engine smoke in checks.txt recovered
+no interval at 10 deg after convergence_missing and cold retry. It proves
+gap retention in CSV. Neither that failure nor the scripted recovery proves
+A4 discontinuity fallback or fewer probes on a matched smooth family.
+This review makes no B3 queue or unattended release verdict.

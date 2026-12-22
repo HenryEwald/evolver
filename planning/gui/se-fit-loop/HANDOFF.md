@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 170 (2026-12-22) was the last worked session. Next is session 171.
+Session 171 (2026-12-22) was the last worked session. Next is session 172.
 
 ## Where things stand
+- s171 Screen 05 partial. Gate matrix in se-fit-2/screens.md. No bin changes.
 - s170 Screen 05 CSV metadata. See se-fit-2/checks.txt.
 - s169 Screen 05 ordered CSV references. See se-fit-2/checks.txt.
 - s168 Screen 05 CSV history refresh. See se-fit-2/checks.txt.
@@ -58,10 +59,11 @@ Session 170 (2026-12-22) was the last worked session. Next is session 171.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 consolidate the agent verdict against GATES.md using
-   se-fit-2/screens.md and checks.txt. Map each requirement to existing
-   evidence in both themes and sizes. Identify the first remaining gap
-   or advance to Screen 06 if covered. Keep synthetic and solver evidence separate.
+1. Screen 05 paired status. Check how both qualified rows expose status
+   in the table, then show the opposite status alongside its row in Study.
+   Add fail-before setup assertions for both selections and history recall.
+   Preserve source order and check compact wrapping with long bounds.
+   Adjacent table parity and solver evidence remain separate (s171 screens.md).
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
