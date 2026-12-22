@@ -69,3 +69,11 @@ s4 2026-12-22 base bce49bc5
   Fix in the route only: `settled(before)` waits for idle, a revision change and 400 ms
   without a further revision, for `reverse_orientation` and `g 1`. Rerun 78 PASS, 0 FAIL.
 - Independent reader `check` on the rerun output: all PASS, 0 FAIL.
+- E2 step 1 (engine, bridge only): `values.display` gains optional `view_transform_matrix_count`,
+  `view_transform_matrices` (flat row-major (sdim+1)^2 exact REAL strings per transform,
+  budgeted, `view_transform_matrices_truncated`), facet pages gain `no_transform`, capability
+  `transform_matrix_array`. Documented in planning/gui/protocol.md and gui/protocol/schema.json.
+  `bin/evolver-engine.exe` rebuilt in place (TDM-GCC, build-native). `test_real_engine.py`
+  59 PASS, exit 0. NOT run: `test_protocol.py` (needs the mock-engine fixture from a
+  `gui/protocol` build; the protocol library is unchanged) and a direct read of the new fields
+  (to be covered by the E2 route next session). CLI unaffected (bridge.c is engine-only).

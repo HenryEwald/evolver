@@ -1022,6 +1022,17 @@ Both complete matrices spend the shared detail budget together; if unavailable
 at that budget, both are omitted and `periods_truncated` is true. Reload and
 NO_MODEL do not retain period fields. The GUI exposes only read-only views.
 
+SE-FIT E2 (export campaign): while view transforms are allocated,
+`view_transform_matrix_count` and `view_transform_matrices` publish every
+transform graphgen.c applies, each a flat row-major list of (sdim+1)^2 exact
+REAL strings in homogeneous form (index 0 is normally the identity). Whole
+matrices spend the shared detail budget; `view_transform_matrices_truncated`
+is true when the list was cut, and a client must then not treat the list as
+complete. Facet element pages add `no_transform` (the facet's NO_TRANSFORM
+attribute: graphgen.c draws no copies of it). Capability
+`transform_matrix_array` is true in engines that publish these fields. The
+fields are read-only views; nothing is applied to the model.
+
 Capabilities `close_native_display`, `transform_parity_array`,
 `transform_color_array` and `surface_zoom` carry `_reason` strings. Closing the
 native display is a measured null callback in this isolated engine. Surface

@@ -12,7 +12,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | Card | State | Evidence |
 |---|---|---|
 | E1 | core + unit (s2); dock (s3); route + reader + CLI compare (s4); retained mesh source, route 78 PASS, reader 80 PASS (s5); docs + 9 help entries, route race fix (s6) | checks.txt s2, s4, s5 |
-| E2 | not started | |
+| E2 | engine publishes transform matrices + facet no_transform (s6); core/UI/route next (D-EXP-4) | checks.txt s6 |
 | E3 | not started | |
 | E4 | not started | |
 | E5 | not started | |
@@ -152,3 +152,6 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   race: reread after `reverse_orientation` raced the revision (Save refused as stale,
   correctly); route now waits for a settled revision (`settled(before)`), 78 PASS.
   `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
+- s6 E2 step 1: bridge.c publishes `view_transform_matrices` (+count, truncated flag),
+  facet `no_transform`, cap `transform_matrix_array`; real-engine harness 59 PASS.
+  `bin/evolver-engine.exe` rebuilt. Design D-EXP-4 recorded in DECISIONS-EXPORT.md.

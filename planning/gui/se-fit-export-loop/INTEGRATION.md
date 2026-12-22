@@ -12,6 +12,7 @@
 - s6: E1 docs + help catalog entries; route waits for a settled revision.
 
 ## Shared files modified
+- src/bridge.c (s6): facet `no_transform` (+2 lines after `nodisplay`), `view_transform_matrices` block before the element-visibility comment in add_display, cap `transform_matrix_array` (+1 line). planning/gui/protocol.md (+1 paragraph after the periods paragraph), gui/protocol/schema.json (+3 display keys, +1 element key). Engine rebuild required after integration.
 - gui/help/controls.json: 9 entries appended before the closing `]` (design.stlExport_*).
 - gui/README.md: new section "STL export (SE-FIT E1)" inserted before "Checkpoints and recovery (phase 20)".
 - gui/user-guide.html: new `<h2 id="stl-export">` inserted before `<h2 id="fluid-commands">`.

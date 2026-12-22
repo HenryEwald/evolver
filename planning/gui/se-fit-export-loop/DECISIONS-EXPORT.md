@@ -16,3 +16,25 @@ Distinct id prefix so these never clash with Codex's D-nnn entries.
   the same isolation E4 needs). Alternative rejected: loading the file into the
   live engine (changes the user's document) or parsing .dmp in C++ (a second
   datafile parser; the engine is the authority).
+
+## D-EXP-4 (s6, 2026-12-22): E2 transformed copies
+Screen 12 shows a "Transformed copies" section: Operation, Copies, Seam,
+Reflected normals. Operations: None; Reflect across X=0 / Y=0 / Z=0 (export
+defined); View transform k and All view transforms (engine matrices from the new
+optional `display.view_transform_matrices`, refused when truncated or absent).
+Copies n applies the operation 1..n times (bounded: n <= 64, triangles <=
+2,000,000); a copy whose matrix equals an earlier one (identity included,
+1e-12) is skipped and reported (reflection repeats after 1). Matrices must be
+affine (last row 0..0 w, w != 0) and non-singular (|det| > 1e-12), else refused.
+Orientation: determinant of the full homogeneous matrix (as graphgen.c
+`view_transform_det`); det < 0 reverses corner order. View-transform copies skip
+`no_transform` facets (as graphgen.c). Source data are the engine's
+fundamental-region element pages; display copies are never read, so nothing is
+applied twice; the engine is never sent `transforms` or `transform_expr`.
+Seam: "Merge coincident edges" (default) welds vertices within 1e-9 x bbox
+diagonal (snapped to the first copy's coordinates) and removes coincident
+faces from different copies (same orientation: keep one; opposite: interior
+wall, both removed); "Keep copies separate" welds nothing. Sidecar records
+operation, matrices, copies, skipped copies, weld tolerance and counts.
+Reason: exact engine data, matches the engine's own display convention, and the
+mockup's export-defined reflection works for models without view transforms.

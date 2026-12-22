@@ -1134,6 +1134,9 @@
                     "transform_color_count": {"type": "string", "pattern": "^(0|[1-9][0-9]*)$"},
                     "view_transform_swap_colors": {"type": "array", "items": {"type": "string", "pattern": "^-?[0-9]+$"}},
                     "transform_colors_truncated": {"type": "boolean"},
+                    "view_transform_matrix_count": {"type": "string", "pattern": "^(0|[1-9][0-9]*)$"},
+                    "view_transform_matrices": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}},
+                    "view_transform_matrices_truncated": {"type": "boolean"},
                     "periods_available": {"type": "boolean"},
                     "periods_truncated": {"type": "boolean"},
                     "torus_periods": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}},
@@ -1412,6 +1415,7 @@
                           "no_refine": {"type": "boolean"},
                           "noncontent": {"type": "boolean"},
                           "nodisplay": {"type": "boolean"},
+                          "no_transform": {"type": "boolean"},
                           "orientation": {"type": "string", "enum": ["1", "-1"]},
                           "wrap": {"type": "string", "pattern": "^-?(0|[1-9][0-9]{0,19})$"},
                           "corners": {
