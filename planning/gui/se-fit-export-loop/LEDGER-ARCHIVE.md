@@ -72,3 +72,74 @@ Closed session entries moved from LEDGER.md (verbatim).
   Route 78 PASS, reader 80 PASS + retained-vs-live compare. `bin/evolver-gui.exe`
   updated (cmp). Docs (gui/README.md, user-guide.html) and help catalog entries
   for the stlExport_* controls are still missing for all of E1 (next session).
+- s6 2026-12-22: E1 docs (gui/README.md section, user-guide `#stl-export`) and 9
+  `design.stlExport_*` help entries; controlHelpLint/controlHelp/mcpDrift pass. Route
+  race: reread after `reverse_orientation` raced the revision (Save refused as stale,
+  correctly); route now waits for a settled revision (`settled(before)`), 78 PASS.
+  `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
+- s6 E2 step 1: bridge.c publishes `view_transform_matrices` (+count, truncated flag),
+  facet `no_transform`, cap `transform_matrix_array`; real-engine harness 59 PASS.
+  `bin/evolver-engine.exe` rebuilt. Design D-EXP-4 recorded in DECISIONS-EXPORT.md.
+- s7 2026-12-22: E2 core in `gui/export/stlexport.{h,cpp}` (D-EXP-4): Operation/copies/seam options,
+  `addTransforms`, matrix helpers, copy list with repeat skip, 2M-triangle and 64-copy bounds, weld
+  (1e-9 x diagonal, different copies only) and coincident-face removal, sidecar `transform` object.
+  3 new suites (stlExportReflectedHalfBox 14, CoincidentSeams 4, ViewTransforms 15); all 9 stlExport
+  suites 90 PASS. A test expectation (reflect Y "copies do not touch") was wrong: the half box y=0
+  face lies on that mirror and is correctly removed as an interior wall; assertion corrected.
+  `bin/evolver-gui-unit.exe` and `bin/evolver-gui.exe` rebuilt and copied (cmp OK); the GUI
+  only gains the sidecar `transform` object until the panel exposes the options. Panel not started.
+- s8 2026-12-22: E2 panel "Transformed copies" (stlExport_operation/copies/seam/reflectedNormals;
+  view items only when the source holds >1 untruncated engine transforms; a view operation the
+  newly read model cannot carry falls back to None, reflections stay; ack resets when operation,
+  index, copies or seam change; suggested name gains -reflectx/-view1/-allviews). Transforms read
+  from state `display` (live page 1 and retained queryState; both confirmed by the route).
+  Fixture `validation/se-fit-export/fixtures/halfcat.fe`; route section 9; reader doubled-face and
+  mirror checks. Dump bumps the live revision (3 -> 5) - not an export defect, noted only.
+  `bin/evolver-gui.exe` updated (cmp); gui-unit unchanged since s7 (core untouched).
+  No shared integration file touched this session.
+- s9 2026-12-22: E2 help (4 `design.stlExport_*` entries: operation, copies, seam,
+  reflectedNormals; the label has no `act`); controlHelpLint 12 PASS, controlHelp, mcpDrift
+  pass. Docs: README "### Transformed copies (SE-FIT E2)", user-guide paragraphs.
+  Decision (adjoint lesson, plan card E2): delivered as a short user-guide lesson note
+  (Schwarz reflection, adjoint swaps straight lines and symmetry planes, how to complete
+  a patch with Export STL reflections). A bundled interactive tutorial is NOT built:
+  `fe/bonnet_movie.cmd`/`cmccousin.cmd` read `adjoint.cmd`, which is not shipped in fe/,
+  and the E2 acceptance column does not require it. Recorded as an outstanding gap
+  (optional polish, final report). Ledger s1-s5 moved to LEDGER-ARCHIVE.md.
+  `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
+- s9 step 2: viewport STL preview (D-EXP-5). Reason: approved Screen 12 draws the export
+  (original vs reflected copy, merged seam, open loops, "STL preview" chip); the numeric
+  panel alone cannot show a "visible seam". Plan gains triangleCopy, boundarySegments,
+  seamSegments; `gui/export/stlpreview.{h,cpp}` builds a model-unit DesignScene (copy 0
+  frontTint, copies `finish`, seam = pinnedLines accent 3 px, open boundary = windowLines
+  edgeConstraint 2 px, wireframe <= 50k triangles); `stlpreviewchip.cpp` paints the chip.
+  Viewport draws it instead of the live surface while the latest Export STL page is
+  visible and the plan is writable (controller event filter on Show/Hide). Unit
+  stlExportPreview 7 PASS; route 112 PASS, 0 FAIL (route does not assert the preview yet).
+  Camera is the live engine camera (no refit for the doubled extent) - check in captures.
+  `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated again (cmp).
+- s10 2026-12-22: route asserts the viewport preview (section 5 stale chip, section 9 scene
+  counts, seam/boundary lines, chip, framing by saturated-pixel border test, Report tab clears,
+  tab return); `Viewport::exportPreviewChipText()` accessor (viewport.h, shared, +1 line).
+  Route 121 PASS, reader 116 PASS. Framing decision: keep the engine camera (no refit). Reason:
+  the engine owns the camera (D-003, gui/AGENTS.md); halfcat's display already includes its
+  mirror so the frame fits. A reflection beyond the live display extent (e.g. Reflect Z on a
+  model without that transform) can exceed the frame; recorded as optional polish (gap).
+  `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
+- s10 step 2: route section 10 Screen 12 captures (both themes, 1440/1280/1000), 137 PASS;
+  controller rebuilds the preview on QEvent::PaletteChange (theme switch recolour). Agent
+  visual verdict: not passed (Evolve workspace capture; see checks.txt s10). Planned D-EXP-6:
+  in Design (Local camera) paint the export preview instead of the design scene with a
+  paint-time camera = current orientation fitted to the preview bounds (copy of
+  Viewport::fit(insets) similarity branch), skip design overlays while previewing; then
+  capture in the Design workspace. `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` (cmp).
+- s11: D-EXP-6 Design-workspace preview (paint-time fitted camera; design overlays and start card hidden) and labels (Original / Reflected copy / Open loop k / Merged seam; pure previewLabels, unit-tested). Route section 10 captures in Design: 143 PASS, reader PASS; stlExportPreview unit 15/15. Chip moves right of the Design Browser. Captures build-gui/s11-route3. `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
+- s12 2026-12-22: Screen 12 evidence `validation/se-fit-export/screens.md` (GATES format, 6 captures
+  hashed, landmarks, 6 recorded differences, agent verdict PASS WITH DIFFERENCES). Route: halfcat
+  `g 20` (reads as a catenoid), Browser folded, dock at top per capture; 145 PASS, reader PASS.
+  Light-theme dark viewport is the Design default (viewport.cpp designGuideColours), not export.
+  Not changed (shared Codex areas, recorded for the user): Results ribbon Export/Review groups,
+  sticky Cancel/Save footer in the dock scroll area. `bin/evolver-gui.exe` updated (cmp).
+- s12 step 3: preview docs (README paragraph, user-guide `<p>`). E3 started: D-EXP-7 recorded
+  (DECISIONS-EXPORT.md); `gui/export/sequence.h` committed as the spec, NOT built yet (no .cpp,
+  no CMake line). Stopped at the soft context wind-down.
