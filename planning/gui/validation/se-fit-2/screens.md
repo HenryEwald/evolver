@@ -319,3 +319,11 @@ At 1000x768 in both themes and scales, the full fallback note was visible
 for synthetic reverse 15 degrees. Left selected reverse 30 and hid the note.
 Right restored the original note. Study JSON matched each complete row.
 Direct plot events only. Visual approval remains open.
+
+### Session 93 (2026-12-21) Screen 05 direction change, partial
+
+At 1000x768 in both themes and scales, direct plot Right and Left events
+selected rows 6 -> 7 -> 6 at 90 degrees. Forward bounds [16,17] and reverse
+bounds [20,21] retained their respective fixture-6 and fixture-7 low and high
+run IDs. Parsed Study JSON matched each full synthetic row. Functional check
+only. Visual approval remains open.

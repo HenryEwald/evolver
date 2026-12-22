@@ -1035,6 +1035,25 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                             if(size.width()==1000){
                                 check(area && fallbackNote && bounds,"05 compact fallback widgets");
                                 if(!area || !fallbackNote || !bounds)continue;
+                                table->setRows(sample);
+                                view->selectRow(6);
+                                auto checkTurn=[&](int index,QString action){
+                                    QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
+                                    const auto expected=index==6
+                                        ? "forward 90 deg | Bo (dimensionless)\nLower 16   fixture-6-lo\nUpper 17   fixture-6-hi"
+                                        : "reverse 90 deg | Bo (dimensionless)\nLower 20   fixture-7-lo\nUpper 21   fixture-7-hi";
+                                    check(view->currentIndex().row()==index && bounds->isVisible() && bounds->text()==expected
+                                          && evidence->isVisible()
+                                          && QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==sample.at(index).toObject(),
+                                          QString("05 compact 90 deg ")+(scheme==Theme::Scheme::Dark?"dark ":"light ")
+                                              +action+" bounds, run IDs and JSON");
+                                };
+                                checkTurn(6,"forward");
+                                for(int target:{7,6}){
+                                    QKeyEvent arrow(QEvent::KeyPress,target==7?Qt::Key_Right:Qt::Key_Left,Qt::NoModifier);
+                                    QApplication::sendEvent(chart,&arrow);
+                                    checkTurn(target,target==7?"Right to reverse":"Left to forward");
+                                }
                                 for(bool reverse:{false,true}){
                                     const int start=reverse?12:1, adjacent=reverse?11:2;
                                     const QString trace=reverse?"reverse":"forward";

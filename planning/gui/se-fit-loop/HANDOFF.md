@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 92 (2026-12-21) was the last worked session. Next is session 93.
+Session 93 (2026-12-21) was the last worked session. Next is session 94.
 
 ## Where things stand
+- s93 compact 90 degree direction switch passed both scales. Screen 05 partial. Close FIX-059.
 - s92 compact reverse fallback passed both scales. Screen 05 partial. Close FIX-059.
 - s91 compact forward fallback plot keys and Study JSON passed both scales. Screen 05 partial. Close FIX-059.
 - s90 Screen 05 compact fallback captures. Note lives in centre comparison.
@@ -83,14 +84,14 @@ Session 92 (2026-12-21) was the last worked session. Next is session 93.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s92 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
+- bin/ evolver-gui s93 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
   s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Verify compact Screen 05 direction change at the shared 90 degree angle.
-   Right from forward row 6 to reverse row 7 and Left back. Check distinct
-   bounds, run IDs and exact Study JSON in both themes without activation.
+1. Audit Screen 05 against GATES.md using se-fit-2/screens.md and checks.txt.
+   Record which functional and visual requirements remain open and name
+   the first missing check or visual correction. Avoid repeating covered cases.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -107,7 +108,7 @@ Session 92 (2026-12-21) was the last worked session. Next is session 93.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit93/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit94/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 26 s. FIX-185 has been intermittent.

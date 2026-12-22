@@ -473,3 +473,8 @@ Session 92 (2026-12-21) limit-search setup off-desktop, no focus, retry 0
 build-gui/fit92/{cap,native}/limit-search at QT_SCALE_FACTOR 0.6666666667
 and 1. PASS 279/279 each, exit 0. Eight reverse fallback checks per scale
 including row 12 -> 11 -> 12. GUI cmp passed. Close failed on FIX-059.
+
+Session 93 (2026-12-21) limit-search setup off-desktop, no focus, retry 0
+build-gui/fit93/{cap,native}/limit-search at QT_SCALE_FACTOR 0.6666666667
+and 1. PASS 285/285 each, exit 0. Six new 90 degree selection checks per
+scale. GUI cmp passed. Close failed on existing FIX-059 status.
