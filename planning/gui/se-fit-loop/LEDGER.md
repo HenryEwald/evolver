@@ -237,4 +237,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 102: Screen 05 combined forward fixture passed (archive).
 - 103: Screen 05 reverse 30 and return passed (archive).
 - 104: Screen 05 keyboard gap passed (archive).
-- 105: Screen 05 history returned from reverse 60 via the cancelled family to forward 0 with matching bounds, JSON and CSV. Setup 546/546 each scale. Screen partial. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 105: History return passed (archive).
+- 106: Screen 05 forward 30 deg combined visual subset passed across 12 captures. Study and action layout remain partial. No bin changes.

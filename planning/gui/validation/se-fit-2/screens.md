@@ -467,3 +467,32 @@ Preview opens on reverse 60 without moving selection. Switching to the
 cancelled family closes it. Returning selects forward 0, Bo [10,11],
 fixture-0-lo and fixture-0-hi. The gap label hides, JSON matches row 0
 and the closed preview contains the original CSV. Visual review pending.
+
+### Session 106 (2026-12-22) Screen 05 combined forward 30 deg
+
+Agent pass for simultaneous trace, gap, selection and CSV visibility only.
+Compared cropped contact sheets against both approved 05 images. No browser
+Wipe, live focus check, solver qualification or user approval. Screen partial.
+
+- Dark and light at both scales show the disagreement above the plot.
+  The upper-left legend uses diamonds for forward, open squares for reverse
+  and X for Gap. Approved uses a top-right Unresolved key and labels the
+  break. Forward stops at 45 and resumes at 75 around the 60 degree X.
+  Reverse continues across 60. The selected point has a ring instead of
+  the reference vertical guide. The dashed 15 to 30 span and text below
+  the plot identify the flagged pair [11,12] to [12,13].
+- Row 3 highlights forward 30. Study shows dimensionless Bo [12,13],
+  fixture-2-lo and fixture-2-hi above scrollable JSON. The failed 60 row
+  has a reason and blank bounds. Rows follow schedule order, so reverse
+  30 is farther down than in the interleaved reference. At 1000 wide
+  scroll horizontally for trailing columns. The bounds and IDs still fit.
+- Preview CSV and Export CSV appear beside history below the table at
+  every size. Approved puts export in the header. Study mixes evidence
+  with solver settings and emphasizes Run family. Grouped Results,
+  prediction summary, run links and Inspect bracket parity remain open.
+- Logical content / Study / status layout from s97 applies to both themes
+  and scales. 1440x900 165/1110/868, 1280x800 165/950/768, 1000x768
+  165/670/736. Canonical deltas 0/+64/-4 px reflect native 330 vs 394 px
+  dock and 32 vs 28 px status area. Pixel probes confirm content and dock.
+  At x = width - 155 the painted tab edge ends 29 px above bottom at
+  100% and 28 at 150%, distinct from the nominal status layout boundary.

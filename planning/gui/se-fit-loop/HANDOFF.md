@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 105 (2026-12-22) was the last worked session. Next is session 106.
+Session 106 (2026-12-22) was the last worked session. Next is session 107.
 
 ## Where things stand
+- s106 Screen 05 forward 30 deg combined visual subset passed across 12 captures. Study and action layout remain partial. See se-fit-2/screens.md. No bin changes.
 - s105 Screen 05 history returned from reverse 60 via the cancelled family to forward 0 with matching bounds, JSON and CSV. Setup 546/546 each scale. Screen partial.
 - s104 Screen 05 Right keys selected the failed forward and qualified reverse 60 degree rows with unchanged family and CSV. Setup 522/522 each scale. Screen partial.
 - s103 Screen 05 reverse 30 degree selection and nine Left keys back to forward passed on one recorded family. Setup 456/456 at each scale. Screen partial.
@@ -58,10 +59,10 @@ Session 105 (2026-12-22) was the last worked session. Next is session 106.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 combined fixture visual review. Compare forward 30 degree
-   captures from build-gui/fit105/cap*/limit-search against approved 05
-   in both themes at canonical and compact sizes. Record shell deltas,
-   hashes, gap legend, bounds, evidence and CSV placement per GATES.md.
+1. Screen 05 run-link audit. Trace the selected lower/upper run IDs from
+   Compare traces to existing run inspection actions. Check historical
+   selection and failed rows against A5 and session 94. Record verified
+   paths and missing behavior for a bounded follow-up. No folder launches.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -78,7 +79,7 @@ Session 105 (2026-12-22) was the last worked session. Next is session 106.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit106/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit107/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 26 s. FIX-185 has been intermittent.
