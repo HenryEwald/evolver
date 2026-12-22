@@ -282,3 +282,10 @@ cursor rectangles in both qualified traces and the reverse gap. The
 forward gap fits entirely. The original bounds and JSON capture position
 still passes. Study was positioned by the harness. Actual Tab traversal
 and Ctrl+Home/End remain unverified. Screen partial.
+
+### Session 88 (2026-12-21) Screen 05 compact JSON, partial
+
+At 1000x768 in both themes and scales, the read-only editor ignored
+Ctrl+End and Ctrl+Home. Study stayed in place. Only the forward gap
+already showed both endpoints. Use Down and Up for longer records.
+These widget-local probes do not establish system keyboard behavior.

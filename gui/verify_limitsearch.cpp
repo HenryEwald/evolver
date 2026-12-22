@@ -909,6 +909,24 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                     return (QRegion(evidence->cursorRect(cursor))-evidence->viewport()->visibleRegion()).isEmpty();
                                 };
                                 if(size.width()==1000){
+                                    if(area){
+                                        auto outer=area->verticalScrollBar();
+                                        const int savedOuter=outer->value(),savedJson=jsonScroll->value();
+                                        for(auto key:{Qt::Key_End,Qt::Key_Home}){
+                                            outer->setValue(savedOuter);
+                                            jsonScroll->setValue(key==Qt::Key_End?0:jsonScroll->maximum());
+                                            const int before=jsonScroll->value();
+                                            QKeyEvent press(QEvent::KeyPress,key,Qt::ControlModifier);
+                                            QApplication::sendEvent(evidence,&press);
+                                            log<<tag<<(key==Qt::Key_End?" Ctrl+End":" Ctrl+Home")
+                                               <<" accepted="<<int(press.isAccepted())
+                                               <<" visible="<<int(visibleCursor(key==Qt::Key_End?end:QTextCursor(evidence->document())))
+                                               <<" JSON="<<before<<"->"<<jsonScroll->value()
+                                               <<" Study="<<savedOuter<<"->"<<outer->value()<<'\n';
+                                        }
+                                        outer->setValue(savedOuter);
+                                        jsonScroll->setValue(savedJson);
+                                    }
                                     const auto navigate=[&](Qt::Key key,const QTextCursor &target){
                                         if(jsonScroll->maximum()==0)return visibleCursor(target);
                                         for(int line=0;line<=jsonScroll->maximum();++line){

@@ -222,3 +222,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 85: Screen 05 Study capture scroll. Setup 191/205 -> 205/205 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 86: Screen 05 flagged pair visible with bounds. Updated bin/evolver-gui.exe (cmp passed).
 - 87: Screen 05 compact JSON keyboard traversal. Updated bin/evolver-gui.exe (cmp passed).
+- 88: Screen 05 Ctrl+End/Home ignored. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.

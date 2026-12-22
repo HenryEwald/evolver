@@ -441,3 +441,11 @@ full cursor rectangle visibility at both ends. The diagnostic value
 could be evaluated before navigation, so final-* removes it (253/253 each).
 bin/evolver-gui.exe cmp passed. No production behavior change.
 Session close failed on existing FIX-059 status.
+
+Session 88 (2026-12-21) Screen 05 compact JSON shortcut diagnostics
+build-gui/fit88/run-{1,0.6666666667}/limit-search/checks.txt
+Off-desktop no-focus setup, retry 0, 253/253 each (27 s, 26 s).
+32 widget-local presses from opposite endpoints, 0 accepted, 0 JSON
+or Study scrollbar changes. Target visible in 8 forward gap probes only.
+Diagnostics excluded from pass count. Existing Down/Up and capture checks
+passed. bin/evolver-gui.exe cmp passed. Close failed on existing FIX-059.
