@@ -359,3 +359,10 @@ remain partial. No new captures, numerical verdict or user approval.
 Family history switched between two cancelled results with overlapping angles.
 Preview closed on switch and reopened with the selected CSV. Functional check
 only. Qualified run IDs and visual comparison remain open.
+
+### Session 96. Screen 05 partial
+
+At forward 30 degrees, selecting fixture A showed [12, 13] with history-a-lo
+and history-a-hi. B showed [26, 27] with history-b-lo and history-b-hi.
+Each selection reset Preview CSV and restored the matching JSON and CSV.
+Synthetic presentation records only. Visual comparison remains open.

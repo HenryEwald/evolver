@@ -495,3 +495,9 @@ After 283/286. Both runs fail the same three FIX-185 visible reasons.
 Cancelled A (22 rows from disk) and B (6 inline) share 0, 45 and 90 deg.
 B to A to B compares complete table source, first JSON and recorded CSV.
 No qualified bound run IDs proven. No native dialogs. Close failed FIX-059.
+
+Session 96 (2026-12-21) limit-search setup, off-desktop, NO_FOCUS=1, scale 0.6666666667
+build-gui/fit96/cap, retry 0, exit 1, 285/288. FIX-185 finite fields, bounds and attempt limits.
+PASS cancelled A/B and synthetic done A/B at forward 30 deg. Same case, distinct
+family IDs and CSV files. Exact bounds and endpoint IDs, row JSON and full CSV
+preview matched on both selections. GUI build and bin cmp passed.

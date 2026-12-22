@@ -7,7 +7,9 @@
 #include "ribbon.h"
 #include "workspacebar.h"
 #include <QMenuBar>
+#include "fluid/limitsearch.h"
 #include "fluid/limitsearchpanel.h"
+QJsonObject recordLimitFamilyFixture(Shell &,const QJsonObject &,const QByteArray &);
 #include <QTime>
 #include <QHeaderView>
 #include <QFileInfo>
@@ -1126,6 +1128,31 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                 };
                 check(second["family_id"]!=r["family_id"]&&second["rows"].toArray().size()==6&&recall(r)&&recall(second),
                       "05 family history restores overlapping cases, evidence and CSV A then B");
+                auto fixture=[&](QString tag,int lo){
+                    const auto lower=tag+"-lo",upper=tag+"-hi";
+                    Limit::FamilyRow item{"fixture",30,"deg","forward","f","plane","Bo","dimensionless",
+                        double(lo),double(lo+1),lower.toStdString(),upper.toStdString(),"done","",
+                        {lower.toStdString(),upper.toStdString()}};
+                    QJsonObject row{{"case","same-case"},{"geometry","fixture"},{"angle","30"},
+                        {"trace","forward"},{"branch","f"},{"status","done"},
+                        {"lower",QString::number(lo)},{"upper",QString::number(lo+1)},
+                        {"lower_run",lower},{"upper_run",upper}};
+                    return recordLimitFamilyFixture(shell,row,QByteArray::fromStdString(Limit::familyCsv({item})));
+                };
+                const auto a=fixture("history-a",12),b=fixture("history-b",26);
+                QTest::qWait(450);
+                auto qualifiedRecall=[&](const QJsonObject &record,QString expected){
+                    if(!recall(record))return false;
+                    const auto row=record["rows"].toArray().first().toObject();
+                    auto label=shell.findChild<QLabel *>("limitSelectedBounds");
+                    return label&&label->isVisible()&&label->text()=="forward 30 deg | Bo (dimensionless)\n"+expected
+                        &&csvView->toPlainText().contains(row["lower_run"].toString())
+                        &&csvView->toPlainText().contains(row["upper_run"].toString());
+                };
+                check(qualifiedRecall(a,"Lower 12   history-a-lo\nUpper 13   history-a-hi"),
+                      "05 qualified history A restores 30 degree bounds, run IDs, JSON and CSV");
+                check(qualifiedRecall(b,"Lower 26   history-b-lo\nUpper 27   history-b-hi"),
+                      "05 qualified history B restores 30 degree bounds, run IDs, JSON and CSV");
             }
             set("span_relative","");set("span_floor","");
             scope->setCurrentIndex(scope->findData("single"));

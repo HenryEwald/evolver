@@ -214,10 +214,10 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 79: A4 saved 10 deg midpoint inside tolerance, cold qualified (archive).
 - 80: Default limit-search 650/650 in 502 s (archive).
 - 81: Screen 05 legend and gap labels reviewed across 24 clients (archive).
-- 82: Screen 05 orientation ticks. Setup 118/154 -> 154/154 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.
-- 83: Screen 05 selected bounds and run IDs. Setup 154/157 -> 157/157 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.
-- 84: Screen 05 Study review partial across 48 clients. Compact capture scroll hides lower bound. No bin changes. Close FIX-059.
-- 85: Screen 05 Study capture scroll. Setup 191/205 -> 205/205 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 82: Screen 05 orientation ticks (archive).
+- 83: Screen 05 selected bounds and run IDs (archive).
+- 84: Screen 05 Study review partial across 48 clients (archive).
+- 85: Screen 05 Study capture scroll (archive).
 - 86: Screen 05 flagged pair visible with bounds. Updated bin/evolver-gui.exe (cmp passed).
 - 87: Screen 05 compact JSON keyboard traversal. Updated bin/evolver-gui.exe (cmp passed).
 - 88: Screen 05 Ctrl+End/Home ignored. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
@@ -228,3 +228,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 93: Screen 05 compact 90 deg turn passed both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 94: Screen 05 gate audit partial. Historical family selection next. No bin changes.
 - 95: A5 session history for cancelled families passed. Qualified IDs pending. Updated bin/evolver-gui.exe (cmp passed). FIX-185 and close FIX-059.
+- 96: A5 qualified history fixtures passed. Setup 285/288 (FIX-185). Updated bin/evolver-gui.exe (cmp passed).
