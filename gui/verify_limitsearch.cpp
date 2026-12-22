@@ -1526,6 +1526,14 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                                       && plot[adjacent].previousRow==(cold?-1:adjacent-1)
                                                       && QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==rows.at(adjacent).toObject(),
                                                       stepTag+" plot link and selected evidence");
+                                                QString expectedComparison=reverse
+                                                    ? "Disagreement at 30 deg vs Forward row 3\nForward f [12, 13]\n> Reverse %1\nOther lower fixture-2-lo\nOther upper fixture-2-hi"
+                                                    : "Disagreement at 30 deg vs Reverse row 12\n> Forward %1\nReverse r [16, 17]\nOther lower fixture-11-lo\nOther upper fixture-11-hi";
+                                                expectedComparison=expectedComparison.arg(cold?"cold-1 [0.375, 0.4375]"
+                                                    :(reverse?"r [16, 17]":"f [12, 13]"));
+                                                if(!cold) expectedComparison+="\nFlagged span change (absolute): 1";
+                                                check(comparison && comparison->isVisible() && comparison->text()==expectedComparison,
+                                                      stepTag+" Study comparison refresh");
                                                 check(cold ? pair->isHidden() && bounds->isVisible() && bounds->text()==expectedBounds
                                                              && fallbackNote->isVisible() && fallbackNote->text()==expectedFallback
                                                            : pair->isVisible() && pair->text()==(reverse?reversePair:forwardPair) && fallbackNote->isHidden()

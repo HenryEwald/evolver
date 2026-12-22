@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 167 (2026-12-22). Screen 05 partial. Study history refresh passed 36/36 visits, setup 979/979.
+
 SE-FIT session 166 (2026-12-22). Screen 05 partial. Fallback audit found missing Study comparison coverage on cold recall.
 
 SE-FIT session 165 (2026-12-22). Screen 05 partial. Compact flag, intervals, IDs and log buttons passed agent review in both themes and directions (4/4).

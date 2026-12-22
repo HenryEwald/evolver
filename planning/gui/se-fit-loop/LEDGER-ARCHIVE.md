@@ -193,3 +193,6 @@ Closed items moved out of LEDGER.md.
 - 160: Study opposite row. Setup 919/943 then 943/943. limitTracePair 11/11. bin/evolver-gui.exe and bin/evolver-gui-unit.exe cmp OK.
 - 161: Screen 05 compact verdict and log buttons visible 8/8. Partial. No bin changes.
 - 162: Study opposite run IDs. Setup 919/943 then 943/943. limitTracePair 11/11. bin/evolver-gui.exe and bin/evolver-gui-unit.exe cmp OK.
+
+- 56: screen 04 gap (c) inline units implemented. Source checks 0/4 to 4/4. Real-window approval failed before launch. bin/ evolver-gui updated (cmp ok).
+- 57: Screen 04 gap (c) verified, retry 81/82 before and 82/82 after. Six dock comparisons in se-fit-2/screens.md. Updated bin/evolver-gui.exe (cmp passed). Session close still flags FIX-059.
