@@ -992,3 +992,8 @@ s155 Screen 05 layout audit. Two saved fit153 clients and approved 05 dark
 reviewed against limitTraceComparison in gui/fluid/limitsearchpanel.cpp.
 See screens.md. No build, route or Export CSV. Empty plan retried with
 screens.md (static only). Close blocked by existing FIX-059 status.
+s156 Screen 05 partial. Off-desktop limit-search setup, no focus, scale
+0.6666666667, retry 0. build-gui/fit156/before 907/927 (20 marker failures),
+after 927/927 exit 0. Touching and disjoint 30 deg pairs mark Forward or
+Reverse with > on the existing line. Keyboard return and gap clearing pass.
+No Export CSV. Visual review pending. bin/evolver-gui.exe cmp passed.

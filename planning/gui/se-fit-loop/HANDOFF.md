@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 155 (2026-12-22) was the last worked session. Next is session 156.
+Session 156 (2026-12-22) was the last worked session. Next is session 157.
 
 ## Where things stand
+- s156 Screen 05 partial. Study marks the selected direction with >. See se-fit-2/checks.txt.
 - s155 Compact Study layout recommendation in se-fit-2/screens.md. Partial. No bin changes.
 - s154 Screen 05 grouping audit in se-fit-2/screens.md. Partial. No bin changes.
 - s153 Screen 05 guide review in se-fit-2/screens.md. Partial. No bin changes.
@@ -89,13 +90,14 @@ Session 155 (2026-12-22) was the last worked session. Next is session 156.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s152, evolver-gui-unit s142 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui s156, evolver-gui-unit s142 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 mark the selected direction in limitTraceComparison
-   without adding a line. Test forward and reverse selection in setup.
-   Keep scheduled keyboard and CSV order. Never open Export CSV.
+1. Screen 05 review the new Study selection marker in fit156/after/limit-search
+   forward and reverse 30 deg client crops, both themes and three widths.
+   Check wrapping and visibility of both log buttons. Long bounds remain
+   unverified. Keep keyboard and CSV order. Never open Export CSV.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design

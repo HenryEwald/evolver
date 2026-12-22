@@ -1256,7 +1256,7 @@ QWidget *limitSearchPanel(Shell &s) {
     traceComparison->setWordWrap(true);
     traceComparison->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     traceComparison->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    traceComparison->setToolTip("Both branches at the selected angle. Only strictly separated intervals disagree.");
+    traceComparison->setToolTip("The > marker identifies the selected direction. Only strictly separated intervals disagree.");
     traceComparison->hide();
     form->addRow(traceComparison);
     auto evidence=new QPlainTextEdit;
@@ -1330,18 +1330,6 @@ QWidget *limitSearchPanel(Shell &s) {
         pair->setVisible(!pair->text().isEmpty());
         traceComparison->clear();
         traceComparison->hide();
-        if(!selected.isEmpty()){
-            const auto traces=Fluid::selectedTracePair(familyTable->sourceRows(),selected.first().row());
-            if(traces){
-                auto interval=[](const QJsonObject &entry){
-                    return entry["branch"].toString()+" ["+entry["lower"].toString()+", "+entry["upper"].toString()+"]";
-                };
-                traceComparison->setText(QString(traces->disjoint?"Disagreement at ":"Overlap at ")
-                    +traces->forward["angle"].toString()+" deg\nForward "+interval(traces->forward)
-                    +"\nReverse "+interval(traces->reverse));
-                traceComparison->show();
-            }
-        }
         if(selected.isEmpty()){
             bounds->clear();
             bounds->hide();
@@ -1350,6 +1338,17 @@ QWidget *limitSearchPanel(Shell &s) {
             return;
         }
         const auto row=selected.first().data(Qt::UserRole).toJsonObject();
+        if(const auto traces=Fluid::selectedTracePair(familyTable->sourceRows(),selected.first().row())){
+            auto interval=[](const QJsonObject &entry){
+                return entry["branch"].toString()+" ["+entry["lower"].toString()+", "+entry["upper"].toString()+"]";
+            };
+            const bool forward=row["trace"].toString()=="forward";
+            traceComparison->setText(QString(traces->disjoint?"Disagreement at ":"Overlap at ")
+                +traces->forward["angle"].toString()+" deg"
+                +(forward?"\n> Forward ":"\nForward ")+interval(traces->forward)
+                +(forward?"\nReverse ":"\n> Reverse ")+interval(traces->reverse));
+            traceComparison->show();
+        }
         const auto decisions=row["decisions"].toArray();
         for(const auto &entry:decisions){
             const auto decision=entry.toObject();
