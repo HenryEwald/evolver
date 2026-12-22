@@ -717,3 +717,10 @@ Upper exact verified tail passed. Restored probes before deselection.
 GUI build and bin/evolver-gui.exe cmp passed. SHA-256
 GUI 5A6C9F0F43F47A4F13D918F09C4E692066A6E33F04A25CA1694219FCB1FEC1C5
 fixture source B153B91EA449A66293C6DEA67401414324F393725AD44A434BF1EDDB1B9B1128
+
+Session 113 (2026-12-22) Screen 05 compact agent review only
+Reused session 112 evidence at 6e341104 (hashes above), no build or route rerun.
+build-gui/fit112/fixed/cap{1,0.6666666667}/limit-search/05-endpoint-*.png
+474 x 707 and 316 x 471 respectively, dark/light x lower/upper per scale.
+8/8 readable endpoint labels and matching verified IDs. Comparison grid
+build-gui/fit113/grid.png includes approved Screen 05 Results crops.

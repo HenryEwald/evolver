@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 113 (2026-12-22). Screen 05 A5 compact endpoint controls and verified status passed agent review in eight widget captures. Screen partial.
+
 SE-FIT session 112 (2026-12-22). Screen 05 A5 fixed FIX-187. Lower rejected a matching attempt with the wrong run and Upper verified independently. Setup passed 563/563 at both scales. Screen partial.
 
 SE-FIT session 111 (2026-12-22). Screen 05 A5 rejected a changed transcript prefix and reopened the intact upper log. Setup passed 561/561 at both scales. Screen partial.

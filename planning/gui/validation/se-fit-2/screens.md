@@ -540,3 +540,15 @@ Upper reopened with its exact verified tail. Functional evidence only.
 At 1000 x 768 in light theme, local Space on Lower cleared the previous
 Upper tail and showed only the lower ID and Worker log unavailable.
 Upper reopened with its exact verified tail. Functional checks only.
+
+### Session 113 | Screen 05 partial
+Agent pass for compact endpoint access only. Compared the eight session 112
+widget grabs with the Results area of approved/05-dark.png and 05-light.png.
+At 1000 x 768, both themes and scales show forward 30 deg, dimensionless Bo,
+Lower 12 and Upper 13 with distinct run IDs. The reference uses inline links.
+Here two equal-width buttons below scrollable JSON have a visible gap and
+complete labels. Each opens a separate view of the chosen log in the same
+pane. Its ID matches the corresponding bound. SHA-256 verified (last 64 KiB)
+fits on one line clear of the scrollbar. The first tail line is a fragment
+("t" or "r output") at the byte cutoff. Subsequent low/high lines are intact.
+No verdict on the full dock, prediction, warning, focus or canonical layout.

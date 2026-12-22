@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 112 (2026-12-22) was the last worked session. Next is session 113.
+Session 113 (2026-12-22) was the last worked session. Next is session 114.
 
 ## Where things stand
+- s113 Screen 05 A5 compact endpoint controls and verified status passed agent review in eight widget captures. Screen partial. No bin changes.
 - s112 Screen 05 A5 fixed FIX-187. Lower rejected a matching attempt with the wrong run and Upper verified independently. Setup passed 563/563 at both scales. Screen partial.
 - s111 Screen 05 A5 rejected a changed transcript prefix and reopened the intact upper log. Setup passed 561/561 at both scales. Screen partial.
 - s110 Screen 05 A5 long endpoint tails and Page Down passed 559/559 at both scales. Screen partial.
@@ -19,20 +20,6 @@ Session 112 (2026-12-22) was the last worked session. Next is session 113.
 - s108 Screen 05 Lower log and Upper log inspect the selected qualified case through private search probes and workerLog. Synthetic records in setup. Screen partial.
 - s107 Screen 05 A5 audit found display-only endpoint IDs. Family selection does not drive single-search run actions. Failed rows need separate attempt lookup. Partial. No bin changes.
 - s106 Screen 05 forward 30 deg combined visual subset passed across 12 captures. Study and action layout remain partial. See se-fit-2/screens.md. No bin changes.
-- s105 Screen 05 history returned from reverse 60 via the cancelled family to forward 0 with matching bounds, JSON and CSV. Setup 546/546 each scale. Screen partial.
-- s104 Screen 05 Right keys selected the failed forward and qualified reverse 60 degree rows with unchanged family and CSV. Setup 522/522 each scale. Screen partial.
-- s103 Screen 05 reverse 30 degree selection and nine Left keys back to forward passed on one recorded family. Setup 456/456 at each scale. Screen partial.
-- s102 Screen 05 combined forward 30 degree selection, flagged pair, forward gap, intact reverse and matching CSV passed both themes and scales. Setup 326/326 each. Screen partial.
-- s101 Screen 05 history stayed readable with the shell engine pointer cleared at 1000 x 768 in both themes. Setup 320/320 at each scale. Screen partial.
-- s100 Screen 05 long JSON paths passed at 1000 x 768 in both themes and scales. Setup 316/316 each. Screen partial.
-- s99 Screen 05 signed Bo history [-13,-12] and [-1,1] passed both themes and scales. Setup 312/312 each. Screen partial.
-- s98 Screen 05 empty family cleared selection, bounds, JSON and CSV and hid table and plot in both themes. Setup 300/300. Screen partial. History hides with comparison. Fixture reset uses hidden chooser index.
-- s97 Family history visual slice passed both scales. Screen 05 partial.
-- s96 qualified history fixtures passed both switches. Setup 285/288 (FIX-185).
-- s95 added Family history in Compare traces. Cancelled A/B passed. Setup 283/286 (FIX-185).
-- s94 audited Screen 05 against GATES.md. Partial. See session 94 in
-  validation/se-fit-2/screens.md and checks.txt. No bin changes.
-- s93 compact 90 degree direction switch passed both scales. Screen 05 partial. Close FIX-059.
 - s65 added synthetic 14-row display fixture in verify_limitsearch.cpp.
   Six widget grabs under build-gui/fit65/cap/limit-search/05-fixture-*.
   Plot now follows table reset. No solver qualification or fallback test.
@@ -65,11 +52,10 @@ Session 112 (2026-12-22) was the last worked session. Next is session 113.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A5. Review compact endpoint log captures from
-   build-gui/fit112/fixed/cap{1,0.6666666667}/limit-search/05-endpoint-*.png
-   for clipping, readable status and separation of the two controls.
-   Compare both themes with Screen 05 evidence area. Record subset verdict.
-   Leave failed-row links to Screen 06.
+1. Screen 05 A5. Audit the approved Prediction block against the selected
+   family row and its persisted evidence. Map previous angle, endpoint check
+   and fallback to available fields and identify any missing provenance.
+   Check sessions 90-94 first. Leave failed-row links to Screen 06.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -86,7 +72,7 @@ Session 112 (2026-12-22) was the last worked session. Next is session 113.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit113/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit114/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

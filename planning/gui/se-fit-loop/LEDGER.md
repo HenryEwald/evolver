@@ -244,3 +244,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 110: A5 tails (archive).
 - 111: A5 prefix (archive).
 - 112: A5 wrong run rejected. bin/evolver-gui.exe cmp OK.
+- 113: Compact endpoint logs passed agent review (8 crops). No bin changes.
