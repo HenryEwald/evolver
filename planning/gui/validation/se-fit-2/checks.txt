@@ -949,3 +949,8 @@ First relink denied while baseline ran. After exit rebuilt GUI and cmp passed.
 build-gui/fit147/cap 896/896, retry 0, both themes at 1000/1280/1440.
 Compact review in screens.md. V14 passed with s120 published R7 tally.
 Session close failed on existing FIX-059 status.
+
+Session 148. Screen 05 off-desktop limit-search setup on 44eeca86.
+EVOLVER_VERIFY_NO_FOCUS=1 EVOLVER_VERIFY_LIMIT_SETUP=1 QT_SCALE_FACTOR=1
+build-gui/fit148/cap PASS 896/896 exit 0 retry 0 129s. Six crops in screens.md.
+Explicit route plan passed after empty clean-tree plan. Close failed on existing FIX-059 status.

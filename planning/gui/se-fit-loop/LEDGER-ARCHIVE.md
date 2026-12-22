@@ -169,3 +169,9 @@ Closed items moved out of LEDGER.md.
   Run family visible but disabled until LimitFamilyJob dispatch (decision: one panel with a Search combo,
   not a 6th sweep mode; Private engines shown read-only from the budget). bin/ evolver-gui, evolver-gui-unit updated (cmp ok).
 - 138: Reverse 30 fallback breaks the flagged link. Test specified in se-fit-2/screens.md. No bin changes.
+- 139: Reverse 30 history round trip, setup 776/776. bin/evolver-gui.exe updated (cmp OK).
+- 140: Forward 30 history round trip, setup 830/830. bin/evolver-gui.exe updated (cmp OK).
+- 141: Screen 05 selected comparison audit and test proposal in se-fit-2/screens.md. No bin changes.
+- 142: Screen 05 pure selectedTracePair, 11/11. bin/evolver-gui-unit.exe updated (cmp OK). UI pending.
+- 143: Study selected trace intervals and gap clearing. Setup 861/861. bin/evolver-gui.exe updated (cmp OK).
+- 144: Screen 05 touching intervals and ambiguous reverse tested. Setup 866/866. bin/evolver-gui.exe updated (cmp OK).

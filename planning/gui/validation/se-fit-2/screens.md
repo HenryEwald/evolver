@@ -928,3 +928,21 @@ SHA-256 for the build based on 1cf90cd2 plus this session's changes
 - GUI 7F4B1FD09010FB0A60448AD9680156B51D95FAEA9EAC989B166148C8A89BF9A3
 - Engine 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
 - Fixture source gui/verify_limitsearch.cpp D077D691F3C8FF4596068FA4A02318F760C9074492B4F237567A4FCDDBCD2DCF
+
+### Session 148. Screen 05 signed Bo key, agent review only
+
+Reviewed forward 30 plot crops in both themes from
+build-gui/fit148/cap/limit-search/05-fixture-forward-{dark,light}-1000.png
+(1000x768 at 150%, 1500x1152 physical) and the corresponding fit147
+1280x800 and 1440x900 captures at 100%. All six pass for key visibility.
+The upper-right signed Bo midpoint caption clears the left legend.
+The ring encloses the forward 30 marker at the end of the dashed
+15 to 30 span. The cross at 60 breaks only forward. Reverse squares
+stay connected above the separate forward circles.
+
+Gate 05 remains partial. The reference uses a diamond and dashes for
+reverse, an unresolved key and a vertical selection guide. Here dashes
+mean flagged span on either trace. Only the tooltip explains them.
+The Gap key indicates absent bounds. The ring selects one interval.
+The table ordering and Study grouping differences from s146 remain
+outside this plot review. No CSV action or solver qualification.
