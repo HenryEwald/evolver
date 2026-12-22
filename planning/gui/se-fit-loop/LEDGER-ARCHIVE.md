@@ -153,3 +153,6 @@ Closed items moved out of LEDGER.md.
 - 131: Wider CSV previews pass. Setup 704/704. bin/evolver-gui.exe cmp OK. Close FIX-059.
 - 132: Gate 05 audit. Forward pair proven, reverse flag untested. No bin changes.
 - 133: Reverse pair passed 6 captures. Setup 716/716. bin/evolver-gui.exe cmp OK. Close FIX-059.
+- 113: Compact endpoint logs passed agent review (8 crops). No bin changes.
+- 114: Prediction audit in screens.md. No bin changes.
+- 134: FIX-189 reproduced 6/6. bin/evolver-gui.exe restored, cmp OK.

@@ -734,3 +734,9 @@ Same clipping with saved history and plot keys in both themes. At 1000, 1280,
 1440 px, row index 11 occupied y=210..238 of 221, 240..268 of 253 and
 330..358 of 353 respectively. Text cut off at two smaller widths and readable
 at 1440. Immediate reset gave identical geometry. FIX-189 remains open.
+
+### Session 135 - Screen 05 selected cell (partial, geometry check)
+Saved reverse history, 11 Right events. Both themes at 1000, 1280 and 1440 px
+kept row 11 inside the table viewport after the flagged pair appeared.
+Cell y ranges were 180..208 of 221, 210..238 of 253 and 300..328 of 353.
+Pair and bounds remained fully visible together. FIX-189 verified.

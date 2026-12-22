@@ -237,8 +237,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 110: A5 tails (archive).
 - 111: A5 prefix (archive).
 - 112: A5 wrong run rejected. bin/evolver-gui.exe cmp OK.
-- 113: Compact endpoint logs passed agent review (8 crops). No bin changes.
-- 114: Prediction audit in screens.md. No bin changes.
+- 113: (archive).
+- 114: (archive).
 - 115: Prediction source_case (archive).
 - 116: Source angle (archive).
 - 117: Prediction crops (archive).
@@ -258,4 +258,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 131: Wider previews (archive).
 - 132: Flag audit (archive).
 - 133: Reverse pair (archive).
-- 134: FIX-189 reproduced 6/6. bin/evolver-gui.exe restored, cmp OK.
+- 134: (archive).
+- 135: FIX-189 verified 722/722. bin/evolver-gui.exe cmp OK.

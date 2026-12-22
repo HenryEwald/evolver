@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 134 (2026-12-22) was the last worked session. Next is session 135.
+Session 135 (2026-12-22) was the last worked session. Next is session 136.
 
 ## Where things stand
+- s135 FIX-189 verified across six layouts. Setup 722/722. Screen 05 partial.
 - s134 Reverse flagged history selection audited via plot Right x11. See se-fit-2/screens.md. Screen 05 partial.
 - s133 Reverse flagged pair and bounds passed both themes at all three widths. Setup 716/716. Screen 05 partial.
 - s132 Gate 05 audit only. Reverse flagged pair untested. No bin changes.
@@ -68,15 +69,14 @@ Session 134 (2026-12-22) was the last worked session. Next is session 135.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s134, evolver-gui-unit s119 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185, FIX-189.
+- bin/ evolver-gui s135, evolver-gui-unit s119 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Fix FIX-189 Screen 05 reverse flagged plot selection clipping. Apply
-   git apply build-gui/fit134/visibility.patch (local failing probe, 716/722).
-   Keep the saved history and visualRect checks. Inspect showCase layout changes
-   after pair appears in limitsearchpanel.cpp. Verify setup across six layouts,
-   including clearing and midpoint checks. Never open Export CSV.
+1. Audit remaining Screen 05 gate evidence against GATES.md and approved
+   references. Identify missing comparisons for legend, markers, table and
+   evidence dock across themes and sizes. Record verdicts or precise gaps
+   in se-fit-2/screens.md. Never open Export CSV.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -93,7 +93,7 @@ Session 134 (2026-12-22) was the last worked session. Next is session 135.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit135/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit136/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

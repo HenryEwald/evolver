@@ -1339,6 +1339,9 @@ QWidget *limitSearchPanel(Shell &s) {
         bounds->show();
         evidence->setPlainText(QString::fromUtf8(QJsonDocument(row).toJson()));
         evidence->show();
+        // Pair and evidence labels can shrink the viewport after plot navigation.
+        layout->activate();
+        results->scrollTo(selected.first());
     };
     QObject::connect(familySelection,&QItemSelectionModel::selectionChanged,evidence,showCase);
     QObject::connect(familyTable,&QAbstractItemModel::modelReset,evidence,showCase);

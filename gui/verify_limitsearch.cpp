@@ -933,6 +933,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                         return QByteArray::fromStdString(Limit::familyCsv(records));
                     };
                     const auto combinedCsv=fixtureCsv(interrupted);
+                    const auto reverseRecord=recordLimitFamilyFixture(shell,reverseFlagged,fixtureCsv(reverseFlagged));
                     const auto combined=recordLimitFamilyFixture(shell,interrupted,combinedCsv);
                     auto chooser=shell.findChild<QComboBox *>("limitFamilyHistory");
                     QTest::qWait(450);
@@ -1157,19 +1158,32 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                           tag+" history returns to first forward case with matching CSV and evidence");
                                 }
                             }
-                            if(area && pair && bounds){
-                                table->setRows(reverseFlagged);
-                                view->selectRow(11);
-                                QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
+                            if(area && pair && bounds && chooser && chart){
+                                // Keep the selected family stable across controller refreshes.
+                                chooser->setCurrentIndex(chooser->findData(reverseRecord["family_id"].toString()));
+                                QTest::qWait(450);
+                                for(int step=0;step<11;++step){
+                                    QKeyEvent right(QEvent::KeyPress,Qt::Key_Right,Qt::NoModifier);
+                                    QApplication::sendEvent(chart,&right);
+                                    QTest::qWait(20);
+                                }
+                                QTest::qWait(100);
                                 area->verticalScrollBar()->setValue(bounds->mapTo(area->widget(),QPoint()).y()-4);
                                 const auto tag=QString("05-reverse-flag-%1-%2")
                                     .arg(scheme==Theme::Scheme::Dark?"dark":"light").arg(size.width());
+                                const auto selectedCell=view->visualRect(view->currentIndex());
+                                check(table->sourceRows()==reverseFlagged && view->currentIndex().row()==11 && selectedCell.isValid()
+                                      && view->viewport()->rect().contains(selectedCell),
+                                      tag+QString(" plot selection y=%1..%2 of %3").arg(selectedCell.top())
+                                          .arg(selectedCell.bottom()).arg(view->viewport()->height()));
                                 check(view->currentIndex().row()==11
                                       && showsBounds("reverse","16   fixture-11-lo","17   fixture-11-hi")
                                       && pair->text()=="Flagged span change (absolute): 1\n45 deg [17, 18]  fixture-10-lo / fixture-10-hi  to  30 deg [16, 17]  fixture-11-lo / fixture-11-hi"
                                       && fullyVisible(pair) && fullyVisible(bounds),
                                       tag+" flagged pair and bounds fully visible together");
                                 check(shell.grab().save(directory+"/"+tag+".png"),tag+" capture");
+                                chooser->setCurrentIndex(chooser->findData(combined["family_id"].toString()));
+                                QTest::qWait(450);
                                 table->setRows(sample);
                             }else check(false,"05 reverse flagged pair widgets");
                             if(size.width()==1000){

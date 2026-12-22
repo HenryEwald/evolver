@@ -881,3 +881,10 @@ Saved history plus 11 plot Right events and 100 ms settle 716/722. Only six new
 viewport containment assertions failed. Pair, bounds, clearing and midpoint passed.
 Raw build-gui/fit134/final/limit-search. Temporary visibility.patch reversed after run.
 Rebuilt original GUI and compared bin copy. No production edits.
+
+Session 135 - FIX-189. Saved history probe 716/722 before (s134), 722/722 after
+layout activation and scrolling to the selected case. Off-desktop limit-search
+setup, retry 0, 89 s. Pair, bounds, clearing and midpoint checks passed.
+Raw build-gui/fit135/cap/limit-search. V14 passed with s120 published R7 tally.
+Other planned routes are serial focus routes and were excluded.
+Session close failed on the existing invalid FIX-059 status.

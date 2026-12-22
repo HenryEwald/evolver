@@ -2648,5 +2648,5 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: SE-FIT 134
 - Capture: build-gui/fit134/table.png
 - Triage: reproduced
-- Evidence: [Session 134 checks](validation/se-fit-2/checks.txt)
-- Status: Reproduced
+- Evidence: [Sessions 134 and 135 checks](validation/se-fit-2/checks.txt)
+- Status: Verified
