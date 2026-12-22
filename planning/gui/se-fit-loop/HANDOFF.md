@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 100 (2026-12-22) was the last worked session. Next is session 101.
+Session 101 (2026-12-22) was the last worked session. Next is session 102.
 
 ## Where things stand
+- s101 Screen 05 history stayed readable with the shell engine pointer cleared at 1000 x 768 in both themes. Setup 320/320 at each scale. Screen partial.
 - s100 Screen 05 long JSON paths passed at 1000 x 768 in both themes and scales. Setup 316/316 each. Screen partial.
 - s99 Screen 05 signed Bo history [-13,-12] and [-1,1] passed both themes and scales. Setup 312/312 each. Screen partial.
 - s98 Screen 05 empty family cleared selection, bounds, JSON and CSV and hid table and plot in both themes. Setup 300/300. Screen partial. History hides with comparison. Fixture reset uses hidden chooser index.
@@ -48,14 +49,14 @@ Session 100 (2026-12-22) was the last worked session. Next is session 101.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s100 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
+- bin/ evolver-gui s101 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
   s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 missing capability. Trace which engine capability applies to
-   Compare traces and historical evidence. Check unavailable behavior at
-   compact width in both themes where possible. See s94 audit. Keep dialogs closed.
+1. Screen 05 combined 30 degree fixture from s94 audit. Show the forward
+   break, intact reverse, flagged pair and enabled CSV together in both
+   themes. Check against GATES.md. Keep dialogs closed.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -72,7 +73,7 @@ Session 100 (2026-12-22) was the last worked session. Next is session 101.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit101/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit102/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 26 s. FIX-185 has been intermittent.

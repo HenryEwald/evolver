@@ -409,3 +409,16 @@ the route checks the full JSON value, excludes the other path and checks
 each character's cursor rectangle against the visible viewport while sending
 local Down key events. No clipboard, file access through the URL or global
 focus test. Missing capability remains pending.
+
+### Session 101 (2026-12-22) Screen 05 unavailable engine, partial
+
+Compare traces and Family history have no published capability key.
+In gui/fluid/limitsearchpanel.cpp the comparison needs idle family rows
+and the exposed Study panel. History swaps the local familyResult.
+Run and Shell::dispatch(LimitFamilyJob) require an engine.
+
+At 1000 x 768 in dark and light, switching B to A without that pointer
+kept the chooser and selected JSON visible. Run disabled and the status
+label contained Engine unavailable. B restored after reconnecting the
+pointer. Synchronous widget check only. Warning visibility and clipping,
+worker loss and foreground focus remain unverified.

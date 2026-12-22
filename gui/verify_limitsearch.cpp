@@ -1210,6 +1210,24 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                         check(qualifiedRecall(b,"Lower 26   history-b-lo\nUpper 27   history-b-hi")&&shell.size()==size&&captureHistory(tag+"-B"),
                               tag+" qualified history B restores 30 degree bounds, run IDs, JSON and CSV");
                         if(size.width()==1000)check(readPath("history-b","history-a"),tag+" full history B path by keyboard");
+                        if(size.width()==1000&&history&&table&&evidence&&view&&compare){
+                            // History is local. Exercise the absent engine synchronously, outside the event loop.
+                            auto live=shell.engine;
+                            shell.engine=nullptr;
+                            history->setCurrentIndex(history->findData(a["family_id"].toString()));
+                            view->selectRow(0);
+                            bool reason=false;
+                            for(auto label:shell.findChildren<QLabel *>())
+                                if(label->text().startsWith("Engine unavailable."))reason=true;
+                            const auto rows=a["rows"].toArray();
+                            const bool readable=reason&&!run->isEnabled()&&compare->isChecked()&&history->isVisible()
+                                &&table->sourceRows()==rows&&evidence->isVisible()
+                                &&QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==rows.first().toObject();
+                            shell.engine=live;
+                            check(readable,tag+" engine unavailable blocks Run and preserves selected history A");
+                            check(qualifiedRecall(b,"Lower 26   history-b-lo\nUpper 27   history-b-hi"),
+                                  tag+" history B after engine restoration");
+                        }
                         auto signedInterval=[&](const QJsonObject &record,int lo,int hi,QString id){
                             const auto expected=QString("Lower %1   %3-lo\nUpper %2   %3-hi").arg(lo).arg(hi).arg(id);
                             if(!qualifiedRecall(record,expected))return false;

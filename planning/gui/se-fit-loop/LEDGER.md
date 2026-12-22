@@ -233,3 +233,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 98: Screen 05 empty family cleared selection, bounds, JSON and CSV and hid table and plot in both themes (archive).
 - 99: Screen 05 signed Bo history [-13,-12] and [-1,1] passed both themes and scales (archive).
 - 100: Screen 05 long JSON paths passed at 1000 x 768 in both themes and scales. Setup 316/316 each. Screen partial. Updated bin/evolver-gui.exe (cmp passed).
+- 101: Screen 05 history stayed readable with the shell engine pointer cleared at 1000 x 768 in both themes. Setup 320/320 at each scale. Screen partial. Updated bin/evolver-gui.exe (cmp passed).

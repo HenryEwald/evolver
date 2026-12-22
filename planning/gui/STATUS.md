@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 101 (2026-12-22). Screen 05 history stayed readable with the shell engine pointer cleared at 1000 x 768 in both themes. Setup 320/320 at each scale. Screen partial.
+
 SE-FIT session 100 (2026-12-22). Screen 05 long JSON paths passed at 1000 x 768 in both themes and scales. Setup 316/316 each. Screen partial.
 
 SE-FIT session 99 (2026-12-22). Screen 05 signed Bo history [-13,-12] and [-1,1] passed both themes and scales. Setup 312/312 each. Screen partial.
