@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 172 (2026-12-22). Screen 05 partial. Study shows opposite row status. Setup passed 1087/1087. Full-client review pending.
+
 SE-FIT session 171 (2026-12-22). Screen 05 partial. Opposite status still requires navigation. See se-fit-2/screens.md.
 
 SE-FIT session 170 (2026-12-22). Screen 05 partial. CSV metadata matched all 36 history visits. Setup passed 1087/1087.

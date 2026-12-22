@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 171 (2026-12-22) was the last worked session. Next is session 172.
+Session 172 (2026-12-22) was the last worked session. Next is session 173.
 
 ## Where things stand
+- s172 Screen 05 partial. Study shows opposite row status. See se-fit-2/checks.txt.
 - s171 Screen 05 partial. Gate matrix in se-fit-2/screens.md. No bin changes.
 - s170 Screen 05 CSV metadata. See se-fit-2/checks.txt.
 - s169 Screen 05 ordered CSV references. See se-fit-2/checks.txt.
@@ -55,15 +56,15 @@ Session 171 (2026-12-22) was the last worked session. Next is session 172.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s170, evolver-gui-unit s164 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui s172, evolver-gui-unit s164 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 paired status. Check how both qualified rows expose status
-   in the table, then show the opposite status alongside its row in Study.
-   Add fail-before setup assertions for both selections and history recall.
-   Preserve source order and check compact wrapping with long bounds.
-   Adjacent table parity and solver evidence remain separate (s171 screens.md).
+1. Screen 05 visual review of paired status. Check the 12 saved
+   build-gui/fit172/after/limit-search/05-fixture-{forward,reverse}-{dark,light}-{1000,1280,1440}.png
+   clients for selected table status and opposite Study status together,
+   verdict wrapping and log visibility. Record the table layout difference
+   for user review in se-fit-2/screens.md. Keep solver evidence separate.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design

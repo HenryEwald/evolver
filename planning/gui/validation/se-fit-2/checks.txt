@@ -1069,3 +1069,11 @@ verify_limitsearch.cpp and linked evolver-gui. after 20261222-161624-eadd8914 pa
 1087/1087. Both directions, both themes and three sizes matched fixture
 geometry, deg, plane, Bo, dimensionless, status and reason at 30 degrees
 on flagged, cold and flagged return. Preview only. Export unopened.
+
+s172 Screen 05 opposite status (partial). Off-desktop limit-search setup,
+build-gui/fit172/before 20261222-162144-6cdae67a failed 60/1087 comparison
+checks with old panel. Link blocked by running route, succeeded after exit.
+after 20261222-162409-b72b32b0 passed 1087/1087 without retries. Both
+directions read done from the same status field as the table. History
+36/36, compact wrapped 17-digit bounds 4/4 and visible log buttons 8/8
+across dark and light. Schedule unchanged. V14 still fails 22 authoring checks.

@@ -1257,7 +1257,7 @@ QWidget *limitSearchPanel(Shell &s) {
     traceComparison->setWordWrap(true);
     traceComparison->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     traceComparison->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    traceComparison->setToolTip("The > marker identifies the selected direction. Other lower and Other upper show run IDs for the opposite row. Span flags and log buttons follow the selected direction. Only strictly separated intervals disagree.");
+    traceComparison->setToolTip("The > marker identifies the selected direction. The opposite row number is followed by its recorded status. Other lower and Other upper show its run IDs. Span flags and log buttons follow the selected direction. Only strictly separated intervals disagree.");
     traceComparison->hide();
     form->addRow(traceComparison);
     auto evidence=new QPlainTextEdit;
@@ -1353,6 +1353,7 @@ QWidget *limitSearchPanel(Shell &s) {
             traceComparison->setText(QString(traces->disjoint?"Disagreement at ":"Overlap at ")
                 +traces->forward["angle"].toString()+" deg vs "
                 +(forward?"Reverse":"Forward")+" row "+QString::number(traces->oppositeRow+1)
+                +" ("+other["status"].toString()+")"
                 +(forward?"\n> Forward ":"\nForward ")+interval(traces->forward)
                 +(forward?"\nReverse ":"\n> Reverse ")+interval(traces->reverse)
                 +"\nOther lower "+runId("lower_run")
