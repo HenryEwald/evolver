@@ -184,10 +184,9 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   bin/ evolver-gui updated (cmp ok).
 - 56: screen 04 gap (c) inline units implemented. Source checks 0/4 to 4/4. Real-window approval failed before launch. bin/ evolver-gui updated (cmp ok).
 - 57: Screen 04 gap (c) verified, retry 81/82 before and 82/82 after. Six dock comparisons in se-fit-2/screens.md. Updated bin/evolver-gui.exe (cmp passed). Session close still flags FIX-059.
-- 58: Screen 05 LimitFamilyTable model only, mcpLimitFamily 40/43 -> 43/43. Updated bin/evolver-gui-unit.exe (cmp passed). Panel and plot pending.
-- 59: Screen 05 family table and selection, limit-search retry 82/83 -> 83/83. Updated bin/evolver-gui.exe (cmp passed). V14 and closeout baseline failures in se-fit-2/checks.txt.
-- 60: Screen 05 selected JSON evidence, setup 53/57 -> 54/57 (FIX-185), retry 84/84. Updated bin/evolver-gui.exe (cmp passed). Closeout FIX-059 persists.
-
+- 58: Family table model (archive).
+- 59: Family table selection (archive).
+- 60: Selected JSON evidence (archive).
 - 61: Screen 05 plot model, mcpLimitFamily 43/46 -> 46/46. Updated bin/evolver-gui-unit.exe (cmp passed). FIX-059 persists.
 
 - 62: Screen 05 plot and keyboard. Setup 54/58 -> 55/58 (FIX-185). Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
@@ -215,3 +214,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 74: Screen 05 synthetic gap review, 24 clients. Native setup 94/94. Compact reason clips. No bin changes. Close FIX-059.
 - 75: Screen 05 keyboard and accessible Reason. Setup 98/98 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 76: Compact Reason fits. Setup 102/102 both scales. bin/evolver-gui.exe updated (cmp passed). Close FIX-059.
+- 77: Screen 05 selected angle gap label. Setup 126/126 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.

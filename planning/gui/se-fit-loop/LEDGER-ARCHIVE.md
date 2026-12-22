@@ -47,3 +47,7 @@ Closed items moved out of LEDGER.md.
   record from the =1 run (PASS 31/31; recipe in checks.txt). Finish 57/57.
   01 retry check box (before 22/23, after 60/60; default 552/552);
   gui-unit PASS. bin/ evolver-gui, evolver-gui-unit updated (cmp ok).
+
+- 58: Screen 05 LimitFamilyTable model only, mcpLimitFamily 40/43 -> 43/43. Updated bin/evolver-gui-unit.exe (cmp passed). Panel and plot pending.
+- 59: Screen 05 family table and selection, limit-search retry 82/83 -> 83/83. Updated bin/evolver-gui.exe (cmp passed). V14 and closeout baseline failures in se-fit-2/checks.txt.
+- 60: Screen 05 selected JSON evidence, setup 53/57 -> 54/57 (FIX-185), retry 84/84. Updated bin/evolver-gui.exe (cmp passed). Closeout FIX-059 persists.

@@ -177,3 +177,14 @@ Compared fit76/final against fit75/final at eight-pixel intervals on both
 axes. All eight qualified clients matched. All eight gap clients changed
 only in the table at sampled points. Synthetic fixture only. Screen 05
 remains partial pending the gap label and other visual differences.
+
+### Session 77 selected angle gap label
+
+Both 60 degree selections show Forward gap at 60 deg below the plot.
+The footer keeps text clear of reverse intervals. Other angles retain
+their crosses without individual captions. Both themes at all three sizes
+and both scales passed label visibility and placement checks for gaps
+and hiding checks for qualified fixtures. Against fit76/final, compact
+dark captures for both selections differed only within pixel rows
+368-378 at 1x and 552-568 at 1.5x on a 4 by 2 sampling grid.
+Synthetic fixture only. Screen 05 remains partial, including reverse colour.

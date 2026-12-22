@@ -58,6 +58,7 @@ namespace {
 class FamilyPlotView final : public QWidget {
     QTableView *table;
     QList<Fluid::FamilyPlotPoint> points;
+    QLabel *gapLabel=new QLabel(this);
 public:
     explicit FamilyPlotView(QTableView *view):table(view) {
         setObjectName("limitFamilyPlot");
@@ -66,11 +67,37 @@ public:
         setAccessibleDescription(toolTip());
         setFocusPolicy(Qt::StrongFocus);
         setFixedHeight(190);
-        connect(table->selectionModel(),&QItemSelectionModel::selectionChanged,this,[this]{ update(); });
+        gapLabel->setObjectName("limitGapLabel");
+        gapLabel->hide();
+        connect(table->selectionModel(),&QItemSelectionModel::selectionChanged,this,[this]{ refreshGap(); });
     }
     void setRows(const QJsonArray &rows) {
         points=Fluid::familyPlot(rows);
+        refreshGap();
+    }
+    void resizeEvent(QResizeEvent *) override {
+        gapLabel->setGeometry(width()/3,164,width()-width()/3-8,24);
+    }
+    void refreshGap() {
         update();
+        gapLabel->hide();
+        const auto selected=table->selectionModel()->selectedRows();
+        if(selected.isEmpty())return;
+        for(const auto &current:points){
+            if(current.row!=selected.first().row())continue;
+            bool forward=false,reverse=false;
+            for(const auto &v:points){
+                if(v.bounds || v.geometry!=current.geometry || v.angle!=current.angle)continue;
+                if(v.trace=="reverse")reverse=true;
+                else forward=true;
+            }
+            if(!forward&&!reverse)return;
+            const QString trace=forward&&reverse?"Forward and reverse gaps":forward?"Forward gap":"Reverse gap";
+            gapLabel->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
+            gapLabel->setText(QString("%1 at %2 deg").arg(trace,QString::number(current.angle,'g',15)));
+            gapLabel->show();
+            return;
+        }
     }
     QString flaggedPair(int index,const QJsonArray &rows) const {
         for(const auto &point:points){

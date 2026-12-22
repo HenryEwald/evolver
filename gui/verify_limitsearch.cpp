@@ -896,6 +896,12 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                     scheme==Theme::Scheme::Dark?"dark":"light").arg(size.width());
                                 shell.repaint();
                                 QApplication::sendPostedEvents(nullptr,QEvent::UpdateRequest);
+                                auto gapLabel=chart->findChild<QLabel *>("limitGapLabel");
+                                check(gapLabel && (atGap
+                                      ? gapLabel->isVisible() && gapLabel->text()=="Forward gap at 60 deg"
+                                        && gapLabel->y()>=164 && chart->rect().contains(gapLabel->geometry())
+                                        && gapLabel->width()>=gapLabel->sizeHint().width()
+                                      : gapLabel->isHidden()),tag+" gap label below both traces only at affected angle");
                                 if(atGap && size.width()==1000){
                                     const auto cell=view->visualRect(table->index(4,Fluid::LimitFamilyTable::Reason));
                                     check(view->viewport()->rect().contains(cell)

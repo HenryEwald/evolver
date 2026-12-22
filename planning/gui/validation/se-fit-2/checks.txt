@@ -349,3 +349,9 @@ cap and native 100/102 each after moving Reason. Reverse clipped row 4 verticall
 final/cap and final/native PASS 102/102 each after sizing rows to text.
 GUI SHA256 17D8B2D1AC5613BD2EC4421ED765806C0016693CFCED5249F6965D8AA1096A7C
 Close failed on existing FIX-059 status.
+
+Session 77 Screen 05 off-desktop limit-search setup, retry 0, build-gui/fit77
+before 102/126. All 24 new label checks failed.
+cap and native PASS 126/126 each. GUI cmp passed.
+GUI SHA256 2FDF4DEC35FD3E605FB1A999B64408624558EDCF32C2FDAC97F10D024791E642
+Close wrote local handoff then failed on existing FIX-059 status.
