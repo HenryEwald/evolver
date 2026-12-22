@@ -814,3 +814,12 @@ with no fallback, source or initial sides. The middle visit must hide the
 pair, break the plot link, show [0.375,0.4375], source 45?, below/above
 and the full cold reason. Preserve the existing CSV checks. No Export CSV.
 Screen remains partial. No new captures or visual verdict.
+
+### Session 139 - Screen 05 reverse 30 history selection (partial)
+Both themes at widths 1000, 1280 and 1440 passed the keyboard round trip
+after closing Preview CSV. Each recall reset to row 0. Eleven plot Right
+events selected row 11 with exact JSON. The flagged visits linked row 10
+and showed the 45 to 30 pair and [16,17] without prediction or fallback.
+The cold visit broke the link and hid the pair. Bounds [0.375,0.4375],
+source 45 deg, below/above and the full cold reason matched the midpoint
+fixture. Functional evidence only. The s136 layout gaps remain.

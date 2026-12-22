@@ -159,3 +159,13 @@ Closed items moved out of LEDGER.md.
 - 135: FIX-189 verified 722/722. bin/evolver-gui.exe cmp OK.
 - 136: Reverse 30 visual audit, six clients. Screen 05 partial. No bin changes.
 - 137: Reverse 150% matched s136. Setup 722/722. No bin changes.
+- 49: MCP family job layer (parse, case request, driver, result; stub 9/18, real 18/18; mcpLimitSearch
+  37/37) and real FamilyExecution (unregistered). bin/ evolver-gui-unit updated (cmp ok); evolver-gui not rebuilt.
+- 52: A3 span wiring landed (fail-before: no compile; after mcpLimitFamily 34/34, mcpLimitSearch 37/37, mcpDrift 1021/1021).
+  bin/ evolver-gui, evolver-gui-unit, evolver-mcp updated (cmp ok). Real-engine [0,10] CG span smoke started (build-gui/fit52/smoke.log).
+- 53: screen 04 step a: previewLimitFamily + shared limitFamilyBudgetRefusal (stub 35/39 -> 39/39). bin/ evolver-gui,
+  evolver-gui-unit, evolver-mcp updated (cmp ok).
+  Step b1: family form + preview callout in limitsearchpanel (route =1 64/65 -> 70/70, default 563/563).
+  Run family visible but disabled until LimitFamilyJob dispatch (decision: one panel with a Search combo,
+  not a 6th sweep mode; Private engines shown read-only from the budget). bin/ evolver-gui, evolver-gui-unit updated (cmp ok).
+- 138: Reverse 30 fallback breaks the flagged link. Test specified in se-fit-2/screens.md. No bin changes.

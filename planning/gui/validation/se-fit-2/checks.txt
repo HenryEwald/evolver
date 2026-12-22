@@ -902,3 +902,9 @@ Session close failed on existing FIX-059 status. No rebuild.
 Session 138 (2026-12-22) Screen 05 reverse 30 audit only
 Plan -Routes limit-search selected limit-search. Source review in screens.md.
 No build or GUI execution. Session close rejected existing FIX-059 status.
+
+Session 139 (2026-12-22) Screen 05 reverse history
+Plan -Files gui/verify_limitsearch.cpp selected limit-search. GUI build
+and cmp bin/evolver-gui.exe passed. Off-desktop setup, no focus, scale
+0.6666666667, retry 0. build-gui/fit139/cap/limit-search 776/776 PASS
+including 54 history assertions. Session close rejected existing FIX-059 status.

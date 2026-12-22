@@ -153,17 +153,11 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 47: archived in LEDGER-ARCHIVE.md.
 - 35+: see STATUS.md and checks.txt.
 - 48: FamilyRun core (archive).
-- 49: MCP family job layer (parse, case request, driver, result; stub 9/18, real 18/18; mcpLimitSearch
-  37/37) and real FamilyExecution (unregistered). bin/ evolver-gui-unit updated (cmp ok); evolver-gui not rebuilt.
+- 49: (archive).
 - 50: Family registration and smoke (archive).
 - 51: FIX-184 (archive).
-- 52: A3 span wiring landed (fail-before: no compile; after mcpLimitFamily 34/34, mcpLimitSearch 37/37, mcpDrift 1021/1021).
-  bin/ evolver-gui, evolver-gui-unit, evolver-mcp updated (cmp ok). Real-engine [0,10] CG span smoke started (build-gui/fit52/smoke.log).
-- 53: screen 04 step a: previewLimitFamily + shared limitFamilyBudgetRefusal (stub 35/39 -> 39/39). bin/ evolver-gui,
-  evolver-gui-unit, evolver-mcp updated (cmp ok).
-  Step b1: family form + preview callout in limitsearchpanel (route =1 64/65 -> 70/70, default 563/563).
-  Run family visible but disabled until LimitFamilyJob dispatch (decision: one panel with a Search combo,
-  not a 6th sweep mode; Private engines shown read-only from the budget). bin/ evolver-gui, evolver-gui-unit updated (cmp ok).
+- 52: (archive).
+- 53: (archive).
 - 54: Run family dispatch + Stop (route =1 before 70+2 FAIL, after 74/74; default 567/567); degree-sign byte fixed.
   bin/ evolver-gui, evolver-gui-unit updated (cmp ok).
   Screen 04 captures (dark/light, 1440/1280/1000) + agent verdict Partial; route =1 80/80. bin/ evolver-gui updated again (cmp ok).
@@ -262,4 +256,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 135: FIX-189 (archive).
 - 136: Reverse audit (archive).
 - 137: Reverse scale (archive).
-- 138: Reverse 30 fallback breaks the flagged link. Test specified in se-fit-2/screens.md. No bin changes.
+- 138: (archive).
+- 139: Reverse 30 history round trip, setup 776/776. bin/evolver-gui.exe updated (cmp OK).
