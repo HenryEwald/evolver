@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 161 (2026-12-22). Screen 05 partial. Verdict and both log buttons fit all eight compact Study captures. Opposite run IDs still require navigation.
+
 SE-FIT session 160 (2026-12-22). Screen 05 partial. Study names the opposite direction and one-based table row beside the comparison verdict.
 
 SE-FIT session 159 (2026-12-22). Screen 05 partial. Compact comparison audit recommends identifying the opposite table row in Study.

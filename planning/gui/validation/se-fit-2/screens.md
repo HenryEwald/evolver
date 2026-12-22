@@ -1090,3 +1090,22 @@ without consuming another table row or reordering traversal or CSV.
 Check both directions with long bounds and both log buttons visible.
 This still requires navigation to inspect the opposite runs. Adjacent
 table parity remains open. No new route or user approval.
+
+### Session 161 - Screen 05 opposite row and wrapping
+
+Agent review at 1000x768 of saved synthetic fixtures under
+build-gui/fit160/after/limit-search in dark and light. Crops in
+build-gui/fit161/review.png cover 05-precision-*-2.png, 05-precision-*-11.png,
+05-fixture-forward-*-1000.png and 05-reverse-flag-*-1000.png.
+
+All eight verdicts fit one line. Forward points to Reverse row 12 and
+Reverse points to Forward row 3. The > follows selection. Short intervals
+each fit one line. Only the marked 17-digit interval wraps after the comma,
+with all digits and the closing bracket visible. Lower log and Upper log
+fit side by side below JSON in every view. The scroll area cuts through
+Maximum convergence iterations at the bottom, below the evidence controls.
+
+Partial against approved/05-dark.png and 05-light.png. Study uses plain
+text and raw JSON where Results highlights disagreement and groups
+prediction and span details. The opposite row number still requires
+navigation to see its run IDs. No user approval or live interaction.

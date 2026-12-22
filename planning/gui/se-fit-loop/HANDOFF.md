@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 160 (2026-12-22) was the last worked session. Next is session 161.
+Session 161 (2026-12-22) was the last worked session. Next is session 162.
 
 ## Where things stand
+- s161 Compact verdict and both logs fit 8/8 saved captures. See se-fit-2/screens.md.
 - s160 Study identifies the opposite direction and one-based row. Screen 05 partial.
 - s159 Screen 05 adjacent rows audited. See se-fit-2/screens.md. No bin changes.
 - s158 Screen 05 compact 17-digit intervals and both log buttons passed both selections and themes. See se-fit-2/screens.md.
@@ -48,11 +49,10 @@ Session 160 (2026-12-22) was the last worked session. Next is session 161.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 review Study verdict wrapping and both log buttons in the
-   four fit160/after/limit-search/05-precision-*.png dock captures and
-   the matching compact short-bound clients. Compare with approved 05.
-   Record any clipping and remaining differences in se-fit-2/screens.md.
-   Never open Export CSV.
+1. Screen 05 add the opposite lower and upper run IDs to Study beside
+   the paired intervals so comparing runs does not require navigating
+   nine rows. Keep log buttons tied to selection. Test both directions
+   and compact precision in limit-search setup. Never open Export CSV.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design

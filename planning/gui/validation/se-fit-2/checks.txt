@@ -1016,3 +1016,7 @@ pairs identify Reverse row 12 from Forward row 3 and vice versa. Compact
 CSV checks passed. Export CSV unopened. Visual review pending.
 limitTracePair 11/11. GUI and unit copied into bin and cmp passed.
 Session close failed on existing invalid FIX-059 status.
+
+Session 161 - Saved fit160 Study crops, 8/8 verdicts and log pairs fully visible.
+See screens.md. No route rerun, Export CSV unopened, no bin changes.
+Session close failed on existing invalid FIX-059 status.
