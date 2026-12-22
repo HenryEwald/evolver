@@ -25,8 +25,8 @@ Session 8 (2026-12-22) ended at the soft context wind-down. Next is session 9.
   `display` via `readTransforms` (live page 1 and retained queryState).
 - Route `--verify-stl-export` 112 PASS; reader 116 PASS (doubled faces, x mirror
   symmetry, `mirror_rel` 1e-12). Evidence in checks.txt s8.
-- bin/: `evolver-gui.exe` rebuilt s8 (cmp OK; the route file's header comment
-  was edited after that build, comment only). `evolver-gui-unit.exe` s7 (core
+- bin/: `evolver-gui.exe` rebuilt s8 from the final tree (cmp OK).
+  `evolver-gui-unit.exe` s7 (core
   unchanged since). `evolver-engine.exe` s6; `evolver.exe` s1.
 - Uncommitted work: none.
 
