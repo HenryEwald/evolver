@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 159 (2026-12-22). Screen 05 partial. Compact comparison audit recommends identifying the opposite table row in Study.
+
 SE-FIT session 158 (2026-12-22). Screen 05 partial. Compact Study preserves 17-digit bounds and both log buttons for either selection in both themes.
 
 SE-FIT session 157 (2026-12-22). Screen 05 partial. Study selection and both log buttons visible in all 12 saved clients with short bounds.

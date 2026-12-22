@@ -1070,3 +1070,23 @@ interval fits one line. All digits remain visible in Forward f
 [16.123456789012345, 17.987654321098765]. Forward stays first.
 Lower log and Upper log fit side by side below JSON in all four views.
 Synthetic display fixture only. Adjacent table layout remains partial.
+
+### Session 159 - Screen 05 adjacent rows (partial)
+
+Compared approved/05-dark.png (1440x900) with the saved fit156/after/limit-search
+05-reverse-flag-light-1000.png (1000x768) for layout only. Downscaled copies
+are in build-gui/fit159. The reference stacks both 30 degree rows, including
+branch, bounds, runs and status. The compact table shows rows 6 through 12
+in full. Reverse is selected on line 12 and Forward is on line 3, nine
+positions away. Scrolling alone cannot fit that pair in seven lines.
+Study shows both intervals together but only the selected run pair above
+them. Session 158 already verified wrapped precision in both directions.
+
+Recommend adding the opposite table line number to the existing Study
+verdict, e.g. "Disagreement at 30 deg (Forward row 3)" for Reverse selected.
+Use the matched model row plus one. Keep both interval lines untouched,
+including the selected marker. This locates the other runs and status
+without consuming another table row or reordering traversal or CSV.
+Check both directions with long bounds and both log buttons visible.
+This still requires navigation to inspect the opposite runs. Adjacent
+table parity remains open. No new route or user approval.
