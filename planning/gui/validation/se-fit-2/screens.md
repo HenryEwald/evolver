@@ -967,3 +967,16 @@ Blue dashes connect 15 to 30 degrees. The reverse fixture retains
 those dashes and adds amber dashes from 45 to 30 degrees. Adjacent
 segments stay solid. The ring follows the selected trace at 30.
 The reference vertical guide remains absent. No Export CSV interaction.
+
+### Session 151 - Screen 05 selected angle (partial)
+
+Both approved 05 images show a muted dashed vertical through both
+30-degree points down to the angle axis. All 12 session 150 comparison
+crops lack that guide. In the 700 px wide composites under build-gui/fit150,
+the blue circle, amber square and 30 tick align near x = 271, 260 and
+256 for compact, 1280 and 1440 respectively. These are display positions.
+The neutral ring moves from the circle to the square in both themes.
+Colored dashes run along the flagged segments and remain distinct from
+the ring. The ring identifies direction but leaves the space between
+the two intervals and the tick unmarked. The plot painter uses angleX
+for both marks and ticks and draws only a row ellipse for selection.

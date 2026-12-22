@@ -964,3 +964,7 @@ Session close failed on existing FIX-059 status.
 Session 150. Off-desktop limit-search setup, NO_FOCUS=1, QT_SCALE_FACTOR=1.
 build-gui/fit150/cap PASS 926/926 in 129s, retry 0. Visual review in screens.md.
 Explicit route plan passed after empty clean-tree plan. Close failed on existing FIX-059 status.
+
+Session 151. Agent audit of existing captures only. Explicit limit-search
+plan passed after clean-tree plan had no changes. Session close failed
+on existing FIX-059 status. No build or route rerun.
