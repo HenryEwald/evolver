@@ -150,3 +150,4 @@ Closed items moved out of LEDGER.md.
 - 128: Recorded midpoint previews. Setup 636/636 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
 - 129: Compact CSV tails pass. FIX-188 reverse hidden. Setup 644/644. bin/evolver-gui.exe cmp OK. Close FIX-059.
 - 130: FIX-188 verified, setup 646/648 to 648/648. bin/evolver-gui.exe cmp OK. Close FIX-059.
+- 131: Wider CSV previews pass. Setup 704/704. bin/evolver-gui.exe cmp OK. Close FIX-059.

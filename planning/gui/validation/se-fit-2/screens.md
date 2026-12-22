@@ -708,3 +708,14 @@ using sample.png, review.png and strips.png in fit131. At 1280 and 1440 px
 in light and dark, the table highlights 30 deg forward row 3 or reverse
 row 12 with bounds 0.375 and 0.4375. Preview starts at the geometry column.
 Horizontal scrolling exposes the tenth attempt suffix p06.a1 in all eight cases.
+
+### Session 132 - Screen 05 flagged span audit (partial)
+
+Reviewed s131 assertions and capture inventory against the prior agent review.
+Selecting forward 30 shows absolute change 1 and both intervals, 15 [11,12]
+and 30 [12,13], with both run IDs per interval. The route checks exact text,
+visible regions and label heights on selection and return. Reverse 30 [16,17]
+clears the pair because only row 2 has span_step. This leaves reverse inspection
+unproven. FamilyPlotView::flaggedPair requires from_run to match the previous
+lower run, which for reverse row 11 would be fixture-10-lo at 45 [17,18].
+Midpoint fallback has no span_step and supplies no flag evidence.

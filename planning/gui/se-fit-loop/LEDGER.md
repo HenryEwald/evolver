@@ -255,4 +255,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 128: Recorded previews (archive).
 - 129: Compact tails (archive).
 - 130: FIX-188 (archive).
-- 131: Wider CSV previews pass. Setup 704/704. bin/evolver-gui.exe cmp OK. Close FIX-059.
+- 131: Wider previews (archive).
+- 132: Gate 05 audit. Forward pair proven, reverse flag untested. No bin changes.

@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 131 (2026-12-22) was the last worked session. Next is session 132.
+Session 132 (2026-12-22) was the last worked session. Next is session 133.
 
 ## Where things stand
+- s132 Gate 05 audit only. Reverse flagged pair untested. No bin changes.
 - s131 Wider recorded midpoint previews passed both directions and themes. Setup 704/704. Screen 05 partial.
 - s130 FIX-188 verified. Compact preview selection visible both traces and themes. Setup 648/648. Screen 05 partial.
 - s129 Compact CSV tails passed. Reverse selection outside visible table in both themes. Screen 05 partial.
@@ -69,10 +70,11 @@ Session 131 (2026-12-22) was the last worked session. Next is session 132.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A5. Audit the flagged span pair against gate 05. Check whether
-   both adjacent intervals and the flag reason can be inspected together
-   from the selected row in each direction. Use existing captures and route
-   assertions first. Keep midpoint fallback separate. Never open Export CSV.
+1. Screen 05 A5. Add a separate reverse flagged fixture in verify_limitsearch.cpp.
+   Copy sample, flag row 11 from fixture-10-lo. Select reverse 30 and check
+   45 [17,18] to 30 [16,17], all four IDs, reason and selected bounds
+   visible together. Capture both themes and widths as for forward.
+   Preserve unflagged reverse clearing and midpoint tests. Never open Export CSV.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -89,7 +91,7 @@ Session 131 (2026-12-22) was the last worked session. Next is session 132.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit132/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit133/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.
