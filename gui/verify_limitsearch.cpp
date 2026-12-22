@@ -915,10 +915,15 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                         check(view->currentIndex().row()==target,
                                               QString("05 Left returns through row %1").arg(target));
                                     }
-                                }else if(atGap && size.width()==1000){
-                                    view->selectRow(index-1);
-                                    QKeyEvent right(QEvent::KeyPress,Qt::Key_Right,Qt::NoModifier);
-                                    QApplication::sendEvent(chart,&right);
+                                }else if(atGap){
+                                    for(int target=view->currentIndex().row()+1;target<=index;++target){
+                                        QKeyEvent right(QEvent::KeyPress,Qt::Key_Right,Qt::NoModifier);
+                                        QApplication::sendEvent(chart,&right);
+                                        check(view->currentIndex().row()==target,
+                                              QString("05 Right advances through row %1").arg(target));
+                                    }
+                                }else view->selectRow(index);
+                                if(atGap && size.width()==1000){
                                     auto iface=QAccessible::queryAccessibleInterface(view);
                                     auto grid=iface?iface->tableInterface():nullptr;
                                     // Without an active accessibility client Qt skips model reset
@@ -931,7 +936,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                     check((chart->focusPolicy()&Qt::TabFocus) && view->currentIndex().row()==index
                                           && reason && reason->text(QAccessible::Name)=="Upper probe failed twice",
                                           QString("05 compact keyboard row %1 exposes forward failure through accessible table").arg(index));
-                                }else view->selectRow(index);
+                                }
                                 QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
                                 view->scrollTo(view->currentIndex(),QAbstractItemView::PositionAtCenter);
                                 if(area)area->verticalScrollBar()->setValue(evidence->mapTo(area->widget(),QPoint()).y());
@@ -1063,14 +1068,19 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                           ? ticks==forwardPlot && showsBounds("forward","12   fixture-2-lo","13   fixture-2-hi")
                                           : ticks!=forwardPlot && showsBounds("reverse","16   fixture-11-lo","17   fixture-11-hi"),
                                           tag+" selected plot and 30 degree bounds");
-                                    const auto expected=QString::fromUtf8(combinedCsv).replace("\r\n","\n");
-                                    check(limitFamilyRecord(shell)["result"].toObject()==combined
-                                          && table->sourceRows()==interrupted && warning && warning->isVisible()
-                                          && csvView && csvView->toPlainText()==expected && !expected.isEmpty()
-                                          && saveCsv && saveCsv->isEnabled() && saveCsv->isVisible()
-                                          && (QRegion(saveCsv->rect())-saveCsv->visibleRegion()).isEmpty(),
-                                          tag+" forward gap with disagreement and visible enabled Export CSV");
+                                }else{
+                                    check(bounds && bounds->text()==(index==4
+                                          ? "forward 60 deg | Gap (failed)"
+                                          : "reverse 60 deg | Bo (dimensionless)\nLower 18   fixture-9-lo\nUpper 19   fixture-9-hi"),
+                                          tag+" exact gap or intact reverse bounds");
                                 }
+                                const auto expected=QString::fromUtf8(combinedCsv).replace("\r\n","\n");
+                                check(limitFamilyRecord(shell)["result"].toObject()==combined
+                                      && table->sourceRows()==interrupted && warning && warning->isVisible()
+                                      && csvView && csvView->toPlainText()==expected && !expected.isEmpty()
+                                      && saveCsv && saveCsv->isEnabled() && saveCsv->isVisible()
+                                      && (QRegion(saveCsv->rect())-saveCsv->visibleRegion()).isEmpty(),
+                                      tag+" forward gap with disagreement and visible enabled Export CSV");
                                 const auto frame=shell.screen()->grabWindow(shell.winId());
                                 check(frame.save(directory+"/"+tag+".png")&&frame.size()==size*shell.devicePixelRatioF()
                                       &&shell.size()==size&&view->currentIndex().row()==index

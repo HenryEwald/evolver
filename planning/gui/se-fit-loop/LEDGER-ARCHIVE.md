@@ -106,3 +106,4 @@ Closed items moved out of LEDGER.md.
 - 100: Screen 05 long JSON paths passed at 1000 x 768 in both themes and scales. Setup 316/316 each. Screen partial. Updated bin/evolver-gui.exe (cmp passed).
 - 101: Screen 05 history stayed readable with the shell engine pointer cleared at 1000 x 768 in both themes. Setup 320/320 at each scale. Screen partial. Updated bin/evolver-gui.exe (cmp passed).
 - 102: Screen 05 combined forward 30 degree selection, flagged pair, forward gap, intact reverse and matching CSV passed both themes and scales. Setup 326/326 each. Screen partial. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 103: Screen 05 reverse 30 degree selection and nine Left keys back to forward passed on one recorded family. Setup 456/456 at each scale. Screen partial. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.

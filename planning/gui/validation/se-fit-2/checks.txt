@@ -623,3 +623,12 @@ to forward. No dialog or solve. SHA256
 5325AC760F794996AFEA14292D1E5924545AF6FB9B1A3D4967B31756CA351402 bin/evolver-gui.exe
 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615 build-native/bin/evolver-engine.exe
 C8B9D0F2E6F41267F4407341A8AEBB4EECED89B376AF30E750DE1606E86A27F3 gui/verify_limitsearch.cpp (fixture source)
+
+Session 104 (2026-12-22) Screen 05 keyboard gap selection
+Base db02b8e4, Qt 6.8.3. limit-search setup off desktop, no focus, retry 0.
+build-gui/fit104/cap0.6666666667 and cap1 (QT_SCALE_FACTOR suffix)
+522/522 each. Combined history fixture retained all 14 rows, active record,
+warning and CSV through both 60 degree selections. No dialog or solve.
+SHA256
+83A35AB12F3EFE48D16FCC3AC4A8B8767C88B2CC445EF1833B8A87DC392CF9FD bin/evolver-gui.exe
+F9B796C1CCE85C5CE8B7F34F4CB2360CC21AC11B943BFE056B465D87D90E710D gui/verify_limitsearch.cpp
