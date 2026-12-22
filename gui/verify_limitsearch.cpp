@@ -1226,6 +1226,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                     source["branch"]="cold-0";
                                     fixture[sourceIndex]=source;
                                     selected["branch"]="cold-1";
+                                    selected.remove("span_step");
                                     const QJsonObject prediction{{"step","predicted"},{"source_case",source["case"]},
                                         {"lower","0.3125"},{"upper","0.5"}};
                                     const QJsonObject fallback{{"step","fallback"},{"lower","-1"},{"upper","1"},
@@ -1271,6 +1272,11 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                     table->setRows(fixture);
                                     view->selectRow(adjacent);
                                     QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
+                                    const auto shown=QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object();
+                                    check(!fixture.at(adjacent).toObject().contains("span_step")
+                                          && shown==selected && !shown.contains("span_step")
+                                          && pair && pair->isHidden(),
+                                          tag+" midpoint fallback has no inherited span flag");
                                     area->verticalScrollBar()->setValue(bounds->mapTo(area->widget(),QPoint()).y()-4);
                                     const auto fullLabel=[](QLabel *label){
                                         return label->isVisible() && label->height()>=label->heightForWidth(label->width())

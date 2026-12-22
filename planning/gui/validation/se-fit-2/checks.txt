@@ -811,3 +811,11 @@ GUI rebuilt, bin/evolver-gui.exe cmp OK. Close blocked by existing FIX-059.
 SHA256 GUI D6D2EA65D0A120F89934E3C434F14A5BB1C7FBA32EF7DE350942BDD2018A6DEA
 engine 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
 fixture source verify_limitsearch.cpp AF8B826330350E313E157841F0153F31AAF5740AA56372A6AC20E9A8E2843AE1
+
+Session 126 | Screen 05 | limit-search setup only | base 3367c26b
+build-gui/fit126/1 scale 1 before fix 614/620. All six forward midpoint
+checks failed, reverse passed. Early relink denied while GUI in use.
+final/1 repeated old binary 614/620. Serial rebuild and bin/evolver-gui.exe cmp passed.
+GUI SHA256 5E0897330B793F078A0D5A8E8099189D41B7A8AF77FD3795AE776F5757E11ACA
+build-gui/fit126/pass/{0.6666666667,1} off-desktop 620/620 each, 12 midpoint checks each, no retries.
+Session close wrote local handoff then failed on existing FIX-059 status.

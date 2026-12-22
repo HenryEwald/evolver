@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 126 (2026-12-22). Screen 05 partial. Midpoint fixture and selected JSON exclude stale span flags on both traces. Setup 620/620 twice.
+
 SE-FIT session 125 (2026-12-22). Screen 05 partial. Wider midpoint fallback and Study bounds visible together. Setup 608/608 twice.
 
 SE-FIT session 124 (2026-12-22). Screen 05 partial. Compact bounds and full fallback visible together in eight client captures. Setup 580/580 twice.

@@ -675,3 +675,10 @@ History and CSV remain below the table. Run family occupies the dock
 footer. No flagged pair detail visible. The synthetic fixture retains
 sample row 2 span_step despite changed intervals. Exclude span semantics
 from this verdict. Screen 05 partial, user approval pending.
+
+### s126 Screen 05 midpoint flag evidence (partial)
+
+The s125 exclusion remains for those captures. The new setup check compares
+the selected JSON with the midpoint row, checks both for absent span_step
+and verifies the pair label stays hidden. The separate sample still tests
+the flagged forward pair, reverse selection and gap. No new visual verdict.
