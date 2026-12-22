@@ -998,3 +998,32 @@ for flagged spans. At 60 the guide leaves 30 and aligns the forward
 gap cross with the continuous reverse trace. The ring encloses only
 the selected cross or square. No blue segment bridges the gap.
 No Export CSV interaction. Table grouping remains open.
+
+## Session 154 - Screen 05 table grouping (partial)
+
+Approved 05 dark and light place Forward 30 and Reverse 30 together.
+In 05-fixture-forward and 05-reverse-flag the scheduled rows are 3 and
+12 (one-based). Both themes gave identical results. The selected row
+was fully visible in every crop. The table below describes the other row.
+
+| Client | Forward selected | Reverse selected |
+| --- | --- | --- |
+| 1000x768 at 150% (fit153) | Off screen | Off screen |
+| 1280x800 at 100% (fit152) | Clipped below row 11 | Off screen |
+| 1440x900 at 100% (fit152) | Fully visible | Off screen |
+
+Only 2/12 views show both full rows. Neither groups them by angle.
+These captures show separate selections, not a live switch.
+
+In gui/fluid/limitsearchpanel.cpp plot arrows step one table row.
+Markers, flagged pairs, trace comparison and prior prediction lookup
+use source indices. gui/verify_limitsearch.cpp checks Right from reset
+and previousRow. Sorting the underlying rows would change history.
+The panel reads family.csv only for matching source rows and family ID.
+gui/mcp/tools_limitsearch.cpp passes familyRows(run) to familyCsv in
+gui/fluid/limitsearch.cpp, which writes input order including gaps.
+
+Consider a two-row comparison above the scheduled table using
+selectedTracePair. Keep keyboard and CSV order intact. First check
+compact space and whether extending the existing Study comparison
+would avoid clipping the scheduled table.

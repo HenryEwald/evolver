@@ -982,3 +982,9 @@ Off-desktop setup EVOLVER_VERIFY_NO_FOCUS=1 QT_SCALE_FACTOR=1
 EVOLVER_VERIFY_LIMIT_SETUP=1 PASS 927/927, retry 0, 129s, build-gui/fit153/cap.
 24 plot views reviewed in screens.md. Session close failed on existing
 FIX-059 status. No rebuild.
+
+Session 154 - Screen 05 audit only. Reviewed 12 existing table views
+under build-gui/fit152 and fit153 cap/limit-search against both approved
+05 references. Crops in build-gui/fit154. See screens.md. No Export CSV,
+build or route run. Explicit limit-search plan passed after empty change
+selection. Session close failed on existing FIX-059 status.
