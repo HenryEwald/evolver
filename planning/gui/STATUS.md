@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 97 (2026-12-22). [Screen 05](validation/se-fit-2/screens.md) Family history visual review passed both scales. Setup 298/298 each. Empty results next.
+
 SE-FIT session 96 (2026-12-21). [Screen 05](validation/se-fit-2/screens.md) qualified history fixtures passed. Setup 285/288 (FIX-185). Visual review pending.
 
 SE-FIT session 95 (2026-12-21). [Family history](validation/se-fit-2/screens.md) passed for cancelled families. Setup 283/286 (FIX-185). Screen 05 partial.

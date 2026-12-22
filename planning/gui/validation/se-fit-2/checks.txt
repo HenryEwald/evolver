@@ -501,3 +501,40 @@ build-gui/fit96/cap, retry 0, exit 1, 285/288. FIX-185 finite fields, bounds and
 PASS cancelled A/B and synthetic done A/B at forward 30 deg. Same case, distinct
 family IDs and CSV files. Exact bounds and endpoint IDs, row JSON and full CSV
 preview matched on both selections. GUI build and bin cmp passed.
+
+Session 97 (2026-12-22) c9410d89 + verify_limitsearch.cpp, Qt 6.8.3, 144 dpi
+GUI build.log completed before interruption. bin/evolver-gui.exe cmp passed.
+build-gui/fit97/cap interrupted before qualified captures. No exit receipt.
+Fresh limit-search setup off desktop, NO_FOCUS=1, retry 0, real engine.
+fresh QT_SCALE_FACTOR=0.6666666667 and native 1 each PASS 298/298 exit 0.
+FIX-185 did not recur. Synthetic done forward 30 deg, Preview CSV open.
+SHA-256
+GUI 7c56b78cc27d33237f50885413e5f39593689a02a187448eb027b10cbdc625e6
+engine 781923e88d8b4f9977680c00a21a47ffa0a89561111234e40fdd4702e79d4615
+fixture source (LF, auto fixture through A/B creation) 8de74b9943fb78cf7af6707c469c82d0e1ce8ebac5af37aefd515bcddf09a746
+build-gui/fit97/fresh/limit-search/
+e6ebbd43fbda305f73d33e9c2654ad87b82a0570633f8262a52770ef6b581ce4  05-history-dark-1000-A.png
+2c21bfba832bbab8a4c14fbf0da03807c0c44f691ae06be54724bbb41983dc8b  05-history-dark-1000-B.png
+510c99e5288740945259361639718c67cf32ec299565ae7ac7339e0155f11fc2  05-history-dark-1280-A.png
+864cae35aa641656cbfd1840384c830bee95978d72bcef48f852b681afbd6a0f  05-history-dark-1280-B.png
+4ebb8d2d8fb272b0f04d163335f08e222b6b5dc51ae9a6baf65a6d689185a256  05-history-dark-1440-A.png
+0e5724b4b1ba34c29b582afb40f6120f04609dde5d5a467b1412435d0ec6be7c  05-history-dark-1440-B.png
+a8be83051e154a23aea1b32fd7d5adaaea96953d509726bb0bd92f9765fa79a4  05-history-light-1000-A.png
+0494bfe76ab94ba3eedd96dc30ae3a988d94d8e1e34edc40cb8fd49616604ef5  05-history-light-1000-B.png
+c0f245cbee8546820fda0201322af020d94f3efb4d4c528020a86a15b4a72b23  05-history-light-1280-A.png
+a7b2e7a3ca333c01d7cca78c603174b69f183e05f4d1b630b3cfe21b0af316ee  05-history-light-1280-B.png
+850dac11ca2d50f9d6c55af8bf5e69b8e3eb0bb0a43690c146d12fe7aeef7583  05-history-light-1440-A.png
+be72fdd275cfa495beba73902bf6ef00d89cecbe1c768736d5732e6ff0935bd0  05-history-light-1440-B.png
+build-gui/fit97/native/limit-search/
+bff64f39a5e3330dc6ec4144e8baeaa61a45cdf06d8b73f846d17e86fd87f9c7  05-history-dark-1000-A.png
+bf4ae24e2d3421b2b27f8623e3aac0acfe9b845702a2fdd4d6dbf1305e90d480  05-history-dark-1000-B.png
+cc4ab66c3ff0ceabc2b8b84a8cd0c380c8ae61d7c9a4e7fb2a36a814de4e9a74  05-history-dark-1280-A.png
+0fd2bbcc01dd8751c94dd99d35d34d1f7b331f1bfe62ddf1b10a36b2894f4c6c  05-history-dark-1280-B.png
+70a6ca009edc7e2b897a2756f4d77160f681ee1d5f494162fa94155ce7015cc5  05-history-dark-1440-A.png
+16cb1f54d91305bc20ef45b20717ba0cdbf4c33c306f9a8c40b5863efff01884  05-history-dark-1440-B.png
+380b699dea5991aeb4de0aa6a0ab02a5112ef4f6aaf93dea5dc1030677b986db  05-history-light-1000-A.png
+8bb195c7d951389fd0c745012b654de456f9ce6b2c019edfc90d0811af7a93c7  05-history-light-1000-B.png
+d83dc410993f30b4c6da73488e2ffe2ec68c130de07858d29a3953d3f5a88ceb  05-history-light-1280-A.png
+807b5fff405fa1b5104e833b22e39f62757c5461abf91900bcf525b306ded657  05-history-light-1280-B.png
+89f764c59f70cdca3e80283f875a23491916067138873f5fd0aca24fd20b8b93  05-history-light-1440-A.png
+bdbc86cdaa8030fa23fae315a18580e30d2659d4535d271e87255b8672f0e2aa  05-history-light-1440-B.png

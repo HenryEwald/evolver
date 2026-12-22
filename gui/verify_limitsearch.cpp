@@ -1149,10 +1149,35 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                         &&csvView->toPlainText().contains(row["lower_run"].toString())
                         &&csvView->toPlainText().contains(row["upper_run"].toString());
                 };
-                check(qualifiedRecall(a,"Lower 12   history-a-lo\nUpper 13   history-a-hi"),
-                      "05 qualified history A restores 30 degree bounds, run IDs, JSON and CSV");
-                check(qualifiedRecall(b,"Lower 26   history-b-lo\nUpper 27   history-b-hi"),
-                      "05 qualified history B restores 30 degree bounds, run IDs, JSON and CSV");
+                auto captureHistory=[&](QString tag){
+                    auto bounds=shell.findChild<QLabel *>("limitSelectedBounds");
+                    auto area=qobject_cast<QScrollArea *>(shell.designStudyDock->widget());
+                    if(!bounds||!area||!history||!csvView)return false;
+                    QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
+                    area->ensureWidgetVisible(bounds,0,4);
+                    shell.repaint();
+                    const auto frame=shell.screen()->grabWindow(shell.winId());
+                    const auto pos=[&](QWidget *w){return w->mapTo(&shell,QPoint());};
+                    qInfo()<<tag<<pos(history)<<history->size()<<history->currentText()
+                           <<history->fontMetrics().horizontalAdvance(history->currentText())
+                           <<pos(csvView)<<csvView->size()<<pos(bounds)<<bounds->size()<<bounds->sizeHint();
+                    return frame.save(directory+"/"+tag+".png")&&frame.size()==shell.size()*shell.devicePixelRatioF()
+                        &&history->visibleRegion().contains(history->rect().center())
+                        &&csvView->viewport()->visibleRegion().contains(csvView->viewport()->rect().center())
+                        &&bounds->visibleRegion().contains(bounds->rect().center());
+                };
+                for(auto scheme:{Theme::Scheme::Dark,Theme::Scheme::Light}){
+                    Theme::setOverride(scheme);
+                    Theme::apply(*qApp);
+                    for(auto size:{QSize(1000,768),QSize(1280,800),client}){
+                        shell.setFixedSize(size);
+                        const auto tag=QString("05-history-%1-%2").arg(scheme==Theme::Scheme::Dark?"dark":"light").arg(size.width());
+                        check(qualifiedRecall(a,"Lower 12   history-a-lo\nUpper 13   history-a-hi")&&shell.size()==size&&captureHistory(tag+"-A"),
+                              tag+" qualified history A restores 30 degree bounds, run IDs, JSON and CSV");
+                        check(qualifiedRecall(b,"Lower 26   history-b-lo\nUpper 27   history-b-hi")&&shell.size()==size&&captureHistory(tag+"-B"),
+                              tag+" qualified history B restores 30 degree bounds, run IDs, JSON and CSV");
+                    }
+                }
             }
             set("span_relative","");set("span_floor","");
             scope->setCurrentIndex(scope->findData("single"));

@@ -366,3 +366,24 @@ At forward 30 degrees, selecting fixture A showed [12, 13] with history-a-lo
 and history-a-hi. B showed [26, 27] with history-b-lo and history-b-hi.
 Each selection reset Preview CSV and restored the matching JSON and CSV.
 Synthetic presentation records only. Visual comparison remains open.
+
+### Session 97 (2026-12-22). Screen 05 partial
+
+Agent verdict for Family history only. Pass for A and B in dark and light
+at all three sizes and both scales. Compared cropped clients with approved
+05-dark and 05-light. Capture paths and SHA-256 are in checks.txt.
+
+- The chooser below the table shows the complete timestamp and suffix
+  (-1 A, -2 B). Preview and Export sit beside it, below the table instead
+  of the reference header. At 1000 wide the CSV header extends beyond the
+  viewport with a horizontal scrollbar. The fixture data line fits.
+- Forward 30 deg shows A [12,13] history-a-lo / history-a-hi or B [26,27]
+  history-b-lo / history-b-hi. Both IDs fit above the sticky action bar.
+  Preview follows each switch without stale values. At 768 high, scroll
+  Study for JSON. The reference groups evidence in Results.
+- Shared native shell landmarks in logical px (content, dock, status)
+  are 165/1110/868 at 1440x900, 165/950/768 at 1280x800 and 165/670/736
+  at 1000x768. The canonical +64 dock boundary shift follows the existing
+  330 px Study dock versus 394 px approved. Native status is 4 px taller.
+- Single synthetic interval only. No solver verdict, two-trace comparison,
+  focus test or user approval. Session 94 remaining layout and edge cases stand.

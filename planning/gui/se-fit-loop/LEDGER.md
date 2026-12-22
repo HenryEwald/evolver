@@ -229,3 +229,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 94: Screen 05 gate audit partial. Historical family selection next. No bin changes.
 - 95: A5 session history for cancelled families passed. Qualified IDs pending. Updated bin/evolver-gui.exe (cmp passed). FIX-185 and close FIX-059.
 - 96: A5 qualified history fixtures passed. Setup 285/288 (FIX-185). Updated bin/evolver-gui.exe (cmp passed).
+- 97: Screen 05 history visual slice passed 24 captures. Setup 298/298 both scales. Updated bin/evolver-gui.exe (cmp passed). Screen partial.

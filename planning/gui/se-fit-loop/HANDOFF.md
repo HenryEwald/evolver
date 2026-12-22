@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 96 (2026-12-21) was the last worked session. Next is session 97.
+Session 97 (2026-12-22) was the last worked session. Next is session 98.
 
 ## Where things stand
+- s97 Family history visual slice passed both scales. Screen 05 partial.
 - s96 qualified history fixtures passed both switches. Setup 285/288 (FIX-185).
 - s95 added Family history in Compare traces. Cancelled A/B passed. Setup 283/286 (FIX-185).
 - s94 audited Screen 05 against GATES.md. Partial. See session 94 in
@@ -44,16 +45,14 @@ Session 96 (2026-12-21) was the last worked session. Next is session 97.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s96 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
+- bin/ evolver-gui s97 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
   s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 visual review of Family history. Capture the s96 qualified
-   selections and Preview CSV in both themes at canonical and compact sizes.
-   Check chooser, endpoint IDs and preview for clipping or stale content.
-   Record agent verdicts in validation/se-fit-2/screens.md. Keep native
-   dialogs closed. Synthetic rows only prove presentation.
+1. Screen 05 empty results. Exercise a populated selection followed by an
+   empty family in limit-search setup. Check for stale plot, table, bounds,
+   JSON and Preview CSV in both themes. Keep dialogs closed. See s94 audit.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -70,7 +69,7 @@ Session 96 (2026-12-21) was the last worked session. Next is session 97.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit97/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit98/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 26 s. FIX-185 has been intermittent.
