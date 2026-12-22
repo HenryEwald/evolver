@@ -835,3 +835,12 @@ Reason is empty on success. cold-1 alone cannot establish why recovery occurred.
 CSV cannot distinguish a missing span flag from a present one or identify the
 prediction source. Check 15 deg forward / 45 deg reverse, predicted failure,
 cold fallback and absent span_step against selected JSON alongside the preview.
+
+s128 Screen 05 A5 recorded midpoint CSV (partial)
+build-gui/fit128/{cap,normal} limit-search setup off desktop, no focus,
+QT_SCALE_FACTOR 0.6666666667 and 1 respectively. Both 636/636 without retry.
+Compact dark and light, forward and reverse. Parsed read-only preview at
+30 deg matches cold-1, 0.375 to 0.4375, both run IDs, done, empty reason
+and ten ordered references. Selected JSON retains prediction from 15/45 deg
+and fallback without span_step. Gap history restored. Synthetic records only.
+Export unopened. No schema or production changes. Visual review pending.

@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 127 (2026-12-22) was the last worked session. Next is session 128.
+Session 128 (2026-12-22) was the last worked session. Next is session 129.
 
 ## Where things stand
+- s128 Compact recorded midpoint previews parsed for both traces and themes. Gap history restored. Screen 05 partial.
 - s127 CSV audit only. Midpoint preview disabled for both unrecorded variants. Screen 05 partial. No bin changes.
 - s126 Removed inherited span_step from the midpoint fixture. Both traces checked against selected JSON and hidden pair. Screen 05 partial.
 - s125 Wider midpoint client comparison recorded in se-fit-2/screens.md. Screen 05 partial.
@@ -61,16 +62,16 @@ Session 127 (2026-12-22) was the last worked session. Next is session 128.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s126, evolver-gui-unit s119 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui s128, evolver-gui-unit s119 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A5. Add setup route coverage for recorded midpoint fixtures on
-   both traces. Use recordLimitFamilyFixture with matching rows and CSV.
-   Parse the preview at 30 deg and check trace, cold-1, bounds, endpoint IDs,
-   done, empty reason and all ten ordered attempts. Keep selection and
-   verify source, fallback and absent span_step in JSON. Preserve existing
-   history checks and CSV schema. Never open Export CSV.
+1. Screen 05 A5. Capture and review compact midpoint CSV preview in
+   both themes and directions. In gui/verify_limitsearch.cpp grab the
+   comparison panel before closing preview after the ten-attempt check.
+   Check visible headers, selected row context and access to trailing
+   attempts via scrolling. Record agent verdict in se-fit-2/screens.md.
+   Keep history restoration. Never open Export CSV.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -87,7 +88,7 @@ Session 127 (2026-12-22) was the last worked session. Next is session 128.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit128/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit129/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

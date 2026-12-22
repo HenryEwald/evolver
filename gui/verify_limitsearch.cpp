@@ -896,29 +896,33 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     auto interrupted=sample;
                     interrupted[4]=QJsonObject{{"case","fixture-4"},{"geometry","fixture"},{"angle","60"},
                         {"trace","forward"},{"branch","f"},{"status","failed"},{"reason","Upper probe failed twice"}};
-                    std::vector<Limit::FamilyRow> records;
-                    for(const auto &value:interrupted){
-                        const auto row=value.toObject();
-                        auto field=[&](QString key){return row[key].toString().toStdString();};
-                        Limit::FamilyRow item;
-                        item.geometry=field("geometry");
-                        item.angle=row["angle"].toString().toDouble();
-                        item.trace=field("trace");
-                        item.branch=field("branch");
-                        item.event="plane";
-                        item.parameter="Bo";
-                        item.parameterUnit="dimensionless";
-                        item.status=field("status");
-                        item.reason=field("reason");
-                        if(item.status=="done"){
-                            item.lo=row["lower"].toString().toDouble();
-                            item.hi=row["upper"].toString().toDouble();
-                            item.loRun=field("lower_run");
-                            item.hiRun=field("upper_run");
+                    const auto fixtureCsv=[](const QJsonArray &cases){
+                        std::vector<Limit::FamilyRow> records;
+                        for(const auto &value:cases){
+                            const auto row=value.toObject();
+                            auto field=[&](QString key){return row[key].toString().toStdString();};
+                            Limit::FamilyRow item;
+                            item.geometry=field("geometry");
+                            item.angle=row["angle"].toString().toDouble();
+                            item.trace=field("trace");
+                            item.branch=field("branch");
+                            item.event="plane";
+                            item.parameter="Bo";
+                            item.parameterUnit="dimensionless";
+                            item.status=field("status");
+                            item.reason=field("reason");
+                            if(item.status=="done"){
+                                item.lo=row["lower"].toString().toDouble();
+                                item.hi=row["upper"].toString().toDouble();
+                                item.loRun=field("lower_run");
+                                item.hiRun=field("upper_run");
+                            }
+                            for(const auto &ref:row["attempts"].toArray())item.attempts.push_back(ref.toString().toStdString());
+                            records.push_back(item);
                         }
-                        records.push_back(item);
-                    }
-                    const auto combinedCsv=QByteArray::fromStdString(Limit::familyCsv(records));
+                        return QByteArray::fromStdString(Limit::familyCsv(records));
+                    };
+                    const auto combinedCsv=fixtureCsv(interrupted);
                     const auto combined=recordLimitFamilyFixture(shell,interrupted,combinedCsv);
                     auto chooser=shell.findChild<QComboBox *>("limitFamilyHistory");
                     QTest::qWait(450);
@@ -1306,6 +1310,39 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                           && clientFrame.size()==size*shell.devicePixelRatioF()
                                           && clientFrame.save(directory+"/"+tag+"-study.png"),
                                           tag+" qualified Study viewport bounds y="+QString::number(top));
+                                    if(size.width()==1000){
+                                        const auto saved=recordLimitFamilyFixture(shell,fixture,fixtureCsv(fixture));
+                                        auto recall=[&](const QJsonObject &record){
+                                            QTest::qWait(450);
+                                            if(chooser)chooser->setCurrentIndex(chooser->findData(record["family_id"].toString()));
+                                            QTest::qWait(450);
+                                            return !record.isEmpty() && limitFamilyRecord(shell)["result"].toObject()==record;
+                                        };
+                                        check(recall(saved) && table->sourceRows()==fixture,tag+" recall recorded midpoint");
+                                        view->selectRow(adjacent);
+                                        if(previewCsv)previewCsv->click();
+                                        std::string error;
+                                        const auto parsed=Limit::parseFamilyCsv(csvView?csvView->toPlainText().toStdString():"",error);
+                                        bool matches=error.empty() && parsed.size()==size_t(fixture.size());
+                                        if(matches){
+                                            const auto &row=parsed[adjacent];
+                                            matches=row.angle==30 && row.trace==trace.toStdString() && row.branch=="cold-1"
+                                                && row.lo==0.375 && row.hi==0.4375 && row.status=="done" && row.reason.empty()
+                                                && row.loRun==selected["lower_run"].toString().toStdString()
+                                                && row.hiRun==selected["upper_run"].toString().toStdString()
+                                                && row.attempts.size()==10 && refs.size()==10;
+                                            for(int i=0;matches && i<10;++i)matches=row.attempts[i]==refs.at(i).toString().toStdString();
+                                        }
+                                        check(matches && csvView && csvView->isVisible() && csvView->isReadOnly(),
+                                              tag+" midpoint CSV endpoints and ten ordered attempts "+QString::fromStdString(error));
+                                        const auto json=QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object();
+                                        check(view->currentIndex().row()==adjacent && json==selected && !json.contains("span_step")
+                                              && source["angle"]==(reverse?"45":"15") && source["trace"]==trace
+                                              && json["decisions"].toArray().at(0)==prediction && json["decisions"].toArray().at(1)==fallback,
+                                              tag+" preview retains selection, prediction source and fallback");
+                                        if(previewCsv && previewCsv->isChecked())previewCsv->click();
+                                        check(recall(combined) && table->sourceRows()==interrupted,tag+" restore gap history");
+                                    }
                                 }
                             }
                         }

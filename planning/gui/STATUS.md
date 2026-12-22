@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 128 (2026-12-22). Screen 05 partial. Recorded midpoint CSV previews and selection passed both traces and themes. Setup 636/636 at both scales.
+
 SE-FIT session 127 (2026-12-22). Screen 05 partial. CSV audit found neither midpoint fixture exercises preview. Both need matching recorded artifacts.
 
 SE-FIT session 126 (2026-12-22). Screen 05 partial. Midpoint fixture and selected JSON exclude stale span flags on both traces. Setup 620/620 twice.

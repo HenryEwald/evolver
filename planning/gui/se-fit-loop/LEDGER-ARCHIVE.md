@@ -143,3 +143,6 @@ Closed items moved out of LEDGER.md.
 - 121: Compact prediction sides reviewed. Setup 576/576 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
 - 122: Compact fallback audit (screens.md). No bin changes.
 - 123: Compact midpoint fallback reviewed. Setup 576/576 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
+- 124: Compact client fallback reviewed. Setup 580/580 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
+- 125: Wider fallback clients reviewed. Setup 608/608 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
+- 126: Midpoint flag isolation. Setup 620/620 twice. bin/evolver-gui.exe cmp OK.

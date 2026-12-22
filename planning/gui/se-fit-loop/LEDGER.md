@@ -248,7 +248,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 121: Compact sides (archive).
 - 122: Fallback audit (archive).
 - 123: Midpoint fixture (archive).
-- 124: Compact client fallback reviewed. Setup 580/580 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
-- 125: Wider fallback clients reviewed. Setup 608/608 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
-- 126: Midpoint flag isolation. Setup 620/620 twice. bin/evolver-gui.exe cmp OK.
+- 124: Compact client (archive).
+- 125: Wider clients (archive).
+- 126: Flag isolation (archive).
 - 127: Both midpoint previews lack matching artifacts. Audit only. No bin changes.
+- 128: Recorded midpoint previews. Setup 636/636 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
