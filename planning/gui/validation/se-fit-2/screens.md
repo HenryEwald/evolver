@@ -572,3 +572,13 @@ gui/mcp/tools_limitsearch.cpp writes family.json with ordered decisions
 (step, lower, upper, reason), counts and attempt references. It writes
 limit-search.json before trimming inline probes. Family rows alone lack
 structured per-window endpoint outcomes. Failed-row links remain Screen 06.
+
+### Session 117 | Screen 05 compact prediction through fallback
+
+Agent review passed for the two labels only. At 1000 x 768 in light and
+dark, both scales, synthetic qualified 30 deg rows kept their distinct
+bounds and source lines (forward 15 deg, reverse 45 deg). The centre
+showed Cold fallback [-1, 7] and Endpoint side unavailable without
+clipping. See build-gui/fit117/{final,native}/limit-search/*-1000-{prediction,reason}.png.
+Separate widget crops verify text fit. Screen 05 remains partial pending
+endpoint evidence and the remaining layout work.

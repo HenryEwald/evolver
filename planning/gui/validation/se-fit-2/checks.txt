@@ -740,3 +740,9 @@ After 567/567. At 30 deg with synthetic fallback, forward showed 15 deg,
 reverse 45 deg. Wrong trace and missing legacy key omitted the angle.
 First relink locked during red route, succeeded after exit. V14 failed
 22 existing authoring checks. Close blocked by FIX-059. No visual verdict.
+
+Session 117 | Screen 05 A4/A5 compact prediction (partial)
+limit-search setup off desktop NO_FOCUS retry 0. build-gui/fit117/cap
+571/571 before splitting label captures. Final build final (0.6666666667)
+and native (1) 571/571 each exit 0. Both labels fully visible and tall
+enough for width, selected JSON intact. Session close failed on FIX-059.

@@ -9,9 +9,11 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 116 (2026-12-22) was the last worked session. Next is session 117.
+Session 117 (2026-12-22) was the last worked session. Next is session 118.
 
 ## Where things stand
+- s117 Compact 30 deg prediction and fallback labels passed agent review. Setup 571/571 twice. Screen 05 partial.
+
 - s116 Screen 05 Study shows the prediction source angle from an earlier qualified case on the same trace. Setup fixture tested. Visual review pending.
 - s114 Screen 05 Prediction audit found source key in prose only and endpoint sides outside family rows. Partial. No bin changes.
 - s113 Screen 05 A5 compact endpoint controls and verified status passed agent review in eight widget captures. Screen partial. No bin changes.
@@ -49,14 +51,14 @@ Session 116 (2026-12-22) was the last worked session. Next is session 117.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s116, evolver-gui-unit and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui s117, evolver-gui-unit and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A4/A5. Check the source angle visually in compact Study.
-   Keep predicted decisions on the 30 deg fixture rows through capture
-   (s116 currently restores sample before grabs). Check clipping with
-   fallback in both themes. Endpoint sides follow separately, see screens.md s114.
+1. Screen 05 A4/A5. Audit endpoint sides for the initial predicted window.
+   Trace one saved family case through search_id, spec.json and probes.
+   Check what survives fallback and what remains unknown. See screens.md s114.
+   Keep final bracket runs separate from predicted endpoint evidence.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -73,7 +75,7 @@ Session 116 (2026-12-22) was the last worked session. Next is session 117.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit117/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit118/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

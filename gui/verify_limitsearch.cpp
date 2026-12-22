@@ -1195,6 +1195,30 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                               tag+(target==adjacent?" plot to "+trace+" 30 clears fallback and updates JSON"
                                                             :" plot to "+trace+" 15 restores fallback and JSON"));
                                     }
+                                    // Keep the source qualified in this separate 30 degree fixture.
+                                    fixture=sample;
+                                    auto selected=fixture.at(adjacent).toObject();
+                                    auto decisions=failed["decisions"].toArray();
+                                    decisions.removeLast();
+                                    auto prediction=decisions.first().toObject();
+                                    prediction["source_case"]=reverse?"fixture-10":"fixture-1";
+                                    decisions[0]=prediction;
+                                    selected["decisions"]=decisions;
+                                    fixture[adjacent]=selected;
+                                    table->setRows(fixture);
+                                    view->selectRow(adjacent);
+                                    QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
+                                    area->verticalScrollBar()->setValue(bounds->mapTo(area->widget(),QPoint()).y()-4);
+                                    const auto fullLabel=[](QLabel *label){
+                                        return label->isVisible() && label->height()>=label->heightForWidth(label->width())
+                                            && (QRegion(label->rect())-label->visibleRegion()).isEmpty();
+                                    };
+                                    check(bounds->text().endsWith(reverse?"Predicted from 45 deg":"Predicted from 15 deg")
+                                          && fallbackNote->text()==noteText && fullLabel(bounds) && fullLabel(fallbackNote)
+                                          && QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==selected
+                                          && bounds->grab().save(directory+"/"+tag+"-prediction.png")
+                                          && fallbackNote->grab().save(directory+"/"+tag+"-reason.png"),
+                                          tag+" qualified 30 source and fallback visible together");
                                 }
                             }
                         }
