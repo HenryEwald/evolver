@@ -29,6 +29,9 @@ TOL = {
     "ascii": {"coord_rel": 1e-12, "volume_rel": 1e-12},
     "binary": {"coord_abs": 1e-6, "volume_rel": 1e-5},
     "cli_coord_abs": 5e-7,
+    # SE-FIT E2 (fixed before the first transformed run): a mirror image of
+    # every vertex must exist within this fraction of the bounding diagonal.
+    "mirror_rel": 1e-12,
 }
 
 
@@ -119,6 +122,12 @@ def analyse(tris):
             directed[(u, v)] = directed.get((u, v), 0) + 1
             key = (min(u, v), max(u, v))
             undirected[key] = undirected.get(key, 0) + 1
+    # Doubled faces: the same three vertices in any order and orientation.
+    faces = {}
+    for n, a, b, c in tris:
+        key = tuple(sorted((vid(a), vid(b), vid(c))))
+        faces[key] = faces.get(key, 0) + 1
+    duplicate = sum(k - 1 for k in faces.values() if k > 1)
     boundary = [e for e, k in undirected.items() if k == 1]
     nonmanifold = sum(1 for k in undirected.values() if k > 2)
     inconsistent = sum(1 for k in directed.values() if k > 1)
@@ -139,7 +148,19 @@ def analyse(tris):
         "lo": lo, "hi": hi, "boundary_edges": len(boundary), "open_loops": loops,
         "nonmanifold_edges": nonmanifold, "inconsistent_edges": inconsistent,
         "normal_mismatch": normal_mismatch, "zero_area": zero_area,
+        "duplicate_faces": duplicate, "points": list(ids),
     }
+
+
+def mirror_x_worst(points, lo, hi):
+    """Largest distance from a mirrored vertex (-x, y, z) to its nearest
+    vertex, as a fraction of the bounding diagonal (brute force)."""
+    diag = math.sqrt(sum((h - l) ** 2 for l, h in zip(lo, hi))) or 1.0
+    worst = 0.0
+    for x, y, z in points:
+        best = min((px + x) ** 2 + (py - y) ** 2 + (pz - z) ** 2 for px, py, pz in points)
+        worst = max(worst, math.sqrt(best) / diag)
+    return worst
 
 
 class Checks:
@@ -175,6 +196,11 @@ def check_dir(directory):
         c(r["nonmanifold_edges"] == d["nonmanifold_edges"], key + " non-manifold edges")
         c(r["inconsistent_edges"] == d["inconsistent_edges"] == e.get("inconsistent_edges", d["inconsistent_edges"]),
           key + " inconsistent (same-direction) edges")
+        if "duplicate_faces" in e:
+            c(r["duplicate_faces"] == e["duplicate_faces"], "%s doubled faces %d" % (key, r["duplicate_faces"]))
+        if e.get("symmetric_x"):
+            worst = mirror_x_worst(r["points"], r["lo"], r["hi"])
+            c(worst <= TOL["mirror_rel"], "%s mirror image across x = 0, worst %.3g <= %g" % (key, worst, TOL["mirror_rel"]))
         if "volume" in e:
             err = abs(r["signed_volume"] - e["volume"]) / max(abs(e["volume"]), 1e-300)
             c(err <= tol["volume_rel"], "%s signed volume vs engine, rel %.3g <= %g" % (key, err, tol["volume_rel"]))

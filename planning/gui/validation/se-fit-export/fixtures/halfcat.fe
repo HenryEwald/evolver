@@ -1,0 +1,57 @@
+// halfcat.fe: the x >= 0 half of fe/cat.fe (SE-FIT E2 fixture).
+// The cut lies on the mirror plane x = 0 (constraint 1) and the mirror is
+// the model's view transform 1, so the display shows the whole catenoid.
+// STL export of "Reflect across X = 0", "View transform 1" and "All view
+// transforms" must each give the whole catenoid: two open boundary loops,
+// no seam edges, no doubled faces.
+
+PARAMETER  RMAX = 1.5088795
+PARAMETER  ZMAX = 1.0
+
+VIEW_TRANSFORMS 1
+-1 0 0 0
+ 0 1 0 0
+ 0 0 1 0
+ 0 0 0 1
+
+constraint 1    // the mirror plane
+formula: x = 0
+
+boundary 1 parameters 1     //  upper ring
+x1:  RMAX * cos(p1)
+x2:  RMAX * sin(p1)
+x3:  ZMAX
+
+boundary 2 parameters 1    //   lower ring
+x1:  RMAX * cos(p1)
+x2:  RMAX * sin(p1)
+x3:  -ZMAX
+
+vertices
+1  -pi/2  boundary 1   fixed
+2  -pi/6  boundary 1   fixed
+3   pi/6  boundary 1   fixed
+4   pi/2  boundary 1   fixed
+5  -pi/2  boundary 2   fixed
+6  -pi/6  boundary 2   fixed
+7   pi/6  boundary 2   fixed
+8   pi/2  boundary 2   fixed
+
+edges
+1    1  2  boundary 1   fixed
+2    2  3  boundary 1   fixed
+3    3  4  boundary 1   fixed
+4    5  6  boundary 2   fixed
+5    6  7  boundary 2   fixed
+6    7  8  boundary 2   fixed
+7    1  5  constraint 1
+8    2  6
+9    3  7
+10   4  8  constraint 1
+
+faces
+1   1  8 -4 -7
+2   2  9 -5 -8
+3   3 10 -6 -9
+
+read

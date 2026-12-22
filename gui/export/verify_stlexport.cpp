@@ -1,6 +1,8 @@
 // SE-FIT E1: --verify-stl-export DIR. Real window off the desktop, real engine
 // on fe/cube.fe (also dumped and reread as a retained mesh in a separate
-// engine) then fe/cat.fe. Drives the Results dock "Export STL" tab
+// engine), fe/cat.fe, then (SE-FIT E2) the fixture halfcat.fe with its
+// mirror view transform: reflect, view transform and all-view copies, live
+// and retained. Drives the Results dock "Export STL" tab
 // programmatically (button click(), combo activated, check boxes); no global
 // input. Writes the STLs, their sidecars and expected.json (engine-published
 // values) for the independent reader planning/gui/validation/se-fit-export/stl_reader.py.
@@ -21,8 +23,11 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QSpinBox>
+#include <QLocale>
 #include <QPushButton>
 #include <QSaveFile>
+#include <QSet>
 #include <QTabWidget>
 #include <QTextStream>
 #include <QWindow>
@@ -354,6 +359,194 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
     expected["cat_free"] = QJsonObject{{"file", "cat-free.stl"}, {"triangles", cd.triangles}, {"boundary_edges", cd.boundaryEdges},
                                        {"open_loops", 2}};
     shot("screen12-cat-saved.png");
+
+    // ---- 9. SE-FIT E2: halfcat.fe, transformed copies (D-EXP-4) ----
+    // The x >= 0 half of the catenoid; its view transform 1 is the mirror
+    // x -> -x. Reflect X, View transform 1 and All view transforms must each
+    // write the whole catenoid (2 open loops, seam welded, no doubled faces),
+    // and none of it may change the engine model or its display transforms.
+    const QString halfcat = QDir(shell.engine->workingDirectory()).filePath("planning/gui/validation/se-fit-export/fixtures/halfcat.fe");
+    check(shell.openModel(halfcat) && idle() && waitFor([&] { return shell.engine->haveState && shell.loadedModelPath.endsWith("halfcat.fe"); }),
+          "opened fixtures/halfcat.fe");
+    {
+        quint64 before = shell.engine->stateRevision;
+        check(shell.dispatch("r", "Console") && settled(before), "halfcat r");
+        before = shell.engine->stateRevision;
+        check(shell.dispatch("r", "Console") && settled(before), "halfcat r again");
+    }
+    shell.showDesignPanel("Results");
+    openTab();
+    check(clickRead() && c->source().label == "halfcat.fe" && c->source().facets.size() == facetsPublished(),
+          QString("halfcat.fe read: fundamental region only, %1 facets = published %2").arg(c->source().facets.size()).arg(facetsPublished()));
+    const auto displayObject = [&] { return shell.engine->stateValues.value("display").toObject(); };
+    const QJsonArray engineMatrices = displayObject().value("view_transform_matrices").toArray();
+    {
+        const auto &hs = c->source();
+        const QJsonArray m1 = engineMatrices.at(1).toArray();
+        bool same = hs.transforms.size() == engineMatrices.size() && m1.size() == 16;
+        for (int i = 0; same && i < 16; ++i) same = hs.transforms.value(1)[i] == num(m1.at(i));
+        const bool mirror = m1.size() == 16 && num(m1.at(0)) == -1 && num(m1.at(5)) == 1 && num(m1.at(10)) == 1 && num(m1.at(15)) == 1;
+        note(QString("engine display.view_transform_matrix_count %1, matrices %2, truncated %3")
+                 .arg(num(displayObject().value("view_transform_matrix_count"))).arg(engineMatrices.size())
+                 .arg(displayObject().value("view_transform_matrices_truncated").toBool()));
+        check(num(displayObject().value("view_transform_matrix_count")) == 2 && engineMatrices.size() == 2 && mirror &&
+                  !displayObject().value("view_transform_matrices_truncated").toBool(),
+              "engine publishes 2 view transforms; transform 1 is the mirror x -> -x");
+        check(same && hs.transformCount == 2 && !hs.transformsTruncated && StlExport::sameMatrix(hs.transforms.value(0), StlExport::identity()),
+              "export source holds the engine matrices exactly (0 = identity)");
+    }
+    const quint64 halfRevision = shell.engine->stateRevision, halfGeneration = shell.engine->stateGeneration;
+    const StlExport::Diagnostics half = c->plan().d;
+    int seamVertices = 0;
+    QSet<QString> seamSet;
+    for (auto it = c->source().vertices.cbegin(); it != c->source().vertices.cend(); ++it)
+        if (std::abs(it.value()[0]) < 1e-12) { ++seamVertices; seamSet.insert(it.key()); }
+    // Seam edges: facet edges with both ends on x = 0 (no facet lies in the plane).
+    QSet<QString> seamEdgeSet;
+    for (const auto &f : c->source().facets)
+        for (int i = 0; i < f.vertices.size(); ++i) {
+            const QString a = f.vertices[i], b = f.vertices[(i + 1) % f.vertices.size()];
+            if (seamSet.contains(a) && seamSet.contains(b)) seamEdgeSet.insert(a < b ? a + '-' + b : b + '-' + a);
+        }
+    const int seamEdges = int(seamEdgeSet.size());
+    note(QString("half: triangles %1 boundary edges %2 loops %3 walls %4 seam vertices %5")
+             .arg(half.triangles).arg(half.boundaryEdges).arg(half.openLoops).arg(half.wallEdges).arg(seamVertices) + QString(" seam edges %1").arg(seamEdges));
+    check(c->options().operation == StlExport::Operation::None && half.copies == 1 && half.openLoops == 1 && seamVertices > 4 &&
+              half.wallEdges == half.boundaryEdges && label("stlExport_reflectedNormals") == "No copies",
+          "operation None: the half film, 1 open loop (rings and seam), all boundary edges on walls");
+    {
+        auto *op = qobject_cast<QComboBox *>(w("stlExport_operation"));
+        QStringList items;
+        for (int i = 0; op && i < op->count(); ++i) items << op->itemText(i);
+        check(items == QStringList{"None", "Reflect across X = 0", "Reflect across Y = 0", "Reflect across Z = 0", "View transform 1", "All view transforms (2)"},
+              "operations offered: " + items.join(" | "));
+        auto *copiesBox = qobject_cast<QSpinBox *>(w("stlExport_copies"));
+        auto *seamBox = qobject_cast<QComboBox *>(w("stlExport_seam"));
+        check(copiesBox && !copiesBox->isEnabled() && seamBox && !seamBox->isEnabled(), "Copies and Seam disabled for None");
+    }
+    auto operation = [&](const QString &text) { return activate("stlExport_operation", [&](QComboBox *b, int i) { return b->itemText(i) == text; }); };
+    auto ackOpen = [&] { auto *a = qobject_cast<QCheckBox *>(w("stlExport_ack")); if (a) a->setChecked(true); return c->acknowledged(); };
+    const int n = half.triangles;
+    auto wholeCatenoid = [&](const StlExport::Diagnostics &d) {
+        return d.copies == 2 && d.reflectedCopies == 1 && d.trianglesPerCopy == n && d.trianglesBeforeSeam == 2 * n &&
+               d.seamFacesRemoved == 0 && d.triangles == 2 * n && d.openLoops == 2 && d.nonManifoldEdges == 0 &&
+               d.inconsistentEdges == 0 && d.weldedVertices == seamVertices && d.wallEdges == d.boundaryEdges &&
+               d.boundaryEdges == 2 * (half.boundaryEdges - seamEdges) &&
+               std::abs(d.lo[0] + d.hi[0]) <= 1e-12 * std::max(1.0, d.hi[0]);
+    };
+    auto describe = [&](const StlExport::Diagnostics &d) {
+        return QString("copies %1 reflected %2 per copy %3 before seam %4 removed %5 triangles %6 loops %7 boundary %8 welded %9 nonmanifold %10 x [%11, %12]")
+            .arg(d.copies).arg(d.reflectedCopies).arg(d.trianglesPerCopy).arg(d.trianglesBeforeSeam).arg(d.seamFacesRemoved)
+            .arg(d.triangles).arg(d.openLoops).arg(d.boundaryEdges).arg(d.weldedVertices).arg(d.nonManifoldEdges).arg(d.lo[0]).arg(d.hi[0]);
+    };
+    check(ackOpen(), "half film acknowledged");
+    check(operation("Reflect across X = 0") && c->options().operation == StlExport::Operation::ReflectX && !c->acknowledged(),
+          "Reflect across X = 0 chosen; the open-film acknowledgement resets");
+    const auto reflectX = c->plan();
+    note("reflect X: " + describe(reflectX.d));
+    check(wholeCatenoid(reflectX.d), "reflect X: whole catenoid, 2 open loops, seam vertices welded, mirror copy reversed");
+    {
+        const QString tri = label("stlExport_triangles");
+        const bool shown = tri.startsWith(QLocale(QLocale::English, QLocale::UnitedStates).toString(n) + " × 2 = ");
+        check(shown && label("stlExport_reflectedNormals").startsWith("Reversed for winding"),
+              "preview: " + tri + " / " + label("stlExport_reflectedNormals"));
+        auto *copiesBox = qobject_cast<QSpinBox *>(w("stlExport_copies"));
+        auto *seamBox = qobject_cast<QComboBox *>(w("stlExport_seam"));
+        check(copiesBox && copiesBox->isEnabled() && seamBox && seamBox->isEnabled() && seamBox->currentText() == "Merge coincident edges",
+              "Copies and Seam enabled; seam defaults to Merge coincident edges");
+    }
+    check(c->suggestedPath().endsWith("halfcat-free-reflectx.stl"), "suggested file name " + QFileInfo(c->suggestedPath()).fileName());
+    shot("screen12-halfcat-reflect.png");
+    precision(17);
+    check(ackOpen() && save("halfcat-reflectx.stl") && facetLines("halfcat-reflectx.stl") == 2 * n, "saved halfcat reflect X");
+    auto transformExpected = [&](const QString &file, const StlExport::Diagnostics &d) {
+        return QJsonObject{{"file", file}, {"triangles", d.triangles}, {"boundary_edges", d.boundaryEdges}, {"open_loops", 2},
+                           {"duplicate_faces", 0}, {"nonmanifold_edges", 0}, {"symmetric_x", true}};
+    };
+    expected["halfcat_reflectx"] = transformExpected("halfcat-reflectx.stl", reflectX.d);
+
+    check(operation("View transform 1") && c->options().operation == StlExport::Operation::ViewTransform && c->options().transformIndex == 1,
+          "View transform 1 chosen");
+    note("view transform 1: " + describe(c->plan().d));
+    check(wholeCatenoid(c->plan().d) && c->plan().triangles == reflectX.triangles, "view transform 1 writes exactly the reflect X triangles");
+    check(ackOpen() && save("halfcat-view1.stl") && bytes(out.filePath("halfcat-view1.stl")) == bytes(out.filePath("halfcat-reflectx.stl")),
+          "halfcat-view1.stl is byte-identical to halfcat-reflectx.stl");
+    expected["halfcat_view1"] = transformExpected("halfcat-view1.stl", c->plan().d);
+
+    check(operation("All view transforms (2)") && c->options().operation == StlExport::Operation::AllViewTransforms, "All view transforms chosen");
+    note("all view transforms: " + describe(c->plan().d));
+    check(wholeCatenoid(c->plan().d) && c->plan().triangles == reflectX.triangles &&
+              !qobject_cast<QSpinBox *>(w("stlExport_copies"))->isEnabled(),
+          "all view transforms = the engine list exactly (identity + mirror), Copies disabled");
+    check(ackOpen() && save("halfcat-allviews.stl") && bytes(out.filePath("halfcat-allviews.stl")) == bytes(out.filePath("halfcat-reflectx.stl")),
+          "halfcat-allviews.stl is byte-identical to halfcat-reflectx.stl");
+    expected["halfcat_allviews"] = transformExpected("halfcat-allviews.stl", c->plan().d);
+
+    // Repetition is bounded and never doubles a copy: a reflection repeats after one.
+    check(operation("Reflect across X = 0"), "reflect X again");
+    {
+        auto *copiesBox = qobject_cast<QSpinBox *>(w("stlExport_copies"));
+        if (copiesBox) copiesBox->setValue(3);
+        QTest::qWait(10);
+        const auto &d = c->plan().d;
+        note("reflect X x3: " + describe(d) + " skipped " + QString::number(d.skippedCopies));
+        check(c->options().copies == 3 && d.skippedCopies == 2 && d.copies == 2 && c->plan().triangles == reflectX.triangles &&
+                  label("stlExport_triangles").contains("2 repeated copies skipped"),
+              "copies 3: the identity and the repeated mirror are skipped, output unchanged: " + label("stlExport_triangles"));
+        check(copiesBox && copiesBox->maximum() == StlExport::kMaxCopies, "Copies is bounded at 64");
+        if (copiesBox) copiesBox->setValue(1);
+        QTest::qWait(10);
+    }
+    check(activate("stlExport_seam", [](QComboBox *b, int i) { return b->itemText(i) == "Keep copies separate"; }) &&
+              c->options().seam == StlExport::Seam::Keep, "Seam: Keep copies separate");
+    {
+        const auto &d = c->plan().d;
+        note("reflect X keep: " + describe(d));
+        check(d.weldedVertices == 0 && d.triangles == 2 * n && d.boundaryEdges == 2 * half.boundaryEdges && d.openLoops == 2,
+              "keep: nothing welded, each half keeps its own seam boundary");
+        check(ackOpen() && save("halfcat-reflectx-keep.stl") && facetLines("halfcat-reflectx-keep.stl") == 2 * n, "saved halfcat reflect X, seams kept");
+        expected["halfcat_reflectx_keep"] = QJsonObject{{"file", "halfcat-reflectx-keep.stl"}, {"triangles", d.triangles},
+                                                        {"duplicate_faces", 0}, {"symmetric_x", true}};
+    }
+    activate("stlExport_seam", [](QComboBox *b, int i) { return b->itemText(i) == "Merge coincident edges"; });
+    {
+        QFile sidecarFile(out.filePath("halfcat-reflectx.stl.json"));
+        const QJsonObject sidecar = sidecarFile.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(sidecarFile.readAll()).object() : QJsonObject();
+        const QJsonObject tr = sidecar.value("transform").toObject();
+        note("sidecar transform: " + QString::fromUtf8(QJsonDocument(tr).toJson(QJsonDocument::Compact)).left(300));
+        check(tr.value("operation").toString() == "reflect_x" && tr.value("matrices").toArray().size() == 2, "sidecar records the operation and both copy matrices");
+    }
+    check(shell.engine->stateRevision == halfRevision && shell.engine->stateGeneration == halfGeneration &&
+              displayObject().value("view_transform_matrices").toArray() == engineMatrices && facetsPublished() == c->source().facets.size(),
+          "engine revision, generation, facets and view transforms unchanged by every transformed export");
+
+    // Retained source: the dump keeps VIEW_TRANSFORMS; the separate reader engine publishes them too.
+    {
+        const QString dmp = out.filePath("halfcat-r.dmp");
+        QFile::remove(dmp);
+        check(shell.dispatch("dump \"" + QDir::fromNativeSeparators(dmp) + "\"", "Console") && idle() &&
+              waitFor([&] { return QFileInfo(dmp).size() > 0; }, 10000), "dumped the refined halfcat to halfcat-r.dmp");
+        QTest::qWait(100);
+        const quint64 dumpedRevision = shell.engine->stateRevision;
+        note(QString("revision %1 before the dump, %2 after").arg(halfRevision).arg(dumpedRevision));
+        c->chooseMesh = [dmp] { return dmp; };
+        const bool read = activate("stlExport_source", [&](QComboBox *b, int i) { return b->itemData(i).toString() == "retained"; }) && ready();
+        check(read && c->source().kind == "retained" && c->source().transforms.size() == 2 &&
+                  StlExport::sameMatrix(c->source().transforms.value(1), StlExport::reflection(0)),
+              "retained halfcat-r.dmp: the reader engine publishes the same 2 view transforms: " + c->status());
+        // The dump stores 15 significant digits, so compare topology exactly
+        // and bounds to 1e-13 rather than the triangles bit for bit.
+        const bool chosen = operation("View transform 1");
+        const auto &rd = c->plan().d;
+        note("retained view transform 1: " + describe(rd));
+        double worst = 0;
+        for (int k = 0; k < 3; ++k)
+            worst = std::max({worst, std::abs(rd.lo[k] - reflectX.d.lo[k]), std::abs(rd.hi[k] - reflectX.d.hi[k])});
+        check(chosen && wholeCatenoid(rd) && rd.boundaryEdges == reflectX.d.boundaryEdges && worst <= 1e-13,
+              QString("retained view transform 1 = live reflect X topology, bounds within %1").arg(worst));
+        check(shell.engine->stateRevision == dumpedRevision, "retained read left the live revision unchanged");
+        check(waitFor([&] { return c->readerEngines() == 0; }, 10000), "the retained reader engine shut down");
+    }
 
     QFile e(out.filePath("expected.json"));
     if (e.open(QIODevice::WriteOnly)) e.write(QJsonDocument(expected).toJson());

@@ -16,6 +16,8 @@
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLocale>
+#include <QSpinBox>
 #include <QPushButton>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -44,6 +46,17 @@ qint64 count(const QJsonValue &v)
 }
 
 QString number(double v, int digits = 6) { return QString::number(v, 'g', digits); }
+QString grouped(qint64 n) { return QLocale(QLocale::English, QLocale::UnitedStates).toString(n); }
+
+// Engine view transforms ride in the state's display object; a refused list
+// is dropped with the reason kept as a reading note.
+void readTransforms(StlExport::Source &source, const QJsonObject &values)
+{
+    const QString why = StlExport::addTransforms(source, values.value("display").toObject());
+    if (why.isEmpty()) return;
+    source.transforms.clear();
+    source.notes << "View transforms unavailable: " + why;
+}
 }
 
 StlExportController *StlExportController::of(Shell *shell)
@@ -198,6 +211,7 @@ void StlExportController::published()
         const auto caps = v.value("capabilities").toObject();
         reading.torus = caps.value("torus").toBool();
         reading.symmetry = caps.value("symmetry_group").toBool();
+        readTransforms(reading, v);
     } else if (e->stateGeneration != reading.generation || e->stateRevision != reading.revision) {
         finishRead("The surface changed while it was being read; read again");
         return;
@@ -273,6 +287,15 @@ void StlExportController::finishRead(const QString &problem)
     if (newModel || (opts.selection == StlExport::Selection::Body && !src.bodies.contains(opts.body))) {
         opts.selection = src.bodies.isEmpty() ? StlExport::Selection::FreeFacets : StlExport::Selection::Body;
         opts.body = src.bodies.value(0);
+    }
+    // A view-transform operation the newly read model cannot carry falls back
+    // to None; reflections are export defined and stay.
+    const bool viewOp = opts.operation == StlExport::Operation::ViewTransform ||
+                        opts.operation == StlExport::Operation::AllViewTransforms;
+    if (newModel && viewOp && (src.transforms.size() < 2 || src.transformsTruncated ||
+                               (opts.operation == StlExport::Operation::ViewTransform && opts.transformIndex >= src.transforms.size()))) {
+        opts.operation = StlExport::Operation::None;
+        opts.transformIndex = 1;
     }
     message = src.kind == "retained"
                   ? QString("Read %1 vertices and %2 facets of the saved mesh %3")
@@ -390,6 +413,7 @@ void StlExportController::retainedState(const QJsonObject &v, const QString &err
     const auto caps = v.value("capabilities").toObject();
     reading.torus = caps.value("torus").toBool();
     reading.symmetry = caps.value("symmetry_group").toBool();
+    readTransforms(reading, v);
     expectedFacets = count(v.value("counts").toObject().value("facets"));
     pageType = "vertex";
     offset = 0;
@@ -441,9 +465,14 @@ void StlExportController::replan()
 
 void StlExportController::setOptions(const StlExport::Options &o)
 {
-    const bool selectionChanged = o.selection != opts.selection || o.body != opts.body;
+    // Selection and copies decide whether the output is closed, so the
+    // open-film acknowledgement belongs to one combination of them.
+    const bool selectionChanged = o.selection != opts.selection || o.body != opts.body ||
+                                  o.operation != opts.operation || o.transformIndex != opts.transformIndex ||
+                                  o.copies != opts.copies || o.seam != opts.seam;
     opts = o;
     opts.digits = std::clamp(opts.digits, 6, 17);
+    opts.copies = std::clamp(opts.copies, 1, StlExport::kMaxCopies);
     if (selectionChanged) ack = false;   // acknowledgement belongs to one selection
     replan();
 }
@@ -478,6 +507,15 @@ QString StlExportController::suggestedPath() const
     }
     if (opts.selection == StlExport::Selection::Body) base += "-body" + opts.body;
     else if (opts.selection == StlExport::Selection::FreeFacets) base += "-free";
+    const QString times = opts.copies > 1 ? QString("x%1").arg(opts.copies) : QString();
+    switch (opts.operation) {
+    case StlExport::Operation::None: break;
+    case StlExport::Operation::ReflectX: base += "-reflectx" + times; break;
+    case StlExport::Operation::ReflectY: base += "-reflecty" + times; break;
+    case StlExport::Operation::ReflectZ: base += "-reflectz" + times; break;
+    case StlExport::Operation::ViewTransform: base += QString("-view%1").arg(opts.transformIndex) + times; break;
+    case StlExport::Operation::AllViewTransforms: base += "-allviews"; break;
+    }
     return QDir(dir).filePath(base + ".stl");
 }
 
@@ -558,6 +596,28 @@ QWidget *StlExportController::buildView()
     readRow->addStretch(1); readRow->addWidget(readButton);
     outer->addLayout(readRow);
 
+    // SE-FIT E2 (D-EXP-4): copies made in the export only; the engine model
+    // and its display transforms are never changed.
+    heading("Transformed copies");
+    auto *copiesForm = newForm();
+    auto *operation = new QComboBox; operation->setObjectName("stlExport_operation");
+    auto *copies = new QSpinBox; copies->setObjectName("stlExport_copies");
+    copies->setRange(1, StlExport::kMaxCopies);
+    copies->setToolTip(QString("Apply the operation 1 to %1 times. A copy that repeats an earlier one is skipped and counted.")
+                           .arg(StlExport::kMaxCopies));
+    auto *seam = new QComboBox; seam->setObjectName("stlExport_seam");
+    seam->addItem("Merge coincident edges", int(StlExport::Seam::Merge));
+    seam->addItem("Keep copies separate", int(StlExport::Seam::Keep));
+    seam->setToolTip("Merge welds vertices of different copies closer than 1e-9 of the bounding diagonal and removes "
+                     "faces two copies share (an interior wall). Keep writes every copy unchanged.");
+    auto *reflected = new QLabel; reflected->setObjectName("stlExport_reflectedNormals"); reflected->setWordWrap(true);
+    reflected->setToolTip("A copy whose matrix has a negative determinant is a mirror image; its corner order is "
+                          "reversed so the normals still point outward.");
+    copiesForm->addRow("Operation", operation);
+    copiesForm->addRow("Copies", copies);
+    copiesForm->addRow("Seam", seam);
+    copiesForm->addRow("Reflected normals", reflected);
+
     heading("Output preview");
     auto *preview = newForm();
     auto value = [&](const char *name, const QString &label) {
@@ -596,7 +656,8 @@ QWidget *StlExportController::buildView()
 
     // Fill every field from the controller; inputs only send changes back.
     auto refresh = [=] {
-        QSignalBlocker b1(sourceBox), b2(selection), b3(scale), b4(unit), b5(precision), b6(acknowledge);
+        QSignalBlocker b1(sourceBox), b2(selection), b3(scale), b4(unit), b5(precision), b6(acknowledge),
+                       b7(operation), b8(copies), b9(seam);
         sourceBox->clear();
         const bool retainedShown = (state == Phase::Ready && src.kind == "retained") ||
                                    (state == Phase::Reading && reading.kind == "retained");
@@ -619,6 +680,38 @@ QWidget *StlExportController::buildView()
         scale->setValue(opts.scale);
         unit->setCurrentText(opts.unit);
         precision->setCurrentIndex(opts.binary ? precision->count() - 1 : opts.digits - 6);
+        using Op = StlExport::Operation;
+        operation->clear();
+        operation->addItem("None", QVariantList{int(Op::None), 1});
+        operation->addItem("Reflect across X = 0", QVariantList{int(Op::ReflectX), 1});
+        operation->addItem("Reflect across Y = 0", QVariantList{int(Op::ReflectY), 1});
+        operation->addItem("Reflect across Z = 0", QVariantList{int(Op::ReflectZ), 1});
+        const bool views = src.transforms.size() > 1 && !src.transformsTruncated;
+        if (views) {
+            for (int k = 1; k < src.transforms.size(); ++k)
+                operation->addItem(QString("View transform %1").arg(k), QVariantList{int(Op::ViewTransform), k});
+            operation->addItem(QString("All view transforms (%1)").arg(src.transforms.size()), QVariantList{int(Op::AllViewTransforms), 1});
+        }
+        int opIndex = -1;
+        for (int i = 0; i < operation->count() && opIndex < 0; ++i) {
+            const auto d = operation->itemData(i).toList();
+            if (d.value(0).toInt() == int(opts.operation) && (opts.operation != Op::ViewTransform || d.value(1).toInt() == opts.transformIndex))
+                opIndex = i;
+        }
+        if (opIndex < 0) {   // kept from an earlier read but not offered now: show it, the plan says why
+            operation->addItem(opts.operation == Op::ViewTransform ? QString("View transform %1 (unavailable)").arg(opts.transformIndex)
+                                                                   : QString("All view transforms (unavailable)"),
+                               QVariantList{int(opts.operation), opts.transformIndex});
+            opIndex = operation->count() - 1;
+        }
+        operation->setCurrentIndex(opIndex);
+        operation->setToolTip(views ? QString("Reflections are defined by the export; view transforms are the engine's own matrices (%1).").arg(src.transforms.size())
+                                    : QString("Reflections are defined by the export. View transforms are offered when the model defines them."));
+        const bool repeated = opts.operation != Op::None && opts.operation != Op::AllViewTransforms;
+        copies->setValue(opts.copies);
+        copies->setEnabled(repeated);
+        seam->setCurrentIndex(opts.seam == StlExport::Seam::Keep ? 1 : 0);
+        seam->setEnabled(opts.operation != Op::None);
         readButton->setText(state == Phase::Reading ? "Reading..." : state == Phase::Ready ? "Read again" : "Read surface");
         readButton->setEnabled(state != Phase::Reading);
         readButton->setToolTip(state == Phase::Ready && src.kind == "retained"
@@ -630,11 +723,20 @@ QWidget *StlExportController::buildView()
         const QString u = opts.unit == "model length" ? QString() : " " + opts.unit;
         if (!ready) {
             const QString none = state == Phase::Ready ? planned.problem : QString("—");
-            for (auto *l : {triangles, boundaries, walls, winding, volume, bounds}) l->setText("—");
+            for (auto *l : {triangles, boundaries, walls, winding, volume, bounds, reflected}) l->setText("—");
+            reflected->setStyleSheet(QString());
             triangles->setText(none);
         } else {
-            QString tri = QString::number(d.triangles);
+            QString tri = grouped(d.triangles);
+            if (d.copies > 1 && d.trianglesPerCopy >= 0 && d.trianglesBeforeSeam == d.trianglesPerCopy * d.copies)
+                tri = QString("%1 × %2 = %3").arg(grouped(d.trianglesPerCopy), grouped(d.copies), grouped(d.trianglesBeforeSeam));
+            else if (d.copies > 1)
+                tri = QString("%1 in %2 copies").arg(grouped(d.trianglesBeforeSeam), grouped(d.copies));
+            if (d.trianglesBeforeSeam != d.triangles)
+                tri += QString(", %1 seam faces removed: %2").arg(grouped(d.seamFacesRemoved), grouped(d.triangles));
             QStringList extra;
+            if (d.skippedCopies) extra << QString("%1 repeated copies skipped").arg(d.skippedCopies);
+            if (d.weldedVertices) extra << QString("%1 vertices welded").arg(d.weldedVertices);
             if (d.fanned) extra << QString("%1 facets fanned").arg(d.fanned);
             if (d.degenerate) extra << QString("%1 degenerate omitted").arg(d.degenerate);
             if (!extra.isEmpty()) tri += " (" + extra.join(", ") + ")";
@@ -650,6 +752,16 @@ QWidget *StlExportController::buildView()
             if (d.inconsistentEdges) w << QString("%1 inconsistent edges").arg(d.inconsistentEdges);
             if (d.nonManifoldEdges) w << QString("%1 non-manifold edges").arg(d.nonManifoldEdges);
             winding->setText(w.isEmpty() ? QString("Consistent") : w.join("; "));
+            if (opts.operation == StlExport::Operation::None) {
+                reflected->setText("No copies");
+                reflected->setStyleSheet(QString());
+            } else if (d.reflectedCopies) {
+                reflected->setText(QString("Reversed for winding (%1 of %2 copies mirrored)").arg(d.reflectedCopies).arg(d.copies));
+                reflected->setStyleSheet(QString("color: %1;").arg(t.finish.name()));
+            } else {
+                reflected->setText("No mirrored copies; winding kept");
+                reflected->setStyleSheet(QString());
+            }
             winding->setStyleSheet(d.inconsistentEdges || d.nonManifoldEdges ? QString("color: %1;").arg(t.cautionText.name()) : QString());
             volume->setText(d.closed() ? number(d.signedVolume, 10) + u + (u.isEmpty() ? "" : "³")
                                        : number(d.signedVolume, 10) + " (open surface: not a volume)");
@@ -702,6 +814,20 @@ QWidget *StlExportController::buildView()
     connect(scale, &QDoubleSpinBox::valueChanged, this, [this](double v) {
         if (std::abs(v - opts.scale) <= 0) return;
         auto o = opts; o.scale = v; setOptions(o);
+    });
+    connect(operation, &QComboBox::activated, this, [this, operation](int) {
+        const auto d = operation->currentData().toList();
+        auto o = opts;
+        o.operation = StlExport::Operation(d.value(0).toInt());
+        o.transformIndex = d.value(1).toInt();
+        setOptions(o);
+    });
+    connect(copies, &QSpinBox::valueChanged, this, [this](int n) {
+        if (n == opts.copies) return;
+        auto o = opts; o.copies = n; setOptions(o);
+    });
+    connect(seam, &QComboBox::activated, this, [this, seam](int) {
+        auto o = opts; o.seam = StlExport::Seam(seam->currentData().toInt()); setOptions(o);
     });
     connect(unit, &QComboBox::activated, this, [this, unit](int) { auto o = opts; o.unit = unit->currentText(); setOptions(o); });
     connect(precision, &QComboBox::activated, this, [this, precision](int) {
