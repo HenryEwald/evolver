@@ -1311,7 +1311,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                           && clientFrame.size()==size*shell.devicePixelRatioF()
                                           && clientFrame.save(directory+"/"+tag+"-study.png"),
                                           tag+" qualified Study viewport bounds y="+QString::number(top));
-                                    if(size.width()==1000){
+                                    {
                                         const auto saved=recordLimitFamilyFixture(shell,fixture,fixtureCsv(fixture));
                                         auto recall=[&](const QJsonObject &record){
                                             QTest::qWait(450);

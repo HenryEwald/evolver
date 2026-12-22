@@ -700,3 +700,11 @@ hiding the selected case (FIX-188). Selected context fails reverse.
 Eight table crops from build-gui/fit130/after/limit-search/*1000-csv-*.png
 show highlighted 30 deg forward row 3 or reverse row 12 with bounds
 0.375 and 0.4375 at preview start and tail in both themes. FIX-188 passes.
+
+### s131 Screen 05 wider recorded previews (partial, agent review)
+
+Reviewed 16 start and tail captures under build-gui/fit131/cap/limit-search/
+using sample.png, review.png and strips.png in fit131. At 1280 and 1440 px
+in light and dark, the table highlights 30 deg forward row 3 or reverse
+row 12 with bounds 0.375 and 0.4375. Preview starts at the geometry column.
+Horizontal scrolling exposes the tenth attempt suffix p06.a1 in all eight cases.
