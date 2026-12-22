@@ -740,3 +740,28 @@ Saved reverse history, 11 Right events. Both themes at 1000, 1280 and 1440 px
 kept row 11 inside the table viewport after the flagged pair appeared.
 Cell y ranges were 180..208 of 221, 210..238 of 253 and 300..328 of 353.
 Pair and bounds remained fully visible together. FIX-189 verified.
+
+### Session 136 - Screen 05 reverse 30 deg audit (partial)
+Compared approved/05-dark.png and 05-light.png in se-fit-mockups with
+fit135/cap/limit-search/05-reverse-flag-{dark,light}-{1440,1280,1000}.png
+under build-gui. Same verdict for both themes at 1440x900, 1280x800 and
+1000x768. Agent review of downscaled clients only. Reference selects forward.
+
+- Pass for trace identification. Upper-left Forward circle, Reverse square
+  and Gap cross replace the upper-right key. Forward uses circles, correcting
+  s106's diamond description (limitsearchpanel.cpp draws a radius 3 ellipse).
+  Reverse 30 has a ring. The dashed amber segment and pair below the plot
+  distinguish 45 to 30. Both traces are continuous here. Use s106 for the
+  missing point, not this fixture.
+- Pass for selected row and bounds after FIX-189. Highlighted reverse 30
+  matches Study Bo [16,17] and fixture-11-lo/hi. Schedule order separates
+  the two 30 rows at compact widths. Approved puts them together. Warning
+  above plot conveys disagreement but does not show both intervals.
+- Partial for evidence and actions. Study shows JSON and Lower/Upper log
+  above solver settings. The pair sits above the table, CSV below it.
+  Approved groups prediction and span evidence in Results with Inspect
+  bracket prominent. Run family remains prominent here. Separate fallback
+  and log checks do not establish that combined layout.
+- s106 covers forward at both scales. This review lacks a matched reverse
+  flagged comparison at the second scale, browser Wipe and focus evidence.
+  Retain s106 chrome deltas for review. No user approval.

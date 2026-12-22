@@ -260,3 +260,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 133: Reverse pair (archive).
 - 134: (archive).
 - 135: FIX-189 verified 722/722. bin/evolver-gui.exe cmp OK.
+- 136: Reverse 30 visual audit, six clients. Screen 05 partial. No bin changes.
