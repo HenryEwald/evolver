@@ -209,3 +209,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 71: Screen 05 family CSV preview and export. Setup 80/81 -> 81/81. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.
 
 - 72: Screen 05 CSV layout reviewed across 24 captures. Setup 81/81 twice. Partial, see se-fit-2/screens.md. No bin changes. Close FIX-059.
+
+- 73: Screen 05 synthetic 60 degree gap. Setup negative 93/94 then 94/94. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.

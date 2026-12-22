@@ -131,3 +131,9 @@ trace differs from reference amber. Study shows scrollable JSON alongside
 solver settings instead of the grouped Results evidence. The synthetic
 plot has no forward 60 degree break. This review does not close the gap,
 run links, accessible traversal or user approval.
+
+Session 73 | Screen 05 partial. The 12 additional 05-gap clients select
+60 degrees in both directions. Dark 1440x900 crop at 100% shows the
+circled cross below the continuous reverse trace. Forward stops at 45
+and resumes at 75 degrees. Synthetic display only. Screen 06 probe
+failures and restart behavior remain unverified.

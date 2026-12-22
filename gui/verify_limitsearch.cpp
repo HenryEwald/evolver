@@ -1,4 +1,5 @@
 #include "fluid/limitfamilytable.h"
+#include "fluid/limitfamilyplot.h"
 #include "shell.h"
 #include "engine.h"
 #include "theme.h"
@@ -848,6 +849,14 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                             &&table->index(index,Fluid::LimitFamilyTable::Lower).data().toString()==(index==2?"12":"16")
                             &&(index!=2||image!=plain);
                     }
+                    auto interrupted=sample;
+                    interrupted[4]=QJsonObject{{"case","fixture-4"},{"geometry","fixture"},{"angle","60"},
+                        {"trace","forward"},{"branch","f"},{"status","failed"},{"reason","Upper probe failed twice"}};
+                    const auto points=Fluid::familyPlot(interrupted);
+                    check(points.size()==14 && !points[4].bounds && points[4].previousRow==-1
+                          && points[5].bounds && points[5].previousRow==-1 && points[6].previousRow==5
+                          && points[9].bounds && points[9].angle==60 && points[9].previousRow==8
+                          && points[10].previousRow==9,"05 forward gap at 60 breaks segment and retains reverse");
                     auto area=qobject_cast<QScrollArea *>(shell.designStudyDock->widget());
                     for(auto scheme:{Theme::Scheme::Dark,Theme::Scheme::Light}){
                         Theme::setOverride(scheme);
@@ -855,16 +864,18 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                         for(auto size:{QSize(1000,768),QSize(1280,800),client}){
                             shell.setFixedSize(size);
                             QTest::qWait(350); // Allow the centre view to resize before measuring columns.
-                            for(int index:{2,11}){
+                            for(int index:{2,11,4,9}){
                                 // Pending panel refreshes restore the cancelled job. Install the
                                 // display rows only for synchronous selection, paint and capture.
-                                table->setRows(sample);
+                                const bool atGap=index==4||index==9;
+                                const auto &display=atGap?interrupted:sample;
+                                table->setRows(display);
                                 view->selectRow(index);
                                 QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
                                 view->scrollTo(view->currentIndex(),QAbstractItemView::PositionAtCenter);
                                 if(area)area->verticalScrollBar()->setValue(evidence->mapTo(area->widget(),QPoint()).y());
-                                const auto row=sample.at(index).toObject();
-                                const auto tag=QString("05-fixture-%1-%2-%3").arg(row["trace"].toString(),
+                                const auto row=display.at(index).toObject();
+                                const auto tag=QString(atGap?"05-gap-%1-%2-%3":"05-fixture-%1-%2-%3").arg(row["trace"].toString(),
                                     scheme==Theme::Scheme::Dark?"dark":"light").arg(size.width());
                                 shell.repaint();
                                 QApplication::sendPostedEvents(nullptr,QEvent::UpdateRequest);
@@ -877,7 +888,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                       &&!chart->visibleRegion().isEmpty()&&!view->visibleRegion().isEmpty()
                                       &&!evidence->visibleRegion().isEmpty()
                                       &&QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==row,
-                                      tag+" client with selected interval and evidence");
+                                      tag+(index==4?" client with selected gap and evidence":" client with selected interval and evidence"));
                             }
                         }
                     }
