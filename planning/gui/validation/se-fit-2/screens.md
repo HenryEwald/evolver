@@ -1211,3 +1211,22 @@ instead of grouping rows by angle as in the reference. Study lets the
 reader compare statuses without scrolling to the other row. Both statuses
 are done here, so these images cannot detect a swapped status source.
 No solver or fallback conclusion follows from this fixture.
+
+### Session 175 (2026-12-22) Screen 05 opposite status at a gap
+
+Agent review passed this detail in all 12 saved 05-gap clients under
+`build-gui/fit174/after/limit-search`. Study crops in `build-gui/fit175`
+cover both selections in dark and light at 1000x768, 1280x800 and 1440x900.
+At 60 deg the unequal statuses distinguish the two sources left ambiguous
+in s173. Both status lines fit in every client.
+
+- Forward (6/6) shows Gap (failed) and Other: Reverse row 10 (done).
+  The visible JSON gives "Upper probe failed twice". No bounds or endpoint
+  log buttons appear for the failed row.
+- Reverse (6/6) shows dimensionless Bo bounds 18 and 19 with fixture-9-lo
+  and fixture-9-hi, plus Other: Forward row 5 (failed). Both endpoint IDs
+  are visible in JSON and both Lower log and Upper log buttons fit.
+
+Screen 05 remains partial pending layout review. This synthetic fixture
+shows no forward attempt references. It cannot verify Screen 06 failure
+links, solver behavior or qualification.
