@@ -968,3 +968,11 @@ Explicit route plan passed after empty clean-tree plan. Close failed on existing
 Session 151. Agent audit of existing captures only. Explicit limit-search
 plan passed after clean-tree plan had no changes. Session close failed
 on existing FIX-059 status. No build or route rerun.
+
+Session 152. Explicit limit-search plan after empty clean-tree plan.
+Off-desktop setup NO_FOCUS=1 QT_SCALE_FACTOR=0.6666666667, retry 0.
+build-gui/fit152/before 926/927 failed only the new continuous guide
+movement and deselection check. cap PASS 927/927 in 127s, including
+flagged versus plain plot comparison. Visual review pending.
+GUI bin cmp and V14 with s120 published R7 tally passed.
+Session close failed on existing FIX-059 status.

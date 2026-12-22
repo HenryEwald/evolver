@@ -817,6 +817,25 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     table->setRows(sample);
                     view->selectRow(2);
                     const auto plain=chart->grab().toImage();
+                    auto guideAt=[&](const QImage &image,int step){
+                        const auto scale=image.devicePixelRatio();
+                        const int x=qRound((66+(chart->width()-92)*step/6.)*scale);
+                        for(int y=qRound(140*scale);y<qRound(162*scale);++y){
+                            bool visible=false;
+                            for(int dx=-2;dx<=2;++dx)
+                                visible |= Theme::contrast(image.pixelColor(x+dx,y),image.pixelColor(x+10,y))>1.08;
+                            if(!visible)return false;
+                        }
+                        return true;
+                    };
+                    view->selectRow(3);
+                    const auto moved=chart->grab().toImage();
+                    view->clearSelection();
+                    const auto cleared=chart->grab().toImage();
+                    check(guideAt(plain,2) && !guideAt(plain,3) && guideAt(moved,3)
+                          && !guideAt(moved,2) && !guideAt(cleared,3),
+                          "solid angle guide moves and clears independently of dashed spans");
+                    view->selectRow(2);
                     auto flagged=sample.at(2).toObject();
                     flagged["span_step"]=QJsonObject{{"from_run","fixture-1-lo"},{"previous","2"},
                         {"change","1"},{"flags",QJsonArray{"absolute"}}};

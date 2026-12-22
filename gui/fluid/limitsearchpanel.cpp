@@ -72,7 +72,7 @@ public:
         flag->setAttribute(Qt::WA_TransparentForMouseEvents);
         flag->hide();
         setAccessibleName("Family intervals by angle");
-        setToolTip("Ticks show scheduled angles in degrees. Closely spaced labels are omitted. Circles mark forward intervals. Amber squares mark reverse intervals. Left and Right select scheduled cases and show any cold fallback. Select the later case of a dashed segment to inspect the flagged span change.");
+        setToolTip("Ticks show scheduled angles in degrees. Closely spaced labels are omitted. A muted vertical line marks the selected angle across both traces. The ring marks the selected case. Circles mark forward intervals. Amber squares mark reverse intervals. Left and Right select scheduled cases and show any cold fallback. Select the later case of a dashed segment to inspect the flagged span change.");
         setToolTip(axis->text()+". Crosses mark gaps without bounds. "+toolTip());
         setAccessibleDescription(toolTip());
         setFocusPolicy(Qt::StrongFocus);
@@ -213,8 +213,17 @@ public:
         auto y=[&](double value){
             return high==low?area.center().y():area.bottom()-area.height()*((value-low)/(high-low));
         };
-        QMap<int,QPointF> positions;
         const auto selected=table->selectionModel()->selectedRows();
+        for(const auto &v:points){
+            if(selected.isEmpty() || selected.first().row()!=v.row)continue;
+            QColor guide=ink;
+            guide.setAlphaF(0.32);
+            p.setPen(QPen(guide,1.5));
+            const double x=angleX(v.angle);
+            p.drawLine(QPointF(x,area.top()),QPointF(x,165));
+            break;
+        }
+        QMap<int,QPointF> positions;
         for(const auto &v:points){
             const bool reverse=v.trace=="reverse";
             const double x=angleX(v.angle);

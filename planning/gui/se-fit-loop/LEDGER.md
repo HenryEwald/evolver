@@ -270,3 +270,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 149: Screen 05 dashed Flagged span legend added. Partial. bin/evolver-gui.exe updated (cmp OK).
 - 150: Flagged span passed compact 150% and wider 100% review in both themes. Screen 05 partial. No bin changes.
 - 151: Screen 05 ring aligned across 12 crops. Vertical guide absent. Partial. No bin changes.
+- 152: Screen 05 solid angle guide. Setup 927/927. bin/evolver-gui.exe updated (cmp OK).
