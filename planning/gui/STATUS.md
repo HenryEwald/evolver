@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 79 (2026-12-21). [Saved 10 degree search](validation/se-fit-2/checks.txt) fell back after an indeterminate midpoint. Cold search qualified. A4 performance comparison remains open.
+
 SE-FIT session 78 (2026-12-21). Screen 05 reverse trace and legend use amber. Setup [checks](validation/se-fit-2/checks.txt) passed 130/130 at both scales. Screen remains partial.
 
 SE-FIT session 77 (2026-12-21). Screen 05 labels gaps at the selected angle. Setup [checks](validation/se-fit-2/checks.txt) passed 126/126 at both scales. Screen remains partial.

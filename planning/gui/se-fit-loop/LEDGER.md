@@ -187,13 +187,13 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 58: Family table model (archive).
 - 59: Family table selection (archive).
 - 60: Selected JSON evidence (archive).
-- 61: Screen 05 plot model, mcpLimitFamily 43/46 -> 46/46. Updated bin/evolver-gui-unit.exe (cmp passed). FIX-059 persists.
+- 61: Screen 05 plot model (archive).
 
-- 62: Screen 05 plot and keyboard. Setup 54/58 -> 55/58 (FIX-185). Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 62: Screen 05 plot and keyboard (archive).
 
-- 63: A5 six-row CSV reconstruction, mcpLimitFamily 49/49. Updated bin/evolver-gui-unit.exe (cmp passed). Close FIX-059.
+- 63: A5 six-row CSV reconstruction (archive).
 
-- 64: A5 file-backed reload, 22 positions in trace order. Setup 55/59 negative control, 56/59 correct (FIX-185). Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 64: A5 file-backed reload (archive).
 
 - 65: Screen 05 plot follows table reset. Setup 56/60 -> 57/60 (FIX-185). mcpLimitFamily 49/49. Updated bin/evolver-gui.exe and bin/evolver-gui-unit.exe (cmp passed).
 
@@ -216,3 +216,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 76: Compact Reason fits. Setup 102/102 both scales. bin/evolver-gui.exe updated (cmp passed). Close FIX-059.
 - 77: Screen 05 selected angle gap label. Setup 126/126 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 78: Screen 05 amber reverse trace and legend. Setup 126/130 -> 130/130 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.
+- 79: A4 saved 10 deg midpoint inside tolerance, cold qualified. See se-fit-2/checks.txt. No bin changes. Close FIX-059.

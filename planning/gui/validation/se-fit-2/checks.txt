@@ -363,3 +363,15 @@ GUI SHA256 2D063DB5B3F122B8D0CA26256E57FB98C5BE619AC60DA01A73D6212C5E733F84
 Engine SHA256 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
 Fixture source verify_limitsearch.cpp SHA256 35F10663BBB9D655E547B9C3F729ADB70498491B331505AC6D0F7AF01E27D6C0
 V14 failed on 22 existing authoring entries. Close failed on FIX-059 status.
+
+Session 79 (2026-12-21) A4 saved evidence review at 4941c5b3
+build-gui/fit52/smoke/job.json and project/runs/<id>/limit-search.json
+Forward 10 deg, signed Bond. Recomputed max z minus plane 0.41299999999999998
+and checked recorded distance and side for all 10 probes at tolerance 0.001.
+20261221-130651-1 bracketed at [0.3125, 0.5]. Midpoint p02.a1 at 0.40625
+gave max z 0.41256793515763512, distance -0.00043206484236485432.
+Inside the band, gui/fluid/limitsearch.cpp:313 stops as indeterminate.
+Line 432 reserves widening for not_bracketed, so remaining budget allowed cold.
+20261221-130914-1 started at [-1, 1] and qualified [0.375, 0.4375] after
+7 probes without sampling 0.40625. Width met 0.0625. Prediction cost 3 extra
+probes here. No fresh solve or smooth-family performance verdict.

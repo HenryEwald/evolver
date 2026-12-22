@@ -51,3 +51,7 @@ Closed items moved out of LEDGER.md.
 - 58: Screen 05 LimitFamilyTable model only, mcpLimitFamily 40/43 -> 43/43. Updated bin/evolver-gui-unit.exe (cmp passed). Panel and plot pending.
 - 59: Screen 05 family table and selection, limit-search retry 82/83 -> 83/83. Updated bin/evolver-gui.exe (cmp passed). V14 and closeout baseline failures in se-fit-2/checks.txt.
 - 60: Screen 05 selected JSON evidence, setup 53/57 -> 54/57 (FIX-185), retry 84/84. Updated bin/evolver-gui.exe (cmp passed). Closeout FIX-059 persists.
+- 61: Screen 05 plot model, mcpLimitFamily 43/46 -> 46/46. Updated bin/evolver-gui-unit.exe (cmp passed). FIX-059 persists.
+- 62: Screen 05 plot and keyboard. Setup 54/58 -> 55/58 (FIX-185). Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 63: A5 six-row CSV reconstruction, mcpLimitFamily 49/49. Updated bin/evolver-gui-unit.exe (cmp passed). Close FIX-059.
+- 64: A5 file-backed reload, 22 positions in trace order. Setup 55/59 negative control, 56/59 correct (FIX-185). Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.

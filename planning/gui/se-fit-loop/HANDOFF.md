@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 78 (2026-12-21) was the last worked session. Next is session 79.
+Session 79 (2026-12-21) was the last worked session. Next is session 80.
 
 ## Where things stand
+- s79 traced the s52 fallback to an indeterminate midpoint. See se-fit-2/checks.txt. No binary changes. Close FIX-059.
 - s78 reverse squares, lines and legend use amber. Screen 05 partial.
   Setup contrast checks cover 1440 in both themes. V14 still has 22 errors.
 - s77 labels gaps below the plot for either direction at the selected angle.
@@ -69,8 +70,6 @@ Session 78 (2026-12-21) was the last worked session. Next is session 79.
 
 ## Next
 1. Optional. Run default limit-search off desktop without SETUP or RETRY. Record results.
-2. Optional: why the 10 deg predicted window fell back
-   (build-gui/fit52/smoke/job.json).
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -87,7 +86,7 @@ Session 78 (2026-12-21) was the last worked session. Next is session 79.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit79/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit80/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 26 s. FIX-185 has been intermittent.
