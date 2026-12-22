@@ -682,3 +682,15 @@ The s125 exclusion remains for those captures. The new setup check compares
 the selected JSON with the midpoint row, checks both for absent span_step
 and verifies the pair label stays hidden. The separate sample still tests
 the flagged forward pair, reverse selection and gap. No new visual verdict.
+
+### s129 Screen 05 compact CSV preview (partial, agent review)
+
+Reviewed eight 1000 px client comparison panel crops under
+build-gui/fit129/settled/limit-search/*1000-csv-{start,tail}.png.
+Light and dark agree. Table headers through Reason and CSV headers from
+geometry through reason are readable. Later CSV fields require horizontal
+scrolling. Preview starts at the first record for either trace. Scrolling
+to the selected record's tenth attempt reveals the final p06.a1 suffix
+in all four cases. Forward 30 deg stays highlighted with cold-1 and
+0.375 to 0.4375. Reverse shows rows 5 through 9 at both positions,
+hiding the selected case (FIX-188). Selected context fails reverse.

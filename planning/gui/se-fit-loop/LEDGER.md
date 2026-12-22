@@ -253,3 +253,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 126: Flag isolation (archive).
 - 127: Both midpoint previews lack matching artifacts. Audit only. No bin changes.
 - 128: Recorded midpoint previews. Setup 636/636 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
+- 129: Compact CSV tails pass. FIX-188 reverse hidden. Setup 644/644. bin/evolver-gui.exe cmp OK. Close FIX-059.

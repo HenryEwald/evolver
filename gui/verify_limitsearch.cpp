@@ -41,6 +41,7 @@ QJsonObject recordLimitFamilyFixture(Shell &,const QJsonArray &,const QByteArray
 #include <QScopedValueRollback>
 #include <cmath>
 #include <QTableWidget>
+#include <QTextBlock>
 #include <QTextDocumentFragment>
 #include <QTabBar>
 #include <QTextStream>
@@ -1335,6 +1336,27 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                         }
                                         check(matches && csvView && csvView->isVisible() && csvView->isReadOnly(),
                                               tag+" midpoint CSV endpoints and ten ordered attempts "+QString::fromStdString(error));
+                                        if(matches && csvView){
+                                            QTest::qWait(150); // Let the preview and both scroll bars finish layout.
+                                            auto panel=csvView->parentWidget();
+                                            const auto prefix=directory+"/"+tag+"-csv";
+                                            check(panel->grab().save(prefix+"-start.png"),tag+" CSV initial view");
+                                            const auto original=csvView->textCursor();
+                                            auto line=csvView->document()->findBlockByNumber(adjacent+1);
+                                            const auto last=refs.at(9).toString();
+                                            const int pos=line.text().lastIndexOf(last);
+                                            if(pos>=0){
+                                                QTextCursor tail(line);
+                                                tail.setPosition(line.position()+pos+last.size());
+                                                csvView->setTextCursor(tail);
+                                                csvView->ensureCursorVisible();
+                                            }
+                                            check(pos>=0 && !last.isEmpty() && csvView->horizontalScrollBar()->value()>0
+                                                  && csvView->viewport()->visibleRegion().contains(csvView->cursorRect().center())
+                                                  && panel->grab().save(prefix+"-tail.png"),tag+" CSV tenth attempt reachable");
+                                            csvView->setTextCursor(original);
+                                            csvView->horizontalScrollBar()->setValue(0);
+                                        }
                                         const auto json=QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object();
                                         check(view->currentIndex().row()==adjacent && json==selected && !json.contains("span_step")
                                               && source["angle"]==(reverse?"45":"15") && source["trace"]==trace

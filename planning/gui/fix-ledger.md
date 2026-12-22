@@ -2618,3 +2618,17 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: Lower unavailable and Upper verified against its own probe.
 - Evidence: [Session 112 checks](validation/se-fit-2/checks.txt)
 - Status: Verified
+
+### FIX-188: Compact family CSV preview hides selected reverse case
+
+- Date: 2026-12-22
+- Build: evolver-gui s129 based on bc5fe37d
+- Kind: broken
+- Tried: limit-search setup, 1000 px client, recorded reverse midpoint 30 deg, Preview CSV.
+- Observed: Table shows rows 5 through 9 in both themes. Selected reverse 30 deg remains current outside the viewport.
+- Expected: Screen 05 selection stays visible alongside CSV for comparison.
+- Workaround: Scroll table back to reverse 30 deg.
+- Session: SE-FIT 129
+- Capture: build-gui/fit129/settled/limit-search/05-reverse-fallback-dark-1000-csv-start.png
+- Triage: reproduced
+- Status: open

@@ -844,3 +844,9 @@ Compact dark and light, forward and reverse. Parsed read-only preview at
 and ten ordered references. Selected JSON retains prediction from 15/45 deg
 and fallback without span_step. Gap history restored. Synthetic records only.
 Export unopened. No schema or production changes. Visual review pending.
+
+s129 2026-12-22 limit-search setup, no focus, scale 0.6666666667, retry 0.
+build-gui/fit129/cap and settled each PASS 644/644. Final run
+20261222-061929-8c1cf8d6 waits 150 ms for layout. Cursor at tenth
+attempt visible after horizontal scroll on both traces and themes.
+Gap history restored. Export unopened. Visual exception FIX-188.
