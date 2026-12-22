@@ -235,3 +235,22 @@ Grouped evidence in Study remains open. No user approval.
 Synthetic selection verified forward 12 to 13 and reverse 16 to 17 at
 30 degrees with matching run IDs. Failed forward 15 degrees replaced
 both pairs with gap status. Dock visibility in captures awaits review.
+
+### Session 84 - Screen 05 Study review, partial
+
+Agent review of 48 saved clients against both approved 05 dock crops.
+Dark and light agree at 100% and 150%. JSON starts in view throughout.
+At 1440 x 900 the 30 degree forward 12-13 and reverse 16-17 Bo pairs
+show both run IDs. At 60 degrees forward shows Gap (failed) and the
+JSON reason Upper probe failed twice. Reverse retains 18-19. At 1280 x 800
+the pairs fit but their heading touches the top clip edge. At 1000 x 768
+only the upper line remains at that edge for qualified rows. The single
+forward gap line also sits against the edge. No horizontal loss apparent.
+
+The route scrolls Study to the JSON origin. The outer scrollbar has upward
+travel to recover the preceding summary in every compact view. The editor
+has independent scrolling for longer rows. Keyboard traversal and reaching
+the last JSON field remain unverified. Capture positioning alone does not
+establish a production defect. The approved Results dock groups linked runs,
+disagreement, prediction and flagged span actions. Study shows plain IDs
+and raw JSON alongside solver controls. No user approval.
