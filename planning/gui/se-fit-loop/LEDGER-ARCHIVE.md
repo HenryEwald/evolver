@@ -196,3 +196,8 @@ Closed items moved out of LEDGER.md.
 
 - 56: screen 04 gap (c) inline units implemented. Source checks 0/4 to 4/4. Real-window approval failed before launch. bin/ evolver-gui updated (cmp ok).
 - 57: Screen 04 gap (c) verified, retry 81/82 before and 82/82 after. Six dock comparisons in se-fit-2/screens.md. Updated bin/evolver-gui.exe (cmp passed). Session close still flags FIX-059.
+- 54: Run family dispatch + Stop (route =1 before 70+2 FAIL, after 74/74; default 567/567); degree-sign byte fixed.
+  bin/ evolver-gui, evolver-gui-unit updated (cmp ok).
+  Screen 04 captures (dark/light, 1440/1280/1000) + agent verdict Partial; route =1 80/80. bin/ evolver-gui updated again (cmp ok).
+- 55: screen 04 gap (d) preview callout accent tone (route =1 before 80/81, after 81/81).
+  bin/ evolver-gui updated (cmp ok).

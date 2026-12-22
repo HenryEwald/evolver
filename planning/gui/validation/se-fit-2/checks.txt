@@ -1060,3 +1060,12 @@ triggered all 12 expected failures. after reused that binary due to
 restored source timestamp and failed again. final recompiled and linked,
 20261222-161005-c980d3ab passed 1051/1051. Ordered references matched
 36/36 visits across both directions, themes and three sizes. Export unopened.
+
+s170 Screen 05 partial. Off-desktop limit-search setup, no focus,
+scale 0.6666666667, parallel 1, retry 0. build-gui/fit170/before
+20261222-161348-fa5ed025 passed 1051/1087. Injecting event wrong
+instead of plane failed only the 36 new checks. Restored, recompiled
+verify_limitsearch.cpp and linked evolver-gui. after 20261222-161624-eadd8914 passed
+1087/1087. Both directions, both themes and three sizes matched fixture
+geometry, deg, plane, Bo, dimensionless, status and reason at 30 degrees
+on flagged, cold and flagged return. Preview only. Export unopened.

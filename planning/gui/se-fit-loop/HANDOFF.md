@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 169 (2026-12-22) was the last worked session. Next is session 170.
+Session 170 (2026-12-22) was the last worked session. Next is session 171.
 
 ## Where things stand
+- s170 Screen 05 CSV metadata. See se-fit-2/checks.txt.
 - s169 Screen 05 ordered CSV references. See se-fit-2/checks.txt.
 - s168 Screen 05 CSV history refresh. See se-fit-2/checks.txt.
 - s167 Screen 05 Study comparison recall. See se-fit-2/checks.txt.
@@ -53,14 +54,14 @@ Session 169 (2026-12-22) was the last worked session. Next is session 170.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s169, evolver-gui-unit s164 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui s170, evolver-gui-unit s164 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 check CSV geometry, event, parameter, units and status/reason
-   against the fixture in the same 30 degree history loop in gui/verify_limitsearch.cpp.
-   Inject wrong metadata for sensitivity in setup mode off desktop. Never open
-   Export CSV. After restoring source verify compilation and linking in build log.
+1. Screen 05 consolidate the agent verdict against GATES.md using
+   se-fit-2/screens.md and checks.txt. Map each requirement to existing
+   evidence in both themes and sizes. Identify the first remaining gap
+   or advance to Screen 06 if covered. Keep synthetic and solver evidence separate.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design

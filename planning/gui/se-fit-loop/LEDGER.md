@@ -158,11 +158,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 51: FIX-184 (archive).
 - 52: (archive).
 - 53: (archive).
-- 54: Run family dispatch + Stop (route =1 before 70+2 FAIL, after 74/74; default 567/567); degree-sign byte fixed.
-  bin/ evolver-gui, evolver-gui-unit updated (cmp ok).
-  Screen 04 captures (dark/light, 1440/1280/1000) + agent verdict Partial; route =1 80/80. bin/ evolver-gui updated again (cmp ok).
-- 55: screen 04 gap (d) preview callout accent tone (route =1 before 80/81, after 81/81).
-  bin/ evolver-gui updated (cmp ok).
+- 54: Run family and Stop (archive).
+- 55: Preview accent (archive).
 - 56: Screen 04 inline units. See archive.
 - 57: Screen 04 inline units. See archive.
 - 58: Family table model (archive).
@@ -288,3 +285,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 167: Study recall 36/36, setup 979/979. bin/evolver-gui.exe cmp OK. Screen 05 partial.
 - 168: CSV recall 36/36, setup 1015/1015. bin/evolver-gui.exe cmp OK. Screen 05 partial.
 - 169: CSV attempts 36/36, setup 1051/1051. bin/evolver-gui.exe cmp OK. Screen 05 partial.
+- 170: CSV metadata 36/36, setup 1087/1087. bin/evolver-gui.exe cmp OK. Screen 05 partial.

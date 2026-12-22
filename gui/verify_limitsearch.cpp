@@ -1565,6 +1565,17 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                                         ordered=actual[i]==expectedRefs.at(i).toString().toStdString();
                                                 }
                                                 check(ordered,stepTag+" CSV ordered attempt references");
+                                                bool metadata=csvError.empty() && preview.size()==size_t(rows.size());
+                                                if(metadata){
+                                                    const auto &item=preview[adjacent];
+                                                    const auto target=rows.at(adjacent).toObject();
+                                                    metadata=item.geometry==target["geometry"].toString().toStdString()
+                                                        && item.angleUnit=="deg" && item.event=="plane"
+                                                        && item.parameter=="Bo" && item.parameterUnit=="dimensionless"
+                                                        && item.status==target["status"].toString().toStdString()
+                                                        && item.reason==target["reason"].toString().toStdString();
+                                                }
+                                                check(metadata,stepTag+" CSV case metadata");
                                                 if(previewCsv && previewCsv->isChecked())previewCsv->click();
                                             }
                                         }
