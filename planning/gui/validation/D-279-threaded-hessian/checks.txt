@@ -26,8 +26,8 @@ Bond scan, 15 loads 0.5 to 8.5, each run relaxing its own surface
   patched -p2, -p4        20 runs each, energies equal serial at 10 digits
 
 One hessian step from a frozen Bo 4 surface, energy equal to serial
-  stock, -p1/-p2/-p4      never (0.9037842, volume 1.0000006; serial
-                          0.9037549, volume 1)
+  stock, -p2 and -p4      0 of 100 each (0.9037842, volume 1.0000006; serial
+                          is 0.9037549, volume 1)
   stock with only offset, column order and coefficient fixed
                           96 of 100 at -p2, 88 of 100 at -p4
   after, -p2 and -p4      100 of 100 each
