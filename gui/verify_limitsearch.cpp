@@ -823,6 +823,24 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     view->selectRow(11);
                     check(showsBounds("reverse","16   fixture-11-lo","17   fixture-11-hi"),"05 reverse bound run IDs");
                     check(pair && pair->isHidden(),"05 reverse selection clears flagged pair");
+                    auto predicted=sample;
+                    auto checkSource=[&](int index,QString source,QString expected){
+                        auto item=sample.at(index).toObject();
+                        QJsonObject decision{{"step","predicted"}};
+                        if(!source.isEmpty())decision["source_case"]=source;
+                        item["decisions"]=QJsonArray{decision,QJsonObject{{"step","fallback"}}};
+                        predicted[index]=item;
+                        table->setRows(predicted);
+                        view->selectRow(index);
+                        check(bounds && bounds->isVisible() && (expected.isEmpty()
+                            ? !bounds->text().contains("Predicted from")
+                            : bounds->text().contains("Predicted from "+expected+" deg")),
+                            "05 prediction source "+item["trace"].toString()+" "+(source.isEmpty()?QString("legacy"):source));
+                    };
+                    checkSource(2,"fixture-1","15");
+                    checkSource(11,"fixture-10","45");
+                    checkSource(11,"fixture-1","");
+                    checkSource(2,"","");
                     auto gap=sample;
                     gap[1]=QJsonObject{{"geometry","fixture"},{"trace","forward"},{"angle","15"},{"status","failed"}};
                     auto failed=gap.at(1).toObject();

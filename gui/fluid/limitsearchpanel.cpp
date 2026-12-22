@@ -1292,6 +1292,24 @@ QWidget *limitSearchPanel(Shell &s) {
                 +"   "+row["lower_run"].toString()+"\nUpper "+row["upper"].toString()
                 +"   "+row["upper_run"].toString());
         }else bounds->setText(position+"Gap ("+row["status"].toString()+")");
+        // Only an explicit link to an earlier qualified case in this family
+        // can establish provenance, including after a cold fallback.
+        for(const auto &entry:decisions){
+            const auto decision=entry.toObject();
+            const auto key=decision["source_case"].toString();
+            if(decision["step"]!="predicted" || key.isEmpty())continue;
+            const auto rows=familyTable->sourceRows();
+            for(int i=0;i<selected.first().row();++i){
+                const auto source=rows.at(i).toObject();
+                if(source["case"]==key && source["status"]=="done"
+                   && source["trace"]==row["trace"] && source["geometry"]==row["geometry"]
+                   && !source["angle"].toString().isEmpty()){
+                    bounds->setText(bounds->text()+"\nPredicted from "+source["angle"].toString()+" deg");
+                    break;
+                }
+            }
+            break;
+        }
         bounds->show();
         evidence->setPlainText(QString::fromUtf8(QJsonDocument(row).toJson()));
         evidence->show();

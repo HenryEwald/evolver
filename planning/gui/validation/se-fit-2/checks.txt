@@ -732,3 +732,11 @@ See screens.md s114. No runtime or visual pass claimed. No bin changes.
 
 Session 115 | Screen 05 prediction source (partial)
 mcpLimitFamily 50 pass / 5 fail before, 55/55 after. limitFamilyResult (family.json serializer) links four forward/reverse predictions, omits source_case on two cold starts and retains it only on the prediction through fallback. limitSearch 131/131, mcpLimitSearch 37/37. Logs build-gui/fit115. No window route or visual verdict.
+
+Session 116 | Screen 05 A4/A5 source angle (partial)
+build-gui/fit116/{red,pass}, limit-search setup off desktop NO_FOCUS
+scale 0.6666666667 retry 0. Before 565/567 (both angles absent).
+After 567/567. At 30 deg with synthetic fallback, forward showed 15 deg,
+reverse 45 deg. Wrong trace and missing legacy key omitted the angle.
+First relink locked during red route, succeeded after exit. V14 failed
+22 existing authoring checks. Close blocked by FIX-059. No visual verdict.
