@@ -1,0 +1,256 @@
+// SE-FIT E1: --verify-stl-export DIR. Real window off the desktop, real engine
+// on fe/cube.fe then fe/cat.fe. Drives the Results dock "Export STL" tab
+// programmatically (button click(), combo activated, check boxes); no global
+// input. Writes the STLs, their sidecars and expected.json (engine-published
+// values) for the independent reader planning/gui/validation/se-fit-export/stl_reader.py.
+#include "stlexportpanel.h"
+#include "../shell.h"
+#include "../engine.h"
+#include "../viewport.h"
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDir>
+#include <QDockWidget>
+#include <QDoubleSpinBox>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLabel>
+#include <QPushButton>
+#include <QSaveFile>
+#include <QTabWidget>
+#include <QTextStream>
+#include <QWindow>
+#include <QtTest/QTest>
+#include <cmath>
+
+int verifyStlExport(Shell &shell, Engine &, const QString &directory)
+{
+    QDir().mkpath(directory);
+    QDir out(QFileInfo(directory).absoluteFilePath());
+    QFile file(out.filePath("checks.txt"));
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) return 2;
+    QTextStream log(&file);
+    bool passed = true;
+    auto check = [&](bool ok, const QString &name) {
+        log << (ok ? "PASS " : "FAIL ") << name << Qt::endl;
+        passed &= ok;
+        return ok;
+    };
+    auto note = [&](const QString &text) { log << "  " << text << Qt::endl; };
+    auto waitFor = [&](auto pred, int limit = 30000) {
+        QElapsedTimer t; t.start();
+        while (!pred() && t.elapsed() < limit) QTest::qWait(20);
+        return bool(pred());
+    };
+    auto idle = [&] {
+        return waitFor([&] { Engine *e = shell.engine; return e && (e->failed || (e->ready && !e->busy())); }, 60000) &&
+               shell.engine && !shell.engine->failed;
+    };
+    auto bytes = [&](const QString &path) { QFile f(path); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray(); };
+    auto rel = [](double a, double b) { return std::abs(a - b) / std::max(std::abs(b), 1e-300); };
+    auto num = [](const QJsonValue &v) { return v.isString() ? v.toString().toDouble() : v.toDouble(); };
+    auto bodyVolume = [&](const QString &ordinal) {
+        for (const auto &b : shell.engine->stateValues.value("bodies").toArray())
+            if (b.toObject().value("ordinal").toString() == ordinal) return num(b.toObject().value("volume"));
+        return std::nan("");
+    };
+    auto facetsPublished = [&] { return qint64(num(shell.engine->stateValues.value("counts").toObject().value("facets"))); };
+
+    check(idle(), "real engine ready on cube.fe");
+    check(shell.isVisible() && shell.windowHandle() && shell.windowHandle()->isExposed() && shell.frameGeometry().right() < 0,
+          "real window exposed off the desktop");
+    check(shell.viewport && shell.viewport->isValid(), "real OpenGL context");
+
+    auto *c = StlExportController::of(&shell);
+    QString chosen;                       // what the save dialog hook returns
+    c->choosePath = [&](const QString &suggested) { note("dialog suggested " + QDir::toNativeSeparators(suggested)); return chosen; };
+
+    // Open the tab the way a user does: Results dock, Export STL tab.
+    check(shell.showDesignPanel("Results"), "Results dock shown");
+    QTest::qWait(100);
+    auto tabs = [&] { return shell.designResultsDock ? shell.designResultsDock->findChild<QTabWidget *>("fluidResultsTabs") : nullptr; };
+    auto openTab = [&] {
+        QTabWidget *t = tabs();
+        if (!t) return false;
+        for (int i = 0; i < t->count(); ++i)
+            if (t->tabText(i) == "Export STL") { t->setCurrentIndex(i); QTest::qWait(30); return true; }
+        return false;
+    };
+    check(openTab(), "Export STL tab present in the Results dock");
+    auto w = [&](const char *name) { return shell.designResultsDock ? shell.designResultsDock->findChild<QWidget *>(name) : nullptr; };
+    auto label = [&](const char *name) { auto *l = qobject_cast<QLabel *>(w(name)); return l ? l->text() : QString("<missing %1>").arg(name); };
+    auto button = [&](const char *name) { return qobject_cast<QPushButton *>(w(name)); };
+    auto activate = [&](const char *name, auto match) {
+        auto *box = qobject_cast<QComboBox *>(w(name));
+        if (!box) return false;
+        for (int i = 0; i < box->count(); ++i)
+            if (match(box, i)) { box->setCurrentIndex(i); emit box->activated(i); QTest::qWait(10); return true; }
+        return false;
+    };
+    auto selectText = [&](const QString &text) { return activate("stlExport_selection", [&](QComboBox *b, int i) { return b->itemText(i) == text; }); };
+    auto precision = [&](int digits) { return activate("stlExport_precision", [&](QComboBox *b, int i) { return b->itemData(i).toInt() == digits; }); };
+    auto ready = [&] { return waitFor([&] { return c->phase() != StlExportController::Phase::Reading; }, 60000) &&
+                              c->phase() == StlExportController::Phase::Ready; };
+    auto clickRead = [&] { auto *b = button("stlExport_read"); if (!b || !b->isEnabled()) return false; b->click(); return ready(); };
+    auto save = [&](const QString &name) {
+        chosen = out.filePath(name);
+        QFile::remove(chosen); QFile::remove(chosen + ".json");
+        auto *b = button("stlExport_save");
+        if (!b || !b->isEnabled()) { note("save unavailable: " + c->saveBlocked()); return false; }
+        b->click();
+        note(label("stlExport_status"));
+        return QFileInfo::exists(chosen) && QFileInfo::exists(chosen + ".json");
+    };
+    auto facetLines = [&](const QString &name) { return bytes(out.filePath(name)).count("facet normal"); };
+    auto shot = [&](const QString &name) {
+        QTest::qWait(50);
+        // The whole tab page (the dock itself may be short in a 1280 x 800
+        // route window) plus the window client area for context.
+        if (auto *page = w("stlExportPage")) page->grab().save(out.filePath(name));
+        shell.grab().save(out.filePath("window-" + name));
+    };
+
+    QJsonObject expected;
+    // ---- 1. cube.fe: auto read on first view, body 1 closed ----
+    check(ready(), "first view reads the current revision: " + c->status());
+    const auto &s = c->source();
+    check(s.facets.size() == facetsPublished() && s.facets.size() == 24, QString("cube.fe facets read %1 = published %2").arg(s.facets.size()).arg(facetsPublished()));
+    check(s.generation == shell.engine->stateGeneration && s.revision == shell.engine->stateRevision,
+          "read identity equals the published generation and revision");
+    check(s.bodies == QStringList{"1"}, "bodies found: " + s.bodies.join(","));
+    check(c->options().selection == StlExport::Selection::Body && c->options().body == "1", "a new model defaults to its first body");
+    check(selectText("Body 1") && c->options().selection == StlExport::Selection::Body && c->options().body == "1", "Body 1 selected");
+    const auto &d = c->plan().d;
+    const double engineVolume = bodyVolume("1");
+    note(QString("body 1 signed volume %1 engine %2").arg(d.signedVolume, 0, 'g', 17).arg(engineVolume, 0, 'g', 17));
+    check(d.triangles == 24 && d.closed() && d.reversed == 0 && d.inconsistentEdges == 0, "body 1: 24 triangles, closed, consistent");
+    check(rel(d.signedVolume, engineVolume) <= 1e-12, "body 1 signed volume matches engine-published volume (1e-12 rel)");
+    check(std::abs(d.lo[0]) + std::abs(d.lo[1]) + std::abs(d.lo[2]) <= 1e-12 &&
+          std::abs(d.hi[0] - 1) + std::abs(d.hi[1] - 1) + std::abs(d.hi[2] - 1) <= 1e-12, "body 1 bounds [0,1]^3");
+    check(label("stlExport_triangles") == "24" && label("stlExport_boundaries").startsWith("None"), "preview labels: " + label("stlExport_triangles") + " / " + label("stlExport_boundaries"));
+    check(!c->plan().needsAcknowledgement() && !w("stlExport_ack")->isVisible(), "closed body needs no open-film acknowledgement");
+    expected["cube_body1"] = QJsonObject{{"file", "cube-body1-ascii17.stl"}, {"triangles", 24}, {"volume", engineVolume},
+                                         {"boundary_edges", 0}, {"lo", QJsonArray{0, 0, 0}}, {"hi", QJsonArray{1, 1, 1}},
+                                         {"engine_revision", QString::number(s.revision)}};
+    check(precision(17) && c->options().digits == 17 && !c->options().binary, "precision ASCII 17 digits");
+    check(save("cube-body1-ascii17.stl") && facetLines("cube-body1-ascii17.stl") == 24, "saved body 1 ASCII-17 with sidecar, 24 facets");
+    shot("screen12-cube-body1.png");
+    check(precision(0) && c->options().binary, "precision binary float32");
+    check(save("cube-body1-binary.stl") && QFileInfo(out.filePath("cube-body1-binary.stl")).size() == 84 + 50 * 24, "saved body 1 binary, 84+50x24 bytes");
+    expected["cube_body1_binary"] = QJsonObject{{"file", "cube-body1-binary.stl"}, {"triangles", 24}, {"volume", engineVolume}, {"boundary_edges", 0}};
+
+    // ---- 2. scale 10 mm, all facets ASCII-17 (comparable with CLI fe/stl.cmd) ----
+    auto *scale = qobject_cast<QDoubleSpinBox *>(w("stlExport_scale"));
+    check(scale && (scale->setValue(10), true) && std::abs(c->options().scale - 10) < 1e-15, "scale 10");
+    check(activate("stlExport_unit", [](QComboBox *b, int i) { return b->itemText(i) == "mm"; }) && c->options().unit == "mm", "unit mm");
+    check(selectText("All facets") && precision(17), "All facets, ASCII 17");
+    check(c->plan().d.triangles == 24 && std::abs(c->plan().d.hi[2] - 10) < 1e-12 && rel(c->plan().d.signedVolume, 1000 * engineVolume) <= 1e-12,
+          "scaled plan: bounds to 10 mm, volume x1000");
+    check(save("cube-all-10mm.stl"), "saved all facets at 10 mm");
+    const QJsonObject side = QJsonDocument::fromJson(bytes(out.filePath("cube-all-10mm.stl.json"))).object();
+    check(side.value("scale").toDouble() == 10 && side.value("unit").toString() == "mm" && side.value("significant_digits").toInt() == 17 &&
+          side.value("selection").toObject().value("kind").toString() == "all_facets" &&
+          side.value("source").toObject().value("revision").toString() == QString::number(c->source().revision),
+          "sidecar records scale 10, unit mm, 17 digits, selection and source revision");
+    expected["cube_all_10mm"] = QJsonObject{{"file", "cube-all-10mm.stl"}, {"triangles", 24}, {"volume", 1000 * engineVolume}, {"scale", 10},
+                                            {"boundary_edges", 0}, {"lo", QJsonArray{0, 0, 0}}, {"hi", QJsonArray{10, 10, 10}}};
+    // Back to model length for the rest.
+    scale->setValue(1);
+    activate("stlExport_unit", [](QComboBox *b, int i) { return b->itemText(i) == "model length"; });
+    check(selectText("All facets") && save("cube-all-ascii17.stl"), "saved all facets ASCII-17 model length (CLI comparison)");
+    expected["cube_all"] = QJsonObject{{"file", "cube-all-ascii17.stl"}, {"triangles", 24}, {"volume", engineVolume}, {"boundary_edges", 0}};
+
+    // ---- 3. save dialog cancelled, failing writer keeps the destination ----
+    const QString keep = out.filePath("cube-all-ascii17.stl");
+    const QByteArray before = bytes(keep), beforeSide = bytes(keep + ".json");
+    chosen = QString();
+    button("stlExport_save")->click();
+    check(c->status().contains("cancelled") && bytes(keep) == before, "dialog cancel writes nothing: " + c->status());
+    c->writer = [](QSaveFile &, const QByteArray &) -> qint64 { return -1; };
+    chosen = keep;
+    button("stlExport_save")->click();
+    check(c->status().startsWith("Not saved") && bytes(keep) == before && bytes(keep + ".json") == beforeSide,
+          "failing writer keeps the destination byte-identical: " + c->status());
+    c->writer = {};
+
+    // ---- 4. cancel during a read frees the slot; a second read works ----
+    check(c->read() && c->phase() == StlExportController::Phase::Reading, "read started");
+    button("stlExport_cancel")->click();
+    check(c->phase() == StlExportController::Phase::Empty && !shell.exportQueryInFlight, "cancel during read frees the query slot: " + c->status());
+    check(idle() && clickRead() && c->source().facets.size() == 24, "second read after cancel completes");
+
+    // ---- 5. refine: stale, refused save keeps the destination, reread 96 ----
+    selectText("Body 1");
+    check(shell.dispatch("r", "Console") && idle() && waitFor([&] { return facetsPublished() == 96; }), "r refines to 96 facets");
+    QTest::qWait(50);
+    check(!c->staleReason().isEmpty() && !button("stlExport_save")->isEnabled(), "after r the preview is stale and Save is disabled: " + c->staleReason());
+    check(label("stlExport_status") == c->staleReason(), "status shows the stale reason");
+    {
+        const QString dest = out.filePath("cube-body1-ascii17.stl");
+        const QByteArray was = bytes(dest);
+        QString why;
+        check(!c->saveTo(dest, &why) && bytes(dest) == was, "stale save refused, destination unchanged: " + why);
+    }
+    check(clickRead() && c->source().facets.size() == 96 && c->plan().d.triangles == 96 && rel(c->plan().d.signedVolume, bodyVolume("1")) <= 1e-12,
+          "reread after r: 96 triangles, volume matches engine");
+
+    // ---- 6. reverse one facet: body export still outward, all-facets inconsistent ----
+    check(shell.dispatch("reverse_orientation facet[1]", "Console") && idle(), "reverse_orientation facet[1]");
+    QTest::qWait(50);
+    check(!c->staleReason().isEmpty(), "reverse makes the preview stale");
+    check(clickRead(), "reread after reverse");
+    selectText("Body 1");
+    const auto &rb = c->plan().d;
+    note(QString("body 1 after reverse: reversed %1 inconsistent %2 volume %3 engine %4").arg(rb.reversed).arg(rb.inconsistentEdges)
+             .arg(rb.signedVolume, 0, 'g', 17).arg(bodyVolume("1"), 0, 'g', 17));
+    check(rb.reversed == 1 && rb.inconsistentEdges == 0 && rb.closed() && rel(rb.signedVolume, bodyVolume("1")) <= 1e-12,
+          "body 1 after reverse: one facet reversed, closed, volume still +engine");
+    check(label("stlExport_winding").contains("1 facets reversed"), "winding label: " + label("stlExport_winding"));
+    precision(17);
+    check(save("cube-r-reversed-body1.stl"), "saved reversed-facet body 1");
+    expected["cube_r_reversed_body1"] = QJsonObject{{"file", "cube-r-reversed-body1.stl"}, {"triangles", 96}, {"volume", bodyVolume("1")}, {"boundary_edges", 0}};
+    selectText("All facets");
+    note("all facets after reverse: " + label("stlExport_winding"));
+    check(c->plan().d.inconsistentEdges == 3 && label("stlExport_winding").contains("3 inconsistent edges"), "all facets show the 3 inconsistent edges");
+    check(save("cube-r-reversed-all.stl"), "saved reversed all facets");
+    expected["cube_r_reversed_all"] = QJsonObject{{"file", "cube-r-reversed-all.stl"}, {"triangles", 96}, {"inconsistent_edges", 3}, {"boundary_edges", 0}};
+
+    // ---- 7. g 1: stale ----
+    check(shell.dispatch("g 1", "Console") && idle(), "g 1");
+    QTest::qWait(50);
+    check(!c->staleReason().isEmpty() && !button("stlExport_save")->isEnabled(), "after g 1 the preview is stale: " + c->staleReason());
+
+    // ---- 8. cat.fe: open film, two loops on boundaries, acknowledgement ----
+    const QString cat = QDir(shell.engine->workingDirectory()).filePath("fe/cat.fe");
+    check(shell.openModel(cat) && idle() && waitFor([&] { return shell.engine->haveState && shell.loadedModelPath.endsWith("cat.fe"); }),
+          "opened fe/cat.fe");
+    QTest::qWait(100);
+    check(!c->staleReason().isEmpty() || c->phase() != StlExportController::Phase::Ready, "cube preview is stale after opening cat.fe");
+    shell.showDesignPanel("Results");
+    openTab();
+    check(clickRead() && c->source().label == "cat.fe" && c->source().facets.size() == facetsPublished(), "cat.fe read: " + c->status());
+    check(c->source().bodies.isEmpty() && c->options().selection == StlExport::Selection::FreeFacets, "no bodies: Free facets selected");
+    const auto &cd = c->plan().d;
+    note(QString("cat: triangles %1 boundary edges %2 loops %3 walls %4").arg(cd.triangles).arg(cd.boundaryEdges).arg(cd.openLoops).arg(cd.wallEdges));
+    check(cd.triangles == facetsPublished() && cd.openLoops == 2 && cd.wallEdges == cd.boundaryEdges && cd.wallEdges > 0,
+          "cat.fe: 2 open loops, every boundary edge on a boundary wire");
+    check(c->plan().needsAcknowledgement() && w("stlExport_warning")->isVisible() && !button("stlExport_save")->isEnabled(),
+          "open film: warning shown, Save disabled until acknowledged: " + button("stlExport_save")->toolTip());
+    shot("screen12-cat-open.png");
+    auto *ack = qobject_cast<QCheckBox *>(w("stlExport_ack"));
+    check(ack && ack->isVisible() && (ack->setChecked(true), c->acknowledged()) && button("stlExport_save")->isEnabled(), "acknowledgement enables Save");
+    precision(17);
+    check(save("cat-free.stl") && facetLines("cat-free.stl") == cd.triangles, "saved cat.fe open film");
+    expected["cat_free"] = QJsonObject{{"file", "cat-free.stl"}, {"triangles", cd.triangles}, {"boundary_edges", cd.boundaryEdges},
+                                       {"open_loops", 2}};
+    shot("screen12-cat-saved.png");
+
+    QFile e(out.filePath("expected.json"));
+    if (e.open(QIODevice::WriteOnly)) e.write(QJsonDocument(expected).toJson());
+    log << (passed ? "RESULT PASS" : "RESULT FAIL") << Qt::endl;
+    return passed ? 0 : 1;
+}

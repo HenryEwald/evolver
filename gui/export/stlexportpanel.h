@@ -82,4 +82,5 @@ private:
     quint64 request = 0;
     quint64 attempt = 0;       // increments per read; stale timers check it
     int pages = 0, waits = 0;
+    QString modelKey;          // label#generation of the last completed read
 };

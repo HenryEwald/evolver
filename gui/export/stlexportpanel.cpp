@@ -224,10 +224,15 @@ void StlExportController::finishRead(const QString &problem)
     reading = StlExport::Source{};
     state = Phase::Ready;
     ack = false;
-    // A body is the default selection when the model has one.
-    if (opts.selection == StlExport::Selection::Body && !src.bodies.contains(opts.body)) {
-        if (src.bodies.isEmpty()) opts.selection = StlExport::Selection::FreeFacets;
-        else opts.body = src.bodies.first();
+    // A newly read model (another file or engine generation) starts at its
+    // default selection: its first body, else its free facets. Rereads of the
+    // same model keep the user's choice while it still exists.
+    const QString key = src.label + '#' + QString::number(src.generation);
+    const bool newModel = key != modelKey;
+    modelKey = key;
+    if (newModel || (opts.selection == StlExport::Selection::Body && !src.bodies.contains(opts.body))) {
+        opts.selection = src.bodies.isEmpty() ? StlExport::Selection::FreeFacets : StlExport::Selection::Body;
+        opts.body = src.bodies.value(0);
     }
     message = QString("Read %1 vertices and %2 facets of %3, revision %4")
                   .arg(src.vertices.size()).arg(src.facets.size()).arg(src.label).arg(src.revision);

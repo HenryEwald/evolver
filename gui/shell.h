@@ -1283,4 +1283,5 @@ int verifyModelTree(Shell &,Engine &,const QString &);
 int verifyFluidResults(Shell &,Engine &,const QString &);
 int verifyFluidSweep(Shell &,Engine &,const QString &);
 int verifyFluidVanes(Shell &,Engine &,const QString &);
+int verifyStlExport(Shell &,Engine &,const QString &);   // SE-FIT-EXPORT E1
 int verifyDesignDatafile(Shell &, Engine &, const QString &);

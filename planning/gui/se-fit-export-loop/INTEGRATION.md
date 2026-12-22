@@ -6,10 +6,15 @@
 ## Completed commits and features
 - s2: E1 STL export core (gui/export/stlexport.{h,cpp}) + unit suite (gui/tests/test_stlexport.cpp); not yet wired to the UI.
 - s3: E1 live reader + Results "Export STL" tab (gui/export/stlexportpanel.{h,cpp}); route pending.
+- s4: `--verify-stl-export` route (gui/export/verify_stlexport.cpp, 55 PASS), independent reader
+  planning/gui/validation/se-fit-export/stl_reader.py; new model resets the export selection.
 
 ## Shared files modified
-- gui/CMakeLists.txt: lines appended at the end only (stlexport.cpp, stlexportpanel.cpp + qt6_wrap_cpp EVOLVER_EXPORT_MOC, test_stlexport.cpp).
-- gui/shell.h: +4 lines after `agentQueryInFlight` (exportStateChanged, exportQueryInFlight).
+- gui/CMakeLists.txt: lines appended at the end only (stlexport.cpp, stlexportpanel.cpp, verify_stlexport.cpp + qt6_wrap_cpp EVOLVER_EXPORT_MOC, test_stlexport.cpp).
+- gui/shell.h: +4 lines after `agentQueryInFlight` (exportStateChanged, exportQueryInFlight);
+  +1 line after `int verifyFluidVanes(...)` (verifyStlExport declaration).
+- gui/verificationroutes.inc: +1 row at the end (`stl-export`).
+- planning/gui/validation/regression-routes.txt: +1 line at the end (`stl-export`).
 - gui/shell.cpp: +1 line after `if(agentStateChanged) agentStateChanged();`.
 - gui/inspector.cpp: pumpElementQueries guard gains `|| exportQueryInFlight`.
 - gui/fluid/resultspanel.cpp: +1 include, +1 addTab line ("Export STL").
@@ -17,7 +22,8 @@
 ## Potential conflicts with Codex
 Likely hot spots: `gui/CMakeLists.txt`, `gui/main.cpp`, `gui/actions.cpp`,
 `planning/gui/validation/regression-routes.txt`, `gui/README.md`,
-`gui/user-guide.html`, coverage tables, `gui/fluid/resultspanel.cpp`.
+`gui/user-guide.html`, coverage tables, `gui/fluid/resultspanel.cpp`,
+`gui/verificationroutes.inc` and `gui/shell.h` route declarations (both sides append).
 
 ## Required integration order
 1. Codex's branch first; then rebase or merge this branch (separately

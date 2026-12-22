@@ -11,7 +11,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 ## Card status
 | Card | State | Evidence |
 |---|---|---|
-| E1 | core + unit (s2); reader + dock built (s3); route pending | checks.txt s2 |
+| E1 | core + unit (s2); dock (s3); route 55 PASS + independent reader 66 PASS + CLI compare (s4); retained mesh pending | checks.txt s2, s4 |
 | E2 | not started | |
 | E3 | not started | |
 | E4 | not started | |
@@ -122,3 +122,15 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   `exportQueryInFlight`. moc via `qt6_wrap_cpp(EVOLVER_EXPORT_MOC)` (gui has
   no AUTOMOC). Only the "Current" source is offered (retained = later step).
   `bin/evolver-gui.exe` updated (cmp); gui-unit unaffected.
+- s4 2026-12-22: `--verify-stl-export` route (gui/export/verify_stlexport.cpp,
+  registered in shell.h, verificationroutes.inc, CMake tail, regression-routes.txt;
+  route-inventory 0 errors) 55 PASS; first run found the selection carrying over
+  between models -> fixed: a new model (label#generation) defaults to its first
+  body, else free facets (decision: per-model default beats a sticky choice
+  because body ordinals and free facets are model-specific). Independent reader
+  `planning/gui/validation/se-fit-export/stl_reader.py` 66 PASS on 7 outputs +
+  CLI `fe/stl.cmd` comparison PASS. Route captures the tab page
+  (stlExportPage, 294x715) and window; the dock is only ~120 px tall in a
+  1280x800 route window, so Screen 12 canonical captures need a 1440x900 dock
+  arrangement (later). `bin/evolver-gui.exe` updated (cmp); gui-unit not
+  rebuilt (only a shell.h declaration changed for it; s2 build still current).
