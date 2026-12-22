@@ -38884,6 +38884,89 @@
       "undo": "none",
       "manual": "../gui/user-guide.html#sequence",
       "since": "SE-FIT E3"
+    },
+    {
+      "id": "design.sequence_facetColour",
+      "object": "sequence_facetColour",
+      "workspace": "design",
+      "title": "Sequence facet colour",
+      "short": "Colours facets by mean curvature.",
+      "what": "Chooses None (the plain preview colour) or Mean curvature, which colours each facet of the shown frame from the engine's vertex mean curvature and shows a legend.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_facetColour",
+        "gui/export/reviewoverlay.cpp"
+      ],
+      "act": "select",
+      "how": "The separate reader engine prints mean_curvature, vertexnormal and coordinates for every vertex of the frame. H = (k1 + k2) / 2 in 1/model length, positive where the surface bends away from its facet normals (a sphere with outward facets is +1/R). A facet takes the mean of its supported corners (flat per facet). Vertices on an open boundary or contact line, non-manifold or inconsistently oriented edges, or with an ambiguous normal get no value and are drawn grey; quadratic, Lagrange and string models have no field.",
+      "when": "Use it to see where a saved equilibrium is more or less curved, or to check that a bubble's curvature is uniform.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E5"
+    },
+    {
+      "id": "design.sequence_scale",
+      "object": "sequence_scale",
+      "workspace": "design",
+      "title": "Curvature colour scale",
+      "short": "Fixed across frames or per frame.",
+      "what": "Chooses whether the curvature colours use one range over all ready frames or each frame's own range.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_scale",
+        "gui/export/reviewoverlay.cpp"
+      ],
+      "act": "select",
+      "how": "Fixed takes the lowest and highest supported value over every ready frame, so a colour means the same curvature in every frame. Per frame stretches the colours over the shown frame alone. The legend states which range is in use.",
+      "when": "Keep Fixed to compare frames; use Per frame to see detail in one frame.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E5"
+    },
+    {
+      "id": "design.sequence_centroid",
+      "object": "sequence_centroid",
+      "workspace": "design",
+      "title": "Volume centroid",
+      "short": "Marks each closed body's volume centroid.",
+      "what": "Shows a marker at the volume centroid of each closed body of the shown frame and lists the coordinates.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_centroid",
+        "gui/export/reviewoverlay.cpp"
+      ],
+      "act": "toggle",
+      "how": "The centroid is computed from the frame's own facets: the body's front facets as written and back facets reversed, summed as tetrahedra from the origin. A body closed by a wall or constraint has an open facet surface and no centroid; the reason is shown instead. A note appears when the facet volume differs from the engine's body volume.",
+      "when": "Use it to locate a bubble or drop in the saved frame without loading it.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E5"
+    },
+    {
+      "id": "design.sequence_massCenter",
+      "object": "sequence_massCenter",
+      "workspace": "design",
+      "title": "Mass center",
+      "short": "Density-weighted center of the closed bodies.",
+      "what": "Shows the mass center sum(rho V c) / sum(rho V) of the closed bodies of the shown frame and its total mass, with a ring marker in the preview.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_massCenter",
+        "gui/export/reviewoverlay.cpp"
+      ],
+      "how": "Uses each body's engine volume and density. It is unavailable when the frame has an open body or any closed body has no density (density 0); the reason is shown instead. It differs from the volume centroid when bodies have different densities.",
+      "when": "Use it when bodies carry densities, for example to compare a mass center with a support point.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E5"
     }
   ]
 }

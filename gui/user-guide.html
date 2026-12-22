@@ -1157,6 +1157,18 @@ pauses with the gap selected; the viewport keeps the last ready frame and its
 chip says which frame is shown. <strong>Lock camera across frames</strong>
 fits the view to all ready frames together. Frame numbers are equilibrium
 indices, not times.</p>
+<p>The <strong>Overlays</strong> group reads numbers from the same separate
+engine. <strong>Facet colour</strong> <em>Mean curvature</em> colours each
+facet from the engine's vertex mean curvature H = (k1 + k2) / 2 in 1/model
+length, positive where the surface bends away from its facet normals (a sphere
+with outward facets is +1/R); a facet takes the mean of its corners, and
+vertices on a contact line or open edge have no value and are drawn grey.
+<strong>Scale</strong> <em>Fixed across frames</em> keeps one colour range for
+every ready frame so colours compare; <em>Per frame</em> uses the shown frame's
+own range. <strong>Volume centroid</strong> marks the centroid of each closed
+body; a drop closed by a wall or constraint has none and the panel says why.
+<strong>Mass center</strong> weights closed bodies by density and is
+unavailable when a body has no density.</p>
 <h2 id="fluid-commands">Command dialogs</h2>
 <p>Create (Extrude, Revolve, Box, Cylinder, Sphere, Spherical cap, Plate, Rod, Ring,
 Cylindrical tank, Box tank), Move, Rotate, Place on face, Fill tank, Offset plane,

@@ -1046,6 +1046,40 @@ screen with a chip note. Locked camera bounds are the union of the Ready
 frames' engine coordinates. Checks: unit suite `sequenceCore`, route
 `--verify-sequence` (fixture `planning/gui/validation/se-fit-export/fixtures/sequence/`).
 
+### Sequence overlays and centroid (SE-FIT E5)
+
+The tab's **Overlays** group (`gui/export/reviewoverlay.{h,cpp}` pure
+functions, `gui/export/previewoverlay.{h,cpp}` viewport legend and markers,
+D-EXP-8) draws numbers the reader engine prints for each Ready frame after its
+facet pages: per vertex `mean_curvature`, `vertexnormal` and coordinates, per
+body `volume` and `density`, written with `>>>` to the reader's scratch
+folder. Nothing comes from the viewport. A failed overlay read leaves the
+frame Ready with a note. Declared assumptions:
+
+- Mean curvature H = (k1 + k2) / 2 in 1/model length. The engine value is
+  signed by its own vertex normal; the overlay re-signs it so H is positive
+  where the surface bends away from the side the written facet normals point
+  to (a sphere with outward facets is +1/R). The engine computes it from the
+  unprojected geometric area gradient, so fixed or constrained vertices get
+  their geometric value (a flat fixed plate is 0).
+- Unsupported vertices get no value, never zero: open boundary or contact
+  line, non-manifold or inconsistently oriented edges, ambiguous normals,
+  missing or moved vertices. Quadratic, Lagrange and string models have no
+  field. Interpolation is flat per facet (mean of the supported corners); a
+  facet without one is drawn in the no-data colour.
+- Scale *Fixed across frames* is the supported range over all Ready frames;
+  *Per frame* is the shown frame's own. Facet colour *None* removes the legend.
+- Volume centroid: closed polyhedral body surface (front facets as written,
+  back facets reversed), tetrahedra from the origin; a body closed by a wall
+  or constraint is open and has none. Mass center sum(rho V c) / sum(rho V)
+  over closed bodies; unavailable when any closed body has density 0.
+
+Checks: unit suite `reviewOverlay`; route `--verify-sequence` sections 8-9
+(mound contact line unsupported, open body, legend and colours per frame;
+bubble fixture `fixtures/bubble/`: finest-frame mean H within 1% of 1/R_eq,
+relative spread below 1%, centroid and mass center at (0.5, 0.5, 0.5) within
+1e-6). Scientific interpretation awaits user review.
+
 ## Checkpoints and recovery (phase 20)
 
 A checkpoint is not an Undo. It is a labelled pair of files in the checkpoint

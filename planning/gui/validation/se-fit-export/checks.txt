@@ -189,3 +189,7 @@ s17 E5 route: --verify-sequence sections 8-9, 92 PASS 0 FAIL (build-gui/s17/r1).
   |H R - 1| 0.05718 / 0.01364 / 0.0009021 (frames 1, 2, 4; limit 1% on the finest, converging),
   rel sd 9e-12 / 7.6e-6 / 0.0036 (< 1%), centroid (0.5,0.5,0.5) within 1.4e-15, unsupported 0;
   frame 2 mass center "no density", frame 4 mass 1 at (0.5,0.5,0.5). Isolation section unchanged.
+s17 E5 docs/help: 4 help entries (design.sequence_facetColour, _scale, _centroid, _massCenter);
+  README "### Sequence overlays and centroid (SE-FIT E5)" with the D-EXP-8 assumptions, user-guide
+  #sequence Overlays paragraph. evolver-gui-unit controlHelpLint 12, controlHelp 32, mcpDrift 1021,
+  reviewOverlay 40, sequenceCore 37 PASS, 0 FAIL.
