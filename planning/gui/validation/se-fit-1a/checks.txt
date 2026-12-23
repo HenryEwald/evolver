@@ -1886,3 +1886,40 @@ run found a new A2.1 defect (null "parameter" refused every signed Bo job
 from the form); fixed and rerun. RETRY variants not rerun.
 gui-unit: all 457 suites pass on the final sources, run one per process.
 bin/ evolver-gui.exe, evolver-gui-unit.exe, evolver-mcp.exe updated (cmp ok).
+
+Relay A2.2 (2026-12-23). A design parameter marked runtime is searched through
+the shared job, MCP schema and Study form. The caller declares its model unit
+and legal domain; both are frozen. Each probe regenerates the design and the
+solved engine must report the parameter writable, not optimizing and exactly
+equal. Signed Bo and gas volume specs, rows and digests are unchanged.
+A2 evidence list, each for signed Bo, gas volume and runtime (suites
+limitSearch 131, signedBond 27, gasVolume 37, runtimeSearchParameter 35,
+mcpLimitSearch 86): fixture T; both signs (Bo, runtime); equal endpoints;
+reversed sense; out-of-order contradictory evidence; missing convergence;
+duplicate and late callbacks; tolerance band; exhausted precision;
+full-precision reload; both run links.
+check-runtime.py HOST ENGINE CLI TEMPLATE PASS, 87 s, fixture G unrefined:
+load_bo used as the Bond expression over [-1, 1] gives the same extremes and
+energies as the signed Bo search, exactly. bubble_r brackets [0.38, 0.40] at
+the endpoint-midpoint plane; a separate CLI reproduces both runs' radius,
+volume (1.1e-8 relative) and max z. One mesh; no mesh or Hessian claim.
+gui-unit: all 458 suites pass, one per process, before the FIX-192 change.
+Routes, build-gui/a22r, 1600x960 off the desktop:
+  SETUP=1 PASS (runtime mark, undeclared unit, legal range, Copy as JSON
+  through the shared validation, Undo). SETUP=2 volume PASS [0.2375, 0.275].
+  SETUP=3 runtime PASS bubble_r [0.39, 0.40], live table, Results and CSV.
+  Screen 02: RETRY=1 PASS and RETRY=finish PASS, DPR 1. audit-limit.py
+  --finished-retry PASS; replay-g2.py energies at Bo 0.375 and 0.4375 equal
+  the recorded ones exactly. Both scripts now skip the route's cancelled
+  family searches.
+  Screens 01 and 03: default route DPR 1 first failed the same 20 dock checks
+  as before A2.2 (FIX-192). Cause: the Results tab widget took the height of
+  its tallest page, Export STL. Fixed in resultspanel.cpp.
+  Legacy fill: --verify-critical-fill PASS at DPR 1; four fill suites PASS.
+  After the fix the whole default route PASSES 1639/1639,
+  and fluid-results 220/220 and fluid-sweep 50/50 PASS.
+  RETRY variants and SETUP=1 to 3 were not rerun after the dock fix.
+  stl-export and sequence FAIL 6 client-size checks each, identically with
+  and without the dock fix: FIX-193, not fixed here.
+Screens 01-03 visual verdicts stay Partial pending user sign-off.
+bin/ evolver-gui.exe, evolver-gui-unit.exe, evolver-mcp.exe updated (cmp ok).

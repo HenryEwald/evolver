@@ -2696,4 +2696,21 @@ main used the same numbers for stabilization entries. Before the merge on
 - Workaround: Scroll the dock.
 - Session: Claude Code, 2026-12-23 (relay A2.1)
 - Triage: The older exe fails the same checks on a saved signed Bo record, so the volume adapter is not the cause. The change that caused it lies between 8ca76c2a and that exe; not bisected.
+- Resolution: The Results tab widget took the height of its tallest page (Export STL, merged bcb405a5). It now sizes to the current page (gui/fluid/resultspanel.cpp). --verify-limit-search passes 1639/1639.
+- Status: fixed
+
+### FIX-193: Export STL and Sequence routes fail their client-size checks
+
+- Date: 2026-12-23
+- Build: build-gui evolver-gui.exe with and without the FIX-192 change, same failures
+- Kind: verification
+- Class: test
+- Origin: existing
+- Tried: regressions.ps1 -Routes stl-export,sequence at display scale 1.5.
+- Observed: Six checks fail in each route, screen12-* and screen13-* at 1440, 1280 and 1000, dark and light. All other checks pass (139/145, 119/125).
+- Expected: Both routes pass.
+- Error text: none
+- Workaround: none
+- Session: Claude Code, 2026-12-23 (relay A2.2)
+- Triage: Not caused by SE-FIT A2.2. The check combines several conditions; which one fails was not determined.
 - Status: Reproduced

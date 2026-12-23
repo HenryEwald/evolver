@@ -18,7 +18,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | Card | State | Evidence |
 |---|---|---|
 | A1 | delivered, real-engine and CLI extrema checked (bodyExtentEngine), screen verdicts partial | se-fit-1a/checks.txt |
-| A2 signed Bo, gas volume (A2.1), runtime parameters (A2.2) | delivered, real-worker and CLI checks; screen verdicts partial, dock defect FIX-192 open | se-fit-1a/checks.txt |
+| A2 signed Bo, gas volume (A2.1), runtime parameters (A2.2) | delivered, real-worker and CLI checks; screen verdicts partial | se-fit-1a/checks.txt |
 | B1 | delivered (limit search and grid) | sessions 13-19 |
 | B2 | fixture R 6/6 lanes PASS s36; other fault cases cite check-grid lanes; screen verdicts pending | sessions 20-36 |
 | A3 | Span fields, preview, Run family, Stop and flags. Screens 04-06 partial. | se-fit-2/checks.txt |
@@ -32,9 +32,9 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 ## Screens
 | Screen | Functional | Agent visual | User approval |
 |---|---|---|---|
-| 01 | PASS 557/557 default (s46) | Partial | pending |
-| 02 | PASS 64/64 (retry, s47) | Partial | pending |
-| 03 | PASS 552/552 default DPR 1 (s45), retry 60/60, finish 57/57 (s44) | Partial | pending |
+| 01 | PASS 1639/1639 default (relay A2.2) | Partial | pending |
+| 02 | PASS retry and finish (relay A2.2) | Partial | pending |
+| 03 | PASS 1639/1639 default DPR 1, retry and finish (relay A2.2) | Partial | pending |
 | 04 | form, preview, Run family, Stop, captures: route =1 82/82 (s57) | Partial (s57, se-fit-2/screens.md) | pending |
 | 05 | Study comparison, recall, CSV, paired gap status through s175 | Partial | pending |
 | 06 | Failed and unresolved logs s177–178 | Partial | pending |
