@@ -1923,3 +1923,10 @@ Routes, build-gui/a22r, 1600x960 off the desktop:
   and without the dock fix: FIX-193, not fixed here.
 Screens 01-03 visual verdicts stay Partial pending user sign-off.
 bin/ evolver-gui.exe, evolver-gui-unit.exe, evolver-mcp.exe updated (cmp ok).
+
+Relay A1 recheck (2026-12-23, 7a6dc97e). No source change. check-extent.py on
+the current bin/ engine and CLI: exit 0, capture byte-identical to
+gui/tests/data/bodyextent-engine.json. bin/evolver-gui-unit.exe: bodyExtent
+20/20, bodyExtentEngine 13/13, limitSearch 136/136, mcpLimitSearch 86/86.
+Not rerun: limit-search route (last full pass 1639/1639 above, relay A2.2).
+Screen 01 visual verdict stays Partial pending user sign-off.
