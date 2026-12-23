@@ -1,0 +1,53 @@
+D-279 threaded Hessian checks, 2026-12-22, Linux x86-64, gcc 13.
+Not run: native Windows build and GUI routes (no Windows host). The three
+changed files compile for WINTHREADS with x86_64-w64-mingw32-gcc 13.2.
+
+Builds
+  before   main 59aeed97
+  after    this change
+  stock    Brakke's 2.70a source (Ubuntu archive evolver_2.70+ds.orig.tar.xz,
+           sha256 a27320a34cea5adf83de5d95b300cc2b4c68c9cb74a8fb75a82cee20650fca5f),
+           no source edits; Debian's patches not applied
+  patched  stock + surface-evolver-2.70a-threaded-hessian.patch
+
+Frozen square tube, contact angle 60, convert_to_quantities, eigenprobe 0,
+ritz(-20,3). Entries are negative modes, lowest eigenvalue.
+  run                     Bo 0.5            Bo 8.5
+  every build, serial     0  0.0643672      2 -0.0027117
+  before -p2              0  0.1036223      0  0.0359377
+  stock -p1/-p2/-p4       0  0.8128872      0  0.6240165
+  after -p1/-p2/-p4       0  0.0643672      2 -0.0027117
+  patched -p1/-p2/-p4     0  0.0643672      2 -0.0027117
+
+Bond scan, 15 loads 0.5 to 8.5, each run relaxing its own surface
+  before -p2              diverged
+  stock -p1, -p2          ERROR 3362 at every load
+  after -p2, -p4          10 runs each, energies equal serial at 10 digits
+  patched -p2, -p4        20 runs each, energies equal serial at 10 digits
+
+One hessian step from a frozen Bo 4 surface, energy equal to serial
+  stock, -p2 and -p4      0 of 100 each (0.9037842, volume 1.0000006; serial
+                          is 0.9037549, volume 1)
+  stock with only offset, column order and coefficient fixed
+                          96 of 100 at -p2, 88 of 100 at -p4
+  after, -p2 and -p4      100 of 100 each
+
+fe/*.fe sweep (g 3, convert_to_quantities, eigenprobe 0, ritz(0,2),
+hessian_seek): 32 files, 26 reach a Hessian.
+  serial before = serial after on all 32
+  before -p2 differs from serial on 24 of 26
+  after -p2/-p4 differ on 2: column.fe (-p2, gradient step, energy 5e-8
+  relative; its Hessian matches serial on a frozen surface) and slidestr.fe
+  (ERROR 2577 raised in a worker thread, then a hang or crash; FIX-178)
+
+Other
+  scripts/smoke.cmake                  pass
+  scripts/threaded-hessian.cmake       pass with REPEAT=10; fails on before
+  gui/protocol/test_real_engine.py     stops at the memory_used assertion on
+    Linux before and after (memory_used walks the Windows heap); with that one
+    assertion skipped in a scratch copy, the rest passes on both
+
+Applying the patch to Brakke's source: the files have CRLF line endings, so
+strip them first, then from the directory that holds src/:
+  sed -i 's/\r$//' src/quantity.c src/tmain.c src/extern.h
+  patch -p1 < surface-evolver-2.70a-threaded-hessian.patch

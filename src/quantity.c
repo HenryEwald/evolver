@@ -2432,6 +2432,11 @@ void calc_quant_grads(
    Upstream 2.70a still assigns it only under SGI_MULTI, so threaded (-p)
    Hessians put fixed-quantity gradients in row 0 (D-175). */
 static int m_quanrowstart;
+/* Per-thread right hand sides for m_calc_quant_hess(), summed after the
+   threads finish.  M_LOCK() is empty except under SGI_MULTI, so threads
+   adding straight into the shared rhs lose updates. */
+static REAL *m_rhs_parts;
+static int m_rhs_rows;
 #endif
 
 void calc_quant_hess(
@@ -2456,6 +2461,9 @@ void calc_quant_hess(
   REAL ccoeff=0.0; /* net modulus */
   struct qinfo *q_info = &(GET_THREAD_DATA->q_info);  /* data passing structure */
   int todo = 0;
+#if defined(SHARED_MEMORY)
+  int serial_hess = 0; /* set if a method can't run in worker threads */
+#endif
   MAT2D(seconds,2*MAXCOORD,2*MAXCOORD);
   int global_needs;
 #ifdef PROFILING_ENABLED
@@ -2540,6 +2548,10 @@ void calc_quant_hess(
           { sprintf(errmsg,"Method %s has no Hessian available.\n",gm->name);
             kb_error(1571,errmsg,RECOVERABLE);
           }
+#if defined(SHARED_MEMORY)
+          /* writes directly to the shared matrix */
+          if ( gm->hessian == knot_energy_hessian ) serial_hess = 1;
+#endif
           mi->newvalue = 0.0;
           mi->abstotal = 0.0;
           mi->timestamp = global_timestamp;
@@ -2576,7 +2588,8 @@ void calc_quant_hess(
   if ( quant_flags[type] & mode )
   { int meth_offset = get_meth_offset(type); 
 #if defined(SHARED_MEMORY)
-    if ( (compound_quant_list_head == -1) && ((nprocs > 1) || threadflag) ) 
+    if ( (compound_quant_list_head == -1) && !serial_hess &&
+         ((nprocs > 1) || threadflag) )
     { 
       if ( el_list_timestamp[VERTEX] < top_timestamp )
          make_el_list(VERTEX);  /* need for force */
@@ -2604,7 +2617,17 @@ void calc_quant_hess(
       m_type = type;
       m_mode = mode;
       m_rhs  = rhs;
+      m_rhs_rows = S->total_rows;
+      m_rhs_parts = rhs_flag ?
+          (REAL*)temp_calloc(nprocs*m_rhs_rows,sizeof(REAL)) : NULL;
       thread_launch(TH_MULTI_QUANT_HESS,type);
+      if ( m_rhs_parts )
+      { for ( i = 0 ; i < nprocs ; i++ )
+          for ( k = 0 ; k < m_rhs_rows ; k++ )
+            rhs[k] += m_rhs_parts[i*m_rhs_rows+k];
+        temp_free((char*)m_rhs_parts);
+        m_rhs_parts = NULL;
+      }
 #endif
       m_fix_hess(S);
       /* sum separate process values */
@@ -3107,6 +3130,9 @@ void m_calc_quant_hess(
   signal(SIGINT,catcher);    /* to catch user interrupt */     
   m_breakflag[me] = 0;
   if ( setjmp(m_jumpbuf[me]) ) { return; }
+#ifdef THREADS
+  if ( m_rhs_parts ) rhs = m_rhs_parts + me*m_rhs_rows;
+#endif
 
   /* set up matrices in qinfo with lots of room */
 
@@ -3162,7 +3188,6 @@ void m_calc_quant_hess(
           { if ( mi->quants[j] < 0 )
               continue;
             q = GEN_QUANT(mi->quants[j]);
-            coeff += sign*q->modulus*mi->modulus;
             if ( q->flags & (Q_FIXED|Q_CONSERVED) )
               coeff += -q->pressure*sign*q->modulus*mi->modulus; 
             else
@@ -3188,8 +3213,8 @@ void m_calc_quant_hess(
                for ( jj = 0 ; jj < SDIM ; jj++ )
                  q_info->hess[i][ii][j][jj] *= emdls;
           }
-          mi->newvalue += sign*value;
-          mi->abstotal += fabs(value);
+          mi->procvalue[me] += sign*value;
+          mi->procabstotal[me] += fabs(value);
 
           /* unwrap */
           if ( sym_flags & NEED_FORM_UNWRAPPING )
