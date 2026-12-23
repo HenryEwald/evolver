@@ -59,7 +59,9 @@ if __name__ == "__main__":
     if len(sys.argv) == 3:
         route = Path(sys.argv[2]).resolve()
         route.relative_to(work)
-        record, = route.glob("limit-search-*/runs/*/limit-search.json")
+        # The route's family checks also leave cancelled searches.
+        record, = [p for p in route.glob("limit-search-*/runs/*/limit-search.json")
+                   if json.loads(p.read_bytes()).get("qualified")]
     else:
         route = work / "native/limit-search"
         record = route / "g2.json"

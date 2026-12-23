@@ -18,7 +18,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | Card | State | Evidence |
 |---|---|---|
 | A1 | delivered, real-engine and CLI extrema checked (bodyExtentEngine), screen verdicts partial | se-fit-1a/checks.txt |
-| A2 signed Bo and gas volume (A2.1) | delivered; runtime parameter adapter (A2.2) not started | se-fit-1a/checks.txt |
+| A2 signed Bo, gas volume (A2.1), runtime parameters (A2.2) | delivered, real-worker and CLI checks; screen verdicts partial, dock defect FIX-192 open | se-fit-1a/checks.txt |
 | B1 | delivered (limit search and grid) | sessions 13-19 |
 | B2 | fixture R 6/6 lanes PASS s36; other fault cases cite check-grid lanes; screen verdicts pending | sessions 20-36 |
 | A3 | Span fields, preview, Run family, Stop and flags. Screens 04-06 partial. | se-fit-2/checks.txt |

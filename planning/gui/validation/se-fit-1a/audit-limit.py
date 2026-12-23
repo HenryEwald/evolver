@@ -26,7 +26,9 @@ def audit(route, retry, results_logs=False, finished=False):
     require(checks[-1] == "ROUTE-EXIT 0" and not any(
         line.startswith("FAIL") for line in checks), route)
     reports = list(route.glob("limit-search-*/runs/*/limit-search.json"))
-    if retry:
+    if finished:   # the route's family checks also leave cancelled searches
+        report, = [p for p in reports if json.loads(p.read_bytes()).get("qualified")]
+    elif retry:
         report, = reports
     else:
         exported = json.loads((route / "g2.json").read_bytes())

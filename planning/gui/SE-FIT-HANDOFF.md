@@ -20,7 +20,7 @@ for each shared file and build tree.
 | 2 | B3 dependencies and Screen 06 | Block warm descendants after failure. Require explicit cold restart with parentage and a distinct branch. Preserve the reverse trace. Verify that the plot breaks and both failure logs fit in compact light and dark clients. |
 | 3 | B4 persistence and Screen 07 | Reopen after four of ten cases complete. Prove the six remaining cases can resume unchanged. In a separate run change case 5's include, hold 5–7, resume only 8–10 and compare hashes and timestamps of the first four. Cover insufficient budget and cancellation. |
 | 4 | B5 and unattended gate | Audit solve views. Reconcile remaining B2 fault evidence and A3–A5 real-engine comparisons, including the unconverged tilted case. Close functional and agent visual gaps on Screens 01–07. Run the unattended gate before claiming unattended operation. |
-| 5 | Remaining A2 adapters | Deliver positive bubble volume and runtime parameters separately. Verify each against cold inputs with the plan's units, bounds and failure cases. |
+| 5 | A2 adapters (delivered 2026-12-23) | Signed Bo, gas volume and runtime parameters share one job, form and MCP tool. Evidence in validation/se-fit-1a/checks.txt. |
 | 6 | Numerical workflow and models | C1, C5, C2, C3, opt-in C4 and the numerical gate, then D1–D4 by dependency. Cover Screens 08–11. Keep D5 and AVM research separate. |
 
 A shared regression takes precedence over new work when it blocks the
