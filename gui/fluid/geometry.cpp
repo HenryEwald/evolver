@@ -186,6 +186,23 @@ std::optional<Feature> domedFill(const FluidDesign &d, const Feature &tank, cons
     return fill;
 }
 }
+Vec3Expr axialPoint(const Feature &f, const QString &offset)
+{
+    auto plus = [](const QString &origin, const QString &term) {
+        return origin.trimmed() == "0" ? term : "(" + origin + ")+(" + term + ")";
+    };
+    if (f.rotationDegrees.trimmed() == "0")
+        return {f.origin.x, f.origin.y, plus(f.origin.z, offset)};
+    // Rodrigues' rotation of the local z axis, as in domedFill.
+    const QString ax = "(" + f.rotationAxis.x + ")", ay = "(" + f.rotationAxis.y + ")", az = "(" + f.rotationAxis.z + ")";
+    const QString axisNorm = "sqrt(" + ax + "^2+" + ay + "^2+" + az + "^2)";
+    const QString nx = "(" + ax + "/" + axisNorm + ")", ny = "(" + ay + "/" + axisNorm + ")", nz = "(" + az + "/" + axisNorm + ")";
+    const QString angle = "(" + f.rotationDegrees + ")*pi/180", sine = "sin(" + angle + ")", cosine = "cos(" + angle + ")";
+    const QString term = ")*(" + offset + ")";
+    return {plus(f.origin.x, "(" + ny + "*" + sine + "+" + nx + "*" + nz + "*(1-" + cosine + ")" + term),
+            plus(f.origin.y, "(-" + nx + "*" + sine + "+" + ny + "*" + nz + "*(1-" + cosine + ")" + term),
+            plus(f.origin.z, "(" + cosine + "+" + nz + "^2*(1-" + cosine + ")" + term)};
+}
 bool fillableWall(const Feature &f)
 {
     if (f.suppressed || f.role != Role::Wall)

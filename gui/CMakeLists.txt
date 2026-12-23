@@ -745,3 +745,7 @@ target_sources(evolver-gui PRIVATE export/readonlyviewer.cpp)
 # SE-FIT-EXPORT E5 (D-EXP-8): curvature, centroid and mass-center overlays.
 target_sources(evolver-gui PRIVATE export/reviewoverlay.cpp export/previewoverlay.cpp)
 target_sources(evolver-gui-unit PRIVATE export/reviewoverlay.cpp tests/test_reviewoverlay.cpp)
+
+# SE-FIT D1 cylindrical tank family (Screen 09)
+target_sources(evolver-gui PRIVATE fluid/tankfamily.cpp fluid/tankfamilypanel.cpp verify_tankfamily.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/tankfamily.cpp tests/test_tankfamily.cpp)

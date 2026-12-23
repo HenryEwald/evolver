@@ -297,6 +297,8 @@ QVector<PlateObstacle> obstacleCrossingGroups(const QVector<PlateObstacle> &inpu
             snapToPrevious(pieces, group.pieces, tolerance(std::max(extent(pieces), extent(group.pieces))));
             if (!validPieces(pieces))
                 return fail(QString("Obstacle %1 loses convexity or finite geometry at its coplanar seam.").arg(i + 1));
+            if (i != first)
+                group.ringOpening = group.ringOuter = 0;   // a joined region is no longer one annulus
             group.pieces += pieces;
         }
         for (int i = first; i < inputs.size(); ++i) {

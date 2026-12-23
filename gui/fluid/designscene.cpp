@@ -191,7 +191,25 @@ DesignScene tessellateDesign(const FluidDesign &d, const Theme::Tokens &tokens, 
             Solid solid;
             solid.feature = fields.obstacleFeatures[i];
             solid.role = Role::Obstacle;
-            for (const auto &piece : plate.pieces) {
+            if (plate.ringOuter > 0) {
+                Face face;
+                face.feature = solid.feature;
+                face.outward = plate.n;
+                face.surface.type = SurfaceType::Plane;
+                face.surface.point = plate.origin;
+                face.surface.axis = plate.n;
+                for (const double r : {plate.ringOuter, plate.ringOpening}) {
+                    Loop loop;
+                    for (int k = 0; k < 64; ++k) {
+                        const double t = (r == plate.ringOuter ? 2 : -2) * std::acos(-1.0) * k / 64;
+                        loop.points.append(plate.origin + plate.eu * (r * std::cos(t)) + plate.ev * (r * std::sin(t)));
+                        loop.curveKind.append(1);
+                    }
+                    face.loops.append(loop);
+                }
+                solid.faces.append(face);
+            }
+            for (const auto &piece : plate.ringOuter > 0 ? QVector<QVector<QPointF>>() : plate.pieces) {
                 Face face;
                 face.feature = solid.feature;
                 face.index = int(solid.faces.size());
@@ -209,6 +227,21 @@ DesignScene tessellateDesign(const FluidDesign &d, const Theme::Tokens &tokens, 
         }
     }
     auto scene = tessellate(solids, tokens, hidden, selected);
+    // SE-FIT D1: a tank with its own baffle or gas start is see-through, or it would hide them.
+    QSet<Id> clear;
+    for (const auto &f : d.features)
+        for (const QString key : {"baffle_of", "start_of"})
+            if (!f.suppressed && !hidden.contains(f.id) && f.dims.contains(key))
+                clear.insert(f.dims.value(key));
+    for (auto &t : scene.triangles)
+        if (clear.contains(t.feature)) {
+            if (t.feature != selected) {
+                t.rgba[0] = float(tokens.mutedText.redF());
+                t.rgba[1] = float(tokens.mutedText.greenF());
+                t.rgba[2] = float(tokens.mutedText.blueF());
+            }
+            t.rgba[3] = 0.25f;
+        }
     // D-259 Task 20: Cut and Intersect tools are no bodies; they show as
     // translucent ghosts in the operation's colour (Okabe-Ito vermillion for
     // Cut, bluish green for Intersect), pickable to edit them.

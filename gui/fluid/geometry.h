@@ -36,6 +36,8 @@ QVector<Solid> evaluate(const FluidDesign &, QStringList *diagnostics);         
 // (FIX-012) a 360 degree Revolve wall of an open profile, such as a
 // converted CAD vessel.
 bool fillableWall(const Feature &);
+// The origin of a feature with the same rotation, `offset` along f's axis.
+Vec3Expr axialPoint(const Feature &f, const QString &offset);
 std::optional<Feature> tankFill(const FluidDesign &, const Id &tank, const Id &fluid,
                                const QString &height, bool fraction, QString *error);
 }

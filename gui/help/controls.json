@@ -39429,6 +39429,602 @@
       "undo": "none",
       "manual": "../gui/user-guide.html#sequence",
       "since": "SE-FIT E4"
+    },
+    {
+      "id": "design.configure_tank",
+      "object": "design.configure_tank",
+      "workspace": "design",
+      "title": "Configure tank",
+      "short": "Set a tank's ends, ring baffle and gas start together.",
+      "what": "One form for a cylindrical tank wall with flat or spheroidal ends, an optional ring baffle and a gas start.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily",
+        "gui/actions.cpp:design.configure_tank"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "trigger",
+      "how": "Opens the Tank family form in Properties. Values preview in the viewport and change nothing until Apply.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.ribbonConfigureTank",
+      "object": "ribbon_design_configure_tank",
+      "workspace": "design",
+      "title": "Configure tank",
+      "short": "Set a tank's ends, ring baffle and gas start together.",
+      "what": "One form for a cylindrical tank wall with flat or spheroidal ends, an optional ring baffle and a gas start.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily",
+        "gui/actions.cpp:design.configure_tank"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "trigger",
+      "how": "This ribbon button runs Configure tank. Opens the Tank family form in Properties. Values preview in the viewport and change nothing until Apply.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.designConfigureTank",
+      "object": "designConfigureTank",
+      "workspace": "design",
+      "title": "Configure tank...",
+      "short": "Set a tank's ends, ring baffle and gas start together.",
+      "what": "Shown for a domed tank and for the baffle and bubble made with it.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily",
+        "gui/actions.cpp:design.configure_tank"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "trigger",
+      "how": "Opens the Tank family form in Properties. Values preview in the viewport and change nothing until Apply.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankField_template",
+      "object": "tankField_template",
+      "workspace": "design",
+      "title": "Template",
+      "short": "Fill the form for a common tank shape.",
+      "what": "Sets the ends, the length and the baffle for a named shape. The other values stay.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "set",
+      "how": "Edit the row in the Tank family form, then press Apply.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankField_radius",
+      "object": "tankField_radius",
+      "workspace": "design",
+      "title": "Radius",
+      "short": "Inside radius of the tank.",
+      "what": "The inside radius of the cylinder and of both ends.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "set",
+      "how": "Edit the row in the Tank family form, then press Apply.",
+      "inputs": [
+        {
+          "name": "radius",
+          "unit": "design length",
+          "range": "greater than 0",
+          "meaning": "The inside radius of the cylinder and of both ends."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankField_length",
+      "object": "tankField_length",
+      "workspace": "design",
+      "title": "Cylinder length",
+      "short": "Length of the straight part; 0 joins the two ends.",
+      "what": "The length of the straight wall between the ends.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "set",
+      "how": "Edit the row in the Tank family form, then press Apply.",
+      "inputs": [
+        {
+          "name": "length",
+          "unit": "design length",
+          "range": "0 or more; not 0 with two flat ends",
+          "meaning": "The length of the straight wall between the ends."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankField_high_end",
+      "object": "tankField_high_end",
+      "workspace": "design",
+      "title": "Upper end",
+      "short": "Choose a flat or a spheroidal end.",
+      "what": "A flat end closes the tank at the end of the straight wall. A spheroidal end is half of a spheroid.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "set",
+      "how": "Edit the row in the Tank family form, then press Apply.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankField_high_aspect",
+      "object": "tankField_high_aspect",
+      "workspace": "design",
+      "title": "Upper aspect ratio",
+      "short": "Height of the end divided by the tank radius; 1 is a hemisphere.",
+      "what": "The axial semi-axis of the end divided by the radius.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "set",
+      "how": "Edit the row in the Tank family form, then press Apply.",
+      "inputs": [
+        {
+          "name": "high_aspect",
+          "range": "greater than 0",
+          "meaning": "The axial semi-axis of the end divided by the radius."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankField_low_end",
+      "object": "tankField_low_end",
+      "workspace": "design",
+      "title": "Lower end",
+      "short": "Choose a flat or a spheroidal end.",
+      "what": "A flat end closes the tank at the end of the straight wall. A spheroidal end is half of a spheroid.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "set",
+      "how": "Edit the row in the Tank family form, then press Apply.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankField_low_aspect",
+      "object": "tankField_low_aspect",
+      "workspace": "design",
+      "title": "Lower aspect ratio",
+      "short": "Height of the end divided by the tank radius; 1 is a hemisphere.",
+      "what": "The axial semi-axis of the end divided by the radius.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "set",
+      "how": "Edit the row in the Tank family form, then press Apply.",
+      "inputs": [
+        {
+          "name": "low_aspect",
+          "range": "greater than 0",
+          "meaning": "The axial semi-axis of the end divided by the radius."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankField_baffle",
+      "object": "tankField_baffle",
+      "workspace": "design",
+      "title": "Ring baffle",
+      "short": "Add a flat ring inside the tank with a round opening.",
+      "what": "Adds an obstacle ring that reaches the wall. Clearing it removes the ring at Apply.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "set",
+      "how": "Edit the row in the Tank family form, then press Apply.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankField_opening_radius",
+      "object": "tankField_opening_radius",
+      "workspace": "design",
+      "title": "Opening radius",
+      "short": "Radius of the hole in the baffle.",
+      "what": "The opening radius, measured to the middle of the rounded rim.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "set",
+      "how": "Edit the row in the Tank family form, then press Apply.",
+      "inputs": [
+        {
+          "name": "opening_radius",
+          "unit": "design length",
+          "range": "greater than the half thickness and smaller than the tank radius there",
+          "meaning": "The opening radius, measured to the middle of the rounded rim."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankField_baffle_offset",
+      "object": "tankField_baffle_offset",
+      "workspace": "design",
+      "title": "Axial offset",
+      "short": "Height of the baffle from the middle of the straight wall.",
+      "what": "The baffle's position along the tank axis; positive is towards the upper end.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "set",
+      "how": "Edit the row in the Tank family form, then press Apply.",
+      "inputs": [
+        {
+          "name": "baffle_offset",
+          "unit": "design length",
+          "range": "inside the tank",
+          "meaning": "The baffle's position along the tank axis; positive is towards the upper end."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankField_half_thickness",
+      "object": "tankField_half_thickness",
+      "workspace": "design",
+      "title": "Half thickness",
+      "short": "Half the thickness of the baffle.",
+      "what": "The surface stays this far from the ring's middle plane.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "set",
+      "how": "Edit the row in the Tank family form, then press Apply.",
+      "inputs": [
+        {
+          "name": "half_thickness",
+          "unit": "design length",
+          "range": "greater than 0",
+          "meaning": "The surface stays this far from the ring's middle plane."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankField_start",
+      "object": "tankField_start",
+      "workspace": "design",
+      "title": "Ullage start",
+      "short": "Choose where the gas starts, or start without gas.",
+      "what": "The place of the starting sphere of gas. The surface moves from there when the study runs.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "set",
+      "how": "Edit the row in the Tank family form, then press Apply.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankField_seed_radius",
+      "object": "tankField_seed_radius",
+      "workspace": "design",
+      "title": "Seed radius",
+      "short": "Radius of the starting sphere of gas.",
+      "what": "Sets the gas volume. The sphere must clear the walls and the baffle.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "set",
+      "how": "Edit the row in the Tank family form, then press Apply.",
+      "inputs": [
+        {
+          "name": "seed_radius",
+          "unit": "design length",
+          "range": "greater than 0 and clear of the walls and baffle",
+          "meaning": "Sets the gas volume. The sphere must clear the walls and the baffle."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankField_seed_offset",
+      "object": "tankField_seed_offset",
+      "workspace": "design",
+      "title": "Seed offset",
+      "short": "Height of an interior bubble from the middle of the straight wall.",
+      "what": "The bubble's position along the tank axis; positive is towards the upper end.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "set",
+      "how": "Edit the row in the Tank family form, then press Apply.",
+      "inputs": [
+        {
+          "name": "seed_offset",
+          "unit": "design length",
+          "range": "inside the tank",
+          "meaning": "The bubble's position along the tank axis; positive is towards the upper end."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankCapacity",
+      "object": "tankCapacity",
+      "workspace": "design",
+      "title": "Capacity",
+      "short": "Volume inside the walls; the baffle is not subtracted.",
+      "what": "Pi R^2 L + 2 pi R^2 (a1 + a2)/3, with a1 and a2 the heights of the ends.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "how": "Read it in the Tank family form.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankStatus",
+      "object": "tankStatus",
+      "workspace": "design",
+      "title": "Tank check",
+      "short": "Says how far the seed clears the tank, or why Apply is refused.",
+      "what": "Reports the smallest distance from the seed to the walls and to the baffle, or the first value that does not fit.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "how": "Read it in the Tank family form.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankApply",
+      "object": "tankApply",
+      "workspace": "design",
+      "title": "Apply",
+      "short": "Write the tank, baffle and gas start to the design.",
+      "what": "Creates or changes the features in one step. It stays disabled while a value does not fit or nothing changed.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "trigger",
+      "how": "Press Apply in the Tank family form.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankReset",
+      "object": "tankReset",
+      "workspace": "design",
+      "title": "Reset",
+      "short": "Put the form back to the design's values.",
+      "what": "Discards the values typed since the last Apply.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "trigger",
+      "how": "Press Reset in the Tank family form.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.tankClose",
+      "object": "tankClose",
+      "workspace": "design",
+      "title": "Close",
+      "short": "Leave the form without applying the values in it.",
+      "what": "Returns to the selected feature's properties. The design does not change.",
+      "sources": [
+        "gui/user-guide.html#tank-family",
+        "gui/fluid/tankfamilypanel.cpp:build",
+        "gui/fluid/tankfamily.cpp:tankFamily"
+      ],
+      "manual": "../gui/user-guide.html#tank-family",
+      "act": "trigger",
+      "how": "Press Close in the Tank family form.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.configure_tank"
+      ],
+      "since": "SE-FIT D1"
     }
   ]
 }

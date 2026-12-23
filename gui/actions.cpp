@@ -2504,6 +2504,9 @@ void registerDesign(QList<ActionSpec> &list)
     list<<make("design.create_domed_tank","Create Domed tank","Design","Create a domed tank wall in the local Design document.",
                "fluid design domed tank create","datafile.htm","vertices section","","","",{},false);
     list.last().coverageRow="design.workspace";
+    list<<make("design.configure_tank","Configure tank","Design","Set a tank's flat or spheroidal ends, ring baffle and gas start together.",
+               "fluid design tank dome end aspect ratio ring baffle ullage gas start","datafile.htm","vertices section","","","",{},false);
+    list.last().coverageRow="design.workspace";
     list<<make("design.role_obstacle","Obstacle","Design","Use a Plate or closed planar sketch as a containment obstacle.",
                "fluid design obstacle vane role","constrnt.htm","general constraints","","","",{},false);
     list.last().coverageRow="design.roles";
@@ -2683,6 +2686,7 @@ void registerDesign(QList<ActionSpec> &list)
         {"design.create_4", "DESIGN", "CREATE", 6, "ev-plate", false},
         {"design.create_7", "DESIGN", "CREATE", 7, "ev-tank", false},
         {"design.create_domed_tank", "DESIGN", "CREATE", 8, "ev-tank-domed", false},
+        {"design.configure_tank", "DESIGN", "CREATE", 9, "ev-tank-family", false},   // SE-FIT D1
         {"design.import_cad", "DESIGN", "INSERT", 0, "ev-import", true},   // D-259
         {"design.cad_convert_face", "DESIGN", "INSERT", 1, "ev-wall", false},   // D-259 Task 10
         {"design.cad_fit_face", "DESIGN", "INSERT", 2, "ev-classify", false},

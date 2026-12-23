@@ -55,8 +55,9 @@ QString insideExpression(const PlateObstacle &o)
 }
 QString rimProcedure(const PlateObstacle &o, int index)
 {
-    const auto edges = plateBoundary(o);
-    if (edges.isEmpty())
+    const bool ring = o.ringOuter > 0;
+    const auto edges = ring ? QVector<PlateBoundaryEdge>() : plateBoundary(o);
+    if (edges.isEmpty() && !ring)
         return {};
     const QString suffix = QString::number(index);
     const QStringList world{"fluid_obstacle_mid_x", "fluid_obstacle_mid_y", "fluid_obstacle_mid_z"};
@@ -66,7 +67,16 @@ QString rimProcedure(const PlateObstacle &o, int index)
     text += " rimu:=" + coordinate(o.eu, o.origin, world) + ";\n";
     text += " rimv:=" + coordinate(o.ev, o.origin, world) + ";\n";
     text += " rimnormal:=" + coordinate(o.n, o.origin, world) + ";\n";
-    text += " isinside:=" + SweepDetail::wrapExpression(insideExpression(o)) + ";\n bestdist:=-1;\n";
+    if (ring) {
+        // The nearest point of the nearer rim circle, exactly.
+        const QString opening = "(" + number(o.ringOpening) + ")", outer = "(" + number(o.ringOuter) + ")";
+        text += " radial:=sqrt(rimu^2+rimv^2);\n isinside:=(radial >= " + opening + " and radial <= " + outer + ");\n"
+            " delta:=(radial-" + opening + " <= " + outer + "-radial ? " + opening + " : " + outer + ");\n"
+            " outu:=(radial > 0 ? rimu/radial : 1); outv:=(radial > 0 ? rimv/radial : 0);\n"
+            " bestu:=delta*outu; bestv:=delta*outv; bestdist:=(radial-delta)^2;\n"
+            " if delta == " + opening + " then { outu:=-outu; outv:=-outv; };\n";
+    } else
+        text += " isinside:=" + SweepDetail::wrapExpression(insideExpression(o)) + ";\n bestdist:=-1;\n";
     for (const auto &edge : edges) {
         const QPointF direction = edge.b - edge.a;
         const double squared = QPointF::dotProduct(direction, direction);
@@ -133,7 +143,17 @@ std::optional<Vec3> obstacleRimPoint(const PlateObstacle &o, Vec3 midpoint)
     const QPointF p(dot(offset, o.eu), dot(offset, o.ev));
     QPointF nearest, outward;
     double best = INFINITY;
-    for (const auto &edge : plateBoundary(o)) {
+    const bool ring = o.ringOuter > 0;
+    const double rho = std::hypot(p.x(), p.y());
+    if (ring) {
+        const bool opening = rho - o.ringOpening <= o.ringOuter - rho;
+        const QPointF away = rho > 0 ? p / rho : QPointF(1, 0);
+        const double radius = opening ? o.ringOpening : o.ringOuter;
+        nearest = away * radius;
+        outward = opening ? -away : away;
+        best = (rho - radius) * (rho - radius);
+    }
+    for (const auto &edge : ring ? QVector<PlateBoundaryEdge>() : plateBoundary(o)) {
         const QPointF direction = edge.b - edge.a;
         const double squared = QPointF::dotProduct(direction, direction);
         const double t = std::clamp(QPointF::dotProduct(p - edge.a, direction) / squared, 0.0, 1.0);
@@ -146,7 +166,7 @@ std::optional<Vec3> obstacleRimPoint(const PlateObstacle &o, Vec3 midpoint)
         }
     }
     const double distance = std::sqrt(best);
-    const bool inRegion = inside(o, p);
+    const bool inRegion = ring ? rho >= o.ringOpening && rho <= o.ringOuter : inside(o, p);
     if (!std::isfinite(distance))
         return {};
     if (inRegion && normal != 0 && o.halfThickness - std::fabs(normal) < distance) {

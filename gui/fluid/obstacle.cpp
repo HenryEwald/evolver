@@ -105,6 +105,18 @@ double boundaryDistance(const PlateObstacle &o, QPointF p)
     }
     return best;
 }
+QString num(double value);
+// The signed in-plane depth of an exact annulus: positive inside.
+double ringDepth(const PlateObstacle &o, QPointF p)
+{
+    const double rho = std::hypot(p.x(), p.y());
+    return std::min(rho - o.ringOpening, o.ringOuter - rho);
+}
+QString ringDepthText(const PlateObstacle &o, const QString &u, const QString &v)
+{
+    const QString rho = "sqrt(" + u + "^2+" + v + "^2)";
+    return "minimum(" + rho + "-(" + num(o.ringOpening) + "),(" + num(o.ringOuter) + ")-" + rho + ")";
+}
 QString num(double value)
 {
     return QString::number(value, 'g', 17);
@@ -251,6 +263,20 @@ Vec3 rotate(Vec3 v, Vec3 k, double radians)
     return rotateAxisAngle(v, k, radians);
 }
 }
+PlateObstacle ringPlate(double opening, double outer)
+{
+    PlateObstacle plate;
+    plate.ringOpening = opening;
+    plate.ringOuter = outer;
+    const int sides = 48;
+    auto at = [&](double r, int k) {
+        const double t = 2 * std::acos(-1.0) * (k % sides) / sides;
+        return QPointF(r * std::cos(t), r * std::sin(t));
+    };
+    for (int k = 0; k < sides; ++k)
+        plate.pieces.append({at(opening, k), at(outer, k), at(outer, k + 1), at(opening, k + 1)});
+    return plate;
+}
 QVector<PlateBoundaryEdge> plateBoundary(const PlateObstacle &o)
 {
     return boundary(o);
@@ -260,6 +286,8 @@ double plateDistance(const PlateObstacle &o, Vec3 x)
     const Vec3 y = x - o.origin;
     const double h = dot(y, o.n);
     const QPointF p{dot(y, o.eu), dot(y, o.ev)};
+    if (o.ringOuter > 0)
+        return std::hypot(h, std::max(0.0, -ringDepth(o, p)));
     const double d = inside(o, p) ? 0 : boundaryDistance(o, p);
     return std::hypot(h, d);
 }
@@ -274,6 +302,8 @@ QString plateDistanceText(const PlateObstacle &o, const QStringList &names)
     // left equality branch gives abs(h)'s deterministic normal at zero;
     // all differentiable points retain the original distance gradient.
     const QString normal = "abs(" + h + ")";
+    if (o.ringOuter > 0)
+        return "maximum(" + normal + ",sqrt(" + h + "^2+minimum(0," + ringDepthText(o, u, v) + ")^2))";
     const auto rectangles = rectangularUnion(o);
     if (!rectangles.isEmpty()) {
         QStringList distances;
@@ -309,6 +339,8 @@ double crossingDepth(const PlateObstacle &o, Vec3 a, Vec3 b)
     const double t = ha / (ha - hb);
     const Vec3 c = a + (b - a) * t - o.origin;
     const QPointF p{dot(c, o.eu), dot(c, o.ev)};
+    if (o.ringOuter > 0)
+        return ringDepth(o, p);
     const double d = boundaryDistance(o, p);
     return inside(o, p) ? d : -d;
 }
@@ -320,8 +352,10 @@ QString crossingDepthText(const PlateObstacle &o)
     const QStringList at{"(x1+" + t + "*(x2-x1))", "(y1+" + t + "*(y2-y1))", "(z1+" + t + "*(z2-z1))"};
     const QString u = linear(o.eu, o.origin, at);
     const QString v = linear(o.ev, o.origin, at);
-    const QString distance = "sqrt(" + boundarySquaredText(o, u, v) + ")";
+    const QString distance = o.ringOuter > 0 ? QString() : "sqrt(" + boundarySquaredText(o, u, v) + ")";
     const QString crosses = "((" + h1 + "<0 and " + h2 + ">0) or (" + h1 + ">0 and " + h2 + "<0))";
+    if (o.ringOuter > 0)
+        return "(" + crosses + " ? " + ringDepthText(o, u, v) + " : -1e30)";
     return "(" + crosses + " ? (" + insideText(o, u, v) + " ? " + distance + " : -(" + distance + ")) : -1e30)";
 }
 }

@@ -13,7 +13,11 @@ struct PlateObstacle {
     // Shared partition edges are interior; arbitrary overlapping pieces are unsupported.
     QVector<QVector<QPointF>> pieces;
     double halfThickness = 0.02;
+    // SE-FIT D1: with ringOuter > 0 the plate is the exact annulus about origin
+    // between these radii, and pieces is its polygon for area and mesh tests.
+    double ringOpening = 0, ringOuter = 0;
 };
+PlateObstacle ringPlate(double opening, double outer);   // about the origin in the xy plane
 // Exposed CCW segments in local (eu,ev) coordinates, with partition seams
 // split and cancelled. Projection/refinement helpers share this boundary.
 struct PlateBoundaryEdge { QPointF a, b; };

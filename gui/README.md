@@ -2457,6 +2457,15 @@ Every committed property edit uses Design Undo. The engine generation limit
 of 20 obstacle copies still applies, so larger designs receive its refusal.
 P11 tank physics is incomplete and deferred by user instruction (D-200).
 
+DESIGN > CREATE > Configure tank (`design.configure_tank`, SE-FIT D1) edits a
+domed tank, a ring baffle and a gas start in one Properties form. The model is
+`gui/fluid/tankfamily.{h,cpp}` (no widgets) and the form is
+`tankfamilypanel.cpp`. It writes ordinary features: a DomedTank Wall, a Ring
+with the Obstacle role (exact distance, `ringOpening`/`ringOuter` in
+`PlateObstacle`) and a gas Sphere; the dims `baffle_of`, `start_of`, `start` and
+`axial_offset` link them. A flat end is aspect 0. Window route:
+`--verify-tank-family DIR`; unit suites `tankFamilyRing` and `tankFamilyModel`.
+
 `sweep_run` accepts a full design JSON object or a session and expands named
 document parameters by `values`, `linspace: [a,b,n]`, or decimal-exponent
 `logspace: [a,b,n]`, using grid or equal-length zip. Warm sweeps require runtime

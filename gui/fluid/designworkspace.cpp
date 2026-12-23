@@ -21,6 +21,7 @@
 #include "accelerationpanel.h"
 #include "historybar.h"
 #include "startcard.h"
+#include "tankfamilypanel.h"
 #include "../viewporthud.h"
 #include "units.h"
 #include "vecmath.h"
@@ -909,7 +910,7 @@ void Shell::layoutDesignOverlays()
         auto chooser=viewportCentre->findChild<QWidget *>("sketchPlaneChooser");
         designStartCard->setVisible(!designStartCard->dismissed()&&!designFacts().hasContent&&design.references.isEmpty()&&sketchEditing.isEmpty()&&
             !(chooser&&chooser->isVisible())&&!(commandDialog&&commandDialog->isVisible())&&
-            !viewport->showingExportPreview());   // D-EXP-6: the export preview owns the viewport
+            !tankFamilyFormOpen(*this)&&!viewport->showingExportPreview());   // D-EXP-6: the export preview owns the viewport
         if(designStartCard->isVisible())designStartCard->raise();
     }
     auto requested=[](QWidget *widget) {

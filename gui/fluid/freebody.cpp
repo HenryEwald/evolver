@@ -388,12 +388,25 @@ FreeBodyConstraints freeBodyConstraints(const FluidDesign &d, const QVector<Soli
                 continue;
             }
             outline = {{-width / 2, -depth / 2}, {width / 2, -depth / 2}, {width / 2, depth / 2}, {-width / 2, depth / 2}};
+        } else if (feature.kind == FeatureKind::Ring) {
+            // SE-FIT D1: a flat ring about its own axis, for example a baffle.
+            const double outer = value(feature.dims.value("radius")) * scale;
+            const double opening = value(feature.dims.value("opening_radius")) * scale;
+            if (!(opening > 0 && opening < outer) || !std::isfinite(outer)) {
+                out.errors.append(feature.name + ": obstacle ring needs 0 < opening_radius < radius");
+                continue;
+            }
+            if (feature.dims.value("thickness") == "zero") {
+                out.errors.append(feature.name + ": an obstacle ring needs a finite thickness");
+                continue;
+            }
+            plate = ringPlate(opening, outer);
         } else {
-            out.errors.append(feature.name + ": obstacle needs a Plate or planar sketch");
+            out.errors.append(feature.name + ": obstacle needs a Plate, a Ring or a planar sketch");
             continue;
         }
         QString error;
-        if (feature.sketch.isEmpty())
+        if (feature.sketch.isEmpty() && feature.kind == FeatureKind::Plate)
             plate.pieces = convexPieces(outline, &error);
         if (!error.isEmpty()) {
             out.errors.append(feature.name + ": " + error);

@@ -1261,6 +1261,7 @@ int verifySection(Shell &,Engine &,const QString &);
 int verifySketch(Shell &,Engine &,const QString &);
 int verifySketchTools(Shell &, Engine &, const QString &);
 int verifyDesignCommands(Shell &, Engine &, const QString &);
+int verifyTankFamily(Shell &, Engine &, const QString &);
 int verifyCadImport(Shell &, Engine &, const QString &);   // D-259 Task 5
 int verifyCadConvert(Shell &, Engine &, const QString &);  // D-259 Task 9
 int verifyCadSection(Shell &, Engine &, const QString &);  // D-259 Task 15

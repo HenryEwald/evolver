@@ -1341,6 +1341,35 @@ Choosing an axis stores its current point and direction. Copies appear as
 translucent orange plates. An open or self-crossing profile shows its refusal
 in Properties diagnostics. Generation allows at most 20 obstacle copies.
 Tank physics validation remains incomplete.</p>
+<h3 id="tank-family">Tank family</h3>
+<p>DESIGN &gt; CREATE &gt; Configure tank opens one form in Properties for a
+cylindrical tank, its two ends, a ring baffle and the starting gas. Select a
+Domed tank first to edit it; with none selected the form makes a new tank.
+Configure tank... in the Properties of a tank, its baffle or its bubble opens
+the same form.</p>
+<ul>
+<li><b>Ends.</b> Each end is Flat or Spheroidal. The aspect ratio is the height
+of the end divided by the tank radius: 1 is a hemisphere, less is shallower.
+Cylinder length 0 with both aspect ratios 1 is a sphere.</li>
+<li><b>Ring baffle.</b> A flat ring that reaches the wall, with a round opening.
+Axial offset is measured from the middle of the straight wall, positive towards
+the upper end. Inside an end the ring reaches the wall there.</li>
+<li><b>Ullage start.</b> A sphere of gas as an interior bubble, in the upper or
+lower part, or in the baffle's opening. None makes the tank without gas. It is a
+starting shape; the study finds the equilibrium.</li>
+<li><b>Capacity</b> is the volume inside the walls,
+&pi;R<sup>2</sup>L + 2&pi;R<sup>2</sup>(a<sub>1</sub> + a<sub>2</sub>)/3 for end
+heights a<sub>1</sub> and a<sub>2</sub>. The baffle is not subtracted.</li>
+</ul>
+<p>The viewport previews the values as you type. The line above the buttons
+gives the clearance of the seed, or the first value that does not fit: a
+dimension that is not positive, a baffle or seed outside the tank, an opening
+that the baffle's thickness closes, or a seed that meets the wall or the baffle.
+Apply is available only when every value fits, and is one Design Undo step.
+In a design that uses no fluid yet, a gas start makes the liquid the
+surrounding fluid, and the form says so.</p>
+<p>Move and Rotate on the tank alone leave its baffle and bubble in place. Open
+the form again and press Apply to put them back on the tank's axis.</p>
 <p>Select a feature in the Browser, then choose a role in DESIGN &gt; ASSIGN:
 Liquid, Gas bubble, Wall, Pinned edge, Constraint surface, Film or Boundary
 curve. The change is one Design Undo entry; with nothing selected the status bar

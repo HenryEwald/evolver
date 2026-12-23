@@ -10,6 +10,8 @@
 #include <QSet>
 #include <QGuiApplication>
 #include "placefluid.h"
+#include "tankfamily.h"
+#include "tankfamilypanel.h"
 #include "checkspanel.h"
 #include "checksmodel.h"
 #include "placefluidpanel.h"
@@ -399,7 +401,9 @@ void Shell::renderDesign()
     if(old) {old->hide();for(auto child:old->findChildren<QObject *>())child->setObjectName(QString());}
     auto panel=new QWidget; auto form=new QFormLayout(panel); scroll->setWidget(panel);
     form->setProperty("compactNumericRows",true);
-    const auto selected=sketchEditing.isEmpty()?designSelection:sketchEditing;
+    // SE-FIT D1: an open tank draft takes the form; "tank-family" names no record, so no other rows follow.
+    const bool tankForm=buildTankFamilyForm(*this,form);
+    const auto selected=tankForm?Fluid::Id("tank-family"):sketchEditing.isEmpty()?designSelection:sketchEditing;
     if(!sketchEditing.isEmpty())for(const auto &sketch:design.sketches)if(sketch.id==sketchEditing) {
         auto heading=new QLabel("Editing "+sketch.name);
         heading->setObjectName("designEditingSketch");heading->setWordWrap(true);
@@ -513,10 +517,15 @@ void Shell::renderDesign()
             if(f->dims.contains("split_plane"))parts<<"Split at "+f->dims.value("split_plane").toUpper()+", keep "+f->dims.value("split_keep","positive");
             auto modifiers=new QLabel(parts.join("; "));modifiers->setObjectName("designModifiers");modifiers->setWordWrap(true);
             modifiers->setToolTip("Change these with DESIGN > SHAPE > Pattern or Split body.");form->addRow("Modify",modifiers);}
+        if(!Fluid::tankFamilyOf(design,f->id).isEmpty()){
+            auto configure=new QPushButton("Configure tank...");configure->setObjectName("designConfigureTank");Theme::setRole(configure,"command");
+            configure->setToolTip("Edit the ends, ring baffle and gas start together");form->addRow(configure);
+            connect(configure,&QPushButton::clicked,this,[this]{QMetaObject::invokeMethod(this,[this]{openTankFamily(*this);},Qt::QueuedConnection);});
+        }
         const QStringList roleKeys=Shell::constraintDimKeys();
         for(auto it=f->dims.cbegin();it!=f->dims.cend();++it) {
             const auto key=it.key();
-            if(modifierWords.contains(key))
+            if(modifierWords.contains(key)||key=="baffle_of"||key=="start_of"||key=="start"||key=="axial_offset")
                 continue;
             if(f->role==Fluid::Role::Obstacle && QStringList{"thickness","half_thickness","copies","copy_axis_point","copy_axis_dir"}.contains(key))
                 continue;
@@ -592,7 +601,7 @@ void Shell::renderDesign()
             applyDesignEdit(after,"Edit runtime parameter");
         });
     }
-    if(!design.feature(selected)&&!design.fluid(selected)&&std::none_of(design.parameters.cbegin(),design.parameters.cend(),[&](const auto &p){return p.id==selected;})&&std::none_of(design.sketches.cbegin(),design.sketches.cend(),[&](const auto &s){return s.id==selected;}))
+    if(!tankForm&&!design.feature(selected)&&!design.fluid(selected)&&std::none_of(design.parameters.cbegin(),design.parameters.cend(),[&](const auto &p){return p.id==selected;})&&std::none_of(design.sketches.cbegin(),design.sketches.cend(),[&](const auto &s){return s.id==selected;}))
         text("Design name","design_name",design.name,[](auto &d,const auto &v){d.name=v;},false);
     for(auto s:design.sketches)if(s.id==selected){auto result=Fluid::solve(s,Fluid::Evaluator(design));QStringList ids;for(int id:result.conflicting)ids<<QString::number(id);auto status=new QLabel(Fluid::sketchStatusName(result.status)+QString("; %1 free degrees of freedom; constraints: %2").arg(result.freedoms).arg(ids.join(", ")));status->setObjectName("sketchPropertyStatus");status->setWordWrap(true);form->addRow(status);
         text("Sketch name","sketch_name",s.name,[selected](auto &d,const auto &v){for(auto &x:d.sketches)if(x.id==selected)x.name=v;},false);
@@ -618,6 +627,8 @@ void Shell::renderDesign()
         viewport->setDesignScene(scene);
         if(commandDialog)
             commandDialog->refreshPreview();
+        if(tankForm)
+            refreshTankFamilyPreview(*this);
         viewport->designSelected=sketchEditing.isEmpty()?designSelection:QString();
         viewport->designGizmoEnabled = sketchEditing.isEmpty() && design.feature(designSelection) && !placeFluidPanel;   // Task 37: clicks place fluid, not drag the host
         if(const auto f=design.feature(designSelection)) {
@@ -851,6 +862,7 @@ bool Shell::runDesignAction(const QString &id)
     if(operation=="topology")return showDesignPanel("Results");
     if(operation=="show_regime")return showRegimeMap(*this);
     if(operation=="place_fluid")return showPlaceFluid();
+    if(operation=="configure_tank")return openTankFamily(*this);
     if(operation=="checks")return showDesignChecks(*this);
     if (operation == "show_study")
         return showDesignPanel("Study");

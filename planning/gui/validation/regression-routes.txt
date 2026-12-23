@@ -100,6 +100,7 @@ design-start
 design-datafile
 sketch-tools
 design-commands
+tank-family
 cad-import
 cad-convert
 cad-section
