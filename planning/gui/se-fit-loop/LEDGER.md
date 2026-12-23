@@ -28,7 +28,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | B4 | delivered, saved case queue with input checks and explicit resume (check-queue.py); Screen 07 verdict partial | se-fit-2/checks.txt, relay B4 |
 | B5 | delivered, stage, elapsed time and last progress in all solve views, estimates only for known schedules (check-live.py); FIX-195 open | se-fit-2/checks.txt, relay B5 |
 | C1 | delivered, resolution rule, free selection and facet budget after relaxation (check-mesh-target.py); Screen 08 verdict partial | se-fit-2/checks.txt, relay C1 |
-| C2-C5 | not started | |
+| C2 | delivered, checkpointed collapse and swap trials as the MCP tool mesh_cleanup (check-mesh-cleanup.py); Screen 08 cleanup controls left to C3 | se-fit-2/checks.txt, relay C2 |
+| C3-C5 | not started | |
 | D1-D4 | not started | |
 | E1-E5 | Merged bcb405a5 | [Integration checks](../validation/se-fit-integration/checks.txt) |
 
@@ -42,7 +43,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | 05 | Study comparison, recall, CSV, paired gap status through s175 | Partial | pending |
 | 06 | Failed and unresolved logs s177–178 | Partial | pending |
 | 07 | Queue table, preflight, resume, stop, budget (relay B4), live times and stopped rows (relay B5) | Partial | pending |
-| 08 | partial: C1 rows only | se-fit-2/checks.txt, relay C1 | |
+| 08 | partial: C1 rows only; no cleanup controls | se-fit-2/checks.txt, relay C1 | |
 | 09-11 | not started | | |
 | 12-13 | Integrated s179 | Pass with differences | pending |
 

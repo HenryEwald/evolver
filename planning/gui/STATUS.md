@@ -1,6 +1,6 @@
 # Integrated GUI implementation status
 SE-FIT session 179 (2026-12-22). Study and export merged at `bcb405a5`.
-[Shared priorities](SE-FIT-HANDOFF.md) start with the unattended gate; B3, B4, B5 and C1 are delivered.
+[Shared priorities](SE-FIT-HANDOFF.md) start with the unattended gate; B3, B4, B5, C1 and C2 are delivered.
 [Integration validation](validation/se-fit-integration/checks.txt) includes
 FIX-190, a stale footer owner on repeated Apply. Results passed 220/220.
 

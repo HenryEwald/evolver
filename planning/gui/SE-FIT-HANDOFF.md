@@ -20,7 +20,7 @@ for each shared file and build tree.
 | 2 | B4 persistence and Screen 07 (delivered 2026-12-23) | Evidence in validation/se-fit-2/checks.txt, relay B4. |
 | 3 | Unattended gate (B5 delivered 2026-12-23) | B5 evidence in validation/se-fit-2/checks.txt, relay B5. Reconcile remaining B2 fault evidence and A3–A5 real-engine comparisons, including the unconverged tilted case. Close functional and agent visual gaps on Screens 01–07. Run the unattended gate before claiming unattended operation. |
 | 4 | A2 adapters (delivered 2026-12-23) | Signed Bo, gas volume and runtime parameters share one job, form and MCP tool. Evidence in validation/se-fit-1a/checks.txt. |
-| 5 | Numerical workflow and models | C1 (delivered 2026-12-23), C5, C2, C3, opt-in C4 and the numerical gate, then D1–D4 by dependency. Cover Screens 08–11. Keep D5 and AVM research separate. |
+| 5 | Numerical workflow and models | C1 and C2 (delivered 2026-12-23), C5, C3, opt-in C4 and the numerical gate, then D1–D4 by dependency. Cover Screens 08–11. Keep D5 and AVM research separate. |
 
 A shared regression takes precedence over new work when it blocks the
 next check. Pair visual evidence with each affected feature. If an item

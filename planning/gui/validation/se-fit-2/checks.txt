@@ -1272,3 +1272,30 @@ Exact limits were checked in model lengths; millimetre values round once.
 Units PASS: all 460 suites, 15396 checks. bin/ evolver-gui, evolver-gui-unit and
 evolver-mcp updated, cmp OK; the engine and CLI did not change.
 Not run: other GUI routes that open the Mesh panel, and quadratic models.
+
+Relay C2 (2026-12-23). mesh_cleanup, catalog 1.64.0. Core gui/fluid/meshcleanup,
+case gui/mcp/meshcleanup, suite meshCleanup (49 checks, scripted engine).
+Metric, declared by the caller: free edges below short_edge plus free triangles
+with an angle below poor_angle_deg. check-mesh-cleanup.py PASS, 28 checks, about
+half a minute, short_edge 0.12, angle 25, 60 trials, volume tolerance 1e-3:
+  cube (closed body)                 133+90 -> 118+35, volume error 5.1e-4
+  mound (table on constraint 1)      115+73 -> 72+9,   volume error 9.8e-4
+  wall (one-sided floor, fixed
+  quantity instead of a volume)      135+84 -> 112+22, volume error 9.99e-4
+Constraint error 0 in all three. The CLI recounted the defects, topology and
+volume error of both checkpoints. Table, contact and floor vertices did not move.
+All three stopped at the trial limit with defects left, not at a clean mesh.
+Restored and compared with the checkpoint on the real engine: volume regression,
+a collapse that inverts a facet, engine error 1263 and Stop during a trial.
+Failed restore on the real engine: an accepted state whose dump cannot be loaded
+(a quantity that fails to evaluate) halts at the next rejected trial, and no
+operation follows. The suite also halts on a refused load, a load error, a
+different restored mesh and a changed checkpoint file.
+First failures, kept: swaps were starved while collapses were rejected one by
+one (3 of 60 trials accepted), so the operations now take turns; the first sheet
+fixture was already inverted; the script compared dumps by raw element number.
+Units PASS: 461 suites, 15461 checks. check-mesh-target.py 14/14 and limit-search
+SETUP=6 25 PASS lines again. bin/ evolver-gui, evolver-gui-unit and evolver-mcp
+updated, cmp OK; the engine and CLI did not change.
+Not run: mesh_cleanup in an attached GUI session or on a generated design.
+Not checked: quantities assigned to single facets of a swapped pair.

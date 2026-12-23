@@ -1,4 +1,5 @@
 #include "tools_mesh.h"
+#include "meshcleanup.h"
 #include "schema.h"
 #include "sessions.h"
 #include "tools_core.h"
@@ -72,5 +73,38 @@ void registerMeshTools(ToolRegistry &tools, SessionManager &sessions)
         });
     };
     tools.add(s);
+
+    ToolSpec c; c.name = "mesh_cleanup"; c.title = "Trial mesh cleanup"; c.toolset = "jobs"; c.destructive = true;
+    c.description = "Trial edge collapse and swap on short edges and poor triangles of the free surface. Each trial starts from a saved checkpoint and is restored unless the counts improve within volume and constraint tolerances. Relax first and afterwards.";
+    c.inputSchema = objectSchema({{"session", prop("string", "Session ID")},
+        {"short_edge", prop("number", "Free edges below this model length are short")},
+        {"poor_angle_deg", prop("number", "Free triangles with a smaller angle are poor; below 60")},
+        {"operations", prop("array", "collapse (needs short_edge), swap (needs poor_angle_deg); default all that apply")},
+        {"volume_tolerance", prop("number", "Relative, default 1e-3")},
+        {"constraint_tolerance", prop("number", "Constraint function value, default 1e-8")},
+        {"max_trials", prop("integer", "1 to 200, default 40")},
+        {"timeout_s", prop("number", "Default 600")}}, {"session"});
+    c.outputSchema = objectSchema({{"outcome", enumProp({"improved", "unchanged", "cancelled", "error", "halted"}, {})}, {"cause", prop("string", {})}, {"reason", prop("string", {})},
+        {"trials_run", prop("integer", {})}, {"accepted", prop("integer", {})}, {"restores_verified", prop("integer", {})}, {"rule", prop("object", {})}, {"trials", prop("array", {})},
+        {"relaxation_required", prop("boolean", {})}}, {"outcome", "cause", "reason", "trials_run", "accepted", "restores_verified", "rule", "trials", "relaxation_required"});
+    const auto cleanupSchema = c.inputSchema;
+    c.handler = [&sessions, cleanupSchema](const QJsonObject &a, ToolContext ctx, ToolReply reply) {
+        QString why; if (!validateArgs(cleanupSchema, a, &why)) { reply(failure(why)); return; }
+        Fluid::CleanupRule rule;
+        if (a.contains("short_edge")) { rule.shortEdge = a.value("short_edge").toDouble(-1); if (std::isnan(rule.shortEdge)) rule.shortEdge = -1; }
+        if (a.contains("poor_angle_deg")) { rule.poorAngle = a.value("poor_angle_deg").toDouble(-1); if (std::isnan(rule.poorAngle)) rule.poorAngle = -1; }
+        if (a.contains("operations")) {
+            rule.collapse = rule.swap = false;
+            for (const auto &v : a.value("operations").toArray()) {
+                if (v.toString() == "collapse") rule.collapse = true; else if (v.toString() == "swap") rule.swap = true;
+                else { reply(failure("operations may hold only collapse and swap")); return; }
+            }
+        }
+        rule.volumeTolerance = a.value("volume_tolerance").toDouble(rule.volumeTolerance); rule.constraintTolerance = a.value("constraint_tolerance").toDouble(rule.constraintTolerance);
+        const int trials = a.value("max_trials").toInt(40); const double timeout = a.value("timeout_s").toDouble(600);
+        if (trials < 1 || trials > 200 || !std::isfinite(timeout) || timeout <= 0) { reply(failure("max_trials from 1 to 200 and a positive timeout_s required")); return; }
+        runMeshCleanup(sessions, a.value("session").toString(), rule, trials, timeout, ctx, reply);
+    };
+    tools.add(c);
 }
 }

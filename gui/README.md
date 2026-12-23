@@ -2478,6 +2478,9 @@ an exhausted budget and Stop always end the sweep.
 Catalog 1.63 (SE-FIT C1) adds `mesh_target_check`. It relaxes the current mesh, then tests
 the longest free edge or the free vertex count against one target, with a facet cap as a
 budget. Actual, requested and cap are separate fields. It never refines.
+Catalog 1.64 (SE-FIT C2) adds `mesh_cleanup`. It trials edge collapse and swap on short edges
+and poor triangles from a saved checkpoint, and reloads and verifies the checkpoint when a
+trial does not improve the counts within the volume and constraint tolerances.
 Catalog 1.62 (SE-FIT B5): `job_status`, `job_wait` and `job_result` add `stage`, `elapsed_s`
 and `last_progress_s` (seconds since a new stage, step or engine output). `remaining_s` is
 an estimate from the mean time of finished units. It appears only for case queues and
