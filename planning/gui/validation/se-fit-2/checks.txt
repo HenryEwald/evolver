@@ -1357,5 +1357,5 @@ Not run: the tools in an attached GUI session, on a model with rigid-mode pins o
 energy, or against a real limit search record.
 Window route --verify-critical-point, run because Critical::engineState moved: RESULT FAIL.
 Classify passes for the minimum and the saddle and puts the surface back. Show mode and
-Restore leave the page's buttons disabled (FIX-197). A build of b086fd20 stalls the same
+Restore leave the page's buttons disabled (FIX-233). A build of b086fd20 stalls the same
 way at Restore, so C4 did not cause it; that run was stopped there.

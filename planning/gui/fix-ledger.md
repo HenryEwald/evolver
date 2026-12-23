@@ -2763,7 +2763,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Triage: gui/assist/chatqueue.cpp:96 builds the ID from the time to the millisecond. Add a counter or a UUID part.
 - Status: Reproduced
 
-### FIX-197: Reciprocal powers reverse the gradient and mix up Hessian indices
+### FIX-233: Reciprocal powers reverse the gradient and mix up Hessian indices
 
 - Date: 2026-12-23
 - Build: f88c3151 (source only)
@@ -3339,7 +3339,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Triage: unconfirmed
 - Status: Reported
 
-### FIX-197: Stability page keeps its buttons disabled after a command ends
+### FIX-233: Stability page keeps its buttons disabled after a command ends
 
 - Date: 2026-12-23
 - Build: build-gui evolver-gui.exe at f88c3151, and a separate build of b086fd20 (before C4)
