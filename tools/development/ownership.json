@@ -67,5 +67,13 @@
  {"ids":"144","owner":"SE-FIT 1b","routes":"agent-drive agent-attach test-mode"},
  {"ids":"143","owner":"Architecture H1-H4","routes":"model-history evolve-history session"},
  {"ids":"185","owner":"SE-FIT A5","routes":"limit-search"},
- {"ids":"142","owner":"SE-FIT packaging","routes":"startup files"}
+ {"ids":"142","owner":"SE-FIT packaging","routes":"startup files"},
+ {"ids":"197 198 199 200 201 202 203 208 209 210 211 214 215","owner":"Engine expressions","routes":"ide-math second-order ide-port-integrands"},
+ {"ids":"204 205 212 213","owner":"Engine parser","routes":"ide-math ide-editor"},
+ {"ids":"206 207","owner":"Engine attributes","routes":"ide-port-attributes ide-port-integrands second-order"},
+ {"ids":"216 217 218 219 220 221 222 223","owner":"Engine persistence","routes":"files checkpoints model-history"},
+ {"ids":"224 225","owner":"MCP exports","routes":"agent-attach agent-drive viewport-image"},
+ {"ids":"226 227 228 229","owner":"Engine bridge","routes":"state selection agent-drive"},
+ {"ids":"230","owner":"Engine attributes","routes":"ide-port-attributes ide-port-integrands second-order"},
+ {"ids":"231 232","owner":"MCP exports","routes":"agent-attach agent-drive viewport-image"}
 ]
