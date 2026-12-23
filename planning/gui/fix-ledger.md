@@ -3355,6 +3355,806 @@ main used the same numbers for stabilization entries. Before the merge on
 - Triage: Probably a race. Critical::engineFinished() renders at once and once more after a zero timer (gui/criticalpanel.cpp); a query the shell queues after that leaves the last rendering at "busy".
 - Status: Reproduced
 
+### FIX-234: Replace all can operate on the entire file while In selection is checked
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Open Ctrl+H with one word selected, enable In selection and choose Replace all. Include a second occurrence on a different line.
+- Observed: Only a multiline selection initializes the bounds. With selectionBegin=-1 the checked option skips the filter, so every match can be replaced. Reopening without a selection also leaves the button checked after resetting the bounds.
+- Expected: An active selection limit must constrain edits to that range or refuse the edit when no range exists. Verify that the outside occurrence survives.
+- Evidence: gui/ide/findbar.cpp:48, gui/ide/findbar.cpp:119-137, gui/ide/findbar.cpp:150-161, gui/ide/findbar.cpp:221-229
+- Workaround: Use project preview or replace individual matches after checking their location.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-235: An active Find selection range is reused across tabs and length-changing edits
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Open Find on selected lines in tab A. Switch to B with the bar visible. Separately shorten a match in A before replacing the next one.
+- Observed: Only open initializes the range. setEditor retains A's offsets in B. Replacing text never moves the end offset, so shortening a match can bring following text inside the stale range.
+- Expected: Bind the range to its document and adjust or retire it on edits. Test a longer replacement that would otherwise exclude an original match.
+- Evidence: gui/ide/editorworkspace.cpp:524-528, gui/ide/findbar.cpp:104-137, gui/ide/findbar.cpp:156-161, gui/ide/findbar.cpp:207-228
+- Workaround: Reopen Find with a fresh selection after changing tabs or text.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-236: F3 after closing Find can select a previous document's offsets
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. Find a word in A, dismiss with Escape, switch to a same-length B with no occurrence and press F3.
+- Observed: Dismiss removes highlighting but retains found. Hidden tab changes skip refresh. F3 switches the editor and next refreshes only an empty list. It can select unrelated text at A's offsets.
+- Expected: Search the current revision of B and report no matches. Also check editing A while Find is hidden.
+- Evidence: gui/ide/editorworkspace.cpp:528, gui/ide/editorworkspace.cpp:1297-1299, gui/ide/findbar.cpp:104-117, gui/ide/findbar.cpp:140-148, gui/ide/findbar.cpp:190-204
+- Workaround: Reopen Ctrl+F after a tab switch.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-237: Find registers a lambda with a connection mode that asserts in Qt debug builds
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. Trace the first Ctrl+F that binds an editor in an assertion-enabled Qt 6.8.3 build.
+- Observed: setEditor passes a capturing lambda and Qt::UniqueConnection. The installed kit's QtCore/qobject.h lines 259-265 assert that the flag is absent for a non-member callable. The returned connection is unchecked.
+- Expected: Opening Find must bind one working text-change callback. Check a second visit to the same tab and verify typing refreshes results. Release behavior needs separate validation.
+- Evidence: gui/ide/findbar.cpp:104-116, gui/ide/editorworkspace.cpp:1958-1962, gui/README.md:1278
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-238: Editing the replacement field skips the selected first match
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. In a file with two matches, type the find text, type the replacement, then click Replace once.
+- Observed: The search selected match zero. Changing replacement text calls refresh and resets currentMatch to -1 without dropping the visible selection. Replace calls next from the selection end and moves to match two without making an edit.
+- Expected: Replace should act on the visibly selected matching occurrence. Confirm which text changed and that Undo reverts exactly one edit.
+- Evidence: gui/ide/findbar.cpp:66-74, gui/ide/findbar.cpp:150-153, gui/ide/findbar.cpp:190-213
+- Workaround: After entering replacement text, explicitly navigate back to the desired match.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-239: Project Replace can change comment text with Comments disabled
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Disable Comments. Match the whole fragment angle // note on a script line and inspect the generated replacement span.
+- Observed: The scope check tests only the starting column. A match beginning in code and ending inside the comment is classified as code. Replace consumes the entire match including the excluded comment.
+- Expected: Exclude matches that overlap an unchecked scope or clearly disclose the full affected span. Verify an ordinary match entirely in code and one entirely inside a comment.
+- Evidence: gui/ide/fesearch.cpp:84-106, gui/ide/fesearch.cpp:126-130, gui/ide/searchpanel.cpp:105-114, gui/verify_idenavigation.cpp:260-271
+- Workaround: Restrict patterns to the code token and review every replacement.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-240: A cancelled final element page can still publish an export
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Cancel a live-session export while its last vertex page is outstanding. Let that page return normally without a revision change.
+- Observed: The request checks cancellation before sending. The callback checks liveness and revision only, then writes the table. The cancellation hook only interrupts an owned replay worker. The next queued step sees cancellation after publication.
+- Expected: Observe cancellation again before saving a returned page. Verify both a one-page export and a non-final page. An earlier completed table should be accounted for separately.
+- Evidence: gui/mcp/tools_export.cpp:132-157, gui/mcp/tools_export.cpp:176-181, gui/mcp/jobs.cpp:171-179
+- Workaround: Check output paths even if the job reports cancellation.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-241: A failed later export table hides files that already committed
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Follow the changed-source case in the export test. Save bodies, change the session before moments and inspect the failure result.
+- Observed: The first CSV and sidecar are committed before the next queued step. On error finish sends only the failure details to h.fail. Accumulated files and artifact links are returned only on success.
+- Expected: List the durable outputs on partial failure or roll the group back. The existing test checks refusal of the second table alone. A retry with the original name can encounter the first table.
+- Evidence: gui/mcp/tools_export.cpp:49-56, gui/mcp/tools_export.cpp:109-115, gui/mcp/tools_export.cpp:153-158, gui/tests/test_mcpexport.cpp:79-85
+- Workaround: Use separate names or requests per table.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-242: An immediately cancelled export can return a successful tool response without a job state
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. Trace a cancellation that settles before the 15-second initial wait ends. Compare one settling after that deadline.
+- Observed: The terminal branch returns r.result without the job envelope and sets isError only for failed. A cancelled job is terminal, so the initial reply can have isError=false and no structured state or ID. A later job_wait includes those fields.
+- Expected: Include the terminal state and job ID or return an unambiguous cancellation result. Check budget-driven cancellation as well as a user stop.
+- Evidence: gui/mcp/tools_export.cpp:176-181, gui/mcp/jobs.cpp:19, gui/mcp/jobs.cpp:96-107, gui/jobstate.h:12-22
+- Workaround: Inspect the textual summary before using the output.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-243: Stability restore can permanently drop a one-sided vertex constraint
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Trace D-243 restore on a vertex with a single one-sided constraint whose hit state changed during a trial.
+- Observed: The unset loop removes the constraint from the live list. The set loop searches that same list, now empty, so it cannot find the number to restore. With adjacent changes, compaction can also skip the next entry. The test checks only the presence of command strings.
+- Expected: Reattach every temporarily removed constraint. Compare membership and hit state before and after a single change and two adjacent changes, even with unchanged vertex count.
+- Evidence: gui/criticalpoint.cpp:31-35, gui/criticalpoint.cpp:52-65, src/evaltree.c:3925-3936, src/skeleton.c:1835-1842, gui/tests/test_criticalpoint.cpp:165-167, planning/gui/DECISIONS.md:5263-5271
+- Workaround: Keep a separate verified checkpoint and reload it after a changed contact state.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-244: Stability restore omits all boundary parameters after p1
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Trace a two-parameter boundary through a trial that changes p2 and then restores the surface.
+- Observed: The saved attributes contain Cartesian coordinates, p1 and a hit mask. They contain no p2. Reassigning coordinates does not restore the independent parameter used by subsequent moves and the boundary dump.
+- Expected: Restore all declared parameters or explicitly exclude such boundaries from this operation. Check both p2 and the position after another step or reload.
+- Evidence: gui/criticalpoint.cpp:37-46, gui/criticalpoint.cpp:59-65, src/iterate.c:601-610, src/dump.c:1017-1031, doc/constrnt.htm:272-279
+- Workaround: Use an independent dump and reload for multi-parameter boundary models.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-245: Classify accepts a restoration marker even when the energy does not return
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Take the complete minimum listing in the test and change only the energy after gui_cp_classify_restored to a different finite value. Repeat with nan.
+- Observed: The command emits the marker after checking only vertex count. The parser immediately sets restored=true and never compares the two energies or requires a finite restored value. The panel can state the surface was put back.
+- Expected: A marker proves an attempt. A non-finite or materially changed energy must block an unqualified restore claim. Keep the matching-energy case.
+- Evidence: gui/criticalpoint.cpp:250-252, gui/criticalpoint.cpp:286-317, gui/criticalpanel.cpp:591-606, gui/tests/test_criticalpoint.cpp:76-77
+- Workaround: Check both energy values and reload a verified saved model on mismatch.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-246: Pinned classification can count a near-zero negative mode twice
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Trace a converged pinned study with eigenprobe 0, inertia 1 below and 0 equal or above, and a single Ritz value -3e-8.
+- Observed: The parser retains the negative count, adds one zero within the 1e-6 band and subtracts only from positive, clamping at zero. It reports two modes for one eigenvalue. The saddle branch runs before the marginal branch.
+- Expected: Inertia bins must be disjoint and sum to the original count. Check a positive near-zero mode, a negative near-zero mode and an ordinary negative mode.
+- Evidence: gui/criticalpoint.cpp:159, gui/criticalpoint.cpp:291-309, gui/criticalpoint.cpp:391-401, gui/criticalpoint.h:88-94, gui/mcp/pointclassify.cpp:171-176
+- Workaround: Inspect the raw eigenprobe and Ritz rows together before interpreting the index.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-247: A partially parsed Newton or Ritz listing can still certify a point
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. From a complete three-step fixture keep only the small final Newton row. Separately make the first negative Ritz row nonnumeric and leave a later valid one.
+- Observed: The parser ignores step and mode indices and skips invalid Ritz values. Any nonempty step and mode lists suffice. The certificate uses the last surviving step and later code uses positions in the compressed mode list.
+- Expected: Check expected step count, indices, order and finite numbers before certifying or selecting a mode. Accept one step only when requested.
+- Evidence: gui/criticalpoint.cpp:237-247, gui/criticalpoint.cpp:270-278, gui/criticalpoint.cpp:310-317, gui/criticalpoint.cpp:356-357, gui/mcp/pointclassify.cpp:158-163
+- Workaround: Compare the listing to requested counts before accepting the certificate.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-248: Saddle escape can claim descent without a finite push distance
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Trace a kept side with start energy 2, push energy 1.9, push distance nan, end energy 1.5, change -0.5 and distance 0.
+- Observed: Only the final energy must be finite. A non-finite push distance makes farther true regardless of the final distance. An invalid push energy also reduces the comparison threshold to zero before the tolerance floor.
+- Expected: A kept branch needs evidence that relaxation went both lower and farther than the push alone. Missing measurements should make this comparison unavailable.
+- Evidence: gui/criticalpoint.cpp:496-500, gui/criticalpoint.cpp:532-541, gui/criticalpoint.cpp:554-568, gui/criticalpoint.h:167-170, gui/mcp/pointclassify.cpp:239-249
+- Workaround: Check the raw before, push and end measurements.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-249: Classification and escape can launch a new phase after their timeout
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. Let opening the private copy take longer than timeout_s and follow the callback into trial or relax.
+- Observed: left() returns at least 0.1 seconds even after the overall clock expires. Opening the copy and querying it have no remaining-time gate. Each subsequent command can receive a fresh allowance.
+- Expected: Once elapsed time reaches the requested limit, report time_budget, close the private session and skip further solver commands. Check a slow open and a slow state query.
+- Evidence: gui/mcp/pointclassify.cpp:32-41, gui/mcp/pointclassify.cpp:52-58, gui/mcp/pointclassify.cpp:111-117, gui/mcp/pointclassify.cpp:215-225, gui/mcp/tools_core.cpp:37-49
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-250: Point classification and escape can succeed without a usable record
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Trace an output failure writing classification.json or branch.json after the solver and dump succeed.
+- Observed: write returns null on open, short write or flush failure. Neither caller tests it before replying classified or branched. A partial record can remain and the follow-up escape requires a readable classification file.
+- Expected: Surface the persistence error, retain the location of any recoverable state and avoid leaving a partial JSON record. Verify the successful record opens in the next operation.
+- Evidence: gui/mcp/pointclassify.cpp:60-65, gui/mcp/pointclassify.cpp:178-186, gui/mcp/pointclassify.cpp:197-201, gui/mcp/pointclassify.cpp:253-263, gui/mcp/hosttools.cpp:117
+- Workaround: Check the record field and readable JSON before continuing.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-251: Boundary parameter assignment accepts the first undeclared parameter
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. Trace set vertex p2 and a named vertex's p2 assignment on a boundary declaring only p1.
+- Observed: The fixed attribute index for p2 is 1. The checks reject only indices greater than pcount, so index 1 is accepted for a count of 1 and the assignment reaches param[1].
+- Expected: Accept zero-based indices strictly below the declared count. The first undeclared parameter should trigger the existing diagnostic on both assignment paths.
+- Evidence: src/yexparse.c:1164-1166, src/evaltree.c:4333-4348, src/evalmore.c:1289-1308, src/evalmore.c:1772-1793, doc/constrnt.htm:272-279
+- Workaround: Limit writes to declared parameters.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-252: Convergence and mesh checks can execute a model's redefined g or r
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Trace a mesh check after redefining g to print a message. Separately trace a refinement after redefining r to do two standard refinements.
+- Observed: The generated commands use bare letters. A no-op g increments the step counter with zero energy change. A doubled r can split each facet into sixteen after the cap test budgets for four.
+- Expected: Use the standard operation regardless of model redefinitions. Verify the same Stop behavior, measured step count and facet cap with and without redefinitions.
+- Evidence: gui/actions.cpp:814-825, gui/fluid/meshtarget.cpp:56-60, gui/fluid/meshloop.cpp:50-56, gui/mcp/meshloop.cpp:115-118, gui/criticalpoint.cpp:497, src/datafile.lex:1650-1663, src/command.yac:545-553, doc/single.htm:72-88
+- Workaround: Clear the redefinitions in a separate working copy before using these tools.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-253: Swap candidates can include an endpoint marked as protected
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static trace only. Trace a poor two-triangle patch with an eligible diagonal, unconnected opposite corners and only one fixed or wall-touching endpoint. Compare collapse with swap.
+- Observed: Collapse checks both interior flags. The swap branch ignores them and rejects contact only when both endpoints touch. It can propose changing the connectivity of an excluded vertex even with an unchanged position.
+- Expected: Apply the protected-element rule to both operations. Check all four vertices of a diagonal swap and retain an eligible unconstrained control.
+- Evidence: gui/fluid/meshcleanup.h:12-15, gui/fluid/meshcleanup.cpp:189-218, gui/tests/test_meshcleanup.cpp:27-32, planning/gui/SE-FIT-PLAN.md:98
+- Workaround: Approve collapse alone when that avoids the affected swap.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-254: Checkpoint comparison misses lost wall hits and boundary membership
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Compare the same mesh listing with only the mc_c hit bit changed from 1 to 0. Separately remove an mc_b row.
+- Observed: Parsing records touches and isProtected, but restoreProblem compares only coordinates, fixed and the on vector for each vertex. Both examples can pass. The replacement mesh then becomes the source of later candidates.
+- Expected: A verified restore must preserve the state that excludes protected vertices from operations. Verify each hit and boundary identity before continuing.
+- Evidence: gui/fluid/meshcleanup.cpp:139-148, gui/fluid/meshcleanup.cpp:305-325, gui/mcp/meshcleanup.cpp:186-190, gui/tests/test_meshcleanup.cpp:31-32
+- Workaround: Stop after a reload and inspect the active contact set independently.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-255: Cleanup can accept a metadata-only change as an unchanged trial
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Keep the element IDs, coordinates and connectivity identical in the scripted trial result but change one fixed flag, constraint membership or fixed-body target.
+- Observed: identicalMesh omits those fields. Its early no_change return skips judgeCleanup and checkpoint restoration, leaving the live model different from the saved mesh while the next trial uses the old metadata.
+- Expected: An unchanged result should imply the protected state and tolerance checks also passed. Include a truly unchanged operation as a control.
+- Evidence: gui/fluid/meshcleanup.cpp:269-292, gui/fluid/meshcleanup.cpp:299-304, gui/mcp/meshcleanup.cpp:123-130
+- Workaround: Check protected metadata against the last accepted checkpoint.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-256: Cleanup compares nonfixed body volumes against old IDs after renumbering
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Start with nonfixed bodies numbered 2 and 4. Follow a rejected trial, an order-preserving reload as 1 and 2 and another trial.
+- Observed: Restore compares by position and updates saved.mesh, while first.mesh retains the original IDs. cleanVolumeError skips new ID 1 and compares new ID 2 with the old first body. It can miss drift or reject an unchanged volume.
+- Expected: Preserve the original volume baseline through the same body correspondence the restore verified. Test unequal baseline volumes and a small change in just the first one.
+- Evidence: gui/fluid/meshcleanup.cpp:239-247, gui/fluid/meshcleanup.cpp:316-331, gui/mcp/meshcleanup.cpp:56-61, gui/mcp/meshcleanup.cpp:186-190
+- Workaround: Use contiguous body numbers verified across a dump and reload.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-257: Checkpoint position tolerance grows with distance from the origin
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Compare a unit-sized mesh and its translation by 1e12 along x. Apply the same 0.1 displacement to y in the restored listing, with other compared fields held constant.
+- Observed: extent is the maximum absolute coordinate. The position check changes from about 1e-12 to 1 after translation. It can accept a displacement one tenth of the object size.
+- Expected: The geometric check should scale with mesh size and coordinate roundoff, preserving equivalent decisions under translation. Test a pure translation and a locally displaced vertex separately.
+- Evidence: gui/fluid/meshcleanup.cpp:305-315, gui/tests/test_meshcleanup.cpp:49-51
+- Workaround: Keep the mesh close to the origin when practical.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-258: A later command can be overwritten while cleanup waits to reload
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static trace only. Trace a rejected trial with a new session command completing between restore's first identity check and the timer's first idle tick.
+- Observed: The generation and revision are checked before starting the timer. After a busy interval the timer calls loadModel without checking either value again. The later check only requires a different generation after loading.
+- Expected: Repeat the ownership check just before submission and halt with model_changed if another command intervened. Verify the ordinary uncontested restore still completes.
+- Evidence: gui/mcp/meshcleanup.cpp:161-185, gui/mcp/meshcleanup.cpp:200-201
+- Workaround: Keep the session exclusive until cleanup returns.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-259: A failed cleanup inside mesh_loop drops the recovery checkpoint from the response
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Trace a cleanup with an accepted change followed by a failed restore inside mesh_loop. Include a failure writing cleanup.json.
+- Observed: The nested result contains current_checkpoint and original_checkpoint. The loop copies neither. It reports cleanup_halted and exposes start_mesh, which can predate accepted work. The optional nested record may also be null.
+- Expected: Return the last accepted checkpoint and its digest directly when restoration is unverified. The original loop start and last accepted state have different recovery purposes.
+- Evidence: gui/mcp/meshcleanup.cpp:200-216, gui/mcp/meshloop.cpp:124-131, gui/mcp/meshloop.cpp:144-154, gui/mcp/hosttools.cpp:117
+- Workaround: When available, inspect the nested cleanup record for current_checkpoint.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-260: Restore verification can be refused solely because its fixed timeout exceeds the project limit
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. Use a 60-second job-hour allowance and a 20-second cleanup. Trace an immediate rejected trial with time remaining.
+- Observed: Ordinary commands fit the allowance. The verification listing always requests 120 seconds, and the dispatcher refuses a request exceeding the whole project allowance before it can run. The reload can succeed but cleanup then halts unverified.
+- Expected: Bound verification by the usable allowance or reject the cleanup before any mutation if recovery cannot be funded. Include a larger allowance as a control.
+- Evidence: gui/mcp/meshcleanup.cpp:18, gui/mcp/meshcleanup.cpp:66-75, gui/mcp/meshcleanup.cpp:184-190, gui/mcp/tools_core.cpp:42-49
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-261: Snapshot token estimates undercount quantity methods
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static trace only. Count object keys and values for one quantity containing many method instances, then compare the reservation with the serialized structure.
+- Observed: The allowance is 18 tokens per method. Each method has ten mandatory key-value pairs plus the object itself, or 21 tokens, before optional fields. The discrepancy grows by at least three tokens per method and can exceed the shared slack.
+- Expected: Account for the actual serialized entries before publishing. A long quantity list should set detail_truncated within the 2048-token limit. Check both ordinary and numerical snapshots.
+- Evidence: src/bridge.c:215-224, src/bridge.c:1490-1551, src/bridge.c:1910-1930, gui/protocol/protocol.c:129-138
+- Workaround: Limit method detail in the inspected model when feasible.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-262: Optimizing descent can discard the best step exactly at the scale limit
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Trace E(s) = (s - 1)^2 from scale 0.5 with limit 1.
+- Observed: The doubled sample improves energy from 0.25 to 0. The loop copies sample 2 into sample 1 before stopping at the limit. The strict greater-than clamp misses equality, interpolation receives identical samples and its zero denominator sets scale to zero.
+- Expected: Keep the improving limit step or interpolate only between distinct samples. This case should select 1.
+- Evidence: src/iterate.c:65-77, src/iterate.c:113-140, src/iterate.c:173-187, doc/iterate.htm:105-114
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-263: Fallback after over-relaxation can exceed scale_limit
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Trace E(s) = (s - 1.5)^2, initial scale 0.75, limit 1, scale_scale 4 and check_increase off.
+- Observed: The decreasing trial at 1.5 is retained as scale1. The first actual move uses 4 times the clamped scale 1 and raises energy from 2.25 to 6.25. Fallback copies 1.5 directly to web.scale and applies it without another limit check.
+- Expected: Enforce the limit on the optimized fallback scale and validate the replacement move.
+- Evidence: src/iterate.c:115-140, src/iterate.c:194-233, src/lexinit.c:212, planning/gui/protocol.md:326-327
+- Workaround: Keep scale_scale at 1 for this case.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-264: A rejected normal-change step advances total_time
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Enable area normalization with a positive normal-change threshold on a soap film and trace a nonzero step that trips warning 1866.
+- Observed: The accumulator advances before the normal test. The error exit restores coordinates and recomputes energy without undoing the time increment.
+- Expected: Leave the sum of accepted scales unchanged on rejection.
+- Evidence: src/command.c:213-227, src/iterate.c:234-244, src/iterate.c:300-316, src/iterate.c:931-960, planning/gui/protocol.md:336
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-265: A rejected iteration can keep automatic topology changes
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static trace only. Trace an autochop split in a fixed-scale move that subsequently fails check_increase.
+- Observed: The split occurs before rejection. Restoration iterates the current vertices and restores coordinates. It cannot delete the new vertex or reconstruct the old edge and facet connectivity. The saved coordinates also predate the new vertex.
+- Expected: Defer topology changes until acceptance or restore the entire pre-step mesh after rejection.
+- Evidence: src/iterate.c:194-245, src/iterate.c:300-312, src/iterate.c:941-1000, src/verpopst.c:1183-1196
+- Workaround: Disable automatic topology changes during checks that require rollback.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-266: Jiggled coordinates can pass check_increase with the pre-jiggle energy
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Follow a jiggle after a fixed step on an unconstrained mesh with check_increase on and automatic topology changes off.
+- Observed: move_vertices evaluates energy first. jiggle then perturbs free coordinates without recomputing it. The increase test and iteration report use the old energy even if the perturbation raised it.
+- Expected: Evaluate the final perturbed configuration before acceptance and reporting.
+- Evidence: src/iterate.c:200-226, src/iterate.c:288-296, src/iterate.c:540-552, src/iterate.c:1064-1079, doc/iterate.htm:76-89
+- Workaround: Disable jiggle when checking monotonic descent.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-267: Dump rounds accumulated time to six significant digits
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Trace a dump and reload after assigning total_time 1234567.
+- Observed: The unqualified %g emits 1.23457e+06. Reloading moves the clock ahead by 3. The positivity guard also omits assigned negative values.
+- Expected: Preserve the stored total_time value at round-trip precision.
+- Evidence: src/dump.c:673-674, src/lexinit.c:1416-1421, src/evalmore.c:614
+- Workaround: Record total_time separately and reassign after loading.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-268: A checkpoint loses the over-relaxation multiplier
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Set scale_scale to 0.5, trace dump settings and reload, then compare the next fixed step.
+- Observed: The writer saves scale and scale_limit but omits scale_scale. Startup resets the multiplier to 1, doubling this example's displacement for the same velocity.
+- Expected: Preserve the user-selected multiplier across checkpoint reload.
+- Evidence: src/evalmore.c:610-612, src/dump.c:429-435, src/dump.c:700-701, src/lexinit.c:352-354, src/iterate.c:194-200
+- Workaround: Reapply scale_scale after loading.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-269: Restoring area normalization silently turns off the normal-change limit
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Use the a command with a positive ratio, then follow the generated area_normalization on command.
+- Observed: The dump preserves normalization without the ratio. The toggle handler explicitly clears norm_check_flag, disabling the rejection test on the restored mesh.
+- Expected: Preserve both the enabled state and threshold or warn about a lost check.
+- Evidence: src/command.c:213-227, src/dump.c:692-693, src/dump.c:2171-2172, src/evalmore.c:3261-3273, src/iterate.c:234-244
+- Workaround: Toggle area normalization off and back on with the original ratio using the interactive command.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-270: A checkpoint can turn diffusion back on
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. With a nonzero coefficient, turn diffusion off and trace a dump followed by reload.
+- Observed: The toggle leaves the coefficient intact. The writer emits DIFFUSION whenever that coefficient is nonzero. The reader enables diffusion on seeing it and no saved off command follows. The next iteration can change target volumes.
+- Expected: Restore the enabled state independently of the coefficient.
+- Evidence: src/evalmore.c:4879-4885, src/dump.c:648-655, src/lexinit.c:1218-1225, src/iterate.c:48-51
+- Workaround: Issue diffusion off immediately after reloading.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-271: Mean curvature integral can reload with the square curvature modulus
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Compare mean_curvature_modulus 3 and sq_curvature_modulus 7 in the parameter table, status text and dump.
+- Observed: The writer skips the mean parameter in the ordinary globals loop and substitutes the square parameter in MEAN_CURVATURE_INTEGRAL. The status command displays the same wrong value. Reload reads 7 into the mean slot.
+- Expected: Use the independent mean modulus for both the status report and saved declaration.
+- Evidence: src/lexinit.c:1298-1309, src/lexinit.c:1351-1363, src/dump.c:438-444, src/dump.c:677-685, src/command.c:1068-1075
+- Workaround: Check the named parameter directly and correct the saved declaration before loading.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-272: Legacy mean curvature energy and forces depend on the square modulus
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. On a curved linear soap film outside quantities_only, compare mean modulus 3 and square modulus 0. Vary only the mean modulus.
+- Observed: The energy gate tests the square parameter for both terms. The force gate tests the mean parameter, but both accumulation paths multiply by the square modulus. The nonzero mean contribution can disappear even before any dump.
+- Expected: Use the declared modulus of the active energy consistently in the value and gradient. Verify the two terms independently.
+- Evidence: src/calcforc.c:112-134, src/calcforc.c:294-314, src/sqcurve.c:308-312, src/sqcurve.c:347-355, src/sqcurve.c:462-468, src/sqcurve.c:531-535, src/sqcurve.c:614-616
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-273: One flat vertex can truncate the mean curvature force pass
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Put a free vertex with zero area gradient in a planar patch before a curved patch in edge order. Compare the reverse order with mean curvature integral active and a nonzero multiplier.
+- Observed: Both endpoint checks use break when the force norm vanishes. The enclosing loop covers all edges, so later curvature contributions disappear. Reordering unrelated edges changes the computed forces.
+- Expected: Handle a zero norm locally and evaluate all other endpoints and edges. Verify force invariance under edge renumbering.
+- Evidence: src/skeleton.h:402-405, src/sqcurve.c:619-640, src/sqcurve.c:772-778, src/sqcurve.c:833-840
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-274: Normal and integral curvature together use different formulas for energy and force
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Enable normal_curvature and mean_curvature_integral on an asymmetric vertex star. Compare the value branch to a coordinate derivative.
+- Observed: The value selects the signed normal formula first. The self and neighbor force paths select the unsigned norm first, making their nested checks for integral mode unreachable. Reversing the chosen normal can change the value without the corresponding derivative change.
+- Expected: Differentiate the selected value formula or diagnose an unsupported combination before descent.
+- Evidence: src/sqcurve.c:415-424, src/sqcurve.c:530-551, src/sqcurve.c:637-646, src/sqcurve.c:668-680
+- Workaround: Avoid this combination.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-275: Self-similar curvature uses incompatible residuals in energy and force
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. In legacy square curvature with self_similar on and normal_curvature off, use allocated area 2 and selfsim_coeff times vertex volume 1.
+- Observed: The value subtracts 1 from H minus H0. The force first divides the correction by area, then divides by area again, subtracting 0.25. Its explicit derivative uses yet another scaling.
+- Expected: Use one residual and differentiate its full area and volume dependence. Compare analytic forces against coordinate differences at several mesh scales.
+- Evidence: src/sqcurve.c:54-63, src/sqcurve.c:98-107, src/sqcurve.c:426-437, src/sqcurve.c:585-611
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-276: Divergence curvature drops the energy modulus
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Compare energy only for a curved mesh with div_normal_curvature enabled at square moduli 1 and 2.
+- Observed: The divergence branch adds energy divided by four and returns before multiplication by modulus. Changing between nonzero moduli leaves that contribution constant. This issue concerns scalar evaluation independently of the known unsupported force.
+- Expected: Scale the divergence energy by the declared coefficient or reject unsupported evaluation.
+- Evidence: src/calcforc.c:114-118, src/calcforc.c:191-193, src/sqcurve.c:308-344, src/sqcurve.c:347-355, doc/toggle.htm:1145-1147
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-277: Curvature can read a nonvertex h_zero as a vertex scalar
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static trace only. Declare h_zero as an edge attribute on a model using curvature. Follow lookup into the vertex read.
+- Observed: find_extra searches every element type. The curvature initializers ignore the returned owner type and use the resulting slot number with VREAL on vertices. That slot can refer to unrelated data.
+- Expected: Validate owner, scalar shape and real datatype before reading the attribute. Give a specific diagnostic for a conflicting declaration.
+- Evidence: src/skeleton.c:1632-1646, src/sqcurve.c:42-51, src/sqcurve.c:85-95, src/sqcurve.c:386-389, src/sqcurve3.c:70-76, src/sqcurve3.c:258-260
+- Workaround: Reserve h_zero for a scalar real vertex attribute or scalar parameter.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-278: Information command looks up a missing self-similar coefficient as a valid global
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. Follow self_similar on and then i before the coefficient has been created in a model without self_sim_coeff.
+- Observed: The toggle only sets the flag. information passes a failed lookup directly to globals, whose mask turns the sentinel into an invalid table index. The bridge already checks for a valid result.
+- Expected: Report the default or an unset coefficient without reading an invalid entry.
+- Evidence: src/evalmore.c:2894-2900, src/command.c:1039-1043, src/symtable.c:490-503, src/extern.h:561-570, src/bridge.c:739-742, src/sqcurve.c:54-62
+- Workaround: Declare self_sim_coeff explicitly before enabling this mode.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-279: DeTurck feedback reports the squared Gaussian toggle instead of the motion state
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. Enable deturck with sqgauss off and compare the printed confirmation to the assigned flag.
+- Observed: The status line reads sqgauss_flag. It announces unit normal motion OFF while the handler sets unit_normal_flag and prompts for a weight.
+- Expected: Print the state actually assigned.
+- Evidence: src/evalmore.c:2987-3005, src/bridge.c:734-735
+- Workaround: Read the deturck toggle value directly.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-280: Physics toggles can leak from one model into the next
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static trace only. In separate cases enable deturck with a custom weight, pinning or div_normal_curvature. Load a second datafile in the same process and compare its state to a fresh process.
+- Observed: reset_web clears many related flags but leaves unit_normal_flag, deturck_factor, check_pinning_flag and div_normal_curvature_flag untouched. The next model can acquire extra forces, different projection rules or error 1646 on an otherwise ordinary curvature step.
+- Expected: Reset model-dependent flow and curvature switches on load or explicitly document and report any intentional inheritance.
+- Evidence: src/tmain.c:1006-1016, src/lexinit.c:280-316, src/lexinit.c:394-403, src/variable.c:477-485, src/variable.c:548, src/calcforc.c:316-327, src/iterate.c:2142, src/sqcurve.c:477-479
+- Workaround: Use a fresh process when isolating these models.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-281: Restoring DeTurck motion asks for a weight missing from the dump
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Save an active deturck weight of 3.5 and trace a fresh load without interactive input.
+- Observed: The dump emits deturck on alone. Its handler prompts for a coefficient, but the file supplies no saved reply. The process default is 1 and the original force weight cannot be recovered from the file.
+- Expected: Restore the exact coefficient without needing an unsaved reply.
+- Evidence: src/dump.c:1568-1573, src/dump.c:2151-2156, src/evalmore.c:2987-2998, src/variable.c:484-485, src/calcforc.c:316-327
+- Workaround: Keep the weight separately and supply it at the prompt.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-282: A dumped zero optimization scale becomes one on reload
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Give a declared optimizing parameter pscale = 0 and trace a dump followed by reload.
+- Observed: Both writer branches suppress zero as well as one. Reload initializes the omitted scale to one. A parameter whose velocity contribution was suppressed can now move.
+- Expected: Serialize an explicitly zero scale and preserve the original displacement for a given gradient.
+- Evidence: src/lexinit2.c:158-161, src/lexinit2.c:250-257, src/dump.c:487-498, src/dump.c:2055-2066, src/iterate.c:573-581
+- Workaround: Reapply pscale = 0 after loading.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-283: Colormap filename is formatted but never written to a dump
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Trace a dump with colormap enabled and a custom colorfile.
+- Observed: The block writes the toggle, formats the colorfile assignment into msg and exits without calling outstring for that assignment. A fresh load has no filename to restore.
+- Expected: Emit the escaped filename with the toggle.
+- Evidence: src/dump.c:2180-2184, src/command.yac:1023, src/evalmore.c:5108-5110, src/graphgen.c:344-350
+- Workaround: Reassign colorfile after loading.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
 ### FIX-284: The K command's angle histogram reports wrong smallest angles
 
 - Date: 2026-12-23
@@ -3370,3 +4170,227 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: Claude Code, 2026-12-23 (relay C5)
 - Triage: skinny_histogram() in src/trirevis.c puts plain edge lengths into the law of cosines; it needs their squares, as skinny() uses.
 - Status: Reproduced
+
+### FIX-285: Hooke3 axial stiffness jumps at the exact rest length
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Take an axial edge with length and hooke_size both 2, power 2 and frickenhaus_flag off. Compare the exact rest state and either nearby side.
+- Observed: The documented energy is extension squared divided by 4. Its axial second derivative is 0.5. For nonzero extension ehess tends to 0.25, but the zero branch sets ehess to 1 and the Hessian returns 2. Initialization uses the current length by default, making exact equality common.
+- Expected: Use the continuous limit of 1 divided by the rest length for the axial stiffness.
+- Evidence: src/method1.c:2258-2275, src/method1.c:2291-2305, src/method1.c:2363-2391, src/method1.c:2414-2429, doc/quants.htm:681-693
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-286: Hooke3 derivatives bypass the zero rest length error
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Compare scalar, gradient and Hessian callbacks on a length-one edge with hooke_size zero and power 2.
+- Observed: The scalar raises recoverable error 2143. Both derivative callbacks instead divide by the zero rest length on this nonzero edge.
+- Expected: Apply the same rest length validation before all three callbacks.
+- Evidence: src/method1.c:2295-2305, src/method1.c:2325-2337, src/method1.c:2363-2384
+- Workaround: Set positive hooke_size values on every participating edge.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-287: Logarithmic spring energy at rest changes from singular to zero in derivative modes
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Set spring power to zero on an edge exactly at a positive equilibrium length. Compare hooke_energy, hooke2_energy and hooke3_energy across modes.
+- Observed: The scalar evaluates negative log of zero. Gradient and Hessian take zero-extension branches before the logarithmic case, reporting zero energy and omitting the singularity. Negative powers have a similar conflict.
+- Expected: Diagnose a singular energy consistently across all evaluation modes.
+- Evidence: src/method1.c:1904-1907, src/method1.c:1926-1931, src/method1.c:1963-1976, src/method1.c:2098-2101, src/method1.c:2120-2125, src/method1.c:2155-2168, src/method1.c:2301-2305, src/method1.c:2328-2332, src/method1.c:2369-2379, doc/quants.htm:628-629
+- Workaround: Avoid exact equilibrium lengths for the logarithmic law.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-288: Collapsed springs can produce undefined forces and a false zero energy
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Use distinct vertices at the same coordinates with positive rest length 1, power 2 and compression enabled.
+- Observed: hooke_energy gives scalar energy 1. Its gradient divides by actual length zero and multiplies by zero components. Its Hessian returns zero energy. The two per-edge variants share the conflicting branches.
+- Expected: Keep the finite energy consistent and reject or explicitly handle the undefined direction before division.
+- Evidence: src/method1.c:1904-1907, src/method1.c:1926-1942, src/method1.c:1963-1966, src/method1.c:2120-2136, src/method1.c:2155-2158, src/method1.c:2325-2343, src/method1.c:2363-2368
+- Workaround: Remove collapsed edges before differentiating the spring quantities.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-289: Predeclared hooke_size can bypass the documented current-length default
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: documentation
+- Origin: existing
+- Tried: Static trace only. Compare an omitted hooke_size attribute to a declared real attribute with no edge values at the first evaluation.
+- Observed: Current lengths are copied only when the attribute itself is missing. Predeclaring it as in the manual can leave the initial rest lengths zero, causing nonzero initial spring energy or error 2143 for Hooke3.
+- Expected: Clarify the distinction between an absent declaration and uninitialized values, and make the example safe at first evaluation.
+- Evidence: doc/quants.htm:649-655, doc/quants.htm:669-677, src/method1.c:2073-2084, src/method1.c:2094-2101, src/method1.c:2266-2276, src/method1.c:2295-2300
+- Workaround: Omit the declaration to use automatic initialization or explicitly initialize all edge values.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-290: Linear edge length derivatives divide by zero on coincident endpoints
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Use a linear edge with distinct endpoint IDs but identical coordinates, then compare value and derivative callbacks.
+- Observed: The scalar length is zero. Both derivative routines form its reciprocal, and the Hessian also divides by its square. Zero coordinate differences then multiply nonfinite factors. The quadratic integration path already treats a zero tangent separately.
+- Expected: Diagnose or consistently handle the nondifferentiable edge without putting nonfinite entries in the force or Hessian.
+- Evidence: src/method1.c:168-176, src/method1.c:202-222, src/method1.c:235-269, src/method1.c:347-353
+- Workaround: Remove zero-length edges before differentiation.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-291: Quadratic circular arc length assumes two coordinates despite advertised arbitrary dimension
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Rotate a planar arc into the xz plane and compare a quadratic length evaluation in 3D. Include an edge with constant x and y.
+- Observed: The scalar reads x and y alone, so a vertical segment can return zero. The derivative loops use SDIM with scratch arrays dimensioned for just two components. The initializer checks model order alone.
+- Expected: Compute in the plane spanned by the chords or refuse unsupported dimensions before calculation. Match the documented dimension to the implementation.
+- Evidence: doc/quants.htm:909-923, src/method1.c:2470-2478, src/method1.c:2555-2558, src/method1.c:2767-2776, src/method1.c:2838-2864, src/method1.c:2874-2890
+- Workaround: Use this method only for 2D models.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-292: Circular arc area accepts dimensions incompatible with its derivative arrays
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static trace only. Follow a quadratic circular_arc_area Hessian request with space_dimension 3.
+- Observed: The documented method is planar. Its initializer checks only Lagrange order and passes two-component arrays into a helper that indexes them up to SDIM. The calculation can write outside the intended component range.
+- Expected: Enforce the 2D precondition before calling the shared helper.
+- Evidence: src/method1.c:2507-2514, src/method1.c:2555-2558, src/method1.c:3007-3013, src/method1.c:3022-3044, doc/quants.htm:929-941
+- Workaround: Use circular_arc_area in 2D only.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-293: Evaluating circular arc length can move a fixed midpoint
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Use a fixed middle control point (0.6, 0.8) between (-1, 0) and (1, 0) on the unit circle. Trace a scalar quantity evaluation.
+- Observed: The midpoint coordinate pointer aliases the live vertex. The value callback recenters the arc at (0, 1) without a FIXED check. A measurement can change geometry used by subsequent methods and invalidate finite differences.
+- Expected: Preserve fixed control points and separate geometry updates from scalar measurements.
+- Evidence: src/quantity.c:3756-3763, src/method1.c:2774-2789, src/method1.c:2825-2831
+- Workaround: Center the control point before fixing it.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-294: Spherical arc length value fallback can write into an absent gradient
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. Follow the first value-only evaluation of spherical_arc_length on a quadratic model.
+- Observed: The method has no initialization guard. Its non-linear fallback calls the gradient routine, which clears gradient entries even though METHOD_VALUE allocation leaves that matrix null.
+- Expected: Reject unsupported orders or call the matching scalar edge-length routine for fallback.
+- Evidence: src/quantity.c:125-126, src/quantity.c:1076-1093, src/quantity.c:1479-1481, src/method1.c:3325-3330, src/method1.c:202-211, src/method1.c:338-340
+- Workaround: Keep this spherical method in the linear model.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-295: Spherical edge area gradient scales incorrectly with sphere radius
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. For spherical_arc_area_n take A = (2,0,0) and B = (0,2,0). Increase the longitude of B on the equator.
+- Observed: The north triangle has area 4 times the longitude difference. The callback gives B's x derivative as -1, so pairing it with tangent (-2,0,0) gives only 2 per radian. The pole-leg numerator contains one fewer radius factor than the side cross product.
+- Expected: Return 4 per radian in this case and verify arbitrary radii for both poles.
+- Evidence: doc/quants.htm:975-984, src/method1.c:3372-3387, src/method1.c:3397-3409, src/method1.c:3418-3429
+- Workaround: Use a unit-radius formulation and rescale area if the model permits.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-296: Pole-leg Hessian entries have the opposite sign to their gradients
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Differentiate the north-pole leg normals with respect to x and y at radius 1. Inspect each endpoint block for a single oriented edge.
+- Observed: The first leg x component is pole times y. Its y derivative is stored as negative pole. The three other nonzero leg derivatives are likewise reversed. The Hessian therefore disagrees with the implemented gradient even at unit radius.
+- Expected: Match the four signed derivatives of legnorm. Compare Hessian products to changes in the gradient for a single edge before closed-loop cancellation.
+- Evidence: src/method1.c:3418-3429, src/method1.c:3454-3471
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-297: Spherical length returns nonfinite derivatives for coincident or opposite endpoints
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Compare two unit-sphere endpoints with squared chord length 0 or 4.
+- Observed: The scalar returns zero or pi. The gradient and Hessian divide by the chord norm or the square root of 4 minus the squared chord. Either can be zero even on the specified sphere.
+- Expected: Identify a degenerate or ambiguous great-circle arc before computing derivatives and issue a controlled diagnostic.
+- Evidence: src/method1.c:3265-3280, src/method1.c:3292-3319, doc/quants.htm:948-964
+- Workaround: Avoid coincident and antipodal endpoints.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-298: Spherical area callbacks accept an incompatible space dimension
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static trace only. Compare the initialization guard and derivative dimensions for spherical_arc_area_n and spherical_arc_area_s in a linear 2D model.
+- Observed: The initializer checks only model order. The calculation reads a third coordinate and writes three-component gradients and Hessians unconditionally even when the model provides only two physical coordinates.
+- Expected: Require three dimensions before evaluating the spherical area formulas.
+- Evidence: src/method1.c:3356-3363, src/method1.c:3371-3396, src/method1.c:3426-3429, src/method1.c:3461-3471, doc/quants.htm:996-1001
+- Workaround: Use space_dimension 3.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
