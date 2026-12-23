@@ -612,6 +612,98 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         else check(false,"missing "+key);
     };
     if(!check(button("limitRun")&&button("limitRun")->isVisible(),"Study opens Limit search"))return 1;
+    if(qEnvironmentVariableIntValue("EVOLVER_VERIFY_LIMIT_SETUP")==4){
+        // SE-FIT B3: a real family gap after two lost workers, then an explicit
+        // cold branch. Same coarse tank as check-predict.py.
+        auto coarse=d;
+        coarse.study.refinements=0;coarse.study.conjugateGradient=true;coarse.study.tolerance="1e-6";
+        for(auto &f:coarse.features)if(f.id=="gas")f.dims["radius"]="0.7";
+        shell.applyDesignEdit(coarse,"Coarse family");
+        shell.runDesignAction("design.limit_search");
+        QTest::qWait(600);
+        auto scope=shell.findChild<QComboBox *>("limit_scope"),policy=shell.findChild<QComboBox *>("limit_family_on_failure");
+        auto retry=shell.findChild<QCheckBox *>("limit_retries");
+        if(!check(scope&&policy&&retry,"failure policy controls"))return 1;
+        check(retry->isVisible()&&!policy->isVisible(),"a single search keeps the retry check box");
+        scope->setCurrentIndex(scope->findData("family"));
+        policy->setCurrentIndex(policy->findText("Retry once, then skip"));
+        set("lower","1");set("upper","9");set("width","4");set("plane","0.8");set("tolerance","0.0001");
+        set("family_angles","0, 10");set("silence_s","150");set("attempt_s","200");
+        QTest::qWait(600);
+        check(policy->isVisible()&&!retry->isVisible(),"07 a family shows one failure choice");
+        check(shell.screen()->grabWindow(shell.winId()).save(directory+"/07-policy.png"),"policy capture");
+        auto run=button("limitRun"),stop=button("limitStop");
+        if(!check(run&&run->isEnabled(),"family enabled"))return 1;
+        run->click();
+        QElapsedTimer clock;
+        // The first case is forward 0 deg. Lose both workers of its first probe.
+        qint64 last=0;
+        for(int i=0;i<2;++i){
+            Engine *worker=nullptr;
+            clock.start();
+            while(clock.elapsed()<60000&&!(worker&&worker->childProcessId()>0&&worker->childProcessId()!=last)){
+                QTest::qWait(50);
+                worker=limitSearchVerificationWorker(shell);
+            }
+            if(!check(worker&&worker!=&engine&&worker->childProcessId()!=last,"private worker "+QString::number(i+1)))return 1;
+            last=worker->childProcessId();
+            worker->terminateOwnedProcess("Verification loss "+QString::number(i+1));
+        }
+        auto finish=[&](int limit){
+            clock.start();
+            while(limitFamilyRecord(shell)["running"].toBool()&&clock.elapsed()<limit)QTest::qWait(200);
+            QTest::qWait(600);
+            return limitFamilyRecord(shell)["result"].toObject();
+        };
+        const auto first=finish(300000);
+        const auto rows=first["rows"].toArray();
+        auto cell=[&rows](int i,const char *key){return rows.at(i).toObject().value(QLatin1String(key));};
+        for(const auto &v:rows)log<<v.toObject()["case"].toString()<<" "<<v.toObject()["status"].toString()<<" "<<v.toObject()["branch"].toString()<<" "<<v.toObject()["reason"].toString()<<'\n';
+        if(!check(rows.size()==4&&cell(0,"status")=="unresolved"&&cell(0,"lower").isNull()&&cell(1,"status")=="done"
+              &&cell(1,"branch")=="cold-1"&&cell(2,"status")=="done"&&cell(3,"status")=="done"
+              &&cell(2,"branch")=="cold-0","06 gap kept, next case on its own branch, reverse complete"))return 1;
+        auto view=shell.findChild<QTableView *>("limitFamilyResults");
+        auto failures=shell.findChild<QComboBox *>("limitFamilyFailures");
+        auto gap=shell.findChild<QLabel *>("limitGapStatus");
+        auto branch=button("limitColdBranch");
+        if(!check(view&&failures&&gap&&branch,"gap controls"))return 1;
+        view->selectRow(1);
+        QTest::qWait(400);
+        check(!branch->isVisible(),"06 no cold branch from a qualified case");
+        view->selectRow(0);
+        QTest::qWait(400);
+        check(failures->isVisible()&&failures->count()==2,"06 both failed attempts have logs");
+        check(branch->isVisible()&&branch->isEnabled()&&branch->toolTip().contains("1 case ")&&branch->toolTip().contains("cold-2"),
+              "06 cold branch names its scope ("+branch->toolTip()+")");
+        for(auto scheme:{Theme::Scheme::Dark,Theme::Scheme::Light})for(auto size:{QSize(1000,768),client}){
+            Theme::setOverride(scheme);Theme::apply(*qApp);
+            shell.setFixedSize(size);
+            QTest::qWait(450);
+            if(auto area=qobject_cast<QScrollArea *>(shell.designStudyDock->widget()))area->ensureWidgetVisible(branch);
+            QTest::qWait(150);
+            const QString tag=QString("06-gap-%1-%2").arg(scheme==Theme::Scheme::Dark?"dark":"light").arg(size.width());
+            check(QRegion(branch->rect()).subtracted(branch->visibleRegion()).isEmpty()
+                  &&shell.screen()->grabWindow(shell.winId()).save(directory+"/"+tag+".png"),tag+" cold branch visible");
+        }
+        const auto revision=engine.stateRevision;
+        branch->click();
+        QTest::qWait(500);
+        check(limitFamilyRecord(shell)["running"].toBool()&&stop->isEnabled(),"06 cold branch runs as a new family");
+        const auto second=finish(200000);
+        const auto parent=second["parent"].toObject();
+        const auto made=second["rows"].toArray();
+        check(made.size()==1&&made.first().toObject()["status"]=="done"&&made.first().toObject()["branch"]=="cold-2"&&parent["family_id"]==first["family_id"]
+              &&parent["case"]==cell(0,"case")&&parent["attempts"]==cell(0,"attempts"),"06 branch qualified and records its parent");
+        check(gap->isVisible()&&gap->text().contains(first["family_id"].toString()),"06 branch shows where it came from");
+        check(shell.screen()->grabWindow(shell.winId()).save(directory+"/06-branch.png"),"branch capture");
+        auto history=shell.findChild<QComboBox *>("limitFamilyHistory");
+        if(history)history->setCurrentIndex(history->findData(first["family_id"].toString()));
+        QTest::qWait(450);
+        check(limitFamilyRecord(shell)["result"].toObject()["rows"].toArray()==rows&&engine.stateRevision==revision,
+              "06 the first family keeps its gap; the live model is unchanged");
+        log<<(pass?"RESULT PASS":"RESULT FAIL")<<'\n';
+        return pass?0:1;
+    }
     if(qEnvironmentVariableIntValue("EVOLVER_VERIFY_LIMIT_SETUP")==3){
         // SE-FIT A2: one runtime parameter search from the form to Results. The
         // parameter is the bubble radius, so every probe regenerates the sphere.
