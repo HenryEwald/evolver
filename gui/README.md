@@ -2568,6 +2568,11 @@ Study > Limit search runs the same signed Bond job as `limit_search_find`.
 With Parameter set to Gas volume (`parameter: "gas_volume"`, SE-FIT A2) it searches
 the volume of one fixed-volume gas sphere in L0^3. Each probe regenerates the
 sphere, and the engine must report the generated target and meet it within 1e-8.
+With Parameter set to Runtime parameter (`parameter: "runtime_parameter"`) it
+varies one design parameter marked runtime. `runtime: {name, unit, domain}`
+declares its model unit and legal range, both frozen in the spec; each probe
+regenerates the design and the solved engine must still hold the exact value.
+`check-runtime.py` runs that search with real workers.
 A family always searches signed Bo. `check-volume.py` in
 `planning/gui/validation/se-fit-1a` runs both senses with real private workers and
 replays the bracket runs in a separate CLI.
@@ -2670,10 +2675,10 @@ crossing, history and orbit checks.
 Use fresh output directories and process-local variables for these variants.
 
 - `EVOLVER_VERIFY_LIMIT_SETUP=1` checks axis changes, invalid ranges,
-  worker limits, suppressed gas, the gas volume parameter and Undo without
+  worker limits, suppressed gas, the gas volume and runtime parameters and Undo without
   launching a search.
 - `EVOLVER_VERIFY_LIMIT_SETUP=2` runs one coarse gas volume search from the
-  form to Results and CSV.
+  form to Results and CSV; `=3` does the same for a runtime parameter.
 - `EVOLVER_VERIFY_LIMIT_RETRY=finish` injects the same p03 exit and lets
   the replacement search finish. Run `audit-limit.py --finished-retry ROUTE`
   and `replay-g2.py PRIVATE_WORK_DIR ROUTE` from

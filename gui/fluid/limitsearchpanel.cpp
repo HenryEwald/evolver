@@ -259,9 +259,18 @@ QString shortest(const QString &decimal);
 // Report mode reads endpoint labels from the probe grid. Live mode takes the
 // supported interval JSON and the attempt rows the search has recorded.
 // SE-FIT A2: a frozen spec names its searched parameter; signed Bo by default.
-bool volumeSpec(const QJsonObject &spec) { return spec["parameter"].toObject()["name"]=="gas_volume"; }
-QString parameterLabel(bool volume) { return volume?QString("Gas volume (L0^3)"):QString("Signed Bo"); }
-QString parameterSymbol(bool volume) { return volume?QString("V"):QString("Bo"); }
+// A runtime parameter is shown by its design name and declared unit.
+QString parameterText(const QJsonObject &spec,const QString &bond,const QString &volume,bool unit) {
+    const auto p=spec["parameter"].toObject();
+    if(p["name"]=="gas_volume")return volume;
+    if(p["name"]!="runtime_parameter")return bond;
+    return p["runtime_parameter"].toString()+(unit?" ("+p["unit"].toString()+")":QString());
+}
+QString parameterLabel(const QJsonObject &spec) { return parameterText(spec,"Signed Bo","Gas volume (L0^3)",true); }
+QString parameterSymbol(const QJsonObject &spec) { return parameterText(spec,"Bo","V",false); }
+QString intervalLabel(const QString &kind,const QJsonObject &spec) {
+    return kind+" / "+parameterText(spec,"signed Bond number","gas volume (L0^3)",true);
+}
 // The searched value of a probe row; "gas_volume" in a row is the solved volume.
 QJsonValue rowParameter(const QJsonObject &row) { return row.contains("value")?row["value"]:row["bond"]; }
 
@@ -279,10 +288,10 @@ public:
                 [this]{update();});
     }
     void loadLive(const QJsonObject &bounds,const QJsonArray &rows,const QString &target,
-                  const QString &lower,const QString &upper,bool volume) {
+                  const QString &lower,const QString &upper,const QJsonObject &spec) {
         range[0]=lower;
         range[1]=upper;
-        setAccessibleName(volume?tr("Supported interval / gas volume (L0^3)"):tr("Supported interval / signed Bond number"));
+        setAccessibleName(intervalLabel("Supported interval",spec));
         for(int i=0;i<2;++i) {
             const auto value=bounds[i?"upper":"lower"].toString();
             QString side, run;
@@ -306,7 +315,7 @@ public:
         const auto b=result["bracket"].toObject();
         endpoints[0]=indexes.value(b["lower_run"].toString(),-1);
         endpoints[1]=indexes.value(b["upper_run"].toString(),-1);
-        setAccessibleName(volumeSpec(result["spec"].toObject())?tr("Final interval / gas volume (L0^3)"):tr("Final interval / signed Bond number"));
+        setAccessibleName(intervalLabel("Final interval",result["spec"].toObject()));
         setAccessibleDescription(b["lower"].toString()+" to "+b["upper"].toString());
         setVisible(result["qualified"].toBool()&&endpoints[0]>=0&&endpoints[1]>=0);
         update();
@@ -670,7 +679,7 @@ QString summary(const QJsonObject &r) {
     bool ok=r["qualified"].toBool();
     auto b=r[ok?"bracket":"last_supported"].toObject();
     QString text=ok?"Geometric crossing":"Unresolved - "+r["reason"].toString(r["state"].toString());
-    if(!b.isEmpty())text+=QString("\n%1%2 [%3, %4]   width %5").arg(ok?"":"Last supported ",parameterSymbol(volumeSpec(r["spec"].toObject())),b["lower"].toString(),b["upper"].toString(),b["width"].toString());
+    if(!b.isEmpty())text+=QString("\n%1%2 [%3, %4]   width %5").arg(ok?"":"Last supported ",parameterSymbol(r["spec"].toObject()),b["lower"].toString(),b["upper"].toString(),b["width"].toString());
     return text;
 }
 
@@ -722,6 +731,10 @@ bool Shell::dispatch(const LimitSearchJob &request) {
              {"sense",args["sense"]},{"plane",QString::number(args["plane"].toDouble(),'g',17)},
              {"tolerance",QString::number(args["tolerance"].toDouble(),'g',17)},{"start","cold"}};
     if(args.value("parameter")=="gas_volume")c->live["parameter"]=QJsonObject{{"name","gas_volume"}};
+    if(args.value("parameter")=="runtime_parameter"){
+        const auto runtime=args.value("runtime").toObject();
+        c->live["parameter"]=QJsonObject{{"name","runtime_parameter"},{"runtime_parameter",runtime["name"]},{"unit",runtime["unit"]}};
+    }
     c->current=-1;
     ++c->revision;
     if(!QDir().mkpath(c->sessions.project)) {
@@ -822,7 +835,7 @@ QString limitSearchCsv(Shell &s) {
         if(v.contains(',')||v.contains('"')||v.contains('\n'))v="\""+v.replace("\"","\"\"")+"\"";
         return v;
     };
-    QStringList lines{QString("search_id,attempt_id,probe,")+(volumeSpec(r["spec"].toObject())?"gas_volume":"signed_bo")+",extreme,side,solver_convergence,hessian,run_id"};
+    QStringList lines{"search_id,attempt_id,probe,"+cell(parameterText(r["spec"].toObject(),"signed_bo","gas_volume",true))+",extreme,side,solver_convergence,hessian,run_id"};
     const auto hessian=r["hessian"].toString().startsWith("not_evaluated")?QString("Not run"):r["hessian"].toString("Unknown");
     for(const auto &v:r["probes"].toArray()){
         const auto p=v.toObject();
@@ -1026,10 +1039,52 @@ QWidget *limitSearchPanel(Shell &s) {
     parameter->setAccessibleName("Parameter");
     parameter->addItem("Signed Bond number","signed_bond");
     parameter->addItem("Gas volume","gas_volume");
+    parameter->addItem("Runtime parameter","runtime_parameter");
     parameter->setCurrentIndex(qMax(0,parameter->findData(c->fields.value("parameter","signed_bond"))));
     QObject::connect(parameter,&QComboBox::currentIndexChanged,panel,[c,parameter]{c->fields["parameter"]=parameter->currentData().toString();});
     rows->addRow("Parameter",parameter);
-    auto volumeMode=[scope,parameter]{return scope->currentData().toString()!="family"&&parameter->currentData().toString()=="gas_volume";};
+    auto parameterKind=[scope,parameter]{return scope->currentData().toString()=="family"?QString("signed_bond"):parameter->currentData().toString();};
+    // The engine knows neither units nor legal values, so the form asks for both.
+    auto runtimeChoice=[&](const QString &key,const QString &label,const QStringList &options){
+        auto box=new QComboBox;
+        box->setObjectName("limit_"+key);
+        box->setAccessibleName(label);
+        for(const auto &v:options)box->addItem(v,v);
+        box->setCurrentIndex(box->findData(c->fields.value(key,options.size()==1?options.first():QString())));
+        QObject::connect(box,&QComboBox::currentIndexChanged,panel,[c,box,key]{c->fields[key]=box->currentData().toString();});
+        rows->addRow(label,box);
+        return box;
+    };
+    auto runtimeEdit=[&](const QString &key,const QString &label){
+        auto e=new QLineEdit(c->fields.value(key));
+        e->setObjectName("limit_"+key);
+        e->setAccessibleName(label);
+        QObject::connect(e,&QLineEdit::textChanged,panel,[c,key](QString v){c->fields[key]=v;});
+        rows->addRow(label,e);
+        return e;
+    };
+    QStringList writable;
+    for(const auto &p:s.design.parameters)if(p.runtime)writable<<p.name;
+    auto runtimeName=runtimeChoice("runtime_name","Design parameter",writable);
+    auto runtimeUnit=runtimeChoice("runtime_unit","Unit",Fluid::runtimeUnits());
+    auto legalLower=runtimeEdit("legal_lower","Legal lowest"), legalUpper=runtimeEdit("legal_upper","Legal highest");
+    const QList<QWidget *> runtimeRows{runtimeName,runtimeUnit,legalLower,legalUpper};
+    for(auto w:runtimeRows)rows->setRowVisible(w,parameterKind()=="runtime_parameter");
+    auto runtimeRefusal=[&s,runtimeName](const QJsonObject &declaration,double lower,double upper){
+        if(!runtimeName->count())return QString("Mark a design parameter as runtime first.");
+        QString refusal;
+        const auto declared=Fluid::runtimeParameter(s.design,declaration,&refusal);
+        if(!declared)return refusal+".";
+        return lower<declared->lo||upper>declared->hi?QString("Keep the bounds inside the legal range."):QString();
+    };
+    auto runtimeArgument=[=]{
+        QJsonArray domain;
+        for(auto e:{legalLower,legalUpper}){
+            bool ok=false; const double v=e->text().toDouble(&ok);
+            if(ok&&std::isfinite(v))domain.append(v);
+        }
+        return QJsonObject{{"name",runtimeName->currentData().toString()},{"unit",runtimeUnit->currentData().toString()},{"domain",domain}};
+    };
     QMap<QString,QLineEdit *> numbers;
     auto number=[&](QString key,QString label,QString initial={}){
         auto e=new QLineEdit(c->fields.value(key,initial));
@@ -1508,7 +1563,9 @@ QWidget *limitSearchPanel(Shell &s) {
         a["retries"]=retries->isChecked()?1:0;
         auto lower=a.take("lower"), upper=a.take("upper");
         a["bracket"]=QJsonArray{lower,upper};
-        if(volumeMode())a["parameter"]="gas_volume";
+        const auto kind=parameterKind();
+        if(kind!="signed_bond")a["parameter"]=kind;
+        if(kind=="runtime_parameter")a["runtime"]=runtimeArgument();
         return a;
     };
     // Family job arguments: the single-search fields plus the family keys.
@@ -1701,9 +1758,8 @@ QWidget *limitSearchPanel(Shell &s) {
         monitor->setGeometry(s.viewportCentre->rect());
         monitor->raise();
         subtitle->setText(eventSubtitle(s,c->live,false));
-        const bool volume=volumeSpec(c->live);
-        attempts->horizontalHeaderItem(1)->setText(parameterLabel(volume));
-        selection->relabel("bond",parameterLabel(volume));
+        attempts->horizontalHeaderItem(1)->setText(parameterLabel(c->live));
+        selection->relabel("bond",parameterLabel(c->live));
         observeAttempts(c);
         if(timeline->rowCount()!=c->timeline.size()){
             const int from=timeline->rowCount();
@@ -1716,7 +1772,7 @@ QWidget *limitSearchPanel(Shell &s) {
             timeline->scrollToBottom();
         }
         interval->loadLive(c->interval,c->attempts,numbers["width"]->text(),
-                          numbers["lower"]->text(),numbers["upper"]->text(),volume);
+                          numbers["lower"]->text(),numbers["upper"]->text(),c->live);
         QSignalBlocker block(attempts);
         const auto current=attempts->item(attempts->currentRow(),0);
         const auto selected=current?current->text():QString();
@@ -1783,12 +1839,14 @@ QWidget *limitSearchPanel(Shell &s) {
                 .arg(numbers["attempt_s"]->text()):QString());
             activity->set("state",c->message);
         }
-        const bool volume=volumeMode();
+        const auto kind=parameterKind();
+        const bool volume=kind=="gas_volume",runtimeMode=kind=="runtime_parameter";
+        if(!busy)for(auto w:runtimeRows)if(rows->isRowVisible(w)!=runtimeMode)rows->setRowVisible(w,runtimeMode);
         if(!busy&&rows->isRowVisible(parameter)==familyMode())rows->setRowVisible(parameter,!familyMode());
-        const QString headingText=volume?"Gas volume   /   Cold starts":"Signed Bond number   /   Cold starts";
+        const QString headingText=volume?"Gas volume   /   Cold starts":runtimeMode?"Runtime parameter   /   Cold starts":"Signed Bond number   /   Cold starts";
         if(parameterHeading->text()!=headingText)parameterHeading->setText(headingText);
         for(QString key:{"lower","upper"}) {
-            const QString text=(key=="lower"?"Lower ":"Upper ")+(volume?QString("volume (L0^3)"):QString("Bo"));
+            const QString text=(key=="lower"?"Lower ":"Upper ")+(volume?QString("volume (L0^3)"):runtimeMode?QString("value"):QString("Bo"));
             auto label=qobject_cast<QLabel *>(rows->labelForField(numbers[key]));
             if(!label||label->text()==text)continue;
             label->setText(text);
@@ -1800,12 +1858,13 @@ QWidget *limitSearchPanel(Shell &s) {
         if(!s.engine)why="Engine unavailable.";
         else if(gas->currentIndex()<0)why="Select an active gas body.";
         else if(s.design.units.system!="dimensionless")why="Use a dimensionless design.";
-        else if(!volume&&(!s.design.gravity.enabled||s.design.acceleration.model=="gradient"))why="Enable uniform gravity, alone or with the gradient field.";
+        else if(kind=="signed_bond"&&(!s.design.gravity.enabled||s.design.acceleration.model=="gradient"))why="Enable uniform gravity, alone or with the gradient field.";
         else if(b.size()!=2)why="Enter finite values in every field.";
         else if(b[0].toDouble()>=b[1].toDouble()||a["width"].toDouble()<=0||a["tolerance"].toDouble()<0)
             why="Order the bounds and use a positive width and nonnegative tolerance.";
         else if(volume&&b[0].toDouble()<=0)why="Enter positive gas volumes.";
         else if(QString refusal;volume&&!Fluid::withGasVolume(s.design,gas->currentData().toString(),b[0].toDouble(),&refusal))why=refusal+".";
+        else if(const auto refusal=runtimeMode?runtimeRefusal(a["runtime"].toObject(),b[0].toDouble(),b[1].toDouble()):QString();!refusal.isEmpty())why=refusal;
         else if(a["max_attempts"].toInt()<2||a["max_attempts"].toInt()>c->policy.budget.sweepPoints||
                 a["silence_s"].toDouble()<=0||a["attempt_s"].toDouble()<a["silence_s"].toDouble()||
                 a["attempt_s"].toDouble()>c->jobs.hourBudget*3600)
@@ -2229,7 +2288,7 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
             :"Probe "+p["probe"].toString())+"   /   "+id);
         endpoint->set("attempt",p["attempt_id"].toString());
         endpoint->set("start",spec["start"].toString()=="cold"?"Cold   /   independent":spec["start"].toString());
-        endpoint->relabel("bond",parameterLabel(volumeSpec(spec)));
+        endpoint->relabel("bond",parameterLabel(spec));
         endpoint->set("bond",rowParameter(p).toString("unknown"));
         endpoint->set("event",side.isEmpty()?QString("Unresolved"):side.left(1).toUpper()+side.mid(1)+" plane");
         const auto tolerance=spec["tolerance"].toString();
@@ -2297,8 +2356,8 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
         auto rows=r["probes"].toArray();
         auto previous=table->item(table->currentRow(),0);
         const auto selected=previous?previous->data(Qt::UserRole).toString():QString();
-        const bool volume=volumeSpec(r["spec"].toObject());
-        table->horizontalHeaderItem(1)->setText(parameterLabel(volume));
+        const auto searched=r["spec"].toObject();
+        table->horizontalHeaderItem(1)->setText(parameterLabel(searched));
         table->setRowCount(0);
         table->setRowCount(rows.size());
         QMap<QString,int> indexes;
@@ -2339,7 +2398,7 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
             button->setVisible(button->property("available").toBool()&&report->isHidden());
             button->setEnabled(indexes.contains(id));
             button->setProperty("probeRow",indexes.value(id,-1));
-            button->setText(QString("%1 %2 %3   /   %4").arg(key,parameterSymbol(volume),b[key].toString(),id));
+            button->setText(QString("%1 %2 %3   /   %4").arg(key,parameterSymbol(searched),b[key].toString(),id));
         }
         clearDetails();
         input->setEnabled(false);

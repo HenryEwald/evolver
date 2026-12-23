@@ -612,6 +612,50 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         else check(false,"missing "+key);
     };
     if(!check(button("limitRun")&&button("limitRun")->isVisible(),"Study opens Limit search"))return 1;
+    if(qEnvironmentVariableIntValue("EVOLVER_VERIFY_LIMIT_SETUP")==3){
+        // SE-FIT A2: one runtime parameter search from the form to Results. The
+        // parameter is the bubble radius, so every probe regenerates the sphere.
+        auto coarse=d;
+        coarse.study.refinements=0;
+        coarse.parameters.append({"size","bubble_r","0.4",true});
+        for(auto &f:coarse.features)if(f.id=="gas")f.dims["radius"]="bubble_r";
+        shell.applyDesignEdit(coarse,"Coarse runtime search");
+        shell.runDesignAction("design.limit_search");
+        QTest::qWait(600);
+        auto parameter=shell.findChild<QComboBox *>("limit_parameter"),unit=shell.findChild<QComboBox *>("limit_runtime_unit");
+        if(!check(parameter&&unit,"runtime controls"))return 1;
+        parameter->setCurrentIndex(parameter->findData("runtime_parameter"));
+        unit->setCurrentIndex(unit->findData("L0"));
+        set("legal_lower","0.1");set("legal_upper","0.6");
+        set("lower","0.36");set("upper","0.44");set("width","0.02");set("plane","0.381");set("tolerance","0.0001");
+        QTest::qWait(500);
+        if(!check(button("limitRun")->isEnabled(),"runtime job enabled"))return 1;
+        button("limitRun")->click();
+        auto attempts=shell.findChild<QTableWidget *>("limitAttempts");
+        QElapsedTimer clock;clock.start();
+        while(clock.elapsed()<60000&&attempts&&attempts->rowCount()<2)QTest::qWait(100);
+        check(attempts&&attempts->rowCount()==2&&attempts->horizontalHeaderItem(1)->text()=="bubble_r (L0)","live attempts name the parameter and unit");
+        while(clock.elapsed()<300000&&limitSearchEvidence(shell).isEmpty())QTest::qWait(100);
+        const auto result=limitSearchEvidence(shell);
+        const auto b=result["bracket"].toObject();
+        const double low=b["lower"].toString().toDouble(),high=b["upper"].toString().toDouble();
+        log<<"job "<<result["state"].toString()<<" "<<result["reason"].toString()<<" "<<result["error"].toString()<<" ["<<low<<", "<<high<<"]\n";
+        if(!check(result["qualified"].toBool()&&result["parameter"]=="runtime_parameter"&&low>=0.36&&high<=0.44&&high>low&&high-low<=0.02,"runtime search from the form is qualified"))return 1;
+        shell.setProperty("limitReportOpen",true);
+        shell.fluidResultsTab=0;
+        shell.showDesignPanel("Results");
+        QTest::qWait(800);
+        auto probes=shell.findChild<QTableWidget *>("limitProbes");
+        auto interval=shell.findChild<QWidget *>("limitInterval");
+        check(probes&&probes->horizontalHeaderItem(1)->text()=="bubble_r (L0)"&&probes->rowCount()==result["probes"].toArray().size(),"Results lists the parameter");
+        check(interval&&interval->isVisible()&&interval->accessibleName()=="Final interval / bubble_r (L0)","Results interval names the parameter");
+        const auto csv=limitSearchCsv(shell).split('\n');
+        check(csv[0].startsWith("search_id,attempt_id,probe,bubble_r (L0),")&&csv.size()==result["probes"].toArray().size()+2
+              &&!csv[1].section(',',3,3).isEmpty(),"CSV names and lists the parameter");
+        check(shell.screen()->grabWindow(shell.winId()).save(directory+"/runtime-results.png"),"runtime Results capture");
+        log<<(pass?"RESULT PASS":"RESULT FAIL")<<'\n';
+        return pass?0:1;
+    }
     if(qEnvironmentVariableIntValue("EVOLVER_VERIFY_LIMIT_SETUP")==2){
         // SE-FIT A2: one gas volume search from the form to Results, without
         // refinement so that each private solve is short.
@@ -2038,8 +2082,12 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
           &&initialPreview.value("coordinate").toDouble()==0.413,"Study exposes G-2 gas and plane preview inputs");
     auto revision=engine.stateRevision;
     if(qEnvironmentVariableIntValue("EVOLVER_VERIFY_LIMIT_SETUP")==1){
-        auto blocked=[&](QString reason){
+        auto blocked=[&](QString reason,bool scroll=false){
             QTest::qWait(500);
+            // The runtime rows lengthen the form past the dock; scroll like a reader.
+            if(scroll)for(auto label:shell.findChildren<QLabel *>())if(label->text()==reason&&label->isVisible())
+                for(auto w=label->parentWidget();w;w=w->parentWidget())if(auto area=qobject_cast<QScrollArea *>(w)){area->ensureWidgetVisible(label);break;}
+            if(scroll)QTest::qWait(100);
             auto run=button("limitRun");
             bool visible=false;
             for(auto label:shell.findChildren<QLabel *>())
@@ -2084,6 +2132,53 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         check(request&&request->gasVolume()&&request->spec.lo==0.2&&request->spec.hi==0.35,"copied volume specification passes the shared MCP validation "+copyWhy);
         shell.designUndo.undo();
         shell.runDesignAction("design.limit_search");   // Undo rebuilds the Study panel
+        QTest::qWait(600);
+        // SE-FIT A2: a design parameter marked runtime, with its unit and legal range.
+        parameter=shell.findChild<QComboBox *>("limit_parameter");
+        if(!check(parameter,"parameter control after Undo"))return 1;
+        parameter->setCurrentIndex(parameter->findData("runtime_parameter"));
+        set("lower","-1");set("upper","1");
+        blocked("Mark a design parameter as runtime first.",true);
+        parameter->setCurrentIndex(parameter->findData("gas_volume"));
+        auto writable=shell.design;
+        writable.parameters.append({"load","load_bo","0.25",false});
+        writable.gravity.bond="load_bo";
+        shell.applyDesignEdit(writable,"Add load parameter for setup verification");
+        shell.designSelection="load";
+        shell.renderDesign();
+        shell.showDesignPanel("Properties");
+        QTest::qWait(500);
+        auto mark=shell.findChild<QCheckBox *>("designParameterRuntime");
+        if(!check(mark&&!mark->isChecked(),"parameter properties offer the runtime mark"))return 1;
+        mark->click();
+        QTest::qWait(500);
+        check(!shell.design.parameters.isEmpty()&&shell.design.parameters.last().runtime,"runtime mark edits the design");
+        shell.runDesignAction("design.limit_search");
+        QTest::qWait(600);
+        parameter=shell.findChild<QComboBox *>("limit_parameter");
+        if(!check(parameter,"parameter control for the marked design"))return 1;
+        parameter->setCurrentIndex(parameter->findData("runtime_parameter"));
+        auto name=shell.findChild<QComboBox *>("limit_runtime_name"),unit=shell.findChild<QComboBox *>("limit_runtime_unit");
+        if(!check(name&&unit&&name->currentData()=="load_bo"&&unit->currentIndex()<0,"one marked parameter is chosen, its unit is not assumed"))return 1;
+        set("lower","-1");set("upper","1");set("legal_lower","-0.5");set("legal_upper","0.5");
+        QTest::qWait(500);
+        check(!button("limitRun")->isEnabled(),"undeclared unit blocks the search");
+        unit->setCurrentIndex(unit->findData("1"));
+        blocked("Keep the bounds inside the legal range.",true);
+        set("legal_lower","-2");set("legal_upper","2");
+        QTest::qWait(500);
+        check(button("limitRun")->isEnabled()&&unit->isVisible(),"runtime parameter setup accepted");
+        check(shell.screen()->grabWindow(shell.winId()).save(directory+"/runtime-setup.png"),"runtime setup capture");
+        button("limitCopySpec")->click();
+        const auto runtimeRequest=Mcp::parseLimitSearch(QJsonDocument::fromJson(QGuiApplication::clipboard()->text().toUtf8()).object(),&copyWhy);
+        check(runtimeRequest&&runtimeRequest->runtime&&runtimeRequest->runtime->name=="load_bo"&&runtimeRequest->runtime->lo==-2&&runtimeRequest->spec.lo==-1,"copied runtime specification passes the shared MCP validation "+copyWhy);
+        parameter->setCurrentIndex(parameter->findData("gas_volume"));
+        QTest::qWait(500);
+        check(!unit->isVisible(),"runtime rows hide for a gas volume");
+        set("lower","0.2");set("upper","0.35");
+        shell.designUndo.undo();
+        shell.designUndo.undo();
+        shell.runDesignAction("design.limit_search");
         QTest::qWait(600);
         parameter=shell.findChild<QComboBox *>("limit_parameter");
         lowerField=shell.findChild<QLineEdit *>("limit_lower");

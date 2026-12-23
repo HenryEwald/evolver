@@ -23631,12 +23631,112 @@
       "since": "SE-FIT A5"
     },
     {
+      "id": "design.parameter_runtime",
+      "object": "designParameterRuntime",
+      "workspace": "design",
+      "title": "Runtime parameter",
+      "short": "Let a sweep or limit search vary this parameter.",
+      "what": "Declares the design parameter in the generated datafile. Sweep and Limit search list only parameters marked this way.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/designpanel.cpp:designParameterRuntime"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "act": "toggle",
+      "how": "Select a design parameter in the browser and tick Runtime parameter in Properties.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "SE-FIT A2"
+    },
+    {
+      "id": "design.limit_runtime_name",
+      "object": "limit_runtime_name",
+      "workspace": "design",
+      "title": "Design parameter",
+      "short": "Design parameter to search.",
+      "what": "Lists the design parameters marked runtime. Every probe sets the chosen one and regenerates the design.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:runtime_name"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "act": "select",
+      "how": "Set Parameter to Runtime parameter and choose the design parameter.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A2"
+    },
+    {
+      "id": "design.limit_runtime_unit",
+      "object": "limit_runtime_unit",
+      "workspace": "design",
+      "title": "Unit",
+      "short": "Unit of the searched parameter.",
+      "what": "The engine has no units, so the search records the one you declare. A contact angle must be in deg.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:runtime_unit"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "act": "select",
+      "how": "Set Parameter to Runtime parameter and choose the unit.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A2"
+    },
+    {
+      "id": "design.limit_legal_lower",
+      "object": "limit_legal_lower",
+      "workspace": "design",
+      "title": "Legal lowest",
+      "short": "Smallest legal value.",
+      "what": "Lower end of the range in which the parameter is meaningful. The search bounds must lie inside it.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:legal_lower"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "act": "set",
+      "how": "Set Parameter to Runtime parameter and enter the smallest legal value.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A2"
+    },
+    {
+      "id": "design.limit_legal_upper",
+      "object": "limit_legal_upper",
+      "workspace": "design",
+      "title": "Legal highest",
+      "short": "Largest legal value.",
+      "what": "Upper end of the range in which the parameter is meaningful. The search bounds must lie inside it.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:legal_upper"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "act": "set",
+      "how": "Set Parameter to Runtime parameter and enter the largest legal value.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A2"
+    },
+    {
       "id": "design.limit_parameter",
       "object": "limit_parameter",
       "workspace": "design",
       "title": "Parameter",
-      "short": "Search signed Bo or the gas volume.",
-      "what": "Signed Bond number varies the uniform load. Gas volume varies one spherical, fixed-volume gas body in L0^3 and regenerates its sphere for every probe. A study family always searches signed Bo.",
+      "short": "Search signed Bo, gas volume or a runtime parameter.",
+      "what": "Signed Bond number varies the uniform load. Gas volume varies one spherical, fixed-volume gas body in L0^3 and regenerates its sphere for every probe. Runtime parameter varies one design parameter marked runtime, inside the legal range you enter. A study family always searches signed Bo.",
       "sources": [
         "gui/user-guide.html#limit-search",
         "gui/fluid/limitsearchpanel.cpp:limit_parameter"

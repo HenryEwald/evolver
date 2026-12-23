@@ -2158,7 +2158,15 @@ regenerates the sphere and its mesh, then checks the volume target and the
 solved volume in the engine. Other gas shapes and ideal gas are refused, and so
 is a bubble that does not fit in the tank at either bound. A study family always
 searches signed Bond number.</p>
-<p>The rules below read the same way for either parameter: lower and upper mean
+<p>Runtime parameter varies one design parameter that you marked with
+<strong>Runtime parameter</strong> in its properties. Choose the parameter, its
+unit and the lowest and highest legal value; the engine knows neither, so
+nothing is assumed. The bounds must lie inside that range, and both are recorded
+with the search. Every probe sets the parameter and regenerates the whole
+design, so lengths and other parameters that use it follow. After the solve the
+engine must still hold exactly the requested value. A parameter used as a
+contact angle must be declared in deg.</p>
+<p>The rules below read the same way for every parameter: lower and upper mean
 the smaller and larger bound.</p>
 <p>For a rising crossing, the lower probe must lie strictly below the tolerance
 band and the upper probe strictly above it. Falling reverses these sides.

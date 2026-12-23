@@ -581,6 +581,16 @@ void Shell::renderDesign()
         text("Expression","expression",p.expression,[selected](auto &d,const auto &v){for(auto &x:d.parameters)if(x.id==selected)x.expression=v;});
         // D-251: the tutorial target design.parameter:NAME rings this field.
         if(auto in=panel->findChild<QLineEdit *>("designProperty_expression")) in->setObjectName("designParameter_"+p.name);
+        auto runtime=new QCheckBox("Runtime parameter");
+        runtime->setObjectName("designParameterRuntime");
+        runtime->setToolTip("Declare this parameter in the datafile so that a sweep or limit search may vary it");
+        runtime->setChecked(p.runtime);
+        form->addRow(runtime);
+        connect(runtime,&QCheckBox::clicked,this,[this,selected](bool on){
+            auto after=design;
+            for(auto &x:after.parameters)if(x.id==selected)x.runtime=on;
+            applyDesignEdit(after,"Edit runtime parameter");
+        });
     }
     if(!design.feature(selected)&&!design.fluid(selected)&&std::none_of(design.parameters.cbegin(),design.parameters.cend(),[&](const auto &p){return p.id==selected;})&&std::none_of(design.sketches.cbegin(),design.sketches.cend(),[&](const auto &s){return s.id==selected;}))
         text("Design name","design_name",design.name,[](auto &d,const auto &v){d.name=v;},false);
