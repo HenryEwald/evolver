@@ -1930,3 +1930,14 @@ gui/tests/data/bodyextent-engine.json. bin/evolver-gui-unit.exe: bodyExtent
 20/20, bodyExtentEngine 13/13, limitSearch 136/136, mcpLimitSearch 86/86.
 Not rerun: limit-search route (last full pass 1639/1639 above, relay A2.2).
 Screen 01 visual verdict stays Partial pending user sign-off.
+
+Relay A2 recheck (2026-12-23, 3c56c48d). No source change; current bin/.
+Units: limitSearch 136, signedBond 27, gasVolume 37, runtimeSearchParameter 35,
+mcpLimitSearch 86, bodyExtent 20, criticalFill 20, mcpCriticalFill 39,
+mcpDrift 1190, 0 failed. check-volume.py (coarse mesh) and check-runtime.py
+exit 0: volume brackets [0.25625, 0.275], bubble_r [0.38, 0.40], CLI replays
+agree, signed Bo rows unchanged. Routes at DPR 1: limit-search SETUP=2 PASS
+[0.2375, 0.275], SETUP=3 PASS [0.39, 0.40]; critical-fill PASS (42 checks).
+The default limit-search route was stopped partway, in screen 02, so it gives
+no result here; its last full pass is 1639/1639 above (relay A2.2).
+Screens 01-03 visual verdicts stay Partial pending user sign-off.
