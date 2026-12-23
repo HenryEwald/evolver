@@ -3,6 +3,7 @@
 #include "accelerationpanel.h"
 #include "criticalfillpanel.h"
 #include "limitsearchpanel.h"
+#include "casequeuepanel.h"
 #include "regimepanel.h"
 #include "designdockscroll.h"
 #include <QStackedWidget>
@@ -722,11 +723,13 @@ void Shell::buildStudyForm(QFormLayout *form)
     auto run=new QWidget;auto runRow=new FlowLayout(run);
     studyButton("apply",runRow);studyButton("solve",runRow);studyButton("stop",runRow);form->addRow(run);
     header("Sweep");
-    auto mode=new QComboBox;mode->setObjectName("designSweepMode");mode->addItems({"Fill sweep","Critical fill","Parameter grid","Regime map","Limit search"});
+    auto mode=new QComboBox;mode->setObjectName("designSweepMode");mode->addItems({"Fill sweep","Critical fill","Parameter grid","Regime map","Limit search","Case queue"});
     mode->setCurrentIndex(property("designSweepMode").toInt());form->addRow("Mode",mode);
     auto critical=criticalFillPanel(*this);form->addRow(critical);critical->setVisible(mode->currentIndex()==1);
     auto map=regimePanel(*this);form->addRow(map);map->setVisible(mode->currentIndex()==3);
     auto limit=limitSearchPanel(*this);form->addRow(limit);limit->setVisible(mode->currentIndex()==4);
+    auto queue=caseQueuePanel(*this);form->addRow(queue);queue->setVisible(mode->currentIndex()==5);
+    connect(mode,&QComboBox::activated,queue,[mode,queue]{queue->setVisible(mode->currentIndex()==5);});
     connect(mode,&QComboBox::activated,this,[this,mode,critical,map,limit]{limit->setVisible(mode->currentIndex()==4);setProperty("designSweepMode",mode->currentIndex());critical->setVisible(mode->currentIndex()==1);map->setVisible(mode->currentIndex()==3);});
 
     auto sweep=new QPushButton(Actions::find("design.study_sweep")->title);sweep->setObjectName("designStudySweep");Theme::setRole(sweep,"command","sliders-horizontal");form->addRow(sweep);
@@ -742,7 +745,7 @@ void Shell::buildStudyForm(QFormLayout *form)
     auto next=new QLabel(runSweep->isEnabled()?QString():reason);
     next->setObjectName("designStudySweepNextStep");next->setWordWrap(true);
     next->setStyleSheet(QString("color: %1;").arg(Theme::tokens(Theme::current()).mutedText.name()));
-    auto showReason=[mode,next,runSweep]{next->setVisible(mode->currentIndex()!=4&&!runSweep->isEnabled()&&!next->text().isEmpty());};
+    auto showReason=[mode,next,runSweep]{next->setVisible(mode->currentIndex()<4&&!runSweep->isEnabled()&&!next->text().isEmpty());};
     form->addRow(next);showReason();connect(mode,&QComboBox::activated,next,showReason);
     if(!runSweep->isEnabled()&&!reason.isEmpty())runSweep->setToolTip(reason);
     header("Solver settings");

@@ -1,7 +1,7 @@
 """SE-FIT B4: saved case queue with explicit resume, real host and engine.
 
 Run from a disposable directory that holds a copied fe/ folder:
-  py check-queue.py HOST ENGINE
+  py check-queue.py HOST ENGINE CLI
 Each lane has its own project and host; the lanes run at once.
 """
 from concurrent.futures import ThreadPoolExecutor
@@ -18,6 +18,7 @@ import time
 import psutil
 
 host, engine = (Path(p).resolve(strict=True) for p in sys.argv[1:3])
+cli = Path(sys.argv[3]).resolve(strict=True)
 if (Path.cwd() / ".git").exists() or not Path("fe/cube.fe").is_file():
     raise RuntimeError("Run in a disposable build directory with copied fe/")
 cube = Path("fe/cube.fe").read_text(encoding="utf-8")
@@ -218,18 +219,20 @@ def moved():
 
 def budget():
     folder = project("budget")
-    cases = [dict(file="tank-a.fe", commands="g 1"), dict(file="tank-c.fe", commands="g 1")]
+    cases = [dict(file="tank-a.fe", commands="g 1"), dict(after="1", commands="g 1")]
     with Host(folder, "--job-hours", "0.01") as h:
         queue = h.good("case_queue_create", cases=cases, time_s=30)["queue_id"]
         check = h.good("case_queue_check", queue=queue)
         assert check["ready"] == 2 and not check["can_resume"] and check["refusal"].startswith("over_budget") and check["reserved_s"] == 60, check
         h.refused("over_budget", "case_queue_run", queue=queue)
         assert not attempts(folder, queue)
-    with Host(folder, "--job-hours", "1") as h:
+    with Host(folder, "--job-hours", "1", "--cli", cli) as h:
         state = h.finish(h.good("case_queue_run", queue=queue)["id"])
         assert state["state"] == "done" and state["result"]["completed"] == 2, state
-        replay = h.finish(h.good("replay_cli", run=record(folder, queue, "1")["run_id"])["id"]) if len(sys.argv) > 3 else None
-        return f"PASS budget: nothing starts below the reserve, a larger budget runs both{'' if replay is None else ', replay ' + replay['result']['replay']}"
+        for case in "12":
+            replay = h.good("replay_cli", run=record(folder, queue, case)["run_id"])
+            assert replay["replay"] == "pass", replay
+        return "PASS budget: nothing starts below the reserve, a larger budget runs both, both replay in the CLI"
 
 
 def recovery():

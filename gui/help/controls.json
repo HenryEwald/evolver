@@ -23951,6 +23951,146 @@
       "since": "SE-FIT B3"
     },
     {
+      "id": "design.caseQueueOpen",
+      "object": "caseQueueOpen",
+      "workspace": "design",
+      "title": "Open saved queue",
+      "short": "Open an approved case queue.",
+      "what": "Reads runs/<queue>/queue.json and compares every input with its approval. Nothing starts.",
+      "sources": [
+        "gui/user-guide.html#case-queue",
+        "gui/fluid/casequeuepanel.cpp:caseQueueOpen"
+      ],
+      "manual": "../gui/user-guide.html#case-queue",
+      "act": "trigger",
+      "how": "Open Study, set Mode to Case queue.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT B4"
+    },
+    {
+      "id": "design.caseQueueOnFailure",
+      "object": "caseQueueOnFailure",
+      "workspace": "design",
+      "title": "On failure",
+      "short": "What a failed case does to the other cases.",
+      "what": "Stop ends this run at the first failure. Skip continues with the other cases. Retry once replaces only a lost worker. Cases that depend on a failed case never run.",
+      "sources": [
+        "gui/user-guide.html#case-queue",
+        "gui/fluid/casequeuepanel.cpp:caseQueueOnFailure"
+      ],
+      "manual": "../gui/user-guide.html#case-queue",
+      "act": "set",
+      "how": "Open Study, set Mode to Case queue.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT B4"
+    },
+    {
+      "id": "design.caseQueueReview",
+      "object": "caseQueueReview",
+      "workspace": "design",
+      "title": "Review changes",
+      "short": "Read the inputs again and select the next held case.",
+      "what": "Repeats the path, permission, include, command, engine and result checks, then selects the next held case so Preflight shows its approved and current hashes.",
+      "sources": [
+        "gui/user-guide.html#case-queue",
+        "gui/fluid/casequeuepanel.cpp:caseQueueReview"
+      ],
+      "manual": "../gui/user-guide.html#case-queue",
+      "act": "trigger",
+      "how": "Open Study, set Mode to Case queue.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT B4"
+    },
+    {
+      "id": "design.caseQueueResume",
+      "object": "caseQueueResume",
+      "workspace": "design",
+      "title": "Resume cases",
+      "short": "Run the cases whose inputs still match.",
+      "what": "Runs ready cases in order in private engines. Completed results stay as they are. Changed cases and their dependents stay held. Disabled when the remaining budget is less than the reserved time.",
+      "sources": [
+        "gui/user-guide.html#case-queue",
+        "gui/fluid/casequeuepanel.cpp:caseQueueResume"
+      ],
+      "manual": "../gui/user-guide.html#case-queue",
+      "act": "trigger",
+      "how": "Open Study, set Mode to Case queue.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "since": "SE-FIT B4"
+    },
+    {
+      "id": "design.caseQueueStop",
+      "object": "caseQueueStop",
+      "workspace": "design",
+      "title": "Stop queue",
+      "short": "Cancel the active case and the rest of this run.",
+      "what": "Cancels the active case and any pending retry. Completed results stay. The stopped case can be resumed.",
+      "sources": [
+        "gui/user-guide.html#case-queue",
+        "gui/fluid/casequeuepanel.cpp:caseQueueStop"
+      ],
+      "manual": "../gui/user-guide.html#case-queue",
+      "act": "trigger",
+      "how": "Open Study, set Mode to Case queue.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "since": "SE-FIT B4"
+    },
+    {
+      "id": "design.caseQueueManifest",
+      "object": "caseQueueManifest",
+      "workspace": "design",
+      "title": "Open manifest",
+      "short": "Open the approved queue file.",
+      "what": "Opens queue.json in the default program. A queue with an edited manifest is refused.",
+      "sources": [
+        "gui/user-guide.html#case-queue",
+        "gui/fluid/casequeuepanel.cpp:caseQueueManifest"
+      ],
+      "manual": "../gui/user-guide.html#case-queue",
+      "act": "trigger",
+      "how": "Open Study, set Mode to Case queue.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT B4"
+    },
+    {
+      "id": "design.caseQueueTable",
+      "object": "caseQueueTable",
+      "workspace": "design",
+      "title": "Queue cases",
+      "short": "Every case with its input check and action.",
+      "what": "Select a case to see its checks, hashes, run and attempts in Preflight.",
+      "sources": [
+        "gui/user-guide.html#case-queue",
+        "gui/fluid/casequeuepanel.cpp:caseQueueTable"
+      ],
+      "manual": "../gui/user-guide.html#case-queue",
+      "act": "select",
+      "how": "Open Study, set Mode to Case queue.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT B4"
+    },
+    {
       "id": "design.limitFamilyPreview",
       "object": "limitFamilyPreview",
       "workspace": "design",
@@ -33176,8 +33316,8 @@
       "object": "designSweepMode",
       "workspace": "design",
       "title": "Sweep mode",
-      "short": "Fill sweep, critical fill, parameter grid or regime map.",
-      "what": "Chooses which sweep the Study dock shows: Fill sweep, Critical fill, Parameter grid or Regime map.",
+      "short": "Choose a sweep, a limit search or a saved case queue.",
+      "what": "Chooses which sweep the Study dock shows: Fill sweep, Critical fill, Parameter grid, Regime map, Limit search or Case queue.",
       "sources": [
         "gui/fluid/designpanels.cpp:designSweepMode",
         "gui/user-guide.html#fluid-sweep"

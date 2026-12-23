@@ -1183,3 +1183,32 @@ shown family, so its record no longer matched the saved one (96 failures in
 SETUP=1). After the fix SETUP=1 PASS 1170 checks, DPR 1 (build-gui/b3/r8).
 RETRY=1 was not rerun. Units PASS: all 458 suites, 15234 checks.
 bin/ evolver-gui, evolver-gui-unit and evolver-mcp updated, cmp OK.
+
+Relay B4 (2026-12-23) saved case queue, explicit resume, Screen 07.
+check-queue.py PASS 7/7 on the final evolver-mcp, real engine and CLI, 15 s:
+- reopen: host closed during case 5 of 10; the reopened host runs only the other
+  6; receipts and run files of cases 1-4 keep SHA-256 and modification time; warm
+  cases 6 and 7 load the exact saved state of their predecessor
+- mutate: in a separate run the include of case 5 changes; 5 is held with approved
+  and current hashes, 6-7 are blocked, only 8-10 run, 1-4 keep hashes and times
+- moved: moved source, moved include, include folder replaced by a junction to
+  equal bytes, unlisted files and an edited manifest are held or refused
+- budget: nothing starts below the reserve; with more time both cases run and both
+  replay in the CLI at relative 1e-12
+- recovery (D-228): a killed host blocks the queue until --recover-run, then only
+  the lost case runs
+- faults: a failed case keeps its dependent held, one retry after a lost worker,
+  Stop during the retry starts nothing more, a changed result is held
+- build: a different engine file holds every open case
+First run FAIL: Qt canonicalFilePath does not follow junctions, so a redirected
+folder passed. Paths are now resolved with GetFinalPathNameByHandle. The shared
+Mcp::Policy still has this gap (FIX-194).
+Screen 07: limit-search SETUP=5 PASS 32 checks, DPR 1, off the desktop
+(build-gui/b4/r3), through the Study controls: Stop during case 5, held 5-7,
+Resume 3 cases, untouched results, Resume disabled below the reserve. Compared
+by an agent with approved/07-light and 07-dark. Differences: the Label column
+replaces Orientation, held replaces blocked in the counts, Study adds Open saved
+queue. The run and case tables have no user sign-off. The other limit-search
+setups were not rerun; the shared panel code did not change.
+Units PASS: all 459 suites, 15315 checks. bin/ evolver-gui, evolver-gui-unit and
+evolver-mcp updated, cmp OK; the engine and CLI did not change.

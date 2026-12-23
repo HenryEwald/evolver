@@ -2475,6 +2475,18 @@ later cases of the same warm trace and runs the rest. `traces: both` adds an ind
 reverse chain. `cold_branch_start` restarts a failed or blocked point as a new sweep that
 records its `parent`; the original files stay unchanged. Lost storage, changed evidence,
 an exhausted budget and Stop always end the sweep.
+Catalog 1.61 (SE-FIT B4) adds saved case queues. `case_queue_create` approves an ordered
+list of `{file, commands, label, after, time_s}` cases and writes `runs/<queue>/queue.json`
+once, with the SHA-256 of each datafile, include and command and of the engine. A case
+without `file` continues from the saved final state of its `after` case. `case_queue_check`
+compares every input again and starts nothing. `case_queue_run` starts or resumes: it runs
+only matching cases, holds changed ones with their dependents, and refuses when less time
+remains than the ready cases reserve. Includes are read from the datafile's folder, then
+`EVOLVERPATH`, and copied into the run's `model.fe`, so `replay_cli` works on each result.
+Datafiles that read other files or start programs are refused, as are commands that also
+write files. `attempt-<case>-<n>.json` reserves each run and `case-<case>.json` is its
+write-once result. A stopped or interrupted case can resume; a failed case needs a new
+queue. After a killed host, use `--recover-run` first (D-228). Study: Mode, Case queue.
 Catalog 1.56 adds the optional `datafile_sha256` result to `design_apply`.
 Apply checks the generated file again after loading. Before solve,
 `dispatch.json` binds that digest to the reservation, engine build, schedule,

@@ -11,6 +11,8 @@
 #include "workspacebar.h"
 #include <QMenuBar>
 #include "fluid/limitsearch.h"
+#include "fluid/casequeuepanel.h"
+#include "mcp/casequeue.h"
 #include "fluid/limitsearchpanel.h"
 QJsonObject recordLimitFamilyFixture(Shell &,const QJsonArray &,const QByteArray &);
 #include <QTime>
@@ -612,6 +614,125 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         else check(false,"missing "+key);
     };
     if(!check(button("limitRun")&&button("limitRun")->isVisible(),"Study opens Limit search"))return 1;
+    if(qEnvironmentVariableIntValue("EVOLVER_VERIFY_LIMIT_SETUP")==5){
+        // SE-FIT B4, screen 07: ten approved cases, Stop during case 5, a
+        // changed include, Resume of 8-10 and a budget below the reserve.
+        const auto root=directory+"/queue-project";
+        QDir(root).removeRecursively();
+        QDir().mkpath(root);
+        QFile cube("fe/cube.fe");
+        if(!check(cube.open(QIODevice::ReadOnly),"cube source"))return 1;
+        const auto model=cube.readAll();
+        auto put=[&](const QString &name,const QByteArray &bytes){QFile f(root+"/"+name);return f.open(QIODevice::WriteOnly)&&f.write(bytes)==bytes.size();};
+        bool made=true;
+        for(const auto &tank:{"a","b","c"}){
+            made=made&&put(QString("loads-%1.inc").arg(tank),QByteArray("PARAMETER load = 1 // ")+tank+"\n");
+            made=made&&put(QString("tank-%1.fe").arg(tank),QByteArray("#include \"loads-")+tank+".inc\"\n"+model);
+        }
+        QJsonArray cases;
+        for(int i=1;i<=10;++i){
+            QJsonObject one{{"label",QString::number((i-1)%4*15)+QChar(0xb0)},{"commands",i==5?QString("r 4; g 400"):QString("g %1").arg(i)}};
+            if(i==6||i==7)one["after"]=QString::number(i-1);else one["file"]=QString("tank-%1.fe").arg(i<5?"a":i==5?"b":"c");
+            cases.append(one);
+        }
+        QString id;
+        {
+            Mcp::Policy access;access.addRoot(root,true);
+            Mcp::EnginePool pool(engine.executablePath(),root,access);
+            Mcp::SessionManager sessions(pool,access,root);
+            id=Mcp::createCaseQueue(sessions,pool,{{"title","Tank 01"},{"cases",cases},{"time_s",60},{"on_failure","skip"},{"retry_once",true}}).structured["queue_id"].toString();
+        }
+        const auto file=root+"/runs/"+id+"/queue.json";
+        if(!check(made&&!id.isEmpty()&&QFileInfo::exists(file),"queue saved"))return 1;
+        auto mode=shell.findChild<QComboBox *>("designSweepMode");
+        if(!check(mode&&mode->findText("Case queue")==5,"Case queue mode"))return 1;
+        mode->setCurrentIndex(5);
+        Q_EMIT mode->activated(5);
+        QTest::qWait(400);
+        auto table=shell.findChild<QTableWidget *>("caseQueueTable");
+        auto report=shell.findChild<QWidget *>("caseQueueReport");
+        auto resume=button("caseQueueResume"),stop=button("caseQueueStop"),review=button("caseQueueReview");
+        auto policy=shell.findChild<QComboBox *>("caseQueueOnFailure");
+        auto status=shell.findChild<QLabel *>("caseQueueStatus"),held=shell.findChild<QLabel *>("caseQueueHeld");
+        if(!check(table&&report&&resume&&stop&&review&&policy&&status&&held,"queue controls"))return 1;
+        check(!resume->isEnabled()&&!report->isVisible(),"07 nothing to resume before a queue is open");
+        check(!openCaseQueue(shell,root+"/tank-a.fe").isEmpty(),"07 another file is refused");
+        check(openCaseQueue(shell,file).isEmpty(),"07 queue opened");
+        QTest::qWait(500);
+        check(report->isVisible()&&table->rowCount()==10&&resume->isEnabled()&&resume->text()=="Resume 10 cases"&&policy->currentText()=="Retry once, then skip","07 ten ready cases and the saved policy");
+        const auto revision=engine.stateRevision;
+        auto until=[&](auto ready,int limit){QElapsedTimer clock;clock.start();while(!ready()&&clock.elapsed()<limit)QTest::qWait(50);return ready();};
+        auto record=[&]{return caseQueueRecord(shell);};
+        resume->click();
+        check(until([&]{return QFileInfo::exists(root+"/runs/"+id+"/attempt-5-1.json");},60000),"07 case 5 started");
+        QTest::qWait(300);
+        check(stop->isVisible()&&!resume->isVisible()&&!review->isEnabled(),"07 Stop replaces Resume while a queue runs");
+        stop->click();
+        check(until([&]{return !record()["running"].toBool();},30000),"07 Stop ends the queue");
+        QTest::qWait(400);
+        auto cell=[&](int row,int column){return table->item(row,column)->text();};
+        check(record()["check"].toObject()["completed"]==4&&resume->text()=="Resume 6 cases"&&!QFileInfo::exists(root+"/runs/"+id+"/attempt-6-1.json"),"07 four results kept, six can resume");
+        auto frozen=[&]{
+            QMap<QString,QString> files;
+            const auto runs=root+"/runs/";
+            for(int i=1;i<=4;++i){
+                const auto receipt=runs+id+QString("/case-%1.json").arg(i);
+                QFile f(receipt);
+                if(!f.open(QIODevice::ReadOnly))return QMap<QString,QString>{};
+                QStringList paths{receipt};
+                const QDir run(runs+QJsonDocument::fromJson(f.readAll()).object()["run_id"].toString());
+                for(const auto &name:run.entryList(QDir::Files))paths<<run.filePath(name);
+                for(const auto &path:paths){
+                    QFile one(path);
+                    if(!one.open(QIODevice::ReadOnly))return QMap<QString,QString>{};
+                    files[path]=QString::fromLatin1(QCryptographicHash::hash(one.readAll(),QCryptographicHash::Sha256).toHex())+" "+QFileInfo(path).lastModified().toString(Qt::ISODateWithMs);
+                }
+            }
+            return files;
+        };
+        const auto before=frozen();
+        put("loads-b.inc","PARAMETER load = 2 // b\n");
+        table->selectRow(0);
+        review->click();
+        QTest::qWait(300);
+        check(cell(4,4)=="Changed include"&&cell(4,5)=="Hold"&&cell(5,4)=="Blocked predecessor"&&cell(6,5)=="Hold"&&cell(7,5)=="Resume"&&cell(0,5)=="Keep result","07 case 5 held with 6 and 7");
+        check(table->currentRow()==4&&resume->text()=="Resume 3 cases"&&held->text().contains("Cases 6 and 7 depend on it"),"07 Review selects the held case");
+        QStringList facts;
+        bool clipped=false;
+        for(auto label:shell.findChildren<QLabel *>("caseQueueFact")){facts<<label->text();clipped=clipped||label->height()<label->fontMetrics().height()||label->width()<label->fontMetrics().horizontalAdvance(label->text());}
+        check(!clipped,"07 preflight values are not clipped");
+        check(facts.contains("Changed")&&facts.count("Verified")==3,"07 preflight names the changed include: "+facts.join(" | "));
+        for(auto scheme:{Theme::Scheme::Dark,Theme::Scheme::Light})for(auto size:{client,QSize(1280,800),QSize(1000,768)}){
+            Theme::setOverride(scheme);Theme::apply(*qApp);
+            shell.setFixedSize(size);
+            QTest::qWait(500);
+            const QString tag=QString("07-queue-%1-%2").arg(scheme==Theme::Scheme::Dark?"dark":"light").arg(size.width());
+            check(QRegion(resume->rect()).subtracted(resume->visibleRegion()).isEmpty()&&shell.screen()->grabWindow(shell.winId()).save(directory+"/"+tag+".png"),tag+" Resume visible");
+        }
+        shell.setFixedSize(client);
+        QTest::qWait(300);
+        resume->click();
+        QTest::qWait(300);
+        check(until([&]{return !record()["running"].toBool();},60000),"07 three cases finish");
+        QTest::qWait(400);
+        const auto after=record()["check"].toObject();
+        check(after["completed"]==7&&after["held"]==3&&!resume->isEnabled()&&!QFileInfo::exists(root+"/runs/"+id+"/attempt-5-2.json")&&QFileInfo::exists(root+"/runs/"+id+"/case-10.json"),"07 only 8 to 10 ran");
+        check(!before.isEmpty()&&frozen()==before,"07 the four completed results keep their hashes and times");
+        check(engine.stateRevision==revision,"07 the live model is unchanged");
+        // Use up the project time, then restore the include: ready, but refused.
+        put("loads-b.inc","PARAMETER load = 1 // b\n");
+        QString why;
+        check(Mcp::RunStore(root).appendUsage("fixture","fixture",1e8,&why)&&openCaseQueue(shell,file).isEmpty(),"07 reopened without time left "+why);
+        QTest::qWait(500);
+        check(resume->text()=="Resume 3 cases"&&!resume->isEnabled()&&status->text().contains("Not enough time"),"07 Resume is disabled below the reserve: "+status->text());
+        check(shell.screen()->grabWindow(shell.winId()).save(directory+"/07-budget.png"),"budget capture");
+        mode->setCurrentIndex(4);
+        Q_EMIT mode->activated(4);
+        QTest::qWait(400);
+        check(!report->isVisible(),"07 the table closes with the mode");
+        log<<(pass?"RESULT PASS":"RESULT FAIL")<<'\n';
+        return pass?0:1;
+    }
     if(qEnvironmentVariableIntValue("EVOLVER_VERIFY_LIMIT_SETUP")==4){
         // SE-FIT B3: a real family gap after two lost workers, then an explicit
         // cold branch. Same coarse tank as check-predict.py.

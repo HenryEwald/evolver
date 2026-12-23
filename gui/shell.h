@@ -569,6 +569,7 @@ public:
     using Terminal=std::function<void(Receipt,const CommandHistory::Record &)>;
     bool dispatch(const struct LimitSearchJob &);
     bool dispatch(const struct LimitFamilyJob &);
+    bool dispatch(const struct CaseQueueJob &);
     bool dispatch(const QString &command, const QString &origin,
                   Receipt *receipt=nullptr,Terminal terminal={});
     struct PromptTarget {

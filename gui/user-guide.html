@@ -2300,6 +2300,26 @@ rerun it, and the unfinished cases directly after it, as a new family with a new
 time limit. Its tooltip gives the case count and branch. The new family names the
 gap it came from. The first family keeps its gap and logs; switch between them
 with Family history.</p></section>
+<section><a name="case-queue"></a><h2>Case queue</h2>
+<p>A case queue is a saved, ordered list of datafiles and commands. It records the
+SHA-256 of every datafile, include and command, and of the engine, when it is
+approved. An agent saves one with <code>case_queue_create</code>. In Study set Mode to
+<strong>Case queue</strong> and choose <strong>Open saved queue</strong>, then pick
+<code>runs/&lt;queue&gt;/queue.json</code>.</p>
+<p>The table compares each case with its approval. Completed cases keep their result.
+Ready cases can run. A case is held when a file was changed, moved or became
+unreadable, when its includes resolve to other files, or when the engine changed.
+Cases that depend on a held or failed case are held too. Select a case to see the
+approved and current hashes in Preflight. <strong>Review changes</strong> reads all
+inputs again.</p>
+<p><strong>Resume</strong> runs only the ready cases, in order, in private engines. It is
+disabled when the remaining project time is less than the reserved time, which is the
+sum of the ready cases' limits. Stop cancels the active case; it can be resumed later.
+To accept a changed input, save a new queue. If the program was killed during a case,
+recover that run with <code>evolver-mcp --recover-run</code> and open the queue again.</p>
+<p>A queue case may not load other files, start programs or write files itself. Use
+<code>#include</code> for shared input. A case without its own datafile continues from
+the saved final state of the case it follows.</p></section>
 <section><a name="critical-fill"></a><h2>Critical fill and topology</h2>
 <p>For an MCP parameter grid (<code>sweep_run</code>), check the status of
 each row in <code>sweep.csv</code>. Stop before publication marks the active

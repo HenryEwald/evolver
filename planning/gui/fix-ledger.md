@@ -2714,3 +2714,19 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: Claude Code, 2026-12-23 (relay A2.2)
 - Triage: Not caused by SE-FIT A2.2. The check combines several conditions; which one fails was not determined.
 - Status: Reproduced
+
+### FIX-194: MCP path policy does not follow Windows directory junctions
+
+- Date: 2026-12-23
+- Build: build-mcp-gui evolver-mcp.exe, catalog 1.61
+- Kind: tool
+- Class: product
+- Origin: existing
+- Tried: Replaced a project folder with a junction to a folder outside the project, then checked a saved queue that reads it.
+- Observed: Policy::canRead accepted the path, because QFileInfo::canonicalFilePath keeps the junction path in Qt 6.8.3.
+- Expected: A path that leads outside the allowed roots is refused.
+- Error text: none
+- Workaround: Case queues resolve the final path themselves (gui/mcp/casequeue.cpp, finalPath). Other tools do not.
+- Session: Claude Code, 2026-12-23 (relay B4)
+- Triage: Move finalPath into Policy and check hosts whose project folder is itself behind a junction.
+- Status: Reproduced
