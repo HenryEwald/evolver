@@ -33,7 +33,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | C2 | delivered, checkpointed collapse and swap trials as the MCP tool mesh_cleanup (check-mesh-cleanup.py); Screen 08 cleanup controls left to C3 | se-fit-2/checks.txt, relay C2 |
 | C3 | delivered, the coupled relax, clean and refine loop as the MCP tool mesh_loop (check-mesh-loop.py); no window controls: Screen 08 trial cleanup, cleanup checks, cycle count and Restore checkpoint are open | se-fit-2/checks.txt, relay C3 |
 | C4 | delivered, Classify on a saved copy of a converged state as the MCP tool point_classify, with the escape as the separate tool saddle_escape_start (check-classify.py); no new window controls | se-fit-2/checks.txt, relay C4 |
-| C5 | partial (the summary overlaps the plot by 10 px in the outdated state), distributions on fixed bins as the MCP tool mesh_distribution (check-mesh-distribution.py) and before/after in the Mesh panel (route SETUP=6) | se-fit-2/checks.txt, se-fit-2/histograms.md, relay C5 |
+| C5 | delivered, distributions on fixed bins as the MCP tool mesh_distribution (check-mesh-distribution.py) and before/after in the Mesh panel (route SETUP=6) | se-fit-2/checks.txt, se-fit-2/histograms.md, relay C5 |
 | D1-D4 | not started | |
 | E1-E5 | Merged bcb405a5 | [Integration checks](../validation/se-fit-integration/checks.txt) |
 
@@ -47,7 +47,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | 05 | Study comparison, recall, CSV, paired gap status through s175 | Partial | pending |
 | 06 | Failed and unresolved logs s177–178 | Partial | pending |
 | 07 | Queue table, preflight, resume, stop, budget (relay B4), live times and stopped rows (relay B5) | Partial | pending |
-| 08 | partial: C1 rows only; no cleanup or loop controls | se-fit-2/checks.txt, relay C1 | |
+| 08 | partial: C1 rows and C5 distributions; no cleanup or loop controls | se-fit-2/checks.txt, relay C1 | |
 | 09-11 | not started | | |
 | 12-13 | Integrated s179 | Pass with differences | pending |
 

@@ -1380,3 +1380,17 @@ The panel changed after the full unit run; fixLedger, controlHelpLint, mcpDrift,
 meshDistribution and meshTarget were repeated on the final build.
 bin/ evolver-gui, evolver-gui-unit and evolver-mcp updated, cmp OK; engine and CLI unchanged.
 Not run: mesh_distribution in an attached GUI session.
+
+SE-FIT C5 completed (2026-12-23). The failing window check above is fixed; PARTIAL no longer applies.
+Cause: QFormLayout adds up rows by height for width but lays a wrapped label out at its
+minimum hint, two lines for the one-line notice. The page was 16 px short (698 of 714) and
+later rows overlapped. The panel's wrapped labels now have exactly the height of their text.
+Window route SETUP=6, DPR 1: 42/42, RESULT PASS. New check: the summary is whole (96 of 96 px)
+and ends above the button (670, 677). It failed on an earlier attempt that only grouped the
+plot and the summary. Captures 08-outdated dark and 08-compare light inspected.
+Units: meshTarget 32, meshDistribution 46, controlHelpLint 12, fixLedger 20, all PASS.
+Neighbors, regressions.ps1 run 20261223-173439-49b0cf29, 6/6 PASS: workspace-navigation 181,
+workspace-visual 231, usability 70, fluid-core 102, design-workspace 128, fluid-results 220.
+check.ps1 stopped before any route on its ledger check (FIX-191), so the runner was called directly.
+bin/ evolver-gui and evolver-gui-unit updated, cmp OK. Full unit run not repeated.
+Screen 08 stays partial: cleanup and loop controls are not built.
