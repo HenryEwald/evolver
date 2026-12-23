@@ -247,6 +247,71 @@ UNIT_SUITE(mcpLimitSearch)
     u.check(volumeRefused([&](QJsonObject &a) { a["design"] = boxed.toJson(); }, "sphere"), "volume: a gas body that is not a sphere is refused");
     u.check(!limitFamilySchema()["properties"].toObject().contains("parameter"), "volume: family search stays signed Bo only");
 
+    // SE-FIT A2.2: an explicitly writable runtime parameter through the same entry.
+    // It drives the load here, so its domain is signed.
+    auto writable = design; writable.parameters = {{"load", "Load_bo", "0.25", true}, {"fixed", "fixed_bo", "0.25", false}}; writable.gravity.bond = "Load_bo";
+    auto runtimeArgs = args; runtimeArgs["design"] = writable.toJson(); runtimeArgs["parameter"] = "runtime_parameter";
+    runtimeArgs["runtime"] = QJsonObject{{"name", "load_bo"}, {"unit", "1"}, {"domain", QJsonArray{-2, 2}}};
+    const auto runtime = parseLimitSearch(runtimeArgs, &why);
+    u.check(runtime && runtime->runtime && runtime->runtime->name == "Load_bo" && runtime->body == "1" && runtime->spec.domain.name == "runtime_parameter" && runtime->spec.domain.lo == -2 && runtime->spec.domain.hi == 2,
+            "runtime: declared parameter parses: " + why);
+    if (runtime) {
+        const auto p = runtime->frozen.value("parameter").toObject();
+        u.check(p["name"] == "runtime_parameter" && p["runtime_parameter"] == "Load_bo" && p["unit"] == "1" && p["legal_lower"] == "-2" && p["legal_upper"] == "2" && p["lower"] == "-1" && p["upper"] == "1",
+                "runtime: name, unit, legal domain and exact bounds frozen");
+        const auto reloaded = QJsonDocument::fromJson(QJsonDocument(runtime->frozen).toJson()).object();
+        u.check(digest(reloaded).toStdString() == runtime->spec.specDigest, "runtime: frozen spec reloads to the same digest");
+        auto wider = runtimeArgs; wider["runtime"] = QJsonObject{{"name", "load_bo"}, {"unit", "1"}, {"domain", QJsonArray{-3, 2}}};
+        const auto other = parseLimitSearch(wider, &why);
+        u.check(other && other->spec.specDigest != runtime->spec.specDigest, "runtime: digest covers the declared domain");
+        auto s = runtime->spec; s.width = 1e-6; s.maxAttempts = 64;
+        const auto later = [](std::function<LimitProbeOutcome(const L::Request &, int)> f) -> Script {
+            return [f](const L::Request &r, int call, auto done, JobManager &jobs, const QString &) { QTimer::singleShot(1, &jobs, [f, r, call, done] { const auto o = f(r, call); done(o); done(o); }); };
+        };
+        const auto flip = [](LimitProbeOutcome o) { o.sample.side = o.sample.side == L::Side::Above ? L::Side::Below : L::Side::Above; return o; };
+        for (double root : {-0.375, 0.375}) {   // both signs, both senses, exact reload and links
+            const auto sign = root < 0 ? QString("runtime negative: ") : QString("runtime positive: ");
+            const auto found = drive(s, later([root](const L::Request &r, int) { return observed(r, root); }));
+            u.check(found.state == "done" && found.rows.size() == found.calls && found.search.lo < root && found.search.hi >= root && found.search.hi - found.search.lo <= 1e-6, sign + "bracket found, duplicate callbacks ignored");
+            const auto result = QJsonDocument::fromJson(QJsonDocument(limitSearchResult(found.search, found.rows, *runtime)).toJson()).object(); const auto back = result["bracket"].toObject();
+            u.check(back["lower"].toString().toDouble() == found.search.lo && back["upper"].toString().toDouble() == found.search.hi && !back["lower_run"].toString().isEmpty() && !back["upper_run"].toString().isEmpty()
+                        && back["lower_run"] != back["upper_run"], sign + "full-precision reload and both run links");
+            u.check(result["parameter"] == "runtime_parameter" && result["units"].toObject()["value"] == "1" && found.rows.first().toObject().contains("value") && !found.rows.first().toObject().contains("bond"), sign + "result names the parameter kind and declared unit");
+            auto down = s; down.sense = L::Sense::Falling;
+            const auto falling = drive(down, later([root, flip](const L::Request &r, int) { return flip(observed(r, root)); }));
+            u.check(falling.state == "done" && falling.search.lo == found.search.lo && falling.search.hi == found.search.hi, sign + "falling sense finds the same bracket");
+        }
+        u.check(drive(s, later([flip](const L::Request &r, int) { return flip(observed(r, 0.375)); })).state == "wrong_sense", "runtime: reversed sense refused");
+        const auto equal = drive(s, later([](const L::Request &r, int) { return observed(r, 5); }));
+        u.check(equal.state == "not_bracketed" && equal.calls == 2 && !limitSearchResult(equal.search, equal.rows, *runtime).contains("bracket"), "runtime: equal endpoint sides give no bracket");
+        const auto band = drive(s, later([](const L::Request &r, int call) { auto o = observed(r, 0.375); if (call == 2) o.sample.side = L::Side::Indeterminate; return o; }));
+        u.check(band.state == "indeterminate" && band.search.lo == -1 && band.search.hi == 1, "runtime: tolerance band stops without moving a bound");
+        const auto unconverged = drive(s, later([](const L::Request &r, int call) { auto o = observed(r, 0.375); if (call == 2) o.sample.convergenceKnown = false; return o; }));
+        u.check(unconverged.state == "convergence_missing" && unconverged.search.lo == -1 && unconverged.search.hi == 1, "runtime: missing convergence stops the search");
+        auto wide = s; wide.perRound = 3; std::vector<std::function<void()>> held;
+        const auto contradictory = drive(wide, [&held](const L::Request &r, int call, auto done, JobManager &jobs, const QString &) {
+            auto o = observed(r, 0.375); if (call >= 2) o.sample.side = call == 2 ? L::Side::Above : L::Side::Below;
+            if (call < 2) { QTimer::singleShot(1, &jobs, [o, done] { done(o); }); return; }
+            held.push_back([o, done] { done(o); });
+            if (held.size() == 3) QTimer::singleShot(1, &jobs, [&held] { for (auto it = held.rbegin(); it != held.rend(); ++it) (*it)(); });
+        });
+        u.check(contradictory.state == "non_monotone" && contradictory.search.lo == -1 && contradictory.search.hi == 1, "runtime: contradictory out-of-order evidence never narrows: " + contradictory.state);
+        auto fine = s; fine.lo = 0.25; fine.hi = std::nextafter(std::nextafter(0.25, 1), 1); fine.width = 1e-20;
+        const auto exhausted = drive(fine, later([fine](const L::Request &r, int) { return observed(r, fine.hi); }));
+        u.check(exhausted.state == "precision_exhausted", "runtime: exhausted precision reported: " + exhausted.state);
+    }
+    const auto runtimeRefused = [&](std::function<void(QJsonObject &)> edit, const QString &text) {
+        auto copy = runtimeArgs; edit(copy); QString reason; const bool ok = !parseLimitSearch(copy, &reason) && reason.contains(text, Qt::CaseInsensitive);
+        if (!ok) u.check(false, "unexpected runtime reason: " + reason);
+        return ok;
+    };
+    u.check(runtimeRefused([](QJsonObject &a) { a["bracket"] = QJsonArray{-1, 2.5}; }, "domain"), "runtime: bracket beyond the declared domain refused");
+    u.check(runtimeRefused([](QJsonObject &a) { a.remove("runtime"); }, "runtime is required") && runtimeRefused([](QJsonObject &a) { a["parameter"] = "signed_bond"; }, "refused otherwise"), "runtime: declaration required exactly with its parameter kind");
+    u.check(runtimeRefused([](QJsonObject &a) { a["runtime"] = QJsonObject{{"name", "fixed_bo"}, {"unit", "1"}, {"domain", QJsonArray{-2, 2}}}; }, "not marked runtime"), "runtime: ordinary design parameter refused");
+    auto sized = writable; for (auto &f : sized.features) if (f.id == "gas") f.dims["radius"] = "0.4+Load_bo";
+    u.check(runtimeRefused([&](QJsonObject &a) { a["design"] = sized.toJson(); a["bracket"] = QJsonArray{0, 1.5}; }, "upper value"), "runtime: geometry that no longer fits is refused before launch");
+    u.check(!limitFamilySchema()["properties"].toObject().contains("runtime"), "runtime: family search stays signed Bo only");
+
     // Registration, schema and budget refusal before engines start.
     QTemporaryDir tmp; Policy policy; policy.addRoot(tmp.path(), true); EnginePool pool(policy, []() -> HeadlessWorkspace * { return nullptr; });
     SessionManager sessions(pool, policy, tmp.path()); JobManager jobs; ToolRegistry tools; registerLimitSearchTools(tools, sessions, pool, jobs);
@@ -327,6 +392,14 @@ UNIT_SUITE(mcpLimitSearch)
     u.check(volumeJob.state == "failed" && volumeRow["value"].toString().toDouble() == 0.2 && mapped && mapped->value("gas_volume") == volumeRow["value"]
             && std::abs(mapped->value("generated_target").toString().toDouble() - 0.2) <= 0.2e-14 && !mapped->value("radius").toString().isEmpty(),
             "volume: probe record keeps the requested volume, radius and generated target");
+    tool->handler(runtimeArgs, {}, [&](ToolResult v) { r = v; });
+    JobRecord runtimeJob;
+    jobs.wait(r.structured["id"].toString(), 5000, [&](JobRecord record) { runtimeJob = record; loop.quit(); });
+    if (runtimeJob.id.isEmpty()) loop.exec();
+    const auto runtimeRow = runtimeJob.result["probes"].toArray().first().toObject();
+    const auto written = RunStore(tmp.path()).readJson(runtimeRow["run_id"].toString(), "mapping.json");
+    u.check(runtimeJob.state == "failed" && runtimeRow["value"] == "-1" && written && written->value("value") == "-1" && written->value("runtime_parameter") == "Load_bo" && written->value("unit") == "1",
+            "runtime: probe record keeps the parameter, value and unit");
 }
 
 // SE-FIT A5 family job: parse, per-case request, and the one-at-a-time driver

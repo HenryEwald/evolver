@@ -54,4 +54,28 @@ QJsonObject gasVolumeRecord(const FluidDesign &, const GeneratedStudy &, const I
 // Empty when the engine reports the body as fixed-volume, with exactly the
 // generated target, and its solved volume meets the target.
 QString verifyAppliedVolume(const GeneratedStudy &, const QString &body, double volume, const QJsonObject &numericalState);
+
+// SE-FIT A2 explicitly writable runtime parameter. The search varies one design
+// parameter that its author marked runtime; other design parameters, generated
+// controls (bond_*, gx, ...) and measurements are never searchable. The engine
+// has no units or domains, so the caller declares both and they are frozen with
+// the spec. Each probe replaces the parameter's expression by exactDecimal(value)
+// and regenerates, so geometry and dependent parameters that use it follow.
+struct RuntimeParameter {
+    QString name;            // as spelled in the design
+    QString unit;            // one of runtimeUnits(), model units
+    double lo = 0, hi = 0;   // declared legal domain, finite, lo < hi
+};
+const QStringList &runtimeUnits();
+// Resolves {name, unit, domain: [lo, hi]} against the design. Requires a
+// dimensionless design and, for a parameter used as a contact angle, "deg".
+std::optional<RuntimeParameter> runtimeParameter(const FluidDesign &, const QJsonObject &declared, QString *why);
+std::optional<FluidDesign> withRuntimeParameter(const FluidDesign &, const RuntimeParameter &, double value, QString *why);
+// Empty when the generated study declares the parameter once, as a runtime
+// parameter, with exactly this value and not as an optimizing parameter.
+QString verifyGeneratedRuntime(const GeneratedStudy &, const RuntimeParameter &, double value);
+QJsonObject runtimeRecord(const FluidDesign &, const GeneratedStudy &, const RuntimeParameter &, double value);
+// Empty when, after the solve, the engine reports a writable, non-optimizing
+// real parameter that still holds exactly this value.
+QString verifyAppliedRuntime(const GeneratedStudy &, const RuntimeParameter &, double value, const QJsonObject &numericalState);
 }

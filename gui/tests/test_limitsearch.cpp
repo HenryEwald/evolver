@@ -277,6 +277,51 @@ UNIT_SUITE(gasVolume)
     u.check(!L::validate(s).empty(), "negative lower volume refused");
 }
 
+UNIT_SUITE(runtimeSearchParameter)
+{
+    auto base = bondBubble(); QString why;
+    base.parameters = {{"p1", "Bubble_r", "0.3", true}, {"p2", "fixed_r", "0.3", false}, {"p3", "half", "bubble_r/2", false}};
+    base.features[1].dims["radius"] = "2*half";   // reached through a dependent parameter
+    const auto declare = [](const QString &name, const QString &unit = "L0", QJsonValue domain = QJsonArray{-0.5, 0.5}) { return QJsonObject{{"name", name}, {"unit", unit}, {"domain", domain}}; };
+    const auto p = runtimeParameter(base, declare("bubble_R"), &why);
+    u.check(p && p->name == "Bubble_r" && p->unit == "L0" && p->lo == -0.5 && p->hi == 0.5, "runtime parameter resolved with its unit and domain: " + why);
+    if (!p) return;
+    const auto state = [](const QString &value, bool readOnly = false, bool optimizing = false, const QString &type = "real") {
+        return QJsonObject{{"parameters", QJsonArray{QJsonObject{{"name", "bubble_r"}, {"type", type}, {"value", value}, {"read_only", readOnly}, {"optimizing", optimizing}}}}};
+    };
+    QStringList models;
+    for (double x : {0.1, 1.0 / 3, 0.4}) {
+        const auto name = exactDecimal(x); const auto d = withRuntimeParameter(base, *p, x, &why);
+        u.check(d && d->parameters[0].expression == name && d->parameters[1].expression == "0.3" && d->features[1].dims == base.features[1].dims && base.parameters[0].expression == "0.3", "value " + name + " changes only the copied parameter: " + why);
+        if (!d) continue;
+        const auto study = generate(*d); const auto generated = verifyGeneratedRuntime(study, *p, x);
+        u.check(study.errors.isEmpty() && generated.isEmpty(), "value " + name + " generated exactly: " + study.errors.join("; ") + generated);
+        const double volume = 4 * 3.14159265358979323846 * x * x * x / 3;
+        u.check(!study.model.bodies.isEmpty() && std::abs(study.model.bodies[0].targetVolume.value_or("0").toDouble() - volume) < 1e-12, "value " + name + " regenerates dependent geometry");
+        models << QString::fromUtf8(emitDatafile(study));
+        const auto record = runtimeRecord(*d, study, *p, x);
+        u.check(record["runtime_parameter"] == "Bubble_r" && record["value"] == name && record["unit"] == "L0" && record["domain"].toArray() == QJsonArray{"-0.5", "0.5"}, "value " + name + " mapping record");
+        u.check(verifyAppliedRuntime(study, *p, x, state(name)).isEmpty(), "value " + name + " applied value accepted");
+        u.check(verifyAppliedRuntime(study, *p, x, state(exactDecimal(std::nextafter(x, 1)))).contains("differs from requested") && verifyAppliedRuntime(study, *p, x, state("nan")).contains("differs"), "value " + name + " changed engine value refused");
+        u.check(verifyAppliedRuntime(study, *p, x, state(name, true)).contains("read-only") && verifyAppliedRuntime(study, *p, x, state(name, false, true)).contains("optimizing")
+                    && verifyAppliedRuntime(study, *p, x, state(name, false, false, "string")).contains("not numeric") && verifyAppliedRuntime(study, *p, x, {}).contains("does not list"), "value " + name + " unwritable or missing engine parameter refused");
+        u.check(verifyGeneratedRuntime(study, *p, 0.2).contains("differs from requested"), "value " + name + " stale study refused");
+    }
+    u.check(models.size() == 3 && models[0] != models[1] && models[1] != models[2], "each value emits its own model");
+    const auto refused = [&](const FluidDesign &d, const QJsonObject &declared, const QString &text) { const bool ok = !runtimeParameter(d, declared, &why) && why.contains(text); if (!ok) u.check(false, "unexpected reason: " + why); return ok; };
+    u.check(refused(base, declare("fixed_r"), "not marked runtime") && refused(base, declare("bond_Gas"), "no parameter") && refused(base, declare(""), "name"), "ordinary, generated and unnamed parameters refused");
+    u.check(refused(base, declare("Bubble_r", ""), "unit") && refused(base, declare("Bubble_r", "mm"), "unit"), "missing or unknown unit refused");
+    u.check(refused(base, declare("Bubble_r", "L0", {}), "domain") && refused(base, declare("Bubble_r", "L0", QJsonArray{1, 0}), "ordered") && refused(base, declare("Bubble_r", "L0", QJsonArray{0, "1"}), "two numbers"), "missing or unordered domain refused");
+    auto extra = declare("Bubble_r"); extra["scale"] = 2; u.check(refused(base, extra, "Unknown"), "unknown metadata refused");
+    auto si = base; si.units.system = "si"; u.check(refused(si, declare("Bubble_r"), "dimensionless"), "SI design refused");
+    auto angle = base; angle.angles = {{base.fluids[1].id, "tank", "Bubble_r"}};
+    u.check(refused(angle, declare("Bubble_r"), "contact angle") && runtimeParameter(angle, declare("Bubble_r", "deg"), &why), "a contact angle must be declared in deg");
+    u.check(!withRuntimeParameter(base, *p, 0.6, &why) && why.contains("outside") && !withRuntimeParameter(base, *p, NAN, &why) && why.contains("finite"), "value outside the declared domain refused");
+    namespace L = Fluid::Limit; L::Spec s; s.domain = L::Domain::runtime(p->lo, p->hi); s.lo = -0.5; s.hi = 0.5; s.width = 0.01; s.specDigest = "x";
+    u.check(L::validate(s).empty(), "declared bounds may cross zero"); s.hi = 0.51;
+    u.check(!L::validate(s).empty(), "bracket beyond the declared domain refused");
+}
+
 UNIT_SUITE(familyOrientation)
 {
     const auto base = bondBubble();

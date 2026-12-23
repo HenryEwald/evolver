@@ -3,11 +3,12 @@
 // (planning/gui/SE-FIT-PLAN.md A1, A2 signed-load path, B1, B2). One shared
 // entry validates and freezes the spec for the desktop panel and MCP, and
 // runs each probe as a cold private worker attempt; the live engine is never
-// used. The search parameter is signed Bo (default) or a positive gas volume;
-// general runtime parameters are separate A2.2 work.
+// used. The search parameter is signed Bo (default), a positive gas volume or a
+// design parameter marked runtime with a declared unit and legal domain.
 #include "toolregistry.h"
 #include "../fluid/limitsearch.h"
 #include "../fluid/fluiddesign.h"
+#include "../fluid/limitadapter.h"
 #include "policy.h"
 #include <QMap>
 #include <QPair>
@@ -18,8 +19,10 @@ class JobManager; class JobHandle; class SessionManager; class EnginePool;
 // The validated, frozen request. Every field is recorded in spec.json.
 struct LimitSearchRequest {
     Fluid::FluidDesign design; QString gas, body, command, schedule, lengthUnit;
-    // "signed_bond" or "gas_volume"; gasId is the feature whose volume is varied.
+    // "signed_bond", "gas_volume" or "runtime_parameter". gasId is the feature
+    // whose volume is varied; runtime is set only for a runtime parameter.
     QString parameter = "signed_bond", gasId;
+    std::optional<Fluid::RuntimeParameter> runtime;
     bool gasVolume() const { return parameter == "gas_volume"; }
     int axis = 2; bool maximum = true; double plane = 0, tolerance = 0;
     double silenceSeconds = 600, hardSeconds = 3600;

@@ -137,4 +137,71 @@ QString verifyAppliedVolume(const GeneratedStudy &study, const QString &label, d
     }
     return "Engine state does not list body " + label;
 }
+const QStringList &runtimeUnits()
+{
+    static const QStringList units{"1", "deg", "L0", "L0^2", "L0^3", "sigma0", "sigma0/L0"};
+    return units;
+}
+static bool sameName(const QString &a, const QString &b) { return a.trimmed().compare(b.trimmed(), Qt::CaseInsensitive) == 0; }
+std::optional<RuntimeParameter> runtimeParameter(const FluidDesign &d, const QJsonObject &declared, QString *why)
+{
+    const auto refuse = [why](const QString &reason) { if (why) *why = reason; return std::optional<RuntimeParameter>(); };
+    for (const auto &key : declared.keys()) if (key != "name" && key != "unit" && key != "domain") return refuse("Unknown runtime parameter field: " + key);
+    RuntimeParameter p; p.name = declared.value("name").toString().trimmed(); p.unit = declared.value("unit").toString();
+    if (p.name.isEmpty()) return refuse("Runtime parameter needs a name");
+    if (d.units.system != "dimensionless") return refuse("Runtime parameter search requires a dimensionless design (D-186)");
+    const DesignParameter *found = nullptr;
+    for (const auto &q : d.parameters) if (sameName(q.name, p.name)) { if (found) return refuse("Ambiguous design parameter " + p.name); found = &q; }
+    if (!found) return refuse("Design has no parameter named " + p.name);
+    if (!found->runtime) return refuse("Design parameter " + found->name + " is not marked runtime");
+    p.name = found->name;
+    if (!runtimeUnits().contains(p.unit)) return refuse("Declare the unit of " + p.name + ": " + runtimeUnits().join(", "));
+    for (const auto &a : d.angles) if (sameName(a.degrees, p.name) && p.unit != "deg") return refuse("Runtime parameter " + p.name + " is a contact angle; its unit is deg");
+    const auto domain = declared.value("domain").toArray();
+    if (domain.size() != 2 || !domain[0].isDouble() || !domain[1].isDouble()) return refuse("Declare the legal domain of " + p.name + " as two numbers");
+    p.lo = domain[0].toDouble(); p.hi = domain[1].toDouble();
+    if (!std::isfinite(p.lo) || !std::isfinite(p.hi) || !(p.lo < p.hi)) return refuse("Legal domain of " + p.name + " must be finite and ordered");
+    return p;
+}
+std::optional<FluidDesign> withRuntimeParameter(const FluidDesign &d, const RuntimeParameter &p, double value, QString *why)
+{
+    const auto refuse = [why](const QString &reason) { if (why) *why = reason; return std::optional<FluidDesign>(); };
+    if (!std::isfinite(value)) return refuse("Runtime parameter value must be finite");
+    if (value < p.lo || value > p.hi) return refuse("Value " + exactDecimal(value) + " lies outside the declared domain of " + p.name);
+    auto copy = d; int changed = 0;
+    for (auto &q : copy.parameters) if (q.runtime && q.name == p.name) { q.expression = exactDecimal(value); ++changed; }
+    if (changed != 1) return refuse("Design has no single runtime parameter named " + p.name);
+    return copy;
+}
+QString verifyGeneratedRuntime(const GeneratedStudy &study, const RuntimeParameter &p, double value)
+{
+    if (!study.runtimeParameters.contains(p.name)) return "Generated study does not declare runtime parameter " + p.name;
+    const Authoring::Parameter *found = nullptr;
+    for (const auto &q : study.model.parameters) if (sameName(q.name, p.name)) { if (found) return "Generated study declares " + p.name + " more than once"; found = &q; }
+    if (!found) return "Generated study does not declare runtime parameter " + p.name;
+    if (found->optimizing) return "Generated parameter " + p.name + " is optimizing, not set by the search";
+    bool ok = false; const double generated = found->value.toDouble(&ok);
+    if (!ok || generated != value) return "Generated " + p.name + " = " + found->value + " differs from requested " + exactDecimal(value);
+    return {};
+}
+QJsonObject runtimeRecord(const FluidDesign &d, const GeneratedStudy &study, const RuntimeParameter &p, double value)
+{
+    return {{"runtime_parameter", p.name}, {"value", exactDecimal(value)}, {"unit", p.unit}, {"domain", QJsonArray{exactDecimal(p.lo), exactDecimal(p.hi)}},
+            {"length_scale", d.units.lengthScale}, {"L0", exactDecimal(study.scales.L0)}, {"bond", d.gravity.bond},
+            {"convention", "the runtime parameter's expression is replaced by value and the whole design is regenerated for every probe; unit and domain are declared by the caller"}};
+}
+QString verifyAppliedRuntime(const GeneratedStudy &study, const RuntimeParameter &p, double value, const QJsonObject &state)
+{
+    const auto generated = verifyGeneratedRuntime(study, p, value); if (!generated.isEmpty()) return generated;
+    for (const auto &v : state.value("parameters").toArray()) {
+        const auto q = v.toObject(); if (!sameName(q.value("name").toString(), p.name)) continue;
+        if (q.value("type").toString("real") == "string") return "Engine parameter " + p.name + " is not numeric";
+        if (q.value("read_only").toBool()) return "Engine parameter " + p.name + " is read-only";
+        if (q.value("optimizing").toBool()) return "Engine parameter " + p.name + " is optimizing, not set by the search";
+        bool ok = false; const QString text = q.value("value").toString(); const double applied = text.toDouble(&ok);
+        if (!ok || applied != value) return "Engine " + p.name + " = " + text + " differs from requested " + exactDecimal(value);
+        return {};
+    }
+    return "Engine state does not list " + p.name;
+}
 }

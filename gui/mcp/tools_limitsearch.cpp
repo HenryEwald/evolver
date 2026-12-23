@@ -44,8 +44,36 @@ const char *statusName(L::AttemptStatus s)
 QJsonObject link(const QString &path, const QString &name) { return {{"type", "resource_link"}, {"uri", QUrl::fromLocalFile(path).toString()}, {"name", name}, {"mimeType", "application/json"}}; }
 
 // Row key of the searched value. "gas_volume" already names the solved volume
-// of a row, so a volume search records its requested value as "value".
-QString valueKey(bool volume) { return volume ? "value" : "bond"; }
+// of a row, so every search other than signed Bo records its request as "value".
+QString valueKey(const QString &parameter) { return parameter == "gas_volume" || parameter == "runtime_parameter" ? "value" : "bond"; }
+// The three A2 adapters behind one probe path.
+std::optional<FluidDesign> probeDesign(const LimitSearchRequest &r, double value, QString *why)
+{
+    if (r.gasVolume()) return withGasVolume(r.design, r.gasId, value, why);
+    if (r.runtime) return withRuntimeParameter(r.design, *r.runtime, value, why);
+    return withSignedBond(r.design, value, why);
+}
+QString verifyGenerated(const LimitSearchRequest &r, const GeneratedStudy &study, double value)
+{
+    if (r.gasVolume()) return study.bodyFeatures.value(r.body) == r.gasId ? verifyGeneratedVolume(study, r.body, value) : "Regenerated body " + r.body + " is not the searched gas";
+    if (r.runtime) {
+        const auto *f = r.design.feature(study.bodyFeatures.value(r.body));
+        return f && (f->id == r.gas || f->name == r.gas) ? verifyGeneratedRuntime(study, *r.runtime, value) : "Regenerated body " + r.body + " is not the measured gas";
+    }
+    return {};
+}
+QString verifyApplied(const LimitSearchRequest &r, const GeneratedStudy &study, double value, const QJsonObject &state)
+{
+    if (r.gasVolume()) return verifyAppliedVolume(study, r.body, value, state);
+    if (r.runtime) return verifyAppliedRuntime(study, *r.runtime, value, state);
+    return verifyAppliedBond(study, state);
+}
+QJsonObject probeRecord(const LimitSearchRequest &r, const FluidDesign &copy, const GeneratedStudy &study, double value)
+{
+    if (r.gasVolume()) return gasVolumeRecord(copy, study, r.gasId, r.body, value);
+    if (r.runtime) return runtimeRecord(copy, study, *r.runtime, value);
+    return signedBondRecord(copy, study, value);
+}
 // Neighbouring volumes this close map to one sphere radius (cube root).
 constexpr double kGasVolumeSpacing = 64 * std::numeric_limits<double>::epsilon();
 
@@ -74,7 +102,7 @@ struct Driver : std::enable_shared_from_this<Driver> {
                 *once = true; --self->pending;
                 auto row = o.row;
                 row["probe"] = QString::fromStdString(request.probeId); row["attempt_id"] = QString::fromStdString(request.attemptId);
-                row["attempt"] = request.attempt; row[valueKey(self->search.spec.domain.name == "gas_volume")] = exactDecimal(request.parameter); row["seconds"] = o.seconds;
+                row["attempt"] = request.attempt; row[valueKey(QString::fromStdString(self->search.spec.domain.name))] = exactDecimal(request.parameter); row["seconds"] = o.seconds;
                 // Stop may arrive after publication while the private worker closes.
                 // Invalidate reservations before delivery, including the last midpoint.
                 if (self->job.cancelled() && !self->search.terminal()) L::cancel(self->search);
@@ -150,7 +178,7 @@ struct Execution : std::enable_shared_from_this<Execution> {
             auto rows = recorded;
             for (const auto &a : live) {
                 QJsonObject row{{"attempt_id", QString::fromStdString(a->request.attemptId)},
-                    {"run_id", a->record.id}, {valueKey(req.gasVolume()), exactDecimal(a->request.parameter)},
+                    {"run_id", a->record.id}, {valueKey(req.parameter), exactDecimal(a->request.parameter)},
                     {"stage", a->stage}, {"seconds", now - a->began}, {"idle_s", now - a->lastActivity}};
                 // A replacement shows its verified inputs as soon as the check passes.
                 if (a->row.contains("retry_verified")) row["retry_verified"] = a->row["retry_verified"];
@@ -196,22 +224,19 @@ struct Execution : std::enable_shared_from_this<Execution> {
         a->watch = std::make_unique<L::WorkerWatch>(a->began, req.hardSeconds, stages());
         live.append(a);
         enter(a, "prepare");
-        QString why; const auto copy = req.gasVolume() ? withGasVolume(req.design, req.gasId, r.parameter, &why) : withSignedBond(req.design, r.parameter, &why);
+        QString why; const auto copy = probeDesign(req, r.parameter, &why);
         if (!copy) { finish(a, why, false); return; }
         a->design = *copy; a->study = std::make_shared<GeneratedStudy>(toolStudy(*copy, ctx));
         if (!a->study->errors.isEmpty()) { finish(a, "Generation failed: " + a->study->errors.join("; "), false); return; }
-        if (req.gasVolume()) {
-            if (a->study->bodyFeatures.value(req.body) != req.gasId) { finish(a, "Regenerated body " + req.body + " is not the searched gas", false); return; }
-            const auto generated = verifyGeneratedVolume(*a->study, req.body, r.parameter);
-            if (!generated.isEmpty()) { finish(a, generated, false); return; }
-        }
+        const auto generated = verifyGenerated(req, *a->study, r.parameter);
+        if (!generated.isEmpty()) { finish(a, generated, false); return; }
         QStringList problems; a->model = writeDesignFile(copy->userText, emitDatafile(*a->study), copy->hasGeometry() ? &*copy : nullptr, &problems);
         if (!problems.isEmpty() || a->model.isEmpty()) { finish(a, "Generation failed: " + problems.join("; "), false); return; }
         QString folder; a->record.id = store.create("limit_search_probe", &folder); a->record.kind = "limit_search_probe"; a->record.designSha256 = copy->sha256Hex();
         a->record.time = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs); a->record.schedule = req.command; a->record.replay = "not_run";
-        a->record.paramsJson = QString::fromUtf8(QJsonDocument(QJsonObject{{valueKey(req.gasVolume()), exactDecimal(r.parameter)}, {"attempt_id", QString::fromStdString(r.attemptId)}, {"search", root}}).toJson(QJsonDocument::Compact));
+        a->record.paramsJson = QString::fromUtf8(QJsonDocument(QJsonObject{{valueKey(req.parameter), exactDecimal(r.parameter)}, {"attempt_id", QString::fromStdString(r.attemptId)}, {"search", root}}).toJson(QJsonDocument::Compact));
         if (a->record.id.isEmpty()) { finish(a, "storage: " + store.error(), false); return; }
-        const auto mapping = req.gasVolume() ? gasVolumeRecord(*copy, *a->study, req.gasId, req.body, r.parameter) : signedBondRecord(*copy, *a->study, r.parameter);
+        const auto mapping = probeRecord(req, *copy, *a->study, r.parameter);
         const QByteArray commands = (req.command + ";\nfluid_report();\nprintf \"EVOLVER_REPLAY_ENERGY %21.17g\\n\", total_energy;\n").toUtf8();
         if (!store.writeArtifact(a->record.id, "model.fe", a->model) || !store.writeArtifact(a->record.id, "run.cmd", commands)
             || !store.writeArtifact(a->record.id, "mapping.json", QJsonDocument(mapping).toJson())) { finish(a, "storage: " + store.error(), false); return; }
@@ -300,7 +325,7 @@ struct Execution : std::enable_shared_from_this<Execution> {
             if (!self->alive() || a->finished) return;
             a->state = state;
             if (!why.isEmpty() || !a->w) { self->finish(a, why.isEmpty() ? "Worker closed" : why, false); return; }
-            const QString applied = self->req.gasVolume() ? verifyAppliedVolume(*a->study, self->req.body, a->request.parameter, state) : verifyAppliedBond(*a->study, state);
+            const QString applied = verifyApplied(self->req, *a->study, a->request.parameter, state);
             if (!applied.isEmpty()) { self->finish(a, applied, false); return; }
             const auto convergence = criticalFillConvergence(state, a->design, self->req.schedule);
             a->row["converged"] = convergence.value_or(false); a->row["convergence_known"] = convergence.has_value();
@@ -494,7 +519,7 @@ QJsonObject limitSearchResult(const L::Search &s, const QJsonArray &rows, const 
         {"event_definition", QString("model-frame %1 %2 of body %3 minus plane %4; strictly beyond +/-%5 counts, inside the band is indeterminate")
                                  .arg(req.maximum ? "maximum" : "minimum", axisName(req.axis), req.body, exactDecimal(req.plane), exactDecimal(req.tolerance))},
         {"width_target", exactDecimal(req.spec.width)}, {"attempts", attempts}, {"probes", rows}, {"spec", req.frozen}, {"spec_sha256", QString::fromStdString(req.spec.specDigest)},
-        {"units", QJsonObject{{valueKey(req.gasVolume()), req.gasVolume() ? "L0^3" : "1"}, {"extreme", req.lengthUnit}, {"plane", req.lengthUnit}, {"tolerance", req.lengthUnit}}},
+        {"units", QJsonObject{{valueKey(req.parameter), req.gasVolume() ? QString("L0^3") : req.runtime ? req.runtime->unit : QString("1")}, {"extreme", req.lengthUnit}, {"plane", req.lengthUnit}, {"tolerance", req.lengthUnit}}},
         // Separate questions: a geometric event, solver stopping and mesh/Hessian evidence.
         {"solver_convergence", "per probe: converged and convergence_known; not mesh convergence"},
         {"mesh_resolution", "not_evaluated (SE-FIT C1)"}, {"hessian", "not_evaluated (SE-FIT C4)"}};
@@ -509,10 +534,11 @@ QJsonObject limitSearchResult(const L::Search &s, const QJsonArray &rows, const 
 QJsonObject limitSearchSchema()
 {
     return objectSchema({{"design", prop("object", "Full dimensionless design document")}, {"gas", prop("string", "Gas feature ID or unique name")},
-        {"parameter", enumProp({"signed_bond", "gas_volume"}, "Searched parameter, default signed_bond; gas_volume regenerates the gas sphere")},
+        {"parameter", enumProp({"signed_bond", "gas_volume", "runtime_parameter"}, "Searched parameter, default signed_bond; gas_volume regenerates the gas sphere")},
+        {"runtime", prop("object", "{name, unit, domain: [lo,hi]} of a design parameter marked runtime; units " + runtimeUnits().join(", "))},
         {"axis", enumProp({"x", "y", "z"}, "Model-frame axis")}, {"extreme", enumProp({"max", "min"}, "Body extreme, default max")},
         {"plane", prop("number", "Plane position on the axis, model length")}, {"tolerance", prop("number", "Nonnegative plane band, model length; default 0")},
-        {"sense", enumProp({"rising", "falling"}, "Event side as the parameter increases, default rising")}, {"bracket", prop("array", "[lo,hi] signed Bond numbers or positive volumes (L0^3)")},
+        {"sense", enumProp({"rising", "falling"}, "Event side as the parameter increases, default rising")}, {"bracket", prop("array", "[lo,hi] signed Bond numbers, positive volumes (L0^3) or runtime values")},
         {"width", prop("number", "Positive width target")}, {"schedule", prop("string", "Generated command or zero-argument procedure")},
         {"require_convergence", prop("boolean", "Default true")}, {"max_attempts", prop("integer", "Attempt budget including failures, default 16")},
         {"retries", prop("integer", "0 or 1 verified replacement per probe, default 0")}, {"silence_s", prop("number", "Solve-stage silence limit, default 600")},
@@ -540,6 +566,11 @@ std::optional<LimitSearchRequest> parseLimitSearch(const QJsonObject &a, QString
     if ((a.contains("max_attempts") && a.value("max_attempts").toDouble() != s.maxAttempts) || (a.contains("retries") && a.value("retries").toDouble() != s.retriesPerProbe)) return refuse("Integer budgets required");
     r.silenceSeconds = a.value("silence_s").toDouble(600); r.hardSeconds = a.value("attempt_s").toDouble(3600);
     if (!std::isfinite(r.silenceSeconds) || r.silenceSeconds <= 0 || !std::isfinite(r.hardSeconds) || r.hardSeconds <= 0 || r.silenceSeconds > r.hardSeconds) return refuse("Worker limits must be positive with silence_s <= attempt_s");
+    if (a.contains("runtime") != (r.parameter == "runtime_parameter")) return refuse("runtime is required with parameter runtime_parameter and refused otherwise");
+    if (a.contains("runtime")) {
+        r.runtime = runtimeParameter(*design, a.value("runtime").toObject(), &error); if (!r.runtime) return refuse(error);
+        s.domain = L::Domain::runtime(r.runtime->lo, r.runtime->hi);
+    }
     s.specDigest = "pending";
     const auto invalid = L::validate(s); if (!invalid.empty()) return refuse(QString::fromStdString(invalid));
     if (r.gasVolume()) {
@@ -548,7 +579,7 @@ std::optional<LimitSearchRequest> parseLimitSearch(const QJsonObject &a, QString
         for (const auto &f : design->features) if (f.role == Role::Gas && !f.suppressed && (f.id == r.gas || f.name == r.gas)) { if (!r.gasId.isEmpty()) return refuse("Ambiguous gas"); r.gasId = f.id; }
         if (r.gasId.isEmpty()) return refuse("Missing gas body: " + r.gas);
     }
-    const auto probe = r.gasVolume() ? withGasVolume(*design, r.gasId, s.lo, &error) : withSignedBond(*design, s.lo, &error); if (!probe) return refuse(error);
+    const auto probe = probeDesign(r, s.lo, &error); if (!probe) return refuse(error);
     const auto study = generate(*probe);
     if (!study.errors.isEmpty()) return refuse("Generation failed: " + study.errors.join("; "));
     const Feature *gas = nullptr;
@@ -557,14 +588,13 @@ std::optional<LimitSearchRequest> parseLimitSearch(const QJsonObject &a, QString
         if (f && f->role == Role::Gas && !f->suppressed && (f->id == r.gas || f->name == r.gas)) { if (gas) return refuse("Ambiguous gas"); gas = f; r.body = it.key(); }
     }
     if (!gas) return refuse("Missing gas body: " + r.gas);
-    if (r.gasVolume()) {
-        const auto lower = verifyGeneratedVolume(study, r.body, s.lo); if (!lower.isEmpty()) return refuse(lower);
+    if (r.gasVolume() || r.runtime) {
+        const auto lower = verifyGenerated(r, study, s.lo); if (!lower.isEmpty()) return refuse(lower);
         // A bubble that no longer fits is refused before any engine starts.
-        const auto last = withGasVolume(*design, r.gasId, s.hi, &error); if (!last) return refuse(error);
+        const auto last = probeDesign(r, s.hi, &error); if (!last) return refuse(error);
         const auto largest = generate(*last);
-        if (!largest.errors.isEmpty()) return refuse("Generation failed at the upper volume: " + largest.errors.join("; "));
-        if (largest.bodyFeatures.value(r.body) != r.gasId) return refuse("Gas body changes between the bracket ends");
-        const auto upper = verifyGeneratedVolume(largest, r.body, s.hi); if (!upper.isEmpty()) return refuse(upper);
+        if (!largest.errors.isEmpty()) return refuse(QString("Generation failed at the upper %1: ").arg(r.gasVolume() ? "volume" : "value") + largest.errors.join("; "));
+        const auto upper = verifyGenerated(r, largest, s.hi); if (!upper.isEmpty()) return refuse(upper);
     }
     r.schedule = a.value("schedule").toString("fluid_solve");
     const auto *v = study.program.variableNamed(r.schedule);
@@ -581,6 +611,9 @@ std::optional<LimitSearchRequest> parseLimitSearch(const QJsonObject &a, QString
         {"event", "geometric_crossing"}};
     if (r.gasVolume()) r.frozen["parameter"] = QJsonObject{{"name", r.parameter}, {"domain", "finite positive reals"}, {"unit", "L0^3"}, {"gas_feature", r.gasId},
         {"lower", exactDecimal(s.lo)}, {"upper", exactDecimal(s.hi)}, {"width", exactDecimal(s.width)}};
+    if (r.runtime) r.frozen["parameter"] = QJsonObject{{"name", r.parameter}, {"runtime_parameter", r.runtime->name}, {"unit", r.runtime->unit}, {"domain", "declared finite interval"},
+        {"legal_lower", exactDecimal(r.runtime->lo)}, {"legal_upper", exactDecimal(r.runtime->hi)},
+        {"lower", exactDecimal(s.lo)}, {"upper", exactDecimal(s.hi)}, {"width", exactDecimal(s.width)}};
     s.specDigest = sha256(QJsonDocument(r.frozen).toJson(QJsonDocument::Compact)).toStdString();
     return r;
 }
@@ -595,7 +628,7 @@ QJsonValue exactOrNull(double v) { return std::isfinite(v) ? QJsonValue(exactDec
 QJsonObject limitFamilySchema()
 {
     auto schema = limitSearchSchema(); auto p = schema.value("properties").toObject();
-    p.remove("parameter");   // a family varies signed Bo only
+    p.remove("parameter"); p.remove("runtime");   // a family varies signed Bo only
     // Terser inherited descriptions keep the listed tool within the catalog byte budget; the guide has the detail.
     const auto terse = [&p](const QString &k, const QString &d) { auto o = p.value(k).toObject(); o["description"] = d; p[k] = o; };
     terse("design", "Design"); terse("axis", "Model axis"); terse("extreme", "Default max"); terse("width", "Bond width"); terse("gas", "Gas feature"); terse("plane", "Plane on axis"); terse("tolerance", "Default 0");
@@ -920,7 +953,7 @@ void findLimitSearch(ToolRegistry &, SessionManager &sessions, EnginePool &pool,
 void registerLimitSearchTools(ToolRegistry &tools, SessionManager &sessions, EnginePool &pool, JobManager &jobs)
 {
     ToolSpec t; t.name = "limit_search_find"; t.title = "Find limit"; t.toolset = "jobs"; t.destructive = true;
-    t.description = "Bracket a signed Bond number or gas volume where a gas body's model-frame extreme crosses a plane, with cold private probes. Every attempt is kept; unresolved outcomes keep their reason.";
+    t.description = "Bracket a signed Bond number, gas volume or runtime parameter where a gas body's model-frame extreme crosses a plane, with cold private probes. Every attempt is kept; unresolved outcomes keep their reason.";
     t.inputSchema = limitSearchSchema(); t.outputSchema = jobSchema();
     t.handler = [&tools, &sessions, &pool, &jobs](const QJsonObject &a, ToolContext ctx, ToolReply reply) { findLimitSearch(tools, sessions, pool, jobs, a, ctx, reply); };
     tools.add(t);
