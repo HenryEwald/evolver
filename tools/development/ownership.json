@@ -79,6 +79,7 @@
  {"ids":"234 235 236 237 238 239","owner":"Editor search","routes":"ide-navigation ide-editor"},
  {"ids":"329","owner":"Engine quantities","routes":"quantity-tools second-order ide-port-quantity-methods"},
  {"ids":"330","owner":"S07","routes":"settings usability"},
+ {"ids":"331","owner":"SE-FIT packaging","routes":"startup files"},
  {"ids":"240 241","owner":"MCP exports","routes":"agent-attach agent-drive viewport-image"},
  {"ids":"242","owner":"MCP jobs","routes":"agent-drive agent-attach"},
  {"ids":"243 244 245 246 247 248 249","owner":"Stability","routes":"critical-point agent-drive"},

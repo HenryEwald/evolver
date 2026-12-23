@@ -3385,6 +3385,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: reproduced
 - Status: open
 
+### FIX-331: `.mcp.json` starts the `evolver` server from a deleted build folder
+
+- Date: 2026-12-23
+- Build: 98d21982
+- Kind: broken
+- Tried: opened the repository in Claude Code, which starts the servers in `.mcp.json`.
+- Observed: `evolver` does not connect. Its command is `build-mcp-s2b9/gui/bin/evolver-mcp.exe`, and that folder does not exist. `matlab` does not connect either: its command and folders are under `C:/Users/Henry/Documents/evolver`, not this checkout.
+- Expected: the server starts from a build that is kept current, such as `bin/evolver-mcp.exe` (CLAUDE.md).
+- Error text: CONNECTION_CLOSED: Connection closed
+- Workaround: start `bin/evolver-mcp.exe` directly with the same arguments.
+- Session: agent (D-280)
+- Triage: reproduced
+- Status: open
+
 ### FIX-234: Replace all can operate on the entire file while In selection is checked
 
 - Date: 2026-12-23
