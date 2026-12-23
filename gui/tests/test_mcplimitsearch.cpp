@@ -7,6 +7,7 @@
 #include "mcp/runstore.h"
 #include "mcp/sessions.h"
 #include "fluid/limitadapter.h"
+#include <QCryptographicHash>
 #include <QDir>
 #include <QEventLoop>
 #include <QFileInfo>
@@ -169,6 +170,79 @@ UNIT_SUITE(mcpLimitSearch)
                 "result: unresolved outcome keeps last supported interval and reason");
     }
 
+    // SE-FIT A2.1: signed Bo stays byte-identical. Both digests were recorded
+    // before the parameter argument existed (design hash replaced: new IDs per run).
+    const auto digest = [](const QJsonObject &o) { return QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(o).toJson(QJsonDocument::Compact), QCryptographicHash::Sha256).toHex()); };
+    auto named = args; named["parameter"] = "signed_bond"; const auto explicitBond = parseLimitSearch(named, &why);
+    u.check(parsed && explicitBond && explicitBond->frozen == parsed->frozen && explicitBond->spec.specDigest == parsed->spec.specDigest, "A2.1: naming signed_bond changes nothing");
+    if (parsed) {
+        auto fixed = *parsed; fixed.frozen["design_sha256"] = "D"; fixed.spec.specDigest = "S";
+        u.check(digest(fixed.frozen) == "a6373862994f59858b37ccb6e269ac4ebd106f28e6b1e32f1968a2dc38bf9e70", "A2.1: signed Bo frozen spec is byte-identical to the recorded one");
+        u.check(digest(limitSearchResult(t.search, t.rows, fixed)) == "63238e44daedff7dd7b8ee06f964fbca3dd7dbe1a98156c3c39f08b3a710be94", "A2.1: signed Bo rows and result are byte-identical to the recorded ones");
+    }
+    // Gas volume through the same entry.
+    auto volumeArgs = args; volumeArgs["parameter"] = "gas_volume"; volumeArgs["bracket"] = QJsonArray{0.2, 0.35}; volumeArgs["width"] = 0.01;
+    const auto volume = parseLimitSearch(volumeArgs, &why);
+    u.check(volume && volume->gasVolume() && volume->gasId == "gas" && volume->body == "1" && volume->spec.domain.name == "gas_volume", "volume: bubble fixture parses: " + why);
+    if (volume) {
+        const auto p = volume->frozen.value("parameter").toObject();
+        u.check(p["name"] == "gas_volume" && p["domain"] == "finite positive reals" && p["unit"] == "L0^3" && p["gas_feature"] == "gas"
+                && p["lower"].toString().toDouble() == 0.2 && p["upper"].toString().toDouble() == 0.35, "volume: name, domain, unit, feature and exact bounds frozen");
+        auto byId = volumeArgs; byId["gas"] = "gas"; const auto same = parseLimitSearch(byId, &why);
+        u.check(same && same->gasId == volume->gasId && same->body == volume->body, "volume: gas accepted by feature ID or name");
+        const auto reloaded = QJsonDocument::fromJson(QJsonDocument(volume->frozen).toJson()).object();
+        u.check(digest(reloaded).toStdString() == volume->spec.specDigest, "volume: frozen spec reloads to the same digest");
+        // The job driver over volumes: V rising, tolerance band, contradictions.
+        auto s = volume->spec; s.width = 1e-6; s.maxAttempts = 64;
+        const auto later = [](std::function<LimitProbeOutcome(const L::Request &, int)> f) -> Script {
+            return [f](const L::Request &r, int call, auto done, JobManager &jobs, const QString &) { QTimer::singleShot(1, &jobs, [f, r, call, done] { const auto o = f(r, call); done(o); done(o); }); };
+        };
+        const auto found = drive(s, later([](const L::Request &r, int) { return observed(r, 0.268); }));
+        const auto result = limitSearchResult(found.search, found.rows, *volume);
+        const auto bracket = result["bracket"].toObject(); const auto row = found.rows.first().toObject();
+        u.check(found.state == "done" && found.rows.size() == found.calls && found.search.lo < 0.268 && found.search.hi >= 0.268 && found.search.hi - found.search.lo <= 1e-6, "volume: bracket found, duplicate callbacks ignored");
+        u.check(result["parameter"] == "gas_volume" && result["units"].toObject()["value"] == "L0^3" && !result["units"].toObject().contains("bond"), "volume: result names the parameter and its unit");
+        u.check(row.contains("value") && !row.contains("bond") && !row.contains("gas_volume"), "volume: requested value kept apart from the solved gas_volume");
+        const auto back = QJsonDocument::fromJson(QJsonDocument(result).toJson()).object()["bracket"].toObject();
+        u.check(back["lower"].toString().toDouble() == found.search.lo && back["upper"].toString().toDouble() == found.search.hi
+                && !bracket["lower_run"].toString().isEmpty() && !bracket["upper_run"].toString().isEmpty() && bracket["lower_run"] != bracket["upper_run"], "volume: full-precision reload and both run links");
+        auto down = s; down.sense = L::Sense::Falling;
+        const auto flip = [](LimitProbeOutcome o) { o.sample.side = o.sample.side == L::Side::Above ? L::Side::Below : L::Side::Above; return o; };
+        const auto falling = drive(down, later([flip](const L::Request &r, int) { return flip(observed(r, 0.268)); }));
+        u.check(falling.state == "done" && falling.search.lo == found.search.lo && falling.search.hi == found.search.hi, "volume: falling sense finds the same bracket");
+        u.check(drive(s, later([flip](const L::Request &r, int) { return flip(observed(r, 0.268)); })).state == "wrong_sense", "volume: reversed sense refused");
+        const auto equal = drive(s, later([](const L::Request &r, int) { return observed(r, 1); }));
+        u.check(equal.state == "not_bracketed" && equal.calls == 2 && !limitSearchResult(equal.search, equal.rows, *volume).contains("bracket"), "volume: equal endpoint sides give no bracket");
+        const auto band = drive(s, later([](const L::Request &r, int call) { auto o = observed(r, 0.268); if (call == 2) o.sample.side = L::Side::Indeterminate; return o; }));
+        u.check(band.state == "indeterminate" && band.search.lo == 0.2 && band.search.hi == 0.35, "volume: tolerance band stops without moving a bound");
+        const auto unconverged = drive(s, later([](const L::Request &r, int call) { auto o = observed(r, 0.268); if (call == 2) o.sample.convergenceKnown = false; return o; }));
+        u.check(unconverged.state == "convergence_missing" && unconverged.search.hi == 0.35, "volume: missing convergence stops the search");
+        // Batched interior probes return out of order: the later one is contradictory.
+        auto wide = s; wide.perRound = 3; std::vector<std::function<void()>> held;
+        const auto contradictory = drive(wide, [&held](const L::Request &r, int call, auto done, JobManager &jobs, const QString &) {
+            auto o = observed(r, 0.268); if (call >= 2) o.sample.side = call == 2 ? L::Side::Above : L::Side::Below;
+            if (call < 2) { QTimer::singleShot(1, &jobs, [o, done] { done(o); }); return; }
+            held.push_back([o, done] { done(o); });
+            if (held.size() == 3) QTimer::singleShot(1, &jobs, [&held] { for (auto it = held.rbegin(); it != held.rend(); ++it) (*it)(); });
+        });
+        u.check(contradictory.state == "non_monotone" && contradictory.search.lo == 0.2 && contradictory.search.hi == 0.35, "volume: contradictory out-of-order evidence never narrows: " + contradictory.state);
+        auto fine = s; fine.lo = 0.25; fine.hi = std::nextafter(std::nextafter(0.25, 1), 1); fine.width = 1e-20;
+        const auto exhausted = drive(fine, later([fine](const L::Request &r, int) { return observed(r, fine.hi); }));
+        u.check(exhausted.state == "precision_exhausted", "volume: exhausted precision reported: " + exhausted.state);
+    }
+    const auto volumeRefused = [&](std::function<void(QJsonObject &)> edit, const QString &text) {
+        auto copy = volumeArgs; edit(copy); QString reason; const bool ok = !parseLimitSearch(copy, &reason) && reason.contains(text, Qt::CaseInsensitive);
+        if (!ok) u.check(false, "unexpected volume reason: " + reason);
+        return ok;
+    };
+    u.check(volumeRefused([](QJsonObject &a) { a["bracket"] = QJsonArray{0, 0.3}; }, "domain") && volumeRefused([](QJsonObject &a) { a["bracket"] = QJsonArray{-0.1, 0.3}; }, "domain"), "volume: zero and negative bounds refused");
+    u.check(volumeRefused([](QJsonObject &a) { a["width"] = 1e-16; }, "spacing"), "volume: width below the radius resolution refused");
+    u.check(volumeRefused([](QJsonObject &a) { a["bracket"] = QJsonArray{0.2, 40}; }, "upper volume"), "volume: a bubble larger than the tank is refused before launch");
+    u.check(volumeRefused([](QJsonObject &a) { a["gas"] = "Tank"; }, "missing gas") && volumeRefused([](QJsonObject &a) { a["parameter"] = "mass"; }, "parameter"), "volume: non-gas feature and unknown parameter refused");
+    auto boxed = design; for (auto &f : boxed.features) if (f.id == "gas") { f.kind = Fluid::FeatureKind::Box; f.dims = {{"width", "0.4"}, {"depth", "0.4"}, {"height", "0.4"}}; }
+    u.check(volumeRefused([&](QJsonObject &a) { a["design"] = boxed.toJson(); }, "sphere"), "volume: a gas body that is not a sphere is refused");
+    u.check(!limitFamilySchema()["properties"].toObject().contains("parameter"), "volume: family search stays signed Bo only");
+
     // Registration, schema and budget refusal before engines start.
     QTemporaryDir tmp; Policy policy; policy.addRoot(tmp.path(), true); EnginePool pool(policy, []() -> HeadlessWorkspace * { return nullptr; });
     SessionManager sessions(pool, policy, tmp.path()); JobManager jobs; ToolRegistry tools; registerLimitSearchTools(tools, sessions, pool, jobs);
@@ -238,6 +312,17 @@ UNIT_SUITE(mcpLimitSearch)
         total += row["seconds"].toDouble();
     }
     u.near(reopened.recordedSeconds(), total, 1e-12, "FIX-178: reopened project charges only attempts");
+    // A volume search reaches the launcher with its regenerated geometry recorded.
+    policy.budget.diskGb = 1;
+    tool->handler(volumeArgs, {}, [&](ToolResult v) { r = v; });
+    JobRecord volumeJob;
+    jobs.wait(r.structured["id"].toString(), 5000, [&](JobRecord record) { volumeJob = record; loop.quit(); });
+    if (volumeJob.id.isEmpty()) loop.exec();
+    const auto volumeRow = volumeJob.result["probes"].toArray().first().toObject();
+    const auto mapped = RunStore(tmp.path()).readJson(volumeRow["run_id"].toString(), "mapping.json");
+    u.check(volumeJob.state == "failed" && volumeRow["value"].toString().toDouble() == 0.2 && mapped && mapped->value("gas_volume") == volumeRow["value"]
+            && std::abs(mapped->value("generated_target").toString().toDouble() - 0.2) <= 0.2e-14 && !mapped->value("radius").toString().isEmpty(),
+            "volume: probe record keeps the requested volume, radius and generated target");
 }
 
 // SE-FIT A5 family job: parse, per-case request, and the one-at-a-time driver
