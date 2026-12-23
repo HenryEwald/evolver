@@ -1100,3 +1100,11 @@ Checked run IDs, SHA-256 verified text, disabled endpoints, cleared
 selector and preview at next gap, unchanged reverse row. Failed status
 covered. Unresolved status pending. bin/evolver-gui.exe cmp OK.
 Session close failed on existing invalid FIX-059 status.
+
+Session 178 - Screen 06 unresolved mixed attempts
+Rebuilt evolver-gui. Off-desktop limit-search, NO_FOCUS=1, scale 0.6666666667,
+LIMIT_RETRY=1. Run 20261222-194258-5b5b8838 in build-gui/fit178/cap.
+PASS 1146/1146, exit 0, 337 s, zero harness retries. bin/evolver-gui.exe cmp OK.
+Both failed and unresolved fixtures passed. Only failed attempts selectable.
+Changed second log rejected, intact first reopened. No production change.
+Session close consistency failed on existing invalid FIX-059 status.

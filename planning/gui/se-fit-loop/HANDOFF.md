@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 177 (2026-12-22) was the last worked session. Next is session 178.
+Session 178 (2026-12-22) was the last worked session. Next is session 179.
 
 ## Where things stand
+- s178 See PROGRESS-178.md for both branches. Unresolved mixed attempts and changed log passed 1146/1146.
 - s177 Screen 06 partial. Study lists failed attempts on failed or unresolved
   gaps. See inspectFailures in gui/verify_limitsearch.cpp and se-fit-2/checks.txt.
 - s176 Screen 06 failure links audited. See se-fit-2/screens.md. No bin changes.
@@ -62,15 +63,12 @@ Session 177 (2026-12-22) was the last worked session. Next is session 178.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s177, evolver-gui-unit s174 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui s178, evolver-gui-unit s174 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Extend Screen 06 inspectFailures to a recalled unresolved row (the
-   finishJob path). Mix a successful probe with failed attempts and
-   corrupt one failed log after saving. Require only failed choices,
-   verification failure without stale text, and the intact sibling log.
-   Compact visual review and B3 branch checks remain separate.
+1. Screen 06 compact visual review of the failure selector and preview in both themes.
+2. B3 independent cold Skip test and warm dependency checks per PROGRESS-178.md.
 
 ## Needs the user
 - Screen 05 layout review of trace-order table with paired status in Study

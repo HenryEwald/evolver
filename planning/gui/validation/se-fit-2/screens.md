@@ -1264,3 +1264,10 @@ Study joins saved family references to failed attempts and probe records.
 The recalled forward 60 degree fixture verifies both logs and clears them
 on a gap without references. Reverse data retained. No visual verdict,
 solver failure injection or B3 restart check.
+
+### Session 178 - Screen 06 unresolved recall (partial)
+
+Recalled a synthetic unresolved gap with one completed lower attempt and
+two failed upper attempts. Verified stale text clears on hash mismatch,
+the intact log reopens and reverse data survives. Compact visual review,
+real failure injection and explicit B3 restart remain open.

@@ -1813,7 +1813,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     return log->toPlainText().contains("history-b-lo")&&!log->toPlainText().contains("transcript");
                 };
                 check(inspectEndpoints(),"05 verified endpoint logs follow selection and clear on gap, deselection and history");
-                auto inspectFailures=[&]{
+                auto inspectFailures=[&](bool unresolved){
                     QDirIterator roots(directory,{"limit-search-*"},QDir::Dirs|QDir::NoDotAndDotDot);
                     if(!roots.hasNext())return false;
                     Mcp::RunStore store(roots.next());
@@ -1821,6 +1821,12 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     const auto search=store.create("limit_search",&folder);
                     QJsonArray probes,attempts,refs;
                     QStringList expected;
+                    if(unresolved){
+                        const auto id=store.create("limit_probe",&folder);
+                        probes.append(QJsonObject{{"attempt_id","lower-1"},{"run_id",id},{"side","lower"}});
+                        attempts.append(QJsonObject{{"attempt_id","lower-1"},{"probe","lower"},{"status","completed"}});
+                        refs.append(search+"/lower-1");
+                    }
                     for(QString key:{"upper-1","upper-2"}){
                         const auto id=store.create("limit_probe",&folder);
                         const auto bytes=key.toUtf8()+" failed";
@@ -1834,18 +1840,25 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     if(!store.writeArtifact(search,"limit-search.json",QJsonDocument(QJsonObject{
                         {"probes",probes},{"attempts",attempts}}).toJson()))return false;
                     QJsonObject gap{{"case","forward60"},{"trace","forward"},{"angle","60"},{"status","failed"},{"attempts",refs}};
+                    if(unresolved)gap["status"]="unresolved";
                     auto reverse=a["rows"].toArray().first().toObject();
                     reverse["trace"]="reverse";
                     reverse["angle"]="60";
                     const QJsonObject emptyGap{{"case","forward90"},{"trace","forward"},{"angle","90"},{"status","failed"}};
                     const auto record=recordLimitFamilyFixture(shell,{gap,reverse,emptyGap},"fixture");
+                    if(unresolved){
+                        const auto id=probes.last().toObject()["run_id"].toString();
+                        if(!store.writeArtifact(id,"attempt-log.txt","changed after save",true))return false;
+                        expected[1]=id+" | Worker log verification failed.";
+                    }
                     QTest::qWait(450);
                     if(!recall(record))return false;
                     auto failures=shell.findChild<QComboBox *>("limitFamilyFailures");
                     auto log=shell.findChild<QPlainTextEdit *>("limitFamilyLog");
                     auto low=button("limitFamilyLower"),high=button("limitFamilyUpper");
                     if(!failures||!failures->isVisible()||failures->count()!=2||!log||!low||!high)return false;
-                    for(int i=0;i<2;++i){
+                    for(int step=0;step<(unresolved?3:2);++step){
+                        const int i=step%2;
                         failures->setCurrentIndex(i);
                         if(!log->isVisible()||log->toPlainText()!=expected[i]||low->isEnabled()||high->isEnabled())return false;
                     }
@@ -1853,7 +1866,8 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     return failures->isHidden()&&!failures->count()&&log->isHidden()&&log->toPlainText().isEmpty()
                         &&!low->isEnabled()&&!high->isEnabled()&&table->sourceRows().at(1).toObject()==reverse;
                 };
-                check(inspectFailures(),"06 recalled gap verifies both upper failures and clears links on unreferenced gap");
+                check(inspectFailures(false),"06 recalled gap verifies both upper failures and clears links on unreferenced gap");
+                check(inspectFailures(true),"06 unresolved gap excludes completed probe, clears stale log on tampering and reopens intact sibling");
                 auto qualifiedRecall=[&](const QJsonObject &record,QString expected){
                     if(!recall(record))return false;
                     const auto row=record["rows"].toArray().first().toObject();
