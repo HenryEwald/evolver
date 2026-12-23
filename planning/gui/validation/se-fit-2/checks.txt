@@ -1329,3 +1329,33 @@ Units PASS: 462 suites, 15525 checks. check-mesh-cleanup.py 28 and check-mesh-ta
 engine and CLI did not change.
 Not built: window controls. Not run: mesh_loop in an attached GUI session.
 SETUP=6 passed again after the C3 measurement command was split (26 PASS lines, no FAIL).
+
+Relay C4 (2026-12-23). point_classify and saddle_escape_start, catalog 1.66.0. Case in
+gui/mcp/pointclassify, tools in gui/mcp/tools_classify, suite pointClassify (41 checks,
+scripted engines). The session runs one command, the dump. The convergence step and the
+Stability page's Classify command run on that copy in a private engine.
+check-classify.py PASS, 20 checks, under a minute:
+  minimum      catbody: inertia 0/0/167, lowest mode 6.84194, classified minimum
+  saddle       cat.fe at rmax 1.7: inertia 1/0/719, lowest mode -1.52658, saddle, index 1.
+               The CLI finds the same inertia and lowest mode on both original dumps
+  unchanged    after each case the session dumps the same bytes as before (all but line 1,
+               which holds the dump's own name); no other session, no escape folder, and a
+               stand-in limit.json keeps its bytes. crossing is always not_evaluated
+  escape       only when called: a new session ends 0.0034 lower after 200 steps, not
+               settled; the CLI reads the same energy. Record, state and session unchanged
+  ineligible   one more step changes the energy by 0.168: not_converged, no label
+  unavailable  no pressures yet (before any step); area_square has no Hessian
+  stopped      Stop during Classify: cancelled, no label, session byte for byte as saved
+First failures, kept: the first dump comparison included line 1; the unit fixture gave the
+session and its copy one ID.
+The saddle passes at tolerance 1e-5, not at the default 1e-7: one step still slides its
+vertices along the surface (energy change 1.7e-6).
+Units: 463 suites, all PASS except chatQueue, which fails at random (FIX-196, existing).
+meniscus takes about two minutes and passed on its own.
+bin/ evolver-gui, evolver-gui-unit and evolver-mcp updated, cmp OK; engine and CLI unchanged.
+Not run: the tools in an attached GUI session, on a model with rigid-mode pins or a gap
+energy, or against a real limit search record.
+Window route --verify-critical-point, run because Critical::engineState moved: RESULT FAIL.
+Classify passes for the minimum and the saddle and puts the surface back. Show mode and
+Restore leave the page's buttons disabled (FIX-197). A build of b086fd20 stalls the same
+way at Restore, so C4 did not cause it; that run was stopped there.

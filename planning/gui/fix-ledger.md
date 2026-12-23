@@ -2762,3 +2762,595 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: Claude Code, 2026-12-23 (relay C4)
 - Triage: gui/assist/chatqueue.cpp:96 builds the ID from the time to the millisecond. Add a counter or a UUID part.
 - Status: Reproduced
+
+### FIX-197: Reciprocal powers reverse the gradient and mix up Hessian indices
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Compare (x+2*y)^(-1) and 1/(x+2*y) at (1,0).
+- Observed: INV_NODE divides the incoming gradient by the square without negation. Its second derivative multiplies component i by itself even for a mixed entry. The two off-diagonal results are 2 and 8.
+- Expected: The quotient rule gives gradient (-1,-2) and both mixed entries equal to 4. Compare DIVIDE_NODE at src/eval_sec.c:599-620.
+- Evidence: src/yexparse.c:3749-3759, src/eval_all.c:885-891, src/eval_sec.c:1001-1013
+- Workaround: Use explicit division by the expression.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-198: General powers give the wrong curvature even for a positive base
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Differentiate x^0.5 twice at x=1 and compare sqrt(x).
+- Observed: POW_NODE adds the y/x² term instead of subtracting it. The result is 0.75. It also multiplies the base Hessian by log(abs(x)) where the exponent Hessian belongs. At x=1 the latter error is hidden.
+- Expected: The second derivative is -0.25. Also compare 2^(x^2) at zero, whose curvature is 2 log(2).
+- Evidence: src/yexparse.c:3714-3796, src/eval_sec.c:700-734
+- Workaround: Use sqrt(x) for the square root and check other powers independently.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-199: A parameterized square at zero retains the base derivatives
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Take x^p at x=0 with a non-optimizing runtime parameter p=2. Compare the literal square.
+- Observed: Neither y>2 nor y<2 runs. The second-order evaluator keeps the incoming slope 1 and curvature 0. With p=1 it takes error 2005 even for a linear function.
+- Expected: The square has slope 0 and curvature 2, matching SQR_NODE at src/eval_sec.c:756-763. The identity has slope 1 and curvature 0.
+- Evidence: src/eval_sec.c:704-715, src/eval_all.c:637-650, src/yexparse.c:3734-3747
+- Workaround: Use a literal square or x*x when p is fixed at 2.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-200: atanh yields a non-real value in second-order evaluation
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Compare atanh(x) at x=0 in all three evaluators. Also trace x=-2 and a folded literal.
+- Observed: The Hessian path takes log(x-1) throughout the accepted interval. The gradient path checks only the upper bound and reports an Acosh error there. Constant folding skips both bounds.
+- Expected: atanh(0) is zero. The scalar evaluator uses log(1-x) and rejects both endpoints and everything outside them with error 2559.
+- Evidence: src/eval_sec.c:975-990, src/eval_all.c:822-829, src/evaltree.c:1874-1888, src/yexparse.c:3417-3425
+- Workaround: For interior arguments use (log(1+x)-log(1-x))/2.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-201: tanh of a finite argument can become NaN only at runtime
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Compare tanh(400) with tanh(x) at x=400 in double precision.
+- Observed: The scalar path squares exp(400). Both numerator and denominator overflow. The other paths use exp(400) and its reciprocal, which remain finite here. At 800 the exponential itself also overflows.
+- Expected: The value rounds to 1 at both inputs. Constant folding and evaluation should agree.
+- Evidence: src/evaltree.c:1852-1855, src/yexparse.c:3402-3410, src/eval_all.c:798-804, src/eval_sec.c:933-942
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-202: asinh loses large negative arguments through cancellation
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Compare asinh(-1e10) and -asinh(1e10) in double precision.
+- Observed: All four paths form x+sqrt(x*x+1). The unit increment disappears at 1e20, leaving log(0) for the negative input.
+- Expected: Odd symmetry gives a finite value of about -23.719. See doc/syntax.htm:409-410.
+- Evidence: src/yexparse.c:3432-3440, src/evaltree.c:1857-1859, src/eval_all.c:806-811, src/eval_sec.c:945-954
+- Workaround: For this negative range evaluate -asinh(-x).
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-203: asin at either endpoint divides by zero in the gradient evaluator
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Trace asin(x) at x=1 with a second independent coordinate.
+- Observed: The gradient guard accepts equality. Dividing all partials by zero gives an infinite active component and 0/0 in the unrelated coordinate.
+- Expected: A real scalar value exists but the derivative is singular. Report it consistently with the Hessian guard and the adjacent acos gradient.
+- Evidence: src/eval_all.c:844-856, src/eval_sec.c:865-880
+- Workaround: Keep derivative evaluations strictly inside the domain.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-204: Constant idiv bypasses the converted-divisor check
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. Compare folding 7 idiv 0.5 with using a parameter equal to 0.5.
+- Observed: Both casts truncate toward zero. Constant folding performs C integer division by zero with undefined behavior. The ordinary evaluator detects the converted zero and raises error 1261.
+- Expected: Reject a zero integer divisor before division on both paths. Keep 7 idiv 2 equal to 3.
+- Evidence: src/yexparse.c:4006-4016, src/evaltree.c:1711-1723, doc/syntax.htm:317-318
+- Workaround: Check the truncated divisor before evaluating.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-205: imod tests the raw divisor before dividing by its floor
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. Compare 7 imod 0.5 with 7 imod 0 and a variable divisor of 0.5.
+- Observed: The runtime guard accepts 0.5 but the denominator becomes zero. The formula can produce NaN. Constant folding has no zero check at all.
+- Expected: Check the floored denominator required by doc/syntax.htm:321-322 and report a zero modulus. A negative fraction floors to -1 and remains valid.
+- Evidence: src/yexparse.c:3984-3996, src/evaltree.c:1695-1709, src/eval_all.c:581-591, src/eval_sec.c:639-651
+- Workaround: Require floor(divisor) != 0.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-206: Curvature attributes overwrite the previous derivative operand
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Trace x+mean_curvature on a vertex. Repeat with the squared mean curvature attribute.
+- Observed: Both derivative evaluators write the attribute into the current slot and clear its derivatives. The following addition pops again with one operand missing.
+- Expected: Each attribute must push one value, as in scalar evaluation and the neighboring length case. The explicit x term must retain its derivative.
+- Evidence: src/command.yac:2874-2877, src/evaltree.c:2072-2077, src/evaltree.c:2093-2098, src/eval_all.c:894-908, src/eval_sec.c:1074-1088
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-207: Body-side selectors vanish from differentiated facet integrands
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Trace frontbody*x on a facet with front body 1. Repeat on the opposite side with backbody.
+- Observed: Both derivative switches handle BODY only. Allowed facets and string edges take the zero default. A nonzero scalar coefficient disappears from the force and Hessian paths.
+- Expected: Use the same oriented body as scalar evaluation. A coefficient of 1 should preserve the x derivative. Include an unoccupied side as a control.
+- Evidence: src/yexparse.c:4680-4685, src/evaltree.c:2360-2394, src/eval_all.c:1121-1146, src/eval_sec.c:1336-1362
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-208: Incomplete elliptic F has inconsistent parameter gradients
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Compare the m partial of incompleteEllipticF(phi,m) at phi=pi/4 and m=0.5.
+- Observed: The first-order helper uses +E/(2(m-1)m) where the second-order helper uses its negative. The difference is -4E here. The first-order result is negative.
+- Expected: The integrand (1-m sin²(t))^(-1/2) increases with m on this interval. Both derivative paths must give the same positive partial.
+- Evidence: src/userfunc.c:613-619, src/userfunc.c:648-665, src/eval_all.c:674-682, src/eval_sec.c:1036-1052
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-209: Incomplete elliptic F uses the wrong harmonic in the zero-parameter Hessian
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Compare the second m derivatives of incompleteEllipticF and incompleteEllipticE at m=0 and phi=pi/4.
+- Observed: The F expression ends in sin(2*phi) after already subtracting 8 sin(2*phi). This adds 3/128 to the expected result at this angle.
+- Expected: Differentiating the integrands twice gives F_mm = -3 E_mm at zero. The final term is sin(4*phi). A half-period endpoint alone hides the error.
+- Evidence: src/userfunc.c:659-662, src/userfunc.c:633-636
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-210: Incomplete elliptic F misses the negative side of its real domain check
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Trace m=4 with phi=pi/4 and then phi=-pi/4.
+- Observed: The positive input raises error 2425. The negative input passes the one-sided test and supplies -sqrt(2) to asin.
+- Expected: Both inputs violate m*sin(phi)^2 <= 1 as stated in error 2425. Also check a valid negative amplitude.
+- Evidence: src/userfunc.c:563-570, src/userfunc.c:419-425
+- Workaround: Check the absolute value of sqrt(m)*sin(phi) before use.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-211: Boolean expressions can contribute a spurious force and curvature
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Trace (1 && x^2) at x=2, then compare (0 && x^2).
+- Observed: CONJUNCTION_END_NODE copies the entire right operand and normalizes only its value. On the evaluated branch the value is 1 with slope 4 and curvature 2. Short-circuited results have zero derivatives.
+- Expected: The scalar result in src/evaltree.c:1631-1637 is locally constant. Both derivative orders should vanish away from the truth transition.
+- Evidence: src/command.yac:3274-3275, src/yexparse.c:4602-4615, src/eval_all.c:496-518, src/eval_sec.c:538-560
+- Workaround: Use an explicit conditional returning 1 or 0.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-212: Constant log and real modulus bypass zero-domain diagnostics
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. Compare log(0) and 3 % 0 with the same expressions using a zero parameter.
+- Observed: The log fold tests only negative arguments. The real modulus fold divides by zero without any guard. Both can put a non-finite constant in the tree.
+- Expected: Use the runtime checks for nonpositive logarithm arguments and zero modulus bases. Keep log(1) and 3 % 2 valid.
+- Evidence: src/yexparse.c:3331-3339, src/yexparse.c:3962-3974, src/evaltree.c:1890-1902, src/eval_all.c:564-579
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-213: Zero folding discards required denominator evaluation
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. Trace 0/x at x=0 and compare a runtime numerator of zero.
+- Observed: The parser removes the entire denominator subtree when the numerator is a literal zero. The division guard can never run, even at a zero denominator.
+- Expected: Constant 0/0 raises error 1441. Substitution of a zero divisor should preserve the domain diagnostic. A nonzero denominator should still give zero.
+- Evidence: src/yexparse.c:3927-3958, src/eval_sec.c:599-606
+- Workaround: Check the denominator explicitly.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-214: Power at zero changes value or error by exponent spelling
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. At x=0 compare x^0 and x^p with p=0. Repeat with exponent -2.
+- Observed: The literal zero exponent becomes 1 after warning 1432. The runtime exponent returns 0. At -2 the integer operator signals error 1262 but POW_NODE substitutes 1e30. A derivative evaluation rejects the latter input.
+- Expected: Equivalent exponent values need a consistent zero-base convention across paths, including a clear failure for undefined negative powers.
+- Evidence: src/yexparse.c:3721-3726, src/yexparse.c:3749-3779, src/evaltree.c:1725-1765, src/eval_all.c:637-650
+- Workaround: Exclude zero bases for nonpositive powers.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-215: Integer-power Hessian coefficient overflows before conversion to REAL
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Trace x^50000 at x=1 with 32-bit int.
+- Observed: The product of the two integer factors n and n-1 is evaluated before multiplication by f2. The value 2499950000 exceeds INT_MAX, causing signed overflow even though the base and all intermediate powers are 1.
+- Expected: The finite second derivative is 2499950000. Check the neighboring exponent 46000 as a control.
+- Evidence: src/yexparse.c:3782-3786, src/eval_sec.c:677-696
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-216: A failed dump can silently replace a good file with partial output
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Follow an existing dump target through an output failure after the file opens, including a final flush failure.
+- Observed: Opening with w truncates immediately. Section writes, outstring flushes and the final close are unchecked. A late I/O error can return normally without a usable dump.
+- Expected: Report write and close failures. A failed replacement should leave the last complete surface available. Verify both an early write failure and a delayed close failure.
+- Evidence: src/dump.c:1618-1661, src/userio.c:28-47, doc/commands.htm:1072-1081
+- Workaround: Dump to a fresh name and verify reload before retiring the previous copy.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-217: Default dump filename can lose its suffix or termination on long paths
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static trace only. Trace a no-argument dump with a 95-character datafilename and compare 94 characters.
+- Observed: The source allows 1000 bytes. The local 100-byte name copies at most 95 bytes with strncpy and does not terminate a full copy before appending .dmp. The MPI suffix needs additional space.
+- Expected: Construct the complete documented name or return a length diagnostic before opening a file.
+- Evidence: src/extern.h:23, src/variable.c:321, src/dump.c:1603-1616, doc/commands.htm:1079-1081
+- Workaround: Specify a short explicit dump name.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-218: Dump re-enables a disabled Kraynik vertex pop setting
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Trace kraynikpopvertex off through bottom_dump and reload.
+- Observed: The false flag selects toggle_save, which writes kraynikpopvertex on. The default is already on.
+- Expected: The disabled setting should emit off via the adjacent toggle_save_off helper. Verify that on stays on too.
+- Evidence: src/lexinit.c:238, src/dump.c:1568-1588, src/dump.c:2160, src/evalmore.c:3505-3506
+- Workaround: Reapply kraynikpopvertex off after loading.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-219: Saved double coordinates and parameters can collapse to the same value
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Compare the default double representations of 1 and 1.0000000000000002 as vertex coordinates, parameters and expression constants.
+- Observed: The 15-significant-digit formats print both as 1. Separate points or unequal parameters can coincide after reload. The field width of 17 does not increase precision.
+- Expected: A restart should recover the original representable numbers. Compare parsed values for adjacent doubles, including boundary parameters.
+- Evidence: src/dump.c:464-472, src/dump.c:1023-1054, src/exprint.c:2459-2467
+- Workaround: Retain the original high-precision input.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-220: Expression printing regroups a power in the exponent
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Print and reparse x^(y^2) at x=2 and y=3.
+- Observed: The outer power supplies equal precedence on both sides. SQR_NODE prints (y)^2 without grouping the whole exponent. The result x**(y)^2 associates to the left and gives 64.
+- Expected: The source is 2^9 = 512. Also cover an exponent made by INV_NODE and one built from two variables.
+- Evidence: src/exprint.c:2736-2750, src/exprint.c:2814-2820, src/exprint.c:3445-3464, src/command.yac:213, src/datafile.lex:1126
+- Workaround: Store the exponent in a separate parameter when constant for the run.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-221: Negative bases lose their grouping in printed powers
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Trace (-x)^4 through INTPOW_NODE and reload at x=2.
+- Observed: CHS_NODE writes the leading minus without checking the parent precedence. The resulting -x^4 binds the power first and yields -16. Folded negative constants under a variable exponent are also printed bare.
+- Expected: The grouped base gives 16. Include an odd exponent as a control because it can hide the error.
+- Evidence: src/exprint.c:2459-2467, src/exprint.c:2742-2750, src/exprint.c:2982-2986, src/command.yac:212-213
+- Workaround: For the fourth power use (x^2)^2.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-222: Printing a product can change integer division order
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Print x*(y idiv z) with x=2, y=3, z=2.
+- Observed: The product passes the same precedence to its right operand. IDIV_NODE omits parentheses, so x*y idiv z reparses as (x*y) idiv z and gives 3.
+- Expected: The source truncates 3/2 first and gives 2, following doc/syntax.htm:317-318.
+- Evidence: src/exprint.c:65-67, src/exprint.c:2702-2719, src/exprint.c:3445-3464, src/command.yac:211
+- Workaround: Keep the integer quotient in a separate variable.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-223: Printed comparisons can move the left comparison to the right
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Print (x<y)<z and substitute (1,2,3).
+- Observed: Comparison operators use equal precedence on both sides and omit parentheses on the left. The grammar is right associative, so x<y<z is read as 1<(2<3), which is false.
+- Expected: The source (1<2)<3 is true. Check nested comparisons on both sides of a parent comparison.
+- Evidence: src/exprint.c:3397-3414, src/exprint.c:3445-3464, src/command.yac:203
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-224: Replacing a capture can leave the old metadata beside a new PNG
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Follow an approved replacement of an existing capture pair. Let the PNG commit succeed and the sidecar commit fail.
+- Observed: The tool reports an incomplete capture but removes the PNG only in the exclusive-create case. On replacement the earlier JSON can still name the old image digest, view and engine build beside the new image.
+- Expected: A failed replacement should leave the previous pair intact or invalidate the stale sidecar. Check the digest and the remembered view after failure.
+- Evidence: gui/mcp/tools_actions.cpp:136-163
+- Workaround: Use a fresh capture name and retain the previous pair.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-225: A failed table replacement can pair new data with old provenance
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Trace overwrite of an existing table and JSON pair with a failure committing the second file.
+- Observed: The group explicitly rolls back newly created paths only. A replaced table survives the failure while the old provenance file can remain. The call returns an error despite changing the earlier export.
+- Expected: Consumers need a coherent table and provenance pair after failure. Check both pre-existing and new destinations, including a second-file failure.
+- Evidence: gui/mcp/tools_export.cpp:27-38, gui/mcp/tools_study.cpp:26-66, gui/mcp/tools_study.cpp:215-216
+- Workaround: Export to a distinct name, then validate both outputs together.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-226: Explicit element queries can report a partial ID list as complete
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Trace an accepted by-ID request for 64 allocated edges with valid endpoints. Compare a single ID.
+- Observed: Each edge needs at least 33 tokens for the entry, its six identity fields and two endpoint references alone. Even 64*33 exceeds the 2048-token ceiling. A failed spend drops the entry and breaks, with more=false and next_offset=0. The MCP callback returns the page without checking cardinality.
+- Expected: Return one ordered answer per ID, including invalid IDs, or explicitly refuse an unserviceable request. An outer detail_truncated flag does not accompany the isolated MCP page.
+- Evidence: src/bridge.c:218-224, src/bridge.c:1069-1094, src/bridge.c:1213-1238, gui/protocol/protocol.c:129-138, gui/mcp/tools_core.cpp:206-230, planning/gui/protocol.md:941-978
+- Workaround: Request one ID at a time and check the echoed ID.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-227: A packed ID wider than the engine type can resolve to another element
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. On a 32-bit element_id build, compare a valid packed vertex ID with that value plus 4294967296.
+- Observed: Both requests pass unsigned 64-bit parsing. The cast to element_id discards the high bits before validation. The second request can return the first vertex as valid.
+- Expected: Reject values not representable by the negotiated ID type. Preserve valid wide IDs on LONG_ID builds. See planning/gui/protocol.md:959-965.
+- Evidence: src/storage.h:84-100, src/bridge.c:2213-2221, src/bridge.c:1222-1236, gui/mcp/tools_core.cpp:206-211
+- Workaround: Check the advertised ID width and compare each reply with the full requested ID.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-228: String facet details and selection fingerprints stop at twelve corners
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Compare a closed 13-edge string facet with a 12-edge facet. Change a corner beyond the first twelve while retaining the starting incidence and lineage.
+- Observed: The non-simplex walker stops after 12 incidences without an omission marker. The Inspector displays the prefix and the fingerprint includes only the returned vertex IDs. A change confined to the omitted suffix is invisible.
+- Expected: Return the complete loop or explicitly flag partial topology and avoid treating that prefix as a full identity check.
+- Evidence: src/bridge.c:1128-1139, gui/selection.cpp:60-80, gui/inspector.cpp:757-760, planning/gui/protocol.md:967-972
+- Workaround: Check the complete oriented edge list in the model.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-229: Published vertex valence reads a force accumulator on soap films
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Trace a cube vertex through local_calc_force and a subsequent vertex page. Compare the interpreter valence attribute.
+- Observed: Force initialization clears the stored field. The increment sites are in the linear string force path. A soap-film vertex can therefore publish zero even when several edges meet there.
+- Expected: The reported count should agree with the representation-specific topology or be marked unavailable. Preserve the read-only snapshot contract in planning/gui/protocol.md:954-957.
+- Evidence: src/bridge.c:1051, src/skeleton.h:570-572, src/calcforc.c:284-289, src/stringl.c:119-120, src/evaltree.c:2125-2135, src/utility.c:1557-1580
+- Workaround: Check connectivity independently of the stored field.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-230: Differentiated simplex valence counts edges where scalar evaluation counts facets
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Trace valence*x on vertex 1 of simplex3.fe, which appears in four faces. Compare the ordinary evaluator.
+- Observed: The scalar evaluator selects get_vertex_fvalence for SIMPLEX. Both derivative paths always walk the incident edge chain, which need not represent the incident simplices.
+- Expected: Use the same facet count in all three paths. Check the x coefficient against 4 and retain edge counting on a soap film.
+- Evidence: src/evaltree.c:2125-2135, src/eval_all.c:931-951, src/eval_sec.c:1111-1131, src/skeleton.c:353-366, src/utility.c:1557-1580, fe/simplex3.fe:10-22
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-231: State and CSV exports label string length as area and enclosed area as volume
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Compare state_get and body exports for a planar string model and a three-dimensional soap film.
+- Observed: The unit maps always assign model_length^2 to total area and model_length^3 to body volume. In a string model total_area accumulates edge length and body volume is enclosed area.
+- Expected: Use the engine surface dimension for surface measure and the applicable content dimension for body measure. Retain the existing units for ordinary soap films.
+- Evidence: doc/model.htm:92-94, src/stringl.c:53-63, src/bridge.c:1852-1855, gui/mcp/tools_core.cpp:138, gui/mcp/tools_core.cpp:181-188, gui/mcp/tools_export.cpp:25, gui/mcp/tools_export.cpp:121-124
+- Workaround: Interpret these fields from the source model dimension.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-232: Element page CSV and JSON writes omit the project disk budget
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. Trace elements_query with to_file when the remaining project allowance is smaller than the combined CSV and JSON output.
+- Observed: The handler checks paths and existing files. exportPage opens both destinations and writes without measuring project usage or reserving either payload. The paired table writer checks both.
+- Expected: Return the same over_budget indication as other project exports before creating either file. Include a case where CSV alone would fit.
+- Evidence: gui/mcp/tools_core.cpp:133-150, gui/mcp/tools_core.cpp:212-230, gui/mcp/policy.cpp:66-67, gui/mcp/tools_study.cpp:34-47
+- Workaround: Use inline queries when space is tight.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-197: Stability page keeps its buttons disabled after a command ends
+
+- Date: 2026-12-23
+- Build: build-gui evolver-gui.exe at f88c3151, and a separate build of b086fd20 (before C4)
+- Kind: gui
+- Class: product
+- Origin: existing
+- Tried: --verify-critical-point, off the desktop, once with each build.
+- Observed: After Show mode (f88c3151) or Restore surface (b086fd20) the page still says "The engine is running a command." while the engine is ready and idle. The route waits ten minutes and fails "Show mode 1" and "Restore surface". In the full run, Classify, Perturb and Load passed.
+- Expected: The buttons follow the engine back to idle.
+- Error text: none
+- Workaround: any later engine command refreshes the page.
+- Session: Claude Code, 2026-12-23 (relay C4)
+- Triage: Probably a race. Critical::engineFinished() renders at once and once more after a zero timer (gui/criticalpanel.cpp); a query the shell queues after that leaves the last rendering at "busy".
+- Status: Reproduced
