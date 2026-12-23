@@ -681,7 +681,11 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         check(!meshTargetRecord(shell)["distribution"].toObject()["current"].toBool()&&label("meshDistributionSummary").startsWith("Outdated: "),"08 the distribution is marked outdated");
         check(!button("meshDistributionFit")->isEnabled(),"08 bins cannot be fitted to an outdated check");
         shell.refreshDesignPanels();QTest::qWait(300);
-        if(auto p=shell.findChild<QWidget *>("meshDistributionPlot"))check(p->height()==130&&shell.findChild<QLabel *>("meshDistributionSummary")->y()>=p->geometry().bottom(),QString("08 the summary is below the plot: %1 after %2, page %3, plot from %4, notice %5 to %6").arg(shell.findChild<QLabel *>("meshDistributionSummary")->y()).arg(p->geometry().bottom()).arg(p->parentWidget()->height()).arg(p->y()).arg(shell.findChild<QLabel *>("meshTargetNotice")->y()).arg(shell.findChild<QLabel *>("meshTargetNotice")->geometry().bottom()));
+        if(auto p=shell.findChild<QWidget *>("meshDistributionPlot")) {
+            const auto l=shell.findChild<QLabel *>("meshDistributionSummary");
+            check(p->height()==130&&l->y()>p->geometry().bottom(),QString("08 the summary is below the plot: %1 after %2").arg(l->y()).arg(p->geometry().bottom()));
+            check(l->height()>=l->heightForWidth(l->width())&&l->geometry().bottom()<button("meshDistributionFit")->y(),QString("08 the summary is whole and clear of the button: %1 of %2 high, to %3, button from %4").arg(l->height()).arg(l->heightForWidth(l->width())).arg(l->geometry().bottom()).arg(button("meshDistributionFit")->y()));
+        }
         shot("08-outdated");
         measure(0,"0.2","100000");
         const auto fine=dist("distribution","free_edge_length");

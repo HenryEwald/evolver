@@ -10,6 +10,7 @@
 #include "../shell.h"
 #include "../theme.h"
 #include <QComboBox>
+#include <QEvent>
 #include <QFile>
 #include <QFormLayout>
 #include <QJsonDocument>
@@ -33,14 +34,24 @@ struct Check {
     QString stage() const { return measure.stopped ? "stopped" : verdict.energy == Pass::Yes ? "relaxed" : "not converged"; }
 };
 QString shown(double x) { return std::isfinite(x) ? QString::number(x, 'g', 4) : QString("not available"); }
+// A wrapped label with exactly the height of its text. QFormLayout sums rows by
+// height for width but lays them out at the minimum hint, which can be a line
+// more; the page is then too short and later rows overlap.
+class WrappedLabel : public QLabel {
+public:
+    void fitHeight() { const int h = heightForWidth(width()); if (h > 0 && (minimumHeight() != h || maximumHeight() != h)) setFixedHeight(h); }
+protected:
+    void resizeEvent(QResizeEvent *e) override { QLabel::resizeEvent(e); fitHeight(); }
+    void changeEvent(QEvent *e) override { QLabel::changeEvent(e); if (e->type() == QEvent::FontChange || e->type() == QEvent::StyleChange) fitHeight(); }
+};
 class Controller : public QObject {
 public:
     Shell &shell;
     int rule = 0; QString edge = "0.1", vertices = "1000", cap = "20000", message;
     std::optional<Check> shownCheck, pending, before, latest; QString path; QTemporaryDir dir;
     MeshSample sample = MeshSample::FreeEdgeLength; QVector<double> bins[2];   // model units, kept from check to check
-    QPointer<QComboBox> samples; QPointer<DistributionPlot> plot; QPointer<QLabel> distribution; QPointer<QPushButton> fit;
-    QPointer<QLabel> targetLabel, energy, resolutionLabel, resolution, facets, notice;
+    QPointer<QComboBox> samples; QPointer<DistributionPlot> plot; QPointer<WrappedLabel> distribution, notice; QPointer<QPushButton> fit;
+    QPointer<QLabel> targetLabel, energy, resolutionLabel, resolution, facets;
     QPointer<QComboBox> rules; QPointer<QLineEdit> targetField, capField; QPointer<QPushButton> run;
     explicit Controller(Shell &s) : QObject(&s), shell(s) { setObjectName("meshTargetController"); }
     // The design's length unit when the engine holds this design, else model lengths.
@@ -150,7 +161,7 @@ public:
                 text += QString("\nSmallest %1, mean %2, largest %3, total %4 %5.").arg(shown(t.min * c.factor), shown(t.mean * c.factor), shown(t.max * c.factor), shown(t.sum * c.factor), c.unit);
             if (before) { c.before = binValues(before->samples.values(sample), edges); text += '\n' + part(*before, *c.before, "Before"); }
         } else text = shownCheck ? QString("The free surface is empty.") : QString("Check the mesh target to measure it.");
-        plot->setContent(c); distribution->setText(text); fit->setEnabled(c.after && !c.outdated);
+        plot->setContent(c); distribution->setText(text); distribution->fitHeight(); fit->setEnabled(c.after && !c.outdated);
     }
     void render()
     {
@@ -183,12 +194,12 @@ public:
         } else if (!pending && text.isEmpty()) text = blocked;
         notice->setText(text); notice->setVisible(!text.isEmpty());
         notice->setStyleSheet(QString("QLabel { border-left: 3px solid %1; background: %2; color: %3; padding: 6px 10px; }").arg(mark.name(), t.raised.name(), t.text.name()));
-        renderDistribution();
+        notice->fitHeight(); renderDistribution();
     }
     void build(QFormLayout *form)
     {
         const auto label = [](const char *name) {
-            auto l = new QLabel; l->setObjectName(name); l->setWordWrap(true); l->setTextFormat(Qt::PlainText); l->setTextInteractionFlags(Qt::TextSelectableByMouse); return l;
+            auto l = new WrappedLabel; l->setObjectName(name); l->setWordWrap(true); l->setTextFormat(Qt::PlainText); l->setTextInteractionFlags(Qt::TextSelectableByMouse); return l;
         };
         auto heading = new QLabel("Mesh target"); auto font = heading->font(); font.setBold(true); heading->setFont(font); form->addRow(heading);
         rules = new QComboBox; rules->setObjectName("meshTargetRule"); rules->addItems({"Max free-edge length", "Min free vertices"}); rules->setCurrentIndex(rule);
