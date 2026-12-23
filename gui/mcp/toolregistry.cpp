@@ -13,19 +13,19 @@ Effect effect(const QString &name,const QJsonObject &args)
         "ui_describe","manual_lookup","chat_wait","chat_reply","tutorial_state","tutorial_note","editor_get",
         "editor_outline","actions_list","design_get","reference_faces","job_status","job_wait","job_result",
         "acceleration_compute","scales_compute","topology_get","checks_get","moments_get","target_list",
-        "target_get","ledger_query","ui_ask","tool_describe","tool_run",
+        "target_get","ledger_query","case_queue_check","ui_ask","tool_describe","tool_run",
         // U2 step 3: an analytic reference; no engine, no file (readOnly hint).
         "oracle_solve",
         // Fix-ledger records go to the ledger the user configured, not to the model or project.
         "issue_record","session_summary"};
     static const QSet<QString> engine{
         "session_open","session_close","engine_command","action_run","design_apply","design_solve",
-        "results_get","sweep_run","cold_branch_start","replay_cli","critical_fill_find","limit_search_find","limit_family_find","stability_check",
+        "results_get","sweep_run","cold_branch_start","case_queue_run","replay_cli","critical_fill_find","limit_search_find","limit_family_find","stability_check",
         "existence_find","regime_map_run"};
     static const QSet<QString> writes{
         "viewport_capture","design_save","design_generate","export_data",
         "project_create","target_evaluate","assumption_add","discrepancy_add","discrepancy_update",
-        "figure_register","report_build"};
+        "figure_register","report_build","case_queue_create"};
     if(navigation.contains(name)) return Effect::Navigate;
     if(inspect.contains(name)) return Effect::Inspect;
     if(engine.contains(name)) return Effect::Engine;

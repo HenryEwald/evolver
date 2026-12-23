@@ -50,6 +50,9 @@ job_result,jobs,Results,gui/mcp/jobs.cpp
 job_cancel,jobs,Study Stop,gui/mcp/jobs.cpp
 sweep_run,jobs,Study parameter sweep,gui/mcp/tools_sweep.cpp
 cold_branch_start,jobs,Study New cold branch,gui/mcp/tools_sweep.cpp
+case_queue_create,jobs,none (saved queues open in Study Case queue),gui/mcp/casequeue.cpp
+case_queue_check,jobs,Study Case queue Review changes,gui/mcp/casequeue.cpp
+case_queue_run,jobs,Study Case queue Resume,gui/mcp/casequeue.cpp
 export_data,jobs,Results Export tables,gui/mcp/tools_export.cpp
 replay_cli,jobs,Research CLI replay,gui/mcp/tools_replay.cpp
 acceleration_compute,physics,Design acceleration reference,gui/mcp/tools_physics.cpp

@@ -17,6 +17,7 @@
 #include "tools_topology.h"
 #include "tools_criticalfill.h"
 #include "tools_limitsearch.h"
+#include "casequeue.h"
 #include "tools_channel.h"
 #include "tools_research.h"
 #include "version.h"
@@ -67,6 +68,7 @@ void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionMa
     Mcp::registerStudyTools(tools,sessions,pool,jobs);
     Mcp::registerJobTools(tools,jobs);
     Mcp::registerSweepTools(tools,sessions,pool,jobs);
+    Mcp::registerCaseQueueTools(tools,sessions,pool,jobs);
     Mcp::registerExportTools(tools,sessions,pool,jobs);
     Mcp::registerReplayTools(tools,sessions,pool,jobs,cli);
     Mcp::registerPhysicsTools(tools);

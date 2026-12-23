@@ -9,6 +9,7 @@ public:
     ~EnginePool() override;
     HeadlessWorkspace *acquire(QString *why,QString *pinnedBuild=nullptr);
     bool matchesBuild(const QString &build) const;
+    QString build() const; // SHA-256 of the engine file, empty when unreadable
     void release(HeadlessWorkspace *);
     bool reserveProcess(QString *why);
     void releaseProcess() { if(processes>0) --processes; }
