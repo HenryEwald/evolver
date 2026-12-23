@@ -7,6 +7,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 ## Environment
 - s179 unified the relay order at the user's request. The original charter
   still scheduled completed export work. Acceptance gates are unchanged.
+- 2026-12-23: the user asked for parallel sweeps by default, so GOAL.md has a
+  new rule (D-280). Evidence: ../validation/parallel-sweeps/checks.txt.
 - Main checkout, branch `claude/admiring-dirac-vdqef6`.
 - GUI: `build-gui` (Qt 6.8.3, MinGW-w64 13.1.0). Engine: `build-native`
   (TDM-GCC 10.3). Executables copied to `bin/` after every build.

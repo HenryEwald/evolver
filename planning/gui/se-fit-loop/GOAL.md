@@ -36,6 +36,10 @@ on the integrated branch. Retain all delivery and validation gates above.
   output folders such as `build-gui/fit<session>/` for raw evidence.
 - Every executable you build is copied into repo-root `bin/` and checked with
   `cmp` (CLAUDE.md). Record which `bin/` files changed in the ledger.
+- Sweeps run in parallel (D-280). Put independent cases in one `sweep_run` and
+  leave `parallel` out. Use `parallel: 1` only to reproduce a serial record or
+  when a check asserts launch order, and record the reason. Warm traces stay in
+  order. Routes use the runner's default of 8 at a time.
 - Real windows only: no offscreen or minimal Qt platform, software renderer or
   mock engine for checks that need graphics or the real engine. A check that
   could not run is blocked, not passed.

@@ -29,6 +29,8 @@ checks on every path touched by a tool.
   and row/range summaries.
 - Return images only on request and at most 1024 pixels.
 - Run sweeps, critical fill, convergence and CLI replay as server jobs.
+- Prefer one parallel `sweep_run` to a series of solves: leave `parallel` out
+  unless a check needs serial order (D-280).
 - Reuse warm pooled engines for runtime parameter changes.
 - Cache runs by design SHA-256, parameter values, engine build and schedule.
 - Job tools return within 20 seconds with progress; use job_wait to wait.

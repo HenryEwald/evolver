@@ -6589,3 +6589,25 @@ The same fixes plus D-175, the column order and the D-212 stage wait are kept
 as a patch against Brakke's unmodified 2.70a. D-170's refusal of Fluid
 stability in threaded sessions stays until its bridge fixture is re-run on
 Windows. Evidence: `planning/gui/validation/D-279-threaded-hessian/checks.txt`.
+
+## D-280 - Sweeps run in parallel by default (2026-12-23)
+
+The user asked for shorter sweeps. Threads inside the engine help little: most
+sweep time is many short solves, and the engine keeps its state in globals.
+Separate `-p1` engines already exist for each case, so the cases run side by side.
+
+- `sweep_run` without `parallel` uses every free engine but one, because Apply
+  checks each case in a second engine for a moment. Cold points are independent.
+  A warm trace stays in order; the two traces of `both` run side by side.
+- Rows and files keep case order, so a parallel and a serial record compare equal.
+- Stop on failure starts no new case. Cases already running finish and are kept,
+  because stopping them would discard paid engine time.
+- Engine hours are charged per engine. The default engine budget is two thirds
+  of the cores, at most 13. A count saved in preferences is kept.
+- On Windows the engine's memory lock is a critical section instead of a kernel
+  mutex. The mutex limited many engines at once more than the core count did.
+- Regression routes run 8 at a time by default (4 before).
+- `parallel: 1` gives the old serial sweep. Limit searches, limit families,
+  existence searches and case queues are still serial.
+
+Evidence: `planning/gui/validation/parallel-sweeps/checks.txt`.

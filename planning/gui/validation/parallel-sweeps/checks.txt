@@ -1,0 +1,37 @@
+Parallel sweeps, engine lock and route parallelism (D-280), 2026-12-23.
+Windows 11, Intel Ultra 7 255HX (20 cores), 32 GB. Engine and CLI: TDM-GCC 10.3.
+GUI, MCP and unit programs: Qt 6.8.3, MinGW 13.1. Raw logs are not committed.
+
+ENGINE LOCK (679d0e55): critical section instead of a kernel mutex
+  smoke.cmake and threaded-hessian.cmake            PASS
+  8 samples at 17 digits, with and without -q       output unchanged
+  16 processes at once    2.32 -> 8.17 runs/s
+  8 processes at once     2.95 -> 5.71 runs/s
+  WSL headless build, cube.fe                       PASS
+
+SWEEPS (merged build b7e94b5a, catalog 1.68)
+  check-parallel.py            8/8   rows equal to every digit; 6 cold cases
+                                     4.8 times faster than parallel 1
+  check-policy.py (se-fit-2)   5/5
+  check-mesh-distribution.py   21/21
+Before the merge (6d15f389), not repeated after it:
+  check-grid.py                16 lanes PASS; build-barrier lanes not run
+  check-grid-budget.py         PASS, also with --retry
+  check-fixture-r.py           PASS
+  check-live.py                4/4
+  16 equal cases: 37.5 s at 4, 23.7 s at 8, 23.1 s at 12, 18.8 s at 16
+
+UNIT (merged build): 464 suites, 15674 checks, 0 failed, run in 10 processes, 146 s
+
+ROUTES: 95 routes that do not move the cursor, -Retry 0 (6d15f389 build)
+  parallel   wall    pass  fail
+  4          378 s   92    3
+  8          206 s   92    3
+  8 again    204 s   93    2
+  12         158 s   93    2   one run only, so 8 is the default
+  stl-export and sequence fail in every run on the client size at display
+  scale 1.5 (existing ledger entry). ide-port-file-commands failed once at 4
+  and once at 8 (FIX-006) and passed in the other two.
+
+NOT RUN: sweep_cancel_probe.py after its edit, a sweep in the attached window
+host, a GLUT build on Linux, routes that move the cursor or need focus.

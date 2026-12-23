@@ -41,6 +41,11 @@ only supplies fresh search bounds. See [session 178](PROGRESS-178.md).
   whether CG approach should be the default for tilted gravity.
 
 ## Facts the next session needs
+- Sweeps run in parallel by default since catalog 1.68 (D-280). Leave
+  `parallel` out. Older live checks pass `parallel=1` because they assert
+  serial order; new checks should not. Pattern:
+  ../validation/parallel-sweeps/check-parallel.py. An engine count saved in
+  the window's Automation preferences overrides the new default.
 - File edits: build-gui/fit54/ed.py sub(path, old, new) keeps CRLF; run
   `build-tools/Scripts/python.exe -I -` with a heredoc. Heredocs lose
   backslashes: use the Edit tool for strings with backslash escapes.

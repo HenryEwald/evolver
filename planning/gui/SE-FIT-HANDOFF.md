@@ -26,6 +26,10 @@ A shared regression takes precedence over new work when it blocks the
 next check. Pair visual evidence with each affected feature. If an item
 needs human review, record it and continue independent work.
 
+Run sweeps in parallel (D-280): one `sweep_run` for all independent cases,
+with `parallel` left out. The [plan](SE-FIT-PLAN.md) names the exceptions
+under Parallel sweeps.
+
 ## Export and review
 
 E1–E5 are in the combined tree. Maintain them here. Use the
