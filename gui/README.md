@@ -2979,8 +2979,9 @@ and reject unknown fields. `gui/mcp/python/test_regime_schema.py` checks both
 forms through the official SDK using isolated copies of completed map tables.
 
 Build with `-DEVOLVER_BUILD_MCP=ON` in the GUI Qt kit. The normal executable is
-`build-mcp-gui/gui/bin/evolver-mcp.exe`; the repository `.mcp.json` registers it
-with `--mode auto --project research/veal-2026`. Launch the client from the
+`build-mcp-gui/gui/bin/evolver-mcp.exe`. The repository `.mcp.json` registers the
+copy in `bin/` with `--mode auto --project research/jaron-2008` and names the
+engine, CLI and read-only folders, because the defaults do not fit `bin/` (FIX-332). Launch the client from the
 checkout root, or replace these paths with absolute paths. Native dependencies
 must be available on PATH (the Qt kit for development, packaged DLLs for release).
 Use `--engine` and `--cli` for explicit executable paths when using another layout.

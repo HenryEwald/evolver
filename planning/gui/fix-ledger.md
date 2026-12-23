@@ -3397,6 +3397,22 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: start `bin/evolver-mcp.exe` directly with the same arguments.
 - Session: agent (D-280)
 - Triage: reproduced
+- Resolution: `evolver` now starts `bin/evolver-mcp.exe` with explicit engine, CLI and read-only folders. A Node start with the same settings lists 67 tools at catalog 1.68. `matlab` is unchanged and still broken.
+- Status: Partial
+
+### FIX-332: evolver-mcp run from `bin/` looks for the repository in the wrong place
+
+- Date: 2026-12-23
+- Build: 11d4567e
+- Kind: broken
+- Tried: started `bin/evolver-mcp.exe` without `--engine`.
+- Observed: it exits with code 2. It takes the folder three levels above the program as the repository, which is right for `build-mcp-gui/gui/bin` and wrong for `bin`. The CLI, `fe`, `doc` and template defaults are wrong too, and no option sets the folder behind `evolver://manual/{page}`.
+- Expected: `bin/evolver-mcp.exe` finds the repository it is in, because `bin/` holds the current build (CLAUDE.md).
+- Error text: Engine executable not found; use --engine
+- Evidence: gui/mcp/app/main.cpp:91-103
+- Workaround: pass `--engine`, `--cli` and `--root` as `.mcp.json` does. Read the manual pages from `doc/` as files.
+- Session: agent (D-280)
+- Triage: reproduced
 - Status: open
 
 ### FIX-234: Replace all can operate on the entire file while In selection is checked
