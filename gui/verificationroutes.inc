@@ -11,3 +11,5 @@
 {"pointer", verifyPointer, Serial, Cube, Verify},
 {"viewport-image", verifyViewportImage, Serial, Cube, Verify},
 {"section", verifySection, Parallel, Cube, Verify},
+{"stl-export", verifyStlExport, Parallel, Cube, Verify},
+{"sequence", verifySequence, Parallel, Cube, Verify},

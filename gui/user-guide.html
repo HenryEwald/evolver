@@ -1071,6 +1071,109 @@ With a gap energy and rigid-mode pins, the probe relaxes briefly with the gap
 off; the surface is saved first and put back exactly afterwards. No restart or
 solve runs automatically. Both actions appear in History
 and are unavailable while the engine is running.</p>
+<h2 id="stl-export">Export STL</h2>
+<p>Design &gt; Results &gt; <strong>Export STL</strong> writes a triangle mesh
+of the surface for CAD, printing or another viewer. It reads the exact vertex
+coordinates and facets from the engine; the drawn picture, the camera and
+rounded labels are never used. <strong>Source</strong> is the current
+revision of the open model, or <strong>Saved mesh...</strong>, a
+<code>.dmp</code> or <code>.fe</code> file that a separate, disposable engine
+reads, so the open document, its revision and History stay unchanged.
+<strong>Read surface</strong> takes the snapshot; the first view of the tab
+reads the current revision once.</p>
+<p><strong>Selection</strong> is one body, the free facets (facets on no body)
+or all facets. A body's normals point out of the body: facets with the body on
+their back side are reversed. Free and all-facet selections keep the engine's
+facet orientation, the same as <code>fe/stl.cmd</code>. <strong>Scale</strong>
+multiplies every coordinate, and <strong>Unit</strong> names what one output
+length means. STL stores no unit, so the unit, scale, source identity and
+diagnostics go into a <code>.stl.json</code> sidecar beside the file.
+<strong>Precision</strong> is ASCII with 6 to 17 significant digits or binary
+float32.</p>
+<p>The preview counts triangles and lists boundary edges, open loops, edges on
+walls or constraints, winding problems and degenerate facets that are left
+out. Signed volume is shown only for a closed selection. An open film needs
+<strong>Export as an open film</strong> before Save. Save is refused while a
+read is running, when the preview has a problem, or when the source changed
+after the read: a new revision, a restart or a different model for the current
+source, or different file contents (SHA-256) for a saved mesh. Reread to
+continue. The STL and its sidecar are written atomically, so a cancelled or
+failed save leaves an existing file unchanged. <strong>Cancel</strong> stops a
+read or clears the preview; it never writes. Torus and symmetry-group models,
+strings, simplices and space dimensions other than 3 are refused. Quadratic
+and Lagrange models export their corner triangles and say so in the
+sidecar.</p>
+<p><strong>Transformed copies</strong> adds copies to the file only; the
+model, its view transforms and the engine are not changed.
+<strong>Operation</strong> is a reflection across X=0, Y=0 or Z=0, one of the
+model's view transforms, or all of them; view transform items appear when the
+model defines more than one, and use the engine's own matrices. Copies are
+made from the model's own facets, not from the drawn copies, so nothing is
+applied twice. <strong>Copies</strong> applies a reflection or single view
+transform 1 to 64 times; a copy that repeats an earlier one is skipped and
+counted, and an export over 2,000,000 triangles is refused. A mirrored copy
+(negative determinant) has its corner order reversed, so its normals still
+point out of the body; <strong>Reflected normals</strong> says how many copies
+were mirrored. <strong>Seam</strong> &quot;Merge coincident edges&quot; joins
+copies that touch: vertices of different copies closer than 1e-9 of the
+bounding-box diagonal become one, and a face two copies share is removed
+(both copies when it is an interior wall). &quot;Keep copies separate&quot;
+writes every copy unchanged. Facets marked <code>no_transform</code> are not
+copied by view transforms. The sidecar records the operation, matrices,
+copies and seam counts.</p>
+<p>While the Export STL tab is open the viewport shows the file you are
+about to write instead of the live model: the original part, each copy in a
+second colour, merged seams and open boundary loops as lines, and the labels
+<em>Original</em>, <em>Reflected copy</em>, <em>Open loop</em> and
+<em>Merged seam</em>. The chip at the upper left names the source and the
+triangle count, and says when the source has changed. In the Design
+workspace the preview is framed to fit; your design camera is not moved.
+Choose another tab to return to the model.</p>
+<p><em>Lesson: complete a surface from its fundamental patch.</em> Many
+minimal surfaces are computed as one small patch and completed by symmetry. A
+minimal patch that meets a plane at right angles continues as its mirror
+image across that plane, and a patch bounded by a straight line continues by a
+half turn about the line (Schwarz reflection). The adjoint (conjugate) surface
+of a minimal patch swaps the two: its straight boundary lines become curves in
+symmetry planes and the reverse, which is how patches of surfaces such as
+Schwarz's are found from a polygon spanned by a film. Evolve the patch with
+its symmetry plane through the origin, choose the matching reflection (or the
+model's view transforms for the full group), keep Merge coincident edges so
+the seam closes, and check that the preview shows no open boundary on the
+mirror plane and that the triangle count doubles less the removed seam
+faces.</p>
+<h2 id="sequence">Review a saved sequence</h2>
+<p>Design &gt; Results &gt; <strong>Sequence</strong> plays a folder of saved
+meshes (<code>.fe</code> and <code>.dmp</code>, one equilibrium per file) as
+read-only frames. <strong>Choose folder...</strong> lists the files; a
+separate, sandboxed engine reads each frame in turn and closes when it is
+done, so the open model, its revision, History and document never change.
+<strong>Order</strong> by <em>Number in name</em> uses the last number in each
+file name: with at least three frames on a regular step, a skipped number
+shows as a <em>Missing</em> frame, and a file the engine cannot read is
+<em>Malformed</em> (hover its state for the reason). <strong>Play</strong>
+advances one equilibrium per step, waits for a frame still being read, and
+pauses with the gap selected; the viewport keeps the last ready frame and its
+chip says which frame is shown. <strong>Lock camera across frames</strong>
+fits the view to all ready frames together. Frame numbers are equilibrium
+indices, not times.</p>
+<p>The <strong>Overlays</strong> group reads numbers from the same separate
+engine. <strong>Facet colour</strong> <em>Mean curvature</em> colours each
+facet from the engine's vertex mean curvature H = (k1 + k2) / 2 in 1/model
+length, positive where the surface bends away from its facet normals (a sphere
+with outward facets is +1/R); a facet takes the mean of its corners, and
+vertices on a contact line or open edge have no value and are drawn grey.
+<strong>Scale</strong> <em>Fixed across frames</em> keeps one colour range for
+every ready frame so colours compare; <em>Per frame</em> uses the shown frame's
+own range. <strong>Volume centroid</strong> marks the centroid of each closed
+body; a drop closed by a wall or constraint has none and the panel says why.
+<strong>Mass center</strong> weights closed bodies by density and is
+unavailable when a body has no density.</p>
+<p><strong>Open read-only viewer...</strong> opens the shown frame in a
+separate window with its own camera: drag to rotate it while the main view
+stays as it is. The window is a snapshot (it keeps the frame it opened with;
+press the button again for the current frame) and has no editing, scripts,
+autosave or study launch. <strong>Close</strong> discards it.</p>
 <h2 id="fluid-commands">Command dialogs</h2>
 <p>Create (Extrude, Revolve, Box, Cylinder, Sphere, Spherical cap, Plate, Rod, Ring,
 Cylindrical tank, Box tank), Move, Rotate, Place on face, Fill tank, Offset plane,

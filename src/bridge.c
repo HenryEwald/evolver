@@ -429,6 +429,7 @@ static void add_capabilities(cJSON *values,int loaded)
     "view_transform_parity is unavailable in this engine: its lexer keyword "
     "is disabled and no global array replaces it. Reads give syntax error "
     "2381; indexed assignments give 2380.");
+  cJSON_AddBoolToObject(caps,"transform_matrix_array",1);
   cJSON_AddBoolToObject(caps,"transform_color_array",loaded &&
     globals(view_transform_swap_colors_global)->attr.arrayptr->datacount>0);
   cJSON_AddStringToObject(caps,"transform_color_array_reason",
@@ -1104,6 +1105,8 @@ static void add_element_entry(cJSON *list,int type,element_id id)
       cJSON_AddBoolToObject(e,"no_refine",(attr & NO_REFINE)?1:0);
       cJSON_AddBoolToObject(e,"noncontent",(attr & NONCONTENT)?1:0);
       cJSON_AddBoolToObject(e,"nodisplay",(attr & NODISPLAY)?1:0);
+      /* SE-FIT E2: graphgen.c draws no transform copies of this facet. */
+      cJSON_AddBoolToObject(e,"no_transform",(attr & NO_TRANSFORM)?1:0);
       add_int(e,"orientation",(attr & NEGBOUNDARY)?-1L:1L);
       add_ref(e,"front_body",get_facet_body(f_id));
       add_ref(e,"back_body",get_facet_body(facet_inverse(f_id)));
@@ -1731,6 +1734,25 @@ static void add_display(cJSON *values,int loaded,struct bridge_budget *budget)
         cJSON_AddItemToArray(rows,row);
       }
     }
+  }
+  /* SE-FIT E2: the exact view transform matrices graphgen.c applies, each
+     (sdim+1)x(sdim+1) homogeneous and row-major, for export copies. Whole
+     matrices spend the shared detail budget; a cut list says truncated. */
+  if(view_transforms && transform_count>0) {
+    int t,m=sdim+1,complete=1;
+    add_count(d,"view_transform_matrix_count",(long)transform_count);
+    rows=cJSON_AddArrayToObject(d,"view_transform_matrices");
+    for(t=0;t<transform_count;t++) {
+      if(!bridge_spend(budget,(long)m*m+2,40L*m*m+16)) { complete=0; break; }
+      row=cJSON_CreateArray();
+      for(i=0;i<m;i++) for(j=0;j<m;j++) {
+        char text[64];
+        bridge_real_text(view_transforms[t][i][j],text,sizeof(text));
+        cJSON_AddItemToArray(row,cJSON_CreateString(text));
+      }
+      cJSON_AddItemToArray(rows,row);
+    }
+    cJSON_AddBoolToObject(d,"view_transform_matrices_truncated",!complete);
   }
   /* --- element visibility (grapher.c view_transform, reachable by
          show_trans "..." from the ordinary command prompt) --------------- */

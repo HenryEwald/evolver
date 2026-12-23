@@ -947,6 +947,153 @@ them return to about 1e-15 relative, because a dumped coordinate has 15
 significant digits and a double needs 17. Run the real-window gate with
 `--verify-files <directory>`.
 
+## STL export (SE-FIT E1)
+
+Results > Export STL (`gui/export/stlexportpanel.cpp`, core
+`gui/export/stlexport.cpp`) writes an STL of one body, the free facets or all
+facets. Geometry comes from the engine's element pages (vertex coordinates as
+exact decimal strings, facet corners in facet orientation), never from the
+display snapshot. The current source pages the live engine at an idle
+boundary and records generation and revision; a saved mesh (`.dmp`/`.fe`) is
+hashed (SHA-256) and read by a sandboxed disposable `HeadlessWorkspace`, so the
+live engine is not queried (D-EXP-3 in
+`planning/gui/se-fit-export-loop/DECISIONS-EXPORT.md`).
+
+Assumptions recorded in the `<file>.stl.json` sidecar:
+
+- Orientation: right-hand-rule normals. Body selections point out of the body
+  (`back_body` facets reversed); free and all-facet selections keep engine
+  facet orientation, matching `fe/stl.cmd`.
+- Units: output = model coordinate x scale; the unit label is metadata only.
+- Signed volume (divergence theorem over the written triangles) is reported
+  only when the selection is closed (no boundary edges, consistent winding,
+  manifold). Topology uses engine vertex identity, not welded coordinates.
+- Degenerate facets (doubled area <= 1e-12 x squared bounding-box diagonal)
+  are omitted and counted. Quadratic and Lagrange models export corner
+  triangles; midpoints are listed as omitted.
+- Save rechecks the source identity (revision or file hash), requires the
+  open-film acknowledgement for open selections and writes through
+  `AtomicWrite`; a refused, cancelled or failed write keeps the destination.
+
+### Transformed copies (SE-FIT E2)
+
+The "Transformed copies" rows add copies made in the export only (D-EXP-4).
+Operation is None, Reflect across X=0 / Y=0 / Z=0 (defined by the export), View
+transform k or All view transforms. View transforms are the engine's own
+matrices from the optional `display.view_transform_matrices` state field
+(capability `transform_matrix_array`); the items appear only when the source
+holds more than one, and are refused when the list is truncated or absent.
+The source is always the engine's fundamental-region element pages, never the
+displayed copies, so no transform is applied twice, and the engine is never
+sent `transforms` or `transform_expr`.
+
+- Copies n applies the operation 1..n times (matrix power). A copy whose
+  matrix equals an earlier one within 1e-12 (identity included) is skipped and
+  counted, so a reflection yields one copy. Bounds: at most 64 copies and
+  2,000,000 triangles, else the export is refused.
+- Matrices must be affine (last row 0..0 w, w != 0) and non-singular
+  (|det| > 1e-12). Winding: a copy whose full homogeneous matrix has a negative
+  determinant is a mirror image and its corner order is reversed, the same rule
+  as `view_transform_det` in `src/graphgen.c`; normals keep pointing out of
+  the body. View-transform copies skip facets marked `no_transform`, as the
+  engine's display does.
+- Seam "Merge coincident edges" (default) welds vertices of different copies
+  within 1e-9 x bounding-box diagonal (snapped to the earlier copy's
+  coordinates) and removes coincident faces of different copies: same
+  orientation keeps one, opposite orientation is an interior wall and both are
+  removed. "Keep copies separate" welds nothing. Vertices within one copy are
+  never welded.
+- The sidecar gains a `transform` object: operation, matrices, copies,
+  skipped copies, mirrored count, weld tolerance and seam counts.
+
+Viewport preview (D-EXP-5, D-EXP-6; `gui/export/stlpreview.cpp`,
+`stlpreviewchip.cpp`): while the Export STL tab is visible and the plan can
+be written, the viewport draws the plan instead of the live surface, in model
+units: the original in the theme's front tint, copies in the finish colour,
+merged seams as accent lines and open boundary loops as constraint-edge lines,
+with a wireframe up to 50,000 triangles. A chip names the source and the
+triangle count ("STL preview / file", plus "Source changed: read again" when
+the source is stale).
+Text labels (Original, Reflected copy or Copy k, Open loop k, Merged seam)
+mark each part, so nothing relies on colour alone; overlapping labels are
+dropped rather than stacked. In Evolve the engine camera is kept; in Design
+the preview is fitted to the current orientation at paint time, the design
+camera is not changed, and design overlays and the start card are hidden.
+Switching tabs or the workspace restores the normal view.
+
+Torus and symmetry-group (quotient) models, strings, simplices and
+`sdim != 3` are refused: a torus cell or quotient needs periodic or group
+copies this export does not build. Checks: unit suites `stlExport*`
+(including `stlExportReflectedHalfBox`, `stlExportCoincidentSeams`,
+`stlExportViewTransforms`), route `--verify-stl-export` (fixture
+`planning/gui/validation/se-fit-export/fixtures/halfcat.fe`), and the
+independent stdlib reader `planning/gui/validation/se-fit-export/stl_reader.py`.
+
+## Saved sequence review (SE-FIT E3)
+
+Design > Results > **Sequence** (`gui/export/sequence.{h,cpp}` pure listing and
+playback, `gui/export/sequencepanel.{h,cpp}` controller and tab, D-EXP-7) lists
+a folder's `.fe`/`.dmp` files as read-only frames. Each frame is read in turn by
+one disposable sandboxed `HeadlessWorkspace` (read root: the folder; write root:
+a scratch temp folder) and closed afterwards; a refused file is Malformed and
+the next frame gets a fresh reader. The live engine is never queried. Order
+*Number in name* uses the last number in the base name; with at least three
+keyed frames on a regular step, skipped keys become Missing frames (at most
+256). Playback has no clock: one tick is one equilibrium; it waits on a frame
+being read and pauses on a Missing or Malformed frame. The preview uses the STL
+export preview path (all facets, scale 1); a gap keeps the last Ready frame on
+screen with a chip note. Locked camera bounds are the union of the Ready
+frames' engine coordinates. Checks: unit suite `sequenceCore`, route
+`--verify-sequence` (fixture `planning/gui/validation/se-fit-export/fixtures/sequence/`).
+
+### Sequence overlays and centroid (SE-FIT E5)
+
+The tab's **Overlays** group (`gui/export/reviewoverlay.{h,cpp}` pure
+functions, `gui/export/previewoverlay.{h,cpp}` viewport legend and markers,
+D-EXP-8) draws numbers the reader engine prints for each Ready frame after its
+facet pages: per vertex `mean_curvature`, `vertexnormal` and coordinates, per
+body `volume` and `density`, written with `>>>` to the reader's scratch
+folder. Nothing comes from the viewport. A failed overlay read leaves the
+frame Ready with a note. Declared assumptions:
+
+- Mean curvature H = (k1 + k2) / 2 in 1/model length. The engine value is
+  signed by its own vertex normal; the overlay re-signs it so H is positive
+  where the surface bends away from the side the written facet normals point
+  to (a sphere with outward facets is +1/R). The engine computes it from the
+  unprojected geometric area gradient, so fixed or constrained vertices get
+  their geometric value (a flat fixed plate is 0).
+- Unsupported vertices get no value, never zero: open boundary or contact
+  line, non-manifold or inconsistently oriented edges, ambiguous normals,
+  missing or moved vertices. Quadratic, Lagrange and string models have no
+  field. Interpolation is flat per facet (mean of the supported corners); a
+  facet without one is drawn in the no-data colour.
+- Scale *Fixed across frames* is the supported range over all Ready frames;
+  *Per frame* is the shown frame's own. Facet colour *None* removes the legend.
+- Volume centroid: closed polyhedral body surface (front facets as written,
+  back facets reversed), tetrahedra from the origin; a body closed by a wall
+  or constraint is open and has none. Mass center sum(rho V c) / sum(rho V)
+  over closed bodies; unavailable when any closed body has density 0.
+
+Checks: unit suite `reviewOverlay`; route `--verify-sequence` sections 8-9
+(mound contact line unsupported, open body, legend and colours per frame;
+bubble fixture `fixtures/bubble/`: finest-frame mean H within 1% of 1/R_eq,
+relative spread below 1%, centroid and mass center at (0.5, 0.5, 0.5) within
+1e-6). Scientific interpretation awaits user review.
+
+### Read-only viewer (SE-FIT E4)
+
+**Open read-only viewer...** at the foot of the Sequence tab
+(`gui/export/readonlyviewer.{h,cpp}`, D-EXP-9) opens a separate window with
+a snapshot of the shown frame: the same preview scene, chip, colours and
+markers, painted by a second `Viewport` in Local camera mode through the
+shared renderer. It has no engine, document, History, command input or save;
+its camera is its own and never reaches the live engine. Changing frames
+does not alter it; pressing the button again shows the current frame in the
+same window. There is no command-line or packaged viewer entry point.
+Checks: route `--verify-sequence` section 9b (frame 4 of the bubble: triangle
+count, overlay, rotation repaints, snapshot kept, Close destroys it, live
+revision, History and main camera unchanged).
+
 ## Checkpoints and recovery (phase 20)
 
 A checkpoint is not an Undo. It is a labelled pair of files in the checkpoint

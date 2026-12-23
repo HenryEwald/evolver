@@ -1,0 +1,255 @@
+# SE-FIT-EXPORT compact validation record (raw logs untracked under build-gui/sefx/)
+
+s2 2026-12-22 base 39319ece
+- gui-unit baseline (build-gui at 1d502d10, before E1 code): ctest -R gui-unit PASS, 361 s.
+- E1 core unit suites (gui/tests/test_stlexport.cpp), evolver-gui-unit sha256 709731cfaf78caf6...:
+  stlExportCube 17/17, stlExportReversedBody 4/4, stlExportOpenFilm 7/7,
+  stlExportDegenerateAndModels 11/11, stlExportWritersReadBack 9/9, stlExportSaveGuards 9/9 (57 PASS, 0 FAIL).
+  Tolerances fixed before first run: volume 1e-12 (ASCII exact fixture), 1e-11 (12-digit read-back),
+  1e-6 (float32 binary). Read-back by Cad::readStl (no shared code with the writer).
+  Covers: 24-triangle cube body/all, signed volume +1, reversed body (24 reversed, +1; facets -1),
+  flipped triangle -> 3 inconsistent edges, open tube 8 boundary edges / 2 loops / 4 wall edges,
+  acknowledgement gate, degenerate omitted, quad fan, quadratic note, string/simplex/4-D/torus/symmetry
+  refused, stale revision/generation/unavailable/retained sha refused with destination kept,
+  short write keeps destination and leaves no temp file, sidecar fields.
+
+s4 2026-12-22 base bce49bc5
+- --verify-stl-export (gui/export/verify_stlexport.cpp), real window 1280x800 off desktop, real engine,
+  bin/evolver-gui.exe sha256 695d10e18cb39cee..., bin/evolver-engine.exe 4a2e6af8d68ff538...:
+  first run 54 PASS / 1 FAIL ("no bodies: Free facets selected": All facets carried over from cube.fe
+  to cat.fe). Fixed (new model -> its first body, else free facets); rerun 55 PASS, RESULT PASS.
+  Covers: auto-read 24 facets = published counts, identity = published generation/revision, default
+  Body 1; body 1 closed, volume vs engine 1e-12 rel, bounds [0,1]^3; ASCII-17, binary (84+50x24 bytes),
+  10 mm all facets (bounds 10, volume x1000, sidecar scale/unit/digits/selection/revision); dialog
+  cancel writes nothing; failing writer keeps destination + sidecar byte-identical; cancel during read
+  frees the query slot, second read completes; r -> stale, Save disabled, refused saveTo keeps
+  destination, reread 96 matches engine volume; reverse_orientation facet[1] -> stale, body 1 one
+  reversed facet, closed, volume +engine, All facets 3 inconsistent edges; g 1 -> stale; openModel
+  fe/cat.fe -> stale, read, Free facets, 24 triangles, 2 loops, 12/12 boundary edges on boundary
+  wires, warning shown and Save disabled until acknowledged, then saved.
+- Independent reader planning/gui/validation/se-fit-export/stl_reader.py (stdlib, Python 3.14.3; no
+  code shared with gui/export or gui/cad). Tolerances fixed in s3 before first run (ASCII-17 1e-12
+  rel coords+volume; binary 1e-6 abs, 1e-5 rel volume; CLI %f 5e-7 abs).
+  `check` on the route output: 66 PASS (7 files: count, encoding, normals vs winding, boundary
+  edges, loops, non-manifold, inconsistent edges, engine volume, bounds). First run 1 FAIL was the
+  reader comparing sidecar encoding "binary float32" to "binary"; reader fixed to compare the word.
+  `compare` GUI cube all-facets ASCII-17 vs CLI `fe/stl.cmd` (bin/evolver.exe -x fe/cube.fe):
+  24 = 24 triangles, every CLI triangle matches with the same winding (worst 0 <= 5e-7), volume 1 = 1.
+  Negative control: one swapped vertex pair -> reader reports 3 inconsistent edges, 1 normal mismatch.
+
+## s5 2026-12-22 E1 retained mesh source
+- Build: evolver-gui (build-gui, Qt 6.8.3 / MinGW 13.1.0) clean, 0 warnings; bin/evolver-gui.exe
+  updated (cmp OK, sha256 7066215757734b26...). gui-unit unaffected (panel not in the unit target).
+- Route --verify-stl-export (cube.fe, 1280x800 off desktop): 78 PASS, RESULT PASS (was 55). New
+  section 5b: live `dump "cube-r.dmp"` after r; "Saved mesh..." cancel keeps current; read in a
+  separate sandboxed HeadlessWorkspace (scratch temp dir): label cube-r.dmp, identity = file
+  SHA-256, 96 facets, bodies {1}; live engine pointer, generation, revision, loadedModelPath and
+  96 published facets unchanged; reader workspace destroyed after the read; Source shows
+  "Saved · cube-r.dmp"; body 1 96 triangles closed, volume 1.0000000000000007 vs live 1 (1e-12
+  rel), bounds [0,1]^3; save beside the dump + sidecar kind retained + sha256 hex; appended line
+  -> stale, Save disabled, saveTo refused, destination byte-identical; restored bytes -> current
+  again (content identity); removed file -> unavailable; malformed.fe -> Failed "Model load
+  failed", live untouched, reader shut down, Save disabled; back to Current -> live 96 facets.
+  First run passed; check labels were evaluated before the action (GCC argument order), fixed by
+  evaluating the condition first, rerun 78 PASS. No leftover evolver-stl-retained-* temp dirs.
+- Independent reader `check` on the s5 route output: 80 PASS, 0 FAIL (8 files, new
+  cube_r_retained_body1: 96, closed, volume rel 6.7e-16, bounds). `compare` retained body 1 vs the
+  live refined body 1 export: 96 = 96, every triangle matches with the same winding (worst 0),
+  volume equal.
+
+## s6 2026-12-22 E1 docs, help entries, route race fix
+- Docs: `gui/README.md` "STL export (SE-FIT E1)" (assumptions: orientation, units,
+  signed volume only when closed, degenerate rule, atomic save), `gui/user-guide.html`
+  `#stl-export`. Help: 9 `design.stlExport_*` entries appended to `gui/help/controls.json`.
+- Unit (rebuilt gui-unit): controlHelpLint 12 PASS (manual anchor + sources resolve),
+  controlHelp 32 PASS, mcpDrift 1021 PASS, operationJoins 5 PASS.
+- `--verify-stl-export` first run on the rebuilt GUI: 72 PASS, 5 FAIL. Cause: the reread after
+  `reverse_orientation facet[1]` ran before the command's revision settled; Save then
+  correctly refused with "The surface changed after the preview" (stale protection worked).
+  Fix in the route only: `settled(before)` waits for idle, a revision change and 400 ms
+  without a further revision, for `reverse_orientation` and `g 1`. Rerun 78 PASS, 0 FAIL.
+- Independent reader `check` on the rerun output: all PASS, 0 FAIL.
+- E2 step 1 (engine, bridge only): `values.display` gains optional `view_transform_matrix_count`,
+  `view_transform_matrices` (flat row-major (sdim+1)^2 exact REAL strings per transform,
+  budgeted, `view_transform_matrices_truncated`), facet pages gain `no_transform`, capability
+  `transform_matrix_array`. Documented in planning/gui/protocol.md and gui/protocol/schema.json.
+  `bin/evolver-engine.exe` rebuilt in place (TDM-GCC, build-native). `test_real_engine.py`
+  59 PASS, exit 0. NOT run: `test_protocol.py` (needs the mock-engine fixture from a
+  `gui/protocol` build; the protocol library is unchanged) and a direct read of the new fields
+  (to be covered by the E2 route next session). CLI unaffected (bridge.c is engine-only).
+
+## s7 2026-12-22 (E2 core, unit)
+- `evolver-gui-unit.exe` stlExport suites (9): 90 PASS, 0 FAIL; new stlExportReflectedHalfBox 14,
+  stlExportCoincidentSeams 4, stlExportViewTransforms 15.
+
+## s8 2026-12-22 (E2 panel, route, reader)
+- `--verify-stl-export` (real window off the desktop, real engine) 112 PASS, 0 FAIL, exit 0.
+  New section 9 on fixtures/halfcat.fe after `r; r` (192 half triangles, 10 seam vertices,
+  8 seam edges): engine `display.view_transform_matrix_count` 2, matrices 2, not truncated,
+  matrix 1 = mirror x -> -x, read into the source exactly. Reflect X, View transform 1 and All
+  view transforms each give 192 x 2 = 384 triangles, 2 open loops, 48 boundary edges
+  (= 2 x (32 - 8)), 10 welded vertices, 0 non-manifold, 1 reflected copy; the three STLs are
+  byte-identical. Copies 3 for reflect X skips 2 repeats, output unchanged. Keep seams: 0 welded,
+  64 boundary edges. Ack resets on operation change. Engine revision, generation, facets and
+  transforms unchanged by every export. Retained halfcat-r.dmp: reader engine publishes the same
+  transforms; view transform 1 topology equals live, bounds within 1e-13 (dump has 15 digits).
+  First run failed 2 retained checks: exact-triangle comparison against a 15-digit dump (test
+  wrong, replaced by topology + bounds) and a revision baseline taken before `dump` (the dump
+  bumps the revision 3 -> 5; baseline now taken after the dump).
+- `stl_reader.py check` on the same output: 116 PASS, 0 FAIL. New checks (tolerance
+  `mirror_rel` 1e-12 fixed before the first run): doubled faces 0 and mirror image across x = 0
+  (worst 3.92e-17) for the 4 halfcat outputs. Negative probes: halfcat STL plus 5 repeated
+  triangles -> 5 doubled; cube body STL mirror worst 0.577 (both detected).
+
+## Session 10 (2026-12-22): viewport STL preview in the route (D-EXP-5)
+- `--verify-stl-export` (bin/evolver-gui.exe s10, 1280x800 window off the desktop, real engine)
+  121 PASS, 0 FAIL, exit 0. New: stale cube preview chip ends "Source changed: read again";
+  halfcat reflect X preview scene 384 triangles (192 copy 0 + 192 copy 1) = plan, 8 seam lines
+  = 8 seam edges, 48 boundary lines = boundary edges, x [-1.50888, 1.50888]; chip
+  "STL preview / halfcat.fe | 384 triangles"; preview frame 708x513, 80862 saturated pixels in
+  [169,20]-[687,378] (nothing on the border: the engine camera frames the export); Report tab
+  clears the preview and chip, live frame differs; the Export STL tab brings it back.
+- `stl_reader.py check` on the same output: 116 PASS, 0 FAIL.
+- Route section 10 (Screen 12 captures; same run dir build-gui/s10-route2): 137 PASS, 0 FAIL.
+  Retained halfcat-r.dmp, Reflect across X = 0, mm, ASCII 12, ack unchecked; side camera.
+  Both themes: preview recolours to the theme's frontTint/finish (new PaletteChange hook);
+  1440x900 (dock 394), 1280x800, 1000x768: client size exact (DPR 1), preview + chip shown,
+  Save disabled, warning/ack/Save/operation/counts reachable in the scrolled dock.
+  Landmarks: content top 69 (ref 165), dock x 1046/886/606, status top 868/768/736 (ref 872).
+  AGENT VISUAL: NOT PASSED. Captured in the Evolve workspace: Inspector holds the top of the
+  right dock and Export STL is a short scrolled pane at its foot; no Design ribbon (content
+  top -96 px). The approved 12 uses the Design workspace (Results ribbon tab, Results dock with
+  Export STL full height). In Design the viewport is CameraMode::Local and does not draw the
+  export preview yet: next step D-EXP-6. Unevolved halfcat (r r only) reads as a cylinder.
+
+s11 2026-12-22 D-EXP-6 Design preview + labels
+  evolver-gui-unit stlExportPreview: 15 PASS / 0 FAIL (copy names, loops, label layout).
+  --verify-stl-export build-gui/s11-route3: 143 PASS / 0 FAIL, RESULT PASS; stl_reader check PASS.
+  New: Design workspace selected; preview is the viewport content; start card hidden; Design frame
+  31015 saturated px inside [467,28]-[914,346] of 944x603; design camera unchanged by painting;
+  labels Original, Reflected copy, Open loop 1, Open loop 2, Merged seam inside and apart.
+  Failing-before: the s10 tree painted only designGeometry in Local mode (no preview, no labels).
+
+s12 2026-12-22 Screen 12 evidence (screens.md)
+  --verify-stl-export build-gui/s12/route1: 145 PASS / 0 FAIL, RESULT PASS; stl_reader check PASS.
+  New: halfcat g 20 after r r (catenoid shape; counts and exact asserts unchanged), Design
+  Browser folded by its header button, dock scrolled to the top before each capture.
+  Landmarks 1440 both themes: content top 165, dock x 1046, width 394, status top 868.
+  AGENT VISUAL: PASS WITH DIFFERENCES (6 recorded in screens.md); user approval pending.
+
+s13 2026-12-22 E3 sequence core (D-EXP-7)
+  evolver-gui-unit sequenceCore: 37 PASS / 0 FAIL (new suite; the code did not exist before).
+  Covers: nameKey (sign only when not joining words, decimals, zero padding), locale-free
+  naturalLess, FE/DMP filters; ordered set 01,02,04,05 + unkeyed base.fe -> placeholder
+  tilt_03.dmp (Missing, problem names neighbours), decimal and negative grids; no inference
+  for irregular, duplicate, <3, >256 (note); play pauses on the gap (selected) and on a
+  malformed frame, end stops, step clamps and enters the gap, Reading holds; scan() regular files.
+
+s14 2026-12-22 E3 Sequence tab route (D-EXP-7)
+  --verify-sequence (new; real window off desktop, real engine on cube.fe): 56 PASS / 0 FAIL,
+  ~10 s, 4 consecutive passes (r2-r5). Folder built from fixtures/sequence: 075 090 120 dumps,
+  garbage mound_135.dmp, 120 copied as mound_150.dmp, notes.txt -> listing 075 090 [105 Missing]
+  120 135 150, step 15; states Ready Ready Missing Ready Malformed Ready; one reader engine while
+  reading, 0 after (closed). Play started during reading holds, then pauses at the gap (row 3
+  selected, chip "Frame 3 is missing; showing frame 2"); Next/Previous in and out of the gap;
+  Play from the gap pauses at 135 (malformed, reason in tooltip and status); Play to end; Play at
+  end replays. Bounds: unlocked = each frame's own (z max 0.7308, 0.8195, 1.0036), locked =
+  union for all six frames, scene low/high equal. Filter .fe empties and clears the preview;
+  back to .fe+.dmp restores states from the cache with no new reader; Order by name drops the
+  gap. Report tab clears the preview, Sequence restores it. Isolation: live revision 4,
+  generation 1, History 3 records, loaded file unchanged; live dump SHA-256 (line 1 excluded,
+  it names the file) identical before and after.
+  Fail before: first run (r1, not committed) failed "Design workspace" (route had not selected
+  Design; fixed in the route). The r2 capture showed the State column cut off, the folder path
+  wrapping and position wrapping at a 274 px dock; panel fixed (contents-sized columns, middle
+  elide, compact buttons, table sized to rows, folder name + full-path tooltip) and three
+  layout checks added (State column inside the viewport, folder label, one-line position).
+  Malformed reason text is the HeadlessWorkspace failure ("Model load failed: error").
+s14 E3 help and docs: 8 help entries design.sequence_{choose,filter,order,lockCamera,table,prev,
+  play,next} (manual anchor user-guide.html#sequence, new section; README section "Saved sequence
+  review (SE-FIT E3)"). evolver-gui-unit controlHelpLint 12 PASS, controlHelp 32 PASS, mcpDrift
+  1021 PASS; --verify-sequence rerun on the final exe 56 PASS (r6).
+s16 E5 core: reviewoverlay.cpp in both targets; evolver-gui-unit reviewOverlay 40 PASS (parse,
+  command, cube sign convention both normal directions, open rim unsupported, quadratic/string
+  refused, moved/missing vertex refused, perpendicular normal unsupported, triangleValues vs
+  hand index field over StlExport::plan, shifted centroid, engine-volume note, back facets,
+  open body, density-weighted mass center 2.75 vs plain 2.0, ramp, colourScene).
+s16 E5 wiring: Sequence reader runs ReviewOverlay::overlayCommand after the facet pages (scratch file,
+  parsed; failure leaves the frame Ready with an overlay note); Overlays group (Facet colour, Scale,
+  Volume centroid, Mass center) and viewport legend/markers (PreviewOverlay, cleared by every
+  setExportPreview). Regression: --verify-sequence on the new exe 56 PASS (build-gui/s16/r1);
+  reviewOverlay 40 PASS. Overlay route checks (bubble fixture) not yet written.
+s17 E5 route: --verify-sequence sections 8-9, 92 PASS 0 FAIL (build-gui/s17/r1). Mound (open body):
+  every Ready frame overlay read by its reader engine; 154 supported, 20 unsupported vertices (16
+  contact line + 4 open table-top corners); centroid and mass center unavailable with reason;
+  legend "Mean curvature (1/model length)" Fixed across 4 frames, plate inside the viewport; scene
+  colours follow the frame (150 == 120, 090 differs); Per frame = frame's own range != fixed; None
+  = no legend/plate, uniform base colour. Range low 0 is genuine: flat fixed table-top centre
+  (vertex_mean_curvature uses the unprojected geometric force). Bubble (V = 1, R_eq 0.62035049):
+  |H R - 1| 0.05718 / 0.01364 / 0.0009021 (frames 1, 2, 4; limit 1% on the finest, converging),
+  rel sd 9e-12 / 7.6e-6 / 0.0036 (< 1%), centroid (0.5,0.5,0.5) within 1.4e-15, unsupported 0;
+  frame 2 mass center "no density", frame 4 mass 1 at (0.5,0.5,0.5). Isolation section unchanged.
+s17 E5 docs/help: 4 help entries (design.sequence_facetColour, _scale, _centroid, _massCenter);
+  README "### Sequence overlays and centroid (SE-FIT E5)" with the D-EXP-8 assumptions, user-guide
+  #sequence Overlays paragraph. evolver-gui-unit controlHelpLint 12, controlHelp 32, mcpDrift 1021,
+  reviewOverlay 40, sequenceCore 37 PASS, 0 FAIL.
+s18 E4 read-only viewer (D-EXP-9): --verify-sequence section 9b, 104 PASS 0 FAIL (build-gui/s18/r1).
+  Bubble frame 4: button enabled, viewer is a parentless top-level window over the main window,
+  exposed and painted in Local camera mode, 1536 triangles == frameTriangles, same chip, overlay
+  (centroid, mass center, legend), chip 199x46 and legend 191x118 painted, read-only text; no
+  QProcess child, one button, no reader started, main-window GL widgets unchanged. orbit(140, 60)
+  repaints a different framebuffer; main camera, live revision, History unchanged. Selecting frame 2
+  keeps the viewer on bubble_3 (snapshot); pressing again refreshes the same window to bubble_1;
+  Close destroys it. Section 10 isolation (revision, History, model, dump SHA-256) still passes.
+  Fails before: no `sequence_openViewer` button. Note: QWidget::grab of the viewer omits the
+  QOpenGLWidget QPainter layer; captures use screen grabWindow. Help: controlHelpLint 12,
+  controlHelp 32, mcpDrift 1021 PASS. Not covered: packaged/installed entry point (none added),
+  real mouse drag (global input; programmatic orbit used instead).
+
+s19 Screen 13 captures: --verify-sequence section 9c, 124 PASS 0 FAIL (build-gui/s19/r3; r2 identical PNGs).
+  Bubble frame 2 selected, frame 3 Missing, paused, camera locked, Mean curvature, Fixed, centroid on;
+  Design workspace, Results dock on Sequence. Dark + light at 1440x900 (dock 394), 1280x800, 1000x768:
+  client size, chip bubble_1.dmp, fixed legend painted, one centroid marker, no mass marker, panel
+  reason "density"; table/playback/overlay/mass-center/viewer button reachable; table without
+  horizontal scroll, row 3 State Missing. Landmarks content top 165, dock x 1046/886/606, status top
+  868/768/736. Evidence and agent verdict (PASS WITH DIFFERENCES) in screens.md. Finding: the
+  sequence table widget is rebuilt between section 9b and the captures (a stale pointer crashed the
+  first run, r1); the route now looks widgets up by name each time.
+s19 Malformed reason: --verify-sequence 125 PASS 0 FAIL (build-gui/s19/r5). New check "the Malformed
+  reason names the engine's error": before "Model load failed: error" (r3), after "Model load failed:
+  SYNTAX ERROR 1106: Illegal token 'this'." Shared headlessworkspace.cpp: mcpCoreTools 36, mcpExport 19 PASS.
+
+## s20 2026-12-22 output release gate and final-tree validation
+Final tree ddf02597 (no source change since s19); bin/evolver-gui.exe and evolver-gui-unit.exe cmp-equal
+to build-gui/gui/bin.
+Output release gate (SE-FIT-PLAN "Output release gate"):
+- Reader: planning/gui/validation/se-fit-export/stl_reader.py (git e579b4f5, stdlib only, Python 3.14.3),
+  shares no code with gui/export/ or gui/cad/meshreaders.cpp.
+- Fresh --verify-stl-export build-gui/s20/stl: 145 PASS 0 FAIL, RESULT PASS.
+  stl_reader.py check build-gui/s20/stl: 116 PASS 0 FAIL, exit 0. stl_reader.py report on all 12 files:
+  file                       enc    unit (scale)     triangles  signed volume   boundary edges/loops
+  cube-all-ascii17           ascii  model length 1        24    1                0/0
+  cube-body1-ascii17         ascii  model length 1        24    1                0/0
+  cube-body1-binary          binary model length 1        24    1                0/0
+  cube-all-10mm              ascii  mm (10)               24    1000 (= 1 x 10^3) 0/0
+  cube-r-retained-body1      ascii  model length 1        96    1                0/0
+  cube-r-reversed-body1      ascii  model length 1        96    1                0/0
+  cube-r-reversed-all        ascii  model length 1        96    1                0/0
+  cat-free                   ascii  model length 1        24    n/a (open)       12/2
+  halfcat-view1              ascii  model length 1       384    n/a (open)       48/2
+  halfcat-allviews           ascii  model length 1       384    n/a (open)       48/2
+  halfcat-reflectx           ascii  model length 1       384    n/a (open)       48/2
+  halfcat-reflectx-keep      ascii  model length 1       384    n/a (open)       64/2
+  Non-manifold edges 0, normal mismatches 0, zero-area 0, duplicate faces 0 in every file.
+- Discrepancies: none against expected.json or the writer sidecars. Recorded, expected: cube-r-reversed-all
+  has 3 inconsistent (same-direction) edges, the route's deliberate winding case (writer diagnostic and
+  reader agree on 3); signed volume of the open catenoid surfaces (-7.887, -6.490) is reported by the
+  reader but is not defined for an open surface and is not claimed. Compatibility claims stay limited to
+  this reader and ASCII/binary STL.
+- Existing destination preserved (same fresh run): "dialog cancel writes nothing" (line 38), "failing
+  writer keeps the destination byte-identical: Not saved: ... incomplete write, -1 of 8875 bytes" (40),
+  "stale save refused, destination unchanged" (48), "save of a modified saved mesh refused, destination
+  unchanged" (68).
+Final-tree regressions: --verify-sequence build-gui/s20/seq 125 PASS 0 FAIL, RESULT PASS;
+evolver-gui-unit (all suites) 453 suites, 15042 passed, 0 failed; git diff --check clean (working tree
+and branch diff vs merge base 59aeed97).

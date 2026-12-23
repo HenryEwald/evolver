@@ -162,6 +162,10 @@ public:
     // settle a command or query the old engine will never answer.
     std::function<void()> agentEngineReplaced;
     bool agentQueryInFlight=false;
+    // SE-FIT E1 (D-EXP-2): the STL export reader (gui/export/stlexportpanel.cpp)
+    // hears every published boundary and holds the element-read slot while paging.
+    std::function<void()> exportStateChanged;
+    bool exportQueryInFlight=false;
     bool agentDraining=false;
     std::shared_ptr<bool> agentCommandActive;
     // The shell asks the engine for a display once a model exists (D-030).
@@ -1279,4 +1283,6 @@ int verifyModelTree(Shell &,Engine &,const QString &);
 int verifyFluidResults(Shell &,Engine &,const QString &);
 int verifyFluidSweep(Shell &,Engine &,const QString &);
 int verifyFluidVanes(Shell &,Engine &,const QString &);
+int verifyStlExport(Shell &,Engine &,const QString &);   // SE-FIT-EXPORT E1
+int verifySequence(Shell &,Engine &,const QString &);   // SE-FIT-EXPORT E3
 int verifyDesignDatafile(Shell &, Engine &, const QString &);

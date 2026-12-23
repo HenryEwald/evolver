@@ -723,3 +723,20 @@ target_sources(evolver-gui PRIVATE motionstyle.cpp verify_motion.cpp)
 # D-259: the running pill's progress ring and run details.
 target_sources(evolver-gui PRIVATE tutorial/runprogress.cpp)
 target_sources(evolver-gui-unit PRIVATE tutorial/runprogress.cpp tests/test_runprogress.cpp)
+
+# SE-FIT-EXPORT E1 (D-EXP-1): validated STL export core.
+qt6_wrap_cpp(EVOLVER_EXPORT_MOC export/stlexportpanel.h)
+target_sources(evolver-gui PRIVATE export/stlexport.cpp export/stlexportpanel.cpp export/verify_stlexport.cpp ${EVOLVER_EXPORT_MOC})
+target_sources(evolver-gui PRIVATE export/stlpreview.cpp export/stlpreviewchip.cpp)
+target_sources(evolver-gui-unit PRIVATE export/stlexport.cpp tests/test_stlexport.cpp)
+target_sources(evolver-gui-unit PRIVATE export/stlpreview.cpp)
+# SE-FIT-EXPORT E3 (D-EXP-7): saved-sequence ordering, gaps and playback.
+target_sources(evolver-gui PRIVATE export/sequence.cpp)
+target_sources(evolver-gui-unit PRIVATE export/sequence.cpp tests/test_sequence.cpp)
+qt6_wrap_cpp(EVOLVER_SEQUENCE_MOC export/sequencepanel.h)
+target_sources(evolver-gui PRIVATE export/sequencepanel.cpp export/verify_sequence.cpp ${EVOLVER_SEQUENCE_MOC})
+# SE-FIT-EXPORT E4 (D-EXP-9): read-only viewer window.
+target_sources(evolver-gui PRIVATE export/readonlyviewer.cpp)
+# SE-FIT-EXPORT E5 (D-EXP-8): curvature, centroid and mass-center overlays.
+target_sources(evolver-gui PRIVATE export/reviewoverlay.cpp export/previewoverlay.cpp)
+target_sources(evolver-gui-unit PRIVATE export/reviewoverlay.cpp tests/test_reviewoverlay.cpp)

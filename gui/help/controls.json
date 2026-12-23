@@ -38443,6 +38443,572 @@
       "undo": "none",
       "manual": "../gui/user-guide.html#tutorials",
       "since": "D-258"
+    },
+    {
+      "id": "design.stlExport_source",
+      "object": "stlExport_source",
+      "workspace": "design",
+      "title": "STL source",
+      "short": "Current revision or a saved mesh read by a separate engine.",
+      "what": "Chooses what the STL is made from: the current revision of the open model, or a saved .dmp/.fe mesh.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_source",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "select",
+      "how": "Current pages the live engine's exact vertex and facet data at an idle boundary. Saved mesh... asks for a file, hashes it (SHA-256) and reads it in a disposable sandboxed engine; the live engine is not queried.",
+      "when": "Use a saved mesh to export a retained state without changing the open document, its revision or History.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_selection",
+      "object": "stlExport_selection",
+      "workspace": "design",
+      "title": "STL selection",
+      "short": "One body, the free facets or all facets.",
+      "what": "Chooses which facets are written: one body, facets on no body, or every facet.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_selection",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "select",
+      "how": "Body normals point out of the body (facets with the body behind them are reversed); free and all-facet selections keep engine facet orientation, as fe/stl.cmd does. Changing it clears the open-film acknowledgement.",
+      "when": "Pick a body for a closed solid; free facets for a film.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_scale",
+      "object": "stlExport_scale",
+      "workspace": "design",
+      "title": "STL scale",
+      "short": "Output length per model length.",
+      "what": "Multiplies every exported coordinate by this factor.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_scale",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "set",
+      "how": "Only the export changes; the model is untouched. The factor is recorded in the .stl.json sidecar.",
+      "when": "Use when the target program expects millimetres or another length.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_unit",
+      "object": "stlExport_unit",
+      "workspace": "design",
+      "title": "STL unit",
+      "short": "What one output length means; recorded in the sidecar.",
+      "what": "Names the unit of the exported coordinates (model length, mm, cm, m, in).",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_unit",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "select",
+      "how": "STL stores no unit, so the unit is written only to the .stl.json sidecar. It does not rescale; set Scale for that.",
+      "when": "Set it so a reader of the sidecar knows the length unit.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_precision",
+      "object": "stlExport_precision",
+      "workspace": "design",
+      "title": "STL precision",
+      "short": "ASCII with 6-17 significant digits or binary float32.",
+      "what": "Chooses the STL encoding and number precision.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_precision",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "select",
+      "how": "ASCII writes each coordinate with the chosen significant digits; binary writes IEEE float32 (about 7 digits).",
+      "when": "Binary for small files; ASCII 17 digits to keep engine precision.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_read",
+      "object": "stlExport_read",
+      "workspace": "design",
+      "title": "Read surface",
+      "short": "Read the exact surface for the preview.",
+      "what": "Reads the selected source and computes the preview diagnostics.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_read",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "trigger",
+      "how": "For Current it pages vertex and facet data from the engine and records generation and revision; for a saved mesh it rereads the file in a separate engine. It sends no command that changes the model.",
+      "when": "Use after the surface changed, or to refresh a stale preview.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_ack",
+      "object": "stlExport_ack",
+      "workspace": "design",
+      "title": "Export as an open film",
+      "short": "Confirm that an open selection is written as a film.",
+      "what": "Acknowledges that the selection has boundary edges and is not a closed volume.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_ack",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "toggle",
+      "how": "Save stays unavailable for an open selection until this is checked. It resets when the selection or source changes.",
+      "when": "Check only if an open film is what you want to write.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_cancel",
+      "object": "stlExport_cancel",
+      "workspace": "design",
+      "title": "Cancel STL export",
+      "short": "Stop a read or clear the preview; nothing is written.",
+      "what": "Stops a running read or clears the preview.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_cancel",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "trigger",
+      "how": "Never writes a file. A cancelled read leaves the engine and the model unchanged.",
+      "when": "Use to abandon a read or a preview.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_save",
+      "object": "stlExport_save",
+      "workspace": "design",
+      "title": "Save STL",
+      "short": "Write the STL and its .json sidecar atomically.",
+      "what": "Writes the previewed triangles to an STL file plus a .stl.json sidecar.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_save",
+        "gui/export/stlexport.cpp",
+        "gui/atomicwrite.h"
+      ],
+      "act": "trigger",
+      "how": "Rechecks that the source is unchanged (revision, or file SHA-256 for a saved mesh) and writes both files atomically; a refused, cancelled or failed write leaves an existing file unchanged. Unavailable while reading, with a preview problem, a stale source or an unacknowledged open film; the tooltip names the reason.",
+      "when": "Use after the preview shows the expected triangles and diagnostics.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_operation",
+      "object": "stlExport_operation",
+      "workspace": "design",
+      "title": "STL transformed copies",
+      "short": "Add mirrored or view-transform copies to the export only.",
+      "what": "Chooses the operation applied to export copies: none, a reflection across X=0, Y=0 or Z=0, one engine view transform, or all view transforms.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_operation",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "select",
+      "how": "Copies are built from the engine's exact fundamental-region data; the model, its display transforms and the engine are never changed. View transform items come from the engine's view transform matrices and appear only when the source has more than one; facets marked no_transform are not copied. Changing it clears the open-film acknowledgement.",
+      "when": "Use a reflection to complete a symmetric half model, or the view transforms to write the whole displayed surface.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E2"
+    },
+    {
+      "id": "design.stlExport_copies",
+      "object": "stlExport_copies",
+      "workspace": "design",
+      "title": "STL copy count",
+      "short": "Apply the operation 1 to 64 times.",
+      "what": "Sets how many times the reflection or single view transform is applied.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_copies",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "set",
+      "how": "Copy k uses the operation matrix to the power k. A copy equal to an earlier one (within 1e-12, identity included) is skipped and counted, so a reflection gives one copy. The export is refused above 64 copies or 2,000,000 triangles. Disabled for None and All view transforms.",
+      "when": "Raise it for a rotation or translation that should repeat several times.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E2"
+    },
+    {
+      "id": "design.stlExport_seam",
+      "object": "stlExport_seam",
+      "workspace": "design",
+      "title": "STL seam handling",
+      "short": "Merge coincident edges or keep copies separate.",
+      "what": "Chooses how copies that touch are joined.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_seam",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "select",
+      "how": "Merge coincident edges welds vertices of different copies closer than 1e-9 of the bounding-box diagonal and removes faces two copies share: same orientation keeps one, opposite orientation is an interior wall and both are removed. Keep copies separate writes every copy unchanged. Disabled when no operation is chosen.",
+      "when": "Merge for a watertight solid across a mirror plane; Keep to inspect copies individually.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E2"
+    },
+    {
+      "id": "design.stlExport_reflectedNormals",
+      "object": "stlExport_reflectedNormals",
+      "workspace": "design",
+      "title": "Reflected normals",
+      "short": "Shows how mirrored copies keep their winding.",
+      "what": "Reports how many copies are mirror images and whether their corner order was reversed.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_reflectedNormals",
+        "gui/export/stlexport.cpp"
+      ],
+      "how": "A copy whose homogeneous matrix has a negative determinant is a mirror image; its triangle corners are reversed so normals still point out of the body, as the engine's display does. The count is also written to the .stl.json sidecar.",
+      "when": "Check it after choosing a reflection or a view transform that mirrors.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E2"
+    },
+    {
+      "id": "design.sequence_choose",
+      "object": "sequence_choose",
+      "workspace": "design",
+      "title": "Choose sequence folder",
+      "short": "Lists a folder's saved meshes as frames.",
+      "what": "Opens a folder of saved .fe and .dmp files and lists them as frames of a read-only sequence.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_choose",
+        "gui/export/sequence.cpp"
+      ],
+      "act": "trigger",
+      "how": "Lists regular files in the folder (not subfolders) and reads each frame in turn in one disposable sandboxed engine whose policy reads only that folder. A file the engine refuses is marked Malformed and the next frame gets a fresh reader. The reader closes when every frame is read.",
+      "when": "Use it to review saved equilibria, for example a contact-angle sweep, without loading any of them into the open model.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E3"
+    },
+    {
+      "id": "design.sequence_filter",
+      "object": "sequence_filter",
+      "workspace": "design",
+      "title": "Sequence filter",
+      "short": "Which file types are frames.",
+      "what": "Chooses whether .fe and .dmp files, only .fe or only .dmp files are listed as frames.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_filter",
+        "gui/export/sequence.cpp"
+      ],
+      "act": "select",
+      "how": "Changing the filter relists the folder. Frames already read keep their state; only unread frames are read.",
+      "when": "Use .dmp when a folder holds both the source datafile and its dumps.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E3"
+    },
+    {
+      "id": "design.sequence_order",
+      "object": "sequence_order",
+      "workspace": "design",
+      "title": "Sequence order",
+      "short": "Orders the frames and finds gaps.",
+      "what": "Orders frames by the last number in each file name, by natural name order or by modification time.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_order",
+        "gui/export/sequence.cpp"
+      ],
+      "act": "select",
+      "how": "Number in name takes the last number in the base name (a15.dmp is 15). With at least three numbered frames on a regular step, each skipped number becomes a Missing frame named after its neighbours. Name and Modified insert no gaps. The frame number is an equilibrium index, not a time.",
+      "when": "Keep Number in name for a parameter sweep so a missing run is visible.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E3"
+    },
+    {
+      "id": "design.sequence_lockCamera",
+      "object": "sequence_lockCamera",
+      "workspace": "design",
+      "title": "Lock camera across frames",
+      "short": "Frames every ready frame in one fixed view.",
+      "what": "When on, the preview camera fits the union of the bounds of all ready frames; when off, it fits the shown frame alone.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_lockCamera",
+        "gui/export/sequence.cpp"
+      ],
+      "act": "toggle",
+      "how": "Bounds come from the engine's vertex coordinates of each frame, read by the separate engine; nothing is taken from the viewport.",
+      "when": "Leave it on to see the surface move or grow between frames; turn it off to inspect one frame closely.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E3"
+    },
+    {
+      "id": "design.sequence_table",
+      "object": "sequence_table",
+      "workspace": "design",
+      "title": "Sequence frames",
+      "short": "Frame, number, source file and state.",
+      "what": "Lists every frame with its index, the number in its name, its file and its state (Unread, Reading, Ready, Missing or Malformed).",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_table",
+        "gui/export/sequence.cpp"
+      ],
+      "act": "select",
+      "how": "Selecting a row shows that frame and pauses playback. A Missing or Malformed frame keeps the last ready frame before it on screen, and the preview chip says so. Hover a Missing or Malformed state for the reason.",
+      "when": "Use it to jump to a frame or to find why a frame is unavailable.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E3"
+    },
+    {
+      "id": "design.sequence_prev",
+      "object": "sequence_prev",
+      "workspace": "design",
+      "title": "Previous frame",
+      "short": "Steps back one frame.",
+      "what": "Selects the frame before the current one and pauses playback.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_prev",
+        "gui/export/sequence.cpp"
+      ],
+      "act": "trigger",
+      "how": "Steps by one index, including into a Missing or Malformed frame.",
+      "when": "Use it to compare neighbouring equilibria.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E3"
+    },
+    {
+      "id": "design.sequence_play",
+      "object": "sequence_play",
+      "workspace": "design",
+      "title": "Play or pause the sequence",
+      "short": "Advances one equilibrium per step.",
+      "what": "Plays the frames in order, one frame per step, and toggles to Pause while playing.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_play",
+        "gui/export/sequence.cpp"
+      ],
+      "act": "trigger",
+      "how": "Playback waits on a frame still being read, pauses with the frame selected when it reaches a Missing or Malformed frame, and stops at the last frame. Play at the last frame starts again from the first. There is no physical clock: a step is one equilibrium.",
+      "when": "Use it to watch how the surface changes across a sweep.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E3"
+    },
+    {
+      "id": "design.sequence_next",
+      "object": "sequence_next",
+      "workspace": "design",
+      "title": "Next frame",
+      "short": "Steps forward one frame.",
+      "what": "Selects the frame after the current one and pauses playback.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_next",
+        "gui/export/sequence.cpp"
+      ],
+      "act": "trigger",
+      "how": "Steps by one index, including into a Missing or Malformed frame; disabled on the last frame.",
+      "when": "Use it to step past a gap after playback paused there.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E3"
+    },
+    {
+      "id": "design.sequence_facetColour",
+      "object": "sequence_facetColour",
+      "workspace": "design",
+      "title": "Sequence facet colour",
+      "short": "Colours facets by mean curvature.",
+      "what": "Chooses None (the plain preview colour) or Mean curvature, which colours each facet of the shown frame from the engine's vertex mean curvature and shows a legend.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_facetColour",
+        "gui/export/reviewoverlay.cpp"
+      ],
+      "act": "select",
+      "how": "The separate reader engine prints mean_curvature, vertexnormal and coordinates for every vertex of the frame. H = (k1 + k2) / 2 in 1/model length, positive where the surface bends away from its facet normals (a sphere with outward facets is +1/R). A facet takes the mean of its supported corners (flat per facet). Vertices on an open boundary or contact line, non-manifold or inconsistently oriented edges, or with an ambiguous normal get no value and are drawn grey; quadratic, Lagrange and string models have no field.",
+      "when": "Use it to see where a saved equilibrium is more or less curved, or to check that a bubble's curvature is uniform.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E5"
+    },
+    {
+      "id": "design.sequence_scale",
+      "object": "sequence_scale",
+      "workspace": "design",
+      "title": "Curvature colour scale",
+      "short": "Fixed across frames or per frame.",
+      "what": "Chooses whether the curvature colours use one range over all ready frames or each frame's own range.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_scale",
+        "gui/export/reviewoverlay.cpp"
+      ],
+      "act": "select",
+      "how": "Fixed takes the lowest and highest supported value over every ready frame, so a colour means the same curvature in every frame. Per frame stretches the colours over the shown frame alone. The legend states which range is in use.",
+      "when": "Keep Fixed to compare frames; use Per frame to see detail in one frame.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E5"
+    },
+    {
+      "id": "design.sequence_centroid",
+      "object": "sequence_centroid",
+      "workspace": "design",
+      "title": "Volume centroid",
+      "short": "Marks each closed body's volume centroid.",
+      "what": "Shows a marker at the volume centroid of each closed body of the shown frame and lists the coordinates.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_centroid",
+        "gui/export/reviewoverlay.cpp"
+      ],
+      "act": "toggle",
+      "how": "The centroid is computed from the frame's own facets: the body's front facets as written and back facets reversed, summed as tetrahedra from the origin. A body closed by a wall or constraint has an open facet surface and no centroid; the reason is shown instead. A note appears when the facet volume differs from the engine's body volume.",
+      "when": "Use it to locate a bubble or drop in the saved frame without loading it.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E5"
+    },
+    {
+      "id": "design.sequence_massCenter",
+      "object": "sequence_massCenter",
+      "workspace": "design",
+      "title": "Mass center",
+      "short": "Density-weighted center of the closed bodies.",
+      "what": "Shows the mass center sum(rho V c) / sum(rho V) of the closed bodies of the shown frame and its total mass, with a ring marker in the preview.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_massCenter",
+        "gui/export/reviewoverlay.cpp"
+      ],
+      "how": "Uses each body's engine volume and density. It is unavailable when the frame has an open body or any closed body has no density (density 0); the reason is shown instead. It differs from the volume centroid when bodies have different densities.",
+      "when": "Use it when bodies carry densities, for example to compare a mass center with a support point.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E5"
+    },
+    {
+      "id": "design.sequence_openViewer",
+      "object": "sequence_openViewer",
+      "workspace": "design",
+      "title": "Open read-only viewer",
+      "short": "Opens the shown frame in a separate read-only window.",
+      "what": "Opens a separate window showing a snapshot of the frame the Sequence preview shows, with the same colours and markers, to rotate and inspect.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_openViewer",
+        "gui/export/readonlyviewer.cpp"
+      ],
+      "act": "trigger",
+      "how": "Copies the shown frame's preview (already read by the separate sandboxed reader engine) into a second viewport with its own camera. Nothing is read or run when the viewer opens. The window has no engine, no command input, no save and no History; rotating it never reaches the live engine. Later frame changes do not alter it; pressing the button again shows the current frame in the same window.",
+      "when": "Use it to look at one saved equilibrium from other angles while the main view keeps its own camera.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E4"
+    },
+    {
+      "id": "design.readonlyViewer_close",
+      "object": "readonlyViewer_close",
+      "workspace": "design",
+      "title": "Close read-only viewer",
+      "short": "Closes the read-only viewer window.",
+      "what": "Closes the read-only viewer window and discards its snapshot.",
+      "sources": [
+        "gui/export/readonlyviewer.cpp:readonlyViewer_close",
+        "gui/export/sequencepanel.cpp"
+      ],
+      "act": "trigger",
+      "how": "Destroys the viewer window and its viewport. The sequence, the main view and the live session are unchanged.",
+      "when": "Use it when you have finished inspecting the frame.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E4"
     }
   ]
 }

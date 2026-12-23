@@ -165,7 +165,7 @@ void Shell::buildSelectionPanel()
 // and refuses a second, so they queue here rather than race.
 void Shell::pumpElementQueries()
 {
-    if (elementQueryInFlight || agentQueryInFlight || !engine || engine->bindingPagePending()) return;
+    if (elementQueryInFlight || agentQueryInFlight || exportQueryInFlight || !engine || engine->bindingPagePending()) return;
     if (elementQueue.isEmpty()) {
         // 21b: the Author binding's pages wait behind the selection's own.
         if (authorBinding.state != AuthorBinding::State::Paging) return;
