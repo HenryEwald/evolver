@@ -2151,6 +2151,15 @@ own windows and use Qt file pickers while another app has focus. Read the testin
 body and a uniform load (alone or with the existing gradient field). Enter ordered
 signed Bond bounds and a positive target width. Choose the model axis, minimum
 or maximum gas vertex coordinate, plane and nonnegative tolerance in L0.</p>
+<p><strong>Parameter</strong> selects what the search varies. Signed Bond number is
+the default. Gas volume varies the volume of one spherical, fixed-volume gas
+body between two positive bounds in L0^3; it needs no uniform load. Every probe
+regenerates the sphere and its mesh, then checks the volume target and the
+solved volume in the engine. Other gas shapes and ideal gas are refused, and so
+is a bubble that does not fit in the tank at either bound. A study family always
+searches signed Bond number.</p>
+<p>The rules below read the same way for either parameter: lower and upper mean
+the smaller and larger bound.</p>
 <p>For a rising crossing, the lower probe must lie strictly below the tolerance
 band and the upper probe strictly above it. Falling reverses these sides.
 Equality or a measurement inside the band is indeterminate. Keep the tolerance fixed.</p>

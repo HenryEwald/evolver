@@ -1,5 +1,6 @@
 #include <QAccessible>
 #include "mcp/runstore.h"
+#include "mcp/tools_limitsearch.h"
 #include <QCryptographicHash>
 #include "fluid/limitfamilytable.h"
 #include "fluid/limitfamilyplot.h"
@@ -2019,6 +2020,35 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         set("attempt_s","599");
         blocked("Check the attempt budget and worker limits. Silence must fit within the deadline.");
         set("attempt_s","3600");
+        // SE-FIT A2: gas volume uses the same form, range fields and preview.
+        auto parameter=shell.findChild<QComboBox *>("limit_parameter");
+        auto lowerField=shell.findChild<QLineEdit *>("limit_lower");
+        if(!check(parameter&&lowerField&&parameter->isVisible()&&parameter->currentData()=="signed_bond","named parameter control defaults to signed Bo"))return 1;
+        parameter->setCurrentIndex(parameter->findData("gas_volume"));
+        blocked("Enter positive gas volumes.");
+        check(lowerField->accessibleName()=="Lower volume (L0^3)","volume bounds name their unit");
+        set("lower","0.2");set("upper","0.35");set("width","0.02");
+        auto weightless=shell.design;
+        weightless.gravity.enabled=false;
+        shell.applyDesignEdit(weightless,"Disable gravity for setup verification");
+        QTest::qWait(500);
+        check(button("limitRun")->isEnabled(),"volume search needs no uniform gravity");
+        button("limitCopySpec")->click();
+        const auto copied=QJsonDocument::fromJson(QGuiApplication::clipboard()->text().toUtf8()).object();
+        QString copyWhy;
+        const auto request=Mcp::parseLimitSearch(copied,&copyWhy);
+        check(request&&request->gasVolume()&&request->spec.lo==0.2&&request->spec.hi==0.35,"copied volume specification passes the shared MCP validation "+copyWhy);
+        shell.designUndo.undo();
+        if(auto scope=shell.findChild<QComboBox *>("limit_scope")){
+            scope->setCurrentIndex(scope->findData("family"));
+            QTest::qWait(500);
+            check(!parameter->isVisible()&&lowerField->accessibleName()=="Lower Bo","a family searches signed Bo only");
+            scope->setCurrentIndex(scope->findData("single"));
+        }
+        parameter->setCurrentIndex(parameter->findData("signed_bond"));
+        set("lower","-1");set("upper","1");set("width","0.0625");
+        QTest::qWait(500);
+        check(parameter->isVisible()&&lowerField->accessibleName()=="Lower Bo"&&button("limitRun")->isEnabled(),"signed Bo setup restored");
         auto missing=d;
         missing.features.last().suppressed=true;
         shell.applyDesignEdit(missing,"Suppress gas for setup verification");

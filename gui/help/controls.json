@@ -23631,6 +23631,26 @@
       "since": "SE-FIT A5"
     },
     {
+      "id": "design.limit_parameter",
+      "object": "limit_parameter",
+      "workspace": "design",
+      "title": "Parameter",
+      "short": "Search signed Bo or the gas volume.",
+      "what": "Signed Bond number varies the uniform load. Gas volume varies one spherical, fixed-volume gas body in L0^3 and regenerates its sphere for every probe. A study family always searches signed Bo.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limit_parameter"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "act": "select",
+      "how": "Open Limit search in Study, keep Search: Single search and choose the Parameter.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A2"
+    },
+    {
       "id": "design.limit_family_geometry",
       "object": "limit_family_geometry",
       "workspace": "design",

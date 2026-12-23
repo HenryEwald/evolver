@@ -2565,6 +2565,12 @@ Lists over 200 regions go to a new, budget-checked full-precision JSON file;
 the inline result retains the count and a resource link.
 
 Study > Limit search runs the same signed Bond job as `limit_search_find`.
+With Parameter set to Gas volume (`parameter: "gas_volume"`, SE-FIT A2) it searches
+the volume of one fixed-volume gas sphere in L0^3. Each probe regenerates the
+sphere, and the engine must report the generated target and meet it within 1e-8.
+A family always searches signed Bo. `check-volume.py` in
+`planning/gui/validation/se-fit-1a` runs both senses with real private workers and
+replays the bracket runs in a separate CLI.
 Each settled probe records its own elapsed time, including failures and Stop.
 The parent adds zero engine hours. D-228 recovery still applies after a host crash.
 Retry once from verified input is off by default. Check it to allow a verified replacement.
