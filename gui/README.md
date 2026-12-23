@@ -2475,6 +2475,12 @@ later cases of the same warm trace and runs the rest. `traces: both` adds an ind
 reverse chain. `cold_branch_start` restarts a failed or blocked point as a new sweep that
 records its `parent`; the original files stay unchanged. Lost storage, changed evidence,
 an exhausted budget and Stop always end the sweep.
+Catalog 1.62 (SE-FIT B5): `job_status`, `job_wait` and `job_result` add `stage`, `elapsed_s`
+and `last_progress_s` (seconds since a new stage, step or engine output). `remaining_s` is
+an estimate from the mean time of finished units. It appears only for case queues and
+`sweep_run`, whose length is known. `total` is 0, and is left out of progress notifications,
+when the number of steps is unknown: an attempt cap is never sent as a total. A queue row's
+`last_attempt` keeps the outcome of its latest attempt, so a stopped case stays `cancelled`.
 Catalog 1.61 (SE-FIT B4) adds saved case queues. `case_queue_create` approves an ordered
 list of `{file, commands, label, after, time_s}` cases and writes `runs/<queue>/queue.json`
 once, with the SHA-256 of each datafile, include and command and of the engine. A case

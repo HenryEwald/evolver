@@ -26,7 +26,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | A5 | delivered, real two-trace family rebuilt from its CSV (check-family-csv.py); screen verdicts partial | se-fit-2/checks.txt, relay A5 |
 | B3 | delivered, real-engine skip, stop, retry, blocked chain and cold branch (check-policy.py); screen verdicts partial, Screen 07 queue table is B4 | se-fit-2/checks.txt, relay B3 |
 | B4 | delivered, saved case queue with input checks and explicit resume (check-queue.py); Screen 07 verdict partial | se-fit-2/checks.txt, relay B4 |
-| B5 | not started | |
+| B5 | delivered, stage, elapsed time and last progress in all solve views, estimates only for known schedules (check-live.py); FIX-195 open | se-fit-2/checks.txt, relay B5 |
 | C1-C5 | not started | |
 | D1-D4 | not started | |
 | E1-E5 | Merged bcb405a5 | [Integration checks](../validation/se-fit-integration/checks.txt) |
@@ -35,12 +35,12 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | Screen | Functional | Agent visual | User approval |
 |---|---|---|---|
 | 01 | PASS 1639/1639 default (relay A2.2) | Partial | pending |
-| 02 | PASS retry and finish (relay A2.2) | Partial | pending |
+| 02 | PASS retry, live times, Stop (relay B5) | Partial | pending |
 | 03 | PASS 1639/1639 default DPR 1, retry and finish (relay A2.2) | Partial | pending |
 | 04 | form, preview, Run family, Stop, captures: route =1 82/82 (s57) | Partial (s57, se-fit-2/screens.md) | pending |
 | 05 | Study comparison, recall, CSV, paired gap status through s175 | Partial | pending |
 | 06 | Failed and unresolved logs s177–178 | Partial | pending |
-| 07 | Queue table, preflight, resume, stop, budget (relay B4) | Partial | pending |
+| 07 | Queue table, preflight, resume, stop, budget (relay B4), live times and stopped rows (relay B5) | Partial | pending |
 | 08-11 | not started | | |
 | 12-13 | Integrated s179 | Pass with differences | pending |
 

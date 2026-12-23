@@ -2730,3 +2730,19 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: Claude Code, 2026-12-23 (relay B4)
 - Triage: Move finalPath into Policy and check hosts whose project folder is itself behind a junction.
 - Status: Reproduced
+
+### FIX-195: Seed sweep rebuilds the applied Report controls
+
+- Date: 2026-12-23
+- Build: build-gui evolver-gui.exe at 7ddd0146
+- Kind: gui
+- Class: product
+- Origin: existing
+- Tried: The fluid-vanes route in its child mode (EVOLVER_FLUID_VANES_CHILD=1, QT_SCALE_FACTOR=0.6666666667), three times.
+- Observed: "private progress retains the applied Report controls", "private completion retains the applied Report controls" and "first Report selection builds controls and retains values" fail each time. The timing line reads "designResultsDock 60 ms exposed 1", a full panel rebuild.
+- Expected: Only the Sweep tab changes ("designResultsDock Sweep 33 ms; Report retained"), as in the executable of 2026-10-30 in build-mcp-gui.
+- Error text: none
+- Workaround: none needed; results are correct, but the Report tab loses its controls.
+- Session: Claude Code, 2026-12-23 (relay B5)
+- Triage: The three failures remain with sweeppanel.cpp from d0a62d17. The change that introduced them was not found; find who calls refreshDesignPanels during a private run.
+- Status: Reproduced

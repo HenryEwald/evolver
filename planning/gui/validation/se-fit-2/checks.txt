@@ -1212,3 +1212,38 @@ queue. The run and case tables have no user sign-off. The other limit-search
 setups were not rerun; the shared panel code did not change.
 Units PASS: all 459 suites, 15315 checks. bin/ evolver-gui, evolver-gui-unit and
 evolver-mcp updated, cmp OK; the engine and CLI did not change.
+
+Relay B5 (2026-12-23) audit of bounded and adaptive solve views, Screens 02, 07.
+Audit, before the change: critical fill and existence sent their attempt cap as
+the progress total; a limit family lost its case count while a search ran; the
+queue, seed sweep, critical-fill and regime views had no elapsed time or last
+progress; a stopped attempt read "Failed: stopped" in Screen 02 and "Resume" in
+Screen 07; a replaced queue attempt was counted as another case.
+Now one shared job record gives stage, elapsed time and last progress. Time left
+is estimated only for case queues, sweep_run and seed sweeps, after the first
+finished unit. Families and regime maps count cases but give no estimate, since
+each case is adaptive. No view shows a percentage.
+check-live.py PASS 4/4 on the final evolver-mcp and real engine, under a minute:
+- queue: estimate only after case 1, lost worker and attempt 2 shown, Stop,
+  reopen: last_attempt cancelled; after resume both old status.json are unchanged
+- sweep: 6 points known, estimate only after the first, none after Stop
+- limit search: total 0, no total in notifications, Stop records a cancelled run
+- critical fill: loading and solving stages, total 0
+check-queue.py 7/7, check-policy.py 5/5, check-grid.py cold, warm, stop,
+retryfollow, retrystop PASS.
+Screen 07: limit-search SETUP=5 PASS 41 checks, DPR 1 (build-gui/b5/r3): live
+row, Waiting rows, status text, "Stopped, resume" kept after reopen.
+Screen 02: limit-search RETRY=1 PASS 1179 checks (build-gui/b5/retry): live
+stage and times during p04.a1 after the replacement of p03, no estimate, and the
+stopped attempt recorded as stopped and cancelled. An agent compared 02-light,
+07-live and 07-queue-light-1440 with approved/02-light and 07-light. Differences:
+02 repeats the attempt line in Search and gives seconds instead of mm:ss. Verdicts
+stay Partial. The first SETUP=5 run failed on the text after Stop; fixed.
+Seed sweep: fluid-vanes child mode shows stage and times (PASS), but the route
+FAILS four other checks. One is FIX-174 (W4 seed) and fails in an older build.
+Three are Report controls (FIX-195); they fail the same way with sweeppanel.cpp
+from before B5. The full 42-minute fluid-vanes route was not run.
+Not run: a live regime map or existence search in the window; SETUP=1, SETUP=4,
+the default limit-search route and check-predict.py.
+Units PASS: all 459 suites, 15329 checks. bin/ evolver-gui, evolver-gui-unit and
+evolver-mcp updated, cmp OK; the engine and CLI did not change.
