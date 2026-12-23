@@ -1,4 +1,9 @@
 # Integrated GUI implementation status
+SE-FIT session 179 (2026-12-22). Study and export merged at `bcb405a5`.
+[Shared priorities](SE-FIT-HANDOFF.md) start with B3 cold failure handling.
+[Integration validation](validation/se-fit-integration/checks.txt) includes
+FIX-190, a stale footer owner on repeated Apply. Results passed 220/220.
+
 SE-FIT session 178 (2026-12-22). [Cross-branch review](se-fit-loop/PROGRESS-178.md). Screen 06 unresolved log verification passed, limit-search 1146/1146. Visual review pending.
 
 SE-FIT session 177 (2026-12-22). Screen 06 partial. Study verifies recalled failed attempt logs. limit-search retry 1145/1145.

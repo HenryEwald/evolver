@@ -1,6 +1,6 @@
 # SE-FIT follow-up · Surface Evolver Desktop
 
-Approved visual direction, 17 December 2026 · Planning baseline `0d1ed1ef` · **Implementation pending**
+Approved visual direction, 17 December 2026 · Planning baseline `0d1ed1ef` · **In progress on the combined Study and export branch**
 
 [Start the next session](SE-FIT-HANDOFF.md) · [Visual gates and all 26 references](se-fit-mockups/GATES.md) · [Interactive gallery](se-fit-mockups/review.html) · [13-page review](se-fit-mockups/Review.pdf)
 

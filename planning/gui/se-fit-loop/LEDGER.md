@@ -2,7 +2,11 @@
 
 Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 
+[Shared priorities](../SE-FIT-HANDOFF.md) govern future work on both tracks.
+
 ## Environment
+- s179 unified the relay order at the user's request. The original charter
+  still scheduled completed export work. Acceptance gates are unchanged.
 - Main checkout, branch `claude/admiring-dirac-vdqef6`.
 - GUI: `build-gui` (Qt 6.8.3, MinGW-w64 13.1.0). Engine: `build-native`
   (TDM-GCC 10.3). Executables copied to `bin/` after every build.
@@ -23,7 +27,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | B3-B5 | not started | |
 | C1-C5 | not started | |
 | D1-D4 | not started | |
-| E1-E5 | Claude export branch only, integration pending | [Review](PROGRESS-178.md) |
+| E1-E5 | Merged bcb405a5 | [Integration checks](../validation/se-fit-integration/checks.txt) |
 
 ## Screens
 | Screen | Functional | Agent visual | User approval |
@@ -33,9 +37,9 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | 03 | PASS 552/552 default DPR 1 (s45), retry 60/60, finish 57/57 (s44) | Partial | pending |
 | 04 | form, preview, Run family, Stop, captures: route =1 82/82 (s57) | Partial (s57, se-fit-2/screens.md) | pending |
 | 05 | Study comparison, recall, CSV, paired gap status through s175 | Partial | pending |
-| 06 | Recalled failure logs s177 | Partial | pending |
+| 06 | Failed and unresolved logs s177–178 | Partial | pending |
 | 07-11 | not started | | |
-| 12-13 | Claude export branch only | Pass with differences | pending |
+| 12-13 | Integrated s179 | Pass with differences | pending |
 
 ## Decisions
 - 2026-12-20: relay seeded in the main checkout (not a worktree) because
@@ -296,3 +300,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 176: Screen 06 audit (se-fit-2/screens.md). No bin changes.
 - 177: Screen 06 failed attempt logs partial. Retry 1145/1145. bin/evolver-gui.exe cmp OK.
 - 178: Cross-branch review and Screen 06 unresolved logs. Retry 1146/1146. bin/evolver-gui.exe cmp OK.
+- 179: Merged export, unified priorities. FIX-190 verified. GUI, unit, engine and CLI bin copies checked. See integration checks.

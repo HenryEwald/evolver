@@ -9,68 +9,28 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 178 (2026-12-22) was the last worked session. Next is session 179.
+Session 179 (2026-12-22) merged both tracks. Next is session 180.
 
 ## Where things stand
-- s178 See PROGRESS-178.md for both branches. Unresolved mixed attempts and changed log passed 1146/1146.
-- s177 Screen 06 partial. Study lists failed attempts on failed or unresolved
-  gaps. See inspectFailures in gui/verify_limitsearch.cpp and se-fit-2/checks.txt.
-- s176 Screen 06 failure links audited. See se-fit-2/screens.md. No bin changes.
-- s175 Screen 05 gap display passed 12/12 saved clients. No bin changes.
-- s174 Screen 05 partial. Study shows opposite status at a gap. See se-fit-2/checks.txt.
-- s173 Screen 05 paired status passed 12/12 saved clients. No bin changes.
-- s172 Screen 05 partial. Study shows opposite row status. See se-fit-2/checks.txt.
-- s171 Screen 05 partial. Gate matrix in se-fit-2/screens.md. No bin changes.
-- s170 Screen 05 CSV metadata. See se-fit-2/checks.txt.
-- s169 Screen 05 ordered CSV references. See se-fit-2/checks.txt.
-- s168 Screen 05 CSV history refresh. See se-fit-2/checks.txt.
-- s167 Screen 05 Study comparison recall. See se-fit-2/checks.txt.
-- s166 Screen 05 fallback audit partial. See se-fit-2/screens.md. No bin changes.
-- s165 Compact span flag review passed 4/4. See se-fit-2/screens.md. No bin changes.
-- s164 Screen 05 partial. Study shows the selected flagged span change. See se-fit-2/checks.txt.
-- s163 Compact opposite IDs and logs passed 4/4. See se-fit-2/screens.md. No bin changes.
-- s162 Screen 05 partial. Study lists both opposite endpoint run IDs. See se-fit-2/checks.txt.
-- s161 Compact verdict and both logs fit 8/8 saved captures. See se-fit-2/screens.md.
-- s160 Study identifies the opposite direction and one-based row. Screen 05 partial.
-- s159 Screen 05 adjacent rows audited. See se-fit-2/screens.md. No bin changes.
-- s158 Screen 05 compact 17-digit intervals and both log buttons passed both selections and themes. See se-fit-2/screens.md.
-- s157 Screen 05 marker review passed 12 saved clients. See se-fit-2/screens.md. No bin changes.
-- s156 Screen 05 partial. Study marks the selected direction with >. See se-fit-2/checks.txt.
-- s65 added synthetic 14-row display fixture in verify_limitsearch.cpp.
-  Six widget grabs under build-gui/fit65/cap/limit-search/05-fixture-*.
-  Plot now follows table reset. No solver qualification or fallback test.
-  Use explicit UTF-8 with Python read_text on Windows.
-- s64 verified family.json reload after cancellation (22 rows, 11 per trace).
-- s63 verified A5 CSV reconstruction in mcpLimitFamily (49/49).
-- s62 added limitFamilyPlot in limitsearchpanel.cpp. Left/Right follow table order.
-  Setup 55/58 (FIX-185). Cancellation checks selection only. Qualified plot visuals pending.
-- s61 added Fluid::familyPlot(rows) in gui/fluid/limitfamilyplot.h.
-  previousRow and row index the scheduled source array. Rebuild on reset.
-  Missing bounds mark gaps. Only linked pairs can carry flags. Unit 46/46.
-- s60 added limitFamilyEvidence, the full selected row as read-only JSON.
-  Both traces and deselection verified. FIX-185 tracks three pre-existing
-  setup-mode visible-reason failures (53/57 before, 54/57 after).
-- s59 wired limitFamilyResults in Study family. Selection survives refresh
-  (limit-search 83/83 after 82/83). >20 rows load from family.json by family_id,
-  verified in s64. V14 has 22 existing authoring failures.
-- Screen 04 Run family wired (s54): LimitFamilyJob + Shell::dispatch
-  (gui/fluid/limitsearchpanel.{h,cpp}, gui/shell.h) runs limit_family_find
-  on the panel's Search controller; c->family / c->familyResult keep the
-  family apart from single-search result; Stop cancels; status line shows
-  "Family <state>: n of m cases qualified - reason". limitFamilyRecord(Shell&)
-  for routes. Degree-sign byte fixed. README / user guide updated.
-- s55 closed (d) accent preview. s56 implemented (c) inline units. s57
-  verified (c) with retry 81/82 before and 82/82 after, both themes at
-  1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
-  (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s178, evolver-gui-unit s174 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
-- Session close writes local handoff then fails on existing FIX-059 status.
+- Merge bcb405a5 includes Study 178 and export 20. Both agents use this
+  relay. See [integration checks](../validation/se-fit-integration/checks.txt).
+- Screens 01–06 remain partial. Screen 06 covers recalled failed and
+  unresolved attempts with tamper detection. No B3 restart verdict.
+- E1–E5 integrated. Screens 12–13 have agent review with differences.
+- bin/ GUI, unit, engine and CLI checked s179. MCP host remains s115.
+- Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 
 ## Next
-1. Screen 06 compact visual review of the failure selector and preview in both themes.
-2. B3 independent cold Skip test and warm dependency checks per PROGRESS-178.md.
+Start [shared priority 1](../SE-FIT-HANDOFF.md) in the existing checkout.
+Exercise a failing middle cold point in gui/mcp/tools_sweep.cpp. The current
+failure path persists the failure record and stops. Prove explicit Skip keeps
+the evidence and proceeds to an independent point. Keep Stop as default.
+The next dependency test needs actual warm state. The family predictor
+only supplies fresh search bounds. See [session 178](PROGRESS-178.md).
 
 ## Needs the user
+- Screens 12–13 visual differences and E5 scientific interpretation are
+  listed in the [closed export handoff](../se-fit-export-loop/HANDOFF.md).
 - Screen 05 layout review of trace-order table with paired status in Study
   versus angle-grouped rows in the reference (se-fit-2/screens.md).
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -87,8 +47,8 @@ Session 178 (2026-12-22) was the last worked session. Next is session 179.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit153/cap, EVOLVER_VERIFY_NO_FOCUS=1,
-  QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
+  with -Build build-gui -Out build-gui/fit180/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (s178 took 337 s, 1146 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.
   Do not relink evolver-gui-unit during a route.

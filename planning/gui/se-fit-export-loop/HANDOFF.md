@@ -25,8 +25,9 @@ Session 20 (2026-12-22) met the definition of done. No further relay session is 
 - Uncommitted work: none.
 
 ## Next
-1. None for the relay. Integration into main is separately authorized (order and conflict hot spots in
-   INTEGRATION.md). Do not merge or push from this branch.
+
+Merged at `bcb405a5`. Continue in the [shared queue](../SE-FIT-HANDOFF.md).
+This relay is closed. The notes below describe the original export worktree.
 
 ## Needs the user
 - Final visual approval of Screens 12 and 13 (screens.md differences: Results ribbon Export/Review

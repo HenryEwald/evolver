@@ -59,6 +59,10 @@
   gui/verificationroutes.inc, gui/viewport.cpp, gui/viewport.h, planning/gui/protocol.md,
   planning/gui/validation/regression-routes.txt, src/bridge.c (`git diff --name-only 690b4a49 HEAD`).
 
+## Integration completed
+
+Merge cb405a5 joined the two branches without conflicts. See the [combined checks](../validation/se-fit-integration/checks.txt) and [shared priorities](../SE-FIT-HANDOFF.md). The following notes describe the pre-merge assessment.
+
 ## Potential conflicts with Codex
 Likely hot spots: `gui/CMakeLists.txt`, `gui/main.cpp`, `gui/actions.cpp`,
 `planning/gui/validation/regression-routes.txt`, `gui/README.md`,

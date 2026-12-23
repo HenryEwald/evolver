@@ -7,34 +7,19 @@ change it only to correct an error, and they record the reason in the ledger.
 
 Finish the approved SE-FIT follow-up in Surface Evolver Desktop as specified in
 [the plan](../SE-FIT-PLAN.md), proven against the
-[visual gates](../se-fit-mockups/GATES.md). Work the plan's delivery table in
-order (steps 0, 1a, 1b, 2, 3, 4, 5). Each row is a reviewable increment: close
+[visual gates](../se-fit-mockups/GATES.md). Respect the dependencies in the
+delivery table. Each row is a reviewable increment: close
 its named checks and applicable visual gate before claiming it, and keep
 partial work marked partial.
 
-Sessions 1-34 of earlier relays and follow-up sessions delivered most of 1a
-and 1b. Their record is in `planning/gui/STATUS.md` (SE-FIT session entries at
-the top), [checks](../validation/se-fit-1a/checks.txt) and the
-[screen record](../validation/se-fit-1a/screens.md). Continue session
-numbering from 35.
+Study sessions 1–178 and export sessions 1–20 are summarized in the
+[pre-merge review](PROGRESS-178.md). Session 179 unifies the two tracks.
 
 ## Order of work
 
-1. Re-validate the merged tree (main 59aeed97 was merged into the branch in
-   d197b00f; `tools_sweep.cpp` had a conflict). Run the sweep routes first.
-2. Close the first milestone (1a + 1b): B2 remaining evidence (fixture R, kill
-   between artifact and terminal publication, repeated callback, denied write,
-   cancel during restart), screens 01-03 functional and agent visual verdicts,
-   FIX-180..183 where they block those screens.
-3. Step 2: A3, A4 after 1a; B3 after 1b; then A5 and B4; audit B5. Screens
-   04-07. Unattended release gate before unattended operation.
-4. Step 3: C1, C5, C2, C3, C4 (opt-in). Screen 08. Numerical release gate.
-5. Step 4: D1, then D2, D3, D4 per their prerequisites. Screens 09-11. D5 and
-   the AVM experiment are research: prepare under `research/README.md` only if
-   everything else is done or blocked; never ship a D5 control.
-6. Step 5: E1, E2, then verify E3-E5. Screens 12-13. Output release gate.
-
-E1 may run any time after step 0 if an earlier step is blocked on a human.
+Use the [shared priorities](../SE-FIT-HANDOFF.md) for both agents after
+merge `bcb405a5`. Continue session numbering in this relay. Maintain E1–E5
+on the integrated branch. Retain all delivery and validation gates above.
 
 ## Rules
 
