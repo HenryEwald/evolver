@@ -2646,6 +2646,11 @@ keeps separate rows for each trace, including unresolved cases. Select a row
 to inspect its full JSON record below the table
 ([Study family](user-guide.html#limit-family)). The plot marks the midpoint of
 each signed Bo interval and breaks the trace at missing bounds.
+The extreme is the model-frame minimum or maximum over the corner vertices of
+every facet that bounds the chosen body, including contact-line vertices on
+walls. Wetted wall faces are not meshed and do not count. Only linear
+three-dimensional soapfilm models without torus or symmetry are measured.
+
 See the [Limit search guide](user-guide.html#limit-search) for event tolerances,
 worker limits and linked evidence. The native `--verify-limit-search` route
 uses a private dimensionless tank fixture. Its existing combined acceleration

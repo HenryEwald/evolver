@@ -1847,3 +1847,18 @@ Session 47 (2026-12-21). On the s46 gui build (8ca76c2a source): retry
 (=1, fit47/retry) PASS 64/64, 195 s; finish (=finish, fit47/finish) PASS
 61/61, 389 s; DPR 1. gui-unit PASS (364 s) on the s46 source;
 bin/evolver-gui-unit.exe updated (cmp ok).
+
+Relay A1 (2026-12-23). Closed the A1 real-engine gap: translation, second
+body and camera checks previously used synthetic pages, and the CLI
+comparison covered max z only. check-extent.py ENGINE CLI WORKDIR --write
+captures real element pages of an asymmetric two-body mesh (one refinement)
+and extrema from a separate evolver.exe into
+gui/tests/data/bodyextent-engine.json. New suite bodyExtentEngine 13/13 feeds
+them to BodyExtentReader: all 12 min/max values equal the CLI exactly before
+and after the shift (0.5, -2, 0.125), camera rotation leaves text and vertex
+identical, body 3 and the quadratic model refused. Empty selection, missing
+units, stale revision and incomplete geometry stay in bodyExtent 20/20.
+Also limitSearch 131, signedBond 27, mcpLimitSearch 37 PASS.
+Not run: full gui-unit and the limit-search route (no production source
+changed). Screen 01 visual verdict stays Partial pending user sign-off.
+bin/evolver-gui-unit.exe updated (cmp ok).

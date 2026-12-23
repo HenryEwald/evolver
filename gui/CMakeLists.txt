@@ -551,6 +551,8 @@ target_sources(evolver-gui-unit PRIVATE tests/test_orbit.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_generatorgradient.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_criticalfill.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_limitsearch.cpp tests/test_mcplimitsearch.cpp)
+set_source_files_properties(tests/test_limitsearch.cpp PROPERTIES
+  COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 list(APPEND EVOLVER_MCP_SOURCES mcp/runstore.cpp mcp/tools_sweep.cpp mcp/tools_export.cpp mcp/tools_replay.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpreplay.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpsweepplan.cpp tests/test_mcpexport.cpp)

@@ -5,7 +5,9 @@
 #include "fluid/generator.h"
 #include "fluid/limitadapter.h"
 #include "fluid/limitsearchpanel.h"
+#include <QFile>
 #include <QJsonArray>
+#include <QJsonDocument>
 
 // SE-FIT step 1a/1b pure checks (planning/gui/SE-FIT-PLAN.md). Fixtures T and
 // R run through LimitCases, shared with gui/tests/portable/limitsearch_check.cpp.
@@ -119,6 +121,56 @@ UNIT_SUITE(bodyExtent)
     u.check(!BodyExtentReader("1", fromState).failed(), "A1: state values and capabilities map to a supported model");
     ExtentModel old = ExtentModel::fromState({{"representation", "soapfilm"}, {"model_type", "linear"}, {"space_dimension", "3"}}, {}, 4, 17, "L0");
     u.check(BodyExtentReader("1", old).failed(), "A1: an old peer without torus/symmetry keys stays unknown");
+}
+
+// Real element pages and separate CLI extrema, both written by
+// planning/gui/validation/se-fit-1a/check-extent.py.
+UNIT_SUITE(bodyExtentEngine)
+{
+    QFile file(QStringLiteral(EVOLVER_SOURCE_ROOT "/gui/tests/data/bodyextent-engine.json"));
+    const bool opened = file.open(QIODevice::ReadOnly);
+    const auto fixture = QJsonDocument::fromJson(opened ? file.readAll() : QByteArray()).object();
+    u.check(!fixture.isEmpty(), "A1: engine capture loaded");
+    if (fixture.isEmpty()) return;
+    const auto measure = [&](const QString &state, const QString &body, QString *why = nullptr) {
+        const auto s = fixture[state].toObject(); const qint64 revision = s["revision"].toString().toLongLong();
+        BodyExtentReader r(body, ExtentModel::fromState(s["values"].toObject(), s["capabilities"].toObject(), s["generation"].toString().toLongLong(), revision, "L0"));
+        for (const auto &p : s["facet"].toArray()) r.facetPage(p.toObject(), revision);
+        for (const auto &p : s["vertex"].toArray()) r.vertexPage(p.toObject(), revision);
+        const auto e = r.finish(); if (why) *why = r.error(); return e;
+    };
+    static const char *axes[3] = {"x", "y", "z"};
+    const auto shift = fixture["shift"].toArray();
+    for (const QString body : {"1", "2"}) {
+        QString why;
+        const auto base = measure("base", body, &why), camera = measure("camera", body), moved = measure("moved", body);
+        u.check(base && camera && moved, "A1: engine pages of body " + body + " measured " + why);
+        if (!base || !camera || !moved) continue;
+        // One refinement of a tetrahedron: 16 facets on 4 corners and 6 midpoints.
+        u.check(base->facets == 16 && base->vertices == 10, "A1: engine body " + body + " boundary only");
+        const auto agrees = [&](const BodyExtent &e, const QString &state) {
+            const auto cli = fixture["cli"].toObject()[state].toObject()[body].toObject(); bool same = true;
+            for (int i = 0; i < 3; ++i) {
+                bool a = false, b = false;
+                same = same && e.min[i].value == cli["min"].toObject()[axes[i]].toString().toDouble(&a)
+                    && e.max[i].value == cli["max"].toObject()[axes[i]].toString().toDouble(&b) && a && b;
+            }
+            return same;
+        };
+        u.check(agrees(*base, "base") && agrees(*moved, "moved"), "A1: engine extrema of body " + body + " equal the independent CLI exactly");
+        bool exact = true, shifted = shift.size() == 3;
+        for (int i = 0; shifted && i < 3; ++i) {
+            exact = exact && camera->min[i].text == base->min[i].text && camera->max[i].text == base->max[i].text
+                && camera->min[i].vertex == base->min[i].vertex && camera->max[i].vertex == base->max[i].vertex;
+            const double d = shift[i].toString().toDouble();
+            shifted = moved->min[i].value - base->min[i].value == d && moved->max[i].value - base->max[i].value == d;
+        }
+        u.check(exact, "A1: engine camera rotation leaves body " + body + " extrema identical");
+        u.check(shifted, "A1: engine translation shifts body " + body + " by its components");
+    }
+    QString why;
+    u.check(!measure("base", "3", &why) && why.contains("No facets bound body 3"), "A1: engine model without body 3 refused");
+    u.check(!measure("quadratic", "1", &why) && why.contains("curved"), "A1: engine quadratic model refused");
 }
 
 namespace {

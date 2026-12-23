@@ -17,7 +17,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 ## Card status
 | Card | State | Evidence |
 |---|---|---|
-| A1 | delivered, screen verdicts partial | se-fit-1a/checks.txt |
+| A1 | delivered, real-engine and CLI extrema checked (bodyExtentEngine), screen verdicts partial | se-fit-1a/checks.txt |
 | A2 signed Bo | delivered; volume and runtime adapters not started | se-fit-1a/checks.txt |
 | B1 | delivered (limit search and grid) | sessions 13-19 |
 | B2 | fixture R 6/6 lanes PASS s36; other fault cases cite check-grid lanes; screen verdicts pending | sessions 20-36 |
