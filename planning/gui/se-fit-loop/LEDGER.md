@@ -22,7 +22,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | B1 | delivered (limit search and grid) | sessions 13-19 |
 | B2 | fixture R 6/6 lanes PASS s36; other fault cases cite check-grid lanes; screen verdicts pending | sessions 20-36 |
 | A3 | Span fields, preview, Run family, Stop and flags. Screens 04-06 partial. | se-fit-2/checks.txt |
-| A4 | Prediction wired, synthetic comparison and saved fallback evidence. | se-fit-2/checks.txt s47-48, s115-127 |
+| A4 | delivered, real-engine smooth, jump and gap families (check-predict.py); screen verdicts partial | se-fit-2/checks.txt, relay A4 |
 | A5 | Family scheduling, MCP, Study history, plot and CSV. UI partial. | se-fit-2/checks.txt |
 | B3-B5 | not started | |
 | C1-C5 | not started | |

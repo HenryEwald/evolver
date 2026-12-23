@@ -1108,3 +1108,33 @@ PASS 1146/1146, exit 0, 337 s, zero harness retries. bin/evolver-gui.exe cmp OK.
 Both failed and unresolved fixtures passed. Only failed attempts selectable.
 Changed second log rejected, intact first reopened. No production change.
 Session close consistency failed on existing invalid FIX-059 status.
+
+Relay A4 (2026-12-23) predicted windows on the real engine, no product change.
+check-predict.py HOST ENGINE TEMPLATE PASS, 196 s, bin/ evolver-mcp and engine,
+fixture G with gas radius 0.7, no refinement, conjugate gradient, tolerance
+1e-6. Plane 0.8, limits Bo [1, 9], width 0.5, one widening. All probes converged
+by the schedule criterion. One coarse mesh, so no mesh or Hessian claim.
+  Smooth 0, 20, 30 deg: 14 probes with prediction, 18 for independent cold
+  searches, endpoint checks included. Both later cases were accepted from
+  their predicted window on cold-0. Predicted [2.75, 3.125] and
+  [2.9375, 3.28125] overlap cold [2.5, 3] and [3, 3.5].
+  13 probes at the same angle and Bo match the cold extreme and energy exactly.
+  Jump 0 and 65 deg, limits [2.5, 3] and [5, 5.5]. Each direction: predicted,
+  widened, fallback "Widening limit 1 reached", accepted on cold-1 with the
+  cold interval. The cold-0 searches stay in the row's attempts and on disk.
+  An earlier 328 s run with both traces in one family gave the same rows.
+  The jump is a large angle step on a smooth curve, not a physical branch jump.
+  Gap 0, 90, 350 deg: no event at 90, unresolved without bounds after
+  fallback. 350 starts cold ("Branch changed from cold-0") and qualifies.
+  Every model.fe and run.cmd is free of dump loads. A crashed worker was not
+  injected here; the unit suites cover evidence without both runs.
+Why the old fixture never showed an accepted window: the tilted 0.4 bubble
+drifts slowly along the dome and misses the schedule (FIX-184).
+Units: limitSearch 131, mcpLimitFamily 55, mcpLimitFamilyPrediction 8,
+limitTracePair 13, all PASS.
+Screens 04-06: limit-search SETUP=1, DPR 1, off the desktop, PASS 1139/1139
+after the FIX-192 dock fix (build-gui/a4/setup). Viewed 04-dark,
+05-fallback-light-1000 and 05-gap-forward-dark-1440: prediction choice, cold
+fallback range and reason, broken segment and separate reverse trace visible.
+Synthetic rows. Verdicts stay Partial pending user sign-off. The Screen 06
+failed-attempt log checks (RETRY=1) last passed in relay A2.2.
