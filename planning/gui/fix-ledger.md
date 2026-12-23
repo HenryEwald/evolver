@@ -3355,6 +3355,36 @@ main used the same numbers for stabilization entries. Before the merge on
 - Triage: Probably a race. Critical::engineFinished() renders at once and once more after a zero timer (gui/criticalpanel.cpp); a query the shell queues after that leaves the last rendering at "busy".
 - Status: Reproduced
 
+<!-- FIX-329 and FIX-330 were recorded on main as FIX-178 and FIX-179 (D-279, 2026-12-22) and
+renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
+
+### FIX-329: `evolver -pN`: an expression error in a worker thread hangs the engine
+
+- Date: 2026-12-22
+- Build: Linux CLI at 59aeed97; also Brakke's unmodified 2.70a
+- Kind: broken
+- Tried: `evolver -p2 fe/slidestr.fe`, then `convert_to_quantities`, `set vertex x -5`, `recalc`.
+- Observed: ERROR 1264 prints, then the process waits forever. The recoverable error jumps out of the worker, which never returns to the thread barrier. Some runs crash instead.
+- Expected: the command prompt returns, as it does without `-p`.
+- Error text: ERROR 1264: Log of zero or negative number in constraint 1 content component 1, vertex 1.
+- Workaround: run without `-p`, or with `-p1`.
+- Session: agent (D-279)
+- Triage: reproduced
+- Status: open
+
+### FIX-330: Settings "Restart engine" ignores a changed thread count
+
+- Date: 2026-12-22
+- Build: evolver-gui built on Linux from 59aeed97
+- Kind: broken
+- Tried: Settings > Threads set to 2, then "Restart engine".
+- Observed: the engine restarts with its previous `-p` value.
+- Expected: the restarted engine uses the new thread count.
+- Workaround: File > Startup options, change `-p`, then "Restart engine with these options".
+- Session: agent (D-279)
+- Triage: reproduced
+- Status: open
+
 ### FIX-234: Replace all can operate on the entire file while In selection is checked
 
 - Date: 2026-12-23
