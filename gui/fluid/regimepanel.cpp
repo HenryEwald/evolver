@@ -95,7 +95,7 @@ public:
     void open() { if(Actions::find("design.show_regime")) shell.runDesignAction("design.show_regime"); }
     void refresh() {
         const auto r=jobs.status(job); if(!r) return;
-        message=r->state+": "+r->message;
+        message=r->state+": "+r->message+"\n"+Mcp::jobTiming(*r);
         if(!Mcp::jobTerminal(r->state)) { Fluid::regimeProgressUpdate(rows,r->message); return; }
         if(refreshed) return;
         refreshed=true; loadTables();   // partial tables stay after Stop

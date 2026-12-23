@@ -24,6 +24,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QJsonDocument>
+#include <QFileInfo>
 #include <QThread>
 #include <QTimer>
 #include <QUrl>
@@ -82,7 +83,7 @@ struct Driver:std::enable_shared_from_this<Driver> {
             *once=true; row["v"]=full(attempt.v); row["direction"]=attempt.direction; row["seed"]=attempt.seed; if(!why.isEmpty()) { row["error"]=why; outcome.converged=false; }
             self->rows.append(row); if(terminalCause(outcome).isEmpty()) ++self->accepted;
             // Task 41: the regime driver shows accepted points per job.
-            if(self->plan.progress) self->plan.progress(attempt.v,self->accepted); else self->job.setProgress(self->rows.size(),self->plan.maximum,"Existence points recorded");
+            if(self->plan.progress) self->plan.progress(attempt.v,self->accepted); else self->job.setProgress(self->rows.size(),0,QString("%1 existence points recorded, limit %2").arg(self->rows.size()).arg(self->plan.maximum));
             if(self->job.cancelled()) { self->end("cancelled","Cancelled"); return; }
             if(attempt.seed) {
                 ++self->seedIndex;
@@ -118,8 +119,13 @@ struct Execution:std::enable_shared_from_this<Execution> {
         if(normalized) return v*std::pow(study->reportLength/L0,3);
         return toSI(Quantity::Volume,effectiveUnits(design.units).length,v)/std::pow(L0,3);
     }
+    // A regime run has many of these on one job, so it shows its own stages.
+    void stage(const std::shared_ptr<Point> &p,const QString &name) { if(!plan.progress) job.setStage(QString("Point %1, V* %2: %3").arg(p->attempt.index+1).arg(p->attempt.v,0,'g',8).arg(name)); }
     void prepare() {
         clock.start();
+        if(!plan.progress) job.setStage("Preparing");
+        std::weak_ptr<Execution> weak=shared_from_this();
+        job.watchOutput([weak]()->qint64 { const auto self=weak.lock(); return self && self->w?QFileInfo(self->w->transcriptPath()).size():0; });
         store.diskGb=sessions.policy.budget.diskGb; QString folder; root=store.create("existence",&folder); if(root.isEmpty()) { failJob(store.error()); return; }
         QString why; auto *worker=pool.acquire(&why); if(!worker) { stop({},why); return; }
         w=worker; id=sessions.addWorkspace(worker); auto self=shared_from_this();
@@ -166,7 +172,7 @@ struct Execution:std::enable_shared_from_this<Execution> {
         return true;
     }
     void attempt(const ExistenceAttempt &attempt,ExistenceReply reply) {
-        auto p=std::make_shared<Point>(); p->attempt=attempt; p->reply=reply; p->began=job.elapsedSeconds(); p->model=toModel(attempt.v);
+        auto p=std::make_shared<Point>(); p->attempt=attempt; p->reply=reply; p->began=job.elapsedSeconds(); p->model=toModel(attempt.v); stage(p,"loading");
         QString folder; p->record.id=store.create("existence_point",&folder); p->record.kind="existence_point"; p->record.designSha256=design.sha256Hex();
         p->record.time=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs); p->record.schedule=schedule; p->record.replay="not_run";
         p->record.paramsJson=QString::fromUtf8(QJsonDocument(QJsonObject{{"v",attempt.v},{"theta",spec.value("theta")},{"restore",attempt.restore}}).toJson(QJsonDocument::Compact));
@@ -252,6 +258,7 @@ struct Execution:std::enable_shared_from_this<Execution> {
         QString step=Critical::pointMarker(pointLabel(p))+";\ncc_theta := "+full(spec.value("theta").toDouble())+";\n"+volumeParameter+" := "+full(p->model)+";\n";
         if(request.seedDatafile.isEmpty()) step+=schedule+";\n";
         else step+="gap_constant := "+full(study->gapConstant)+";\nbody["+body+"].target := "+volumeParameter+";\ng 1;\n";
+        stage(p,"solving");
         submit(p,step,[self,p] { self->current=p->model; self->warmStep(p); });
     }
     // R-55: fluid_solve refines and restarts its ramp from the seed volume, so
@@ -271,7 +278,7 @@ struct Execution:std::enable_shared_from_this<Execution> {
         QString step=Critical::pointMarker(pointLabel(p))+";\n"; const double from=std::isfinite(current)?current:p->model;
         for(int k=1;k<=5;++k) step+="body["+body+"].target := "+full(from+(p->model-from)*k/5)+";\ng 5;\n";
         step+=volumeParameter+" := "+full(p->model)+";\n"+(schedule=="fluid_solve"?relaxText():schedule+";\n");
-        auto self=shared_from_this(); submit(p,step,[self,p] { self->current=p->model; self->certify(p); });
+        stage(p,"solving"); auto self=shared_from_this(); submit(p,step,[self,p] { self->current=p->model; self->certify(p); });
     }
     void certify(std::shared_ptr<Point> p) {
         if(!w) { publish(p,"Worker closed"); return; }
@@ -288,6 +295,7 @@ struct Execution:std::enable_shared_from_this<Execution> {
         });
     }
     void stabilityStep(std::shared_ptr<Point> p) {
+        stage(p,"checking stability");
         const auto path=store.artifactPath(p->record.id,p->warm?"stability-warm.txt":"stability.txt");
         auto lines=stabilityCommand(study->pinQuantities.value(body),study->gapConstant).split('\n'); lines.last()+=" >>> "+Actions::quoteString(path);
         auto self=shared_from_this();
@@ -300,6 +308,7 @@ struct Execution:std::enable_shared_from_this<Execution> {
         });
     }
     void reportStep(std::shared_ptr<Point> p) {
+        stage(p,"measuring");
         const auto path=store.artifactPath(p->record.id,p->warm?"report-warm.txt":"report.txt"); auto self=shared_from_this();
         // The contact-fold block appends its lines to the same report (>> appends).
         submit(p,"fluid_report() >>> "+Actions::quoteString(path)+"\n"+contactFoldCommand(*study)+" >> "+Actions::quoteString(path)+"\n",[self,p,path] {

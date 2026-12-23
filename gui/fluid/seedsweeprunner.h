@@ -3,6 +3,7 @@
 #include <QObject>
 #include <functional>
 #include <memory>
+#include <optional>
 class Engine;
 namespace Fluid {
 // Pure lifecycle, also used by the real process owner. Tokens reject callbacks
@@ -54,6 +55,9 @@ struct SeedSweepRecord {
     QByteArray source, stdoutBytes, stderrBytes;
     QStringList diagnostics;
 };
+// B5: what a running seed sweep can state about itself. The number of shapes is
+// fixed at the start, so the time left can be estimated after the first one.
+struct SeedSweepTiming { QString stage; double elapsed=0,idle=0; std::optional<double> remaining; };
 class SeedSweepRunner : public QObject {
 public:
     explicit SeedSweepRunner(QObject *parent=nullptr);
@@ -63,6 +67,7 @@ public:
     bool active() const;
     QVector<SeedSweepRecord> records() const;
     SeedSweepState::Phase phase() const;
+    SeedSweepTiming timing() const;
     std::function<void(const SweepRow &)> rowAdded;
     std::function<void(const QString &,const QString &)> historyCommand;
     std::function<void(const QString &)> finished;

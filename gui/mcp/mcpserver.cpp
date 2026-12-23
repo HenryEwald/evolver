@@ -117,7 +117,9 @@ void McpServer::receive(const QByteArray &line)
             const auto token=ctx.progressToken;
             ctx.progress=[self,call,token](double progress,double total,const QString &message) {
                 if(!self || call->finished || call->cancelled || token.isUndefined()) return;
-                self->transport.send(encodeNotification("notifications/progress",{{"progressToken",token},{"progress",progress},{"total",total},{"message",message}}));
+                QJsonObject body{{"progressToken",token},{"progress",progress},{"message",message}};
+                if(total>0) body["total"]=total; // an unknown total is left out, not sent as 0
+                self->transport.send(encodeNotification("notifications/progress",body));
             };
             ToolReply complete=[self,call,requestKey,id=m.id,name,args](const ToolResult &r) {
                 if(!self || call->finished) return;

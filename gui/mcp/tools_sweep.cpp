@@ -252,7 +252,8 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
         lastActivity=job.elapsedSeconds();
         watch->enter(stage.toStdString(),lastActivity);
         stages.append(QJsonObject{{"stage",stage},{"elapsed_s",lastActivity-began}});
-        job.setProgress(point,plan.points.size(),QString("Point %1: %2").arg(point+1).arg(stage));
+        job.setSchedule(point-blocked,plan.points.size()-point);
+        job.setProgress(point,plan.points.size(),QString("Point %1%2: %3").arg(point+1).arg(previous?", attempt 2":"").arg(stage));
     }
     QString verdict() {
         using namespace Fluid::Limit;
@@ -297,6 +298,7 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
                     self->bytes=size;
                     self->watch->activity(now);
                     self->lastActivity=now;
+                    self->job.touch();
                 }
             }
             self->reason=self->verdict();

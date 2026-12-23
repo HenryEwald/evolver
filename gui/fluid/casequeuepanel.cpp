@@ -46,6 +46,9 @@ public:
     QString queue, job, message;
     QJsonObject check;
     double progress=-1;
+    // The running case and its attempt and stage, empty between cases.
+    int active=-1;
+    QString activity,timing;
     int revision=0;
     explicit QueueHost(Shell &s) : QObject(&s) { setObjectName("caseQueueController"); }
     QString refresh() {
@@ -59,15 +62,21 @@ public:
         const auto state=project->jobs.status(job);
         if(!state)return;
         message=state->message;
+        timing=Mcp::jobTiming(*state);
         if(!Mcp::jobTerminal(state->state)){
             if(state->progress!=progress){progress=state->progress;refresh();}
+            const auto now=state->message.section(", ",1);
+            const int row=now.startsWith("attempt ")?int(state->progress):-1;
+            if(row!=active||now!=activity){active=row;activity=now;++revision;}
             return;
         }
+        active=-1;
+        activity.clear();
         job.clear();
         progress=-1;
         const auto error=state->result.value("error").toString();
         message=QString("%1 cases ran. %2").arg(state->result.value("ran").toInt())
-            .arg(!error.isEmpty()?error:state->state=="done"?QString("The queue is complete."):state->state=="cancelled"?QString("Stopped."):QString("Some cases remain."));
+            .arg(!error.isEmpty()?error:state->state=="done"?QString("The queue is complete."):state->message.startsWith("Cancelled")?QString("Stopped."):QString("Some cases remain."));
         if(const auto why=refresh();!why.isEmpty())message=why;
     }
 };
@@ -99,6 +108,12 @@ void callout(QLabel *label) {
 QString minutes(double seconds) { return seconds<60?QString("%1 s").arg(seconds,0,'f',0):QString("%1 min").arg(seconds/60,0,'f',seconds<600?1:0); }
 QString joined(const QStringList &names) {
     return names.size()<2?names.join(QString()):names.mid(0,names.size()-1).join(", ")+" and "+names.last();
+}
+// Action of a case that is not running. A stopped attempt stays visible.
+QString actionText(const QJsonObject &row) {
+    const auto action=row["action"].toString(),last=row["last_attempt"].toString();
+    if(row["state"]=="completed"||row["state"]=="failed"||row["state"]=="result_changed"||last.isEmpty())return action;
+    return (last=="cancelled"?QString("Stopped, "):last=="failed"?QString("Failed, "):QString("Interrupted, "))+action.toLower();
 }
 // What Resume leaves out, and why.
 QString heldText(const QJsonArray &rows) {
@@ -138,13 +153,14 @@ QString openCaseQueue(Shell &s,const QString &manifest) {
     h->queue=folder.dirName();
     h->check=check;
     h->message.clear();
+    h->timing.clear();
     ++h->revision;
     return {};
 }
 QJsonObject caseQueueRecord(Shell &s) {
     auto h=host(s);
     h->poll();
-    return {{"queue_id",h->queue},{"running",!h->job.isEmpty()},{"message",h->message},{"check",h->check}};
+    return {{"queue_id",h->queue},{"running",!h->job.isEmpty()},{"message",h->message},{"timing",h->timing},{"active",h->active},{"check",h->check}};
 }
 bool Shell::dispatch(const CaseQueueJob &request) {
     auto h=host(*this);
@@ -279,7 +295,8 @@ QWidget *caseQueuePanel(Shell &s) {
         if(!row["after"].toString().isEmpty())add("Follows",row["state"]=="blocked"?QString("Case %1, which is held").arg(row["after"].toString()):"Case "+row["after"].toString(),t.text,{});
         if(!row["run_id"].toString().isEmpty())add("Run",row["run_id"].toString(),t.text,{});
         if(!row["energy"].toString().isEmpty())add("Energy",row["energy"].toString(),t.text,"Engine energy");
-        add("Attempts",QString::number(row["attempts"].toInt()),t.text,{});
+        const auto last=row["last_attempt"].toString();
+        add("Attempts",QString::number(row["attempts"].toInt())+(last.isEmpty()||index==h->active?QString():", last "+(last=="ok"?QString("completed"):last)),t.text,{});
     };
     QObject::connect(table,&QTableWidget::currentCellChanged,panel,[showCase](int now,int,int before,int){if(now!=before)showCase();});
     const auto update=[=,&s]{
@@ -301,7 +318,8 @@ QWidget *caseQueuePanel(Shell &s) {
                     const auto row=rows[i].toObject();
                     const auto state=row["state"].toString();
                     const auto start=row["start"].toString();
-                    const QStringList cells{row["case"].toString(),row["source"].toString(),row["label"].toString(),start.left(1).toUpper()+start.mid(1),row["input_check"].toString(),row["action"].toString()};
+                    const QStringList cells{row["case"].toString(),row["source"].toString(),row["label"].toString(),start.left(1).toUpper()+start.mid(1),row["input_check"].toString(),
+                        i==h->active?h->activity.left(1).toUpper()+h->activity.mid(1):busy&&state=="ready"?QString("Waiting"):actionText(row)};
                     for(int c=0;c<cells.size();++c){
                         auto item=new QTableWidgetItem(cells[c]);
                         item->setToolTip(cells[c]);
@@ -339,6 +357,7 @@ QWidget *caseQueuePanel(Shell &s) {
         resume->setVisible(!busy);
         QStringList lines;
         if(!h->message.isEmpty())lines<<h->message;
+        if(!h->timing.isEmpty())lines<<h->timing;
         if(!loaded)lines<<"Open a saved queue to check its inputs. An agent saves one with case_queue_create.";
         else if(!busy&&!h->check.value("refusal").toString().isEmpty())lines<<h->check.value("refusal").toString().replace("over_budget:","Not enough time:")+".";
         status->setText(lines.join('\n'));

@@ -71,6 +71,35 @@ UNIT_SUITE(mcpJobs)
     u.check(confirmationJson.value("needs_confirmation").toBool() && confirmationJson.value("confirmation_kind")=="over_budget","nested tool failure preserves confirmation for job clients");
     bool unknown=false; jobs.wait("unknown",1,[&](JobRecord r) { unknown=r.state=="failed"; });
     u.check(unknown && !jobs.status("unknown") && !jobs.cancel("unknown") && !jobs.cancel(id),"unknown and terminal cancellation are explicit");
+    {
+        // B5: stage, elapsed time and last progress; an estimate only for a
+        // schedule of known length, and never after Stop.
+        JobManager timed; JobHandle *h=nullptr; qint64 bytes=0;
+        const auto live=timed.start("timed",{},[&](JobHandle &job) { h=&job; job.watchOutput([&] { return bytes; }); });
+        u.check(pump([&] { return h!=nullptr; }),"timed fixture started");
+        auto wait=[&](int ms) { QElapsedTimer c; c.start(); pump([&] { return c.elapsed()>=ms; },ms+500); };
+        h->setProgress(3,0,"3 points recorded, limit 200"); h->setStage("solving"); wait(60);
+        auto r=*timed.status(live);
+        u.check(r.total==0 && !r.remaining && r.idle>=0.05 && r.elapsed>=r.idle && jobTiming(r).contains("Stage: solving") && !jobTiming(r).contains("left") && !jobTiming(r).contains('%'),"adaptive job: stage and times, no total, estimate or percentage");
+        h->setProgress(3,0,"3 points recorded, limit 200"); u.check(timed.status(live)->idle>=0.05,"a repeated report is not progress");
+        bytes=9; u.check(pump([&] { return timed.status(live)->idle<0.04; },1500),"engine output is progress");
+        h->setProgress(3,0,"probe",0.5); u.check(timed.status(live)->idle<=0.5,"a reported idle time never moves progress back");
+        h->setSchedule(0,4); u.check(!timed.status(live)->remaining,"no estimate before the first unit finishes");
+        wait(50); h->setSchedule(1,3); r=*timed.status(live);
+        u.check(r.remaining && *r.remaining>2*r.elapsed*0.9 && *r.remaining<=3*r.elapsed,"bounded schedule: estimate from the finished units");
+        h->setSchedule(1,1); wait(int(r.elapsed*1000)+60); u.check(!timed.status(live)->remaining,"an overdue last unit has no estimate");
+        h->setSchedule(2,2); u.check(timed.status(live)->remaining.has_value(),"estimate returns with the next finished unit");
+        h->holdProgress(1,3,"1 of 3 cases"); h->setProgress(7,0,"attempt solving"); r=*timed.status(live);
+        u.check(r.progress==1 && r.total==3 && r.message=="1 of 3 cases\nattempt solving","an adaptive step keeps the outer count");
+        timed.cancel(live); h->setProgress(2,3,"solving"); r=*timed.status(live);
+        u.check(r.state=="running" && r.message=="Cancellation requested" && !r.remaining,"Stop keeps its notice and ends the estimate");
+        h->finish({}); h->setStage("late"); h->setProgress(3,3,"late"); r=*timed.status(live); wait(30);
+        u.check(r.state=="cancelled" && r.message=="Cancelled" && r.progress==2 && timed.status(live)->elapsed==r.elapsed && !jobTiming(r).contains("progress"),"a cancelled job stays cancelled with its final time");
+        JobHandle *part=nullptr; const auto partial=timed.start("part",{},[&](JobHandle &job) { part=&job; });
+        pump([&] { return part!=nullptr; }); timed.cancel(partial); part->finish({{"partial",true}});
+        u.check(timed.status(partial)->state=="partial" && timed.status(partial)->message.startsWith("Cancelled"),"a stopped partial job says it was cancelled");
+        u.check(durationText(59.4)=="59 s" && durationText(61)=="1 min 1 s" && durationText(3700)=="1 h 1 min","durations");
+    }
     ToolRegistry tools; registerJobTools(tools,jobs);
     auto call=[&](const QString &name,QJsonObject args) { ToolResult r; bool done=false; tools.find(name)->handler(args,{},[&](const ToolResult &value) { r=value; done=true; }); u.check(done,"immediate job tool response"); if(!r.isError) u.check(validateArgs(tools.find(name)->outputSchema,r.structured,&why),"tool output schema"); return r; };
     auto r=call("job_result",{{"id",id}}); u.check(r.structured.value("ready").toBool() && r.structured.value("result").toObject().value("answer")==42,"job_result retains structured output");

@@ -531,7 +531,7 @@ public:
         if(!job)return;
         message=QString("%1  %2 attempts recorded. %3").arg(job->state).arg(int(job->progress)).arg(job->message);
         if(family)message=QString("%1  %2").arg(job->state,job->message);
-        if(!Mcp::jobTerminal(job->state))return;
+        if(!Mcp::jobTerminal(job->state)){message+="\n"+Mcp::jobTiming(*job);return;}
         if(family){
             familyResult=job->result;
             if(familyResult["rows_in_file"].toBool()){
@@ -641,6 +641,7 @@ public:
 QString attemptWorker(const QJsonObject &row) {
     if(row.contains("side"))return "Completed";
     if(row["verdict"].toString()=="worker_exit")return "Exited";
+    if(row["verdict"].toString()=="stopped")return "Stopped";
     if(row.contains("verdict")||row.contains("failure"))return "Failed";
     return "Running";
 }
@@ -916,7 +917,7 @@ void observeAttempts(Search *c) {
         QString state,text;
         if(r.contains("verdict")){
             state="verdict:"+r["verdict"].toString();
-            text=r["verdict"].toString()=="worker_exit"?QString("Worker exited"):"Failed: "+r["verdict"].toString();
+            text=r["verdict"].toString()=="worker_exit"?QString("Worker exited"):r["verdict"].toString()=="stopped"?QString("Stopped"):"Failed: "+r["verdict"].toString();
         } else if(r.contains("failure")){state="failure";text="Failed: "+r["failure"].toString();}
         else if(r.contains("side")){state="side";text="Published, "+r["side"].toString()+" plane";}
         else {
@@ -1915,7 +1916,7 @@ QWidget *limitSearchPanel(Shell &s) {
                 if(!r.contains("side")&&!r.contains("verdict")&&!r.contains("failure"))running=r;
             }
             const bool live=!running.isEmpty();
-            activity->set("probe",live?running["attempt_id"].toString()+QString("   /   attempt %1   /   cap %2 failures")
+            activity->set("probe",c->family?QString():live?running["attempt_id"].toString()+QString("   /   attempt %1   /   cap %2 failures")
                 .arg(running["attempt"].toInt(1)).arg(numbers["max_attempts"]->text()):QString("Between probes"));
             activity->set("stage",live?running["stage"].toString("publish"):QString());
             activity->set("progress",live&&running.contains("idle_s")?QString("%1 s ago   /   silence limit %2 s")

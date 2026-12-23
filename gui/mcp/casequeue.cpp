@@ -184,6 +184,13 @@ QJsonObject checkCase(const RunStore &store,const Policy &policy,const QString &
     const auto key=spec.value("case").toString(),after=spec.value("after").toString();
     QJsonObject row{{"case",key},{"source",spec.value("source")},{"label",spec.value("label")},{"start",spec.value("start")},{"after",after},
         {"time_s",spec.value("time_s")},{"attempts",attempts(store,queue,key)}};
+    // The last attempt keeps its own outcome: a stopped attempt stays cancelled
+    // after the queue is opened again, although its case can still resume.
+    if(const int n=row.value("attempts").toInt()) {
+        const auto reservation=store.readJson(queue,QString("attempt-%1-%2.json").arg(key).arg(n));
+        const auto status=reservation?store.readJson(reservation->value("run_id").toString(),"status.json"):std::nullopt;
+        row["last_attempt"]=status?status->value("status").toString():QString("unknown");
+    }
     auto finish=[&](const QString &state,const QString &check,const QString &action) { row["state"]=state; row["input_check"]=check; row["action"]=action; return row; };
     if(const auto record=accepted(store,queue,key)) {
         row["run_id"]=record->value("run_id"); row["energy"]=record->value("energy");
@@ -339,7 +346,7 @@ public:
     SessionManager &sessions; EnginePool &pool; JobManager &jobs; JobHandle &job; RunStore store; ToolContext context;
     QPointer<SessionManager> owner; QPointer<JobManager> manager; QPointer<HeadlessWorkspace> worker;
     QString queue,workerId,build,key,commands; QJsonArray cases; bool skip=false,retryOnce=false;
-    std::unique_ptr<QLockFile> lock; QMap<QString,QString> states;
+    std::unique_ptr<QLockFile> lock; QMap<QString,QString> states,planned;
     QueueExecution(SessionManager &s,EnginePool &p,JobManager &j,JobHandle &h):sessions(s),pool(p),jobs(j),job(h),store(s.project),owner(&s),manager(&j) {}
     bool live() const { return owner && manager; }
     bool cancelled() const { return !live() || job.cancelled(); }
@@ -351,7 +358,7 @@ public:
             job.setProgress(index,cases.size(),"Case "+key+": checking inputs");
             const auto row=checkCase(store,sessions.policy,sessions.project,queue,spec,build,pool.build(),states);
             states[key]=row.value("state").toString();
-            if(states[key]=="ready") { attempt=0; spent=0; launch(); return; }
+            if(states[key]=="ready") { attempt=0; spent=0; job.setSchedule(ran,casesLeft()); launch(); return; }
             if(states[key]=="completed") {
                 bool saved=false; const auto record=accepted(store,queue,key,&saved);
                 if(!saved && !store.writeArtifact(queue,caseFile(key),QJsonDocument(*record).toJson())) { stop(store.error()); return; }
@@ -364,6 +371,16 @@ private:
     RunRecord record; std::shared_ptr<QTemporaryDir> temp; QTimer *deadline=nullptr;
     double left() const { return spec.value("time_s").toDouble()-spent-(job.elapsedSeconds()-began); }
     bool current(quint64 t) const { return live() && t==ticket && !closing; }
+    // Cases still to run, without the dependents of a case that failed.
+    int casesLeft() const {
+        int left=0; auto now=planned; for(auto it=states.begin();it!=states.end();++it) now[it.key()]=it.value();
+        for(int i=index;i<cases.size();++i) {
+            const auto c=cases[i].toObject(); const auto name=c.value("case").toString(),after=c.value("after").toString();
+            if(now.value(name)!="ready") continue;
+            if(after.isEmpty() || QStringList{"completed","ready"}.contains(now.value(after))) ++left; else now[name]="blocked";
+        }
+        return left;
+    }
     void launch() {
         if(queueBalance(jobs)<spec.value("time_s").toDouble()-spent) { stop("over_budget: the project time left is less than the case limit"); return; }
         ++attempt; ++ticket; closing=false; began=job.elapsedSeconds(); QString folder;
@@ -456,12 +473,12 @@ private:
         const auto saved=recordStudyRun(sessions,store,record,{},transcript,state,out,elapsed); temp.reset();
         if(saved.structured.value("run_id")!=record.id) { stop(saved.summary); return; }
         if(stopped || halt) { stop(stopped && !job.budgetCancelled()?QString():problem); return; }
-        ++ran; auto self=shared_from_this();
+        auto self=shared_from_this();
         if(problem.isEmpty()) {
             const auto accept=receipt(store,queue,key,record.id,number);
             if(!accept) { stop("Case "+key+" evidence changed during publication"); return; }
             if(!store.writeArtifact(queue,caseFile(key),QJsonDocument(*accept).toJson())) { stop(store.error()); return; }
-            states[key]="completed";
+            states[key]="completed"; ++ran;
         } else {
             if(lost && retryOnce && attempt==1 && spent<spec.value("time_s").toDouble()) {
                 stage("restarting after a lost worker");
@@ -471,7 +488,7 @@ private:
             const QJsonObject failure{{"format_version",1},{"queue_id",queue},{"case",key},{"state","failed"},{"run_id",record.id},{"attempt",number},{"reason",problem},
                 {"transcript_sha256",store.artifactHash(record.id,"transcript.txt")}};
             if(!store.writeArtifact(queue,caseFile(key),QJsonDocument(failure).toJson())) { stop(store.error()); return; }
-            states[key]="failed";
+            states[key]="failed"; ++ran; // a replaced attempt is not another case
             if(!skip) { stop("Case "+key+" failed: "+problem); return; }
         }
         ++index; QTimer::singleShot(0,owner.data(),[self] { self->next(); });
@@ -506,14 +523,16 @@ ToolResult runCaseQueue(SessionManager &sessions,EnginePool &pool,JobManager &jo
     auto lock=std::make_shared<std::unique_ptr<QLockFile>>(new QLockFile(QFileInfo(store.artifactPath(id,"queue.json")).absolutePath()+"/queue.lock"));
     (*lock)->setStaleLockTime(0);
     if(!(*lock)->tryLock(0)) return refused("This queue is already running");
-    const auto job=jobs.start("case_queue_run",{},[&sessions,&pool,&jobs,id,request,ctx,lock](JobHandle &h) {
+    const auto job=jobs.start("case_queue_run",{},[&sessions,&pool,&jobs,id,request,ctx,lock,rows=check.value("rows").toArray()](JobHandle &h) {
         auto run=std::make_shared<QueueExecution>(sessions,pool,jobs,h); run->lock=std::move(*lock); run->store.diskGb=sessions.policy.budget.diskGb; QString why;
         const auto queue=readQueue(run->store,id,&why); if(!queue) { h.fail(why); return; }
+        for(const auto &v:rows) run->planned[v.toObject().value("case").toString()]=v.toObject().value("state").toString();
         run->queue=id; run->cases=queue->cases; run->build=queue->manifest.value("engine_build").toString();
         run->skip=(request.onFailure.isEmpty()?queue->manifest.value("on_failure").toString():request.onFailure)=="skip";
         run->retryOnce=request.retryOnce.value_or(queue->manifest.value("retry_once").toBool());
         run->context=ctx; run->context.jobUsage=true; std::weak_ptr<QueueExecution> weak=run;
         run->context.cancelled=[weak] { const auto r=weak.lock(); return !r || r->cancelled(); };
+        h.watchOutput([weak]()->qint64 { const auto r=weak.lock(); return r && r->worker?QFileInfo(r->worker->transcriptPath()).size():0; });
         h.setCancelHandler([weak] { if(const auto r=weak.lock()) if(r->worker) r->worker->cancel(); });
         run->next();
     });

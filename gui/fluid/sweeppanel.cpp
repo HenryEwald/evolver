@@ -12,6 +12,7 @@
 #include "../ribbon.h"
 #include "lifecycle.h"
 #include "../testwritepolicy.h"
+#include "../mcp/jobs.h"
 #include <QStatusBar>
 #include <QComboBox>
 #include <QDockWidget>
@@ -70,6 +71,11 @@ QString sweepProgress(const Shell &shell,bool seam)
         const auto activity=shell.seedSweepRunning()?(phase==Fluid::SeedSweepState::StoppingChild?QString("stopping; partial"):QString("running")):
             partial?QString("finished; partial"):QString("finished");
         progress=QString("Starting shape %1/%2: %3 — %4\n").arg(records.size()).arg(shell.property("fluidSeedSweepCount").toInt()).arg(records.last().seed,activity)+progress;
+        // The same lines as every other solve view (B5).
+        const auto now=shell.seedSweepRunner->timing();
+        Mcp::JobRecord job;job.state=shell.seedSweepRunning()?"running":"done";
+        job.stage=now.stage;job.elapsed=now.elapsed;job.idle=now.idle;job.remaining=now.remaining;
+        progress+="\n"+Mcp::jobTiming(job);
     }
     if(seam&&shell.property("fluidSeedSweepHasPushes").isValid()&&!shell.property("fluidSeedSweepHasPushes").toBool())
         progress+="\nBaseline-only summary; no pushes requested, no post-push range.";
@@ -273,6 +279,11 @@ bool Shell::runFluidSweep()
             const auto tag=QString::number(runner->phase())+"/"+QString::number(runner->records().size());
             if(runner->active()&&runner->property("uiProgressTag").toString()!=tag) {
                 runner->setProperty("uiProgressTag",tag);if(!refresh->isActive())refresh->start();
+            }
+            // Once a second only the shown status label changes, never a panel.
+            const int second=int(runner->timing().elapsed);
+            if(runner->active()&&!refresh->isActive()&&runner->property("uiProgressSecond").toInt()!=second) {
+                runner->setProperty("uiProgressSecond",second);refreshPrivateSweep(*this);
             }
             if(runner->active()&&(design.userText!=snapshotText||design.serialize()!=snapshotBytes)) {
                 setProperty("fluidSeedSweepHistorical",true);

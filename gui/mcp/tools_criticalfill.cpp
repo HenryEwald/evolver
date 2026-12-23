@@ -59,7 +59,7 @@ struct Driver:std::enable_shared_from_this<Driver> {
                 if(!valid) self->plan.state="failed";
                 if(!self->endpoints && valid) recordProbe(self->plan,{fill,result.value("event").toBool()!=self->invert?FillProbe::Yes:FillProbe::No,result.value("run_id").toString()});
                 if(!why.isEmpty()) self->error=why;
-                self->job.setProgress(self->rows.size(),self->maximum,"Critical-fill probes recorded");
+                self->job.setProgress(self->rows.size(),0,QString("%1 probes recorded, limit %2").arg(self->rows.size()).arg(self->maximum));
                 if(--self->pending) return; // retain every probe from a dispatched round
                 if(self->endpoints && self->rows.size()>=2) {
                     self->endpoints=false;
@@ -86,12 +86,12 @@ void driveCriticalFill(JobManager &manager,JobHandle &job,Fluid::CriticalFillPla
 }
 namespace {
 struct Lane { QPointer<Workspace> w; QString id,history; };
-struct Probe { RunRecord record; double fill=0,began=0; int lane=0; QString commands; QJsonObject state,result; std::function<void(QJsonObject,QString)> done; };
+struct Probe { RunRecord record; double fill=0,began=0; int lane=0,number=0; QString commands; QJsonObject state,result; std::function<void(QJsonObject,QString)> done; };
 struct Execution:std::enable_shared_from_this<Execution> {
     ToolRegistry &tools; SessionManager &sessions; EnginePool &pool; JobManager &jobs; JobHandle &job; RunStore store;
     QPointer<SessionManager> owner; QPointer<JobManager> manager; FluidDesign design; QJsonObject spec; ToolContext ctx;
     QVector<Lane> lanes; std::shared_ptr<const GeneratedStudy> study; QByteArray model; QString root,body,command; double tankVolume=0,preparation=-1; Vec3 tankCentroid;
-    QVector<std::shared_ptr<Probe>> liveProbes; double savedSeconds=0;
+    QVector<std::shared_ptr<Probe>> liveProbes; double savedSeconds=0; int launched=0;
     std::shared_ptr<double> chargedSeconds=std::make_shared<double>(0);
     Execution(ToolRegistry &t,SessionManager &s,EnginePool &p,JobManager &j,JobHandle &h):tools(t),sessions(s),pool(p),jobs(j),job(h),store(s.project),owner(&s),manager(&j) {}
     bool live() const { return owner && manager; }
@@ -130,8 +130,10 @@ struct Execution:std::enable_shared_from_this<Execution> {
         if(lanes.isEmpty()) { finish(); return; }
         for(int i=0;i<lanes.size();++i) close(i,[pending,finish] { if(--*pending==0) finish(); });
     }
+    void stage(const std::shared_ptr<Probe> &p,const QString &name) { job.setStage(QString("Probe %1, fill %2: %3").arg(p->number).arg(p->fill,0,'g',6).arg(name)); }
     void prepare(CriticalFillPlan plan) {
-        std::weak_ptr<Execution> weak=shared_from_this(); const auto total=chargedSeconds;
+        std::weak_ptr<Execution> weak=shared_from_this(); job.setStage("Preparing");
+        job.watchOutput([weak] { qint64 bytes=0; if(const auto self=weak.lock()) for(const auto &lane:self->lanes) if(lane.w) bytes+=QFileInfo(lane.w->transcriptPath()).size(); return bytes; }); const auto total=chargedSeconds;
         job.engineSeconds=[weak,total] {
             if(const auto self=weak.lock()) {
                 *total=self->preparation<0?self->job.elapsedSeconds():self->preparation+self->savedSeconds;
@@ -164,7 +166,7 @@ struct Execution:std::enable_shared_from_this<Execution> {
         });
     }
     void probe(double fill,int lane,std::function<void(QJsonObject,QString)> done) {
-        auto p=std::make_shared<Probe>(); p->fill=fill; p->lane=lane; p->began=job.elapsedSeconds(); p->done=done;
+        auto p=std::make_shared<Probe>(); p->fill=fill; p->lane=lane; p->number=++launched; p->began=job.elapsedSeconds(); p->done=done; stage(p,"loading");
         QString folder; p->record.id=store.create("critical_fill_probe",&folder); p->record.kind="critical_fill_probe"; p->record.designSha256=design.sha256Hex();
         p->record.time=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs); // S4 step 4: membership is stored with the row, not inferred from start
         // time: the parent critical_fill run, its job, and that no cache was used.
@@ -193,12 +195,13 @@ struct Execution:std::enable_shared_from_this<Execution> {
         const QString step="body["+body+"].target := "+QString::number((1-p->fill)*tankVolume,'g',17)+";\n"+command+";\nfluid_report();\nprintf \"EVOLVER_REPLAY_ENERGY %21.17g\\n\", total_energy;\n";
         const bool warm=spec.value("start").toString("cold")=="warm"; p->commands=warm?lane.history+step:step; lane.history=p->commands;
         if(!store.writeArtifact(p->record.id,"run.cmd",p->commands.toUtf8())) { save(p,store.error()); return; }
-        auto self=shared_from_this(); runWorkspaceCommand(sessions,lane.id,step,ctx,[self,p](ToolResult r) {
+        stage(p,"solving"); auto self=shared_from_this(); runWorkspaceCommand(sessions,lane.id,step,ctx,[self,p](ToolResult r) {
             if(!self->live()) return;
             auto w=self->lanes[p->lane].w;
             if(r.isError || !w) { self->save(p,r.isError?r.summary:"Probe worker closed"); return; }
             w->queryNumericalState([self,p](QJsonObject state,QString why) { if(!self->live()) return; p->state=state;
                 if(!why.isEmpty() || state.value("detail_truncated").toBool() || !state.value("volumes_current").toBool(true)) { self->save(p,why.isEmpty()?"Stale/truncated probe state":why); return; }
+                self->stage(p,"measuring");
                 self->classify(p);
             });
         },sessions.policy.budget.jobHours*3600);

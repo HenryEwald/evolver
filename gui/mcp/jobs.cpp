@@ -33,10 +33,60 @@ QJsonObject jobJson(const JobRecord &r,bool result)
     if(r.result.value("needs_confirmation").toBool()) { o["needs_confirmation"]=true; o["confirmation_kind"]=r.result.value("kind").toString("over_budget"); }
     return o;
 }
-void JobHandle::setProgress(double p,double total,const QString &message)
+QString durationText(double seconds)
+{
+    const qint64 s=qRound64(std::max(0.,seconds));
+    if(s<60) return QString("%1 s").arg(s);
+    if(s<3600) return QString("%1 min %2 s").arg(s/60).arg(s%60);
+    return QString("%1 h %2 min").arg(s/3600).arg(s%3600/60);
+}
+QString jobTiming(const JobRecord &r)
+{
+    QStringList lines;
+    const bool ended=jobTerminal(r.state);
+    if(!ended && !r.stage.isEmpty()) lines<<"Stage: "+r.stage;
+    lines<<"Elapsed: "+durationText(r.elapsed);
+    if(r.state=="running") lines<<"Last progress: "+durationText(r.idle)+" ago";
+    if(!ended && r.remaining) lines<<"Estimated time left: about "+durationText(*r.remaining);
+    return lines.join('\n');
+}
+JobRecord JobHandle::snapshot() const
+{
+    auto r=record; r.elapsed=elapsedSeconds();
+    if(jobTerminal(r.state)) return r;
+    r.idle=std::max(0.,r.elapsed-progressAt);
+    if(unitsDone>0 && unitsLeft>0 && !cancelRequested) {
+        const double unit=unitsAt/unitsDone;
+        // An overdue unit no longer shortens the estimate for the others.
+        const double left=std::max(unit*(unitsLeft-1),unit*unitsLeft-(r.elapsed-unitsAt));
+        if(left>0) r.remaining=left;
+    }
+    return r;
+}
+void JobHandle::pollOutput()
+{
+    if(outputs.isEmpty() || record.state!="running") return;
+    qint64 bytes=0; for(const auto &read:outputs) bytes+=read();
+    if(bytes!=outputBytes) { outputBytes=bytes; progressAt=elapsedSeconds(); }
+}
+void JobHandle::setStage(const QString &stage)
+{ if(!jobTerminal(record.state) && record.stage!=stage) { record.stage=stage; progressAt=elapsedSeconds(); } }
+void JobHandle::holdProgress(double p,double total,const QString &message)
+{ outer.clear(); setProgress(p,total,message); outer=message; outerDone=p; outerTotal=total; }
+void JobHandle::setSchedule(int finished,int left)
+{
+    if(finished!=unitsDone) { unitsDone=finished; unitsAt=elapsedSeconds(); }
+    unitsLeft=left;
+}
+void JobHandle::setProgress(double p,double total,const QString &message,double idle)
 {
     if(jobTerminal(record.state) || !std::isfinite(p) || !std::isfinite(total) || p<0 || total<0 || (total>0 && p>total)) return;
-    record.progress=p; record.total=total; record.message=message;
+    const bool nested=!outer.isEmpty() && total==0;
+    const auto text=nested?outer+"\n"+message:message;
+    if(idle>0) progressAt=std::max(progressAt,elapsedSeconds()-idle);
+    else if(record.message!=text || record.progress!=(nested?outerDone:p)) progressAt=elapsedSeconds();
+    record.progress=nested?outerDone:p; record.total=nested?outerTotal:total;
+    if(!cancelRequested) record.message=text; // keep the cancellation notice
 }
 void JobHandle::setCancelHandler(std::function<void()> handler)
 { cancelHook=std::move(handler); const auto hook=cancelHook; if(cancelRequested && hook) hook(); }
@@ -46,7 +96,8 @@ void JobHandle::complete(const QString &state,const QJsonObject &result)
     record.state=state; record.finished=QDateTime::currentDateTimeUtc();
     if(clock.isValid()) elapsedMs=clock.elapsed();
     for(auto it=result.begin();it!=result.end();++it) record.result[it.key()]=it.value();
-    cancelHook={}; const auto value=record; auto ready=std::move(waiters); waiters.clear();
+    if(cancelRequested || state=="cancelled") record.message=state=="partial"?"Cancelled; finished parts are kept":"Cancelled";
+    cancelHook={}; const auto value=snapshot(); auto ready=std::move(waiters); waiters.clear();
     for(auto &done:ready) done(value);
 }
 // E4: the terminal rule every runner shares (jobstate.h).
@@ -64,6 +115,9 @@ JobManager::JobManager(QObject *parent):QObject(parent)
             h->record.result["needs_confirmation"]=true; h->record.result["kind"]="over_budget"; cancel(h->record.id);
         }
     }); budgetTimer.start();
+    outputTimer.setInterval(1000);
+    connect(&outputTimer,&QTimer::timeout,this,[this] { const auto values=records.values(); for(const auto &h:values) h->pollOutput(); });
+    outputTimer.start();
 }
 JobManager::~JobManager()
 { const auto values=records.values(); for(const auto &h:values) if(!jobTerminal(h->record.state)) { h->cancelRequested=true; h->waiters.clear(); const auto hook=h->cancelHook; if(hook) hook(); } }
@@ -96,12 +150,12 @@ QString JobManager::start(const QString &kind,const QString &session,std::functi
     return h->record.id;
 }
 std::optional<JobRecord> JobManager::status(const QString &id) const
-{ const auto h=records.value(id); return h?std::optional<JobRecord>(h->record):std::nullopt; }
+{ const auto h=records.value(id); return h?std::optional<JobRecord>(h->snapshot()):std::nullopt; }
 void JobManager::wait(const QString &id,int timeoutMs,std::function<void(JobRecord)> done)
 {
     const auto h=records.value(id);
     if(!h) { JobRecord r; r.id=id; r.state="failed"; r.result={{"error","Unknown job"}}; done(r); return; }
-    if(jobTerminal(h->record.state) || timeoutMs<=0) { done(h->record); return; }
+    if(jobTerminal(h->record.state) || timeoutMs<=0) { done(h->snapshot()); return; }
     auto finished=std::make_shared<bool>(false);
     QPointer<QTimer> timer=new QTimer(this); timer->setSingleShot(true); const int token=nextWaiter++;
     std::weak_ptr<JobHandle> weak=h;
@@ -112,7 +166,7 @@ void JobManager::wait(const QString &id,int timeoutMs,std::function<void(JobReco
         if(timer) { timer->stop(); timer->deleteLater(); } done(r);
     };
     h->waiters.insert(token,once);
-    connect(timer.data(),&QTimer::timeout,this,[h,once] { once(h->record); }); timer->start(std::clamp(timeoutMs,0,20000));
+    connect(timer.data(),&QTimer::timeout,this,[h,once] { once(h->snapshot()); }); timer->start(std::clamp(timeoutMs,0,20000));
 }
 bool JobManager::cancel(const QString &id)
 {
@@ -124,6 +178,25 @@ bool JobManager::cancel(const QString &id)
     else { const auto hook=h->cancelHook; if(hook) hook(); }
     return true;
 }
+// Only the job tools report timing. A tool that starts a job answers before the
+// job runs, so the listed schemas of those tools stay short.
+static QJsonObject timedSchema()
+{
+    auto schema=jobSchema(); auto fields=schema.value("properties").toObject();
+    fields["stage"]=prop("string",{}); fields["elapsed_s"]=prop("number",{});
+    fields["last_progress_s"]=prop("number","Seconds since the job last advanced");
+    fields["remaining_s"]=prop("number","Estimate, only for a schedule of known length");
+    schema["properties"]=fields; return schema;
+}
+static QJsonObject timedJson(const JobRecord &r,bool result)
+{
+    auto o=jobJson(r,result); o["elapsed_s"]=r.elapsed;
+    if(jobTerminal(r.state)) return o;
+    if(!r.stage.isEmpty()) o["stage"]=r.stage;
+    o["last_progress_s"]=r.idle;
+    if(r.remaining) o["remaining_s"]=*r.remaining;
+    return o;
+}
 void registerJobTools(ToolRegistry &tools,JobManager &jobs)
 {
     for(const auto &name:QStringList{"job_status","job_wait","job_result","job_cancel"}) {
@@ -131,12 +204,12 @@ void registerJobTools(ToolRegistry &tools,JobManager &jobs)
         s.description=name=="job_wait"?"Wait up to twenty seconds for a job to finish.":name=="job_cancel"?"Request cancellation and cleanup of a job.":name=="job_result"?"Read a job's result when ready.":"Read job state and engine boundary progress.";
         QJsonObject input{{"id",prop("string","Job id")}};
         if(name=="job_wait") input["timeout_s"]=prop("number","At most twenty seconds");
-        s.inputSchema=objectSchema(input,{"id"}); s.outputSchema=name=="job_cancel"?objectSchema({{"id",prop("string",{})},{"requested",prop("boolean",{})}}, {"id","requested"}):jobSchema();
+        s.inputSchema=objectSchema(input,{"id"}); s.outputSchema=name=="job_cancel"?objectSchema({{"id",prop("string",{})},{"requested",prop("boolean",{})}}, {"id","requested"}):timedSchema();
         s.handler=[&jobs,name](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
             const auto id=a.value("id").toString(); const auto record=jobs.status(id);
             if(!record) { reply({{{"error","Unknown job"}},"Unknown job",{},true}); return; }
             if(name=="job_cancel") { const bool requested=jobs.cancel(id); reply({{{"id",id},{"requested",requested}},requested?"Cancellation requested":"Job already finished",{},false}); return; }
-            auto deliver=[reply,name](JobRecord r) { reply({jobJson(r,name!="job_status"),"Job "+r.id+": "+r.state,name=="job_status"?QJsonArray():r.result.value("artifacts").toArray(),false}); };
+            auto deliver=[reply,name](JobRecord r) { reply({timedJson(r,name!="job_status"),"Job "+r.id+": "+r.state,name=="job_status"?QJsonArray():r.result.value("artifacts").toArray(),false}); };
             if(name=="job_wait") {
                 const double seconds=a.value("timeout_s").toDouble(20);
                 if(!std::isfinite(seconds) || seconds<0 || seconds>20) { reply({{{"error","timeout_s must be between 0 and 20"}},"Invalid wait timeout",{},true}); return; }
@@ -145,7 +218,7 @@ void registerJobTools(ToolRegistry &tools,JobManager &jobs)
                 QObject::connect(watch.data(),&QTimer::timeout,&jobs,[&jobs,id,ctx,watch,previous] {
                     if(ctx.cancelled()) { if(watch) { watch->stop(); watch->deleteLater(); } return; }
                     const auto r=jobs.status(id); if(!r) return;
-                    const QJsonObject progress{{"p",r->progress},{"total",r->total},{"message",r->message}};
+                    const QJsonObject progress{{"p",r->progress},{"total",r->total},{"stage",r->stage},{"message",r->message}};
                     if(progress!=*previous) { *previous=progress; ctx.progress(r->progress,r->total,r->message); }
                 }); watch->start();
                 jobs.wait(id,int(seconds*1000),[watch,deliver](JobRecord r) { if(watch) { watch->stop(); watch->deleteLater(); } deliver(r); });

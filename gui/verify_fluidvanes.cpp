@@ -996,7 +996,9 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
         const QPointer<QTableWidget> retainedReport=shell.findChild<QTableWidget *>("fluidResultsTable");
         bool sameReport=bool(retainedReport);int reportSamples=0;
         QTimer reportMonitor;
+        QString liveTiming;   // SE-FIT B5: stage and times on the running sweep
         QObject::connect(&reportMonitor,&QTimer::timeout,&shell,[&] {
+            if(auto label=shell.findChild<QLabel *>("fluidSweepStatus");label&&liveTiming.isEmpty()&&label->text().contains("Last progress: "))liveTiming=label->text();
             ++reportSamples;sameReport&=retainedReport&&shell.findChild<QTableWidget *>("fluidResultsTable")==retainedReport.data();
         });reportMonitor.start(20);
         const auto observedFinished=partial->finished;
@@ -1006,6 +1008,8 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
         beforeCapture=[&]{partialLoop.pause();renderTimings("before capture");};afterCapture=[&]{resizeMax=composeMax=0;partialLoop.resume();};
         capture("zv3-live-progress");
         beforeCapture=nullptr;afterCapture=nullptr;
+        check(liveTiming.contains("Stage: ")&&liveTiming.contains("Elapsed: ")&&!liveTiming.contains("Estimated")&&!liveTiming.contains('%'),
+              "ZV3 running sweep shows stage, elapsed time and last progress, no estimate before the first shape ends: "+liveTiming);
         const auto studyRenderRevision=shell.designStudyDock->property("designPanelRenderRevision").toULongLong();
         partialLoop.stage="stream/stop completion";
         check(wait([&]{return !partial->active();},180000), "ZV3 Stop during stdout drain settles");

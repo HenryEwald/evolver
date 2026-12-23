@@ -667,10 +667,25 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         check(until([&]{return QFileInfo::exists(root+"/runs/"+id+"/attempt-5-1.json");},60000),"07 case 5 started");
         QTest::qWait(300);
         check(stop->isVisible()&&!resume->isVisible()&&!review->isEnabled(),"07 Stop replaces Resume while a queue runs");
+        // SE-FIT B5: the live row, stage, elapsed time, last progress and the
+        // estimate, which exists because the queue has a known number of cases.
+        auto cell=[&](int row,int column){return table->item(row,column)->text();};
+        check(until([&]{return cell(4,5)=="Attempt 1: solving";},10000),"07 live row shows attempt and stage: "+cell(4,5));
+        check(cell(7,5)=="Waiting"&&cell(0,5)=="Keep result","07 later cases wait while a case runs");
+        QTest::qWait(1300);
+        const auto live=status->text();
+        check(live.contains("Case 5, attempt 1: solving")&&live.contains("Elapsed: ")&&live.contains("Last progress: ")&&live.contains("Estimated time left: about ")&&!live.contains('%'),"07 live status: "+live);
+        check(status->height()>=status->heightForWidth(status->width()),"07 live status is not clipped");
+        check(shell.screen()->grabWindow(shell.winId()).save(directory+"/07-live.png"),"live capture");
         stop->click();
         check(until([&]{return !record()["running"].toBool();},30000),"07 Stop ends the queue");
         QTest::qWait(400);
-        auto cell=[&](int row,int column){return table->item(row,column)->text();};
+        const auto ended=status->text();
+        check(ended.contains("Stopped.")&&ended.contains("Elapsed: ")&&!ended.contains("Last progress")&&!ended.contains("left"),"07 stopped status: "+ended);
+        check(cell(4,5)=="Stopped, resume"&&cell(5,5)=="Resume","07 the stopped row reads Stopped: "+cell(4,5));
+        check(openCaseQueue(shell,file).isEmpty(),"07 reopened after Stop");
+        QTest::qWait(400);
+        check(cell(4,5)=="Stopped, resume"&&record()["check"].toObject()["rows"].toArray()[4].toObject()["last_attempt"]=="cancelled"&&!status->text().contains("Elapsed"),"07 the stopped row stays Stopped after reopen");
         check(record()["check"].toObject()["completed"]==4&&resume->text()=="Resume 6 cases"&&!QFileInfo::exists(root+"/runs/"+id+"/attempt-6-1.json"),"07 four results kept, six can resume");
         auto frozen=[&]{
             QMap<QString,QString> files;
@@ -695,7 +710,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         table->selectRow(0);
         review->click();
         QTest::qWait(300);
-        check(cell(4,4)=="Changed include"&&cell(4,5)=="Hold"&&cell(5,4)=="Blocked predecessor"&&cell(6,5)=="Hold"&&cell(7,5)=="Resume"&&cell(0,5)=="Keep result","07 case 5 held with 6 and 7");
+        check(cell(4,4)=="Changed include"&&cell(4,5)=="Stopped, hold"&&cell(5,4)=="Blocked predecessor"&&cell(6,5)=="Hold"&&cell(7,5)=="Resume"&&cell(0,5)=="Keep result","07 case 5 held with 6 and 7");
         check(table->currentRow()==4&&resume->text()=="Resume 3 cases"&&held->text().contains("Cases 6 and 7 depend on it"),"07 Review selects the held case");
         QStringList facts;
         bool clipped=false;
@@ -2462,6 +2477,14 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         if(!check(worker&&worker!=&engine&&worker->childProcessId()>0,"isolated midpoint worker"))return 1;
         worker->terminateOwnedProcess("Verification exit at probe 03");
         if(!waitSolve("p04.a1"))return 1;
+        {
+            // SE-FIT B5: an adaptive search states times but no estimate.
+            QTest::qWait(400);
+            const auto live=fact("limitActivity_state");
+            check(live.contains("Elapsed: ")&&live.contains("Last progress: ")&&!live.contains("left")&&!live.contains('%')
+                  &&fact("limitActivity_stage")=="solve"&&fact("limitActivity_progress").contains(" s ago")
+                  &&fact("limitActivity_budget").contains(" s   /   "),"02 live stage, elapsed time and last progress without an estimate: "+live);
+        }
         check(interval->isVisible()&&interval->accessibleDescription().startsWith("0 to 0.5, Width 0.5")
               &&table->rowCount()==6,"supported interval after one replacement");
         check(liveTitle&&liveTitle->isVisible()&&liveTitle->text()=="Limit search"&&liveSubtitle
@@ -2661,6 +2684,14 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         while(clock.elapsed()<30000&&limitSearchEvidence(shell).isEmpty())QTest::qWait(100);
         check(!limitSearchEvidence(shell).isEmpty()&&!limitSearchEvidence(shell)["qualified"].toBool()
               &&engine.stateRevision==revision,"Stop leaves live design unchanged");
+        {
+            // SE-FIT B5: the stopped row stays stopped in the saved report.
+            const auto saved=limitSearchEvidence(shell);
+            const auto last=saved["probes"].toArray().last().toObject();
+            QFile state(QFileInfo(path).dir().absoluteFilePath("../"+last["run_id"].toString()+"/status.json"));
+            check(last["attempt_id"]=="p04.a1"&&last["verdict"]=="stopped"&&state.open(QIODevice::ReadOnly)
+                  &&QJsonDocument::fromJson(state.readAll()).object()["status"]=="cancelled","02 the stopped attempt is recorded as stopped and cancelled");
+        }
         QTest::qWait(600);
         check(shown("designStudy_generate")&&shown("designSweepMode")&&!button("limitStop")->isEnabled(),"Study controls return after the search");
         return pass?0:1;

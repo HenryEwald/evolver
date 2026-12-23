@@ -70,7 +70,7 @@ public:
         });
     }
     void refresh() {
-        auto r=jobs.status(job);if(!r)return;message=r->state+": "+r->message;
+        auto r=jobs.status(job);if(!r)return;message=r->state+": "+r->message+"\n"+Mcp::jobTiming(*r);
         if(!Mcp::jobTerminal(r->state)) {
             Mcp::RunStore store(sessions.project);// S4 step 4: a row belongs to this search only when it names this job as
             // its parent; start time no longer decides membership.

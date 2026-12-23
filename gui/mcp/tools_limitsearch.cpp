@@ -173,7 +173,9 @@ struct Execution : std::enable_shared_from_this<Execution> {
             lines << QString("%1  %2  %3/%4 s  last activity %5 s ago")
                 .arg(QString::fromStdString(a->request.attemptId), a->stage)
                 .arg(now - a->began, 0, 'f', 1).arg(req.hardSeconds).arg(now - a->lastActivity, 0, 'f', 1);
-        job.setProgress(completed, 0, lines.join("\n"));
+        double idle = live.isEmpty() ? 0 : now;
+        for (const auto &a : live) idle = std::min(idle, now - a->lastActivity);
+        job.setProgress(completed, 0, lines.join("\n"), idle);
         if (progress) {
             auto rows = recorded;
             for (const auto &a : live) {
@@ -731,7 +733,8 @@ struct FamilyDriver : std::enable_shared_from_this<FamilyDriver> {
     {
         if (job.cancelled()) return;
         int ended = 0; for (const auto &c : run.cases) ended += c.status != "pending";
-        job.setProgress(ended, double(run.cases.size()), QString("%1 of %2 family cases ended").arg(ended).arg(run.cases.size()));
+        // Cases are counted; each case is an adaptive search, so no time estimate.
+        job.holdProgress(ended, double(run.cases.size()), QString("%1 of %2 family cases ended").arg(ended).arg(run.cases.size()));
     }
     void next()
     {

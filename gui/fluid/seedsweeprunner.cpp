@@ -37,7 +37,8 @@ struct SeedSweepRunner::Impl {
     std::unique_ptr<Engine> engine;
     std::unique_ptr<SeamRowCollector> collector;
     QTimer timer;
-    QElapsedTimer elapsed,drainClock,stopClock;
+    QElapsedTimer elapsed,drainClock,stopClock,total,lastProgress;
+    double finishedSeconds=0;int finishedSeeds=0;qint64 totalMs=0;
     QPointer<QThread> worker;
     int index=0,emitted=0;
     bool sent=false,forced=false,childTerminal=false;
@@ -75,7 +76,7 @@ struct SeedSweepRunner::Impl {
         }
     }
     void generate() {
-        elapsed.start();drainClock.invalidate();stopClock.invalidate();
+        elapsed.start();lastProgress.start();drainClock.invalidate();stopClock.invalidate();
         sent=forced=childTerminal=false;emitted=0;collector.reset();
         SeedSweepRecord r;r.runId=QUuid::createUuid().toString(QUuid::Id128);
         r.seed=request.seeds[index].name;r.designHash=request.designHash;evidence.append(r);
@@ -122,7 +123,7 @@ struct SeedSweepRunner::Impl {
             engine->printed=[this,token](const QString &text) {
                 if(token!=life.token||!life.active()||!collector||!sent)return;
                 if(owner.childOutput)owner.childOutput(request.seeds[index].name,text);
-                collector->append(text);emitRows();
+                lastProgress.start();collector->append(text);emitRows();
                 if(collector->hasEndMarker())life.end(token);
             };
             engine->diagnostic=[this,token](const Engine::Diagnostic &d) {
@@ -183,6 +184,7 @@ struct SeedSweepRunner::Impl {
         if(engine){record().stdoutBytes=engine->stdoutBytes;record().stderrBytes=engine->stderrBytes;}
         if(engine)engine->detachObservers();
         if(record().outcome.isEmpty())record().outcome=life.cancelled?"stopped":life.failed?"failed":"ok";
+        lastProgress.start();finishedSeconds=total.elapsed()/1000.0;finishedSeeds=index+1;
         const bool more=index+1<request.seeds.size();
         life.childExited(life.token,more);
         engine.reset();temporary.reset();collector.reset();
@@ -194,7 +196,7 @@ struct SeedSweepRunner::Impl {
         else complete();
     }
     void complete() {
-        timer.stop();life.phase=SeedSweepState::Finished;
+        timer.stop();totalMs=total.elapsed();life.phase=SeedSweepState::Finished;
         QStringList failures;bool partial=evidence.size()<request.seeds.size()&&!life.cancelled;
         for(const auto &r:evidence)if(r.outcome!="ok") {
             failures.append(r.seed+": "+r.outcome);
@@ -248,6 +250,27 @@ SeedSweepRunner::SeedSweepRunner(QObject *parent):QObject(parent),impl(std::make
 SeedSweepRunner::~SeedSweepRunner()=default;
 bool SeedSweepRunner::active() const { return impl->life.active(); }
 SeedSweepState::Phase SeedSweepRunner::phase() const { return impl->life.phase; }
+SeedSweepTiming SeedSweepRunner::timing() const
+{
+    const auto &r=*impl;SeedSweepTiming t;
+    if(!r.total.isValid())return t;
+    t.elapsed=(active()?r.total.elapsed():r.totalMs)/1000.0;
+    if(!active())return t;
+    switch(r.life.phase) {
+    case SeedSweepState::Generating:t.stage="generating";break;
+    case SeedSweepState::Loading:t.stage="loading";break;
+    case SeedSweepState::Running:t.stage="solving";break;
+    case SeedSweepState::Draining:t.stage="reading results";break;
+    default:t.stage="stopping the private engine";break;
+    }
+    t.idle=r.lastProgress.isValid()?r.lastProgress.elapsed()/1000.0:0;
+    if(r.finishedSeeds>0&&!r.life.cancelled) {
+        const double unit=r.finishedSeconds/r.finishedSeeds;const int left=r.request.seeds.size()-r.finishedSeeds;
+        const double seconds=qMax(unit*(left-1),unit*left-(t.elapsed-r.finishedSeconds));
+        if(left>0&&seconds>0)t.remaining=seconds;
+    }
+    return t;
+}
 QVector<SeedSweepRecord> SeedSweepRunner::records() const { return impl->evidence; }
 void SeedSweepRunner::start(const SeedSweepRequest &request)
 {
@@ -264,6 +287,7 @@ void SeedSweepRunner::start(const SeedSweepRequest &request)
     }
     impl->request.directory=QFileInfo(request.directory).absoluteFilePath();
     impl->runToken=impl->run.begin();
+    impl->total.start();impl->finishedSeconds=0;impl->finishedSeeds=0;
     impl->life.start();impl->generate();impl->timer.start();
 }
 void SeedSweepRunner::cancel()

@@ -2312,6 +2312,14 @@ unreadable, when its includes resolve to other files, or when the engine changed
 Cases that depend on a held or failed case are held too. Select a case to see the
 approved and current hashes in Preflight. <strong>Review changes</strong> reads all
 inputs again.</p>
+<p>While the queue runs, the active row shows its attempt and stage. The status below
+gives the elapsed time and the time since the last progress, which is a new stage or
+new engine output. The estimated time left appears after the first case finishes. It
+uses the mean time of the finished cases, so it is only a guide. Sweeps with a fixed
+number of points or starting shapes give the same estimate. Limit, critical-fill and
+existence searches choose their next step from the last result, so they show no
+estimate and no percentage. A case you stopped reads <strong>Stopped</strong>, also
+after you open the queue again.</p>
 <p><strong>Resume</strong> runs only the ready cases, in order, in private engines. It is
 disabled when the remaining project time is less than the reserved time, which is the
 sum of the ready cases' limits. Stop cancels the active case; it can be resumed later.
