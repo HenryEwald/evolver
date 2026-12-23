@@ -6,7 +6,7 @@ param(
     [string]$Build=$env:EVOLVER_GUI_BUILD,[string]$Engine='bin/evolver-engine.exe',
     [string]$Base='HEAD',[string[]]$Files,[string[]]$Subsystem,[string[]]$Routes,[string]$Issue,
     [string]$Baseline,[string]$Resume,[switch]$Plan,
-    [ValidateRange(1,32)][int]$Parallel=4,[ValidateRange(0,5)][int]$Retry=0,
+    [ValidateRange(1,32)][int]$Parallel=8,[ValidateRange(0,5)][int]$Retry=0,
     [ValidateRange(0,1440)][double]$TimeoutMinutes=30
 )
 $ErrorActionPreference='Stop'

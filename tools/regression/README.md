@@ -62,7 +62,8 @@ A fully reused run has no new raw output. Follow each record's Run field.
   configuration and executable fingerprints are carried forward. Changed or
   absent evidence is rerun. Keep both directories. Resumed runs cannot serve
   as baselines. After a second interruption use a fresh run.
-- `-Parallel 4 -Retry 0 -TimeoutMinutes 30` are the defaults. Run a narrow
+- `-Parallel 8 -Retry 0 -TimeoutMinutes 30` are the defaults. Use
+  `-Parallel 4` on a PC with fewer than about 12 cores. Run a narrow
   diagnostic in isolation with `-Parallel 1`. Set a measured timeout for long
   routes. A passing retry is FLAKY. First failures remain in the journal.
 - Each result records the raw verdict and a comparison. Matching failures use

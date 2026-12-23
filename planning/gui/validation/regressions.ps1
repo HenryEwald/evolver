@@ -32,8 +32,8 @@
 # -Out must be inside the repository: the source and files routes write and
 # read relative paths and fail from a directory outside it.
 #
-# -Parallel N runs up to N routes at once (measured with 4: 38 routes in about
-# 90 s against about 300 s serial). Routes in $serial always run alone after
+# -Parallel N runs up to N routes at once (measured on 20 cores: 95 routes in
+# 205 s with 8 against 378 s with 4, same results; use 4 on a small PC). Routes in $serial always run alone after
 # the others: bridge, selection and shell assert keyboard focus, which only the
 # foreground window gets, and workflow asserts the startup prompt.
 #
@@ -58,7 +58,7 @@
 # takes hours).
 #
 # Usage (PowerShell, repository root):
-#   planning/gui/validation/regressions.ps1 [-Build build-21-gui] [-Parallel 4]
+#   planning/gui/validation/regressions.ps1 [-Build build-21-gui] [-Parallel 8]
 #       [-Engine build-native/bin/evolver-engine.exe]
 #       [-Routes a,b] [-Out dir] [-Summary planning/gui/validation/21j-native/regressions.txt]
 #       [-TimeoutMinutes 30] [-Retry 0]
@@ -79,7 +79,7 @@
 # -RouteList replaces regression-routes.txt; tests/regressions-fixtures.ps1
 # uses it to run the status rules against a stand-in GUI.
 param([string]$Build='build-21-gui',[switch]$Minimized,[string[]]$Routes,[string]$Out,
-      [int]$Parallel=4,[string]$Summary,[int]$Retry=0,[string]$Engine='bin/evolver-engine.exe',
+      [int]$Parallel=8,[string]$Summary,[int]$Retry=0,[string]$Engine='bin/evolver-engine.exe',
       [double]$TimeoutMinutes=30,[string]$RouteList,[scriptblock]$OnResult)
 $here=Split-Path -Parent $MyInvocation.MyCommand.Path
 # Qt spells a Windows drive letter in upper case (QFileInfo::absoluteFilePath),
