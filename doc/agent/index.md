@@ -32,6 +32,7 @@ from a screenshot or the viewport.
 | `study` | Study schedule options and their limits |
 | `critical-fill` | `critical_fill_find` events, brackets and convergence |
 | `limit-search` | `limit_search_find` signed Bond, gas volume or runtime parameter crossing of a body extreme (SE-FIT 1a, A2); `limit_family_find` the same limit over gravity orientation angles (SE-FIT A5); `cold_branch_start` reruns a gap cold (B3) |
+| `mesh-target` | `mesh_target_check` one resolution rule and a facet budget, measured after relaxation (SE-FIT C1) |
 | `topology` | `topology_get` voxel topology (advisory) |
 | `moments` | `moments_get` volumes, first moments and centroids |
 | `jobs` | Jobs, sweeps, saved case queues (`case_queue_create`, `case_queue_check`, `case_queue_run`), exports and `replay_cli` |

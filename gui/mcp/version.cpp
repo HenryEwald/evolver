@@ -1,12 +1,12 @@
 #include "version.h"
 namespace Mcp {
 QString serverVersion() { return QStringLiteral("0.2.0"); }
-QString catalogVersion() { return QStringLiteral("1.62.0"); }
+QString catalogVersion() { return QStringLiteral("1.63.0"); }
 
 QStringList instructionGuides()
 {
     return {"index", "ui-assist", "tutorials", "editor", "design", "sketch-operations", "cad-import", "fluid-statics",
-            "physics", "study", "critical-fill", "limit-search", "topology", "moments", "jobs", "research", "matlab-contract", "testing"};
+            "physics", "study", "critical-fill", "limit-search", "mesh-target", "topology", "moments", "jobs", "research", "matlab-contract", "testing"};
 }
 
 QString serverInstructions()

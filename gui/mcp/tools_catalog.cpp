@@ -67,7 +67,7 @@ QStringList toolsetGuides(const QString &toolset)
         {"assist", {"ui-assist", "tutorials", "editor", "testing"}},
         {"advanced", {"index"}},
         {"design", {"design", "fluid-statics", "sketch-operations", "cad-import", "moments", "topology"}},
-        {"jobs", {"jobs", "study", "critical-fill", "limit-search"}},
+        {"jobs", {"jobs", "study", "critical-fill", "limit-search", "mesh-target"}},
         {"physics", {"physics", "fluid-statics"}},
         {"research", {"research", "matlab-contract"}}};
     return guides.value(toolset);
