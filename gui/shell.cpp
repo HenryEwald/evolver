@@ -5,6 +5,7 @@
 #include <QHeaderView>
 #include <QStyle>
 #include "shell.h"
+#include "historypolicy.h"
 #include "modelhistory.h"
 #include <QUuid>
 #include "about.h"
@@ -1414,7 +1415,7 @@ void Shell::attachEngine(Engine *controller)
         finishFluidResults(outcome);
         finishFluidSweep(outcome);
         Critical::engineFinished(*this,outcome);   // D-243: Stability panel and Convergence monitor
-        meshTargetFinished(*this,outcome);   // SE-FIT C1
+        meshTargetFinished(*this,outcome,settling.size()==1&&HistoryPolicy::resultsNeutral(historyRecords.at(settling.first()),true));   // SE-FIT C1, C5
         // V13: a program Run learns its outcome from the same record.
         if(programRunner) programRunner->commandFinished(outcome,at);   // D-238 Task 30
         // D-238 Task 27: an Editor Apply or script read may be waiting for this end.

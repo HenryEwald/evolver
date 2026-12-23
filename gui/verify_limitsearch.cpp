@@ -658,13 +658,50 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         r=measure(0,"0.2",QString::number(4*facets-1));
         check(r["energy"].toObject()["result"]=="pass"&&r["outcome"]=="incomplete"&&r["cause"]=="facet_cap"&&label("meshTargetNotice")=="Incomplete. Refining again would exceed the facet cap.","08 hard cap is incomplete with converged energy");
         check(label("meshTargetFacets")==QString("%1 of at most %2").arg(facets).arg(4*facets-1),"08 cap shown apart: "+label("meshTargetFacets"));
+        // SE-FIT C5: the distribution of the same state, on bins that stay put.
+        auto dist=[&](const char *when,const char *quantity){return meshTargetRecord(shell)[QLatin1String(when)].toObject()[QLatin1String(quantity)].toObject();};
+        auto edgesOf=[](const QJsonObject &d){return d["bins"].toObject()["edges"].toArray();};
+        auto counted=[&](const QJsonObject &d,const QString &elements,const QString &value){
+            // The engine counts every bin again with its own selection.
+            const auto e=edgesOf(d);const auto counts=d["bins"].toObject()["counts"].toArray();const QString path=directory+"/bins.txt";QFile::remove(path);
+            QStringList parts;const auto n=[&](int i){return QString::number(e[i].toDouble(),'g',17);};
+            for(int i=0;i+1<e.size();++i)parts<<QString("printf \"IND %d\\n\", sum(%1, %2 >= %3 and %2 %4 %5)").arg(elements,value,n(i),i+2==e.size()?"<=":"<",n(i+1));
+            if(e.isEmpty()||!command("{ "+parts.join("; ")+" } >>> \""+QString(path).replace('\\','/')+"\""))return false;
+            QFile f(path);if(!f.open(QIODevice::ReadOnly))return false;
+            QStringList engineCounts,shownCounts;for(const auto &l:QString::fromUtf8(f.readAll()).split('\n'))if(l.trimmed().startsWith("IND "))engineCounts<<l.trimmed().mid(4);
+            for(const auto &c:counts)shownCounts<<QString::number(c.toInt());
+            log<<"bins "<<shownCounts.join(' ')<<" engine "<<engineCounts.join(' ')<<'\n';return engineCounts==shownCounts;
+        };
+        const auto firstEdges=dist("distribution","free_edge_length");
+        check(firstEdges["total"]==firstEdges["selected"]&&firstEdges["total"].toInt()>0&&meshTargetRecord(shell)["distribution"].toObject()["current"].toBool(),"08 distribution is current and holds every free edge");
+        check(label("meshDistributionSummary").startsWith("After: ")&&label("meshDistributionSummary").contains("Before: "),"08 before and after named: "+label("meshDistributionSummary"));
         shot("08-cap");
+        check(counted(firstEdges,"edge","length")&&counted(dist("distribution","free_facet_area"),"facet","area"),"08 every bin equals the engine's selection");
         check(command("r")&&until([&]{return label("meshTargetNotice")=="The model changed after this check. Check again.";},5000)&&meshTargetRecord(shell)["stale"].toBool(),"08 a later refinement marks the check stale");
+        check(!meshTargetRecord(shell)["distribution"].toObject()["current"].toBool()&&label("meshDistributionSummary").startsWith("Outdated: "),"08 the distribution is marked outdated");
+        check(!button("meshDistributionFit")->isEnabled(),"08 bins cannot be fitted to an outdated check");
+        shell.refreshDesignPanels();QTest::qWait(300);
+        if(auto p=shell.findChild<QWidget *>("meshDistributionPlot"))check(p->height()==130&&shell.findChild<QLabel *>("meshDistributionSummary")->y()>=p->geometry().bottom(),QString("08 the summary is below the plot: %1 after %2, page %3, plot from %4, notice %5 to %6").arg(shell.findChild<QLabel *>("meshDistributionSummary")->y()).arg(p->geometry().bottom()).arg(p->parentWidget()->height()).arg(p->y()).arg(shell.findChild<QLabel *>("meshTargetNotice")->y()).arg(shell.findChild<QLabel *>("meshTargetNotice")->geometry().bottom()));
+        shot("08-outdated");
+        measure(0,"0.2","100000");
+        const auto fine=dist("distribution","free_edge_length");
+        check(edgesOf(fine)==edgesOf(firstEdges)&&edgesOf(dist("before","free_edge_length"))==edgesOf(firstEdges)&&dist("before","free_edge_length")["bins"]==firstEdges["bins"]&&fine["selected"].toInt()>firstEdges["selected"].toInt(),"08 the refined mesh uses the same bins and keeps the earlier counts");
+        shot("08-compare");
+        // Same energy and counts, another shape record: only the revision shows it.
+        const auto settledAt=meshTargetRecord(shell)["distribution"].toObject()["state_revision"].toString();
+        check(command("print total_energy")&&!meshTargetRecord(shell)["stale"].toBool(),"08 a report leaves the check current, measured at "+settledAt);
+        const auto energyBefore=shell.publishedValues()["total_energy"].toString();
+        check(command("fix vertex[1]")&&shell.publishedValues()["total_energy"].toString()==energyBefore&&meshTargetRecord(shell)["stale"].toBool()&&label("meshTargetNotice")=="A later command may have changed the model. Check again.","08 an edit that keeps the energy and counts still ends the check: "+label("meshTargetNotice"));
+        check(command("unfix vertex[1]"),"vertex free again");
+        measure(0,"0.2","100000");
+        button("meshDistributionFit")->click();
+        check(edgesOf(dist("distribution","free_edge_length"))!=edgesOf(firstEdges)&&edgesOf(dist("before","free_edge_length"))==edgesOf(dist("distribution","free_edge_length")),"08 fitted bins apply to both checks");
         field("meshTargetValue")->setText("abc");
         check(!button("meshTargetCheck")->isEnabled(),"08 an invalid target cannot start");
         check(command("set facet fixed"),"no free facets");
         r=measure(0,"0.2","100000");
         check(r["outcome"]=="unknown"&&r["cause"]=="empty_selection"&&label("meshTargetResolution")=="Unknown","08 empty selection is unknown");
+        check(dist("distribution","free_edge_length")["total"].toInt()==0&&label("meshDistributionSummary").contains("0 edges"),"08 empty distribution: "+label("meshDistributionSummary"));
         shot("08-unknown");
         // An applied millimetre design: the target and actual use its unit.
         auto metric=d;

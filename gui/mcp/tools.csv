@@ -67,6 +67,7 @@ stability_check,jobs,Results Check stability,gui/mcp/tools_channel.cpp
 mesh_target_check,jobs,Mesh Check mesh target,gui/mcp/tools_mesh.cpp
 mesh_cleanup,jobs,none (runs inside mesh_loop),gui/mcp/tools_mesh.cpp
 mesh_loop,jobs,none (window controls not built),gui/mcp/tools_mesh.cpp
+mesh_distribution,jobs,Mesh Distribution,gui/mcp/tools_mesh.cpp
 point_classify,jobs,Results Stability Classify point,gui/mcp/tools_classify.cpp
 saddle_escape_start,jobs,none (Results Stability Perturb works in place),gui/mcp/tools_classify.cpp
 existence_find,jobs,Study Existence,gui/mcp/tools_channel.cpp

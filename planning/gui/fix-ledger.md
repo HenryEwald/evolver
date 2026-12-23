@@ -3354,3 +3354,19 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: Claude Code, 2026-12-23 (relay C4)
 - Triage: Probably a race. Critical::engineFinished() renders at once and once more after a zero timer (gui/criticalpanel.cpp); a query the shell queues after that leaves the last rendering at "busy".
 - Status: Reproduced
+
+### FIX-284: The K command's angle histogram reports wrong smallest angles
+
+- Date: 2026-12-23
+- Build: bin/evolver.exe (2.70a), relay C5
+- Kind: engine
+- Class: product
+- Origin: existing
+- Tried: K, then h, on one triangle (0,0) (1,0) (1,0.1), whose smallest angle is 0.0997 rad.
+- Observed: The triangle is counted in 0.19635 - 0.392699.
+- Expected: The bin 0.0981748 - 0.19635.
+- Error text: none
+- Workaround: none in the histogram; the K command itself computes the angle correctly.
+- Session: Claude Code, 2026-12-23 (relay C5)
+- Triage: skinny_histogram() in src/trirevis.c puts plain edge lengths into the law of cosines; it needs their squares, as skinny() uses.
+- Status: Reproduced

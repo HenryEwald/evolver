@@ -45,7 +45,8 @@ struct MeshVerdict {
 std::optional<QString> meshWallCondition(const QJsonObject &state, QString *why);
 // Relax with single steps until |energy change| <= tolerance or the limit, then
 // list the free selection. One block, so both tests see the same final state.
-QString meshTargetCommand(const QString &wallCondition, double tolerance, int maxSteps);
+// `more` adds statements that read that same state.
+QString meshTargetCommand(const QString &wallCondition, double tolerance, int maxSteps, const QString &more = {});
 // The listing alone, for a caller that ran its own relaxation loop with the
 // same gui_converge_* variables. Statements without the surrounding braces.
 QString meshMeasureCommand(const QString &wallCondition, double tolerance);
