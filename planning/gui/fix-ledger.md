@@ -13,6 +13,11 @@ The next session reads the open entries first. A fix sets `Status` to
 The [desktop architecture review](2026-12-11-architecture-review.md) groups
 the production risks into implementation cards with validation steps.
 
+The [December 23 static review](validation/static-review/checks.txt) indexes
+130 reports across the engine, desktop application, MCP, Windows packaging
+and regression tools. It lists the suggested first checks and separates
+source analysis from runtime evidence.
+
 Open rows of the UI sweep stay in
 [validation/ui-sweep/bugs.md](validation/ui-sweep/bugs.md) and are not
 copied here.
@@ -4299,7 +4304,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 
 - Date: 2026-12-23
 - Build: f88c3151 (source only)
-- Kind: broken
+- Kind: wrong-doc
 - Class: documentation
 - Origin: existing
 - Tried: Static trace only. Compare an omitted hooke_size attribute to a declared real attribute with no edge values at the first evaluation.
@@ -4451,6 +4456,486 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Expected: Require three dimensions before evaluating the spherical area formulas.
 - Evidence: src/method1.c:3356-3363, src/method1.c:3371-3396, src/method1.c:3426-3429, src/method1.c:3461-3471, doc/quants.htm:996-1001
 - Workaround: Use space_dimension 3.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-299: Package verification continues after failing to reserve a private snapshot path
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static trace only. Trace an invalid QTemporaryDir or a failed snapshot name check with an existing file at the computed destination. Compare the intended protection in FIX-093.
+- Observed: check only records failure. The verifier still builds a path, logs it and dispatches a save even when directory creation or the nonexistence test failed. The ordinary snapshot path accepts a relative name and makes it absolute.
+- Expected: Stop before save, reload and cleanup unless the private directory and unused destination have been established.
+- Evidence: gui/verify_package.cpp:40-43, gui/verify_package.cpp:168-180, gui/workflow.cpp:1147-1166
+- Workaround: Use a disposable test profile with an isolated working directory.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-300: Package cleanup can remove an earlier run's snapshot
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Keep the first run's output and snapshot. Reuse Out with RemoveTestFiles when the second GUI exits before opening checks.txt.
+- Observed: The script reads the previous log after the process failure. The path check only records a verdict. Cleanup acts on any nonempty parsed snapshot, including the previous run's file, and records success even after a failed removal.
+- Expected: Associate the snapshot with a fresh run and skip deletion if ownership or containment checks fail. Verify deletion before claiming it.
+- Evidence: packaging/windows/selftest.ps1:42-57, packaging/windows/selftest.ps1:158-184, packaging/windows/selftest.ps1:246-256, gui/verify_package.cpp:35-42
+- Workaround: Use a new output directory for every invocation and omit RemoveTestFiles.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-301: Package self-test can proceed to uninstall after installation failed
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static trace only. Consider an existing test destination from an incomplete earlier installation, no per-user key and a nonzero installer exit.
+- Observed: Check records a failure but continues. Existing executables and unins000.exe under the supplied directory can be used even though this run never established ownership of the installation.
+- Expected: Require an unused destination and validate successful registration and install path before launching any installed tool or uninstaller.
+- Evidence: packaging/windows/selftest.ps1:30-43, packaging/windows/selftest.ps1:98-115, packaging/windows/selftest.ps1:162-166, packaging/windows/selftest.ps1:215-224
+- Workaround: Use a fresh disposable account and empty unique destination.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-302: Installer test can leave a partial installation with no final evidence
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: Static trace only. Trace a successful install followed by a terminating process launch error or malformed energy field.
+- Observed: ErrorActionPreference is Stop. The installed checks have no enclosing cleanup or evidence finally block. An exception skips uninstall and Save, and the next run can then reject the leftover installation.
+- Expected: Persist failure evidence on every exit and clean up only an installation proven to belong to this run.
+- Evidence: packaging/windows/selftest.ps1:28-29, packaging/windows/selftest.ps1:59-65, packaging/windows/selftest.ps1:162-177, packaging/windows/selftest.ps1:215-224, packaging/windows/selftest.ps1:258-262
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-303: A clean-machine result can pass without exercising the packaged CLI
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: Static trace only. Follow the default mixed-script install path on a clean machine whose ANSI code page cannot represent it.
+- Observed: The script adds a note and omits the CLI, help and energy parity checks. The clean-machine banner and overall PASS remain possible with no CLI result.
+- Expected: Distinguish a partial check from a complete lifecycle result. Include a separate representable install location for CLI coverage.
+- Evidence: packaging/windows/selftest.ps1:6-16, packaging/windows/selftest.ps1:39-41, packaging/windows/selftest.ps1:78-99, packaging/windows/selftest.ps1:192-213, packaging/windows/selftest.ps1:258-262
+- Workaround: Run the CLI portion separately using an ANSI-representable install path.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-304: Installer test changes the caller's executable and model search paths
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: Static trace only. Invoke the script from an existing PowerShell session and follow its environment edits through completion.
+- Observed: The script removes EVOLVERPATH and replaces PATH for the process. There is no restoration on success or failure, so later work in the same session can lose the compiler and model search paths.
+- Expected: Scope the environment to child processes or restore both variables on every exit.
+- Evidence: packaging/windows/selftest.ps1:75-78, packaging/windows/selftest.ps1:102-104, packaging/windows/selftest.ps1:258-262
+- Workaround: Use the separate PowerShell process shown in the script header.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-305: Installer staging can remove a replacement directory using an obsolete ownership record
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static trace only. Trace a staging directory that was removed after a successful build and later recreated for unrelated files at the same location.
+- Observed: The ownership file stores path strings outside the directory and retains old entries. A new ordinary directory at a previously recorded name satisfies the same check and can be recursively removed.
+- Expected: Establish ownership of the current directory instance before cleanup. Refuse a replacement that lacks the matching creation record.
+- Evidence: packaging/windows/stage.ps1:61-84, packaging/windows/stage.ps1:169-176
+- Workaround: Choose a fresh Out for each build.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-306: The Windows dependency check accepts an unsuccessful import scan
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: Static trace only. Trace an objdump invocation returning nonzero with no DLL Name rows on either the main or CAD staging path.
+- Observed: Both loops process only matching output rows. Neither checks the native tool exit code, so a failed scan can look like a binary with no dependencies and packaging can continue.
+- Expected: Reject failed or unreadable import scans with the binary name and tool diagnostic before producing the installer.
+- Evidence: packaging/windows/stage.ps1:146-157, packaging/windows/stage.ps1:179-196, packaging/windows/stage.ps1:210-214
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-307: Optional CAD staging can replace a runtime already in the base manifest
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static trace only. Consider a shared runtime imported by the CAD helper available in both the main stage and the OCCT directory with different contents.
+- Observed: Dependency discovery takes the OCCT copy whenever it exists and is absent from stage-cad, before consulting the main stage. Both file trees target the same install location. Two differing manifest entries for the same destination cannot both validate.
+- Expected: Detect overlapping relative paths before packaging and require a single compatible copy or separate destinations.
+- Evidence: packaging/windows/stage.ps1:159-164, packaging/windows/stage.ps1:182-196, packaging/windows/stage.ps1:202-206, packaging/windows/evolver.iss:69-75, packaging/windows/selftest.ps1:114-140
+- Workaround: Compare the two manifests for conflicting relative paths before distribution.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-308: Retry journal attaches first-attempt evidence to later attempts
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: Static trace only. Trace a route failing once and passing in its attempt-2 directory with different checks.txt contents.
+- Observed: The observer receives no attempt directory and always reads the unsuffixed route file. The successful retry's journal entry and FLAKY report can carry the failed attempt's digest.
+- Expected: Pass the exact attempt number and directory to the observer and bind each result to its own evidence.
+- Evidence: planning/gui/validation/regressions.ps1:330-344, planning/gui/validation/regressions.ps1:361-375, tools/regression/check.ps1:104-113, tools/regression/check.ps1:136-143
+- Workaround: Use the runner attempts TSV to inspect each directory separately.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-309: An unchanged failed-retry baseline is rejected as changed evidence
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: Static trace only. Trace two failed attempts with a nonempty first checks.txt. Select that reviewed run as a baseline.
+- Observed: The report marks FirstAttempt and validation looks for a route with suffix -attempt-1. The first directory is unsuffixed, and only retries receive suffixes starting at 2. A valid first digest is compared to a missing file.
+- Expected: Resolve baseline evidence from the actual retained first directory.
+- Evidence: planning/gui/validation/regressions.ps1:231-235, planning/gui/validation/regressions.ps1:361-368, tools/regression/check.ps1:68-74, tools/regression/check.ps1:138-143
+- Workaround: Collect comparison baselines with Retry 0.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-310: Resume can reuse an IDE verification after its reference data changed
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: Static trace only. Change the tracked 21v-selectors engine-rules.txt in the working tree without moving HEAD after an interrupted run.
+- Observed: The verifier reads that text file directly. Neither the validation script glob nor the source digest includes the reference text. The resume key can remain identical with materially different expected results. The same gap affects baseline matching.
+- Expected: Include the actual reference files consumed by the selected routes in both input identities.
+- Evidence: tools/regression/compare.ps1:45-58, tools/regression/check.ps1:79-91, gui/verify_ideport_selectors.cpp:183-198, gui/verify_ideport_aliases.cpp:146-147
+- Workaround: Start a fresh run after changing reference data.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-311: Automatic route selection ignores changes to executable verification inputs under validation
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: Static trace only. Supply the 21v-selectors engine-rules.txt fixture as the sole changed file for Auto.
+- Observed: The nested validation path exclusion skips this text fixture before matching any route. A change to the selector expectations can therefore produce only static checks.
+- Expected: Recognize fixture inputs separately from generated evidence and select the affected route.
+- Evidence: tools/regression/select.ps1:22-37, gui/verify_ideport_selectors.cpp:183-198, tools/regression/impact-map.json:1-15
+- Workaround: Explicitly select ide-port-selectors.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-312: A mixed regression run can still be eligible as a stable baseline
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: Static trace only. Consider the adjacent evolver-gui-unit.exe changing during a run while other inputs remain identical.
+- Observed: The inner runner includes that executable and reports MIXED with exit 1. The wrapper omits it from its binary list and derives Stable independently of the mixed verdict. A report marked stable can subsequently satisfy baseline eligibility despite the runner rejecting the run.
+- Expected: Retain the runner's mixed verdict in the report and disallow mixed evidence for comparison or reuse.
+- Evidence: planning/gui/validation/regressions.ps1:177-184, planning/gui/validation/regressions.ps1:379-396, tools/regression/compare.ps1:30-36, tools/regression/check.ps1:63-68, tools/regression/check.ps1:122-131, tools/regression/check.ps1:154-159
+- Workaround: Inspect the inner manifest for MIXED before choosing a baseline.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-313: Reversing a fourth-order facet loses a Lagrange control point
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Label each control point distinctly. Trace row 1 of an order-4 soap-film facet through two reversals.
+- Observed: With spot 5, rowsize 4 and i equal to 1, slot 6 receives slot 7, but the saved slot 6 goes to slot 8. Slot 7 is duplicated and slot 8 is lost. Repeating the operation cannot restore the original list.
+- Expected: Exchange the same two slots in both directions. Two reversals should preserve every control point and the geometry.
+- Evidence: src/modify.c:3399-3413, src/quantity.c:4017-4032, doc/commands.htm:2520-2527
+- Workaround: Avoid reversing higher-order facets until the permutation is verified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-314: Reversing a bare string edge can rewrite an unrelated facet link
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Use a string model containing a normal facet at the first ordinal and a separate bare edge. Reverse only the bare edge.
+- Observed: string_fixup gives the edge a valid facetedge linked to NULLFACET. Reversal checks only the facetedge and passes the null facet to set_facet_fe. Its indexed write uses offset zero, which can belong to the unrelated first facet.
+- Expected: Handle placeholder facetedges without writing through a nonexistent facet. Preserve all other facet anchors.
+- Evidence: src/lexinit.c:1751-1754, src/lexinit2.c:1884-1903, src/modify.c:3335-3355, src/skeleton.c:272-287, src/storage.c:43, src/storage.h:149-154
+- Workaround: Exclude bare edges from reversal.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-315: Reversing an interior edge of an open string facet drops the prefix from forward traversal
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Construct a positively oriented open chain A to B to C to D. Reverse only the B to C edge and trace the next dump.
+- Observed: Reversal moves the facet anchor to the inverse of the edited facetedge regardless of its position. The forward-only writer starts there and terminates at the open end, omitting A to B. The edge dissolution code explicitly searches backward for the start in a comparable case.
+- Expected: Keep the first link on an open chain and change only the orientation needed at the edited edge.
+- Evidence: src/modify.c:3335-3355, src/skeleton.c:272-287, src/dump.c:1310-1321, src/modify.c:2322-2332
+- Workaround: Avoid this command on interior edges of open chains.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-316: Unsetting the sole body side of a string edge leaves its anchor on a freed facetedge
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. For an edge with one facetedge whose next and previous facet links point to itself, unset the attached side.
+- Observed: The edge anchor is assigned the next facetedge, which is the same record in a singleton ring. That record is then freed. Later traversal can read a deleted or reused record.
+- Expected: Detach the final link by clearing the anchor or installing a valid bare-edge placeholder before freeing the record.
+- Evidence: src/evalmore.c:5894-5905, src/evalmore.c:5928-5943, src/evalmore.c:5973-5978, src/inline.h:168-186, src/storage.c:550-560
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-317: A rejected string body assignment leaves a partial facetedge attachment
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Try assigning a disconnected edge to a string body whose facet already has an open chain with no matching endpoint.
+- Observed: Before the endpoint check, the routine updates volume methods, creates a facetedge and inserts it around the edge. Warning 2058 returns without undoing those edits. Edge-side and facet-side traversal can disagree.
+- Expected: Verify a legal insertion before mutation or undo all changes on failure. Compare both traversals and volume after the warning.
+- Evidence: src/evalmore.c:5944-6008
+- Workaround: Check that the endpoints join an available chain end before assignment.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-318: An empty string facet can enter reversal and dissolution through a null link
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static trace only. Remove the last edge association from a one-edge string facet, leaving the facet itself alive. Inspect reverse_orientation and dissolve on that facet.
+- Observed: The last removal can explicitly set a null facetedge. Both operations enter their first iteration before checking for a valid starting link. They can access the first facetedge slot belonging to another element.
+- Expected: Handle an empty facet explicitly before any link access. Preserve unrelated topology.
+- Evidence: src/evalmore.c:5930-5938, src/modify.c:2389-2405, src/modify.c:3387-3398, src/skeleton.c:852-859, src/inline.h:81-97, src/storage.h:149-154
+- Workaround: Check for empty facets before running these operations.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-319: Simplex facet reversal enters a facetedge loop on vertex-list geometry
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Trace reverse_orientation facet[1] in a linear simplex model.
+- Observed: The command accepts the element type. The reader represents the simplex with an ordered vertex list, yet reversal starts by swapping body sides and walking facetedges. It has no simplex vertex permutation and assumes a valid first facetedge.
+- Expected: Reverse the simplex vertex orientation correctly or reject this representation before changing body links.
+- Evidence: src/yexparse.c:1035-1038, src/evaltree.c:1335-1359, src/lexinit.c:3063-3099, src/modify.c:3376-3418, doc/datafile.htm:1356-1358
+- Workaround: Avoid reverse_orientation on simplex facets.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-320: A linear simplex facet with one missing vertex passes the reader's count check
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Compare lists of two and three vertices for a linear simplex of surface dimension 2.
+- Observed: The skeleton allocates dimension plus one control points, but numv is dimension. The post-increment upper check permits three and the lower check also accepts two. One required vertex can remain unset at this stage.
+- Expected: Require exactly dimension plus one vertices for a linear simplex and report the short list at the datafile line.
+- Evidence: src/lexinit.c:746-751, src/lexinit.c:2987-2991, src/lexinit.c:3063-3069, src/lexinit.c:3093-3098
+- Workaround: Supply all three vertices for this triangle.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-321: The Lagrange simplex reader admits one control point beyond its declared count
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static trace only. For a Lagrange simplex with N expected control points, follow the count when the list contains N plus one valid vertex numbers.
+- Observed: numv already equals the full binomial control count. The post-increment comparison uses greater than, so the extra element is accepted and written after the N expected entries. The other Lagrange facet branch uses greater than or equal.
+- Expected: Reject the first excess vertex before writing it. Verify N minus one, N and N plus one for both representations.
+- Evidence: src/lexinit.c:2983-2991, src/lexinit.c:3063-3069, src/lexinit.c:3093-3098, src/lexinit.c:3231-3239
+- Workaround: Validate the control count before loading.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-322: Reassigning a soap-film body ignores content ranks at a constraint intersection
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. In everything_quantities mode move a facet to another body. Put two nonzero constraint content integrals of ranks 1 and 2 on one edge. Compare with conversion of the final geometry from scratch.
+- Observed: Initial conversion selects the highest rank on one side and lowest on the other. set_facet_body cancels and applies every content method without rank selection. It also tests the negated attribute word against BDRY_CONTENT, which cannot perform the intended flag test.
+- Expected: Use the same rank and eligibility rules for creation, removal and reassignment. Require equal body content before and after a clean reconstruction.
+- Evidence: src/evalmore.c:5871-5881, src/skeleton.c:179-212, src/lexinit2.c:3194-3239, doc/commands.htm:3073-3075
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-323: Changing facet body can leave a boundary content integral on the old body
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Use a soap-film edge on a parametric boundary with a nonzero content integral and no level-set constraints. Change the adjacent facet's front body in quantities mode.
+- Observed: Conversion attaches a per-body boundary method to the oriented edge. The assignment path adjusts facet volume and iterates only the edge's constraint list. The parametric boundary contribution is neither removed from the old side nor applied to the new side.
+- Expected: Update boundary methods consistently with convert_bodies_to_quantities and verify the volume of each body after the edit.
+- Evidence: src/evalmore.c:5871-5881, src/skeleton.c:154-214, src/lexinit2.c:3245-3271, src/lexinit2.c:3306-3331
+- Workaround: None identified.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-324: All-negative content ranks can suppress the front-side volume contribution
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Use one constraint with a nonzero content integrand and content_rank -1 on a soap-film edge. Compare its contribution on both sides in quantities mode.
+- Observed: The declaration accepts an integer. max_rank starts at zero and never becomes negative, so even the highest assigned negative rank fails the front-side test. The minimum-side test can still include it.
+- Expected: Compute extrema from the actual ranks or consistently reject negative ranks at declaration.
+- Evidence: src/lexinit2.c:734-741, src/lexinit2.c:3194-3232, src/skeleton.c:2131-2158, doc/commands.htm:3073-3075
+- Workaround: Use nonnegative ranks while preserving their relative order.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-325: Fractional content ranks silently collapse to the same integer
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. Give two constraints ranks 1.2 and 1.8 and follow the declaration reader and highest-rank test.
+- Observed: The reader asks for a constant, then casts the real result to int. Both ranks become 1. A previously distinct ordering becomes a tie and can admit both content contributions. The boundary reader performs the same cast.
+- Expected: Diagnose nonintegral ranks at the declaration instead of silently changing the ordering.
+- Evidence: src/lexinit2.c:458-466, src/lexinit2.c:734-741, src/lexinit2.c:3202-3228, doc/commands.htm:3073-3075
+- Workaround: Use explicit integer ranks.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-326: Mesh cleanup can skip fixed quantities omitted by the snapshot budget
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Use a linear 3D soap film with no walls and enough named quantities for the bridge budget to omit a final fixed quantity. Consider a trial violating only that target.
+- Observed: The numerical response checks revision, but the quantity array can contain a prefix. Cleanup checks completeness of the constraint and boundary lists only. Its generated listing and tolerance check cover only the fixed names in that prefix.
+- Expected: Require complete fixed-quantity coverage before changing the mesh. Distinguish omitted entries from deleted slots when comparing counts.
+- Evidence: src/bridge.c:1490-1509, src/bridge.c:1846, src/bridge.c:1913-1929, gui/engine.cpp:518-528, gui/fluid/meshtarget.cpp:20-32, gui/fluid/meshcleanup.cpp:79-99, gui/fluid/meshcleanup.cpp:117-119, gui/fluid/meshcleanup.cpp:239-251, gui/mcp/meshcleanup.cpp:40-57
+- Workaround: Check for detail_truncated and avoid cleanup when fixed-quantity coverage is uncertain.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-327: Checkpoint verification can accept a large volume discrepancy after translation
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Compare a body of volume 1 and total area 6 near the origin to the same mesh translated by 1e12, with a restored volume of 2 from a changed volume offset. Keep coordinates and target equal across each comparison.
+- Observed: The body tolerance uses 1e-9 times the larger of absolute volume and extent times area. Extent uses absolute coordinates. A difference of 1 can pass a tolerance of roughly 6000 in the translated case even when the position test is exact. This is independent of the displacement example in FIX-257.
+- Expected: Use a translation-invariant geometric scale for volume error and verify volume offsets. Both placements should reject this mismatch.
+- Evidence: gui/fluid/meshcleanup.cpp:305-314, gui/fluid/meshcleanup.cpp:327-331, gui/mcp/meshcleanup.cpp:186-190
+- Workaround: Independently compare restored volumes to the saved body table.
+- Session: Codex static review, 2026-12-23
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-328: A failed cleanup record write can erase the only complete trial history
+
+- Date: 2026-12-23
+- Build: f88c3151 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Request more than 40 trials and trace a short write or flush failure on cleanup.json after 41 recorded trials.
+- Observed: The response sets record to null but discards all except the last 40 rows anyway. The error flag depends only on the mesh outcome. An improved result can leave a partial file and no retrievable account of the first trials.
+- Expected: Report the evidence failure and retain all trial records when publication fails. Preserve the separate outcome of the mesh edit and the checkpoint references.
+- Evidence: gui/mcp/tools_mesh.cpp:86-106, gui/mcp/meshcleanup.cpp:17, gui/mcp/meshcleanup.cpp:194-219
+- Workaround: Limit each invocation to 40 trials and retain the full response.
 - Session: Codex static review, 2026-12-23
 - Triage: unconfirmed
 - Status: Reported

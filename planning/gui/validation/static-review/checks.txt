@@ -1,0 +1,87 @@
+Surface Evolver 2.70a static review
+2026-12-23 at f88c3151
+
+Scope and evidence
+
+The review added 130 reports to planning/gui/fix-ledger.md. Each has
+Status Reported and Triage unconfirmed. The cases describe source traces
+and predicted behavior. No application, engine, installer or test binary
+was run for this review. An analytical example is a proposed test oracle.
+The number of reports does not establish the number of distinct root causes.
+
+The review used the repository as it stood at f88c3151 for source locations.
+FIX-233 and FIX-284 belong to separate work. The 130 reports use the session
+label "Codex static review, 2026-12-23". Ownership and the nearest existing
+GUI routes are in tools/development/ownership.json. Those routes are starting
+points. Several cases need a dedicated CLI, unit or packaging test.
+
+Suggested first checks, ordered by potential impact
+
+1. Protect files and checkpoints. For FIX-216, a failed replacement dump
+   should preserve the last good file and report the write failure. For
+   FIX-234, compare bytes outside the selected range after Replace All.
+   For FIX-299, FIX-300 and FIX-305, preserve sentinels in a disposable
+   profile when setup fails or an output location is reused.
+2. Verify reversible model edits. For FIX-243 and FIX-244 compare constraint
+   membership, wall hits and every boundary parameter before and after
+   classification. For FIX-265 verify edge and facet connectivity as well
+   as coordinates on rejection. For FIX-313 reverse an order-4 facet twice
+   and compare every control point. For FIX-314 include a separate bare
+   string edge and verify that the first facet retains its original link.
+3. Compare values and derivatives. Start with FIX-197 and FIX-198. Check
+   both mixed partials against each other and an independent derivative.
+   For FIX-285 use a spring with rest length 2 and power 2. The energy
+   is extension squared divided by 4. Axial stiffness should be 0.5 at
+   rest and on both sides of rest. For FIX-295 a north-pole triangle with
+   two equatorial endpoints on a radius-2 sphere gains 4 area units per
+   radian of longitude separation.
+4. Check acceptance and restart. For FIX-262 sample E(s) = (s - 1)^2 at
+   0, 0.5 and 1 with limit 1. The minimum is the limit. For FIX-264 a
+   rejected step must leave total_time unchanged. For FIX-270 and FIX-271
+   compare diffusion and curvature parameters across a fresh-process load.
+   For FIX-326 place a violated fixed quantity beyond the snapshot budget.
+5. Check evidence handling. For FIX-308 and FIX-309 retain two different
+   checks files for successive attempts. Each digest should identify the
+   corresponding file, and an unchanged first failure should remain usable
+   for comparison. For FIX-328 retain every trial if the report write fails.
+
+Ledger map
+
+FIX-197 to FIX-215   Expression folding, attributes and derivatives
+FIX-216 to FIX-223   Dump writes, precision and expression grouping
+FIX-224 to FIX-232   Exports, IDs, valence and units
+FIX-234 to FIX-239   Editor search and replacement
+FIX-240 to FIX-242   Export completion and cancellation
+FIX-243 to FIX-251   Stability, restoration and boundary parameters
+FIX-252 to FIX-261   Mesh work, checkpoint comparison and snapshot budget
+FIX-262 to FIX-266   Step selection, acceptance and rollback
+FIX-267 to FIX-271   Persistence of physical and numerical settings
+FIX-272 to FIX-283   Curvature, motion and saved controls
+FIX-285 to FIX-298   Springs, edge lengths and arc quantities
+FIX-299 to FIX-307   Windows staging, installation and cleanup
+FIX-308 to FIX-312   Regression retries, selection and evidence reuse
+FIX-313 to FIX-321   Orientation, connectivity and simplex input
+FIX-322 to FIX-325   Body reassignment and content rank
+FIX-326 to FIX-328   Mesh tolerances and trial records
+
+Static checks
+
+The ledger reader and a separate check of the session entries found 130
+records with required fields, unique IDs, owners and 32 distinct route
+names in the matrix. All 556 cited line ranges fall inside the 93 cited
+files at f88c3151. Runtime behavior remains unverified. Classes comprise
+48 numerical, 41 data-integrity, 16 application, 15 risk, 9 harness and
+1 documentation report.
+
+The standalone route inventory counted 184 declarations, including 179
+matrix routes, two aliases, one child and two separate harnesses. It
+reported zero errors. No routes were executed.
+The plan for the changed files selected state and startup-failure through
+the ownership metadata. Layout, changed links and diff whitespace passed.
+
+The repository-wide consistency check has a separate blocker tracked in
+FIX-191. The status of FIX-059 falls outside the allowed vocabulary.
+Checking the class values independently also found visual on FIX-182 and
+FIX-183, product on FIX-192, FIX-194 to FIX-196, FIX-233 and FIX-284, and
+test on FIX-193. FIX-184 also has a free-text Origin outside the allowed
+vocabulary. These existing records were left for their owners.

@@ -8,6 +8,19 @@ If a prior fix survives it, record the integration commit and fresh evidence
 instead of implementing another fix. Stop a card at any overlapping architecture
 boundary and hand the reproduction to its owner.
 
+## December 23 static review
+
+The [review index](../gui/validation/static-review/checks.txt) covers
+FIX-197 through FIX-232, FIX-234 through FIX-283 and FIX-285 through FIX-328.
+These are source findings awaiting reproduction. FIX-233 and FIX-284 came
+from separate work. Use the [ledger](../gui/fix-ledger.md) for current
+status, source locations, proposed cases and workarounds.
+
+Start with potential loss of user files or model state, then check numerical
+results against analytical examples before relying on convergence or
+stability reports. Keep installer and regression evidence checks separate
+from solver validation. The existing December 15 card sequence follows.
+
 ## Scope reconciliation
 
 The 102 local entries include 39 marked fixed, seven implemented, two partial
