@@ -77,7 +77,9 @@ reloads the durable budget total. Recovery does not raise the budget.
 
 Use an explicit session and preserve the Design, units, mesh, schedule, engine
 build and coefficient variant. Apply validates the generated source in a
-disposable engine. `design_solve`, sweeps and critical-fill searches are jobs;
+disposable engine. Put independent cases in one `sweep_run`, which runs them at
+the same time, instead of one solve after another. Use a warm sweep only when a
+case needs the state before it. `design_solve`, sweeps and critical-fill searches are jobs;
 wait with `job_wait` (at most twenty seconds per wait), or request cancellation
 with `job_cancel`. Do not confuse completion or a cached result with convergence.
 Keep failed and cancelled evidence. Record actual checks and mark absent ones

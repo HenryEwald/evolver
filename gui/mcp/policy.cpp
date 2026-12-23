@@ -9,7 +9,10 @@
 #include <algorithm>
 #include <cmath>
 namespace Mcp {
-Budget defaultBudget() { Budget b; b.engines=std::clamp(QThread::idealThreadCount()-1,1,4); return b; }
+// Two thirds of the cores, at most 13. On a 20-core PC a sweep gains little
+// beyond 12 cases at once, and each case then costs more engine time.
+int defaultEngines(int cores) { return std::clamp(std::max(cores*2/3,std::min(cores-1,4)),1,13); }
+Budget defaultBudget() { Budget b; b.engines=defaultEngines(QThread::idealThreadCount()); return b; }
 bool applyBudgetOption(Budget &budget,const QString &name,const QString &value,QString *error)
 {
     if(error) error->clear();

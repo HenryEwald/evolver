@@ -165,7 +165,7 @@ for lane in sys.argv[4:] or ("cold", "warm", "deny", "stop"):
                 spec["schedule"] = "fluid_report"
             if lane in ("silent", "active", "hard", "retrysilentstop"):
                 spec["silence_s"] = 2
-            result = request(2, "tools/call", dict(name="sweep_run", arguments=spec))
+            result = request(2, "tools/call", dict(name="sweep_run", arguments=dict(spec, parallel=1)))
             assert not result.get("isError"), result
             job = result["structuredContent"]["id"]
             queued = time.monotonic()

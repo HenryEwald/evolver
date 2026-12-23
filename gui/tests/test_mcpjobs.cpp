@@ -26,6 +26,9 @@ UNIT_SUITE(mcpJobs)
         u.check(first && second,"both sweep jobs started");
         if(first && second) {
             u.near(shared.sweepBalance(),6,1e-12,"two reserves include an idle restart");
+            int open=4; second->shutdownEngines=[&open] { return open; };
+            u.near(shared.sweepBalance(),4.5,1e-12,"every engine of a parallel sweep holds shutdown time");
+            open=0;
             shared.cancel(one);
             u.near(shared.sweepBalance(),6,1e-12,"Stop holds margin through cleanup");
             first->finish({});

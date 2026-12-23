@@ -2342,9 +2342,13 @@ recover that run with <code>evolver-mcp --recover-run</code> and open the queue 
 <code>#include</code> for shared input. A case without its own datafile continues from
 the saved final state of the case it follows.</p></section>
 <section><a name="critical-fill"></a><h2>Critical fill and topology</h2>
-<p>For an MCP parameter grid (<code>sweep_run</code>), check the status of
-each row in <code>sweep.csv</code>. Stop before publication marks the active
-point cancelled. Earlier rows remain available. A failed evidence write
+<p>An MCP parameter grid (<code>sweep_run</code>) runs several cases at once,
+one in each free engine but one. Set <code>parallel</code> to run fewer. Cases of one
+warm trace always run in order. The engine budget is in the Automation preferences.
+Time is charged for every engine, so more cases at once use the project hours sooner.</p>
+<p>Check the status of
+each row in <code>sweep.csv</code>. Rows are in case order. Stop before publication marks the active
+points cancelled. Finished rows remain available. A failed evidence write
 halts the grid. Retry defaults to off. For eligible cold sessile-drop
 grids, <code>retry_once</code> allows one replacement after worker exit or
 silence. Stop during the one-second restart pause prevents replacement.
@@ -2357,7 +2361,7 @@ and run the remaining cases. In a warm sweep the later cases of that trace are
 failed row names the worker transcript, which includes standard error.
 The project time limit includes earlier runs and other active jobs.
 Each attempt counts once, including cleanup. Each running sweep reserves
-half a second for shutdown. A launch needs more than half a second beyond
+half a second for each of its engines for shutdown. A launch needs more than half a second beyond
 all sweep reserves. The worker may stop early to leave time for shutdown. Check <code>watch_error</code>
 in <code>sweep.json</code> for <code>hard_deadline</code> when time runs
 out or <code>stopped</code> when you stopped the worker first.

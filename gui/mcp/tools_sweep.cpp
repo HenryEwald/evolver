@@ -36,8 +36,8 @@ std::optional<SweepPlan> planSweep(const Fluid::FluidDesign &design,const QJsonO
     if(start=="warm" && spec.value("retry_once").toBool()) return fail("Retry requires cold start");
     p.warm=start=="warm"; const auto parallel=spec.value("parallel");
     if(!parallel.isUndefined() && (!parallel.isDouble() || parallel.toDouble()!=parallel.toInt() || parallel.toInt()<1)) return fail("parallel must be a positive integer");
-    // A serial executor respects every requested concurrency ceiling, including warm order.
-    p.parallel=1;
+    // 0 lets the executor choose from the free engines when the job starts.
+    p.parallel=parallel.toInt(0);
     QVector<QVector<double>> axes; const auto parameters=spec.value("parameters").toArray();
     if(parameters.isEmpty()) return fail("At least one parameter is required");
     for(const auto &entry:parameters) {
@@ -83,6 +83,22 @@ std::optional<SweepPlan> planSweep(const Fluid::FluidDesign &design,const QJsonO
     p.outputs=spec.value("outputs").toArray();
     for(const auto &v:p.outputs) if(!v.isString() || !QStringList{"energy","body_volumes","body_pressures"}.contains(v.toString())) return fail("Unknown output selector");
     return p;
+}
+bool sweepContinues(const SweepPlan &p,int i)
+{ return p.warm && i>0 && i<p.points.size() && p.traces[i]==p.traces[i-1]; }
+QVector<int> sweepChains(const SweepPlan &p)
+{
+    QVector<int> starts;
+    for(int i=0;i<p.points.size();++i) if(!sweepContinues(p,i)) starts.append(i);
+    return starts;
+}
+int sweepLanes(int requested,int chains,int freeEngines,double balance)
+{
+    // Apply validates each case in a second engine, so one stays free for it.
+    int lanes=std::min(chains,freeEngines-1);
+    if(requested>0) lanes=std::min(lanes,requested);
+    if(balance<lanes) lanes=int(balance);
+    return std::max(lanes,1);
 }
 // The bundled plate example has no file dependencies. Rebuild from that
 // document, admitting only numeric parameters and inert identifier tokens.
@@ -135,15 +151,54 @@ namespace {
 ToolResult errorResult(const QString &why) { return {{{"error",why}},why,{},true}; }
 QJsonObject fileLink(const QString &path,const QString &mime) { return {{"type","resource_link"},{"uri",QUrl::fromLocalFile(path).toString()},{"name",QFileInfo(path).fileName()},{"mimeType",mime}}; }
 QByteArray csvRow(const QStringList &row) { QStringList cells; for(auto x:row) { x.replace('"',"\"\""); cells.append('"'+x+'"'); } return (cells.join(',')+"\r\n").toUtf8(); }
-struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
+struct SweepExecution;
+// One sweep. Its lanes each run one chain at a time in their own engine: a
+// single cold case, or a whole warm trace in order. Everything here belongs to
+// the sweep; everything in SweepExecution belongs to one lane. All of it runs
+// on the server's thread.
+struct SweepRun {
     ToolRegistry &tools; SessionManager &sessions; EnginePool &pool; JobManager &jobs; JobHandle &job;
-    QPointer<SessionManager> owner; QPointer<JobManager> manager; QPointer<Workspace> worker;
-    Fluid::FluidDesign original,current; SweepPlan plan; QJsonObject spec; ToolContext context;
-    RunStore store; QString sweepId,workerId,commands; RunRecord record; QByteArray model,csv;
-    QJsonArray rows; int point=0,failed=0,stopped=0,blocked=0; double began=0; bool closing=false;
-    SweepExecution(ToolRegistry &t,SessionManager &s,EnginePool &p,JobManager &j,JobHandle &h):tools(t),sessions(s),pool(p),jobs(j),job(h),owner(&s),manager(&j),store(s.project) {}
+    QPointer<SessionManager> owner; QPointer<JobManager> manager;
+    Fluid::FluidDesign original; SweepPlan plan; QJsonObject spec; ToolContext context;
+    RunStore store; QString sweepId,specHash,engineHash,engineBuild;
+    QByteArray header; QMap<int,QByteArray> cells; QMap<int,QJsonObject> rows; // by case, so files keep case order
+    QMap<int,QJsonObject> pending; QStringList errors;
+    int failed=0,stopped=0,blocked=0;
+    QVector<int> chains;   // first case of every chain nobody has taken yet
+    bool stopping=false;   // no new case starts; cases in flight are kept
+    int lanes=1,open=0,claims=0;
+    QVector<std::weak_ptr<SweepExecution>> members;
+    SweepRun(ToolRegistry &t,SessionManager &s,EnginePool &p,JobManager &j,JobHandle &h):tools(t),sessions(s),pool(p),jobs(j),job(h),owner(&s),manager(&j),store(s.project) {}
+    QByteArray csv() const { auto out=header; for(const auto &row:cells) out+=row; return out; }
+    int available() const { return pool.available()-claims; }
+    int holding() const;                                       // lanes with a chain
+    bool othersMoving(const SweepExecution *self) const;       // a lane that will free or finish something
+    void leave(const QString &error);
+    void finish();
+    QJsonObject columns() const {
+        QJsonObject c{{"status","1"},{"energy","engine_energy"},{"converged","1"},{"convergence_known","1"},{"run_id","1"},{"body_volumes","m^3"},{"body_pressures","Pa"}};
+        if(original.units.system=="dimensionless") { c["body_volumes"]="1"; c["body_pressures"]="1"; }
+        for(const auto &name:plan.names) c[name]="unspecified";
+        if(plan.labelled()) { c["trace"]="1"; c["branch"]="1"; }
+        return c;
+    }
+};
+struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
+    std::shared_ptr<SweepRun> run;
+    ToolRegistry &tools; SessionManager &sessions; EnginePool &pool; JobManager &jobs; JobHandle &job;
+    QPointer<SessionManager> &owner; QPointer<JobManager> &manager; QPointer<Workspace> worker;
+    const Fluid::FluidDesign &original; Fluid::FluidDesign current; const SweepPlan &plan; const QJsonObject &spec; const ToolContext &context;
+    RunStore &store; const QString &sweepId; QString workerId,commands; RunRecord record; QByteArray model;
+    QMap<int,QJsonObject> &rows; int &failed,&stopped,&blocked;
+    const QString &specHash; QString &engineHash;
+    int point=-1; double began=0; bool closing=false;
+    bool holding=false,waiting=false;
+    explicit SweepExecution(std::shared_ptr<SweepRun> r):run(std::move(r)),tools(run->tools),sessions(run->sessions),pool(run->pool),jobs(run->jobs),job(run->job),
+        owner(run->owner),manager(run->manager),original(run->original),plan(run->plan),spec(run->spec),context(run->context),
+        store(run->store),sweepId(run->sweepId),rows(run->rows),failed(run->failed),stopped(run->stopped),blocked(run->blocked),
+        specHash(run->specHash),engineHash(run->engineHash) {}
     SweepAttempts attempts;
-    QString specHash,reservationHash,step,appliedHash,dispatchHash,engineHash;
+    QString reservationHash,step,appliedHash,dispatchHash;
     QString predecessor;
     QJsonObject priorHashes;
     QString evidenceHash(const QString &id,const QString &name) {
@@ -155,10 +210,10 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
     bool halt=false;
     void haltPoint(const QString &why) { halt=true; failPoint(errorResult(why)); }
     // This case starts from the solved state of the case before it.
-    bool continues(int i) const { return plan.warm && i>0 && i<plan.points.size() && plan.traces[i]==plan.traces[i-1]; }
+    bool continues(int i) const { return sweepContinues(plan,i); }
     bool predecessorIntact() {
         if(!continues(point)) return true;
-        if(predecessor.isEmpty() || predecessor!=rows.last().toObject().value("run_id").toString()) return false;
+        if(predecessor.isEmpty() || predecessor!=rows.value(point-1).value("run_id").toString()) return false;
         for(auto it=priorHashes.begin();it!=priorHashes.end();++it)
             if(it.value().toString().isEmpty() || evidenceHash(predecessor,it.key())!=it.value().toString()) return false;
         return !priorHashes.isEmpty();
@@ -186,9 +241,9 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
         QJsonObject frozen{{"format_version",1},{"sweep_id",sweepId},
             {"spec",resolved},{"user_text_base64",QString::fromLatin1(original.userText.toBase64())},
             {"design_sha256",original.sha256Hex()},{"command",plan.command},
-            {"points",plan.points.size()},{"cases",cases},{"branch",plan.branch},{"parallel_actual",1}};
+            {"points",plan.points.size()},{"cases",cases},{"branch",plan.branch},{"parallel_actual",run->lanes}};
         if(!plan.parent.isEmpty()) frozen["parent"]=plan.parent;
-        return persist(sweepId,"spec.json",frozen,specHash);
+        return persist(sweepId,"spec.json",frozen,run->specHash);
     }
     QJsonObject failureRecord;
     struct FailedAttempt {
@@ -247,13 +302,17 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
     std::shared_ptr<Charge> charge=std::make_shared<Charge>();
     static constexpr double prepareSeconds=0.5;
     double remaining() const { return jobs.sweepBalance(); }
+    void report(const QString &message) {
+        const int active=run->holding();
+        job.setProgress(rows.size(),plan.points.size(),active>1 ? message+QString("; %1 cases running").arg(active) : message);
+    }
     void enter(const QString &name) {
         stage=name;
         lastActivity=job.elapsedSeconds();
         watch->enter(stage.toStdString(),lastActivity);
         stages.append(QJsonObject{{"stage",stage},{"elapsed_s",lastActivity-began}});
-        job.setSchedule(point-blocked,plan.points.size()-point);
-        job.setProgress(point,plan.points.size(),QString("Point %1%2: %3").arg(point+1).arg(previous?", attempt 2":"").arg(stage));
+        job.setSchedule(int(rows.size())-blocked,int(plan.points.size()-rows.size()));
+        report(QString("Point %1%2: %3").arg(point+1).arg(previous?", attempt 2":"").arg(stage));
     }
     QString verdict() {
         using namespace Fluid::Limit;
@@ -308,12 +367,44 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
         });
         timer->start(40);
     }
-    void failJob(const QString &why) { job.fail(why,why=="over_budget" || why.startsWith("budget:")?QJsonObject{{"needs_confirmation",true},{"kind","over_budget"}}:QJsonObject{}); }
     void call(const QString &name,QJsonObject args,ToolReply done) {
         if(!live()) return;
         const auto *tool=tools.find(name); if(!tool) { done(errorResult("Enable design/core toolsets for sweeps")); return; }
         QString why; if(!validateArgs(tool->inputSchema,args,&why)) { done(errorResult(why)); return; }
         tool->handler(args,context,done);
+    }
+    // Runs body once ready() holds. A verdict or Stop meanwhile consumes the
+    // ticket, which drops the wait.
+    void when(std::function<bool()> ready,std::function<void()> body) {
+        if(!live()) return;
+        if(ready()) { body(); return; }
+        QTimer::singleShot(25,owner.data(),[self=shared_from_this(),ready,body,ticket=attempts.ticket()] {
+            if(self->live() && self->attempts.holds(ticket)) self->when(ready,body);
+        });
+    }
+    // The desktop host runs at most two generations and refuses a third. Lanes
+    // take turns and leave one for the user.
+    void generating(std::function<void()> body) {
+        when([this] { return owner->property("mcpGenerating").toInt()<(run->lanes>1 ? 1 : 2); },std::move(body));
+    }
+    // design_apply needs a second engine for a moment. The claim keeps other
+    // lanes away from it until the pool counts it.
+    void apply(ToolReply done) {
+        auto self=shared_from_this();
+        when([this] {
+            waiting=run->available()<1 && run->lanes>1;
+            if(!waiting || !run->othersMoving(this)) { waiting=false; return true; }
+            return false;
+        },[self,done] {
+            self->generating([self,done] {
+                auto claimed=std::make_shared<bool>(true);
+                auto release=[self,claimed] { if(*claimed) { *claimed=false; --self->run->claims; } };
+                ++self->run->claims;
+                const int before=self->pool.available();
+                self->call("design_apply",{{"session",self->workerId}},[done,release](const ToolResult &r) { release(); done(r); });
+                if(self->pool.available()<before) release();
+            });
+        });
     }
     void close(std::function<void()> done) {
         if(!live()) return;
@@ -322,44 +413,40 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
         QObject::connect(worker.data(),&QObject::destroyed,owner.data(),[self,done,ticket=attempts.ticket()] { if(self->take(ticket)) { self->closing=false; self->worker=nullptr; self->workerId.clear(); done(); } });
         sessions.close(workerId);
     }
+    // Ends this lane. An error also keeps the other lanes from starting a case.
     void stop(const QString &error={}) {
-        auto self=shared_from_this(); close([self,error] {
+        if(!error.isEmpty()) run->stopping=true;
+        close([self=shared_from_this(),error] {
             if(!self->live()) return;
-            const int finished=int(self->rows.size())-self->stopped-self->blocked;
-            QJsonObject meta{{"spec",self->spec},{"spec_sha256",self->specHash},{"design_sha256",self->original.sha256Hex()},{"engine_build",self->record.engineBuild},{"columns",self->columns()},
-                {"parallel_actual",1},{"points",self->plan.points.size()},{"completed",finished},{"failed",self->failed},{"stopped",self->stopped},{"cancelled",self->job.cancelled()},{"error",error},{"rows",self->rows},
-                {"on_failure",self->plan.skip?"skip":"stop"},{"blocked",self->blocked},{"not_started",self->plan.points.size()-self->rows.size()},{"branch",self->plan.branch}};
-            if(!self->plan.parent.isEmpty()) meta["parent"]=self->plan.parent;
-            if(self->previous) meta["pending_failure"]=self->previous->receipt;
-            const bool ok=self->store.writeArtifact(self->sweepId,"sweep.json",QJsonDocument(meta).toJson(),true) && self->store.writeArtifact(self->sweepId,"sweep.csv",self->csv,true);
-            if(!ok) { self->failJob(self->store.error()); return; }
-            auto status=self->store.readJson(self->sweepId,"status.json");
-            if(!status) { self->failJob(self->store.error()); return; }
-            // U3: one rule for the run folder and the job (D-272).
-            const auto terminal=Jobs::classifyParts(self->job.cancelled(),!error.isEmpty(),self->failed,finished);
-            (*status)["status"]=Jobs::persistedWord(terminal);
-            // Point records account for execution; this container adds no duplicate charge.
-            (*status)["elapsed_s"]=0;
-            if(!self->store.writeArtifact(self->sweepId,"status.json",QJsonDocument(*status).toJson(),true)) { self->failJob(self->store.error()); return; }
-            QJsonObject result{{"sweep_id",self->sweepId},{"points",self->plan.points.size()},{"completed",finished},{"failed",self->failed},{"stopped",self->stopped},{"blocked",self->blocked},{"not_started",self->plan.points.size()-self->rows.size()},{"partial",terminal==Jobs::Terminal::Partial},
-                {"error",error},{"artifacts",QJsonArray{fileLink(self->store.artifactPath(self->sweepId,"sweep.csv"),"text/csv"),fileLink(self->store.artifactPath(self->sweepId,"sweep.json"),"application/json")}}};
-            if(error=="over_budget" || error.startsWith("budget:") || error.startsWith("hard_deadline ")) { result["needs_confirmation"]=true; result["kind"]="over_budget"; }
-            self->job.finish(result);
+            if(self->previous) self->run->pending[self->point]=self->previous->receipt;
+            self->holding=false;
+            self->run->leave(error);
         });
-    }
-    QJsonObject columns() const {
-        QJsonObject c{{"status","1"},{"energy","engine_energy"},{"converged","1"},{"convergence_known","1"},{"run_id","1"},{"body_volumes","m^3"},{"body_pressures","Pa"}};
-        if(original.units.system=="dimensionless") { c["body_volumes"]="1"; c["body_pressures"]="1"; }
-        for(const auto &name:plan.names) c[name]="unspecified";
-        if(plan.labelled()) { c["trace"]="1"; c["branch"]="1"; }
-        return c;
     }
     void next() {
         if(!live()) return;
+        const bool chained=previous || (holding && continues(point));
+        if(!chained) {
+            holding=false;
+            // Nothing left for this lane, unless it is the last one to notice the budget.
+            if(run->open>1 && (run->stopping || run->chains.isEmpty())) { stop(); return; }
+        }
         if(job.budgetCancelled()) { stop("hard_deadline before prepare"); return; }
-        if(cancelled() || point>=plan.points.size()) { stop(); return; }
+        if(cancelled() || (!previous && run->stopping) || (!chained && run->chains.isEmpty())) { stop(); return; }
         if(evidenceHash(sweepId,"spec.json")!=specHash) { stop("Sweep specification changed"); return; }
+        const int others=run->holding()-(holding ? 1 : 0);
+        // A further engine also holds back its own shutdown time. The lanes
+        // already running finish the sweep when there is none left for it.
+        if(!chained && others>0 && remaining()<=2*prepareSeconds) { stop(); return; }
         if(remaining()<=prepareSeconds) { stop("hard_deadline before prepare"); return; }
+        if(!chained) {
+            if(others>0 && run->available()<2) {
+                QTimer::singleShot(100,owner.data(),[self=shared_from_this()] { self->next(); });
+                return;
+            }
+            point=run->chains.takeFirst();
+            holding=true;
+        }
         attempts.ledger.retriesPerCase=!plan.warm && spec.value("retry_once").toBool() ? 1 : 0;
         if(!attempts.begin(point)) { stop("Sweep attempt refused"); return; }
         began=charge->start=job.elapsedSeconds(); QString folder; record={}; record.id=store.create("sweep_point",&folder);
@@ -383,7 +470,7 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
         reservation["trace"]=plan.traces[point];
         reservation["branch"]=plan.branch;
         if(!plan.parent.isEmpty()) reservation["parent"]=plan.parent;
-        if(continues(point)) reservation["predecessor"]=rows.last().toObject().value("run_id");
+        if(continues(point)) reservation["predecessor"]=rows.value(point-1).value("run_id");
         const auto problem=persist(record.id,"reservation.json",reservation,reservationHash);
         if(!problem.isEmpty()) {
             attempts.settle(false,true,problem.toStdString(),charge->finish(job.elapsedSeconds()));
@@ -408,19 +495,21 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
             if(!self->resume(ticket)) return;
             if(!why.isEmpty()) { self->failPoint(errorResult(why)); return; }
             if(!self->worker || !self->worker->replaceDesign(self->current,"Agent sweep",&why)) { self->failPoint(errorResult(why.isEmpty()?"Worker closed":why)); return; }
+            self->generating([self] {
             self->call("design_generate",{{"session",self->workerId},{"path",self->store.artifactPath(self->record.id,"model.fe")}},[self,ticket=self->attempts.ticket()](const ToolResult &r) {
             if(!self->resume(ticket)) return;
             if(r.isError) { self->failPoint(r); return; }
-            self->enter("apply"); self->call("design_apply",{{"session",self->workerId}},[self,ticket=self->attempts.ticket()](const ToolResult &r) { if(!self->resume(ticket)) return; if(r.isError) { self->failPoint(r); return; }
+            self->enter("apply"); self->apply([self,ticket=self->attempts.ticket()](const ToolResult &r) { if(!self->resume(ticket)) return; if(r.isError) { self->failPoint(r); return; }
                 self->appliedHash=r.structured.value("datafile_sha256").toString();
                 self->execute(); });
+            });
             });
         });
     }
     void execute() {
         if(!live()) return;
         if(!worker || cancelled()) { failPoint(errorResult("Cancelled or closed worker")); return; }
-        record.engineBuild=worker->engineBuild(); QString why;
+        record.engineBuild=worker->engineBuild(); run->engineBuild=record.engineBuild; QString why;
         if(continues(point) && !store.writeArtifact(record.id,"model.fe",model)) { haltPoint(store.error()); return; }
         if(!continues(point)) { QFile f(store.artifactPath(record.id,"model.fe")); if(!sessions.policy.canRead(f.fileName(),&why) || !f.open(QIODevice::ReadOnly)) { haltPoint("Cannot read generated source"); return; } model=f.readAll(); }
         const bool closed=closedColdSource(current,plan,point,model,commands);
@@ -466,13 +555,13 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
             for(const auto v:plan.points[point]) row.append(QString::number(v,'g',17));
             row.append({"blocked","","","","false","false",""});
             if(plan.labelled()) row.append({plan.traces[point],plan.branch});
-            csv+=csvRow(row);
-            rows.append(QJsonObject{{"point",point},{"trace",plan.traces[point]},{"branch",plan.branch},{"run_id",""},{"status","blocked"},
+            run->cells[point]=csvRow(row);
+            rows.insert(point,QJsonObject{{"point",point},{"trace",plan.traces[point]},{"branch",plan.branch},{"run_id",""},{"status","blocked"},
                 {"blocked_by",cause},{"reason","Warm predecessor failed; start a new cold branch to continue"}});
             ++blocked; ++point;
         }
-        job.setProgress(point,plan.points.size(),"Failed case skipped");
-        return store.writeArtifact(sweepId,"sweep.csv",csv,true);
+        report("Failed case skipped");
+        return store.writeArtifact(sweepId,"sweep.csv",run->csv(),true);
     }
     void failPoint(ToolResult r) { r.isError=true; if(cancelled()) r.structured["cancelled"]=true; savePoint(r,{}); }
     void savePoint(ToolResult r,QJsonObject state) {
@@ -482,6 +571,7 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
         const bool error=r.isError; auto self=shared_from_this(); const auto transcript=worker?worker->transcriptPath():QString();
         if(reason.isEmpty()) reason=verdict();
         const auto activity=lastActivity-began;
+        waiting=false;
         enter("cleanup");
         auto publish=[self,r,state,error,transcript,activity,id=attempts.ticket().id]() mutable {
             if(!self->live() || !self->attempts.claimPublication(id)) return;
@@ -541,7 +631,7 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
                     {{"status.json",receipt.statusHash},{"results.json",receipt.resultHash},
                      {"reservation.json",self->reservationHash},{"dispatch.json",self->dispatchHash},
                      {"model.fe",self->appliedHash},{"run.cmd",digest(self->commands.toUtf8())}},self->engineHash};
-                self->job.setProgress(self->point,self->plan.points.size(),"Restart pending after "+self->reason);
+                self->report("Restart pending after "+self->reason);
                 QTimer::singleShot(1000,self->owner.data(),[self,ticket=self->attempts.ticket()] {
                     if(!self->take(ticket)) return;
                     QString refusal;
@@ -565,24 +655,25 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
             for(const auto &v:r.structured.value("bodies").toObject().value("rows").toArray()) { const auto b=v.toArray(); if(b.size()<4) continue; volumes[b[0].toString()]=b[1]; pressures[b[0].toString()]=b[3]; }
             row.append({status,state.value("total_energy").toString(),QString::fromUtf8(QJsonDocument(volumes).toJson(QJsonDocument::Compact)),QString::fromUtf8(QJsonDocument(pressures).toJson(QJsonDocument::Compact)),"false","false",self->record.id});
             if(self->plan.labelled()) row.append({self->plan.traces[self->point],self->plan.branch});
-            self->csv+=csvRow(row);
-            self->rows.append(QJsonObject{{"point",self->point},{"trace",self->plan.traces[self->point]},{"branch",self->plan.branch},{"run_id",self->record.id},{"status",status},{"dispatch_sha256",self->dispatchHash},{"inputs_verified",verified},{"stage_log",self->stages},{"elapsed_s",elapsed},{"last_activity_s",activity},{"watch_error",self->reason}});
+            self->run->cells[self->point]=csvRow(row);
+            QJsonObject summary{{"point",self->point},{"trace",self->plan.traces[self->point]},{"branch",self->plan.branch},{"run_id",self->record.id},{"status",status},{"dispatch_sha256",self->dispatchHash},{"inputs_verified",verified},{"stage_log",self->stages},{"elapsed_s",elapsed},{"last_activity_s",activity},{"watch_error",self->reason}};
             // U3: a point the user stopped is recorded as cancelled, not as a failed part.
             if(stopped) ++self->stopped; else if(failed) ++self->failed;
             if(self->previous) {
-                auto summary=self->rows.last().toObject();
                 summary["replaces"]=self->previous->receipt;
-                self->rows.replace(self->rows.size()-1,summary);
                 self->previous.reset();
             }
-            ++self->point; self->job.setProgress(self->point,self->plan.points.size(),"Sweep points completed");
-            if(!self->store.writeArtifact(self->sweepId,"sweep.csv",self->csv,true)) { self->stop(self->store.error()); return; }
+            self->rows.insert(self->point,summary);
+            const int done=self->point++;
+            // A finished chain leaves the count of running cases at once.
+            if(!self->continues(self->point)) self->holding=false;
+            self->report("Sweep points completed");
+            if(!self->store.writeArtifact(self->sweepId,"sweep.csv",self->run->csv(),true)) { self->stop(self->store.error()); return; }
             if(failed) {
-                auto summary=self->rows.last().toObject();
                 summary["failure_record"]=self->failureRecord;
                 // The transcript holds the worker's standard output and standard error.
                 summary["log"]=QJsonObject{{"file","transcript.txt"},{"sha256",self->evidenceHash(self->record.id,"transcript.txt")}};
-                self->rows.replace(self->rows.size()-1,summary);
+                self->rows.insert(done,summary);
                 const bool own=!stopped && !self->halt && (self->dispatchHash.isEmpty() || verified) && !self->reason.startsWith("hard_deadline");
                 if(!self->failureIntact()) { self->stop("Sweep failure record changed after publication"); return; }
                 if(!self->plan.skip || !own) { self->stop(r.summary); return; }
@@ -594,6 +685,51 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
         if(error || !continues(point+1)) close(publish); else publish();
     }
 };
+int SweepRun::holding() const
+{
+    int n=0;
+    for(const auto &weak:members) if(const auto lane=weak.lock()) n+=lane->holding;
+    return n;
+}
+bool SweepRun::othersMoving(const SweepExecution *self) const
+{
+    if(pool.settling()) return true;
+    for(const auto &weak:members) if(const auto lane=weak.lock()) if(lane.get()!=self && lane->holding && !lane->waiting) return true;
+    return false;
+}
+void SweepRun::leave(const QString &error)
+{
+    if(!error.isEmpty() && !errors.contains(error)) errors.append(error);
+    if(--open==0) finish();
+}
+void SweepRun::finish()
+{
+    const auto error=errors.value(0);
+    const int finished=int(rows.size())-stopped-blocked,left=int(plan.points.size()-rows.size());
+    QJsonArray list; for(const auto &row:rows) list.append(row);
+    QJsonObject meta{{"spec",spec},{"spec_sha256",specHash},{"design_sha256",original.sha256Hex()},{"engine_build",engineBuild},{"columns",columns()},
+        {"parallel_actual",lanes},{"points",plan.points.size()},{"completed",finished},{"failed",failed},{"stopped",stopped},{"cancelled",job.cancelled()},{"error",error},{"rows",list},
+        {"on_failure",plan.skip?"skip":"stop"},{"blocked",blocked},{"not_started",left},{"branch",plan.branch}};
+    if(!plan.parent.isEmpty()) meta["parent"]=plan.parent;
+    if(errors.size()>1) meta["errors"]=QJsonArray::fromStringList(errors);
+    if(!pending.isEmpty()) meta["pending_failure"]=pending.first();
+    if(pending.size()>1) { QJsonArray all; for(const auto &receipt:pending) all.append(receipt); meta["pending_failures"]=all; }
+    auto fail=[this](const QString &why) { job.fail(why,why=="over_budget" || why.startsWith("budget:")?QJsonObject{{"needs_confirmation",true},{"kind","over_budget"}}:QJsonObject{}); };
+    if(!store.writeArtifact(sweepId,"sweep.json",QJsonDocument(meta).toJson(),true) || !store.writeArtifact(sweepId,"sweep.csv",csv(),true)) { fail(store.error()); return; }
+    auto status=store.readJson(sweepId,"status.json");
+    if(!status) { fail(store.error()); return; }
+    // U3: one rule for the run folder and the job (D-272).
+    const auto terminal=Jobs::classifyParts(job.cancelled(),!error.isEmpty(),failed,finished);
+    (*status)["status"]=Jobs::persistedWord(terminal);
+    // Point records account for execution; this container adds no duplicate charge.
+    (*status)["elapsed_s"]=0;
+    if(!store.writeArtifact(sweepId,"status.json",QJsonDocument(*status).toJson(),true)) { fail(store.error()); return; }
+    QJsonObject result{{"sweep_id",sweepId},{"points",plan.points.size()},{"completed",finished},{"failed",failed},{"stopped",stopped},{"blocked",blocked},{"not_started",left},{"parallel_actual",lanes},{"partial",terminal==Jobs::Terminal::Partial},
+        {"error",error},{"artifacts",QJsonArray{fileLink(store.artifactPath(sweepId,"sweep.csv"),"text/csv"),fileLink(store.artifactPath(sweepId,"sweep.json"),"application/json")}}};
+    for(const auto &why:errors)
+        if(why=="over_budget" || why.startsWith("budget:") || why.startsWith("hard_deadline ")) { result["needs_confirmation"]=true; result["kind"]="over_budget"; }
+    job.finish(result);
+}
 void launchSweep(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs,const QJsonObject &a,const ToolContext &ctx,
                  const Fluid::FluidDesign &design,const SweepPlan &plan,ToolReply reply)
 {
@@ -603,16 +739,32 @@ void launchSweep(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,J
             h.fail("Insufficient sweep time",{{"needs_confirmation",true},{"kind","over_budget"}});
             return;
         }
-        auto run=std::make_shared<SweepExecution>(tools,sessions,pool,jobs,h); run->original=design; run->plan=plan; run->spec=a; run->store.diskGb=sessions.policy.budget.diskGb;
-        h.engineSeconds=[charge=run->charge,&h] { return charge->total(h.elapsedSeconds()); };
+        auto run=std::make_shared<SweepRun>(tools,sessions,pool,jobs,h); run->original=design; run->plan=plan; run->spec=a; run->store.diskGb=sessions.policy.budget.diskGb;
+        run->chains=sweepChains(plan);
+        run->lanes=sweepLanes(plan.parallel,int(run->chains.size()),pool.available(),jobs.sweepBalance());
         QString folder; run->sweepId=run->store.create("sweep",&folder); if(run->sweepId.isEmpty()) { h.fail(run->store.error()); return; }
-        auto columns=plan.names; columns.append({"status","energy","body_volumes","body_pressures","converged","convergence_known","run_id"}); if(plan.labelled()) columns.append({"trace","branch"}); run->csv=csvRow(columns);
-        run->context=ctx; run->context.jobUsage=true; std::weak_ptr<SweepExecution> weak=run;
-        run->context.cancelled=[weak] { const auto r=weak.lock(); return !r || r->cancelled(); };
-        h.setCancelHandler([weak] { if(const auto r=weak.lock()) if(r->worker) r->worker->cancel(); });
-        const auto problem=run->freeze();
+        auto columns=plan.names; columns.append({"status","energy","body_volumes","body_pressures","converged","convergence_known","run_id"}); if(plan.labelled()) columns.append({"trace","branch"}); run->header=csvRow(columns);
+        run->context=ctx; run->context.jobUsage=true; std::weak_ptr<SweepRun> weak=run;
+        run->context.cancelled=[weak] { const auto r=weak.lock(); return !r || !r->owner || !r->manager || r->job.cancelled(); };
+        // The job keeps these charges after the sweep object goes away.
+        QVector<std::shared_ptr<SweepExecution::Charge>> charges; QVector<std::shared_ptr<SweepExecution>> lanes;
+        for(int i=0;i<run->lanes;++i) {
+            lanes.append(std::make_shared<SweepExecution>(run));
+            charges.append(lanes.last()->charge); run->members.append(lanes.last());
+        }
+        h.engineSeconds=[charges,&h] { double total=0; for(const auto &charge:charges) total+=charge->total(h.elapsedSeconds()); return total; };
+        h.shutdownEngines=[weak] { const auto r=weak.lock(); return r ? r->holding() : 0; };
+        h.setCancelHandler([weak] {
+            const auto r=weak.lock(); if(!r) return;
+            const auto members=r->members;
+            for(const auto &member:members) if(const auto lane=member.lock()) if(lane->worker) lane->worker->cancel();
+        });
+        const auto problem=lanes.first()->freeze();
         if(!problem.isEmpty()) { h.fail(problem); return; }
-        run->next();
+        run->open=run->lanes;
+        // Engine launch blocks for a moment, so timers get a turn between lanes.
+        for(int i=1;i<lanes.size();++i) QTimer::singleShot(0,&sessions,[lane=lanes[i]] { lane->next(); });
+        lanes.first()->next();
     });
     reply({jobJson(*jobs.status(id),true),plan.parent.isEmpty()?"Sweep queued":"Cold branch queued",{},false});
 }
@@ -670,7 +822,7 @@ void registerSweepTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
 {
     ToolSpec t; t.name="sweep_run"; t.title=t.name; t.toolset="jobs"; t.destructive=true;
     t.description="Run a cold or ordered warm parameter sweep as a job and retain per-point evidence.";
-    t.inputSchema=objectSchema({{"session",prop("string",{})},{"design",prop("object",{})},{"parameters",prop("array",{})},{"combine",enumProp({"grid","zip"},{})},{"start",enumProp({"cold","warm"},{})},{"schedule",prop("string",{})},{"retry_once",prop("boolean","Allow one verified cold replacement on worker exit or silence, default false")},{"on_failure",enumProp({"stop","skip"},"After a failed case, default stop. skip keeps the gap, blocks its warm descendants and runs the other cases")},{"traces",enumProp({"forward","reverse","both"},"Case order, default forward; each trace starts cold")},{"silence_s",prop("number","Solve silence limit in seconds, default 600")},{"parallel",prop("integer",{})},{"outputs",prop("array",{})},{"target",prop("string",{})}}, {"parameters"}); t.outputSchema=jobSchema();
+    t.inputSchema=objectSchema({{"session",prop("string",{})},{"design",prop("object",{})},{"parameters",prop("array",{})},{"combine",enumProp({"grid","zip"},{})},{"start",enumProp({"cold","warm"},{})},{"schedule",prop("string",{})},{"retry_once",prop("boolean","Allow one verified cold replacement on worker exit or silence, default false")},{"on_failure",enumProp({"stop","skip"},"After a failed case, default stop. skip keeps the gap, blocks its warm descendants and runs the other cases")},{"traces",enumProp({"forward","reverse","both"},"Case order, default forward; each trace starts cold")},{"silence_s",prop("number","Solve silence limit in seconds, default 600")},{"parallel",prop("integer","Most cases to run at once. Default uses every free engine but one; a warm trace always runs in order")},{"outputs",prop("array",{})},{"target",prop("string",{})}}, {"parameters"}); t.outputSchema=jobSchema();
     t.handler=[&tools,&sessions,&pool,&jobs](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
         if(a.contains("session")==a.contains("design")) { reply(errorResult("Choose exactly one design or session")); return; }
         QString why; std::optional<Fluid::FluidDesign> design;

@@ -2,8 +2,8 @@
 #include "../fluid/limitsearch.h"
 
 namespace Mcp {
-// Serial sweep. Each continuation consumes its ticket before touching the
-// worker, including synchronous replies and destruction during close().
+// One sweep lane, one point at a time. Each continuation consumes its ticket
+// before touching the worker, including synchronous replies and destruction during close().
 class SweepAttempts {
 public:
     struct Ticket { std::string id; unsigned long long sequence; };
@@ -18,8 +18,9 @@ public:
         return true;
     }
     Ticket ticket() const { return current; }
+    bool holds(const Ticket &t) const { return t.sequence==current.sequence && t.id==current.id; }
     bool take(const Ticket &t) {
-        if(t.sequence!=current.sequence || t.id!=current.id) return false;
+        if(!holds(t)) return false;
         ++current.sequence;
         return true;
     }

@@ -2461,8 +2461,15 @@ P11 tank physics is incomplete and deferred by user instruction (D-200).
 document parameters by `values`, `linspace: [a,b,n]`, or decimal-exponent
 `logspace: [a,b,n]`, using grid or equal-length zip. Warm sweeps require runtime
 parameters and retain one owned engine in point order; cold sweeps regenerate
-per point and close each worker. The executor currently uses one active point
-(`parallel` is a concurrency ceiling). Each point has run evidence, and the
+per point and close each worker. Catalog 1.68 runs cold points at the same time, and the
+two traces of a warm sweep side by side; a warm trace itself stays in order. `parallel`
+is the most cases to run at once. Without it the sweep uses every free engine but one,
+because Apply validates each case in a second engine for a moment. `parallel_actual` in
+`spec.json`, `sweep.json` and the job result records the number used. Rows stay in case
+order. With `on_failure: stop`, a failure starts no new case, and cases already
+running finish and are kept; with `skip` the others go on. Stop ends every running case.
+More than one failure adds `errors` and `pending_failures` to the record. Engine time is charged per
+engine, so a parallel sweep saves waiting time, not job hours. Each point has run evidence, and the
 container links `sweep.csv` and `sweep.json`, including units, spec and provenance.
 Before worker acquisition, `spec.json` freezes the resolved design, user text
 and sweep options. Each point's `reservation.json` records its sweep and
@@ -2976,8 +2983,8 @@ Use `--engine` and `--cli` for explicit executable paths when using another layo
 Headless budgets accept `--engines` (integer 1..64), `--job-hours` (greater
 than 0, at most 10000), `--disk-gb` (greater than 0, at most 1000), and
 `--sweep-points` (integer 1..100000). Hours and GB must be finite. Defaults
-remain min(4, cores minus 1), bounded below by 1 engine; 6 hours; 2 GB; and
-200 points. The user sets these launch options; agents must not edit client
+are two thirds of the cores, from 3 engines on a 4-core PC to at most 13; 6 hours; 2 GB; and
+200 points. An engine count already saved in the window's preferences stays as it is. The user sets these launch options; agents must not edit client
 configuration to raise a budget. Attached mode uses the window's preferences.
 Headless mode owns private engines; attach requires an enabled window and user
 consent; auto tries attachment before private-engine fallback. `--toolsets`

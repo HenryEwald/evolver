@@ -143,7 +143,7 @@ def sweep():
     design["parameters"].append(dict(id="sweep-r", name="rr", expression="1", runtime=True))
     with Host("sweep") as h:
         points = [1, 2, 3, 4, 5, 6]
-        job = h.good("sweep_run", design=design, start="cold", schedule="fluid_report", parameters=[dict(name="rr", values=points)])["id"]
+        job = h.good("sweep_run", parallel=1, design=design, start="cold", schedule="fluid_report", parameters=[dict(name="rr", values=points)])["id"]
         states = h.watch(job, lambda s: s[-1]["progress"] >= 2 and "remaining_s" in s[-1])
         assert states[-1]["total"] == len(points) and all("remaining_s" not in s for s in states if s["progress"] == 0), states[-1]
         h.cancel(job)

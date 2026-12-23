@@ -104,7 +104,7 @@ def check_failed(h, row, text="b3 malformed case"):
 
 def cold(policy):
     with Host("cold-" + policy) as h:
-        state = h.finish(h.start("sweep_run", session=h.session(), schedule="fluid_report", on_failure=policy,
+        state = h.finish(h.start("sweep_run", parallel=1, session=h.session(), schedule="fluid_report", on_failure=policy,
                                  parameters=[dict(name="rr", values=[1, 2, 3])]))
         report, meta, rows = h.newest()
         want = ["ok", "failed", "ok"] if policy == "skip" else ["ok", "failed"]
@@ -120,7 +120,7 @@ def cold(policy):
 
 def warm():
     with Host("warm") as h:
-        h.finish(h.start("sweep_run", session=h.session(), schedule="fluid_report", start="warm", traces="both",
+        h.finish(h.start("sweep_run", parallel=1, session=h.session(), schedule="fluid_report", start="warm", traces="both",
                          on_failure="skip", parameters=[dict(name="rr", values=[1, 2, 3, 4])]))
         report, meta, rows = h.newest()
         got = [(r["trace"], r["rr"], r["status"]) for r in rows]
@@ -174,7 +174,7 @@ def solving(h, value, seen):
 
 def retry(mode):
     with Host("retry-" + mode) as h:
-        job = h.start("sweep_run", design=design, start="cold", retry_once=True, on_failure="skip",
+        job = h.start("sweep_run", parallel=1, design=design, start="cold", retry_once=True, on_failure="skip",
                       parameters=[dict(name="rr", values=[1, 2, 3])])
         seen = set()
         if mode == "stop":

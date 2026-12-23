@@ -35,7 +35,7 @@ async def run(args, project):
                 for case, wait_points in (('stop-before-points', 0), ('stop-after-first-point', 1), ('full-success', None)):
                     values = [60, 70] if wait_points is None else [50, 60, 70, 80, 90, 100]
                     job = await call('sweep_run', {'session': sid, 'parameters': [
-                        {'name': 'theta', 'values': values}], 'combine': 'grid', 'start': 'cold'})
+                        {'name': 'theta', 'values': values}], 'combine': 'grid', 'start': 'cold', 'parallel': 1})
                     jid = job['id']
                     if wait_points:
                         deadline = time.time() + 300

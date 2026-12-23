@@ -1,6 +1,7 @@
 #pragma once
 #include "headlessworkspace.h"
 #include <QSet>
+#include <algorithm>
 namespace Mcp {
 class EnginePool:public QObject {
 public:
@@ -14,6 +15,8 @@ public:
     bool reserveProcess(QString *why);
     void releaseProcess() { if(processes>0) --processes; }
     int inUse() const { return active.size(); }
+    int available() const { return std::max(0,int(policy.budget.engines-active.size()-closing.size()-processes)); }
+    bool settling() const { return !closing.isEmpty(); } // an engine is on its way out
 private:
     Policy &policy;
     QString executablePath;

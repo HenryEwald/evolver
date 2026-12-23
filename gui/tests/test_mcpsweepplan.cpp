@@ -25,6 +25,10 @@ UNIT_SUITE(mcpSweepEngine)
     Mcp::EnginePool opaque(policy,[&]()->Mcp::HeadlessWorkspace* { launched=true; return nullptr; });
     pin.clear();
     u.check(!opaque.acquire(&why,&pin) && !launched && pin.isEmpty(),"unknown executable cannot establish pin");
+    policy.budget.engines=2;
+    u.check(opaque.available()==2 && opaque.reserveProcess(&why) && opaque.available()==1 && !opaque.settling(),"free engines count reserved processes");
+    opaque.releaseProcess(); policy.budget.engines=0;
+    u.check(opaque.available()==0,"no free engine without a budget");
 }
 UNIT_SUITE(mcpSweepPlan)
 {
@@ -50,6 +54,19 @@ UNIT_SUITE(mcpSweepPlan)
     u.check(traced && traced->skip && traced->points.size()%2==0 && traced->traces.count("forward")==traced->points.size()/2
         && traced->points.first()==traced->points.last() && traced->traces.first()=="forward" && traced->traces.last()=="reverse","both traces mirror the cases");
     u.check(traced && !Mcp::planSweep(*design,both,traced->points.size()-1,&why) && why=="over_budget","both traces count against the point budget");
+    if(traced) {
+        const int half=traced->points.size()/2;
+        u.check(Mcp::sweepChains(*traced)==QVector<int>{0,half},"each warm trace is one chain");
+        u.check(!Mcp::sweepContinues(*traced,0) && Mcp::sweepContinues(*traced,1) && !Mcp::sweepContinues(*traced,half),"a warm case continues only its own trace");
+    }
+    u.check(grid && Mcp::sweepChains(*grid)==QVector<int>{0,1,2,3,4,5},"every cold case is its own chain");
+    auto ceiling=spec({a}); u.check(grid && grid->parallel==0,"parallel is automatic when not given");
+    ceiling["parallel"]=3; const auto capped=Mcp::planSweep(*design,ceiling,200,&why); u.check(capped && capped->parallel==3,"parallel ceiling kept");
+    for(const auto &bad:QJsonArray{0,-1,1.5,"4"}) { ceiling["parallel"]=bad; u.check(!Mcp::planSweep(*design,ceiling,200,&why) && why.contains("parallel"),"invalid parallel refused"); }
+    u.check(Mcp::sweepLanes(0,20,13,3600)==12 && Mcp::sweepLanes(4,20,13,3600)==4,"lanes leave one engine for Apply and respect the ceiling");
+    u.check(Mcp::sweepLanes(8,2,13,3600)==2 && Mcp::sweepLanes(8,20,3,3600)==2,"lanes never exceed chains or engines");
+    u.check(Mcp::sweepLanes(8,20,13,3.5)==3,"a short balance starts fewer lanes");
+    u.check(Mcp::sweepLanes(0,20,0,3600)==1 && Mcp::sweepLanes(0,20,1,3600)==1 && Mcp::sweepLanes(0,0,8,0)==1,"one lane always reports the refusal");
     both["on_failure"]="ignore"; u.check(!Mcp::planSweep(*design,both,200,&why) && why.contains("on_failure"),"unknown failure policy refused");
     u.check(!Mcp::planSweep(*design,spec({b},"grid","warm"),200,&why) && why.contains("runtime"),"warm regeneration refused");
     u.check(!Mcp::planSweep(*design,spec({a,b}),5,&why) && why=="over_budget","grid budget checked before allocation");

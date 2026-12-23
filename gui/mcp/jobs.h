@@ -22,6 +22,7 @@ class JobManager;
 class JobHandle {
 public:
     std::function<double()> engineSeconds;
+    std::function<int()> shutdownEngines; // engines a running sweep must still close
     // idle: seconds since the reported work last advanced.
     void setProgress(double p,double total,const QString &message,double idle=0);
     void touch() { progressAt=elapsedSeconds(); }

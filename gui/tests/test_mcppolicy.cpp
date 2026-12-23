@@ -20,7 +20,8 @@ UNIT_SUITE(mcpPolicy)
 #endif
     u.check(p.resolve("../file",dir.filePath("root"))==dir.filePath("file"),"relative resolution cleaned");
     const auto b=Mcp::defaultBudget();
-    u.check(b.engines>=1 && b.engines<=4 && b.jobHours==6 && b.diskGb==2 && b.sweepPoints==200,"bounded default budget");
+    u.check(b.engines>=1 && b.engines<=13 && b.jobHours==6 && b.diskGb==2 && b.sweepPoints==200,"bounded default budget");
+    u.check(Mcp::defaultEngines(1)==1 && Mcp::defaultEngines(4)==3 && Mcp::defaultEngines(8)==5 && Mcp::defaultEngines(20)==13 && Mcp::defaultEngines(64)==13,"default engines follow the core count");
     Mcp::Budget options=b;
     for(const auto &name:QStringList{"engines","job-hours","disk-gb","sweep-points"}) {
         const bool integer=name=="engines" || name=="sweep-points";

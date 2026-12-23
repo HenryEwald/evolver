@@ -60,7 +60,7 @@ def exercise(seconds, lane):
             request(1, "initialize", dict(protocolVersion="2025-11-25", capabilities={},
                                          clientInfo=dict(name="grid-budget", version="1")))
             request(None, "notifications/initialized", {})
-            jobs = [call("sweep_run", **spec)["id"] for _ in range(2 if lane == "pair" else 1)]
+            jobs = [call("sweep_run", parallel=1, **spec)["id"] for _ in range(2 if lane == "pair" else 1)]
             if lane == "retry":
                 while not any(b"/run.cmd" in f.read_bytes() for f in runs.glob("mcp-*/transcript.txt")):
                     assert server.poll() is None
@@ -82,12 +82,12 @@ def exercise(seconds, lane):
                 info = call("job_wait", id=job, timeout_s=20)
                 assert info["ready"], info
                 if lane in ("stop", "stallstop"):
-                    assert info["state"] == "partial" and not info.get("needs_confirmation"), info
+                    assert info["state"] == "cancelled" and not info.get("needs_confirmation"), info
                 else:
                     assert info.get("confirmation_kind") == "over_budget", info
             if lane in ("pair", "single", "stallstop", "retry"):
                 # Same host must retain settled charges after releasing the worker.
-                another = call("sweep_run", **spec)["id"]
+                another = call("sweep_run", parallel=1, **spec)["id"]
                 denied = call("job_wait", id=another, timeout_s=5)
                 assert denied.get("confirmation_kind") == "over_budget", denied
             server.stdin.close()

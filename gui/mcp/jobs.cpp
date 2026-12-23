@@ -127,13 +127,14 @@ double JobManager::runtimeSeconds() const
     for(const auto &h:records) seconds+=h->engineSeconds?h->engineSeconds():h->elapsedSeconds();
     return seconds;
 }
-// Hold shutdown time for each running sweep, including a pending restart.
+// Hold shutdown time for each engine of a running sweep, and for one engine
+// between cases or during a pending restart.
 // This is dispatch headroom only. Durable receipts always charge actual time.
 double JobManager::sweepBalance() const
 {
     double balance=hourBudget*3600-runtimeSeconds();
     for(const auto &h:records)
-        if(h->record.kind=="sweep_run" && h->record.state=="running") balance-=0.5;
+        if(h->record.kind=="sweep_run" && h->record.state=="running") balance-=0.5*std::max(1,h->shutdownEngines?h->shutdownEngines():1);
     return balance;
 }
 QString JobManager::start(const QString &kind,const QString &session,std::function<void(JobHandle &)> body)

@@ -96,7 +96,7 @@ def run_lane(lane):
     project = Path(tempfile.mkdtemp(prefix="R-" + lane + "-", dir=Path.cwd()))
     print(project, flush=True)
     server = Host(project)
-    spec = dict(design=design, parameters=[dict(name="rr", values=VALUES)], start="cold", retry_once=True)
+    spec = dict(design=design, parameters=[dict(name="rr", values=VALUES)], start="cold", retry_once=True, parallel=1)
     if lane in ("silent", "active"):
         spec["silence_s"] = 2
     job = server.call(2, "sweep_run", **spec)

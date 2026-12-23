@@ -1,7 +1,7 @@
 #include "version.h"
 namespace Mcp {
 QString serverVersion() { return QStringLiteral("0.2.0"); }
-QString catalogVersion() { return QStringLiteral("1.66.0"); }
+QString catalogVersion() { return QStringLiteral("1.68.0"); }
 
 QStringList instructionGuides()
 {
