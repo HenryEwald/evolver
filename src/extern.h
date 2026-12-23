@@ -2144,7 +2144,7 @@ extern int pmax[MAXPROCS];    /* available per calculator */
 #ifdef WIN32
 extern void * graphmutex;
 extern void * transforms_mutex;
-extern void * mem_mutex;
+extern CRITICAL_SECTION mem_mutex;
 extern unsigned int locking_thread; /* so we can tell who has it */
 /* Note ENTER_GRAPH_MUTEX and LEAVE_GRAPH_MUTEX form a {} block! */
 /* Also set up to be safe to nest within a thread. */
@@ -2170,8 +2170,11 @@ extern DWORD_PTR graphics_affinity_mask;
 #define ENTER_TRANSFORMS_MUTEX { MsgWaitForMultipleObjects(1,&transforms_mutex,0,100000,0); }
 #define LEAVE_TRANSFORMS_MUTEX  { ReleaseMutex(transforms_mutex);  }
 
-#define ENTER_MEM_MUTEX { MsgWaitForMultipleObjects(1,&mem_mutex,0,100000,0); }
-#define LEAVE_MEM_MUTEX  { ReleaseMutex(mem_mutex);  }
+/* A critical section, not a kernel mutex: list allocations take this lock,
+   and MsgWaitForMultipleObjects made separate evolver processes wait on each
+   other. */
+#define ENTER_MEM_MUTEX { EnterCriticalSection(&mem_mutex); }
+#define LEAVE_MEM_MUTEX  { LeaveCriticalSection(&mem_mutex); }
 
 #elif defined(PTHREADS)
 extern pthread_mutex_t graphmutex;

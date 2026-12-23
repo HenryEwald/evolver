@@ -1534,10 +1534,14 @@ int pmax[MAXPROCS];    /* available per calculator */
 
 #ifdef WIN32
 void * graphmutex;
-void * mem_mutex;
+CRITICAL_SECTION mem_mutex;
 void * transforms_mutex;
 unsigned int locking_thread; /* so we can tell who has it */
 DWORD_PTR graphics_affinity_mask;
+/* Lists are allocated before main() creates the other locks, so this one is
+   initialized when the program loads. */
+static void __attribute__((constructor)) init_mem_mutex(void)
+{ InitializeCriticalSectionAndSpinCount(&mem_mutex,1000); }
 #elif defined(PTHREADS)
 pthread_mutex_t graphmutex;
 pthread_mutex_t transforms_mutex;

@@ -171,7 +171,7 @@ int main(int argc,char *argv[])
 /* Mutex for use between graph thread and main thread. */
 /* Nameless to prevent interference between separate processes. */
   graphmutex = CreateMutex(NULL,0,NULL);
-  mem_mutex = CreateMutex(NULL,0,NULL);
+  /* mem_mutex is initialized at load time, in variable.c */
   transforms_mutex = CreateMutex(NULL,0,NULL);
 
 
