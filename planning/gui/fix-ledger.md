@@ -2682,16 +2682,18 @@ main used the same numbers for stabilization entries. Before the merge on
 - Triage: FIX-059 needs its owner to choose a status. Later entries may fail the same check.
 - Status: Reproduced
 
-### FIX-192: Results dock evidence spreads apart and overflows at display scale 1.5
-- Build: bin/evolver-gui.exe before and after SE-FIT A2.1 (same failures)
+### FIX-192: Limit search Results dock evidence spreads apart and overflows
+
+- Date: 2026-12-23
+- Build: bin/evolver-gui.exe of 2026-12-22 20:05 (before SE-FIT A2.1) and the A2.1 build, same failures
 - Kind: visual
 - Class: product
 - Origin: existing
-- Tried: Ran --verify-limit-search at display scale 1.5, window 1600x960 off the desktop.
+- Tried: Ran --verify-limit-search at display scale 1.5 and 1, window 1600x960 off the desktop.
 - Observed: Large gaps separate the endpoint, solver and file rows, so the dock scrolls. Checks "03 ... details fit dock", "03-dark accessible limitReload" and "focus limitInput" at 1000 and 1280 fail.
-- Expected: Rows stay together and fit, as at display scale 1.
+- Expected: Rows stay together and fit, as in the 2026-12-21 route on 8ca76c2a (se-fit-1a/checks.txt, session 47).
 - Error text: none
-- Workaround: Scroll the dock. For the route set QT_ENABLE_HIGHDPI_SCALING=0 and QT_FONT_DPI=96.
+- Workaround: Scroll the dock.
 - Session: Claude Code, 2026-12-23 (relay A2.1)
-- Triage: Baseline exe fails the same checks on a saved signed Bo record; not caused by the volume adapter.
+- Triage: The older exe fails the same checks on a saved signed Bo record, so the volume adapter is not the cause. The change that caused it lies between 8ca76c2a and that exe; not bisected.
 - Status: Reproduced

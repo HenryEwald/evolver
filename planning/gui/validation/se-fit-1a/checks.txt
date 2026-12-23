@@ -1874,3 +1874,15 @@ evolver.exe reloads model.fe and run.cmd of all four bracket runs with the
 same target, volume and exact z extremes. The signed Bo search beside them
 qualified with unchanged rows. The default coarse mesh passes in 82 s.
 Both searches are on one mesh: no mesh or Hessian evidence is claimed.
+Form: EVOLVER_VERIFY_LIMIT_SETUP=1 PASS (includes the volume bounds, the
+weightless design, Copy as JSON through the shared validation and Undo).
+SETUP=2 PASS: a volume search started with Run search qualifies [0.2375,
+0.275] on the coarse mesh; live table, Results and CSV name the volume.
+Default signed Bo route, scale 1: G-2 crossing, reload, history and orbit
+pass, 1526 checks pass, but ROUTE FAILS on 20 dock checks ("details
+fit dock", limitReload, focus limitInput). The exe built before A2.1 fails
+the same checks on a saved record: FIX-192, not fixed here. The first default
+run found a new A2.1 defect (null "parameter" refused every signed Bo job
+from the form); fixed and rerun. RETRY variants not rerun.
+gui-unit: all 457 suites pass on the final sources, run one per process.
+bin/ evolver-gui.exe, evolver-gui-unit.exe, evolver-mcp.exe updated (cmp ok).
