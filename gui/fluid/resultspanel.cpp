@@ -40,6 +40,20 @@
 #include <QEvent>
 #include <functional>
 
+// The height for a width comes from the current page alone. QTabWidget takes the
+// tallest page, which stretched the Report rows apart (FIX-192).
+class CurrentPageTabs : public QTabWidget {
+public:
+    int heightForWidth(int width) const override {
+        const auto page=currentWidget();
+        if(!page)return QTabWidget::heightForWidth(width);
+        const auto minimum=page->minimumSizeHint();
+        const auto frame=minimumSizeHint()-minimum;
+        const int inner=qMax(0,width-qMax(0,page->isVisible()?this->width()-page->width():0));
+        return frame.height()+qMax(minimum.height(),page->heightForWidth(inner));
+    }
+};
+
 namespace {
 // FIX-083: the History projection plus every published field a report reads
 // or that marks its inputs stale. Equality alone never renews a report; it is
@@ -226,13 +240,23 @@ QWidget *Shell::buildFluidResults() {
     };
     if(fluidResultsTab==1)new ReportControlsOnShow(widget,buildControls);
     else buildControls();
-    auto tabs=new QTabWidget;tabs->setObjectName("fluidResultsTabs");
+    auto tabs=new CurrentPageTabs;tabs->setObjectName("fluidResultsTabs");
     tabs->addTab(page,"Report");tabs->addTab(buildSweepPanel(),"Sweep");
     tabs->addTab(StlExportController::of(this)->buildView(),"Export STL");   // SE-FIT E1 (D-EXP-2)
     tabs->addTab(SequenceController::of(this)->buildView(),"Sequence");   // SE-FIT E3 (D-EXP-7)
     tabs->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     tabs->setMinimumWidth(0);
     tabs->setCurrentIndex(fluidResultsTab);
+    // Hidden pages leave the minimum height too; see CurrentPageTabs.
+    auto fitCurrent=[tabs]{
+        for(int i=0;i<tabs->count();++i) {
+            auto policy=tabs->widget(i)->sizePolicy();
+            policy.setVerticalPolicy(i==tabs->currentIndex()?QSizePolicy::Preferred:QSizePolicy::Ignored);
+            tabs->widget(i)->setSizePolicy(policy);
+        }
+    };
+    fitCurrent();
+    connect(tabs,&QTabWidget::currentChanged,tabs,fitCurrent);
     connect(tabs,&QTabWidget::currentChanged,this,[this](int index){fluidResultsTab=index;});
     return tabs;
 }
