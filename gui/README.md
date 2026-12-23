@@ -2481,6 +2481,9 @@ budget. Actual, requested and cap are separate fields. It never refines.
 Catalog 1.64 (SE-FIT C2) adds `mesh_cleanup`. It trials edge collapse and swap on short edges
 and poor triangles from a saved checkpoint, and reloads and verifies the checkpoint when a
 trial does not improve the counts within the volume and constraint tolerances.
+Catalog 1.65 (SE-FIT C3) adds `mesh_loop`. It relaxes, measures, cleans or refines the mesh once
+and relaxes again, within limits on cycles, steps, facets and cleanups. It is complete only when
+the energy and mesh tests both pass on the same final state.
 Catalog 1.62 (SE-FIT B5): `job_status`, `job_wait` and `job_result` add `stage`, `elapsed_s`
 and `last_progress_s` (seconds since a new stage, step or engine output). `remaining_s` is
 an estimate from the mean time of finished units. It appears only for case queues and

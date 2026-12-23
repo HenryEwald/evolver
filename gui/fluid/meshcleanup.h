@@ -32,7 +32,7 @@ struct CleanupRule {
     QString problem() const;            // empty when valid
 };
 struct CleanConstraint { int number = 0; bool nonnegative = false, nonpositive = false, global = false; };
-struct CleanModel { QString freeFacet; QVector<CleanConstraint> constraints; QVector<int> boundaries; QStringList fixedQuantities; };
+struct CleanModel { QString freeFacet; QVector<CleanConstraint> constraints; QVector<int> boundaries; QStringList fixedQuantities; QString invalidate; };   // invalidate: see convergenceReset()
 struct CleanMesh {
     struct Vertex { qint64 id = 0; double p[3] = {0, 0, 0}; bool fixed = false; QVector<int> on; bool isProtected = false, touches = false; };
     struct Edge { qint64 id = 0, v[2] = {0, 0}; double length = 0; bool isProtected = false; };
@@ -47,6 +47,10 @@ struct CleanupMetric {
     double shortestEdge = NAN, minAngle = NAN;   // degrees
     int total() const { return shortEdges + poorTriangles; }
 };
+// SE-FIT C3: assignments, each after "; ", that withdraw a convergence flag or
+// counter left by an earlier solve. Only variables the engine already has are
+// named; empty when there are none. Every mesh change sends them with it.
+QString convergenceReset(const QJsonObject &state);
 // Fails for models whose cleanup is not supported or not fully published.
 std::optional<CleanModel> cleanModel(const QJsonObject &state, QString *why);
 // Recalculates, then lists the whole mesh in engine order.

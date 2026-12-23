@@ -110,7 +110,7 @@ public:
         }
         if (trials >= maxTrials) { finish(done, "trial_limit", "The trial limit was reached"); return; }
         ++trials; ctx.progress(trials, 0, QString("Trial %1").arg(trials)); auto self = shared_from_this();
-        command(cleanupCommand(saved.mesh, op, edges), false, [self, op, edges](const QString &failed) {
+        command(cleanupCommand(saved.mesh, op, edges) + model.invalidate, false, [self, op, edges](const QString &failed) {
             if (failed == "changed") { self->foreign(); return; }
             if (!failed.isEmpty() || self->ctx.cancelled()) { self->abandon(op, edges, failed); return; }
             self->list(false, [self, op, edges](std::optional<CleanMesh> mesh, const QString &why) {

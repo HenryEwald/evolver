@@ -20,7 +20,7 @@ Effect effect(const QString &name,const QJsonObject &args)
         "issue_record","session_summary"};
     static const QSet<QString> engine{
         "session_open","session_close","engine_command","action_run","design_apply","design_solve",
-        "results_get","sweep_run","cold_branch_start","case_queue_run","replay_cli","critical_fill_find","limit_search_find","limit_family_find","stability_check","mesh_target_check","mesh_cleanup",
+        "results_get","sweep_run","cold_branch_start","case_queue_run","replay_cli","critical_fill_find","limit_search_find","limit_family_find","stability_check","mesh_target_check","mesh_cleanup","mesh_loop",
         "existence_find","regime_map_run"};
     static const QSet<QString> writes{
         "viewport_capture","design_save","design_generate","export_data",

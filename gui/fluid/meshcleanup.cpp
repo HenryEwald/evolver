@@ -66,6 +66,16 @@ QString CleanupRule::problem() const
     if (!(std::isfinite(volumeTolerance) && volumeTolerance > 0 && std::isfinite(constraintTolerance) && constraintTolerance > 0)) return "The tolerances must be positive";
     return {};
 }
+QString convergenceReset(const QJsonObject &state)
+{
+    static const QStringList names{"fluid_relax_converged", "fluid_window_count", "gui_converge_steps"};
+    QString out;
+    for (const auto &v : state.value("parameters").toArray()) {
+        const auto name = v.toObject().value("name").toString();
+        if (names.contains(name)) out += "; " + name + " := 0";
+    }
+    return out;
+}
 std::optional<CleanModel> cleanModel(const QJsonObject &state, QString *why)
 {
     const auto fail = [why](const QString &w) { if (why) *why = w; return std::nullopt; };
@@ -85,6 +95,7 @@ std::optional<CleanModel> cleanModel(const QJsonObject &state, QString *why)
     for (const auto &v : state.value("boundaries").toArray()) m.boundaries << v.toObject().value("number").toString().toInt();
     if (!state.value("quantities").isArray()) return fail("The engine did not publish its quantities");
     for (const auto &v : state.value("quantities").toArray()) if (v.toObject().value("kind").toString() == "fixed") m.fixedQuantities << v.toObject().value("name").toString();
+    m.invalidate = convergenceReset(state);
     return m;
 }
 QString cleanListCommand(const CleanModel &m)

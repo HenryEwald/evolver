@@ -1,5 +1,6 @@
 #include "tools_mesh.h"
 #include "meshcleanup.h"
+#include "meshloop.h"
 #include "schema.h"
 #include "sessions.h"
 #include "tools_core.h"
@@ -106,5 +107,45 @@ void registerMeshTools(ToolRegistry &tools, SessionManager &sessions)
         runMeshCleanup(sessions, a.value("session").toString(), rule, trials, timeout, ctx, reply);
     };
     tools.add(c);
+
+    ToolSpec l; l.name = "mesh_loop"; l.title = "Relax and refine mesh"; l.toolset = "jobs"; l.destructive = true;
+    l.description = "Relax, measure, clean or refine once and relax again, until the energy and one mesh rule both pass on the same final state or a limit ends the run. Names oscillation, facet cap, step, cycle and time budgets apart. Never exceeds the facet cap by refining.";
+    l.inputSchema = objectSchema({{"session", prop("string", "Session ID")},
+        {"max_free_edge", prop("number", "Rule: longest free edge at most this model length")},
+        {"min_free_vertices", prop("integer", "Rule: at least this many free vertices")},
+        {"facet_cap", prop("integer", "Budget over all facets")},
+        {"tolerance", prop("number", "Energy change of the last step; default the design's, else 1e-7")},
+        {"max_cycles", prop("integer", "Relaxations, 1 to 50, default 6")},
+        {"max_steps", prop("integer", "g steps over the whole run, default 5000")},
+        {"max_cleanups", prop("integer", "Cleanup passes, 0 to 50, default 0 (off)")},
+        {"cleanup_trials", prop("integer", "Trials in one pass, 1 to 200, default 20")},
+        {"short_edge", prop("number", "Cleanup: free edges below this model length are short")},
+        {"poor_angle_deg", prop("number", "Cleanup: free triangles with a smaller angle are poor; below 60")},
+        {"timeout_s", prop("number", "Whole run, default 600")}}, {"session", "facet_cap"});
+    l.outputSchema = objectSchema({{"outcome", enumProp({"complete", "incomplete", "cancelled", "unknown", "error"}, {})}, {"cause", prop("string", {})}, {"reason", prop("string", {})},
+        {"final", QJsonObject{{"type", QJsonArray{"object", "null"}}}}, {"used", prop("object", {})}, {"limits", prop("object", {})}, {"cycles", prop("array", {})}, {"cleanups", prop("array", {})}},
+        {"outcome", "cause", "reason", "final", "used", "limits", "cycles", "cleanups"});
+    const auto loopSchema = l.inputSchema;
+    l.handler = [&sessions, loopSchema](const QJsonObject &a, ToolContext ctx, ToolReply reply) {
+        QString why; if (!validateArgs(loopSchema, a, &why)) { reply(failure(why)); return; }
+        if (a.contains("max_free_edge") == a.contains("min_free_vertices")) { reply(failure("Give exactly one of max_free_edge or min_free_vertices")); return; }
+        MeshLoopRequest q; q.target.facetCap = a.value("facet_cap").toInt();
+        if (a.contains("max_free_edge")) q.target.maxEdge = a.value("max_free_edge").toDouble(NAN);
+        else { q.target.rule = Fluid::MeshRule::MinFreeVertices; q.target.minVertices = a.value("min_free_vertices").toInt(); }
+        q.limits.cycles = a.value("max_cycles").toInt(q.limits.cycles); q.limits.steps = a.value("max_steps").toInt(q.limits.steps);
+        q.limits.cleanups = a.value("max_cleanups").toInt(0); q.limits.trials = a.value("cleanup_trials").toInt(q.limits.trials);
+        if (a.contains("short_edge")) q.rule.shortEdge = a.value("short_edge").toDouble(-1);
+        if (a.contains("poor_angle_deg")) q.rule.poorAngle = a.value("poor_angle_deg").toDouble(-1);
+        q.rule.collapse = a.contains("short_edge"); q.rule.swap = a.contains("poor_angle_deg");
+        if (q.limits.cleanups == 0 && (q.rule.collapse || q.rule.swap || a.contains("cleanup_trials"))) { reply(failure("Set max_cleanups to use the cleanup rule")); return; }
+        const auto *w = sessions.find(a.value("session").toString());
+        if (!w) { reply(failure("Unknown session")); return; }
+        if (const auto d = w->design()) q.tolerance = Fluid::Evaluator(*d).value(d->study.tolerance, &why).value_or(NAN);
+        if (a.contains("tolerance")) q.tolerance = a.value("tolerance").toDouble(NAN);
+        q.timeout = a.value("timeout_s").toDouble(600);
+        if (!std::isfinite(q.tolerance) || q.tolerance <= 0 || !std::isfinite(q.timeout) || q.timeout <= 0) { reply(failure("Positive tolerance and timeout_s required")); return; }
+        runMeshLoop(sessions, a.value("session").toString(), q, ctx, reply);
+    };
+    tools.add(l);
 }
 }

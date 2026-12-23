@@ -1299,3 +1299,33 @@ SETUP=6 25 PASS lines again. bin/ evolver-gui, evolver-gui-unit and evolver-mcp
 updated, cmp OK; the engine and CLI did not change.
 Not run: mesh_cleanup in an attached GUI session or on a generated design.
 Not checked: quantities assigned to single facets of a swapped pair.
+
+Relay C3 (2026-12-23). mesh_loop, catalog 1.65.0. Core gui/fluid/meshloop, case
+gui/mcp/meshloop, suite meshLoop (48 checks, scripted engine). Both tests and the
+defect counts come from one engine command, and "complete" also needs the live
+model_generation and state_revision to be the measured ones.
+check-mesh-loop.py PASS, 23 checks, about half a minute:
+  refined      cube, edge 0.3: 24, 96, 384 facets, complete. The two earlier
+               flat-energy results were coarse, and are marked not current. The CLI
+               repeats the run (4.852152890558), one more step changes 9.7e-9, and a
+               finer mesh gives 4.8400 against 4.8360 for the sphere
+  coarse       energy passes, resolution fails: facet_cap and cycle_budget
+  unconverged  resolution passes, energy fails: iteration_budget
+  oscillating  cube with fixed scale 0.5, energies near 5.899 and 5.988: a two-cycle
+               named after 168 steps
+  cleaned      three cleanups, 488 -> 434 facets, complete, 36 short edges left; the
+               CLI finds the same longest edge, energy, volume and defects
+  both         488 clean, 486 refine, 1944 clean, 1906 complete
+  time, cancel time_budget and cancelled, each with no final result
+  design       cleanup refused on an applied design; relax and refine run there
+An earlier fluid_relax_converged of 1 is 0 after the run.
+Only on the scripted engine: a mesh that relaxes back (repeated_state) and one that
+switches A, B, A (two_cycle). No real model with a mesh-level cycle was found or
+looked for.
+First failures, kept: three were faults of the script (command syntax, a cleanup rule
+with nothing to accept, no design in the session).
+Units PASS: 462 suites, 15525 checks. check-mesh-cleanup.py 28 and check-mesh-target.py
+14/14 again. bin/ evolver-gui, evolver-gui-unit and evolver-mcp updated, cmp OK; the
+engine and CLI did not change.
+Not built: window controls. Not run: mesh_loop in an attached GUI session.
+SETUP=6 passed again after the C3 measurement command was split (26 PASS lines, no FAIL).

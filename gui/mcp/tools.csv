@@ -65,7 +65,8 @@ limit_family_find,jobs,Study Limit family,gui/mcp/tools_limitsearch.cpp
 checks_get,design,Checks panel,gui/mcp/tools_channel.cpp
 stability_check,jobs,Results Check stability,gui/mcp/tools_channel.cpp
 mesh_target_check,jobs,Mesh Check mesh target,gui/mcp/tools_mesh.cpp
-mesh_cleanup,jobs,none (Screen 08 cleanup controls come with SE-FIT C3),gui/mcp/tools_mesh.cpp
+mesh_cleanup,jobs,none (runs inside mesh_loop),gui/mcp/tools_mesh.cpp
+mesh_loop,jobs,none (window controls not built),gui/mcp/tools_mesh.cpp
 existence_find,jobs,Study Existence,gui/mcp/tools_channel.cpp
 regime_map_run,jobs,Study Regime map,gui/mcp/tools_channel.cpp
 moments_get,design,Results volume moments,gui/mcp/tools_study.cpp
