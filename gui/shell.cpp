@@ -15,6 +15,7 @@
 #include "tutorial/player.h"
 #include "workspacechrome.h"
 #include "criticalpanel.h"
+#include "fluid/meshtargetpanel.h"
 #include "ide/editorworkspace.h"
 #include "ide/programrunner.h"
 #include <QStackedWidget>
@@ -1196,6 +1197,7 @@ void Shell::attachEngine(Engine *controller)
     QTimer::singleShot(0,this,[this] { configureAutomation(); });
     finishFluidSweep("engine replaced");
     Critical::engineFinished(*this,"engine replaced");   // D-243
+    meshTargetFinished(*this,"engine replaced");
     // D-244 stage 5: a request made on the old engine ends here.
     if(handoff.pending()) cancelHandoff(QStringLiteral("The engine restarted before the load finished."));
     // Generation numbers are local to a process. An equal number in the new
@@ -1364,6 +1366,7 @@ void Shell::attachEngine(Engine *controller)
         if(engine->failed || engine->finished) finishFluidResults("error");
         if(engine->failed || engine->finished) finishFluidSweep("error");
         if(engine->failed || engine->finished) Critical::engineFinished(*this,"error");   // D-243
+        if(engine->failed || engine->finished) meshTargetFinished(*this,"error");
         updateWorkflow();
         if(ribbon||findChild<QPushButton *>("fluidResultsUpdate")) {
             refreshDesignPanels();
@@ -1411,6 +1414,7 @@ void Shell::attachEngine(Engine *controller)
         finishFluidResults(outcome);
         finishFluidSweep(outcome);
         Critical::engineFinished(*this,outcome);   // D-243: Stability panel and Convergence monitor
+        meshTargetFinished(*this,outcome);   // SE-FIT C1
         // V13: a program Run learns its outcome from the same record.
         if(programRunner) programRunner->commandFinished(outcome,at);   // D-238 Task 30
         // D-238 Task 27: an Editor Apply or script read may be waiting for this end.
@@ -1441,6 +1445,7 @@ void Shell::attachEngine(Engine *controller)
         refreshConsoleVocabulary();
         retireFluidResults();
         Critical::engineStateChanged(*this);   // D-243
+        meshTargetStateChanged(*this);
         if(geometryGenerationShown && geometryGenerationShown!=engine->stateGeneration &&
            !(modelHistory && modelHistory->holdingFrame())) {
             viewport->clearSnapshot("Model reloaded; waiting for its geometry");

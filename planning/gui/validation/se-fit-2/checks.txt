@@ -1247,3 +1247,28 @@ Not run: a live regime map or existence search in the window; SETUP=1, SETUP=4,
 the default limit-search route and check-predict.py.
 Units PASS: all 459 suites, 15329 checks. bin/ evolver-gui, evolver-gui-unit and
 evolver-mcp updated, cmp OK; the engine and CLI did not change.
+
+Relay C1, 2026-12-23. Mesh target: one resolution rule and a facet budget.
+Code: gui/fluid/meshtarget.cpp, meshtargetpanel.cpp, gui/mcp/tools_mesh.cpp.
+Definition: a facet is free unless it is fixed, on a parametric boundary or on an
+equality constraint. Its edges and end points are free, contact lines and fixed
+rims included. One command relaxes until one step changes the energy by at most
+the tolerance, then lists the same final state. The check never refines.
+check-mesh-target.py PASS 14/14 on the final evolver-mcp, engine and CLI:
+- mound.fe: 24 facets, 20 free facets, 32 free edges, 13 free vertices and
+  longest free edge 1.403133049499836, all equal to the CLI aggregates
+- each rule fails on the coarse mound with converged energy and passes after
+  refinement (edge 0.25 after 3, 100 vertices after 2)
+- a target equal to the actual value passes; one ulp or one vertex short fails
+- a cap of 4N-1 facets is incomplete (facet_cap) while the energy passes; a mesh
+  over the cap is incomplete although its target passes
+- all facets fixed: unknown, actual null
+Screen 08: limit-search SETUP=6 PASS 25 checks, DPR 1.5 (build-gui/a4/c1gui), same
+cases on cube.fe, a stale result after r, and an applied millimetre design
+(0.1766 mm > 0.05 mm, L0 0.644797 mm). An agent compared 08-cap-light with
+approved/08-light. Verdict Partial: rule, target, cap, values and callout are
+there; histogram (C5), cleanup (C2), cycle (C3) and Classify (C4) are not.
+Exact limits were checked in model lengths; millimetre values round once.
+Units PASS: all 460 suites, 15396 checks. bin/ evolver-gui, evolver-gui-unit and
+evolver-mcp updated, cmp OK; the engine and CLI did not change.
+Not run: other GUI routes that open the Mesh panel, and quadratic models.

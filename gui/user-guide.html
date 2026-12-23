@@ -2300,6 +2300,19 @@ rerun it, and the unfinished cases directly after it, as a new family with a new
 time limit. Its tooltip gives the case count and branch. The new family names the
 gap it came from. The first family keeps its gap and logs; switch between them
 with Family history.</p></section>
+<section><a name="mesh-target"></a><h2>Mesh target</h2>
+<p>In Design, open <strong>Mesh</strong>. Under Mesh target choose one resolution rule:
+<strong>Max free-edge length</strong> or <strong>Min free vertices</strong>. Enter the target and
+a <strong>facet cap</strong>. The cap is a budget, not a resolution goal.
+<strong>Check mesh target</strong> relaxes the loaded model until the energy change is at most
+the study tolerance, then measures the same state. It does not refine the mesh.</p>
+<p>The free surface is every facet that is not fixed, not on a parametric boundary and not on an
+equality constraint, with its edges and their end points. Contact lines and fixed rims count.</p>
+<p>The result is <em>Complete</em> only when the energy, the target and the cap all pass; a value
+equal to its limit passes. It is <em>Incomplete</em> when the mesh is over the cap, or misses its
+target and one more refinement (four times the facets) would exceed the cap, even if the energy
+passes. It is <em>Unknown</em> when the model has no free facets. If the model changes later, the
+panel asks for a new check.</p></section>
 <section><a name="case-queue"></a><h2>Case queue</h2>
 <p>A case queue is a saved, ordered list of datafiles and commands. It records the
 SHA-256 of every datafile, include and command, and of the engine, when it is

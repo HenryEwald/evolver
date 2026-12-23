@@ -3,6 +3,7 @@
 #include "accelerationpanel.h"
 #include "criticalfillpanel.h"
 #include "limitsearchpanel.h"
+#include "meshtargetpanel.h"
 #include "casequeuepanel.h"
 #include "regimepanel.h"
 #include "designdockscroll.h"
@@ -653,6 +654,7 @@ void Shell::buildMeshForm(QFormLayout *form)
     diagnostics->setObjectName("designMeshDiagnostics");
     diagnostics->setWordWrap(true);
     form->addRow(diagnostics);
+    buildMeshTargetForm(*this,form);
 
 }
 

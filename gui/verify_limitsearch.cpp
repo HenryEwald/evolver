@@ -14,6 +14,7 @@
 #include "fluid/casequeuepanel.h"
 #include "mcp/casequeue.h"
 #include "fluid/limitsearchpanel.h"
+#include "fluid/meshtargetpanel.h"
 QJsonObject recordLimitFamilyFixture(Shell &,const QJsonArray &,const QByteArray &);
 #include <QTime>
 #include <QHeaderView>
@@ -614,6 +615,76 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         else check(false,"missing "+key);
     };
     if(!check(button("limitRun")&&button("limitRun")->isVisible(),"Study opens Limit search"))return 1;
+    if(qEnvironmentVariableIntValue("EVOLVER_VERIFY_LIMIT_SETUP")==6){
+        // SE-FIT C1, screen 08: each rule on its own, the cap, exact limits, an
+        // empty selection and a later mesh change, on the loaded coarse cube.
+        shell.showDesignPanel("Mesh");
+        QTest::qWait(500);
+        auto field=[&](const char *name){return shell.findChild<QLineEdit *>(name);};
+        auto label=[&](const char *name){auto l=shell.findChild<QLabel *>(name);return l?l->text():QString("missing");};
+        auto until=[&](auto ready,int limit){QElapsedTimer clock;clock.start();while(!ready()&&clock.elapsed()<limit)QTest::qWait(50);return ready();};
+        auto idle=[&]{return engine.ready&&!engine.busy()&&engine.inputContext().isEmpty();};
+        auto command=[&](const QString &text){if(!until(idle,20000)||!shell.dispatch(text,"Verify"))return false;QTest::qWait(150);return until(idle,20000);};
+        auto measure=[&](int rule,const QString &target,const QString &cap){
+            auto rules=shell.findChild<QComboBox *>("meshTargetRule");
+            if(!rules||!until(idle,20000))return QJsonObject();
+            rules->setCurrentIndex(rule);Q_EMIT rules->activated(rule);
+            field("meshTargetValue")->setText(target);field("meshTargetCap")->setText(cap);
+            if(!until([&]{auto b=button("meshTargetCheck");return b&&b->isEnabled();},10000))return QJsonObject();
+            button("meshTargetCheck")->click();QTest::qWait(100);
+            until([&]{auto b=button("meshTargetCheck");return b&&b->isEnabled()&&b->text()=="Check mesh target";},60000);
+            QTest::qWait(200);return meshTargetRecord(shell);
+        };
+        auto shot=[&](const QString &name){
+            for(auto scheme:{Theme::Scheme::Light,Theme::Scheme::Dark}){
+                Theme::setOverride(scheme);Theme::apply(*qApp);shell.refreshDesignPanels();QTest::qWait(400);
+                if(auto area=qobject_cast<QScrollArea *>(shell.designMeshDock->widget()))if(auto n=shell.findChild<QLabel *>("meshTargetNotice"))area->ensureWidgetVisible(n);
+                QTest::qWait(200);
+                check(shell.screen()->grabWindow(shell.winId()).save(directory+"/"+name+(scheme==Theme::Scheme::Dark?"-dark.png":"-light.png")),name+" capture");
+            }
+        };
+        if(!check(button("meshTargetCheck")&&field("meshTargetValue")&&field("meshTargetCap"),"08 mesh target controls"))return 1;
+        check(label("meshTargetEnergy")=="Not checked"&&label("meshTargetResolution")=="Not checked","08 nothing shown before a check");
+        auto r=measure(0,"0.2","100000");
+        check(r["outcome"]=="incomplete"&&r["cause"]=="resolution"&&r["energy"].toObject()["result"]=="pass"&&label("meshTargetResolution").contains(" > 0.2"),"08 coarse cube misses the edge target: "+label("meshTargetResolution"));
+        check(command("m 0"),"zero motion");
+        r=measure(0,"0.2","100000");
+        const auto actual=r["resolution"].toObject()["actual"].toString();const int facets=r["facet_cap"].toObject()["facets"].toInt(),count=r["selection"].toObject()["free_vertices"].toInt();
+        check(measure(0,actual,"100000")["outcome"]=="complete"&&label("meshTargetNotice").startsWith("Complete."),"08 exact edge limit passes: "+actual);
+        const auto exact=measure(1,QString::number(count),"100000");
+        check(exact["outcome"]=="complete"&&label("meshTargetResolution")==QString("%1 \u2265 %1").arg(count),"08 exact vertex limit passes: "+label("meshTargetResolution"));
+        check(button("meshTargetCheck")->width()>=button("meshTargetCheck")->sizeHint().width(),"08 the check button shows its whole label");
+        check(measure(1,QString::number(count+1),"100000")["cause"]=="resolution","08 one vertex short is incomplete");
+        r=measure(0,"0.2",QString::number(4*facets-1));
+        check(r["energy"].toObject()["result"]=="pass"&&r["outcome"]=="incomplete"&&r["cause"]=="facet_cap"&&label("meshTargetNotice")=="Incomplete. Refining again would exceed the facet cap.","08 hard cap is incomplete with converged energy");
+        check(label("meshTargetFacets")==QString("%1 of at most %2").arg(facets).arg(4*facets-1),"08 cap shown apart: "+label("meshTargetFacets"));
+        shot("08-cap");
+        check(command("r")&&until([&]{return label("meshTargetNotice")=="The model changed after this check. Check again.";},5000)&&meshTargetRecord(shell)["stale"].toBool(),"08 a later refinement marks the check stale");
+        field("meshTargetValue")->setText("abc");
+        check(!button("meshTargetCheck")->isEnabled(),"08 an invalid target cannot start");
+        check(command("set facet fixed"),"no free facets");
+        r=measure(0,"0.2","100000");
+        check(r["outcome"]=="unknown"&&r["cause"]=="empty_selection"&&label("meshTargetResolution")=="Unknown","08 empty selection is unknown");
+        shot("08-unknown");
+        // An applied millimetre design: the target and actual use its unit.
+        auto metric=d;
+        metric.units.system="si";metric.units.length="mm";metric.fluids[0].density="1000";metric.fluids[1].tension="72";
+        metric.gravity=decltype(metric.gravity)();metric.gravity.enabled=false;metric.acceleration=decltype(metric.acceleration)();metric.study.refinements=0;
+        shell.applyDesignEdit(metric,"Millimetre design");
+        QString saved;
+        check(shell.saveDesign(directory+"/metric.fe",&saved)&&shell.runDesignAction("design.study_apply")&&until([&]{return shell.loadedDesignHash==shell.design.sha256Hex()&&shell.loadedDesignGeneration==engine.stateGeneration&&idle();},60000),"millimetre design applied "+saved);
+        QTest::qWait(500);
+        r=measure(0,"0.05","100000");
+        const double scale=shell.generatedStudy?shell.generatedStudy->scales.L0*1000:0;
+        const double model=r["resolution"].toObject()["actual"].toString().toDouble(),requested=r["resolution"].toObject()["requested"].toString().toDouble();
+        log<<"L0 "<<scale<<" mm, actual "<<model<<" model lengths, "<<label("meshTargetResolution")<<", "<<r["reason"].toString()<<'\n';
+        check(scale>0&&scale!=1&&std::abs(requested*scale-0.05)<1e-15&&label("meshTargetResolution")==QString("%1 mm > 0.05 mm").arg(model*scale,0,'g',4),"08 target and actual in millimetres");
+        check(r["selection"].toObject()["free_facets"].toInt()>0&&r["energy"].toObject()["result"]=="pass","08 the gas surface against a one-sided wall is free");
+        shot("08-mm");
+        Theme::setOverride(std::nullopt);
+        log<<(pass?"RESULT PASS":"RESULT FAIL")<<'\n';
+        return pass?0:1;
+    }
     if(qEnvironmentVariableIntValue("EVOLVER_VERIFY_LIMIT_SETUP")==5){
         // SE-FIT B4, screen 07: ten approved cases, Stop during case 5, a
         // changed include, Resume of 8-10 and a budget below the reserve.

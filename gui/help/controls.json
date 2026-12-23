@@ -33075,6 +33075,86 @@
       "since": "D-258"
     },
     {
+      "id": "design.meshTargetRule",
+      "object": "meshTargetRule",
+      "workspace": "design",
+      "title": "Resolution rule",
+      "short": "Choose which mesh measure the target applies to.",
+      "what": "Max free-edge length is a goal for the longest edge of the free surface. Min free vertices is a goal for its vertex count. The facet cap is a budget, not a goal.",
+      "sources": [
+        "gui/user-guide.html#mesh-target",
+        "gui/fluid/meshtargetpanel.cpp:meshTargetRule"
+      ],
+      "manual": "../gui/user-guide.html#mesh-target",
+      "act": "set",
+      "how": "Open Mesh in Design.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT C1"
+    },
+    {
+      "id": "design.meshTargetValue",
+      "object": "meshTargetValue",
+      "workspace": "design",
+      "title": "Mesh target",
+      "short": "The length or vertex count that the free surface must reach.",
+      "what": "A longest free edge equal to the target passes. A vertex count equal to the target passes. Lengths use the design unit when the engine holds this design, else model lengths.",
+      "sources": [
+        "gui/user-guide.html#mesh-target",
+        "gui/fluid/meshtargetpanel.cpp:meshTargetValue"
+      ],
+      "manual": "../gui/user-guide.html#mesh-target",
+      "act": "set",
+      "how": "Open Mesh in Design.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT C1"
+    },
+    {
+      "id": "design.meshTargetCap",
+      "object": "meshTargetCap",
+      "workspace": "design",
+      "title": "Facet cap (budget)",
+      "short": "The most facets the model may have. A budget, not a goal.",
+      "what": "Counts all facets. The check is incomplete when the mesh is over the cap, or when it misses its target and one more refinement would exceed the cap, even if the energy has converged.",
+      "sources": [
+        "gui/user-guide.html#mesh-target",
+        "gui/fluid/meshtargetpanel.cpp:meshTargetCap"
+      ],
+      "manual": "../gui/user-guide.html#mesh-target",
+      "act": "set",
+      "how": "Open Mesh in Design.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT C1"
+    },
+    {
+      "id": "design.meshTargetCheck",
+      "object": "meshTargetCheck",
+      "workspace": "design",
+      "title": "Check mesh target",
+      "short": "Relax the loaded mesh, then measure it.",
+      "what": "Runs single iterations until the energy change is at most the study tolerance, then measures the same state. It never refines. Facets that are fixed, on a parametric boundary or on an equality constraint are not part of the free surface. Without free facets the result is unknown.",
+      "sources": [
+        "gui/user-guide.html#mesh-target",
+        "gui/fluid/meshtargetpanel.cpp:meshTargetCheck"
+      ],
+      "manual": "../gui/user-guide.html#mesh-target",
+      "act": "trigger",
+      "how": "Open Mesh in Design.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "SE-FIT C1"
+    },
+    {
       "id": "design.designPreviewMesh",
       "object": "designPreviewMesh",
       "workspace": "design",
