@@ -30,7 +30,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | C1 | delivered, resolution rule, free selection and facet budget after relaxation (check-mesh-target.py); Screen 08 verdict partial | se-fit-2/checks.txt, relay C1 |
 | C2 | delivered, checkpointed collapse and swap trials as the MCP tool mesh_cleanup (check-mesh-cleanup.py); Screen 08 cleanup controls left to C3 | se-fit-2/checks.txt, relay C2 |
 | C3 | delivered, the coupled relax, clean and refine loop as the MCP tool mesh_loop (check-mesh-loop.py); no window controls: Screen 08 trial cleanup, cleanup checks, cycle count and Restore checkpoint are open | se-fit-2/checks.txt, relay C3 |
-| C4-C5 | not started | |
+| C4 | delivered, Classify on a saved copy of a converged state as the MCP tool point_classify, with the escape as the separate tool saddle_escape_start (check-classify.py); no new window controls | se-fit-2/checks.txt, relay C4 |
+| C5 | not started | |
 | D1-D4 | not started | |
 | E1-E5 | Merged bcb405a5 | [Integration checks](../validation/se-fit-integration/checks.txt) |
 

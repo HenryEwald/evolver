@@ -2484,6 +2484,11 @@ trial does not improve the counts within the volume and constraint tolerances.
 Catalog 1.65 (SE-FIT C3) adds `mesh_loop`. It relaxes, measures, cleans or refines the mesh once
 and relaxes again, within limits on cycles, steps, facets and cleanups. It is complete only when
 the energy and mesh tests both pass on the same final state.
+Catalog 1.66 (SE-FIT C4) adds `point_classify`. It saves a converged state and runs the Stability
+page's Classify check on that copy in a private engine, so the session keeps its state and Stop only
+closes the copy. `classification.json` keeps inertia and modes apart from the energy and never judges
+a crossing. `saddle_escape_start` follows a recorded saddle's negative mode in a new session, only
+when it is called.
 Catalog 1.62 (SE-FIT B5): `job_status`, `job_wait` and `job_result` add `stage`, `elapsed_s`
 and `last_progress_s` (seconds since a new stage, step or engine output). `remaining_s` is
 an estimate from the mean time of finished units. It appears only for case queues and

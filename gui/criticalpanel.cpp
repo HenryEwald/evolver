@@ -57,22 +57,6 @@ QLabel *note(const QString &text, const QString &name = {})
 }
 void muted(QLabel *label) { label->setStyleSheet(QString("color: %1;").arg(Theme::tokens(Theme::current()).mutedText.name())); }
 
-// The engine settings a command must leave as it found them, from the
-// engine's own published state.
-EngineState engineState(const QJsonObject &values)
-{
-    EngineState e;
-    const auto second = values.value("second_order").toObject();
-    e.linearMetric = second.value("linear_metric").toBool();
-    e.hessianNormal = second.value("normal").toBool(true);
-    const auto topology = values.value("topology_settings").toObject();
-    e.autopop = topology.value("autopop").toBool(); e.autochop = topology.value("autochop").toBool();
-    const auto representation = values.value("representation").toString();
-    e.soapfilm = representation.isEmpty() || representation == "soapfilm";
-    e.dimension = values.value("space_dimension").toString().toInt() == 2 ? 2 : 3;
-    return e;
-}
-
 // ---- Convergence monitor -------------------------------------------------
 
 struct Source {

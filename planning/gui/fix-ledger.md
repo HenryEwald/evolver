@@ -2746,3 +2746,19 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: Claude Code, 2026-12-23 (relay B5)
 - Triage: The three failures remain with sweeppanel.cpp from d0a62d17. The change that introduced them was not found; find who calls refreshDesignPanels during a private run.
 - Status: Reproduced
+
+### FIX-196: Two chats started in the same millisecond share one transcript
+
+- Date: 2026-12-23
+- Build: build-gui evolver-gui-unit.exe, relay C4
+- Kind: gui
+- Class: product
+- Origin: existing
+- Tried: evolver-gui-unit chatQueue, 40 runs.
+- Observed: "the next message starts a new transcript" fails in 7 of 40 runs.
+- Expected: Every new chat has its own session ID and transcript.
+- Error text: none
+- Workaround: none needed; a user cannot end a chat and start another within one millisecond.
+- Session: Claude Code, 2026-12-23 (relay C4)
+- Triage: gui/assist/chatqueue.cpp:96 builds the ID from the time to the millisecond. Add a counter or a UUID part.
+- Status: Reproduced

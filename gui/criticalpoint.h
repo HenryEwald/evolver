@@ -11,6 +11,7 @@
 // boundary parameter p1) in vertex attributes, and puts them back before it
 // ends, so a check never changes the user's surface. The attributes are
 // defined by definitions(), which goes outside any redirected block.
+#include <QJsonObject>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -29,6 +30,9 @@ struct EngineState {
     bool soapfilm = true;        // representation == "soapfilm": vertex normals exist
     int dimension = 3;           // space_dimension: 2 or 3 coordinates
 };
+
+// The same settings from the engine's own published state.
+EngineState engineState(const QJsonObject &publishedValues);
 
 // Rigid-mode pins and the generated gap energy of a fluid study (CC-9, R-5).
 // Both are empty for a model that is not a generated study.
@@ -163,6 +167,7 @@ struct PerturbSide {
     bool settled = false;        // the relax stopped on tolerance, not on the step limit
     int negative = -1, zero = -1, positive = -1;
     bool kept = false;           // coordinates saved for Load
+    bool fellAway = false;       // it ended lower and farther away than the push alone
 };
 struct PerturbResult {
     bool valid = false; QString error;

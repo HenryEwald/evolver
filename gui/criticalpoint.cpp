@@ -181,6 +181,20 @@ QString saveIterate(const EngineState &e)
 }
 }
 
+EngineState engineState(const QJsonObject &values)
+{
+    EngineState e;
+    const auto second = values.value("second_order").toObject();
+    e.linearMetric = second.value("linear_metric").toBool();
+    e.hessianNormal = second.value("normal").toBool(true);
+    const auto topology = values.value("topology_settings").toObject();
+    e.autopop = topology.value("autopop").toBool(); e.autochop = topology.value("autochop").toBool();
+    const auto representation = values.value("representation").toString();
+    e.soapfilm = representation.isEmpty() || representation == "soapfilm";
+    e.dimension = values.value("space_dimension").toString().toInt() == 2 ? 2 : 3;
+    return e;
+}
+
 QString definitions()
 {
     return "define vertex attribute gui_cp_x0 real[5]\n"
@@ -546,12 +560,13 @@ PerturbResult parsePerturb(const QString &text, double tolerance)
     // anything else. Tangential drift lowers the energy a little on a true
     // minimum too, but it moves the surface back toward the start (D-243).
     int away = 0, back = 0;
-    for (const auto &s : r.sides) {
+    for (auto &s : r.sides) {
         const double scale = std::max(1.0, std::fabs(r.startEnergy));
         const double push = std::isfinite(s.pushEnergy) ? std::fabs(s.pushEnergy - r.startEnergy) : 0;
         const bool lower = s.energyChange < -std::max({push, tolerance * scale, 1e-12});
         const bool farther = !std::isfinite(s.pushDistance) || s.distance > s.pushDistance;
-        if (lower && farther) ++away; else ++back;
+        s.fellAway = lower && farther;
+        if (s.fellAway) ++away; else ++back;
     }
     if (away == 0)
         r.summary = r.sides.size() == 1 ? "The side came back to the starting energy, so the point behaves as a minimum along this mode."
