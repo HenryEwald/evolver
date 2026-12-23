@@ -19,6 +19,8 @@ struct Domain {
     double lo = -std::numeric_limits<double>::infinity();
     double hi = std::numeric_limits<double>::infinity();
     static Domain signedBond() { return {"signed_bond", -std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()}; }
+    // Volumes start at the smallest normal double: zero and subnormals are not a bubble.
+    static Domain gasVolume() { return {"gas_volume", std::numeric_limits<double>::min(), std::numeric_limits<double>::infinity()}; }
     static Domain fraction() { return {"fraction", 0, 1}; }
     bool contains(double x) const { return x == x && x >= lo && x <= hi && x > -std::numeric_limits<double>::infinity() && x < std::numeric_limits<double>::infinity(); }
 };

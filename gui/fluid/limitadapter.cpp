@@ -1,4 +1,5 @@
 #include "limitadapter.h"
+#include "evaluator.h"
 #include "generator.h"
 #include <QJsonArray>
 #include <cmath>
@@ -78,5 +79,62 @@ QString verifyAppliedBond(const GeneratedStudy &study, const QJsonObject &state)
         if (!good || applied != expected) return "Engine " + it.key() + " = " + text + " differs from generated " + it.value();
     }
     return {};
+}
+std::optional<FluidDesign> withGasVolume(const FluidDesign &d, const Id &gas, double volume, QString *why)
+{
+    const auto refuse = [why](const QString &reason) { if (why) *why = reason; return std::optional<FluidDesign>(); };
+    if (!std::isfinite(volume) || volume <= 0) return refuse("Gas volume must be finite and positive");
+    if (d.units.system != "dimensionless") return refuse("Gas volume search requires a dimensionless design (D-186)");
+    const auto *f = d.feature(gas);
+    if (!f || f->suppressed || f->role != Role::Gas) return refuse("Gas volume search requires an active gas body");
+    if (f->kind != FeatureKind::Sphere) return refuse("Gas volume search requires a sphere; " + f->name + " is another shape");
+    if (f->gasModel != "fixed_volume") return refuse("Gas volume search requires the fixed-volume gas model on " + f->name);
+    if (!f->dims.value("seed_mesh").isEmpty() || !f->dims.value("shape").isEmpty() || f->dims.contains("volume"))
+        return refuse("Gas volume search does not support the separate seed shape on " + f->name);
+    QString error; const auto L0 = Evaluator(d).value(d.units.lengthScale, &error);
+    if (!L0 || !std::isfinite(*L0) || *L0 <= 0) return refuse("Length scale is not a positive number" + (error.isEmpty() ? QString() : ": " + error));
+    const double radius = *L0 * std::cbrt(volume / (4 * 3.14159265358979323846 / 3));
+    if (!std::isfinite(radius) || radius <= 0) return refuse("Gas volume has no representable radius");
+    auto copy = d;
+    for (auto &feature : copy.features) if (feature.id == gas) feature.dims["radius"] = exactDecimal(radius);
+    return copy;
+}
+static const Authoring::Body *generatedBody(const GeneratedStudy &study, const QString &label)
+{
+    for (const auto &b : study.model.bodies) if (b.sourceLabel == label) return &b;
+    return nullptr;
+}
+QString verifyGeneratedVolume(const GeneratedStudy &study, const QString &label, double volume)
+{
+    const auto *b = generatedBody(study, label);
+    if (!b || !b->targetVolume) return "Generated body " + label + " has no volume target";
+    bool ok = false; const double target = b->targetVolume->toDouble(&ok);
+    if (!ok || !std::isfinite(target) || !(std::abs(target - volume) <= kGasVolumeRounding * volume))
+        return "Generated volume target " + *b->targetVolume + " of body " + label + " differs from requested " + exactDecimal(volume);
+    return {};
+}
+QJsonObject gasVolumeRecord(const FluidDesign &d, const GeneratedStudy &study, const Id &gas, const QString &label, double volume)
+{
+    const auto *f = d.feature(gas); const auto *b = generatedBody(study, label);
+    return {{"gas_volume", exactDecimal(volume)}, {"unit", "L0^3"}, {"gas", gas}, {"body", label}, {"radius", f ? f->dims.value("radius") : QString()},
+            {"generated_target", b && b->targetVolume ? *b->targetVolume : QString()}, {"length_scale", d.units.lengthScale}, {"L0", exactDecimal(study.scales.L0)}, {"bond", d.gravity.bond},
+            {"convention", "radius = L0*cbrt(3V/(4 pi)); the sphere and its mesh are regenerated for every probe; other fluid bodies keep their authored geometry"}};
+}
+QString verifyAppliedVolume(const GeneratedStudy &study, const QString &label, double volume, const QJsonObject &state)
+{
+    const auto generated = verifyGeneratedVolume(study, label, volume); if (!generated.isEmpty()) return generated;
+    const QString expected = *generatedBody(study, label)->targetVolume;
+    for (const auto &v : state.value("bodies").toArray()) {
+        const auto b = v.toObject(); if (b.value("ordinal").toString() != label) continue;
+        if (!b.value("fixed_volume").toBool()) return "Engine body " + label + " has no fixed volume";
+        bool targetOk = false, solvedOk = false;
+        const QString text = b.value("target_volume").toString(), solvedText = b.value("volume").toString();
+        const double target = text.toDouble(&targetOk), solved = solvedText.toDouble(&solvedOk);
+        if (!targetOk || target != expected.toDouble()) return "Engine volume target " + text + " of body " + label + " differs from generated " + expected;
+        if (!solvedOk || !std::isfinite(solved) || !(std::abs(solved - target) <= kGasVolumeSolved * target))
+            return "Solved volume " + solvedText + " of body " + label + " misses its target " + text + " by more than 1e-8 relative";
+        return {};
+    }
+    return "Engine state does not list body " + label;
 }
 }

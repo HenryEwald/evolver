@@ -33,4 +33,25 @@ QJsonObject signedBondRecord(const FluidDesign &, const GeneratedStudy &, double
 // Empty when the engine's numerical state reports exactly the generated value
 // of every bond parameter; otherwise the reason the sample is refused.
 QString verifyAppliedBond(const GeneratedStudy &, const QJsonObject &numericalState);
+
+// SE-FIT A2 positive bubble volume (unit L0^3, model units). The search varies
+// the fixed volume of one free spherical gas body. Each probe is a copy whose
+// sphere radius is exactDecimal(L0*cbrt(3V/(4 pi))), regenerated from scratch;
+// the volume target of a solved surface is never edited.
+// The copy requires a dimensionless design, a finite V > 0 and an active,
+// fixed-volume Gas sphere without a separate seed shape.
+std::optional<FluidDesign> withGasVolume(const FluidDesign &, const Id &gas, double volume, QString *why);
+// Relative rounding allowed between V and the volume of the regenerated
+// sphere (cube root, decimal radius and 4 pi r^3/3): a few units in the last place.
+constexpr double kGasVolumeRounding = 1e-14;
+// Relative difference allowed between the solved and the target body volume,
+// the fixed limit the critical-fill search already uses.
+constexpr double kGasVolumeSolved = 1e-8;
+// Empty when the generated body (source label) has a volume target equal to V
+// within kGasVolumeRounding; enclosed bodies or feature modifiers fail here.
+QString verifyGeneratedVolume(const GeneratedStudy &, const QString &body, double volume);
+QJsonObject gasVolumeRecord(const FluidDesign &, const GeneratedStudy &, const Id &gas, const QString &body, double volume);
+// Empty when the engine reports the body as fixed-volume, with exactly the
+// generated target, and its solved volume meets the target.
+QString verifyAppliedVolume(const GeneratedStudy &, const QString &body, double volume, const QJsonObject &numericalState);
 }

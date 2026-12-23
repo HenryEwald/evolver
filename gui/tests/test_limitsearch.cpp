@@ -225,6 +225,58 @@ UNIT_SUITE(signedBond)
     u.check(exactDecimal(0.1).toDouble() == 0.1 && exactDecimal(-1e-300).toDouble() == -1e-300, "A2: exact decimal round-trips");
 }
 
+UNIT_SUITE(gasVolume)
+{
+    const auto base = bondBubble();
+    const double pi = 3.14159265358979323846;
+    QString why;
+    const auto state = [](const QString &target, const QString &volume, bool fixed = true) {
+        return QJsonObject{{"bodies", QJsonArray{QJsonObject{{"ordinal", "1"}, {"target_volume", target}, {"volume", volume}, {"fixed_volume", fixed}}}}};
+    };
+    QStringList models;
+    for (double v : {0.01, 4 * pi * 0.027 / 3, 0.2}) {
+        const auto d = withGasVolume(base, "bubble", v, &why); const auto name = exactDecimal(v);
+        u.check(d && d->gravity.bond == base.gravity.bond && d->features[0].dims == base.features[0].dims && base.features[1].dims.value("radius") == "0.3",
+                "volume " + name + " changes only the copied sphere: " + why);
+        if (!d) continue;
+        const auto study = generate(*d);
+        u.check(study.errors.isEmpty() && verifyGeneratedVolume(study, "1", v).isEmpty(), "volume " + name + " regenerates with its target: " + study.errors.join("; ") + verifyGeneratedVolume(study, "1", v));
+        if (!study.errors.isEmpty()) continue;
+        models << QString::fromUtf8(emitDatafile(study));
+        const auto target = *study.model.bodies[0].targetVolume;
+        const auto record = gasVolumeRecord(*d, study, "bubble", "1", v);
+        u.check(record.value("gas_volume") == name && record.value("generated_target") == target && record.value("radius") == d->features[1].dims.value("radius"), "volume " + name + " mapping record");
+        const double t = target.toDouble();
+        u.check(verifyAppliedVolume(study, "1", v, state(target, exactDecimal(t * (1 + 1e-10)))).isEmpty(), "volume " + name + " applied target and solved volume accepted");
+        u.check(verifyAppliedVolume(study, "1", v, state(exactDecimal(t * (1 + 1e-9)), target)).contains("differs from generated"), "volume " + name + " other engine target refused");
+        u.check(verifyAppliedVolume(study, "1", v, state(target, exactDecimal(t * (1 + 1e-6)))).contains("misses its target")
+                    && verifyAppliedVolume(study, "1", v, state(target, "nan")).contains("misses its target"), "volume " + name + " unmet or non-finite solved volume refused");
+        u.check(verifyAppliedVolume(study, "1", v, state(target, target, false)).contains("no fixed volume")
+                    && verifyAppliedVolume(study, "1", v, {}).contains("does not list") && verifyAppliedVolume(study, "1", v * 1.001, state(target, target)).contains("differs from requested"),
+                "volume " + name + " unfixed, missing or stale body refused");
+    }
+    u.check(models.size() == 3 && models[0] != models[1] && models[1] != models[2], "each volume emits its own geometry");
+    auto scaled = base; scaled.units.lengthScale = "2";
+    const auto twice = withGasVolume(scaled, "bubble", 0.01, &why);
+    u.check(twice && verifyGeneratedVolume(generate(*twice), "1", 0.01).isEmpty()
+                && std::abs(twice->features[1].dims.value("radius").toDouble() - 2 * std::cbrt(0.03 / (4 * pi))) < 1e-15, "L0 = 2 keeps the volume in L0^3");
+    for (double bad : {0.0, -0.1, double(NAN), double(INFINITY)}) u.check(!withGasVolume(base, "bubble", bad, &why) && why.contains("finite and positive"), "nonpositive or non-finite volume refused");
+    const auto refused = [&](std::function<void(FluidDesign &)> edit, const QString &text) { auto d = base; edit(d); return !withGasVolume(d, "bubble", 0.1, &why) && why.contains(text); };
+    u.check(refused([](FluidDesign &d) { d.units.system = "si"; }, "dimensionless"), "SI design refused");
+    u.check(refused([](FluidDesign &d) { d.features[1].suppressed = true; }, "active gas") && !withGasVolume(base, "tank", 0.1, &why), "suppressed gas or wall refused");
+    u.check(refused([](FluidDesign &d) { d.features[1].kind = FeatureKind::Box; }, "sphere"), "non-spherical gas refused");
+    u.check(refused([](FluidDesign &d) { d.features[1].gasModel = "ideal_gas"; }, "fixed-volume"), "ideal gas refused");
+    u.check(refused([](FluidDesign &d) { d.features[1].dims["seed_mesh"] = "cube"; }, "seed shape"), "separate seed shape refused");
+    u.check(refused([](FluidDesign &d) { d.units.lengthScale = "0"; }, "Length scale"), "nonpositive length scale refused");
+    auto off = base; off.gravity.enabled = false;
+    u.check(withGasVolume(off, "bubble", 0.1, &why).has_value(), "volume search needs no gravity");
+    // The pure search keeps its rules in the positive domain.
+    namespace L = Fluid::Limit; L::Spec s; s.domain = L::Domain::gasVolume(); s.lo = 0.1; s.hi = 0.2; s.width = 0.01; s.specDigest = "x";
+    u.check(L::validate(s).empty(), "positive volume bracket valid"); s.lo = 0;
+    u.check(!L::validate(s).empty(), "zero lower volume refused"); s.lo = -0.1;
+    u.check(!L::validate(s).empty(), "negative lower volume refused");
+}
+
 UNIT_SUITE(familyOrientation)
 {
     const auto base = bondBubble();
