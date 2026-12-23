@@ -2670,7 +2670,10 @@ crossing, history and orbit checks.
 Use fresh output directories and process-local variables for these variants.
 
 - `EVOLVER_VERIFY_LIMIT_SETUP=1` checks axis changes, invalid ranges,
-  worker limits, suppressed gas and Undo without launching a search.
+  worker limits, suppressed gas, the gas volume parameter and Undo without
+  launching a search.
+- `EVOLVER_VERIFY_LIMIT_SETUP=2` runs one coarse gas volume search from the
+  form to Results and CSV.
 - `EVOLVER_VERIFY_LIMIT_RETRY=finish` injects the same p03 exit and lets
   the replacement search finish. Run `audit-limit.py --finished-retry ROUTE`
   and `replay-g2.py PRIVATE_WORK_DIR ROUTE` from

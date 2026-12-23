@@ -1862,3 +1862,15 @@ Also limitSearch 131, signedBond 27, mcpLimitSearch 37 PASS.
 Not run: full gui-unit and the limit-search route (no production source
 changed). Screen 01 visual verdict stays Partial pending user sign-off.
 bin/evolver-gui-unit.exe updated (cmp ok).
+
+Relay A2.1 (2026-12-23). Gas volume adapter wired into the shared job, MCP
+schema and Study form; signed Bo frozen spec, rows and result compared with
+digests recorded before the change (mcpLimitSearch 62, 60 repeats under load).
+check-volume.py HOST ENGINE CLI TEMPLATE 1 on fixture G (Bo 0, omega 2, one
+refinement, V 0.2 to 0.35, width 0.02): endpoint max z 0.34880 / 0.40842.
+Rising max z and falling min z both bracket V in [0.25625, 0.275], 5 cold
+probes each; every solved volume within 1.1e-8 relative. A separate
+evolver.exe reloads model.fe and run.cmd of all four bracket runs with the
+same target, volume and exact z extremes. The signed Bo search beside them
+qualified with unchanged rows. The default coarse mesh passes in 82 s.
+Both searches are on one mesh: no mesh or Hessian evidence is claimed.

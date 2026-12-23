@@ -721,7 +721,7 @@ bool Shell::dispatch(const LimitSearchJob &request) {
     c->live={{"gas",args["gas"]},{"observable",QJsonObject{{"axis",args["axis"]},{"extreme",args["extreme"]}}},
              {"sense",args["sense"]},{"plane",QString::number(args["plane"].toDouble(),'g',17)},
              {"tolerance",QString::number(args["tolerance"].toDouble(),'g',17)},{"start","cold"}};
-    if(args["parameter"]=="gas_volume")c->live["parameter"]=QJsonObject{{"name","gas_volume"}};
+    if(args.value("parameter")=="gas_volume")c->live["parameter"]=QJsonObject{{"name","gas_volume"}};
     c->current=-1;
     ++c->revision;
     if(!QDir().mkpath(c->sessions.project)) {

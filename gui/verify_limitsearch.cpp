@@ -612,6 +612,50 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         else check(false,"missing "+key);
     };
     if(!check(button("limitRun")&&button("limitRun")->isVisible(),"Study opens Limit search"))return 1;
+    if(qEnvironmentVariableIntValue("EVOLVER_VERIFY_LIMIT_SETUP")==2){
+        // SE-FIT A2: one gas volume search from the form to Results, without
+        // refinement so that each private solve is short.
+        auto coarse=d;
+        coarse.study.refinements=0;
+        shell.applyDesignEdit(coarse,"Coarse volume search");
+        shell.runDesignAction("design.limit_search");
+        QTest::qWait(600);
+        auto parameter=shell.findChild<QComboBox *>("limit_parameter");
+        if(!check(parameter,"parameter control"))return 1;
+        parameter->setCurrentIndex(parameter->findData("gas_volume"));
+        set("lower","0.2");set("upper","0.35");set("width","0.05");set("plane","0.381");set("tolerance","0.0001");
+        QTest::qWait(500);
+        if(!check(button("limitRun")->isEnabled(),"volume job enabled"))return 1;
+        button("limitRun")->click();
+        auto attempts=shell.findChild<QTableWidget *>("limitAttempts");
+        auto live=shell.findChild<QWidget *>("limitLiveGraphic");
+        QElapsedTimer clock;clock.start();
+        while(clock.elapsed()<60000&&attempts&&attempts->rowCount()<2)QTest::qWait(100);
+        check(attempts&&attempts->rowCount()==2&&attempts->horizontalHeaderItem(1)->text()=="Gas volume (L0^3)"
+              &&QSet<double>{attempts->item(0,1)->text().toDouble(),attempts->item(1,1)->text().toDouble()}==QSet<double>{0.2,0.35},
+              "live attempts list requested volumes");
+        check(live&&live->accessibleName()=="Supported interval / gas volume (L0^3)","live interval names gas volume");
+        while(clock.elapsed()<300000&&limitSearchEvidence(shell).isEmpty())QTest::qWait(100);
+        const auto result=limitSearchEvidence(shell);
+        const auto b=result["bracket"].toObject();
+        const double low=b["lower"].toString().toDouble(),high=b["upper"].toString().toDouble();
+        log<<"job "<<result["state"].toString()<<" "<<result["reason"].toString()<<" "<<result["error"].toString()<<" ["<<low<<", "<<high<<"]\n";
+        if(!check(result["qualified"].toBool()&&result["parameter"]=="gas_volume"&&low>=0.2&&high<=0.35&&high>low&&high-low<=0.05,"volume search from the form is qualified"))return 1;
+        shell.setProperty("limitReportOpen",true);
+        shell.fluidResultsTab=0;
+        shell.showDesignPanel("Results");
+        QTest::qWait(800);
+        auto probes=shell.findChild<QTableWidget *>("limitProbes");
+        auto interval=shell.findChild<QWidget *>("limitInterval");
+        check(probes&&probes->horizontalHeaderItem(1)->text()=="Gas volume (L0^3)"&&probes->rowCount()==result["probes"].toArray().size(),"Results lists gas volumes");
+        check(interval&&interval->isVisible()&&interval->accessibleName()=="Final interval / gas volume (L0^3)","Results interval names gas volume");
+        const auto csv=limitSearchCsv(shell).split('\n');
+        check(csv[0].startsWith("search_id,attempt_id,probe,gas_volume,")&&csv.size()==result["probes"].toArray().size()+2
+              &&!csv[1].section(',',3,3).isEmpty(),"CSV names and lists gas volumes");
+        check(shell.screen()->grabWindow(shell.winId()).save(directory+"/volume-results.png"),"volume Results capture");
+        log<<(pass?"RESULT PASS":"RESULT FAIL")<<'\n';
+        return pass?0:1;
+    }
     set("lower","-1");set("upper","1");set("width","0.0625");set("plane","nan");set("tolerance","0.001");
     QTest::qWait(450);
     check(!button("limitRun")->isEnabled(),"nonfinite plane rejected");
@@ -2039,6 +2083,11 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         const auto request=Mcp::parseLimitSearch(copied,&copyWhy);
         check(request&&request->gasVolume()&&request->spec.lo==0.2&&request->spec.hi==0.35,"copied volume specification passes the shared MCP validation "+copyWhy);
         shell.designUndo.undo();
+        shell.runDesignAction("design.limit_search");   // Undo rebuilds the Study panel
+        QTest::qWait(600);
+        parameter=shell.findChild<QComboBox *>("limit_parameter");
+        lowerField=shell.findChild<QLineEdit *>("limit_lower");
+        if(!check(parameter&&lowerField&&parameter->currentData()=="gas_volume"&&lowerField->text()=="0.2","rebuilt panel keeps the volume search"))return 1;
         if(auto scope=shell.findChild<QComboBox *>("limit_scope")){
             scope->setCurrentIndex(scope->findData("family"));
             QTest::qWait(500);

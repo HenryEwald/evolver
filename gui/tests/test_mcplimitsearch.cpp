@@ -178,7 +178,11 @@ UNIT_SUITE(mcpLimitSearch)
     if (parsed) {
         auto fixed = *parsed; fixed.frozen["design_sha256"] = "D"; fixed.spec.specDigest = "S";
         u.check(digest(fixed.frozen) == "a6373862994f59858b37ccb6e269ac4ebd106f28e6b1e32f1968a2dc38bf9e70", "A2.1: signed Bo frozen spec is byte-identical to the recorded one");
-        u.check(digest(limitSearchResult(t.search, t.rows, fixed)) == "63238e44daedff7dd7b8ee06f964fbca3dd7dbe1a98156c3c39f08b3a710be94", "A2.1: signed Bo rows and result are byte-identical to the recorded ones");
+        // The two endpoint probes run together and may finish in either order.
+        // The recorded digest has the upper endpoint (p01) first.
+        auto rows = t.rows;
+        if (rows[0].toObject()["probe"] == "p00") { const auto lower = rows.takeAt(0); rows.insert(1, lower); }
+        u.check(digest(limitSearchResult(t.search, rows, fixed)) == "63238e44daedff7dd7b8ee06f964fbca3dd7dbe1a98156c3c39f08b3a710be94", "A2.1: signed Bo rows and result are byte-identical to the recorded ones");
     }
     // Gas volume through the same entry.
     auto volumeArgs = args; volumeArgs["parameter"] = "gas_volume"; volumeArgs["bracket"] = QJsonArray{0.2, 0.35}; volumeArgs["width"] = 0.01;
