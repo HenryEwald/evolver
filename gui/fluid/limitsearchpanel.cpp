@@ -1850,6 +1850,7 @@ QWidget *limitSearchPanel(Shell &s) {
             auto label=qobject_cast<QLabel *>(rows->labelForField(numbers[key]));
             if(!label||label->text()==text)continue;
             label->setText(text);
+            label->setWordWrap(false);   // a wrapped short label is clipped at the row height
             numbers[key]->setAccessibleName(text);
         }
         const auto a=args();
