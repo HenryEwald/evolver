@@ -34,7 +34,9 @@ public:
     // A panel's footer row. It shows while its owner is shown in the current
     // form, and goes with the owner when a rebuild replaces the form.
     void addFooter(QWidget *row,QWidget *owner) {
-        row->setProperty("designDockFooterOwner",QVariant::fromValue(static_cast<QObject *>(owner)));
+        // The row survives until deleteLater runs. A second form rebuild can
+        // call sync() after the first owner has already been destroyed.
+        row->setProperty("designDockFooterOwner",QVariant::fromValue(QPointer<QWidget>(owner)));
         rows->layout()->addWidget(row);
         owner->installEventFilter(this);
         QObject::connect(owner,&QObject::destroyed,row,[row]{row->hide();row->deleteLater();});
@@ -43,7 +45,7 @@ public:
     void sync() {
         bool any=false;
         for(auto row:rows->findChildren<QWidget *>(QString(),Qt::FindDirectChildrenOnly)) {
-            auto owner=qobject_cast<QWidget *>(row->property("designDockFooterOwner").value<QObject *>());
+            auto owner=row->property("designDockFooterOwner").value<QPointer<QWidget>>();
             const bool shown=owner&&widget()&&widget()->isAncestorOf(owner)&&!owner->isHidden();
             row->setVisible(shown);
             any=any||shown;

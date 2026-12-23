@@ -1,0 +1,47 @@
+SE-FIT session 179, 2026-12-22
+Merge bcb405a5, parents 0af522af and 3d1c2b0b. Automatic merge, no conflicts.
+Raw output under build-gui/fit179. CLI and engine built with build-native
+(TDM-GCC 10.3). GUI and unit targets built with build-gui (Qt 6.8.3,
+MinGW-w64 13.1). Four repo bin copies checked with cmp.
+
+CLI smoke PASS 6 -> 4.90465376266204
+Fresh standalone GUI protocol build build-protocol-fit179
+ctest 2/2, test_protocol.py 22/22, test_real_engine.py 59 PASS
+Additional real-engine halfcat.fe query using test_real_engine.Peer
+Two exact 4x4 row-major string matrices (identity and X reflection),
+untruncated. First three facet no_transform flags false.
+
+Off-desktop real-window regressions, EVOLVER_VERIFY_NO_FOCUS=1,
+QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1,
+harness Retry 0, Parallel 2, run 20261222-195809-c6165ee1.
+Selected export routes explicitly because the development plan selector
+does not map gui/export. Used design-start and the Design export preview.
+design-workspace requests active-window keyboard focus and was excluded.
+
+Output gate on fresh stl-export files
+stl_reader.py check 116 PASS. report read 12 individual STL paths.
+Zero nonmanifold edges, normal mismatches, zero area or duplicate faces.
+Three same-direction edges only in the deliberate cube-r-reversed-all case.
+Cube 24 triangles, refined 96, boundary edges 0. Open cat-free 24 with 12
+boundary edges. Halfcat copies 384 with 48 boundary edges (64 keep seam).
+No volume claim on open surfaces. See se-fit-export/checks.txt for baseline.
+
+Initial run on the merge
+455 GUI unit suites, 15069 passed, 0 failed. The later header correction
+only compiles into evolver-gui (designpanels.cpp and limitsearchpanel.cpp).
+stl-export 145/145, sequence 125/125, viewport 69/69, design-start 17/17,
+limit-search 1146/1146. fluid-results FAIL after 11 passes, exit -1073741819.
+GDB reproduction debug1/gdb.log shows DesignDockScroll::sync via eventFilter,
+QScrollArea::takeWidget and Shell::renderDesignPanels on the second Apply.
+FIX-190 guards the footer owner through deferred row deletion using QPointer.
+Rebuilt GUI and verified bin copy. Same fluid-results route after the fix
+PASS 220/220, 72 s, exit 0, run 20261222-200538-44f30815, retry 0.
+
+Final GUI 6b5d5068f9d4, engine 8908091cd595, run 20261222-200652-b0647a2a
+stl-export 145/145, sequence 125/125, viewport 69/69, design-start 17/17,
+limit-search 1146/1146, fluid-core 102/102. All exit 0, retry 0. With the
+separate corrected fluid-results run, 1824/1824 across seven selected routes.
+Independent reader repeated 116/116. All 12 reports match initial run after
+normalizing the output directory. Destination preservation checks passed.
+No installer, desktop focus, user approval or unattended release verdict.
+Local handoff saved. Session consistency blocked by existing invalid FIX-059 status.

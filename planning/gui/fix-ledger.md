@@ -2650,3 +2650,18 @@ main used the same numbers for stabilization entries. Before the merge on
 - Triage: reproduced
 - Evidence: [Sessions 134 and 135 checks](validation/se-fit-2/checks.txt)
 - Status: Verified
+
+### FIX-190: Design footer reads a deleted owner during repeated Apply
+
+- Date: 2026-12-22
+- Build: evolver-gui bcb405a5
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Run fluid-results, refuse replacement of sessile.generated.fe and apply again.
+- Observed: Access violation after 11 checks in DesignDockScroll::sync during takeWidget. The row awaiting deferred deletion retained a raw pointer to its destroyed owner.
+- Expected: Rebuilding the form safely hides obsolete footer actions.
+- Session: SE-FIT 179
+- Triage: Reproduced under GDB. Store QPointer<QWidget> so a destroyed owner resolves to null.
+- Evidence: [Merged checks](validation/se-fit-integration/checks.txt), fluid-results 220/220 after correction.
+- Status: Verified
