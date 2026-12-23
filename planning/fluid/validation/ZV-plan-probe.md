@@ -113,7 +113,7 @@ this baseline is not evidence of a valid post-push range.
 
 ## Planning checks and scope
 
-The [implementation plan](../2026-10-16-zero-thickness-vanes-plan.md) contains
+The [implementation plan](../archive/2026-10-16-zero-thickness-vanes-plan.md) contains
 Tasks 1-22, with complete draft headers/implementations and all three original
 unit suites copied into Tier A tasks. Source/suite fidelity was compared
 against the draft files; no claim of recompilation is made. All 22 task briefs

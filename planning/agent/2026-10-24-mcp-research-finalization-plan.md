@@ -1,14 +1,14 @@
 # MCP research finalization: review and fix plan
 
 Prepared 2026-10-24 on branch `mcp-research` at `68bc56bc`, after the
-[blocker handoff](2026-10-24-mcp-research-blocker-handoff.md). This file
+[blocker handoff](archive/2026-10-24-mcp-research-blocker-handoff.md). This file
 reviews the two Task 47 blockers and the rest of the implementation of
 [the plan](2026-10-20-mcp-research-plan.md), then gives task cards (Tasks
 55-84) to finish the work. Its order of work replaces the handoff's "Fix
 order". The rest of the handoff stays valid evidence.
 
 The cards are written for a small-context implementer (GPT-6.1 Sol at medium
-effort) and follow [the execution prompts](mcp-research-prompts.md). This plan
+effort) and follow [the execution prompts](archive/mcp-research-prompts.md). This plan
 gives no code. Each card gives the interfaces, rules, anchors, tests and
 checks, and the implementer writes the code.
 
@@ -36,7 +36,7 @@ Controller prompt (paste into a fresh session):
 ```text
 Continue the MCP research finalization using
 planning/agent/2026-10-24-mcp-research-finalization-plan.md (sections 1-4 and
-the current card) and planning/agent/mcp-research-prompts.md (execution
+the current card) and planning/agent/archive/mcp-research-prompts.md (execution
 contract, implementer, campaign and reviewer prompts). No subagents.
 Setup: git status; read .sdd/mcp-research/progress.md tail (last 30 lines).
 progress.md. Run the first open card in numeric order whose dependencies and user gates are satisfied. Never widen a tolerance, never raise a budget yourself and never edit .mcp.json or client MCP configuration.

@@ -82,6 +82,8 @@ compact validation evidence. Keep raw results under the ignored build tree.
 Run `tools/development/session-close.ps1 -Work '...' -Checks '...' -Next '...'`
 with optional `-Issue FIX-099 -Run $runId`. It records a local handoff and checks
 consistency. It never edits shared status or closes an issue automatically.
+Move finished plans to their area's `archive/` as described in the
+[planning rules](../README.md); `layout.ps1` checks names and locations at close.
 For small documentation changes use `git diff --check` and verify paths instead.
 Report changed behavior, validation scope, first failures, blockers and remaining
 work. Keep the next step specific enough for a new session to reproduce.

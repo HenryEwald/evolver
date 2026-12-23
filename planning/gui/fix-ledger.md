@@ -354,7 +354,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Build: build-cad/gui/bin/evolver-gui.exe built 2026-12-10 (D-258 Task 22 follow-up, branch agent-assist)
 - Kind: broken
 - Tried: `regressions.ps1 -Routes design-workspace,workspace-navigation`, then `-Routes workspace-navigation` alone
-- Observed: the first run stopped after check 43 (43 of 43 passed so far) with exit -1073740286; the rerun passed 180/180 with exit 0. The same exit was seen before tutorial milestone 5 (planning/gui/tutorial-preview/windows-finalize-handoff.md)
+- Observed: the first run stopped after check 43 (43 of 43 passed so far) with exit -1073740286; the rerun passed 180/180 with exit 0. The same exit was seen before tutorial milestone 5 (planning/gui/archive/tutorial-windows-finalize-handoff.md)
 - Expected: the route finishes every time with exit 0
 - Workaround: rerun the route
 - Session: agent (D-258 Task 22)
@@ -2665,3 +2665,19 @@ main used the same numbers for stabilization entries. Before the merge on
 - Triage: Reproduced under GDB. Store QPointer<QWidget> so a destroyed owner resolves to null.
 - Evidence: [Merged checks](validation/se-fit-integration/checks.txt), fluid-results 220/220 after correction.
 - Status: Verified
+
+### FIX-191: consistency.ps1: ledger check stops session-close at FIX-059
+
+- Date: 2026-12-22
+- Build: none (PowerShell tooling at 095d733f)
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: Run tools/development/consistency.ps1, which session-close.ps1 calls last.
+- Observed: Throws at the first entry whose status is not a known word, so the remaining ledger, route and whitespace checks never run.
+- Expected: Every status starts with a word from WORKFLOW.md and the script completes.
+- Error text: Missing or invalid status FIX-059 qualified on branch architecture-review (N2b, 2026-12-16)
+- Workaround: Run layout.ps1 and git diff --check directly.
+- Session: Claude Code, 2026-12-22 (repository layout cleanup)
+- Triage: FIX-059 needs its owner to choose a status. Later entries may fail the same check.
+- Status: Reproduced

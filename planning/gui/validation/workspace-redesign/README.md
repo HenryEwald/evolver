@@ -1,7 +1,7 @@
 # Workspace redesign (D-244): validation evidence
 
-Specification: [workspace-design.md](../../workspace-design.md), mockup
-[workspace-design.html](../../workspace-design.html). Base revision
+Specification: [workspace-design.md](../../archive/workspace-design.md), mockup
+[workspace-design.html](../../archive/workspace-design.html). Base revision
 `a4986533f5d0933559cc2f5010fe4638a0790229` (origin/main on 2026-11-27).
 
 ## Environment and what it can and cannot show

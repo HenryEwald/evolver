@@ -45,7 +45,7 @@ Supporting material: bundled sample datafiles (`fe/`), the HTML manual (`doc/`),
 
 ## Brand Commitments
 
-Name: Surface Evolver (version 2.70a). Original program by Ken Brakke; keep that credit. Existing desktop conventions: Segoe UI on Windows with tabular digits, System, Dark and Light themes, and Lucide icons. Visual direction is recorded in planning documents (`planning/gui/workspace-design.md`, `planning/gui/chrome-spec.md`, decision D-262), not here.
+Name: Surface Evolver (version 2.70a). Original program by Ken Brakke; keep that credit. Existing desktop conventions: Segoe UI on Windows with tabular digits, System, Dark and Light themes, and Lucide icons. Visual direction is recorded in planning documents (`planning/gui/archive/workspace-design.md`, `planning/gui/chrome-spec.md`, decision D-262), not here.
 
 ## Evidence on Hand
 

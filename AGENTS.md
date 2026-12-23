@@ -22,7 +22,7 @@ web application.
 - Before editing a directory, read its `AGENTS.md`: `src/` for C code, `gui/` for
   the desktop application and protocol, `fe/` for models and scripts, and `doc/`
   for the manual.
-- GUI and engine-bridge work also follows `GUI_PLAN.md` and `planning/gui/`:
+- GUI and engine-bridge work also follows `planning/gui/`: `GUI_PLAN.md`,
   `STATUS.md` (current state and next task), `DECISIONS.md` (accepted decisions,
   cited as D-nnn), `protocol.md` (frozen protocol v1 and its additive fields) and
   `validation.md`. Do not redesign an accepted decision without evidence of a
@@ -42,6 +42,21 @@ web application.
   formatting, compiler modernization, or parser regeneration in unrelated tasks.
 - Search specific source files and HTML manual pages with `rg`. Generated parser
   files and the PDF manual are poor starting points for broad exploration.
+
+## Repository layout
+
+- The root holds only entry points and tool configuration. Do not add files or
+  folders there. Plans, handoffs, prompts and notes go in `planning/<area>/`
+  as `YYYY-MM-DD-topic-kind.md`; finished ones move to that area's `archive/`.
+  See `planning/README.md` for the full rules.
+- Evidence goes in `planning/<area>/validation/<topic>/`. Build trees use
+  `build-<purpose>/` and are ignored. Reuse an existing tree for the same
+  toolchain, and remove one you created once its work is merged.
+- Point any run output at a build tree or the system temporary folder, never
+  the root, `fe/` or a source folder.
+- `scripts/` holds checks and helpers run by hand; `tools/` holds the session,
+  regression and campaign tooling.
+- Run `tools/development/layout.ps1` after adding or moving files.
 
 ## Build and run
 
@@ -76,7 +91,7 @@ cmake -P scripts/smoke.cmake
   `build` under WSL). Never mix Windows and Linux caches or the two Windows kits.
   If configuration or compilation fails, capture the actual diagnostic before
   proposing build-system changes; this old code may expose toolchain issues.
-- The historical `README` refers to `src/Makefile`, which is absent. Use CMake.
+- The historical `doc/README-upstream.txt` refers to `src/Makefile`, which is absent. Use CMake.
 
 ## Validation and completion
 

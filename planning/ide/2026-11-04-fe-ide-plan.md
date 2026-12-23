@@ -1,7 +1,7 @@
 # Editor workspace: a built-in IDE for `.fe` and `.cmd` files
 
-Prepared 2026-11-04. Task cards: [2026-11-04-fe-ide-tasks.md](2026-11-04-fe-ide-tasks.md).
-Execution prompts: [fe-ide-prompts.md](fe-ide-prompts.md). Approved mockup:
+Prepared 2026-11-04. Task cards: [2026-11-04-fe-ide-tasks.md](archive/2026-11-04-fe-ide-tasks.md).
+Execution prompts: [fe-ide-prompts.md](archive/fe-ide-prompts.md). Approved mockup:
 [mockup-v1.html](mockup-v1.html), with its rendered capture
 [mockup-v1.png](mockup-v1.png).
 

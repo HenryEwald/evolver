@@ -15,7 +15,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 if (-not $Plan) {
-    $Plan = if ($Task -ge 32) { "planning/fluid/2026-10-08-design-workspace-r4-r7-plan.md" } else { "planning/fluid/2026-10-06-design-workspace-redesign-plan.md" }
+    $Plan = if ($Task -ge 32) { "planning/fluid/archive/2026-10-08-design-workspace-r4-r7-plan.md" } else { "planning/fluid/archive/2026-10-06-design-workspace-redesign-plan.md" }
 }
 $root = (git rev-parse --show-toplevel).Trim()
 $planPath = Join-Path $root $Plan

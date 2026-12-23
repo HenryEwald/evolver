@@ -4,6 +4,9 @@ Makefile
 bin/*
 /build/
 /build-*/
+/critical-fill-*/
+/regime-map-*/
+*.pid
 /compile_commands.json
 /cmake_install.cmake
 

@@ -14,8 +14,8 @@ branch did not run them.
 **Implementation continuation, 2026-10-16:** the user selected the vane-plane
 Obstacle / Zero (vane) workflow plus the Gas seed map. D-207-D-209 record the
 workflow, disposable-engine seed sweeps, separate audit and typed Program/display
-contracts. Continue with [the Tasks 1-22 zero-vane plan](../2026-10-16-zero-thickness-vanes-plan.md)
-and [its execution prompts](../zero-vanes-prompts.md). The new plan supersedes
+contracts. Continue with [the Tasks 1-22 zero-vane plan](../archive/2026-10-16-zero-thickness-vanes-plan.md)
+and [its execution prompts](../archive/zero-vanes-prompts.md). The new plan supersedes
 the older Phase C/D task descriptions below, including their ring-only scope;
 Phase A acceptance and its unresolved fills remain as recorded. Full Tier A
 code is in the plan; generator/UI work has not started. The planning rerun is

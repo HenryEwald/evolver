@@ -2907,7 +2907,7 @@ See [release checklist](release-checklist.md) and
 
 After the release audit, the user asked for 3D view and interface improvements
 toward the quality of modeling programs such as Fusion and ANSYS, and approved
-the [viewport design](../viewport/2026-10-04-modeling-viewport-design.md).
+the [viewport design](../viewport/archive/2026-10-04-modeling-viewport-design.md).
 
 Scope: navigation and orientation (view cube, triad, standard views, pivot
 orbit, zoom to cursor, mouse presets), rendering and display modes including
@@ -2936,7 +2936,7 @@ requirements are unchanged.
 The user clarified that "meshing" means creating bodies interactively, as in
 Fusion or ANSYS modeling (for example a liquid cube on a plate), with tools for
 fluids engineering, in addition to the D-142 scope. They approved the
-[fluid modeler design](../fluid/2026-10-04-fluid-modeler-design.md).
+[fluid modeler design](../fluid/archive/2026-10-04-fluid-modeler-design.md).
 
 Accepted choices: solids are walls modelled as constraints, never meshed;
 wetting, omitted-face volume and omitted-face gravity always use contact-line
@@ -3519,7 +3519,7 @@ gradients after Solve; the generated program is unchanged.
 ## D-174 - Design workspace redesign (2026-10-06)
 
 The Design workspace is reworked as described in the
-[redesign spec](../fluid/2026-10-06-design-workspace-redesign-design.md),
+[redesign spec](../fluid/archive/2026-10-06-design-workspace-redesign-design.md),
 in phases R1 to R7. The spec's rulings RD-1 to RD-21 are:
 
 - RD-1 Ribbon. A ribbon replaces the tool tabs, built from `ActionSpec`
@@ -3710,7 +3710,7 @@ do not claim the pending final R7 branch/release check has passed.
 
 ## D-180 - Film-separated bodies (2026-10-11)
 
-The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+The [propellant-tank plan](../fluid/archive/2026-10-11-propellant-tank-plan.md)
 requires PT-1 for the Design workspace tank workflow.
 
 A contact angle of exactly 0 between a body and a wall means a liquid film
@@ -3725,7 +3725,7 @@ generation stays in place.
 
 ## D-181 - Containment constraints (2026-10-11)
 
-The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+The [propellant-tank plan](../fluid/archive/2026-10-11-propellant-tank-plan.md)
 requires PT-2 for the Design workspace tank workflow.
 
 A closed container (a Domed tank, or a closed full revolve whose profile is
@@ -3741,7 +3741,7 @@ container geometry.
 
 ## D-182 - Domed tank primitive (2026-10-11)
 
-The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+The [propellant-tank plan](../fluid/archive/2026-10-11-propellant-tank-plan.md)
 requires PT-3 for the Design workspace tank workflow.
 
 New `FeatureKind::DomedTank` with dims `radius`, `length` (cylinder),
@@ -3756,7 +3756,7 @@ with exact end profiles and drawing-only wall thickness.
 
 ## D-183 - Plate obstacle role (2026-10-11)
 
-The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+The [propellant-tank plan](../fluid/archive/2026-10-11-propellant-tank-plan.md)
 requires PT-4 for the Design workspace tank workflow.
 
 New `Role::Obstacle` on a planar feature (a Plate primitive or a Sketch
@@ -3772,7 +3772,7 @@ non-wall bodies and excludes obstacles from wetting generation.
 
 ## D-184 - Convex pieces (2026-10-11)
 
-The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+The [propellant-tank plan](../fluid/archive/2026-10-11-propellant-tank-plan.md)
 requires PT-5 for the Design workspace tank workflow.
 
 A non-convex plate outline is triangulated with the vendored earcut and merged
@@ -3784,7 +3784,7 @@ dependency, with no new third-party dependency.
 
 ## D-185 - Leak-proof thin plates (2026-10-11)
 
-The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+The [propellant-tank plan](../fluid/archive/2026-10-11-propellant-tank-plan.md)
 requires PT-6 for the Design workspace tank workflow.
 
 The default `half_thickness` is 0.02 of the design's length scale. Before
@@ -3805,7 +3805,7 @@ after meshing, and report deep crossings and facet-budget limits in Results.
 
 ## D-186 - Dimensionless designs (2026-10-11)
 
-The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+The [propellant-tank plan](../fluid/archive/2026-10-11-propellant-tank-plan.md)
 requires PT-7 for the Design workspace tank workflow.
 
 `Units.system` is `si` (default, unchanged) or `dimensionless`. Dimensionless
@@ -3821,7 +3821,7 @@ while preserving SI defaults and existing gravity-direction semantics.
 
 ## D-187 - Centroids and complements (2026-10-11)
 
-The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+The [propellant-tank plan](../fluid/archive/2026-10-11-propellant-tank-plan.md)
 requires PT-8 for the Design workspace tank workflow.
 
 Each body with unshared facets gets three info_only quantities
@@ -3836,7 +3836,7 @@ volume and centroid, with the ignored obstacle volume disclosed.
 
 ## D-188 - Sweeps (2026-10-11)
 
-The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+The [propellant-tank plan](../fluid/archive/2026-10-11-propellant-tank-plan.md)
 requires PT-9 for the Design workspace tank workflow.
 
 Study › Sweep generates procedures into the Program (no engine change). It
@@ -3853,7 +3853,7 @@ output for tables, plots and CSV without changing the engine or protocol.
 
 ## D-189 - Euclidean plate distances and exposed-boundary crossing depth (2026-10-11)
 
-The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+The [propellant-tank plan](../fluid/archive/2026-10-11-propellant-tank-plan.md)
 adopts D-183/D-184's thin-plate and convex-partition intent. Its supplied
 half-plane estimator is incompatible with that intent: the distance from
 (1.3, 1.4) to a unit square is 0.5, while the estimator gives 0.4. At the
@@ -4630,7 +4630,7 @@ bridge or to protocol v1.
 
 Context: D-205 accepts the V25c hand reference and D-206 replaces finite
 thickness for axial vanes. The user selected the recommended workflow recorded
-in [the complete planning handoff](../fluid/zero-vanes-draft/HANDOFF.md):
+in [the complete planning handoff](../fluid/archive/zero-vanes-draft/HANDOFF.md):
 Option A's vane-plane outline and Option C's seed map as the seed control.
 
 Decision: sketch the vane outline in its plane, assign Obstacle and choose
@@ -4652,7 +4652,7 @@ rectangular opening; unsupported combinations fail explicitly. Finite plates
 retain their existing path. Document edits use `applyDesignEdit`, dialog
 previews use `previewDesign`, and the engine remains numerical authority.
 Implementation and exact UI acceptance:
-[Tasks 1-22](../fluid/2026-10-16-zero-thickness-vanes-plan.md).
+[Tasks 1-22](../fluid/archive/2026-10-16-zero-thickness-vanes-plan.md).
 This records the selected design; it does not claim implementation or a pass
 of the generator's physics gates.
 
@@ -4682,7 +4682,7 @@ post-push states at the same fill and Bond. Zero members means unresolved.
 Add `SweepSettings::pushSteps=30`, JSON `push_steps` only when non-default.
 There is no new protocol message or required field. Acceptance includes proof
 that the applied process/session/generation/revision/state/energy stay intact.
-See [Tasks 16-21](../fluid/2026-10-16-zero-thickness-vanes-plan.md#task-16-associate-seam-audits-with-rows-and-filter-valid-result-bands).
+See [Tasks 16-21](../fluid/archive/2026-10-16-zero-thickness-vanes-plan.md#task-16-associate-seam-audits-with-rows-and-filter-valid-result-bands).
 
 ## D-209 - Keep seam procedures typed and use existing finite display arrays (2026-10-16)
 
@@ -4705,7 +4705,7 @@ Clip vane patches to the tank section and reject array-budget overflow.
 The local Design scene uses the same layout, teal window/seam lines and amber
 seed caps. These display arrays and the separate audit are datafile/program
 conventions; no `src/`, bridge or protocol-v1 change is part of this plan.
-The [verified drafts](../fluid/zero-vanes-draft/HANDOFF.md) supply Tier A code;
+The [verified drafts](../fluid/archive/zero-vanes-draft/HANDOFF.md) supply Tier A code;
 unit transcription success is separate from full-generator numerical validity.
 
 ## D-210 - Type counted u/V and expression-count g; bound live-frame cost (2026-10-18)
@@ -4765,7 +4765,7 @@ Decision:
   (VA-18), and a shared chrome spec (VA-20, planning/gui/chrome-spec.md).
 
 No engine, bridge, protocol, generator or numerical change. Plan:
-planning/gui/2026-10-18-visual-audit-fix-plan.md.
+planning/gui/archive/2026-10-18-visual-audit-fix-plan.md.
 
 ## D-213 - Constraint-first picking and dimension placement; retain feature camera (2026-10-19)
 
@@ -5103,8 +5103,8 @@ growth, model/history/cache changes or a relaxed limit.
 ## D-235 - Capillary channels (2026-10-29)
 
 Adopt CC-1 through CC-22 in the
-[capillary channels plan](../fluid/2026-10-23-capillary-channels-plan.md#3-decisions)
-and its ordered [task cards](../fluid/2026-10-23-capillary-channels-tasks.md).
+[capillary channels plan](../fluid/archive/2026-10-23-capillary-channels-plan.md#3-decisions)
+and its ordered [task cards](../fluid/archive/2026-10-23-capillary-channels-tasks.md).
 This decision uses D-235 because D-223 is already assigned to generated author
 identities; the plan's requested D-223 number must not replace that decision.
 
@@ -5864,7 +5864,7 @@ Refine's `grid-2x2` is a HUD toggle and Design's mesh preview).
 
 ## D-258 - Live agent assist: chat, highlights, interface control and control help (2026-12-06)
 
-Approved by the user on 2026-12-06: `planning/gui/agent-assist/plan.md`, its
+Approved by the user on 2026-12-06: `planning/gui/archive/agent-assist/plan.md`, its
 mockup `mockup.html`, the cards in `tasks.md` and the prompts in
 `prompts.md`.
 
@@ -5912,7 +5912,7 @@ ring) both keep it, because source comments, validation folders and commits
 already cite it. Name the topic with the number when citing either one.
 
 Approved by the user on 2026-12-06 with the recommended option for each
-open question: `planning/gui/cad-import/plan.md`, its mockup `mockup.html`,
+open question: `planning/gui/archive/cad-import/plan.md`, its mockup `mockup.html`,
 the cards in `tasks.md` and the prompts in `prompts.md`.
 
 - **Reference bodies.** Insert > Import CAD reads STL, OBJ, PLY and DXF
@@ -6109,7 +6109,7 @@ because source comments, validation folders and commits already cite it.
 Name the topic with the number when citing either one.
 
 The approved visual overhaul
-([plan](ui-polish-preview/implementation-plan.md), reference
+([plan](archive/ui-polish-preview/implementation-plan.md), reference
 `ui-polish-preview/evolver-approval.html`) with the final review's two
 corrections: native icons stay visible, and the Console has no permanent
 help row. Presentation only; `src/`, the engine, protocol v1, the dispatcher

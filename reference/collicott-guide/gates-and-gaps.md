@@ -78,7 +78,7 @@ The source PDF must never be committed.
 ## Capillary channel gates (now exist)
 
 The capillary channels plan (D-235;
-[plan section 6](../../planning/fluid/2026-10-23-capillary-channels-plan.md#6-physics-gates-fixed-at-the-first-run-widening-needs-a-recorded-reason))
+[plan section 6](../../planning/fluid/archive/2026-10-23-capillary-channels-plan.md#6-physics-gates-fixed-at-the-first-run-widening-needs-a-recorded-reason))
 added real-engine gates for tubes, run by `gui/verify_channelphysics.cpp`
 (route `channel-physics`). G-CC1 checks plug seed energy at load against
 2·A_disk − cos θ·P·ℓ. G-CC2 checks the plug energy law in a circular tube and an

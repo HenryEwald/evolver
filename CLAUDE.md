@@ -23,11 +23,15 @@ for the handoff. Keep the existing domain-specific verification gates.
 
 Every build you run (GUI `evolver-gui.exe`, `evolver-gui-unit.exe`, engine `evolver-engine.exe`, CLI `evolver.exe`) must also be copied into the repo-root `bin/` folder before you report done, so the user can always test the newest build there. Copy only the changed executables; `bin/` already holds the matching Qt and MinGW runtime DLLs and plugin folders. Verify each copy with `cmp`. Rebuild and recopy after any later source change. Say in the final report which `bin/` files were updated. If a build fails or is skipped, say so; never leave a stale exe in `bin/` unmentioned.
 
+## Keep the repository tidy
+
+Follow "Repository layout" in `AGENTS.md` and `planning/README.md`: nothing new in the root, dated plan names under `planning/<area>/`, finished plans in `archive/`, raw output only in ignored build trees. Run `tools/development/layout.ps1` after adding or moving files.
+
 ## What this is
 
 Ken Brakke's **Surface Evolver** 2.70a (merged from 2.30c on branch engine-2.70): an interactive program that minimizes the energy of surfaces (soap films, strings, higher-dimensional simplices) under constraints. It is roughly 180k lines of pre-ANSI-era C in `src/`. Users load a datafile (`fe/*.fe`) that describes the geometry, then drive it with a small command language at the `Enter command:` prompt.
 
-Layout: `src/` legacy C (flat; builds `bin/evolver` and optionally `evolver-engine`), `fe/` sample datafiles and `*.cmd` scripts (`fe/README-cmd.txt`), `doc/` HTML manual read by the in-program `help`, `man/man1/evolver.1`, `gui/` Qt 6 desktop app (Editor workspace in `gui/ide/`, D-238; vendored QScintilla 2.14.1, GPL-3.0, in `gui/third_party/qscintilla/`; architecture in `gui/ARCHITECTURE.md`), `packaging/windows/` installer, `planning/` plan state (`planning/gui/STATUS.md` is authoritative for the current task; decisions D-nnn in `planning/gui/DECISIONS.md`; frozen protocol in `planning/gui/protocol.md`), `reference/collicott-guide/` fluid-mechanics notes (index in its `README.md`; source PDF never committed), `build*/` local ignored build trees (one per toolchain; never commit).
+Layout: `src/` legacy C (flat; builds `bin/evolver` and optionally `evolver-engine`), `fe/` sample datafiles and `*.cmd` scripts (`fe/README-cmd.txt`), `doc/` HTML manual read by the in-program `help`, `man/man1/evolver.1`, `gui/` Qt 6 desktop app (Editor workspace in `gui/ide/`, D-238; vendored QScintilla 2.14.1, GPL-3.0, in `gui/third_party/qscintilla/`; architecture in `gui/ARCHITECTURE.md`), `packaging/windows/` installer, `planning/` plan state (`planning/gui/STATUS.md` is authoritative for the current task; folder and naming rules in `planning/README.md`; decisions D-nnn in `planning/gui/DECISIONS.md`; frozen protocol in `planning/gui/protocol.md`), `reference/collicott-guide/` fluid-mechanics notes (index in its `README.md`; source PDF never committed), `build*/` local ignored build trees (one per toolchain; never commit).
 
 `AGENTS.md` at the root and in `src/`, `gui/`, `fe/` and `doc/` holds the working rules and the exact build, run and validation commands; read the directory's file before editing it. This file is the architecture reference.
 
@@ -37,7 +41,7 @@ Commands are in `AGENTS.md` (Unix/WSL) and `gui/README.md` ("Pinned Windows kit"
 
 Root options: `EVOLVER_BUILD_CLI` (default ON) adds `src/`, `EVOLVER_BUILD_GUI` (default OFF) adds `gui/`. In `src/`: `EVOLVER_HEADLESS=ON` swaps `glutgraph.c` for `nulgraph.c`, defines `EVOLVER_HEADLESS` and needs neither OpenGL nor GLUT; `EVOLVER_BUILD_ENGINE=ON` adds a second `evolver-engine` target that reuses the exact `evolver` source list minus the screen backend, plus `nulgraph.c`, `bridge.c`, `geomsnap.c` and `gui/protocol/`, compiled with `-DEVOLVER_BRIDGE -DEVOLVER_HEADLESS`.
 
-The README describes a hand-edited `src/Makefile`. That file is **not shipped**, so ignore those steps. The compile-time switches the README describes are still real. Pass them with `cmake -DCMAKE_C_FLAGS="..." .`:
+The upstream README (`doc/README-upstream.txt`) describes a hand-edited `src/Makefile`. That file is **not shipped**, so ignore those steps. The compile-time switches the README describes are still real. Pass them with `cmake -DCMAKE_C_FLAGS="..." .`:
 
 | Define | Effect |
 |---|---|

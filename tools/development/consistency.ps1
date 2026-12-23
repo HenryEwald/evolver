@@ -1,5 +1,6 @@
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/context.ps1"
+& "$PSScriptRoot/layout.ps1"
 $issues=@(Get-DevelopmentIssues)
 foreach ($item in $issues) {
     if ($item.State -notin 'Reported','Reproduced','In progress','Implemented','Verified','Closed','Reopened','Blocked','Partial','Duplicate','Invalid') {

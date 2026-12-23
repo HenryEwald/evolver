@@ -6,8 +6,8 @@
 # the R4-R7 plan.
 set -euo pipefail
 n=$1
-default_plan=planning/fluid/2026-10-06-design-workspace-redesign-plan.md
-[ "$n" -ge 32 ] && default_plan=planning/fluid/2026-10-08-design-workspace-r4-r7-plan.md
+default_plan=planning/fluid/archive/2026-10-06-design-workspace-redesign-plan.md
+[ "$n" -ge 32 ] && default_plan=planning/fluid/archive/2026-10-08-design-workspace-r4-r7-plan.md
 plan=${2:-$default_plan}
 workspace=${3:-.sdd/redesign}
 root=$(git rev-parse --show-toplevel)

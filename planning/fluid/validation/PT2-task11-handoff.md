@@ -429,7 +429,7 @@ remain untracked; do not stage them. Full matrix/package belong to Task 17.
 
 ## Historical committed V3 handoff
 
-Resume [Task 11](../2026-10-11-propellant-tank-plan.md), not Task 12.
+Resume [Task 11](../archive/2026-10-11-propellant-tank-plan.md), not Task 12.
 The original controller handoff is `.sdd/tank/task-11-root-handoff.md`;
 the ignored ledger is `.sdd/tank/progress.md`. This document preserves the
 important state outside that ignored directory.

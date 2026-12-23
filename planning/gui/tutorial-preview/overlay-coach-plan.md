@@ -259,7 +259,7 @@ Protocol v1 stays frozen. No change to `src/`.
 Each milestone follows `gui/AGENTS.md`: native builds with the pinned kits,
 units, the affected regression routes, CLI smoke, and the `bin/` copies verified
 with `cmp`. The Windows-native gates still open for milestone 5
-([handoff](windows-finalize-handoff.md)) go first, so the coach starts from a
+([handoff](../archive/tutorial-windows-finalize-handoff.md)) go first, so the coach starts from a
 native baseline.
 
 ## 6. Worked lesson: the Problem 5 end drop

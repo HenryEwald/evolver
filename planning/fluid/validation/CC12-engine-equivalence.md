@@ -1,7 +1,7 @@
 # CC12: engine equivalence with stock Surface Evolver 2.30c
 
 Recorded 2026-11-17 (Tasks 53 to 55 of the
-[capillary channels tasks](../2026-10-23-capillary-channels-tasks.md)).
+[capillary channels tasks](../archive/2026-10-23-capillary-channels-tasks.md)).
 Builds: [cc-task-53/builds.txt](cc-task-53/builds.txt). Replay matrix,
 data and bisection: [cc-task-54/summary.txt](cc-task-54/summary.txt),
 [equivalence.csv](cc-task-54/equivalence.csv),

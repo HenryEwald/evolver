@@ -1,0 +1,579 @@
+<title>Live Agent Assist</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;600&family=Oswald:wght@500;600&display=swap">
+<style>
+/* Layout: a working mock of the Evolver window per scenario (app left, agent chat right), a tool-call trace under it, then the plan. */
+:root{
+  --ground:#eef1f4; --panel:#ffffff; --panel2:#f5f7fa; --line:#d8dde5; --line2:#c4cbd6;
+  --ink:#151a22; --ink2:#4a5363; --ink3:#7a8394;
+  --accent:#0e9f94; --accentSoft:rgba(14,159,148,.12);
+  --agent:#6f5ce0; --agentSoft:rgba(111,92,224,.13); --agentLine:rgba(111,92,224,.55);
+  --ok:#1f9d63; --okSoft:rgba(31,157,99,.12); --warn:#b97a10; --warnSoft:rgba(185,122,16,.13);
+  --code:#f7f8fb; --kw:#7b3fbf; --num:#a2560b; --cmt:#7a8394;
+  --wall:#3d8fc4; --liquid:#56B4E9; --tank:#9aa6b8;
+  --display:"Oswald","Arial Narrow",system-ui,sans-serif;
+  --body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --ground:#0d1016; --panel:#151922; --panel2:#1b2029; --line:#262c37; --line2:#313847;
+  --ink:#e6e9ef; --ink2:#a3abba; --ink3:#6b7385;
+  --accent:#19d3c5; --accentSoft:rgba(25,211,197,.14);
+  --agent:#9d8ff8; --agentSoft:rgba(139,124,246,.16); --agentLine:rgba(157,143,248,.6);
+  --ok:#3ccf8e; --okSoft:rgba(60,207,142,.12); --warn:#f2b453; --warnSoft:rgba(242,180,83,.12);
+  --code:#11151c; --kw:#c59bff; --num:#f2b453; --cmt:#6b7385;
+  --wall:#56B4E9; --liquid:#2f7fb0; --tank:#5a6577; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --ground:#0d1016; --panel:#151922; --panel2:#1b2029; --line:#262c37; --line2:#313847;
+  --ink:#e6e9ef; --ink2:#a3abba; --ink3:#6b7385;
+  --accent:#19d3c5; --accentSoft:rgba(25,211,197,.14);
+  --agent:#9d8ff8; --agentSoft:rgba(139,124,246,.16); --agentLine:rgba(157,143,248,.6);
+  --ok:#3ccf8e; --okSoft:rgba(60,207,142,.12); --warn:#f2b453; --warnSoft:rgba(242,180,83,.12);
+  --code:#11151c; --kw:#c59bff; --num:#f2b453; --cmt:#6b7385;
+  --wall:#56B4E9; --liquid:#2f7fb0; --tank:#5a6577; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font:15px/1.55 var(--body)}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:.01em;text-wrap:balance;margin:0}
+h1{font-size:34px;line-height:1.1} h2{font-size:24px} h3{font-size:17px}
+p{margin:0}
+.eyebrow{font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+.lede{color:var(--ink2);max-width:72ch}
+.head{display:grid;gap:10px}
+.pillrow{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font:600 11px/1 var(--mono);padding:6px 9px;border-radius:99px;border:1px solid var(--line2);color:var(--ink2);background:var(--panel)}
+.pill.agent{border-color:var(--agentLine);color:var(--agent);background:var(--agentSoft)}
+.pill.warn{border-color:var(--warn);color:var(--warn);background:var(--warnSoft)}
+.pill.ok{border-color:var(--ok);color:var(--ok);background:var(--okSoft)}
+
+/* scenario tabs */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
+.tab{font:500 14px var(--body);background:transparent;border:1px solid transparent;color:var(--ink2);padding:8px 12px;border-radius:8px;cursor:pointer}
+.tab:hover{background:var(--panel)}
+.tab[aria-selected="true"]{background:var(--panel);border-color:var(--line2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--agent)}
+.tab:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--agent);outline-offset:2px}
+.scenario-intro{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.scenario-intro p{color:var(--ink2);max-width:70ch}
+.controls{display:flex;gap:8px}
+.btn{font:500 13px var(--body);border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:7px 12px;border-radius:7px;cursor:pointer}
+.btn.primary{background:var(--agent);border-color:var(--agent);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* app frame */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.08)}
+@media (max-width:900px){.stage{grid-template-columns:1fr}}
+.app{display:grid;grid-template-rows:auto auto 1fr auto;min-width:0;position:relative;border-right:1px solid var(--line)}
+.titlebar{display:flex;align-items:center;gap:10px;padding:7px 12px;background:var(--panel2);border-bottom:1px solid var(--line);font:12px var(--mono);color:var(--ink3)}
+.titlebar .ws{display:flex;gap:2px;margin-left:auto}
+.titlebar .ws span{padding:3px 9px;border-radius:5px}
+.titlebar .ws span.on{background:var(--panel);color:var(--ink);border:1px solid var(--line2)}
+.ribbon{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);overflow-x:auto}
+.rb{flex:0 0 auto;display:grid;justify-items:center;gap:3px;padding:6px 9px;border-radius:6px;font:12px var(--body);color:var(--ink2);border:1px solid transparent;position:relative}
+.rb i{width:20px;height:20px;border-radius:4px;border:1.5px solid var(--ink3);display:block}
+.rb.sep{width:1px;padding:0;background:var(--line);margin:4px 4px}
+.workarea{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:400px;min-width:0}
+@media (max-width:640px){.workarea{grid-template-columns:1fr}.side{display:none}}
+.side{border-right:1px solid var(--line);padding:10px;display:grid;align-content:start;gap:4px;font-size:13px;background:var(--panel2)}
+.side .row{display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:5px;border:1px solid transparent;position:relative}
+.side .row b{font-weight:500}
+.side .row span{font:12px var(--mono);color:var(--ink2);font-variant-numeric:tabular-nums}
+.side .lbl{font:600 10px var(--mono);letter-spacing:.1em;color:var(--ink3);text-transform:uppercase;margin-top:8px}
+.canvas{position:relative;min-width:0;overflow:hidden;background:
+  radial-gradient(circle at 1px 1px,var(--line) 1px,transparent 0) 0 0/18px 18px,var(--panel)}
+.canvas svg{display:block;width:100%;height:100%}
+.status{display:flex;gap:16px;padding:6px 12px;border-top:1px solid var(--line);font:12px var(--mono);color:var(--ink3);background:var(--panel2);flex-wrap:wrap}
+.status .agentmode{margin-left:auto;color:var(--agent)}
+
+/* agent highlight overlay */
+.hl{outline:2px solid var(--agent)!important;outline-offset:2px;background:var(--agentSoft)!important;border-radius:6px}
+.tag{position:absolute;z-index:6;background:var(--agent);color:#fff;font:600 11px/1 var(--mono);border-radius:99px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 6px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.callout{position:absolute;z-index:7;max-width:250px;background:var(--panel);border:1px solid var(--agentLine);border-left:3px solid var(--agent);border-radius:8px;padding:9px 11px;font-size:12.5px;line-height:1.45;box-shadow:0 8px 22px rgba(0,0,0,.16)}
+.callout b{display:block;font-size:12px;color:var(--agent);margin-bottom:2px;font-family:var(--mono)}
+.ghost{position:absolute;z-index:9;width:22px;height:22px;pointer-events:none;transition:left .7s cubic-bezier(.3,.7,.2,1),top .7s cubic-bezier(.3,.7,.2,1),opacity .3s}
+.ghost svg{filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+.ghost em{position:absolute;left:20px;top:16px;font:600 10px/1 var(--mono);background:var(--agent);color:#fff;padding:3px 5px;border-radius:4px;font-style:normal;white-space:nowrap}
+
+/* coach card (existing D-251 look) */
+.coach{position:absolute;z-index:5;width:250px;background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:12px;font-size:13px;box-shadow:0 10px 26px rgba(0,0,0,.18);display:grid;gap:8px}
+.coach .meta{font:600 10px var(--mono);letter-spacing:.1em;color:var(--accent);text-transform:uppercase}
+.coach .acts{display:flex;gap:6px;flex-wrap:wrap}
+.coach .acts span{font-size:12px;padding:5px 9px;border-radius:6px;border:1px solid var(--line2)}
+.coach .acts .ask{border-color:var(--agentLine);color:var(--agent);background:var(--agentSoft)}
+.coach .acts .cont{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* editor */
+.editor{font:12.5px/1.65 var(--mono);background:var(--code);position:relative;min-width:0;overflow:auto}
+.editor .ln{display:grid;grid-template-columns:44px 14px minmax(0,1fr);position:relative}
+.editor .ln .n{color:var(--ink3);text-align:right;padding-right:10px;user-select:none}
+.editor .ln .g{position:relative}
+.editor .ln .t{white-space:pre;padding-right:12px}
+.editor .ln.band{background:var(--agentSoft)}
+.editor .ln.band .g{background:var(--agent);opacity:.8}
+.editor .ln.focus{background:rgba(111,92,224,.24)}
+.kw{color:var(--kw);font-weight:600}.nm{color:var(--num)}.cm{color:var(--cmt);font-style:italic}
+.minitag{position:absolute;right:10px;font:600 10px/1 var(--body);background:var(--agent);color:#fff;padding:4px 7px;border-radius:5px;z-index:3}
+
+/* chat */
+.chat{display:grid;grid-template-rows:auto 1fr auto;min-height:0;max-height:640px;background:var(--panel)}
+@media (max-width:900px){.chat{max-height:none;border-top:1px solid var(--line)}}
+.chathead{padding:9px 12px;border-bottom:1px solid var(--line);display:grid;gap:6px}
+.chathead .who{display:flex;align-items:center;gap:8px;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--okSoft)}
+.chathead .tabs2{display:flex;gap:4px;font-size:12px}
+.chathead .tabs2 span{padding:3px 8px;border-radius:5px;color:var(--ink3)}
+.chathead .tabs2 span.on{background:var(--agentSoft);color:var(--agent)}
+.consent{display:flex;gap:4px;font:11px var(--mono)}
+.consent span{flex:1;text-align:center;padding:4px 2px;border:1px solid var(--line2);border-radius:5px;color:var(--ink3)}
+.consent span.on{border-color:var(--agent);color:var(--agent);background:var(--agentSoft)}
+.msgs{overflow-y:auto;padding:12px;display:grid;align-content:start;gap:10px;min-height:260px}
+.msg{font-size:13px;line-height:1.5;padding:9px 11px;border-radius:9px;max-width:95%;animation:in .25s ease}
+@keyframes in{from{opacity:.2;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.msg{animation:none}.ghost{transition:none}}
+.msg.user{justify-self:end;background:var(--accentSoft);border:1px solid var(--accent)}
+.msg.agent{background:var(--panel2);border:1px solid var(--line)}
+.msg.sys{justify-self:center;font:11px var(--mono);color:var(--ink3);padding:2px 6px}
+.msg .ctx{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px}
+.msg .ctx span{font:10px var(--mono);padding:2px 6px;border-radius:4px;background:var(--panel);border:1px solid var(--line2);color:var(--ink2)}
+.ref{color:var(--agent);font-weight:600;border-bottom:1px dashed var(--agentLine);cursor:pointer}
+.msg ol,.msg ul{margin:6px 0 0;padding-left:18px}
+.plan{border:1px solid var(--agentLine);border-radius:8px;padding:9px;margin-top:6px;display:grid;gap:5px;background:var(--panel)}
+.plan .step{display:flex;gap:7px;font-size:12px;align-items:baseline}
+.plan .step b{font:600 10px var(--mono);color:var(--agent);min-width:16px}
+.plan .step.done b{color:var(--ok)}
+.plan .acts{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.plan .acts span{font-size:12px;padding:5px 9px;border-radius:6px;border:1px solid var(--line2)}
+.plan .acts span.go{background:var(--agent);color:#fff;border-color:var(--agent)}
+.composer{border-top:1px solid var(--line);padding:9px;display:grid;gap:6px}
+.composer .box{border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--ink3);display:flex;justify-content:space-between;gap:8px}
+.composer .chips{display:flex;gap:4px;flex-wrap:wrap}
+.composer .chips span{font:11px var(--mono);padding:3px 7px;border-radius:5px;background:var(--panel2);border:1px solid var(--line);color:var(--ink2)}
+
+/* trace */
+.trace{border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+.trace summary{cursor:pointer;padding:10px 14px;font:600 12px var(--mono);color:var(--ink2);letter-spacing:.04em}
+.trace ol{margin:0;padding:0 14px 12px 34px;font:12px/1.7 var(--mono);color:var(--ink2);overflow-x:auto}
+.trace li.now{color:var(--agent)}
+.trace code{color:var(--ink)}
+
+/* hover help scenario */
+.hovercard{position:absolute;z-index:8;width:340px;background:var(--panel);border:1px solid var(--line2);border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.22);font-size:12.5px;overflow:hidden}
+.hovercard header{padding:10px 12px;border-bottom:1px solid var(--line);display:grid;gap:2px}
+.hovercard header b{font-size:14px}
+.hovercard header small{font:11px var(--mono);color:var(--ink3)}
+.hovercard section{padding:8px 12px;display:grid;gap:3px;border-bottom:1px solid var(--line)}
+.hovercard section h4{margin:0;font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+.hovercard footer{padding:8px 12px;display:flex;gap:6px;flex-wrap:wrap;background:var(--panel2)}
+.hovercard footer span{font-size:11.5px;padding:4px 8px;border-radius:5px;border:1px solid var(--line2)}
+.hovercard footer .ask{border-color:var(--agentLine);color:var(--agent);background:var(--agentSoft)}
+.tipsmall{position:absolute;z-index:8;background:var(--ink);color:var(--panel);font-size:12px;padding:5px 8px;border-radius:5px;white-space:nowrap}
+pre.json{margin:0;padding:12px;font:11.5px/1.55 var(--mono);background:var(--code);overflow-x:auto;color:var(--ink2);border-top:1px solid var(--line)}
+
+/* MCP */
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:0;font:12px/1.6 var(--mono);min-width:0}
+@media (max-width:760px){.diff{grid-template-columns:1fr}}
+.diff > div{padding:12px;min-width:0;overflow-x:auto}
+.diff .old{background:rgba(200,60,60,.06);border-right:1px solid var(--line)}
+.diff .new{background:var(--okSoft)}
+.diff h4{margin:0 0 6px;font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+.diff p{white-space:pre-wrap}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+td code{font:12px var(--mono);color:var(--agent)}
+
+/* plan */
+.plancard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;gap:14px}
+.phases{display:grid;gap:10px}
+.phase{display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.phase .pn{font:600 13px var(--mono);color:var(--agent)}
+.phase h3{margin-bottom:4px}
+.phase ul{margin:6px 0 0;padding-left:18px;color:var(--ink2);font-size:14px}
+.phase .gate{margin-top:6px;font:12px var(--mono);color:var(--ok)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.rule{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--panel2);font-size:14px}
+.rule b{display:block;margin-bottom:3px}
+.q{display:grid;gap:8px}
+.q label{display:flex;gap:10px;align-items:flex-start;font-size:14px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.q label small{display:block;color:var(--ink3)}
+.mermaidbox{overflow-x:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px}
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <div class="eyebrow">Evolver GUI · D-258 · approved 2026-12-06</div>
+    <h1>Live Agent Assist</h1>
+    <p class="lede">A chat panel in the Agent dock lets you ask the connected agent about a tutorial step, a datafile in the Editor, or a design. The agent answers by highlighting real controls and code, and, with your consent, by driving the interface where you can watch each change. Every control also gets a long description that you see on hover and the agent reads through MCP.</p>
+    <div class="pillrow">
+      <span class="pill agent">Agent overlay: violet ring, distinct from tutorial teal</span>
+      <span class="pill">MCP catalog 1.33.0 → 1.40.0</span>
+      <span class="pill">Protocol v1 unchanged (GUI-side only)</span>
+      <span class="pill warn">Not built. Mock data only.</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Scenarios" id="tabs"></nav>
+
+  <section id="scenario" aria-live="polite" style="display:grid;gap:12px">
+    <div class="scenario-intro">
+      <div style="display:grid;gap:4px"><h2 id="sc-title"></h2><p id="sc-desc"></p></div>
+      <div class="controls">
+        <button class="btn" id="b-reset" type="button">Start over</button>
+        <button class="btn" id="b-step" type="button">Next step</button>
+        <button class="btn primary" id="b-play" type="button">Play</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="app" id="app"></div>
+      <aside class="chat" aria-label="Agent chat">
+        <div class="chathead">
+          <div class="who"><span class="dot"></span><b>Agent</b><span style="color:var(--ink3);font-size:12px">Claude Code · attached · session s-2</span></div>
+          <div class="tabs2"><span class="on">Chat</span><span>Activity</span><span>Questions</span><span>Budget</span></div>
+          <div class="consent" title="What the agent may do in this window"><span id="c0">Explain</span><span id="c1">Ask each change</span><span id="c2">Edit this session</span></div>
+        </div>
+        <div class="msgs" id="msgs"></div>
+        <div class="composer">
+          <div class="chips" id="ctxchips"></div>
+          <div class="box"><span id="composer-text">Ask about what you see…</span><span style="font:11px var(--mono)">Enter</span></div>
+        </div>
+      </aside>
+    </div>
+    <details class="trace" open>
+      <summary>MCP trace for this scenario (what the agent calls)</summary>
+      <ol id="trace"></ol>
+    </details>
+  </section>
+
+  <section class="plancard" id="plan">
+    <div class="eyebrow">Implementation plan</div>
+    <h2>How it gets built</h2>
+    <p class="lede">The plan keeps the current rules. The engine stays the numerical authority (D-003). Every change goes through <code>Shell::dispatch</code> or the Design command stack. Lessons still never act for the learner (D-246). Agent control is in-app only: no synthesized OS mouse or keyboard input, so tests and agents never move your real cursor.</p>
+
+    <div class="mermaidbox"><pre class="mermaid">
+flowchart LR
+  U[You type in Chat] --> Q[Chat queue in McpServer]
+  Q -- chat_wait long-poll / channel push --> A[Connected agent]
+  A -- ui_snapshot / ui_describe / editor_outline --> H[Help catalog + live widget tree]
+  A -- ui_highlight / ui_callout / editor_mark --> O[Agent overlay: ring, tags, callouts]
+  A -- ui_act / design_edit / action_run --> P{Consent level}
+  P -- Explain --> X[Refused, explained]
+  P -- Ask each change --> C[Plan card: Approve]
+  C --> D[Ghost pointer + Shell::dispatch / Design commands]
+  P -- Edit this session --> D
+  D --> E[(evolver-engine)]
+  D --> UG[One undo group, History tag Agent]
+  D -- tool or control fails --> F[issue_record: fix ledger]
+  F --> SS[Session summary in chat: Recorded for fixing]
+    </pre></div>
+
+    <div class="phases" id="phases"></div>
+
+    <h3>Rules that carry over</h3>
+    <div class="grid2">
+      <div class="rule"><b>Agent never completes a lesson step</b>A chat answer can hint, highlight and use Show me. It cannot press Check answer or Continue. Any agent help marks the step "with help", like Show me today.</div>
+      <div class="rule"><b>Visible or not at all</b>Every agent change appears as a ghost pointer and a field fill in the real control, then lands as one undo group. A background-only edit is not allowed while chat is open.</div>
+      <div class="rule"><b>Stop is always one key</b>Esc or the dock's Stop cancels the running plan. The partial change rolls back through the undo group.</div>
+      <div class="rule"><b>Targets come from a catalog</b>The agent addresses controls by catalog id (the tutorial target catalog, widened). It never uses free-form widget paths or screen coordinates.</div>
+      <div class="rule"><b>Consent still gates attach</b>Chat works only after Automation preferences are enabled and you accept the attach (D-220). Revoke ends chat and clears every overlay.</div>
+      <div class="rule"><b>No desktop interference</b>Verify routes drive the in-app ghost pointer only. Nothing moves the OS cursor or takes focus from other apps.</div>
+      <div class="rule"><b>Broken things get recorded, not worked around silently</b>When the agent finds a tool, control or feature that does not work or cannot be used, it calls <code>issue_record</code> at once. The entry goes to a fix ledger for a later session. At session end the chat shows a Session summary with a "Recorded for fixing" section listing each one.</div>
+    </div>
+
+    <h3>Decisions settled 2026-12-06</h3>
+    <div class="q" id="questions"></div>
+  </section>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+/* ---------- shared app chrome ---------- */
+function chrome(ws,ribbon,side,center,status){
+  return `<div class="titlebar"><span>Surface Evolver 2.70a</span><span>·</span><span>${status.file}</span>
+    <div class="ws">${['Evolve','Design','Editor'].map(w=>`<span class="${w===ws?'on':''}">${w}</span>`).join('')}</div></div>
+  <div class="ribbon">${ribbon.map(r=>r==='|'?'<span class="rb sep"></span>':`<div class="rb" id="${r.id}"><i></i>${r.t}</div>`).join('')}</div>
+  <div class="workarea"><div class="side">${side}</div><div class="canvas" id="canvas">${center}</div></div>
+  <div class="status">${status.items.map(s=>`<span>${s}</span>`).join('')}<span class="agentmode" id="agentmode"></span></div>`;
+}
+const row=(id,k,v)=>`<div class="row" id="${id}"><b>${k}</b><span>${v}</span></div>`;
+
+/* ---------- scenarios ---------- */
+const S={};
+
+S.tutorial={
+  tab:'Tutorial feedback',
+  title:'Ask about the current lesson step',
+  desc:'The learner is on step 4 of "Evolve: first run". The coach card gets an Ask button. The agent sees the lesson id, step, target and recent outcomes, highlights the controls it talks about, and never completes the step.',
+  consent:0,
+  ctx:['Evolve','lesson evolve-first-run · step 4/9','cube.fe'],
+  build(){
+    const ribbon=[{id:'t-step',t:'Step'},{id:'t-run',t:'Run'},{id:'t-stop',t:'Stop'},'|',{id:'t-refine',t:'Refine'},{id:'t-equi',t:'Equiangulate'},{id:'t-avg',t:'Average'},'|',{id:'t-hess',t:'Hessian'}];
+    const side=`<div class="lbl">Inspector</div>${row('t-energy','Total energy','6.06842')}${row('t-area','Area','6.06842')}${row('t-vol','Body 1 volume','1.00000')}${row('t-facets','Facets','96')}${row('t-scale','Scale','0.2000')}
+    <div class="lbl">History</div><div class="row"><b>r</b><span>refine</span></div><div class="row"><b>g 10</b><span>5.8312</span></div>`;
+    const center=`<svg viewBox="0 0 520 380" aria-label="Cube film after one refinement">
+      <g fill="none" stroke="var(--wall)" stroke-width="1.2" opacity=".85">
+        <path d="M180 120 L330 95 L400 160 L250 190 Z" fill="var(--accentSoft)"/>
+        <path d="M180 120 L180 270 L250 330 L250 190" fill="var(--accentSoft)"/>
+        <path d="M250 190 L400 160 L400 300 L250 330" fill="var(--accentSoft)"/>
+        <path d="M215 105 L325 177 M290 101 L215 155 M180 195 L250 260 M215 150 L215 300 M250 260 L400 230 M325 175 L325 315 M290 142 L363 128"/>
+      </g></svg>
+      <div class="coach" id="t-coach" style="left:300px;top:14px">
+        <div class="meta">Step 4 of 9 · Evolve: first run</div>
+        <div><b>Run 10 iterations</b><br>Press Run or type <code>g 10</code>. Watch Total energy in the Inspector.</div>
+        <div class="acts"><span class="cont">Continue</span><span>Show me</span><span class="ask" id="t-ask">Ask agent</span></div>
+      </div>`;
+    return chrome('Evolve',ribbon,side,center,{file:'practice/cube.fe',items:['iter 10','E 6.06842','scale 0.200']});
+  },
+  steps:[
+    {user:'I pressed Refine then Run, and the energy went up from 5.83 to 6.07. Did I break it?',ctx:['Evolve','step 4/9','after r, g 10'],trace:['tutorial_state() → lesson evolve-first-run, step run-ten, target evolve.ribbon.run, recent: r, g 10','state_get(fields:["energy","facets","scale"])']},
+    {agent:`No, nothing is broken. <span class="ref" data-t="t-refine">Refine</span> split every facet into 4 (24 → 96). The new vertices sit on the old flat facets, so the shape is not yet relaxed on the finer mesh.`,hl:['t-refine','t-facets'],tags:{'t-refine':1,'t-facets':2},trace:['ui_highlight(targets:["evolve.ribbon.refine","evolve.inspector:stateFacets"], style:"agent")']},
+    {agent:`The value you compared is from different meshes. <span class="ref" data-t="t-energy">Total energy</span> after <code>g 10</code> on 96 facets is 6.07; keep running and it falls toward 6.00 for a unit-volume body.`,hl:['t-energy'],tags:{'t-energy':3},callout:{t:'t-energy',x:205,y:120,h:'Total energy',b:'Compare values at one refinement level. Each refinement starts a new descent.'},trace:['ui_callout(target:"evolve.inspector:Total energy", text:"…", placement:"right")']},
+    {agent:`For this step, press <span class="ref" data-t="t-run">Run</span> once more. I will not press it for you; the lesson counts the step when you do. Want a hint about why the cube rounds off?`,hl:['t-run'],tags:{'t-run':4},sys:'Step 4 marked "with help"',trace:['ui_highlight(targets:["evolve.ribbon.run"])','tutorial_note(kind:"help_used") → step 4 with help']},
+  ]
+};
+
+S.editor={
+  tab:'Explain this file',
+  title:'"Help me understand the setup of this file"',
+  desc:'The agent reads the open Editor buffer, builds an outline from the datafile sections, marks each section with a violet band and a numbered tag, and explains each one. Clicking a numbered link in the chat scrolls the Editor back to that section.',
+  consent:0,
+  ctx:['Editor','cube.fe','lines 1-48','no selection'],
+  build(){
+    const ribbon=[{id:'e-save',t:'Save'},{id:'e-check',t:'Check'},{id:'e-preview',t:'Preview'},'|',{id:'e-find',t:'Find'},{id:'e-outline',t:'Outline'},'|',{id:'e-load',t:'Load in Evolve'}];
+    const side=`<div class="lbl">Outline</div>${['header','vertices','edges','faces','bodies','read'].map((s,i)=>`<div class="row" id="eo-${s}"><b>${s}</b><span>${[1,4,14,28,36,40][i]}</span></div>`).join('')}`;
+    const lines=[
+      ['c','// cube.fe'],['c','// Evolver data for cube of prescribed volume.'],['',''],
+      ['k','vertices'],['v','1  0.0 0.0 0.0'],['v','2  1.0 0.0 0.0'],['v','3  1.0 1.0 0.0'],['v','4  0.0 1.0 0.0'],['v','5  0.0 0.0 1.0'],['v','6  1.0 0.0 1.0'],['v','7  1.0 1.0 1.0'],['v','8  0.0 1.0 1.0'],['',''],
+      ['k','edges  <c>/* given by endpoints and attribute */</c>'],['v','1   1 2'],['v','2   2 3'],['v','3   3 4'],['v','4   4 1'],['v','…'],['v','12  4 8'],['',''],
+      ['',''],['',''],['',''],['',''],['',''],['',''],
+      ['k','faces  <c>/* given by oriented edge loop */</c>'],['v','1   1 10 -5  -9'],['v','2   2 11 -6 -10'],['v','…'],['v','6   5 6 7 8'],['',''],['',''],['',''],
+      ['k','bodies  <c>/* one body, defined by its oriented faces */</c>'],['v','1   1 2 3 4 5 6  <b>volume</b> 1'],['',''],['',''],
+      ['k','read'],['r','hessian_normal'],['r','gogo := { g 5; r; g 10; u; V; hessian }'],
+    ];
+    const fmt=([k,t])=>{
+      if(k==='c')return `<span class="cm">${esc(t)}</span>`;
+      if(k==='k')return t.replace(/^(\w+)/,'<span class="kw">$1</span>').replace(/<c>(.*)<\/c>/,'<span class="cm">$1</span>');
+      if(k==='v')return esc(t).replace(/(-?\d+\.?\d*)/g,'<span class="nm">$1</span>').replace('&lt;b&gt;','').replace('&lt;/b&gt;','').replace('volume','<span class="kw">volume</span>');
+      return esc(t).replace(/(:=|g|r|u|V)\b/g,'$1');
+    };
+    const center=`<div class="editor" id="ed" style="position:absolute;inset:0">${lines.map((l,i)=>`<div class="ln" id="L${i+1}"><span class="n">${i+1}</span><span class="g"></span><span class="t">${fmt(l)}</span></div>`).join('')}</div>`;
+    return chrome('Editor',ribbon,side,center,{file:'fe/cube.fe',items:['Ln 1, Col 1','UTF-8','datafile']});
+  },
+  steps:[
+    {user:'help me understand the setup of this file',ctx:['Editor','cube.fe'],trace:['editor_get(scope:"buffer") → 43 lines, path fe/cube.fe, unsaved:false','editor_outline() → header 1-2, vertices 4-12, edges 14-20, faces 28-32, bodies 36-37, read 40-42']},
+    {agent:`This is a soap-film datafile for one cube of fixed volume. It has five blocks. I have numbered them in the Editor.<ol><li><span class="ref" data-l="4">vertices</span>: 8 corners of the unit cube, one per line: id then x y z.</li></ol>`,band:[4,12],focus:4,tag:{l:4,n:1,t:'vertices'},hl:['eo-vertices'],trace:['editor_mark(ranges:[{from:4,to:12}], label:"1 vertices", style:"agent")','editor_reveal(line:4)']},
+    {agent:`<ol start="2"><li><span class="ref" data-l="14">edges</span>: 12 cube edges, each a tail and head vertex. Edge direction matters: faces use it.</li><li><span class="ref" data-l="28">faces</span>: 6 faces as oriented edge loops. <code>-5</code> means edge 5 traversed backwards, so every face normal points out.</li></ol>`,band:[14,20],band2:[28,32],focus:28,tag:{l:14,n:2,t:'edges'},tag2:{l:28,n:3,t:'faces'},hl:['eo-edges','eo-faces'],trace:['editor_mark(ranges:[{14,20},{28,32}], labels:["2 edges","3 faces"])','manual_lookup(topic:"faces") → doc/datafile.htm#faces']},
+    {agent:`<ol start="4"><li><span class="ref" data-l="36">bodies</span>: body 1 is bounded by faces 1–6 and constrained to <code>volume 1</code>. This is why the film becomes round but keeps its size.</li><li><span class="ref" data-l="40">read</span>: commands run after load. <code>gogo</code> is a script: evolve, refine, evolve again, then a Hessian step.</li></ol>Ask me about any line, or select lines and press <b>Explain selection</b>.`,band:[36,37],band2:[40,42],focus:40,tag:{l:36,n:4,t:'bodies'},tag2:{l:40,n:5,t:'read'},hl:['eo-bodies','eo-read'],trace:['editor_mark(ranges:[{36,37},{40,42}], labels:["4 bodies","5 read"])','ui_highlight(targets:["editor.outline:bodies","editor.outline:read"])']},
+  ]
+};
+
+S.design={
+  tab:'Drive the Design editor',
+  title:'"Create a new vane, 40 mm tall and 2 mm thick, at 90° in the existing tank"',
+  desc:'With consent level "Ask each change", the agent reads the design, resolves your dimensions into one Design command, shows a plan card, then on Approve moves a ghost pointer through the real ribbon and Properties panel. The tank gains the vane as one undo step and Checks rerun.',
+  consent:1,
+  ctx:['Design','tank-ar15.design','selection: Tank (DomedTank)'],
+  build(){
+    const ribbon=[{id:'d-sketch',t:'Sketch'},{id:'d-extrude',t:'Extrude'},{id:'d-revolve',t:'Revolve'},'|',{id:'d-tank',t:'Tank'},{id:'d-plate',t:'Plate'},{id:'d-rod',t:'Rod'},'|',{id:'d-fluid',t:'Fluid'},{id:'d-checks',t:'Checks'},{id:'d-apply',t:'Apply'}];
+    const side=`<div class="lbl">Features</div>${row('df-tank','Tank','DomedTank')}${row('df-v1','Vane 1','Plate · 0°')}${row('df-v2','Vane 2','Plate · 180°')}<div class="row" id="df-v3" hidden><b>Vane 3</b><span>Plate · 90°</span></div>${row('df-liq','Liquid','LH2 · 40%')}
+      <div class="lbl">Properties</div><div id="props">${row('dp-kind','Kind','—')}${row('dp-h','Height','—')}${row('dp-t','Thickness','—')}${row('dp-r','Radial depth','—')}${row('dp-a','Angle','—')}</div>`;
+    const center=`<svg viewBox="0 0 520 400" aria-label="Domed tank top view with vanes">
+      <circle cx="260" cy="200" r="150" fill="none" stroke="var(--tank)" stroke-width="3"/>
+      <circle cx="260" cy="200" r="150" fill="var(--liquid)" opacity=".18"/>
+      <rect x="250" y="50" width="20" height="58" fill="var(--wall)"/>
+      <rect x="250" y="292" width="20" height="58" fill="var(--wall)"/>
+      <g id="newvane" opacity="0"><rect x="352" y="190" width="58" height="20" fill="var(--agent)"/><text x="372" y="182" font-size="11" fill="var(--agent)" font-family="JetBrains Mono">90°</text></g>
+      <text x="16" y="388" font-size="11" fill="var(--ink3)" font-family="JetBrains Mono">top view · R 150 mm · vanes: plate, wall role</text>
+    </svg>`;
+    return chrome('Design',ribbon,side,center,{file:'tank-ar15.design',items:['3 features','Checks: 0 issues','mm']});
+  },
+  steps:[
+    {user:'create a new vane with height 40 mm, thickness 2 mm, radial depth 38 mm, at 90° in the existing tank',ctx:['Design','tank-ar15.design'],trace:['design_get(sections:["features","units"]) → Tank R=150 mm, Vane 1 @0°, Vane 2 @180° (Plate, Wall)','ui_describe(target:"design.ribbon.plate") → long help, inputs, command op add_feature']},
+    {agent:`I will copy the pattern of <span class="ref" data-t="df-v1">Vane 1</span>: a Plate in the wall role, fixed to the tank wall.<div class="plan"><div class="step"><b>1</b>Click <span class="ref" data-t="d-plate">Plate</span> on the ribbon</div><div class="step"><b>2</b>Set Height 40, Thickness 2, Radial depth 38 mm</div><div class="step"><b>3</b>Set Angle 90°, attach to Tank wall</div><div class="step"><b>4</b>Run Checks</div><div class="acts"><span class="go">Approve and watch</span><span>Edit plan</span><span>Cancel</span></div></div>`,hl:['df-v1'],tags:{'df-v1':'ref'},trace:['ui_plan_propose(title:"Add Vane 3", steps:[…], command:{op:"add_feature",kind:"Plate",role:"Wall",dims:{h:40,t:2,depth:38},rotation:90}) → waiting for approval']},
+    {sys:'You approved. Agent is driving · Esc to stop',ghost:'d-plate',hl:['d-plate'],mode:'Agent driving · Esc stops',trace:['ui_act(target:"design.ribbon.plate", action:"activate", pointer:"ghost") → Properties opened']},
+    {ghost:'dp-h',props:{'dp-kind':'Plate','dp-h':'40 mm','dp-t':'2 mm','dp-r':'38 mm'},hl:['dp-h','dp-t','dp-r'],mode:'Agent driving · Esc stops',trace:['ui_act(target:"design.props:height", value:"40 mm")','ui_act(target:"design.props:thickness", value:"2 mm")','ui_act(target:"design.props:depth", value:"38 mm")']},
+    {ghost:'dp-a',props:{'dp-a':'90°'},vane:true,hl:['dp-a','df-v3'],mode:'Agent driving · Esc stops',trace:['ui_act(target:"design.props:angle", value:"90")','design_edit commit → undo group "Agent: Add Vane 3"']},
+    {agent:`Done. <span class="ref" data-t="df-v3">Vane 3</span> is a 40 × 2 × 38 mm plate at 90°. <span class="ref" data-t="d-checks">Checks</span> report 0 issues; the vane is 0 mm from the wall and clears the liquid free surface at 40% fill. Undo with Ctrl+Z as one step.`,ghost:'d-checks',hl:['df-v3','d-checks'],mode:'',sys2:'History: Agent · Add Vane 3',trace:['ui_act(target:"design.ribbon.checks") ','checks_get() → 0 issues','ui_clear(after_ms:8000)']},
+    {user:'thanks, that is all for now',ctx:['Design'],trace:['issue_record(target:"design.props:depth", kind:"unusable", tried:"ui_act set 38 mm", observed:"field accepts only integers in cm units at 150% scale; value shown 4", expected:"38 mm", build:"evolver-gui 2026-12-05") → FIX-031','session_summary() → posted to chat, ledger planning/gui/fix-ledger.md']},
+    {agent:`<b>Session summary</b><ul><li>Added Vane 3 (Plate, 40 × 2 × 38 mm, 90°). One undo step.</li><li>Checks: 0 issues.</li></ul><b>Recorded for fixing</b><ul><li><b>FIX-031</b> · <span class="ref" data-t="dp-r">Radial depth</span> field: typed 38 mm, field showed 4 (rounds to cm at 150% scale). I set it through the Design command instead. Not fixed this session.</li></ul>Saved to the fix ledger for a later session.`,hl:['dp-r'],tags:{'dp-r':'!'},mode:'',trace:[]},
+  ]
+};
+
+S.hover={
+  tab:'Hover help',
+  title:'Long descriptions for every control',
+  desc:'A short tooltip appears at once. Holding the pointer for 0.8 s, or pressing F1, opens a help card with what the control does, how it works, inputs, the engine command it sends and related controls. The agent reads the same entry with ui_describe.',
+  consent:0,
+  ctx:['Evolve','cube.fe'],
+  build(){
+    const ribbon=[{id:'h-step',t:'Step'},{id:'h-run',t:'Run'},{id:'h-stop',t:'Stop'},'|',{id:'h-refine',t:'Refine'},{id:'h-equi',t:'Equiangulate'},{id:'h-avg',t:'Average'},'|',{id:'h-hess',t:'Hessian'}];
+    const side=`<div class="lbl">Inspector</div>${row('h-e','Total energy','6.00113')}${row('h-f','Facets','384')}<div class="lbl">Help coverage</div>${row('h-cov','Ribbon','212 / 212')}${row('h-cov2','Panels','341 / 356')}${row('h-cov3','Dialogs','118 / 131')}`;
+    const center=`<div class="tipsmall" style="left:96px;top:6px">Refine (r) · split each facet into 4</div>
+    <div class="hovercard" style="left:96px;top:40px">
+      <header><b>Refine</b><small>evolve.ribbon.refine · command r · Ctrl+R</small></header>
+      <section><h4>What it does</h4><div>Splits every edge at its midpoint and every facet into four. The surface keeps its shape; the mesh gets finer.</div></section>
+      <section><h4>How it works</h4><div>Sends <code>r</code> to the engine. New vertices inherit constraints and boundaries of their edge. Quantities and body volumes are unchanged. Facet count goes ×4, so iteration time goes about ×4.</div></section>
+      <section><h4>When to use</h4><div>After energy stops falling at the current level. Run <code>g</code> again afterwards; energy may rise briefly.</div></section>
+      <section><h4>Related</h4><div>Equiangulate (u) · Average (V) · Edge weed (t) · Refine selected</div></section>
+      <footer><span>Open manual: refine</span><span>Copy command</span><span class="ask">Ask agent about this</span></footer>
+    </div>`;
+    return chrome('Evolve',ribbon,side,center,{file:'cube.fe',items:['iter 40','E 6.00113']});
+  },
+  steps:[
+    {sys:'Hover over Refine for 0.8 s',hl:['h-refine'],trace:['(no agent call: help card is local)']},
+    {user:'Why would I use Equiangulate instead of refining again?',ctx:['from help card: evolve.ribbon.refine'],trace:['ui_describe(targets:["evolve.ribbon.refine","evolve.ribbon.equiangulate"]) → long help ×2','state_get(fields:["facets","energy"])']},
+    {agent:`<span class="ref" data-t="h-equi">Equiangulate</span> flips edges so triangles get closer to equilateral; it does not add facets. Your mesh has 384 facets already, so flip first, then iterate. Refine again only when energy stops changing between refinements.`,hl:['h-equi'],tags:{'h-equi':1},trace:['ui_highlight(targets:["evolve.ribbon.equiangulate"])']},
+  ],
+  extra:`<pre class="json">// gui/help/controls.json — one entry, read by tooltips, F1, the tutorial catalog and MCP ui_describe
+{ "id": "evolve.ribbon.refine",
+  "object": "actionRefine", "action": "refine",
+  "title": "Refine", "short": "Split each facet into 4",
+  "what": "Splits every edge at its midpoint and every facet into four…",
+  "how": "Sends r to the engine. New vertices inherit constraints…",
+  "when": "After energy stops falling at the current level…",
+  "inputs": [], "command": "r", "shortcut": "Ctrl+R",
+  "effects": ["mesh", "history"], "undo": "engine-checkpoint",
+  "related": ["evolve.ribbon.equiangulate","evolve.ribbon.average"],
+  "manual": "doc/single.htm#refine", "since": "2.70a" }</pre>`
+};
+
+S.mcp={
+  tab:'MCP instructions',
+  title:'Server instructions that match this build',
+  desc:'The current initialize instructions are one line and the version reads 0.1.0. The update states the workspaces, toolsets, chat loop, consent levels and guides, and a test fails when a tool in tools.csv is missing from them.',
+  consent:0,ctx:[],
+  build(){
+    return `<div class="diff">
+      <div class="old"><h4>Now · mcpserver.cpp:50 · server 0.1.0 · catalog 1.33.0</h4><p>Read evolver://guide/research for research workflow and provenance. Use explicit sessions and the documented project budget.</p></div>
+      <div class="new"><h4>Proposed · server 0.2.0 · catalog 1.40.0</h4><p>Surface Evolver 2.70a desktop. Three workspaces: Evolve (engine session), Design (fluid design document), Editor (datafiles). The engine is the numerical authority; quote values from state_get, results_get and checks_get, never from screenshots.
+
+Start: session_open, then read evolver://guide/index.
+Live help: loop on chat_wait. Each message carries workspace, selection, editor range and lesson step. Answer with chat_reply. Point at things with ui_highlight / ui_callout / editor_mark using ids from ui_snapshot; read ui_describe before you explain or press a control.
+Changing things: check consent in chat_wait (the user sets it in Preferences > Automation; default ask). "explain" allows no change. "ask" requires ui_plan_propose and approval. Then use ui_act, design_edit or action_run so the user sees each step. Never complete a tutorial step or press Check answer.
+Broken things: when a tool, control or feature fails or cannot be used, call issue_record right away, then continue or stop. Before you finish, call session_summary; it lists every recorded issue under "Recorded for fixing".
+Read evolver://guide/research for research workflow and provenance. Use explicit sessions and the documented project budget.
+Guides: ui-assist, tutorials, editor, design, fluid-statics, physics, study, critical-fill, research, matlab-contract.</p></div>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>New tool</th><th>Toolset</th><th>Purpose</th><th>Changes state?</th></tr></thead>
+      <tbody>
+      <tr><td><code>chat_wait</code></td><td>assist</td><td>Long-poll the next chat message with context and consent level</td><td>no</td></tr>
+      <tr><td><code>chat_reply</code></td><td>assist</td><td>Post markdown with target links; streaming parts allowed</td><td>no</td></tr>
+      <tr><td><code>ui_snapshot</code></td><td>assist</td><td>Visible controls in the current workspace: catalog id, label, enabled, value, rough region</td><td>no</td></tr>
+      <tr><td><code>ui_describe</code></td><td>assist</td><td>Long help entry for one or more catalog ids</td><td>no</td></tr>
+      <tr><td><code>ui_highlight</code> / <code>ui_callout</code> / <code>ui_clear</code></td><td>assist</td><td>Agent overlay rings, numbered tags and callout cards</td><td>overlay only</td></tr>
+      <tr><td><code>editor_get</code> / <code>editor_outline</code> / <code>editor_mark</code> / <code>editor_reveal</code></td><td>assist</td><td>Read the buffer, section outline, mark ranges, scroll</td><td>overlay only</td></tr>
+      <tr><td><code>editor_propose</code></td><td>assist</td><td>Inline diff in the Editor with Accept and Reject</td><td>after accept</td></tr>
+      <tr><td><code>tutorial_state</code> / <code>tutorial_note</code></td><td>assist</td><td>Lesson, step, target, attempts; record help used</td><td>progress flag only</td></tr>
+      <tr><td><code>ui_plan_propose</code></td><td>assist</td><td>Plan card; returns approved, edited or cancelled</td><td>no</td></tr>
+      <tr><td><code>ui_act</code></td><td>assist</td><td>Activate a control or set a field through its action, with the ghost pointer</td><td>yes, gated</td></tr>
+      <tr><td><code>manual_lookup</code></td><td>assist</td><td>Section of doc/*.htm for a keyword or command</td><td>no</td></tr>
+      <tr><td><code>issue_record</code></td><td>core</td><td>Record a non-functional or unusable tool, control or feature: id, what was tried, observed vs expected, error text, build. Writes the fix ledger</td><td>ledger only</td></tr>
+      <tr><td><code>session_summary</code></td><td>core</td><td>Post the end-of-session summary to chat, including "Recorded for fixing"</td><td>no</td></tr>
+      </tbody></table></div>`;
+  },
+  steps:[],
+  nochat:true
+};
+
+const order=['tutorial','editor','design','hover','mcp'];
+
+/* ---------- player ---------- */
+let cur='tutorial', idx=-1, timer=null;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function renderTabs(){
+  $('#tabs').innerHTML=order.map(k=>`<button class="tab" role="tab" type="button" aria-selected="${k===cur}" data-k="${k}">${S[k].tab}</button>`).join('');
+  $('#tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{location.hash=b.dataset.k;});
+}
+function setConsent(n){[0,1,2].forEach(i=>$('#c'+i).classList.toggle('on',i===n));}
+
+function load(k,toEnd){
+  stop(); cur=S[k]?k:'tutorial'; renderTabs();
+  const s=S[cur];
+  $('#sc-title').textContent=s.title; $('#sc-desc').textContent=s.desc;
+  $('#app').innerHTML=s.build()+(s.extra||'');
+  $('#app').style.gridTemplateRows=s.nochat?'auto':'';
+  $('.chat').hidden=!!s.nochat; $('.stage').style.gridTemplateColumns=s.nochat?'1fr':'';
+  $('#scenario .controls').style.visibility=s.steps.length?'visible':'hidden';
+  $('#msgs').innerHTML=''; $('#trace').innerHTML='';
+  $('#ctxchips').innerHTML=(s.ctx||[]).map(c=>`<span>${c}</span>`).join('');
+  setConsent(s.consent); idx=-1;
+  if(!s.nochat){const g=document.createElement('div');g.className='ghost';g.id='ghost';g.style.opacity=0;g.innerHTML='<svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 2 L3 18 L7.5 14 L10.5 20 L13 19 L10 13 L16 13 Z" fill="var(--agent)" stroke="#fff" stroke-width="1.3"/></svg><em>Agent</em>';$('#app').appendChild(g);}
+  $('#trace').innerHTML=s.steps.length?'':'<li>Static comparison; no live calls.</li>';
+  if(toEnd) for(let i=0;i<s.steps.length;i++) apply(i,true);
+  updBtns();
+}
+function updBtns(){const n=S[cur].steps.length;$('#b-step').disabled=idx>=n-1;$('#b-play').disabled=idx>=n-1;$('#b-play').textContent=timer?'Pause':'Play';}
+
+function clearMarks(){
+  document.querySelectorAll('#app .hl').forEach(e=>e.classList.remove('hl'));
+  document.querySelectorAll('#app .tag,#app .callout,#app .minitag').forEach(e=>e.remove());
+  document.querySelectorAll('#app .ln.band,#app .ln.focus').forEach(e=>e.classList.remove('band','focus'));
+}
+function relPos(el){const a=$('#app').getBoundingClientRect(),r=el.getBoundingClientRect();return {x:r.left-a.left,y:r.top-a.top,w:r.width,h:r.height};}
+function addTag(id,n){const el=document.getElementById(id);if(!el)return;const p=relPos(el);const t=document.createElement('span');t.className='tag';t.textContent=n==='ref'?'↗':n;t.style.left=(p.x+p.w-12)+'px';t.style.top=(p.y-9)+'px';$('#app').appendChild(t);}
+function msg(cls,html,ctx){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=(ctx?`<div class="ctx">${ctx.map(c=>`<span>${c}</span>`).join('')}</div>`:'')+html;$('#msgs').appendChild(d);$('#msgs').scrollTop=$('#msgs').scrollHeight;
+  d.querySelectorAll('.ref').forEach(r=>r.onclick=()=>{clearMarks();if(r.dataset.t){const e=document.getElementById(r.dataset.t);e&&e.classList.add('hl');}if(r.dataset.l){const l=+r.dataset.l;const e=document.getElementById('L'+l);if(e){e.classList.add('focus');e.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'});}}});}
+
+function band(a,b){for(let i=a;i<=b;i++){const e=document.getElementById('L'+i);e&&e.classList.add('band');}}
+function lineTag(t){const e=document.getElementById('L'+t.l);if(!e)return;const m=document.createElement('span');m.className='minitag';m.style.top='2px';m.textContent=t.n+' · '+t.t;e.appendChild(m);}
+
+function apply(i,silent){
+  const st=S[cur].steps[i]; idx=i;
+  if(st.hl||st.band||st.callout) clearMarks();
+  (st.hl||[]).forEach(id=>{const e=document.getElementById(id);if(e){e.hidden=false;e.classList.add('hl');}});
+  if(st.tags) Object.entries(st.tags).forEach(([id,n])=>addTag(id,n));
+  if(st.band){band(...st.band);lineTag(st.tag);} if(st.band2){band(...st.band2);lineTag(st.tag2);}
+  if(st.focus){const e=document.getElementById('L'+st.focus);if(e){e.classList.add('focus');const ed=$('#ed');ed.scrollTop=e.offsetTop-40;}}
+  if(st.callout){const el=document.getElementById(st.callout.t);if(el){const c=document.createElement('div');c.className='callout';c.innerHTML=`<b>${st.callout.h}</b>${st.callout.b}`;c.style.left=st.callout.x+'px';c.style.top=(relPos(el).y-4)+'px';$('#app').appendChild(c);}}
+  if(st.props) Object.entries(st.props).forEach(([id,v])=>{const e=document.querySelector('#'+id+' span');if(e)e.textContent=v;});
+  if(st.vane){const v=document.getElementById('newvane');if(v)v.setAttribute('opacity','1');const f=document.getElementById('df-v3');if(f)f.hidden=false;}
+  const g=$('#ghost');
+  if(g){ if(st.ghost){const el=document.getElementById(st.ghost);if(el){const p=relPos(el);g.style.opacity=1;g.style.left=(p.x+p.w/2)+'px';g.style.top=(p.y+p.h/2)+'px';}} else if(st.mode==='') g.style.opacity=0; }
+  if('mode' in st){$('#agentmode').textContent=st.mode;}
+  if(st.user) msg('user',esc(st.user),st.ctx);
+  if(st.sys) msg('sys',st.sys);
+  if(st.agent) msg('agent',st.agent);
+  if(st.sys2) msg('sys',st.sys2);
+  if(cur==='tutorial'&&i===3){const c=document.getElementById('t-coach');}
+  document.querySelectorAll('#trace li.now').forEach(l=>l.classList.remove('now'));
+  (st.trace||[]).forEach(t=>{const li=document.createElement('li');li.className='now';li.innerHTML=esc(t).replace(/^(\w+)\(/,'<code>$1</code>(');$('#trace').appendChild(li);});
+  updBtns();
+}
+function next(){const n=S[cur].steps.length;if(idx<n-1)apply(idx+1);else stop();}
+function stop(){if(timer){clearInterval(timer);timer=null;}updBtns();}
+$('#b-step').onclick=()=>{stop();next();};
+$('#b-reset').onclick=()=>{load(cur,false);next();};
+$('#b-play').onclick=()=>{if(timer){stop();return;} if(idx>=S[cur].steps.length-1) load(cur,false); next(); timer=setInterval(()=>{next();if(idx>=S[cur].steps.length-1)stop();},reduce?900:1900);updBtns();};
+
+function route(){const k=(location.hash||'').slice(1);load(S[k]?k:'tutorial',true);}
+addEventListener('hashchange',route);
+addEventListener('resize',()=>{ if(!timer){const k=cur;load(k,true);} });
+
+/* ---------- plan content ---------- */
+const phases=[
+ ['M0','Plan recorded as D-258',['planning/gui/archive/agent-assist/plan.md, tasks.md (task-brief.ps1 cards) and prompts.md written from this page.','D-258 (chat, overlay, consent levels, help catalog, fix ledger) recorded in DECISIONS.md.'],'Gate: approved 2026-12-06.'],
+ ['M1','Control help catalog',['New gui/help/controls.json: one entry per control id with short, what, how, when, inputs, command, shortcut, effects, undo, related, manual anchor.','Seed it from ActionSpec (summary, help, manualFile, commandTemplate) and the tutorial target catalog in tutorial/lesson.cpp, so the two catalogs merge into one id space.','Write the long text for every ribbon command, panel field and dialog control: Evolve, Design (incl. Revolve axes, Plate, Tank, Fluid), Editor, Research, Agent dock.','A lint test fails on a control without an entry, a dead manual anchor or a related id that does not exist.'],'Gate: gui-unit help lint 100% on ribbon, ≥95% on panels and dialogs; coverage shown in Help > Control help.'],
+ ['M2','Rich hover card and F1',['Short tooltip at once; help card after 0.8 s hover, on F1, or from the context menu. Keyboard reachable; follows Interface motion setting.','Footer: Open manual, Copy command, Ask agent (prefills chat with the control id).','Respects 150% and 200% scale; never covers the control it explains.'],'Gate: --verify-control-help at 100/150/200%, visual-styles contrast check.'],
+ ['M2b','Fix ledger for broken tools and features',['Standing rule for every phase and every agent session (in the MCP instructions, AGENTS.md and the skill): a tool, control or feature found non-functional or unusable is recorded, not silently worked around.','issue_record tool writes planning/gui/fix-ledger.md (FIX-nnn: control or tool id, what was tried, observed vs expected, exact error text, build and date, workaround used). Duplicates append to the existing entry.','The GUI also offers Report broken on the help card and in context menus, which writes the same ledger.','The next session starts by reading open ledger entries; a fix closes its entry with the commit and validation link.'],'Gate: --verify-agent-chat checks that a recorded issue appears in the session summary and the ledger.'],
+ ['M3','Agent overlay and UI surface tools',['Reuse the D-251 coach overlay (ring, tags, placement) with an agent style: violet ring, numbered tags, callout cards, no scrim, takes no input.','Tools ui_snapshot, ui_describe, ui_highlight, ui_callout, ui_clear, manual_lookup. Targets resolve from what is visible; a hidden target returns where it lives and a Go to hint.','Overlay clears on workspace switch, Revoke, and after a timeout the agent sets.'],'Gate: --verify-agent-overlay, protocol-free (GUI-side) MCP tests in gui/mcp tests.'],
+ ['M4','Chat panel in the Agent dock',['Chat tab beside Activity, Questions and Budget. Markdown, code, numbered target links that re-highlight on click.','Transport: chat_wait long-poll (works with any MCP client) plus a push notification for clients that support server messages. chat_reply posts answers; partial replies stream.','Each message carries context: workspace, selection, editor file and range, lesson step, consent level. You can remove a context chip before sending.','Transcript saved per session in the user data folder; never sent anywhere but the attached client.','Session summary: on Revoke, session_close or when you end chat, the chat shows a summary with a "Recorded for fixing" section. It lists every issue_record entry from the session with its FIX id, control id and one line on what failed. It shows "None" when nothing was recorded.'],'Gate: --verify-agent-chat (scripted fake client over stdio), no real network.'],
+ ['M5','Tutorial live feedback',['Ask agent button on the coach card and in the Lesson panel.','tutorial_state exposes lesson id, step, target, attempts, last outcome and quiz state without correct answers.','tutorial_note records help used; agent help marks the step "with help". The agent cannot press Continue or Check answer (refused by the tool layer, not by prompt text).','Optional lesson field agent_hints (author-written hint ladder) that the agent prefers over its own guess.'],'Gate: --verify-tutorial-coach still 122/122, new tutorial-agent checks.'],
+ ['M6','Live code help in the Editor',['editor_get, editor_outline (datafile sections, procedures, quantities, constraints), editor_mark, editor_reveal.','Explain selection, Explain error (maps kb_error numbers in Console to the line and the manual), Explain keyword on hover from doc/*.htm.','editor_propose shows an inline diff with Accept or Reject; accepted edits are one undo step and run Check.','Quick actions in the Editor context menu: Explain, Add comment, Find where used, Convert to named quantity (preview only).'],'Gate: --verify-idenavigation, new --verify-editor-assist.'],
+ ['M7','Agent-driven interface (Drive mode)',['ui_plan_propose shows a plan card; consent levels Explain, Ask each change, Edit this session (default Ask).','ui_act activates a control or sets a field through its QAction or Design command, with a ghost pointer that moves inside the window only.','Design changes go through the Design command stack as one undo group named "Agent: …"; engine commands go through Shell::dispatch and appear in History tagged Agent.','Esc or Stop cancels and rolls back the group.'],'Gate: --verify-agent-drive (Design vane, Editor edit, Evolve run) at real-window graphics; no OS cursor movement.'],
+ ['M8','MCP instructions and guides refresh',['Rewrite the initialize instructions (mcpserver.cpp) to match 2.70a, three workspaces, toolsets and the chat loop. serverVersion 0.2.0, catalog 1.40.0.','New guides doc/agent/ui-assist.md, tutorials.md, editor.md, design.md; guide index resource; update fluid-statics, sketch-operations for Revolve axes and Apply diagnostics (D-255, D-256).','Audit every tools.csv description against current behaviour; add the assist toolset rows.','Drift test: fails when a tool, toolset or guide is missing from instructions or tools.csv. Update gui/mcp/AGENTS.md, the evolver-mcp-upkeep skill, CLAUDE.md and the evolver-research skill.'],'Gate: protocol tests, MCP schema tests, mcp drift test.'],
+ ['M9','Validation and release',['Run affected regressions.ps1 -Routes on the Windows kit, gui-unit, protocol tests.','Copy evolver-gui.exe, evolver-gui-unit.exe and the MCP server exe to bin/ and check each with cmp.','STATUS.md entry with evidence under planning/gui/validation/agent-assist/.'],'Gate: all affected routes pass; bin/ current.'],
+];
+$('#phases').innerHTML=phases.map(([n,t,items,g])=>`<div class="phase"><div class="pn">${n}</div><div><h3>${t}</h3><ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul><div class="gate">${g}</div></div></div>`).join('');
+
+const qs=[
+ ['Chat transport','chat_wait long-poll for every client, plus push where the client supports server messages. The GUI does not call a model API itself.'],
+ ['Consent level','Default Ask each change. Changeable in Preferences > Automation and from the Agent dock; the choice persists between sessions (QSettings).'],
+ ['Workspace switching','The agent may switch workspace by itself while driving an approved plan. In Explain it rings the workspace button instead.'],
+ ['Help card trigger','0.8 s hover or F1.'],
+ ['Help text sources','Written by the agent from Brakke\'s manual (doc/*.htm), the source code (src/, gui/) and the Collicott notes (reference/collicott-guide/). Each entry lists its sources.'],
+];
+$('#questions').innerHTML=qs.map(([q,a])=>`<label><span class="pill ok" style="flex:0 0 auto">settled</span><span><b>${q}</b><small>${a}</small></span></label>`).join('');
+</script>

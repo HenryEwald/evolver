@@ -14,7 +14,7 @@ Companion files:
 
 - [Task cards](2026-10-20-mcp-research-tasks.md): Global Constraints and
   Tasks 1-54. Each card is sized for one small-context agent session.
-- [Execution prompts](mcp-research-prompts.md): the controller, implementer
+- [Execution prompts](archive/mcp-research-prompts.md): the controller, implementer
   and reviewer prompts. They use the existing `scripts/sdd/task-brief.ps1`.
 - [UI mockups](https://claude.ai/artifact/SQWWCbbtPSVGom5SZGzqyi), approved
   by the user on 2026-10-20. The link is private to the owner.
@@ -108,7 +108,7 @@ campaign:
   `run_matlab_test_file`, `check_matlab_code` and `detect_matlab_toolboxes`.
 - Python 3.14 has NumPy, SciPy and PyMuPDF (development use only).
 - `scripts/sdd/task-brief.ps1` and `review-package.ps1` already drive
-  small-agent task execution (see `planning/fluid/zero-vanes-prompts.md`).
+  small-agent task execution (see `planning/fluid/archive/zero-vanes-prompts.md`).
 
 ## 2. What the thesis needs
 

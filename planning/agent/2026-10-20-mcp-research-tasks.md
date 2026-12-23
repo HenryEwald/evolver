@@ -10,7 +10,7 @@ scripts/sdd/task-brief.ps1 -Task N -Plan planning/agent/2026-10-20-mcp-research-
 
 The script appends the Global Constraints below to every brief. The
 controller, implementer and reviewer prompts are in
-[mcp-research-prompts.md](mcp-research-prompts.md).
+[mcp-research-prompts.md](archive/mcp-research-prompts.md).
 
 ## Global Constraints
 

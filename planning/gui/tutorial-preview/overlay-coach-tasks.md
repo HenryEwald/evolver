@@ -98,7 +98,7 @@ The native matrix for milestones 2-5 already ran
 untracked): all five tutorial routes pass, `tutorial` only on retry (first run
 58/59). The records were never written.
 
-Read: `planning/gui/tutorial-preview/windows-finalize-handoff.md` (steps 3-8
+Read: `planning/gui/archive/tutorial-windows-finalize-handoff.md` (steps 3-8
 and "Records to update"); the first 40 lines of
 `planning/gui/validation/tutorial-practice/checks.txt`;
 `rg -n "Guided tutorials" planning/gui/STATUS.md`.

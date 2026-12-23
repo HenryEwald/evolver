@@ -3,7 +3,7 @@
 Prepared 2026-11-25. Adds a rendered, editable math view for expressions in
 the Editor workspace (D-238). Decision D-242 (written by Task 1) records it.
 Prompts and the execution contract are in
-[math-view-prompts.md](math-view-prompts.md).
+[math-view-prompts.md](archive/math-view-prompts.md).
 
 ## Goal
 
