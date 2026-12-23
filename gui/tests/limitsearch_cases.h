@@ -532,6 +532,32 @@ void run(Check check)
         if (!j0.empty()) failJob(g, j0[0], "Launch refused: no private engine");
         check(!j0.empty() && g.cases[j0[0].index].status == "unresolved" && g.cases[j0[0].index].endReason == "Launch refused: no private engine",
               "A5 run: a refused launch leaves the case unresolved with the reason");
+        // B3: a middle gap stays; the next case is cold on a new branch and the other trace is untouched.
+        for (const bool stop : {false, true}) {
+            auto b = startFamily(f, policy, true, "geometric_crossing", "signed_bond", "1"); b.stopOnFailure = stop;
+            while (!b.terminal()) {
+                const auto jobs = readyJobs(b); if (jobs.empty()) break;
+                for (const auto &j : jobs) {
+                    if (j.caseKey == "tank|forward|45") { failJob(b, j, "Engine error: malformed"); continue; }
+                    Spec spec = unitSpec(); spec.lo = j.lo; spec.hi = j.hi; spec.branch = j.branch; auto s = start(spec);
+                    drive(s, [&](double v) { return booleanAbove(v, smooth(b.cases[j.index].scheduled.angle)); });
+                    finishJob(b, j, s, true);
+                }
+            }
+            const auto brows = familyRows(b); int doneRows = 0, stoppedRows = 0; bool reverseWhole = true;
+            for (const auto &row : brows) {
+                doneRows += row.status == "done"; stoppedRows += row.status == "stopped";
+                if (row.trace == "reverse") reverseWhole = reverseWhole && row.status == "done" && row.branch == "cold-0";
+            }
+            const auto &gap = b.cases[3], &after = b.cases[4], &later = b.cases[5];
+            check(gap.status == "unresolved" && std::isnan(brows[3].lo) && std::isnan(brows[3].hi) && brows[3].reason == "Engine error: malformed", "B3: the failed case keeps its gap and reason");
+            if (stop) check(b.state == "failed" && b.reason.find("tank|forward|45") != std::string::npos && stoppedRows > 0 && after.status == "stopped" && readyJobs(b).empty(), "B3 stop: the family ends at the first gap and starts nothing else");
+            else check(b.state == "done" && doneRows == 13 && reverseWhole && after.plan.branch == "cold-1" && after.plan.cold && after.plan.decisions.front().sourceCase == "tank|forward|45"
+                           && !later.plan.cold && later.plan.branch == "cold-1" && familySegments(brows, "tank", "forward").size() == 2, "B3 skip: later cases run on a new cold branch that names the gap; reverse is untouched");
+        }
+        auto branch = startFamily(f, policy, true, "geometric_crossing", "signed_bond", "1"); branch.firstBranch = 3; branch.parentCase = "tank|forward|0";
+        const auto b0 = readyJobs(branch);
+        check(!b0.empty() && b0[0].branch == "cold-3" && b0[0].cold && branch.cases[0].plan.decisions.front().sourceCase == "tank|forward|0", "B3: an explicit branch starts cold on its own label");
         WindowPolicy badPolicy = policy; badPolicy.minPad = 0;
         FamilySpec badFamily = f; badFamily.angles.push_back(0);
         check(startFamily(f, badPolicy, true, "e", "p", "1").state == "invalid" && startFamily(badFamily, policy, true, "e", "p", "1").state == "invalid"

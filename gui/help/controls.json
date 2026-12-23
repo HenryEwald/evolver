@@ -23911,6 +23911,46 @@
       "since": "SE-FIT A5"
     },
     {
+      "id": "design.limit_family_on_failure",
+      "object": "limit_family_on_failure",
+      "workspace": "design",
+      "title": "On failure",
+      "short": "What a failed case does to the cases after it.",
+      "what": "Skip keeps the case as a gap and starts the next one cold on a new branch. Retry once replaces only a lost or silent worker. Stop ends the family at the first gap.",
+      "sources": [
+        "gui/user-guide.html#limit-family",
+        "gui/fluid/limitsearchpanel.cpp:limit_family_on_failure"
+      ],
+      "manual": "../gui/user-guide.html#limit-family",
+      "act": "set",
+      "how": "Open Limit search in Study and choose Search: Study family.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT B3"
+    },
+    {
+      "id": "design.limitColdBranch",
+      "object": "limitColdBranch",
+      "workspace": "design",
+      "title": "New cold branch",
+      "short": "Rerun the selected gap cold as a new family.",
+      "what": "Reruns the selected unresolved or stopped case, and the unfinished cases directly after it on its trace, on a new branch with a new time limit. The new family records its parent. The original gap and its logs stay unchanged.",
+      "sources": [
+        "gui/user-guide.html#limit-family",
+        "gui/fluid/limitsearchpanel.cpp:limitColdBranch"
+      ],
+      "manual": "../gui/user-guide.html#limit-family",
+      "act": "trigger",
+      "how": "Select a gap in the family table while no search is running.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "since": "SE-FIT B3"
+    },
+    {
       "id": "design.limitFamilyPreview",
       "object": "limitFamilyPreview",
       "workspace": "design",

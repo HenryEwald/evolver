@@ -255,6 +255,8 @@ std::vector<std::vector<FamilyRow>> familySegments(const std::vector<FamilyRow> 
 // qualified interval of its own trace and branch, or cold), runs one Search per
 // window and records every decision. Each trace starts on branch "cold-0"; a
 // cold fallback opens branch "cold-<n>" on that trace. Rows keep schedule order.
+// B3: an unresolved case stays a gap. The next case on its trace starts cold on
+// a new branch, or, with stopOnFailure, the family ends there.
 struct FamilyCaseState {
     FamilyCase scheduled; WindowPlan plan; bool inFlight = false;
     int searches = 0, probes = 0;                 // Search runs and probes charged, all windows
@@ -265,6 +267,8 @@ struct FamilyCaseState {
 struct FamilyRun {
     FamilySpec family; WindowPolicy window; bool predict = true;
     std::string event, parameter, parameterUnit;
+    bool stopOnFailure = false;
+    int firstBranch = 0; std::string parentCase;  // B3: explicit cold branch of an earlier family's gap
     std::vector<FamilyCaseState> cases; std::string state = "running", reason;
     bool terminal() const { return state != "running"; }
 };

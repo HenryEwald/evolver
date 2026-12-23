@@ -5,7 +5,8 @@ class Shell;
 class QWidget;
 struct LimitSearchJob { QJsonObject arguments; };
 // Screen 04 Run family: limit_family_find arguments without the design.
-struct LimitFamilyJob { QJsonObject arguments; };
+// B3: with a recorded family and case, the job is a new cold branch at that gap.
+struct LimitFamilyJob { QJsonObject arguments; QString family = {}, caseKey = {}; };
 // Last family job state and result in this window (empty before a run).
 QJsonObject limitFamilyRecord(Shell &);
 // Before solved dumps were saved, only the input and commands were hashed.

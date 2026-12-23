@@ -620,7 +620,7 @@ std::optional<LimitSearchRequest> parseLimitSearch(const QJsonObject &a, QString
 
 // ------------------------------------------------------- A5 family request
 namespace {
-const QStringList familyOnly{"geometry", "angles", "rotation_axis", "traces", "predict", "margin", "min_pad", "widen_factor", "max_widenings", "total_s", "span_absolute", "span_relative", "span_floor"};
+const QStringList familyOnly{"geometry", "angles", "rotation_axis", "traces", "predict", "margin", "min_pad", "widen_factor", "max_widenings", "total_s", "span_absolute", "span_relative", "span_floor", "on_failure"};
 QJsonArray exactArray(const std::vector<double> &values) { QJsonArray out; for (double v : values) out.append(exactDecimal(v)); return out; }
 QJsonValue exactOrNull(double v) { return std::isfinite(v) ? QJsonValue(exactDecimal(v)) : QJsonValue(QJsonValue::Null); }
 }
@@ -631,12 +631,12 @@ QJsonObject limitFamilySchema()
     p.remove("parameter"); p.remove("runtime");   // a family varies signed Bo only
     // Terser inherited descriptions keep the listed tool within the catalog byte budget; the guide has the detail.
     const auto terse = [&p](const QString &k, const QString &d) { auto o = p.value(k).toObject(); o["description"] = d; p[k] = o; };
-    terse("design", "Design"); terse("axis", "Model axis"); terse("extreme", "Default max"); terse("width", "Bond width"); terse("gas", "Gas feature"); terse("plane", "Plane on axis"); terse("tolerance", "Default 0");
-    terse("sense", "Default rising"); terse("schedule", "Command or procedure"); terse("max_attempts", "Default 16");
-    terse("retries", "0 or 1, default 0"); terse("silence_s", "Default 600"); terse("attempt_s", "Default 3600");
-    p["bracket"] = prop("array", "Outer [lo,hi] Bo");
+    terse("design", "Design"); terse("axis", "Axis"); terse("extreme", "Default max"); terse("width", "Bond width"); terse("gas", "Gas"); terse("plane", "Plane"); terse("tolerance", "Default 0");
+    terse("sense", "Default rising"); terse("schedule", "Command"); terse("max_attempts", "Default 16");
+    terse("retries", "0 or 1"); terse("silence_s", "Default 600"); terse("attempt_s", "Default 3600");
+    p["bracket"] = prop("array", "[lo,hi] Bo");
     p["geometry"] = prop("string", "Default design");
-    p["angles"] = prop("array", "Increasing angles, degrees");
+    p["angles"] = prop("array", "Increasing degrees");
     p["rotation_axis"] = enumProp({"x", "y", "z"}, "Default y");
     p["traces"] = enumProp({"forward", "reverse", "both"}, "Default forward");
     p["predict"] = prop("boolean", "Default true");
@@ -648,6 +648,7 @@ QJsonObject limitFamilySchema()
     p["span_absolute"] = prop("number", "Abs flag, L0");
     p["span_relative"] = prop("number", "Rel flag");
     p["span_floor"] = prop("number", "Rel floor, L0");
+    p["on_failure"] = enumProp({"skip", "stop"}, "Default skip");
     schema["properties"] = p;
     auto required = schema.value("required").toArray(); required.append("angles"); schema["required"] = required;
     return schema;
@@ -657,12 +658,12 @@ std::optional<LimitFamilyRequest> parseLimitFamily(const QJsonObject &a, QString
 {
     const auto refuse = [why](const QString &reason) { if (why) *why = reason; return std::optional<LimitFamilyRequest>(); };
     QString error; if (!validateArgs(limitFamilySchema(), a, &error)) return refuse(error);
-    LimitFamilyRequest r; r.args = a; for (const auto &k : familyOnly) r.args.remove(k);
+    LimitFamilyRequest r; r.source = a; r.args = a; for (const auto &k : familyOnly) r.args.remove(k);
     auto &f = r.family; f.geometry = a.value("geometry").toString("design").toStdString();
     for (const auto &v : a.value("angles").toArray()) { if (!v.isDouble()) return refuse("Angles must be numbers"); f.angles.push_back(v.toDouble()); }
     const auto traces = a.value("traces").toString("forward"); f.forward = traces != "reverse"; f.reverse = traces != "forward";
     r.rotationAxis = a.value("rotation_axis").toString("y") == "x" ? 0 : a.value("rotation_axis").toString("y") == "y" ? 1 : 2;
-    r.predict = a.value("predict").toBool(true);
+    r.predict = a.value("predict").toBool(true); r.stopOnFailure = a.value("on_failure").toString() == "stop";
     const auto invalid = L::validate(f); if (!invalid.empty()) return refuse(QString::fromStdString(invalid));
     // Every orientation must apply before any engine starts.
     const auto design = FluidDesign::fromJson(a.value("design").toObject(), &error); if (!design) return refuse(error);
@@ -697,6 +698,7 @@ std::optional<LimitFamilyRequest> parseLimitFamily(const QJsonObject &a, QString
         {"window", QJsonObject{{"lower", exactDecimal(w.lo)}, {"upper", exactDecimal(w.hi)}, {"margin", exactDecimal(w.margin)}, {"min_pad", exactDecimal(w.minPad)},
                                {"widen_factor", exactDecimal(w.widenFactor)}, {"max_widenings", w.maxWidenings}}}};
     if (r.span) r.frozen["span"] = span;
+    if (r.stopOnFailure) r.frozen["on_failure"] = "stop";
     r.digest = sha256(QJsonDocument(r.frozen).toJson(QJsonDocument::Compact));
     return r;
 }
@@ -746,6 +748,7 @@ struct FamilyDriver : std::enable_shared_from_this<FamilyDriver> {
         runner(j, *c, [self, j, once](L::Search s, QString ref, QString failure) {
             if (*once || !self->manager || self->finished) return;   // repeated or late callback
             *once = true; self->busy = false;
+            if (self->job.cancelled()) self->run.stopOnFailure = false;   // Stop by the user is not a failure
             if (!failure.isEmpty()) L::failJob(self->run, j, failure.toStdString());
             else L::finishJob(self->run, j, s, !self->job.cancelled() && self->affordable(), ref.toStdString());
             self->progress(); self->later();
@@ -784,7 +787,9 @@ QString limitFamilyEvent(const LimitFamilyRequest &req)
 
 L::FamilyRun startLimitFamily(const LimitFamilyRequest &req)
 {
-    return L::startFamily(req.family, req.window, req.predict, ("geometric_crossing: " + limitFamilyEvent(req)).toStdString(), "signed_bond", "1");
+    auto run = L::startFamily(req.family, req.window, req.predict, ("geometric_crossing: " + limitFamilyEvent(req)).toStdString(), "signed_bond", "1");
+    run.stopOnFailure = req.stopOnFailure; run.firstBranch = req.firstBranch; run.parentCase = req.parent.value("case").toString().toStdString();
+    return run;
 }
 
 QJsonObject limitFamilyResult(const L::FamilyRun &run, const LimitFamilyRequest &req, const LimitSpanExtents &extents)
@@ -834,10 +839,12 @@ QJsonObject limitFamilyResult(const L::FamilyRun &run, const LimitFamilyRequest 
         }
         rows.append(row);
     }
-    return {{"state", QString::fromStdString(run.state)}, {"reason", QString::fromStdString(run.reason)}, {"event", "geometric_crossing"}, {"event_definition", limitFamilyEvent(req)},
+    QJsonObject result{{"state", QString::fromStdString(run.state)}, {"reason", QString::fromStdString(run.reason)}, {"event", "geometric_crossing"}, {"event_definition", limitFamilyEvent(req)},
         {"parameter", QString::fromStdString(run.parameter)}, {"units", QJsonObject{{"angle", "deg"}, {"bond", "1"}}}, {"rows", rows},
-        {"spec", req.frozen}, {"family_sha256", req.digest},
+        {"spec", req.frozen}, {"family_sha256", req.digest}, {"on_failure", req.stopOnFailure ? "stop" : "skip"},
         {"mesh_resolution", "not_evaluated (SE-FIT C1)"}, {"hessian", "not_evaluated (SE-FIT C4)"}};
+    if (!req.parent.isEmpty()) result["parent"] = req.parent;
+    return result;
 }
 
 namespace {
@@ -868,7 +875,11 @@ struct FamilyExecution : std::enable_shared_from_this<FamilyExecution> {
         });
         store.diskGb = sessions.policy.budget.diskGb; QString folder; root = store.create("limit_family", &folder);
         if (root.isEmpty()) { job.fail(store.error(), failure(store.error()).structured); return; }
-        if (!store.writeArtifact(root, "family-spec.json", QJsonDocument(req.frozen).toJson())) {
+        // The full arguments, so a gap can be restarted from this record alone.
+        auto arguments = req.source; arguments.remove("plan_id");
+        const QJsonObject request{{"arguments", arguments}, {"branch", req.firstBranch}, {"parent", req.parent}};
+        if (!store.writeArtifact(root, "family-spec.json", QJsonDocument(req.frozen).toJson())
+            || !store.writeArtifact(root, "family-request.json", QJsonDocument(request).toJson())) {
             QString why = store.error(); const auto e = settle("failed"); if (!e.isEmpty()) why += "; " + e;
             job.fail(why, failure(why).structured); return;
         }
@@ -937,15 +948,69 @@ LimitFamilyPreview previewLimitFamily(const QJsonObject &args, const Budget &b, 
     p.ok = true; p.digest = request->digest; return p;
 }
 
+namespace {
+void launchLimitFamily(SessionManager &sessions, EnginePool &pool, JobManager &jobs, const LimitFamilyRequest &request, ToolContext ctx, ToolReply reply)
+{
+    if (!limitFamilyBudgetRefusal(request, sessions.policy.budget, jobs.runtimeSeconds()).isEmpty()) { reply(failure("over_budget")); return; }
+    const auto id = jobs.start("limit_family_find", {}, [&sessions, &pool, &jobs, request, ctx](JobHandle &h) {
+        auto f = std::make_shared<FamilyExecution>(sessions, pool, jobs, h); f->req = request; f->ctx = ctx; f->start();
+    });
+    reply({jobJson(*jobs.status(id), true), request.parent.isEmpty() ? "Limit family queued" : "Cold branch queued", {}, false});
+}
+void setBranch(LimitFamilyRequest &r, int first, const QJsonObject &parent)
+{
+    if (parent.isEmpty()) return;
+    r.firstBranch = first; r.parent = parent;
+    r.frozen["branch"] = "cold-" + QString::number(first); r.frozen["parent"] = parent;
+    r.digest = sha256(QJsonDocument(r.frozen).toJson(QJsonDocument::Compact));
+}
+}
+
+std::optional<LimitFamilyRequest> branchedLimitFamily(const QJsonObject &request, const QJsonObject &record, const QString &caseKey, QString *why)
+{
+    const auto refuse = [why](const QString &reason) { if (why) *why = reason; return std::optional<LimitFamilyRequest>(); };
+    auto original = parseLimitFamily(request.value("arguments").toObject(), why); if (!original) return original;
+    setBranch(*original, request.value("branch").toInt(), request.value("parent").toObject());
+    if (original->digest != record.value("family_sha256").toString()) return refuse("The recorded request does not match the family digest");
+    const auto cases = L::schedule(original->family); const auto rows = record.value("rows").toArray();
+    if (rows.size() != int(cases.size())) return refuse("The family record is incomplete");
+    int at = -1; for (int i = 0; i < rows.size(); ++i) if (rows[i].toObject().value("case").toString() == caseKey && QString::fromStdString(cases[std::size_t(i)].key) == caseKey) at = i;
+    if (at < 0) return refuse("No such case in the family");
+    const auto status = [&](int i) { return rows[i].toObject().value("status").toString(); };
+    if (status(at) != "unresolved" && status(at) != "stopped") return refuse("A cold branch starts at an unresolved case or one left by a stop");
+    // Rerun this case and the unfinished ones directly after it on its trace.
+    const auto trace = cases[std::size_t(at)].trace; QJsonArray angles; int next = 0;
+    for (int i = 0; i < rows.size(); ++i) {
+        if (cases[std::size_t(i)].trace != trace) continue;
+        const auto branch = rows[i].toObject().value("branch").toString();
+        if (branch.startsWith("cold-")) next = std::max(next, branch.mid(5).toInt() + 1);
+    }
+    for (int i = at; i < rows.size() && cases[std::size_t(i)].trace == trace && (status(i) == "unresolved" || status(i) == "stopped"); ++i) {
+        if (trace == L::Trace::Forward) angles.append(cases[std::size_t(i)].angle); else angles.prepend(cases[std::size_t(i)].angle);
+    }
+    auto args = request.value("arguments").toObject(); args["angles"] = angles; args["traces"] = L::traceName(trace);
+    auto out = parseLimitFamily(args, why); if (!out) return out;
+    setBranch(*out, qMax(next, original->firstBranch + 1), {{"family_id", record.value("family_id")}, {"family_sha256", original->digest},
+        {"case", caseKey}, {"branch", rows[at].toObject().value("branch")}, {"reason", rows[at].toObject().value("reason")}, {"attempts", rows[at].toObject().value("attempts")}});
+    return out;
+}
+
+void branchLimitFamily(SessionManager &sessions, EnginePool &pool, JobManager &jobs, const QString &familyId, const QString &caseKey, ToolContext ctx, ToolReply reply)
+{
+    RunStore store(sessions.project); QString why;
+    const auto request = store.readJson(familyId, "family-request.json"), record = store.readJson(familyId, "family.json");
+    if (!record) { reply(failure("No finished family record: " + familyId)); return; }
+    if (!request) { reply(failure("This family was recorded without its request; run it again")); return; }
+    const auto branched = branchedLimitFamily(*request, *record, caseKey, &why);
+    if (!branched) { reply(failure(why)); return; }
+    launchLimitFamily(sessions, pool, jobs, *branched, ctx, reply);
+}
+
 void findLimitFamily(ToolRegistry &, SessionManager &sessions, EnginePool &pool, JobManager &jobs, const QJsonObject &a, ToolContext ctx, ToolReply reply)
 {
     QString why; auto request = parseLimitFamily(a, &why);
     if (!request) { reply(failure(why)); return; }
-    if (!limitFamilyBudgetRefusal(*request, sessions.policy.budget, jobs.runtimeSeconds()).isEmpty()) { reply(failure("over_budget")); return; }
-    const auto id = jobs.start("limit_family_find", {}, [&sessions, &pool, &jobs, request, ctx](JobHandle &h) {
-        auto f = std::make_shared<FamilyExecution>(sessions, pool, jobs, h); f->req = *request; f->ctx = ctx; f->start();
-    });
-    reply({jobJson(*jobs.status(id), true), "Limit family queued", {}, false});
+    launchLimitFamily(sessions, pool, jobs, *request, ctx, reply);
 }
 
 void findLimitSearch(ToolRegistry &, SessionManager &sessions, EnginePool &pool, JobManager &jobs, const QJsonObject &a, ToolContext ctx, ToolReply reply, LimitProgress progress)
@@ -971,7 +1036,7 @@ void registerLimitSearchTools(ToolRegistry &tools, SessionManager &sessions, Eng
     t.handler = [&tools, &sessions, &pool, &jobs](const QJsonObject &a, ToolContext ctx, ToolReply reply) { findLimitSearch(tools, sessions, pool, jobs, a, ctx, reply); };
     tools.add(t);
     ToolSpec f; f.name = "limit_family_find"; f.title = "Find limit family"; f.toolset = "jobs"; f.destructive = true;
-    f.description = "Signed Bond limit per gravity angle, one window at a time; failed cases stay gaps.";
+    f.description = "Signed Bond limit per gravity angle; failures stay gaps.";
     f.inputSchema = limitFamilySchema(); f.outputSchema = jobSchema();
     f.handler = [&tools, &sessions, &pool, &jobs](const QJsonObject &a, ToolContext ctx, ToolReply reply) { findLimitFamily(tools, sessions, pool, jobs, a, ctx, reply); };
     tools.add(f);

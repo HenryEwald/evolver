@@ -794,6 +794,7 @@ bool Shell::dispatch(const LimitFamilyJob &request) {
     if(!c->id.isEmpty()||!engine)return false;
     auto args=request.arguments;
     args["design"]=design.toJson();
+    const auto shown=c->familyResult;
     c->familyResult={};
     c->attempts={};
     c->interval={};
@@ -804,12 +805,18 @@ bool Shell::dispatch(const LimitFamilyJob &request) {
         c->familyResult={{"job_state","failed"},{"reason","Cannot create the private run directory"}};
         return false;
     }
-    Mcp::findLimitFamily(c->tools,c->sessions,c->pool,c->jobs,args,{},[c](Mcp::ToolResult r){
+    const auto reply=[this,c,shown,branch=!request.family.isEmpty()](Mcp::ToolResult r){
         c->id=r.structured["id"].toString();
         c->family=!c->id.isEmpty();
         c->message=r.summary;
-        if(r.isError)c->familyResult={{"job_state","failed"},{"reason",r.structured["error"].toString(r.summary)}};
-    });
+        if(!r.isError)return;
+        const auto why=r.structured["error"].toString(r.summary);
+        // A refused branch leaves the family and its gap on screen.
+        if(branch){c->familyResult=shown;notify("Cannot start the cold branch: "+why,8000);}
+        else c->familyResult={{"job_state","failed"},{"reason",why}};
+    };
+    if(request.family.isEmpty())Mcp::findLimitFamily(c->tools,c->sessions,c->pool,c->jobs,args,{},reply);
+    else Mcp::branchLimitFamily(c->sessions,c->pool,c->jobs,request.family,request.caseKey,{},reply);
     return !c->id.isEmpty();
 }
 
@@ -1064,6 +1071,18 @@ QWidget *limitSearchPanel(Shell &s) {
     engines->setObjectName("limit_family_engines");
     engines->setToolTip("Private engines allowed by the project budget (Automation preferences)");
     familyRows->addRow("Private engines",engines);
+    // B3, reference 07: what a failed case does to the cases after it.
+    auto onFailure=new QComboBox;
+    onFailure->setObjectName("limit_family_on_failure");
+    onFailure->setAccessibleName("On failure");
+    onFailure->addItem("Skip","0 skip");
+    onFailure->addItem("Retry once, then skip","1 skip");
+    onFailure->addItem("Stop","0 stop");
+    onFailure->addItem("Retry once, then stop","1 stop");
+    onFailure->setCurrentIndex(qMax(0,onFailure->findData(c->fields.value("family_on_failure","0 skip"))));
+    onFailure->setToolTip("Skip keeps the failed case as a gap and starts the next case cold on a new branch. Only a lost or silent worker is retried. Stop ends the family at the first gap.");
+    QObject::connect(onFailure,&QComboBox::currentIndexChanged,panel,[c,onFailure]{c->fields["family_on_failure"]=onFailure->currentData().toString();});
+    familyRows->addRow("On failure",onFailure);
     auto totalTime=familyEdit("family_total_min","Total time","60","min");
     auto familyPreview=note();
     familyPreview->setObjectName("limitFamilyPreview");
@@ -1386,6 +1405,11 @@ QWidget *limitSearchPanel(Shell &s) {
     gapStatus->setWordWrap(true);
     gapStatus->hide();
     form->addRow(gapStatus);
+    // B3, reference 06: an explicit restart keeps the recorded gap.
+    auto coldBranch=new QPushButton("New cold branch");
+    coldBranch->setObjectName("limitColdBranch");
+    coldBranch->hide();
+    form->addRow(coldBranch);
     auto evidence=new QPlainTextEdit;
     evidence->setObjectName("limitFamilyEvidence");
     evidence->setAccessibleName("Selected case evidence (JSON)");
@@ -1475,6 +1499,8 @@ QWidget *limitSearchPanel(Shell &s) {
         traceComparison->hide();
         gapStatus->clear();
         gapStatus->hide();
+        coldBranch->hide();
+        coldBranch->setProperty("case",QVariant());
         if(selected.isEmpty()){
             bounds->clear();
             bounds->hide();
@@ -1510,6 +1536,24 @@ QWidget *limitSearchPanel(Shell &s) {
                 .arg(other["trace"].toString()=="forward"?"Forward":"Reverse")
                 .arg(gapOpposite+1).arg(other["status"].toString()));
             gapStatus->show();
+        }
+        const auto parent=c->familyResult["parent"].toObject();
+        if(!parent.isEmpty()){
+            gapStatus->setText(gapStatus->text()+(gapStatus->text().isEmpty()?"":"\n")+QString("Cold branch of %1, gap at %2")
+                .arg(parent["family_id"].toString(),parent["case"].toString()));
+            gapStatus->show();
+        }
+        if(row["status"]=="unresolved"||row["status"]=="stopped"){
+            Mcp::RunStore store(c->sessions.project);
+            const auto request=store.readJson(c->familyResult["family_id"].toString(),"family-request.json");
+            if(const auto next=request?Mcp::branchedLimitFamily(*request,c->familyResult,row["case"].toString(),nullptr):std::nullopt){
+                const int count=int(next->family.angles.size());
+                coldBranch->setProperty("case",row["case"]);
+                coldBranch->setToolTip(QString("Rerun %1 %2 from this gap, cold on branch cold-%3, with a new time limit of %4 min. The gap and its logs stay in this family.")
+                    .arg(count).arg(count==1?"case":"cases").arg(next->firstBranch).arg(next->totalSeconds/60));
+                coldBranch->setAccessibleDescription(coldBranch->toolTip());
+                coldBranch->show();
+            }
         }
         const auto decisions=row["decisions"].toArray();
         for(const auto &entry:decisions){
@@ -1621,6 +1665,9 @@ QWidget *limitSearchPanel(Shell &s) {
         a["angles"]=angles;
         a["traces"]=trace->currentData().toString();
         a["predict"]=predict->isChecked();
+        const auto policy=onFailure->currentData().toString().split(' ');
+        a["retries"]=policy.first().toInt();
+        a["on_failure"]=policy.last();
         const auto optional=[&](QLineEdit *e,const char *key,double scale){
             if(e->text().trimmed().isEmpty())return true;
             bool ok=false; const double v=e->text().toDouble(&ok);
@@ -1880,6 +1927,7 @@ QWidget *limitSearchPanel(Shell &s) {
         const auto kind=parameterKind();
         const bool volume=kind=="gas_volume",runtimeMode=kind=="runtime_parameter";
         if(!busy)for(auto w:runtimeRows)if(rows->isRowVisible(w)!=runtimeMode)rows->setRowVisible(w,runtimeMode);
+        if(!busy&&rows->isRowVisible(retries)==familyMode())rows->setRowVisible(retries,!familyMode());
         if(!busy&&rows->isRowVisible(parameter)==familyMode())rows->setRowVisible(parameter,!familyMode());
         const QString headingText=volume?"Gas volume   /   Cold starts":runtimeMode?"Runtime parameter   /   Cold starts":"Signed Bond number   /   Cold starts";
         if(parameterHeading->text()!=headingText)parameterHeading->setText(headingText);
@@ -1947,6 +1995,7 @@ QWidget *limitSearchPanel(Shell &s) {
         bounds->setVisible(!evidence->isHidden());
         traceComparison->setVisible(!evidence->isHidden()&&!traceComparison->text().isEmpty());
         gapStatus->setVisible(!evidence->isHidden()&&!gapStatus->text().isEmpty());
+        coldBranch->setVisible(comparing&&coldBranch->property("case").isValid());
         endpointBar->setVisible(comparing&&(lowerLog->isEnabled()||upperLog->isEnabled()));
         failures->setVisible(comparing&&failures->count()>0);
         endpointLog->setVisible(comparing&&!endpointLog->document()->isEmpty());
@@ -1988,6 +2037,9 @@ QWidget *limitSearchPanel(Shell &s) {
     QObject::connect(run,&QPushButton::clicked,panel,[=,&s]{
         if(familyMode()){const auto fa=familyArgs();if(!fa.isEmpty())s.dispatch(LimitFamilyJob{fa});}
         else s.dispatch(LimitSearchJob{args()});
+        update();});
+    QObject::connect(coldBranch,&QPushButton::clicked,panel,[=,&s]{
+        s.dispatch(LimitFamilyJob{{},c->familyResult["family_id"].toString(),coldBranch->property("case").toString()});
         update();});
     QObject::connect(stop,&QPushButton::clicked,panel,[c]{c->jobs.cancel(c->id);});
     QObject::connect(copySpec,&QPushButton::clicked,panel,[=,&s]{

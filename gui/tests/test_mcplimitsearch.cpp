@@ -605,6 +605,32 @@ UNIT_SUITE(mcpLimitFamily)
     u.check(restart.size() == 3 && restart[2].bounds && restart[2].previousRow == -1,
             "family plot: fallback starts a new segment");
 
+    // B3: an explicit branch reruns a recorded gap and what follows it, and refuses anything else.
+    {
+        auto stopArgs = familyArgs(); stopArgs["on_failure"] = "stop"; stopArgs["traces"] = "reverse";
+        const auto stopReq = parseLimitFamily(stopArgs, &why);
+        const auto stopped = stopReq ? driveFamily(*stopReq, [](double) { return 0.1; }, [](double a) { return a == 0; }) : FamilyOutcome{};   // the fake maps index 0 to angle 0
+        auto record = stopReq ? limitFamilyResult(stopped.run, *stopReq) : QJsonObject{}; record["family_id"] = "parent-run";
+        const QJsonObject request{{"arguments", stopArgs}, {"branch", 0}, {"parent", QJsonObject{}}};
+        u.check(stopped.run.state == "failed" && stopped.calls == 1 && record.value("on_failure") == "stop"
+                    && record.value("rows").toArray().at(2).toObject().value("status") == "stopped", "branch: stop leaves later cases unrun");
+        const auto next = branchedLimitFamily(request, record, "bubble|reverse|10", &why);
+        u.check(next && next->family.angles == std::vector<double>({0, 10}) && !next->family.forward && next->firstBranch == 1
+                    && next->parent.value("family_id") == "parent-run" && next->parent.value("case") == "bubble|reverse|10" && next->digest != stopReq->digest,
+                "branch: the case and the rest of its trace, with parentage in the digest (" + why + ")");
+        if (next) {
+            const auto again = driveFamily(*next, [](double) { return 0.1; });
+            auto child = limitFamilyResult(again.run, *next); child["family_id"] = "child-run";
+            u.check(again.run.state == "done" && again.order.value(0) == "bubble|reverse|10@cold-1:cold" && child.value("parent").toObject() == next->parent, "branch: runs cold first and publishes its parent");
+            u.check(!branchedLimitFamily({{"arguments", next->source}, {"branch", 1}, {"parent", next->parent}}, child, "bubble|reverse|10", &why) && why.contains("unresolved"), "branch: a qualified case is refused");
+        }
+        u.check(!branchedLimitFamily(request, record, "bubble|forward|0", &why) && why.contains("No such"), "branch: unknown case refused");
+        auto altered = request; auto changed = stopArgs; changed["plane"] = 0.2; altered["arguments"] = changed;
+        u.check(!branchedLimitFamily(altered, record, "bubble|reverse|10", &why) && why.contains("digest"), "branch: changed request refused");
+        const auto cancelled = driveFamily(*stopReq, [](double) { return 0.1; }, {}, {}, 0);
+        u.check(cancelled.run.state == "cancelled" && cancelled.calls == 1, "branch: Stop during a stop-policy family cancels the queue, not fails it");
+    }
+
     // A case whose search cannot run stays as a gap with its reason; the trace continues cold.
     auto gap = driveFamily(*req, [](double) { return 0.1; }, [](double a) { return a == 10; });
     rows = limitFamilyResult(gap.run, *req).value("rows").toArray(); rowAt(rows, 1, h);

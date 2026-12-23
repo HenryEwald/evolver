@@ -31,7 +31,7 @@ from a screenshot or the viewport.
 | `physics` | Analytic references: `acceleration_compute`, `scales_compute`, `oracle_solve` |
 | `study` | Study schedule options and their limits |
 | `critical-fill` | `critical_fill_find` events, brackets and convergence |
-| `limit-search` | `limit_search_find` signed Bond, gas volume or runtime parameter crossing of a body extreme (SE-FIT 1a, A2); `limit_family_find` the same limit over gravity orientation angles (SE-FIT A5) |
+| `limit-search` | `limit_search_find` signed Bond, gas volume or runtime parameter crossing of a body extreme (SE-FIT 1a, A2); `limit_family_find` the same limit over gravity orientation angles (SE-FIT A5); `cold_branch_start` reruns a gap cold (B3) |
 | `topology` | `topology_get` voxel topology (advisory) |
 | `moments` | `moments_get` volumes, first moments and centroids |
 | `jobs` | Jobs, sweeps, exports and `replay_cli` |

@@ -2291,7 +2291,15 @@ span flags, branch, run IDs and reasons. Check status before using bounds.
 Study shows the selected direction and angle, then each dimensionless Bo bound beside its run ID. Gaps show the case status instead. The read-only JSON below these details shows the complete selected case, including
 any recorded span changes and attempt references. Select another trace to see
 its own record. Clearing the selection removes the evidence from view.
-Starting another family clears the table.</p></section>
+Starting another family clears the table.</p>
+<p>On failure sets what a failed case does. Skip keeps it as a gap and starts the
+next case on that trace cold on a new branch. Stop ends the family at the first
+gap and marks the remaining cases stopped. The Retry once choices first replace a
+lost or silent worker. Select a gap and choose <strong>New cold branch</strong> to
+rerun it, and the unfinished cases directly after it, as a new family with a new
+time limit. Its tooltip gives the case count and branch. The new family names the
+gap it came from. The first family keeps its gap and logs; switch between them
+with Family history.</p></section>
 <section><a name="critical-fill"></a><h2>Critical fill and topology</h2>
 <p>For an MCP parameter grid (<code>sweep_run</code>), check the status of
 each row in <code>sweep.csv</code>. Stop before publication marks the active
@@ -2301,6 +2309,11 @@ grids, <code>retry_once</code> allows one replacement after worker exit or
 silence. Stop during the one-second restart pause prevents replacement.
 Check <code>replaces</code> or <code>pending_failure</code> in
 <code>sweep.json</code> for the failed attempt.
+Set <code>on_failure</code> to <code>skip</code> to keep a failed case as a gap
+and run the remaining cases. In a warm sweep the later cases of that trace are
+<code>blocked</code>, because they need its solved state. Use
+<code>cold_branch_start</code> to restart one of them cold as a new sweep. The
+failed row names the worker transcript, which includes standard error.
 The project time limit includes earlier runs and other active jobs.
 Each attempt counts once, including cleanup. Each running sweep reserves
 half a second for shutdown. A launch needs more than half a second beyond

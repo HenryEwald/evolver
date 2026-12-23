@@ -45,6 +45,12 @@ UNIT_SUITE(mcpSweepPlan)
     auto log=Mcp::planSweep(*design,spec({axis("rr","logspace",{-1,1,3})}),200,&why);
     u.check(log && log->points==QVector<QVector<double>>{{0.1},{1},{10}},"logspace uses decimal exponents");
     u.check(Mcp::planSweep(*design,spec({a},"grid","warm"),200,&why).has_value(),"warm runtime sweep allowed");
+    auto both=spec({a},"grid","warm"); both["traces"]="both"; both["on_failure"]="skip";
+    const auto traced=Mcp::planSweep(*design,both,200,&why);
+    u.check(traced && traced->skip && traced->points.size()%2==0 && traced->traces.count("forward")==traced->points.size()/2
+        && traced->points.first()==traced->points.last() && traced->traces.first()=="forward" && traced->traces.last()=="reverse","both traces mirror the cases");
+    u.check(traced && !Mcp::planSweep(*design,both,traced->points.size()-1,&why) && why=="over_budget","both traces count against the point budget");
+    both["on_failure"]="ignore"; u.check(!Mcp::planSweep(*design,both,200,&why) && why.contains("on_failure"),"unknown failure policy refused");
     u.check(!Mcp::planSweep(*design,spec({b},"grid","warm"),200,&why) && why.contains("runtime"),"warm regeneration refused");
     u.check(!Mcp::planSweep(*design,spec({a,b}),5,&why) && why=="over_budget","grid budget checked before allocation");
     u.check(!Mcp::planSweep(*design,spec({axis("rr","linspace",{0,1,201})}),200,&why) && why=="over_budget","range budget checked before expansion");

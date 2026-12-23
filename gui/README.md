@@ -2469,6 +2469,12 @@ and sweep options. Each point's `reservation.json` records its sweep and
 attempt IDs, exact parameter strings, design and command hashes, spec hash
 and any warm predecessor. Dispatch and acceptance check the stored spec,
 reservation, model and replay commands. A mismatch stops the grid.
+Catalog 1.60 (SE-FIT B3) adds `on_failure` and `traces`. `stop` remains the default.
+`skip` keeps the failed row, its failure record and its hashed transcript, blocks the
+later cases of the same warm trace and runs the rest. `traces: both` adds an independent
+reverse chain. `cold_branch_start` restarts a failed or blocked point as a new sweep that
+records its `parent`; the original files stay unchanged. Lost storage, changed evidence,
+an exhausted budget and Stop always end the sweep.
 Catalog 1.56 adds the optional `datafile_sha256` result to `design_apply`.
 Apply checks the generated file again after loading. Before solve,
 `dispatch.json` binds that digest to the reservation, engine build, schedule,
@@ -2582,7 +2588,11 @@ Retry once from verified input is off by default. Check it to allow a verified r
 Copy as JSON (the job specification) and Run search stay pinned at the Study dock foot.
 `limit_family_find` (SE-FIT A5) repeats the search over gravity
 orientation angles, one window at a time, and writes `family.json` and `family.csv`;
-a case that cannot run stays a gap with its reason. The CSV event column names the
+a case that cannot run stays a gap with its reason. `on_failure` (SE-FIT B3) is `skip`
+by default: the next case on that trace starts cold on a new branch and names the gap.
+`stop` ends the family there. `cold_branch_start` with the family ID and a gap's case key
+(Study: New cold branch) reruns that gap and the unfinished cases after it as a new
+family that records its `parent`. `family-request.json` holds the arguments it needs. The CSV event column names the
 observed extreme, sense, plane and tolerance, and the plot shows the same text.
 In `family.json`, the predicted decision records the qualified case key in
 `source_case` even if the search later falls back to a cold window.
