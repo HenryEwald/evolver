@@ -24,7 +24,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | A3 | Span fields, preview, Run family, Stop and flags. Screens 04-06 partial. | se-fit-2/checks.txt |
 | A4 | delivered, real-engine smooth, jump and gap families (check-predict.py); screen verdicts partial | se-fit-2/checks.txt, relay A4 |
 | A5 | delivered, real two-trace family rebuilt from its CSV (check-family-csv.py); screen verdicts partial | se-fit-2/checks.txt, relay A5 |
-| B3-B5 | not started | |
+| B3 | delivered, real-engine skip, stop, retry, blocked chain and cold branch (check-policy.py); screen verdicts partial, Screen 07 queue table is B4 | se-fit-2/checks.txt, relay B3 |
+| B4-B5 | not started | |
 | C1-C5 | not started | |
 | D1-D4 | not started | |
 | E1-E5 | Merged bcb405a5 | [Integration checks](../validation/se-fit-integration/checks.txt) |

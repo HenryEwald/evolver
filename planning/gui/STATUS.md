@@ -1,6 +1,6 @@
 # Integrated GUI implementation status
 SE-FIT session 179 (2026-12-22). Study and export merged at `bcb405a5`.
-[Shared priorities](SE-FIT-HANDOFF.md) start with B3 cold failure handling.
+[Shared priorities](SE-FIT-HANDOFF.md) start with B4 persistence; B3 is delivered.
 [Integration validation](validation/se-fit-integration/checks.txt) includes
 FIX-190, a stale footer owner on repeated Apply. Results passed 220/220.
 

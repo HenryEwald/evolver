@@ -1160,3 +1160,26 @@ Screens 04-06: limit-search SETUP=1, DPR 1, off the desktop, PASS 1170 checks
 coincident and disjoint pairs and the gap. The full event fits at 1000, 1280
 and 1440 px. RETRY=1 was not rerun. bin/ evolver-gui, evolver-gui-unit and
 evolver-mcp updated, cmp OK.
+
+Relay B3 (2026-12-23) failure policy, blocked warm chains and cold branches.
+check-policy.py PASS 5/5 on the final evolver-mcp and real engine:
+- a malformed middle case with skip gives ok, failed, ok; stderr is kept and
+  hashed; the default stop ends after the failure
+- a warm failure blocks its descendants, the reverse trace still runs, and the
+  new branch cold-1 names its parent while the original bytes stay unchanged
+- Stop cancels the active case and the queued case never launches
+- retry once then skip keeps both attempts and the third case runs
+check-grid.py lanes cold, warm, mixed, session, stop, deny, exit, retryfollow,
+retrystop, retrytwice, warmreport, priorchange and dispatchchange PASS. They ran
+before the last trim of the MCP schema text and were not repeated.
+Screens 06-07: limit-search SETUP=4 PASS at DPR 1.5 and 1 (build-gui/b3/r5, r9)
+with a real two-trace family. Forward 0 deg is unresolved and keeps the logs of
+both failed attempts, forward 10 deg runs on cold-1, reverse is complete, and
+New cold branch makes a second family that names its parent. Viewed at DPR 1.5:
+07-policy, 06-branch, 06-gap-dark-1440 and 06-gap-light-1000.
+The queue table of Screen 07 belongs to B4. Verdicts stay Partial.
+Regression found and fixed: selecting a case added an empty "parent" to the
+shown family, so its record no longer matched the saved one (96 failures in
+SETUP=1). After the fix SETUP=1 PASS 1170 checks, DPR 1 (build-gui/b3/r8).
+RETRY=1 was not rerun. Units PASS: all 458 suites, 15234 checks.
+bin/ evolver-gui, evolver-gui-unit and evolver-mcp updated, cmp OK.

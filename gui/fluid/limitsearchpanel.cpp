@@ -1537,7 +1537,7 @@ QWidget *limitSearchPanel(Shell &s) {
                 .arg(gapOpposite+1).arg(other["status"].toString()));
             gapStatus->show();
         }
-        const auto parent=c->familyResult["parent"].toObject();
+        const auto parent=c->familyResult.value("parent").toObject();
         if(!parent.isEmpty()){
             gapStatus->setText(gapStatus->text()+(gapStatus->text().isEmpty()?"":"\n")+QString("Cold branch of %1, gap at %2")
                 .arg(parent["family_id"].toString(),parent["case"].toString()));
@@ -1545,7 +1545,7 @@ QWidget *limitSearchPanel(Shell &s) {
         }
         if(row["status"]=="unresolved"||row["status"]=="stopped"){
             Mcp::RunStore store(c->sessions.project);
-            const auto request=store.readJson(c->familyResult["family_id"].toString(),"family-request.json");
+            const auto request=store.readJson(c->familyResult.value("family_id").toString(),"family-request.json");
             if(const auto next=request?Mcp::branchedLimitFamily(*request,c->familyResult,row["case"].toString(),nullptr):std::nullopt){
                 const int count=int(next->family.angles.size());
                 coldBranch->setProperty("case",row["case"]);
@@ -2039,7 +2039,7 @@ QWidget *limitSearchPanel(Shell &s) {
         else s.dispatch(LimitSearchJob{args()});
         update();});
     QObject::connect(coldBranch,&QPushButton::clicked,panel,[=,&s]{
-        s.dispatch(LimitFamilyJob{{},c->familyResult["family_id"].toString(),coldBranch->property("case").toString()});
+        s.dispatch(LimitFamilyJob{{},c->familyResult.value("family_id").toString(),coldBranch->property("case").toString()});
         update();});
     QObject::connect(stop,&QPushButton::clicked,panel,[c]{c->jobs.cancel(c->id);});
     QObject::connect(copySpec,&QPushButton::clicked,panel,[=,&s]{
