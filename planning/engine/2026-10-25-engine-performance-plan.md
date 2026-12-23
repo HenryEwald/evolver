@@ -585,6 +585,15 @@ Commit: `docs(perf): record engine performance baseline`
 
 **Engine.** Tier A. Size: about 30 lines. Depends: 3.
 
+**Status: DONE_WITH_CONCERNS, 2026-12-23, commit `679d0e55`.** The lock is
+initialized by a load-time constructor in `src/variable.c`, because lists are
+allocated before `main()` creates the other locks. With `cube.fe`, `r 4`,
+`g 200`, 16 processes at once finish 8.17 runs/s instead of 2.32, and
+8 processes 5.71 instead of 2.95. Output at 17 digits is unchanged on eight
+samples, each with and without `-q`. Smoke, the threaded Hessian check and a
+headless WSL build pass. Not run: `determinism.ps1 -Quick` (the script is not
+in the repository) and the `cube7q` bench at P = 1, 8, 16.
+
 Read: `src/extern.h:1965-2025` (the `WIN32` and `PTHREADS` mutex macros);
 `src/tmain.c` at `CreateMutex` (`rg -n 'CreateMutex|mem_mutex' src/`);
 `src/utility.c:400-640`.
