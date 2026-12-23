@@ -1271,3 +1271,9 @@ Recalled a synthetic unresolved gap with one completed lower attempt and
 two failed upper attempts. Verified stale text clears on hash mismatch,
 the intact log reopens and reverse data survives. Compact visual review,
 real failure injection and explicit B3 restart remain open.
+
+### Relay A5 (2026-12-23) - Screens 05 and 06 event label (partial)
+
+The plot names the recorded event between the angle range and the gap label.
+Viewed 05-gap-forward-dark-1000 with the label; it is complete and clear of
+the gap label. Synthetic rows. User sign-off of Screens 04-06 remains open.

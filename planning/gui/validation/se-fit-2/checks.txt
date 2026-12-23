@@ -1138,3 +1138,25 @@ after the FIX-192 dock fix (build-gui/a4/setup). Viewed 04-dark,
 fallback range and reason, broken segment and separate reverse trace visible.
 Synthetic rows. Verdicts stay Partial pending user sign-off. The Screen 06
 failed-attempt log checks (RETRY=1) last passed in relay A2.2.
+
+Relay A5 (2026-12-23) family CSV, event text and real two-trace family.
+Product change: the family view did not name the event and family.csv said only
+"geometric_crossing". The CSV event column, event_definition in family.json and
+a label in the plot now give extreme, sense, plane and tolerance.
+check-predict.py PASS on the new evolver-mcp; its gap family now runs 0, 90,
+350 deg in both directions in one job. Each trace is unresolved at 90 with no
+bounds and restarts cold after it.
+check-family-csv.py on that output PASS, 8 families. A separate Python reader
+rebuilds schedule, direction, intervals, gaps and segments from the CSV text,
+then matches family.json, the attempt list of every search and both endpoint
+runs on disk. Changing any one cell, losing a row or swapping two rows is
+refused (97 edits for the two-trace gap family).
+Real forward and reverse intervals coincide. Disjoint traces are synthetic: the
+route and limitTracePair cover them. No hysteresis was found or claimed.
+Units PASS: limitSearch 131, mcpLimitFamily 56, mcpLimitFamilyPrediction 8,
+limitTracePair 13, mcpLimitSearch 86, mcpDrift 1021.
+Screens 04-06: limit-search SETUP=1, DPR 1, off the desktop, PASS 1170 checks
+(build-gui/a4/a5setup), including family.json reload, history selection,
+coincident and disjoint pairs and the gap. The full event fits at 1000, 1280
+and 1440 px. RETRY=1 was not rerun. bin/ evolver-gui, evolver-gui-unit and
+evolver-mcp updated, cmp OK.

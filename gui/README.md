@@ -2580,9 +2580,10 @@ Each settled probe records its own elapsed time, including failures and Stop.
 The parent adds zero engine hours. D-228 recovery still applies after a host crash.
 Retry once from verified input is off by default. Check it to allow a verified replacement.
 Copy as JSON (the job specification) and Run search stay pinned at the Study dock foot.
-`limit_family_find` (MCP only so far, SE-FIT A5) repeats the search over gravity
+`limit_family_find` (SE-FIT A5) repeats the search over gravity
 orientation angles, one window at a time, and writes `family.json` and `family.csv`;
-a case that cannot run stays a gap with its reason.
+a case that cannot run stays a gap with its reason. The CSV event column names the
+observed extreme, sense, plane and tolerance, and the plot shows the same text.
 In `family.json`, the predicted decision records the qualified case key in
 `source_case` even if the search later falls back to a cold window.
 Done rows carry the accepted lower run's span on the search axis; optional

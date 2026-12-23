@@ -411,7 +411,7 @@ FamilyOutcome driveFamily(const LimitFamilyRequest &req, std::function<double(do
                           std::function<bool(int)> affordable = {}, int cancelAt = -1, bool repeat = false)
 {
     JobManager jobs; QEventLoop loop; FamilyOutcome out; QString id;
-    const auto run = L::startFamily(req.family, req.window, req.predict, "geometric_crossing", "signed_bond", "1");
+    const auto run = startLimitFamily(req);
     id = jobs.start("test", {}, [&](JobHandle &job) {
         driveLimitFamily(jobs, job, run, req, [&](const L::FamilyJob &j, const LimitSearchRequest &c, LimitWindowDone done) {
             const double angle = req.family.angles[std::size_t(j.index) % req.family.angles.size()];
@@ -648,6 +648,10 @@ UNIT_SUITE(mcpLimitFamily)
                 intervals &= r.status == "done" && r.reason.empty() && r.lo == c.plan.lo && r.hi == c.plan.hi
                     && !r.loRun.empty() && r.loRun == c.loRun && !r.hiRun.empty() && r.hiRun == c.hiRun;
         }
+        bool event = !restored.empty();
+        for (const auto &r : restored) event &= r.event == "geometric_crossing: Gas max z rising through 0.1 L0 +/- " + QString::number(req->first.tolerance).toStdString();
+        u.check(event && limitFamilyResult(mixed, *req).value("event_definition") == limitFamilyEvent(*req),
+                "family CSV: each row names the observed extreme, sense, plane and tolerance (" + (restored.empty() ? QString() : QString::fromStdString(restored[0].event)) + ")");
         u.check(metadata, "family CSV: schedule, directions, branches, event, units and attempt references");
         u.check(intervals, "family CSV: exact intervals and both run IDs including reverse opposite the gap");
         u.check(missing, "family CSV: forward gap retains reason without endpoints or run IDs");

@@ -774,6 +774,19 @@ std::optional<QPair<double, double>> limitRowExtent(const QJsonArray &rows, cons
     return std::nullopt;
 }
 
+QString limitFamilyEvent(const LimitFamilyRequest &req)
+{
+    const auto spec = req.frozen.value("search").toObject(), observable = spec.value("observable").toObject();
+    const auto shortest = [&](const char *key) { return QString::number(spec.value(key).toString().toDouble(), 'g', QLocale::FloatingPointShortest); };
+    return QStringList{spec.value("gas").toString(), observable.value("extreme").toString(), observable.value("axis").toString(),
+                       spec.value("sense").toString(), "through", shortest("plane"), observable.value("units").toString(), "+/-", shortest("tolerance")}.join(' ');
+}
+
+L::FamilyRun startLimitFamily(const LimitFamilyRequest &req)
+{
+    return L::startFamily(req.family, req.window, req.predict, ("geometric_crossing: " + limitFamilyEvent(req)).toStdString(), "signed_bond", "1");
+}
+
 QJsonObject limitFamilyResult(const L::FamilyRun &run, const LimitFamilyRequest &req, const LimitSpanExtents &extents)
 {
     QJsonArray rows; const auto table = L::familyRows(run);
@@ -821,7 +834,7 @@ QJsonObject limitFamilyResult(const L::FamilyRun &run, const LimitFamilyRequest 
         }
         rows.append(row);
     }
-    return {{"state", QString::fromStdString(run.state)}, {"reason", QString::fromStdString(run.reason)}, {"event", QString::fromStdString(run.event)},
+    return {{"state", QString::fromStdString(run.state)}, {"reason", QString::fromStdString(run.reason)}, {"event", "geometric_crossing"}, {"event_definition", limitFamilyEvent(req)},
         {"parameter", QString::fromStdString(run.parameter)}, {"units", QJsonObject{{"angle", "deg"}, {"bond", "1"}}}, {"rows", rows},
         {"spec", req.frozen}, {"family_sha256", req.digest},
         {"mesh_resolution", "not_evaluated (SE-FIT C1)"}, {"hessian", "not_evaluated (SE-FIT C4)"}};
@@ -860,7 +873,7 @@ struct FamilyExecution : std::enable_shared_from_this<FamilyExecution> {
             job.fail(why, failure(why).structured); return;
         }
         auto self = shared_from_this();
-        driveLimitFamily(jobs, job, L::startFamily(req.family, req.window, req.predict, "geometric_crossing", "signed_bond", "1"), req,
+        driveLimitFamily(jobs, job, startLimitFamily(req), req,
             [self](const L::FamilyJob &, const LimitSearchRequest &c, LimitWindowDone done) {
                 auto e = std::make_shared<Execution>(self->sessions, self->pool, self->jobs, self->job);
                 e->req = c; e->ctx = self->ctx; e->baseSeconds = self->spent;
@@ -915,7 +928,7 @@ LimitFamilyPreview previewLimitFamily(const QJsonObject &args, const Budget &b, 
     if (!request) return p;
     p.refusal = limitFamilyBudgetRefusal(*request, b, usedSeconds);
     if (!p.refusal.isEmpty()) return p;
-    const auto run = L::startFamily(request->family, request->window, request->predict, "geometric_crossing", "signed_bond", "1");
+    const auto run = startLimitFamily(*request);
     if (run.state == "invalid") { p.refusal = QString::fromStdString(run.reason); return p; }
     for (const auto &c : run.cases) {
         ++p.positions; p.coldStarts += c.scheduled.coldStart;

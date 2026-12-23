@@ -839,6 +839,10 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                 }
                 check(restored,"05 Compare traces returns to viewport and restores selected case");
                 check(selected,"05 read-only family selection retains source row across refresh ("+QString::number(rows.size())+" rows)");
+                auto eventLabel=shell.findChild<QLabel *>("limitFamilyEvent");
+                check(eventLabel&&eventLabel->isVisible()&&!r["event_definition"].toString().isEmpty()
+                      &&eventLabel->toolTip()=="Event: "+r["event_definition"].toString(),
+                      "05 plot names the recorded event ("+r["event_definition"].toString()+")");
                 auto previewCsv=shell.findChild<QPushButton *>("limitFamilyPreviewCsv");
                 auto saveCsv=shell.findChild<QPushButton *>("limitFamilyExportCsv");
                 auto csvView=shell.findChild<QPlainTextEdit *>("limitFamilyCsv");
@@ -1291,6 +1295,11 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                         && gapLabel->y()>=188 && chart->rect().contains(gapLabel->geometry())
                                         && gapLabel->width()>=gapLabel->sizeHint().width()
                                       : gapLabel->isHidden()),tag+" gap label below both traces only at affected angle");
+                                auto eventLabel=chart->findChild<QLabel *>("limitFamilyEvent");
+                                check(eventLabel && eventLabel->isVisible() && eventLabel->text()=="Event: Gas max z rising through 12 L0 +/- 0.0001"
+                                      && eventLabel->width()>=eventLabel->sizeHint().width() && chart->rect().contains(eventLabel->geometry())
+                                      && (!atGap || eventLabel->geometry().right()<gapLabel->geometry().right()-gapLabel->sizeHint().width()),
+                                      tag+" full event between the angle range and the gap label");
                                 if(atGap && size.width()==1000){
                                     const auto cell=view->visualRect(table->index(4,Fluid::LimitFamilyTable::Reason));
                                     check(view->viewport()->rect().contains(cell)

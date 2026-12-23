@@ -61,6 +61,8 @@ class FamilyPlotView final : public QWidget {
     QTableView *table;
     QList<Fluid::FamilyPlotPoint> points;
     QLabel *gapLabel=new QLabel(this);
+    QLabel *eventLabel=new QLabel(this);
+    QString event;
     QLabel *axis=new QLabel("Signed Bo: interval midpoints",this);
     QLabel *flag=new QLabel("Flagged span",this);
 public:
@@ -80,7 +82,37 @@ public:
         setFixedHeight(214);
         gapLabel->setObjectName("limitGapLabel");
         gapLabel->hide();
+        eventLabel->setObjectName("limitFamilyEvent");
+        eventLabel->setTextFormat(Qt::PlainText);
+        eventLabel->hide();
         connect(table->selectionModel(),&QItemSelectionModel::selectionChanged,this,[this]{ refreshGap(); });
+    }
+    // The recorded family's event, not the editable setup.
+    void setEvent(const QString &text) {
+        if(text==event)return;
+        event=text;
+        placeEvent();
+    }
+    // Between the angle range and the gap label.
+    void placeEvent() {
+        eventLabel->setVisible(!event.isEmpty()&&!points.isEmpty());
+        if(eventLabel->isHidden())return;
+        const int x=8+fontMetrics().horizontalAdvance(range())+16;
+        const int end=width()-8-(gapLabel->isHidden()?0:gapLabel->sizeHint().width()+16);
+        const QString full="Event: "+event;
+        eventLabel->setText(fontMetrics().elidedText(full,Qt::ElideRight,qMax(0,end-x-4)));
+        eventLabel->setToolTip(full);
+        eventLabel->setAccessibleName(full);
+        eventLabel->setGeometry(x,188,qMax(0,end-x),24);
+        eventLabel->raise();
+    }
+    QString range() const {
+        double left=points.first().angle,right=left;
+        for(const auto &v:points){
+            left=qMin(left,v.angle);
+            right=qMax(right,v.angle);
+        }
+        return QString("%1 to %2 deg").arg(left).arg(right);
     }
     void setRows(const QJsonArray &rows) {
         points=Fluid::familyPlot(rows);
@@ -96,8 +128,13 @@ public:
         const int legendEnd=10+fontMetrics().horizontalAdvance(
             QStringLiteral("\u25cb Forward    \u25a1 Reverse    \u00d7 Gap"));
         flag->move((legendEnd+30+axis->x()-flag->width())/2,15-flag->height()/2);
+        placeEvent();
     }
     void refreshGap() {
+        refreshGapLabel();
+        placeEvent();
+    }
+    void refreshGapLabel() {
         update();
         gapLabel->hide();
         const auto selected=table->selectionModel()->selectedRows();
@@ -207,7 +244,7 @@ public:
             p.drawText(QRect(start,169,w,20),Qt::AlignCenter,it.value());
             next=start+w+6;
         }
-        p.drawText(8,205,QString("%1 to %2 deg").arg(left).arg(right));
+        p.drawText(8,205,range());
         if(valid){
             p.drawText(4,42,QString::number(high,'g',4));
             if(low!=high)p.drawText(4,140,QString::number(low,'g',4));
@@ -783,7 +820,8 @@ QJsonObject recordLimitFamilyFixture(Shell &s,const QJsonArray &rows,const QByte
     QString folder;
     const auto id=store.create("limit_family",&folder);
     if(id.isEmpty()||!store.writeArtifact(id,"family.csv",csv))return {};
-    QJsonObject record{{"family_id",id},{"family_sha256","fixture-digest"},{"rows",rows},{"job_state","done"},
+    QJsonObject record{{"family_id",id},{"family_sha256","fixture-digest"},
+                       {"event_definition","Gas max z rising through 12 L0 +/- 0.0001"},{"rows",rows},{"job_state","done"},
                        {"csv",QUrl::fromLocalFile(store.artifactPath(id,"family.csv")).toString()}};
     if(!store.writeArtifact(id,"family.json",QJsonDocument(record).toJson()))return {};
     c->familyHistory.prepend(record);
@@ -1893,6 +1931,7 @@ QWidget *limitSearchPanel(Shell &s) {
             familyTable->setRows(sourceRows);
             if(!sourceRows.isEmpty())results->selectRow(0);
         }
+        plot->setEvent(c->familyResult["event_definition"].toString());
         const bool available=isFamily&&!busy&&!sourceRows.isEmpty();
         compare->setVisible(available);
         const bool comparing=available&&compare->isChecked()&&s.designMode&&s.designStudyDock

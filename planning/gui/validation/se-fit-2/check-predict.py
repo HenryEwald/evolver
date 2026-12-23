@@ -6,7 +6,8 @@ TEMPLATE is a generated model.fe of fixture G (domed tank, gas sphere). The gas
 radius becomes 0.7 because the tilted 0.4 bubble does not meet the convergence
 schedule; the mesh is not refined, so this tests the prediction, not resolution.
 All families run at once, each jump direction in its own family. A predicted
-trace must run in order, so the longest one sets the time, about three minutes.
+trace must run in order, so the longest family (gap, both directions) sets the
+time, about five minutes. Then run check-family-csv.py on the printed folder.
 """
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -135,7 +136,7 @@ with ThreadPoolExecutor(8) as pool:
     colds = {a: pool.submit(family, f"cold-{a}", [a], predict=False) for a in [*SMOOTH, 65]}
     smooth = pool.submit(family, "smooth", SMOOTH)
     jumps = [pool.submit(family, "jump-" + t, [0, 65], traces=t) for t in ("forward", "reverse")]
-    gap = pool.submit(family, "gap", [0, 90, 350])
+    gap = pool.submit(family, "gap", [0, 90, 350], traces="both")
     colds = {a: f.result() for a, f in colds.items()}
     smooth, jumps, gap = smooth.result(), [f.result() for f in jumps], gap.result()
 cold = {a: run[1][0] for a, run in colds.items()}
@@ -175,12 +176,14 @@ for jump, trace, last in zip(jumps, ("forward", "reverse"), ("65", "0")):
     assert [s["state"] for s in history] == ["not_bracketed", "not_bracketed", "done"]
     print(f"PASS jump {trace}: '{fallback['reason']}', cold-0 and cold-1 histories kept")
 
-# Gap: no event at 90 degrees. The next case inherits nothing from it.
-first, missing, after = gap[1]
-assert missing["status"] == "unresolved" and missing["lower"] is None and missing["upper"] is None and missing["reason"]
-assert [d["step"] for d in missing["decisions"]] == ["predicted", "widened", "fallback", "unresolved"], missing
-assert [d["step"] for d in after["decisions"]] == ["cold", "accepted"] and after["branch"] == "cold-1"
-assert "source_case" not in after["decisions"][0]
-assert [float(after["decisions"][0][k]) for k in ("lower", "upper")] == SPEC["bracket"]
-interval(after)
-print(f"PASS gap: '{missing['reason']}'; next case cold: '{after['decisions'][0]['reason']}'")
+# Gap: no event at 90 degrees. The next case on each trace inherits nothing from it.
+assert [(r["trace"], r["angle"]) for r in gap[1]] == [("forward", a) for a in ("0", "90", "350")] + [("reverse", a) for a in ("350", "90", "0")]
+for first, missing, after in (gap[1][:3], gap[1][3:]):
+    interval(first)
+    assert missing["status"] == "unresolved" and missing["lower"] is None and missing["upper"] is None and missing["reason"]
+    assert [d["step"] for d in missing["decisions"]] == ["predicted", "widened", "fallback", "unresolved"], missing
+    assert [d["step"] for d in after["decisions"]] == ["cold", "accepted"] and after["branch"] == "cold-1"
+    assert "source_case" not in after["decisions"][0]
+    assert [float(after["decisions"][0][k]) for k in ("lower", "upper")] == SPEC["bracket"]
+    interval(after)
+    print(f"PASS gap {missing['trace']}: '{missing['reason']}'; next case cold: '{after['decisions'][0]['reason']}'")

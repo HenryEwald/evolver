@@ -83,6 +83,11 @@ using LimitWindowRunner = std::function<void(const Fluid::Limit::FamilyJob &, co
 // accepted once; done runs once after the last search returned.
 void driveLimitFamily(JobManager &, JobHandle &, Fluid::Limit::FamilyRun, const LimitFamilyRequest &, LimitWindowRunner,
                       std::function<bool()> affordable, std::function<void(Fluid::Limit::FamilyRun)> done);
+// The searched event in words, "Gas max z rising through 0.8 L0 +/- 0.0001",
+// from the frozen spec. family.csv records it after "geometric_crossing: ", so
+// a row still names its plane and sense without the JSON record.
+QString limitFamilyEvent(const LimitFamilyRequest &);
+Fluid::Limit::FamilyRun startLimitFamily(const LimitFamilyRequest &);
 // Ordered rows (one per scheduled case, gaps keep empty bounds), every window
 // decision and attempt reference, the frozen family spec and its digest.
 // With extents, done rows carry their lower-run span and, when thresholds
