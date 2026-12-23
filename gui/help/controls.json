@@ -33155,6 +33155,46 @@
       "since": "SE-FIT C1"
     },
     {
+      "id": "design.meshDistributionQuantity",
+      "object": "meshDistributionQuantity",
+      "workspace": "design",
+      "title": "Distribution",
+      "short": "Choose free-edge lengths or free-facet areas.",
+      "what": "Shows the last mesh check as counts in bins, beside the check before it. The engine lists the values. The bins stay fixed from check to check, and values outside them are counted below the plot. The plot reads Outdated after a command that may have changed the model.",
+      "sources": [
+        "gui/user-guide.html#mesh-target",
+        "gui/fluid/meshtargetpanel.cpp:meshDistributionQuantity"
+      ],
+      "manual": "../gui/user-guide.html#mesh-target",
+      "act": "set",
+      "how": "Open Mesh in Design.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT C5"
+    },
+    {
+      "id": "design.meshDistributionFit",
+      "object": "meshDistributionFit",
+      "workspace": "design",
+      "title": "Fit bins to this check",
+      "short": "Choose new bins from 0 to a round number above the largest value.",
+      "what": "Applies the new bins to the last check and to the one before it. The engine is not asked again. Bins never change by themselves while the same model is loaded.",
+      "sources": [
+        "gui/user-guide.html#mesh-target",
+        "gui/fluid/meshtargetpanel.cpp:meshDistributionFit"
+      ],
+      "manual": "../gui/user-guide.html#mesh-target",
+      "act": "trigger",
+      "how": "Open Mesh in Design.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT C5"
+    },
+    {
       "id": "design.designPreviewMesh",
       "object": "designPreviewMesh",
       "workspace": "design",

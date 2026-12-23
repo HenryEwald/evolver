@@ -429,7 +429,7 @@ list(APPEND EVOLVER_MCP_SOURCES fluid/criticalfill.cpp)
 # SE-FIT 1a/1b: signed limit search core, A1 body extent and signed Bond adapter.
 list(APPEND EVOLVER_MCP_SOURCES fluid/limitsearch.cpp fluid/bodyextent.cpp fluid/limitadapter.cpp)
 # SE-FIT C1: mesh resolution rule for the free surface.
-list(APPEND EVOLVER_MCP_SOURCES fluid/meshtarget.cpp fluid/meshcleanup.cpp mcp/meshcleanup.cpp fluid/meshloop.cpp mcp/meshloop.cpp mcp/tools_mesh.cpp mcp/pointclassify.cpp mcp/tools_classify.cpp)
+list(APPEND EVOLVER_MCP_SOURCES fluid/meshtarget.cpp fluid/meshdistribution.cpp fluid/meshcleanup.cpp mcp/meshcleanup.cpp fluid/meshloop.cpp mcp/meshloop.cpp mcp/tools_mesh.cpp mcp/pointclassify.cpp mcp/tools_classify.cpp)
 list(APPEND EVOLVER_MCP_SOURCES fluid/orbit.cpp)
 list(APPEND EVOLVER_MCP_SOURCES fluid/topology.cpp)
 list(APPEND EVOLVER_MCP_SOURCES fluid/clipmesh.cpp)
@@ -553,7 +553,7 @@ target_sources(evolver-gui-unit PRIVATE tests/test_orbit.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_generatorgradient.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_criticalfill.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_limitsearch.cpp tests/test_mcplimitsearch.cpp)
-target_sources(evolver-gui-unit PRIVATE tests/test_meshtarget.cpp tests/test_meshcleanup.cpp tests/test_meshloop.cpp tests/test_pointclassify.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_meshtarget.cpp tests/test_meshdistribution.cpp tests/test_meshcleanup.cpp tests/test_meshloop.cpp tests/test_pointclassify.cpp)
 set_source_files_properties(tests/test_limitsearch.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 list(APPEND EVOLVER_MCP_SOURCES mcp/runstore.cpp mcp/tools_sweep.cpp mcp/casequeue.cpp mcp/tools_export.cpp mcp/tools_replay.cpp)
@@ -631,7 +631,7 @@ target_sources(evolver-gui PRIVATE fluid/accelerationpanel.cpp fluid/acceleratio
 target_sources(evolver-gui-unit PRIVATE fluid/accelerationreference.cpp tests/test_accelerationreference.cpp)
 
 target_sources(evolver-gui PRIVATE fluid/criticalfillpanel.cpp verify_criticalfill.cpp)
-target_sources(evolver-gui PRIVATE fluid/limitsearchpanel.cpp fluid/casequeuepanel.cpp fluid/meshtargetpanel.cpp verify_limitsearch.cpp)
+target_sources(evolver-gui PRIVATE fluid/limitsearchpanel.cpp fluid/casequeuepanel.cpp fluid/meshtargetpanel.cpp fluid/distributionplot.cpp verify_limitsearch.cpp)
 target_sources(evolver-gui PRIVATE researchpanel.cpp verify_researchui.cpp)
 target_sources(evolver-gui PRIVATE figurespanel.cpp connectdialog.cpp)
 target_sources(evolver-gui PRIVATE verify_agentattach.cpp)

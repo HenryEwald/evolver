@@ -2496,6 +2496,10 @@ page's Classify check on that copy in a private engine, so the session keeps its
 closes the copy. `classification.json` keeps inertia and modes apart from the energy and never judges
 a crossing. `saddle_escape_start` follows a recorded saddle's negative mode in a new session, only
 when it is called.
+Catalog 1.67 (SE-FIT C5) adds `mesh_distribution`. It counts free-edge lengths or free-facet areas of
+the current state in fixed bins, with outliers, statistics, stage label and revision, and changes
+nothing. Pass `bin_edges` from an earlier result to compare. The engine's own `histogram` takes new
+bins from each call's smallest and largest value.
 Catalog 1.62 (SE-FIT B5): `job_status`, `job_wait` and `job_result` add `stage`, `elapsed_s`
 and `last_progress_s` (seconds since a new stage, step or engine output). `remaining_s` is
 an estimate from the mean time of finished units. It appears only for case queues and

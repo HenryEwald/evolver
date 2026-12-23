@@ -6,10 +6,12 @@
 #include "tools_core.h"
 #include "../actions.h"
 #include "../fluid/evaluator.h"
+#include "../fluid/meshdistribution.h"
 #include "../fluid/meshtarget.h"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QPointer>
 #include <QUuid>
 #include <cmath>
@@ -147,5 +149,60 @@ void registerMeshTools(ToolRegistry &tools, SessionManager &sessions)
         runMeshLoop(sessions, a.value("session").toString(), q, ctx, reply);
     };
     tools.add(l);
+
+    ToolSpec h; h.name = "mesh_distribution"; h.title = "Mesh distribution"; h.toolset = "jobs"; h.destructive = false;
+    h.description = "Count the free surface's edge lengths or facet areas in fixed bins, with outliers and statistics, from the session's current state. Changes nothing. Pass bin_edges from an earlier result to compare; the bins never move to fit the values.";
+    h.inputSchema = objectSchema({{"session", prop("string", "Session ID")},
+        {"quantity", enumProp({"free_edge_length", "free_facet_area"}, "What to count")},
+        {"bin_edges", prop("array", "2 to 201 increasing numbers in model units; default 10 bins from 0 to a round number")},
+        {"stage", prop("string", "Your label for this state, such as before_refine; at most 80 characters")},
+        {"timeout_s", prop("number", "Default 120")}}, {"session", "quantity"});
+    h.outputSchema = objectSchema({{"quantity", prop("string", {})}, {"units", prop("string", {})}, {"scope", prop("object", {})}, {"selected", prop("integer", {})}, {"bins", prop("object", {})},
+        {"outliers", prop("object", {})}, {"total", prop("integer", {})}, {"statistics", prop("object", {})}, {"empty", prop("boolean", {})}, {"stage", QJsonObject{{"type", QJsonArray{"string", "null"}}}},
+        {"model_generation", prop("string", {})}, {"state_revision", prop("string", {})}},
+        {"quantity", "units", "scope", "selected", "bins", "outliers", "total", "statistics", "empty", "stage", "model_generation", "state_revision"});
+    const auto distributionSchema = h.inputSchema;
+    h.handler = [&sessions, distributionSchema](const QJsonObject &a, ToolContext ctx, ToolReply reply) {
+        QString why; if (!validateArgs(distributionSchema, a, &why)) { reply(failure(why)); return; }
+        const auto kind = Fluid::meshSampleKind(a.value("quantity").toString());
+        if (!kind) { reply(failure("quantity must be free_edge_length or free_facet_area")); return; }
+        QVector<double> edges;
+        for (const auto &v : a.value("bin_edges").toArray()) edges << (v.isDouble() ? v.toDouble() : NAN);
+        if (a.contains("bin_edges")) if (const auto bad = Fluid::binProblem(edges); !bad.isEmpty()) { reply(failure(bad)); return; }
+        const QString stage = a.value("stage").toString(); const double timeout = a.value("timeout_s").toDouble(120);
+        if (stage.size() > 80 || !std::isfinite(timeout) || timeout <= 0) { reply(failure("stage of at most 80 characters and a positive timeout_s required")); return; }
+        const QString session = a.value("session").toString();
+        QPointer<Workspace> w = sessions.find(session); QPointer<SessionManager> owner(&sessions);
+        if (!w) { reply(failure("Unknown session")); return; }
+        if (w->busy()) { reply(failure("busy")); return; }
+        w->queryNumericalState([w, owner, kind, edges, stage, session, timeout, ctx, reply](QJsonObject state, QString why) {
+            if (!why.isEmpty()) { reply(failure(why)); return; }
+            if (!w || !owner) { reply(failure("Session closed")); return; }
+            const auto wall = Fluid::meshWallCondition(state, &why);
+            if (!wall) { reply(failure(why)); return; }
+            const QString folder = w->transcriptPath().isEmpty() ? QDir::tempPath() : QFileInfo(w->transcriptPath()).absolutePath();
+            const QString path = QDir(folder).filePath("mesh-distribution-" + QUuid::createUuid().toString(QUuid::Id128).left(12) + ".txt");
+            const auto generation = w->generation();
+            runWorkspaceCommand(*owner, session, "{ " + Fluid::meshSamplesCommand(*wall) + " } >>> " + Actions::quoteString(path), ctx,
+                                [w, path, kind, edges, stage, generation, reply](ToolResult r) {
+                QFile file(path); QByteArray text;
+                if (file.open(QIODevice::ReadOnly)) { text = file.readAll(); file.close(); }
+                QFile::remove(path);
+                if (r.isError) { reply(r); return; }
+                if (!w || w->generation() != generation) { reply(failure("The model changed during the measurement")); return; }
+                QString why; const auto samples = Fluid::parseMeshSamples(QString::fromUtf8(text), &why);
+                if (!samples) { reply(failure(why)); return; }
+                const auto &values = samples->values(*kind);
+                const auto h = Fluid::binValues(values, edges.isEmpty() ? Fluid::defaultBins(values) : edges);
+                // An unbinned record would count nothing; only an empty or all-zero selection has no default.
+                if (!values.isEmpty() && h.edges.isEmpty()) { reply(failure("No default bins: the selection has no positive finite value. Give bin_edges")); return; }
+                auto out = Fluid::distributionJson(*kind, *samples, h);
+                out["empty"] = values.isEmpty(); out["stage"] = stage.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(stage);
+                out["model_generation"] = QString::number(generation); out["state_revision"] = QString::number(w->revision());
+                reply({out, values.isEmpty() ? QString("The model has no free facets.") : QString("%1 selected, %2 outside the bins.").arg(values.size()).arg(h.outliers()), {}, false});
+            }, timeout, "mesh_distribution");
+        });
+    };
+    tools.add(h);
 }
 }

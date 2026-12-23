@@ -1359,3 +1359,24 @@ Window route --verify-critical-point, run because Critical::engineState moved: R
 Classify passes for the minimum and the saddle and puts the surface back. Show mode and
 Restore leave the page's buttons disabled (FIX-233). A build of b086fd20 stalls the same
 way at Restore, so C4 did not cause it; that run was stopped there.
+
+SE-FIT C5, distributions on fixed bins (2026-12-23). PARTIAL: one window check fails.
+check-mesh-distribution.py PASS, 21 checks, a few seconds, fe/mound.fe:
+  totals     every bin, both outlier counts and the total equal sum(...) selections, run in
+             the same session and in a CLI that repeats the evolution from the datafile
+  boundaries bins that start and end on the smallest and largest value hold them; one ulp
+             inside makes them outliers; a value on an inner edge is in the upper bin
+  later edit after r, and after a vertex move with no g, the same bins hold new counts; the
+             earlier result names an older revision
+  empty      no free facets: total 0, bins 0, no mean; bad bins and quantities are refused
+Window route --verify-limit-search SETUP=6: 40 pass, 1 fails, RESULT FAIL.
+  passes     every bin equals the engine's selection; r marks the plot Outdated; the next
+             check keeps the bins and shows the earlier counts; fix vertex[1] keeps energy
+             and counts and still ends the check; a report does not
+  FAIL       the summary is below the plot: it starts at y 559, the plot ends at 568
+First failure, kept: after fix, the window's own neutral query made the check current again.
+check-mesh-target.py 14/14 and check-mesh-loop.py 23/23 repeated. Units: 464 suites, all PASS.
+The panel changed after the full unit run; fixLedger, controlHelpLint, mcpDrift,
+meshDistribution and meshTarget were repeated on the final build.
+bin/ evolver-gui, evolver-gui-unit and evolver-mcp updated, cmp OK; engine and CLI unchanged.
+Not run: mesh_distribution in an attached GUI session.

@@ -2312,7 +2312,13 @@ equality constraint, with its edges and their end points. Contact lines and fixe
 equal to its limit passes. It is <em>Incomplete</em> when the mesh is over the cap, or misses its
 target and one more refinement (four times the facets) would exceed the cap, even if the energy
 passes. It is <em>Unknown</em> when the model has no free facets. If the model changes later, the
-panel asks for a new check.</p></section>
+panel asks for a new check.</p>
+<p><strong>Distribution</strong> counts the free-edge lengths or free-facet areas of the last check in
+bins. Outlined bars show the check before it, and the dashed line is the edge target. The bins stay
+fixed while the same model is loaded, so the two checks can be compared; <strong>Fit bins to this
+check</strong> chooses new ones for both. The text below gives the revision and stage of each check and
+the number of values outside the bins. After a command that may have changed the model the plot reads
+<em>Outdated</em>.</p></section>
 <section><a name="case-queue"></a><h2>Case queue</h2>
 <p>A case queue is a saved, ordered list of datafiles and commands. It records the
 SHA-256 of every datafile, include and command, and of the engine, when it is
