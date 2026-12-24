@@ -4297,8 +4297,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:2258-2275, src/method1.c:2291-2305, src/method1.c:2363-2391, src/method1.c:2414-2429, doc/quants.htm:681-693
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: stiffness 2 at rest and 0.5 beside it. All three methods now share one function for the energy and its derivatives.
+- Status: Fixed (56f35827, [spring checks](validation/fix-ledger/springs/checks.txt))
 
 ### FIX-286: Hooke3 derivatives bypass the zero rest length error
 
@@ -4313,8 +4314,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:2295-2305, src/method1.c:2325-2337, src/method1.c:2363-2384
 - Workaround: Set positive hooke_size values on every participating edge.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced for the Hessian. The force command evaluates the energy first and so already stopped. All three callbacks now check.
+- Status: Fixed (56f35827, [spring checks](validation/fix-ledger/springs/checks.txt))
 
 ### FIX-287: Logarithmic spring energy at rest changes from singular to zero in derivative modes
 
@@ -4329,8 +4331,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:1904-1907, src/method1.c:1926-1931, src/method1.c:1963-1976, src/method1.c:2098-2101, src/method1.c:2120-2125, src/method1.c:2155-2168, src/method1.c:2301-2305, src/method1.c:2328-2332, src/method1.c:2369-2379, doc/quants.htm:628-629
 - Workaround: Avoid exact equilibrium lengths for the logarithmic law.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: energy inf, force and Hessian 0. The energy stays inf, so files that set hooke_size later still load. Force and Hessian stop with error 8762.
+- Status: Fixed (56f35827, [spring checks](validation/fix-ledger/springs/checks.txt))
 
 ### FIX-288: Collapsed springs can produce undefined forces and a false zero energy
 
@@ -4345,8 +4348,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:1904-1907, src/method1.c:1926-1942, src/method1.c:1963-1966, src/method1.c:2120-2136, src/method1.c:2155-2158, src/method1.c:2325-2343, src/method1.c:2363-2368
 - Workaround: Remove collapsed edges before differentiating the spring quantities.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: energy 1, force nan, Hessian 0. Force and Hessian now stop with error 8763, except where the force is 0 (zero rest length, or frickenhaus_flag).
+- Status: Fixed (56f35827, [spring checks](validation/fix-ledger/springs/checks.txt))
 
 ### FIX-289: Predeclared hooke_size can bypass the documented current-length default
 
@@ -4361,8 +4365,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:649-655, doc/quants.htm:669-677, src/method1.c:2073-2084, src/method1.c:2094-2101, src/method1.c:2266-2276, src/method1.c:2295-2300
 - Workaround: Omit the declaration to use automatic initialization or explicitly initialize all edge values.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced. The manual and evhelp.txt now separate an absent declaration from unset values. The examples and the redefined r also work on films.
+- Status: Fixed (56f35827, [spring checks](validation/fix-ledger/springs/checks.txt))
 
 ### FIX-290: Linear edge length derivatives divide by zero on coincident endpoints
 

@@ -1,0 +1,36 @@
+Spring energies hooke_energy, hooke2_energy, hooke3_energy (FIX-285 to FIX-289), 2026-12-24
+
+Base: 1879344d (engine source of ee5dad21). Candidate: 56f35827, on claude/fix-ledger. Windows 11, TDM-GCC 10.3, -p1.
+sha256 (first 16)  base evolver.exe 7d9f1b8506ea38bf   candidate 22575e64236cb9a6, evolver-engine.exe 8031e755da97059d
+
+CHECK  py -3 scripts/spring-check.py <evolver>     (1 second)
+  Base: 81 of 98 pass. Candidate: 98 of 98.
+  One edge in the plane, with one or both ends free. Energy, __force and the Hessian eigenvalues (ritz) are compared
+  with the exact values, for powers 2, 3, 1.5, 1, 0 and -1. Bounds: 1e-13, 1e-8 and 1e-7.
+
+RESULTS                                                      base                       candidate
+FIX-285  hooke3, rest length 2, power 2, axial stiffness
+         at length 2                                         2.0                        0.5
+         at 2 +- 1e-6, 2.5 and 1.2                           0.5                        0.5
+         Power 1 at rest, stiffness across (all three)       0.5                        0 (the force there is 0)
+FIX-286  hooke3, hooke_size 0: energy, force                 error 2143                 error 2143
+         Hessian                                             no error                   error 2143
+         The force command evaluates the energy first, so the base also stopped there.
+FIX-287  power 0 or -1 at rest: energy                       inf                        inf
+         force and Hessian                                   0, no message              error 8762
+         The energy stays inf rather than an error, so that a datafile whose read section sets hooke_size still loads.
+FIX-288  length 0, rest length 1, power 2: energy            1 (hooke3 0.5)             the same
+         force                                               nan                        error 8763
+         Hessian                                             0, no message              error 8763
+         length 0, rest length 0, power 2: stiffness         0                          2 in both directions
+         hooke3 with frickenhaus_flag, length 0              0                          0
+FIX-289  hooke_size not declared: the initial length (5), energy 0. Declared without values: 0, energy 25 (hooke2),
+         error 2143 on load (hooke3). Same in both builds. The manual now says so.
+         The manual's redefined r set a vertex attribute, and new edges inside facets have hooke_size 0 after refining.
+         With hooke3 on a film this stops r with error 2143. The new examples and the new r run on fe/cube.fe.
+
+NEIGHBORS
+  fe/knotty.fe, set_hooke, g 20, then hooke2 modulus 1000, g 20, hessian_seek, hessian:
+    energy 547.664760874 in both, hooke2.value 57.1747494014 (base) and 57.1747494011 (candidate), from rounding.
+  smoke, threaded-hessian, test_real_engine: pass. Unit: 477 suites, 16227 checks, 0 failed.
+  In the string model the Hessian of a collapsed edge is still nan from the edge length itself (FIX-290).
