@@ -156,6 +156,17 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
     };
     auto settle = [&] { return wait([&] { return engine.failed || engine.finished || (engine.ready && !engine.busy()); }, 120000) && !engine.failed && !engine.finished; };
     const bool child = qEnvironmentVariableIsSet(childVariable);
+    // EVOLVER_VERIFY_NO_FOCUS: Qt's own active window, without asking Windows for
+    // the foreground, so that a run does not take the keyboard from the user.
+    auto activate = [&] {
+        if (qEnvironmentVariableIsSet("EVOLVER_VERIFY_NO_FOCUS"))
+            QApplication::setActiveWindow(&shell);
+        else {
+            shell.activateWindow();
+            shell.windowHandle()->requestActivate();
+        }
+        wait([&] { return shell.isActiveWindow(); }, 3000);
+    };
     const QString scale = qEnvironmentVariable("QT_SCALE_FACTOR", "1");
     check(settle(), "real engine ready");
     const QString renderer = shell.viewport->renderer.toLower();
@@ -638,9 +649,7 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
     // Focus ring on the map by keyboard (needs an active window; recorded either way).
     map = static_cast<SeedMap *>(shell.findChild<QWidget *>("designSeedMap"));
     if (map) {
-        shell.activateWindow();
-        shell.windowHandle()->requestActivate();
-        wait([&] { return shell.isActiveWindow(); }, 3000);
+        activate();
         map->setFocus();
         QTest::qWait(100);
         for (int i = 0; i < 6; ++i)
@@ -995,6 +1004,14 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
         partialLoop.sample();partialLoop.stage="progress paint/wait";
         const QPointer<QTableWidget> retainedReport=shell.findChild<QTableWidget *>("fluidResultsTable");
         bool sameReport=bool(retainedReport);int reportSamples=0;
+        auto resultsPages=[&] {   // FIX-195: every tab beside Sweep
+            QStringList names;QVector<QWidget *> pages;
+            if(auto tabs=shell.findChild<QTabWidget *>("fluidResultsTabs"))for(int i=0;i<tabs->count();++i) {
+                names<<tabs->tabText(i);if(i!=1)pages<<tabs->widget(i);
+            }
+            return qMakePair(names,pages);
+        };
+        const auto pagesBefore=resultsPages();
         QTimer reportMonitor;
         QString liveTiming;   // SE-FIT B5: stage and times on the running sweep
         QObject::connect(&reportMonitor,&QTimer::timeout,&shell,[&] {
@@ -1023,6 +1040,8 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
         check(sameReport&&reportSamples>0,"ZV3 private progress retains the applied Report controls until completion");
         check(retainedReport&&shell.findChild<QTableWidget *>("fluidResultsTable")==retainedReport.data(),
               "ZV3 private completion retains the applied Report controls");
+        check(pagesBefore.first==QStringList({"Report","Sweep","Export STL","Sequence"})&&resultsPages()==pagesBefore,
+              "ZV3 private run keeps the order of the Results tabs and the pages beside Sweep");
         check(shell.designStudyDock->property("designPanelRenderRevision").toULongLong()==studyRenderRevision,
               "ZV3 inactive Study form retained during Stop completion");
         partial->rowAdded=onRow; partial->historyCommand=history;partial->finished=onFinished;
@@ -1162,7 +1181,7 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
             check(table->item(0,14)->foreground().color()==tokens.finish&&table->item(2,14)->foreground().color()==tokens.error&&table->item(8,14)->foreground().color()==tokens.warning,
                   "ZV3 valid/invalid/missing audit state colours use green/red/amber tokens");
             table->scrollToItem(table->item(0,14),QAbstractItemView::PositionAtCenter);QTest::qWait(100);capture("zv3-table-summary");crop(table,"zv3-table");
-            shell.activateWindow();shell.windowHandle()->requestActivate();wait([&]{return shell.isActiveWindow();},3000);
+            activate();
             table->setCurrentCell(1,14);table->setFocus();QTest::qWait(30);check(table->hasFocus(),"ZV3 Results keyboard focus visible");
             const auto cells=table->viewport()->grab().toImage();
             for(int row:{0,2}) {

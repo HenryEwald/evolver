@@ -87,7 +87,7 @@ bool refreshPrivateSweep(Shell &shell)
     auto dock=shell.designResultsDock;
     if(!dock||!dock->isVisible()||!dock->property("designPanelExposed").toBool())return false;
     auto tabs=dock->findChild<QTabWidget *>("fluidResultsTabs");
-    if(!tabs||tabs->count()!=2)return false;
+    if(!tabs||tabs->count()<2||tabs->tabText(1)!="Sweep")return false;
     auto old=tabs->widget(1);
     // Rows are finalized before publication and append-only within one private
     // run. A phase/status change therefore needs only a label update, retaining
@@ -113,9 +113,12 @@ bool refreshPrivateSweep(Shell &shell)
     for(auto child:old->findChildren<QObject *>()) {
         QObject::disconnect(child,nullptr,&shell,nullptr);child->setObjectName(QString());
     }
+    const auto policy=old->sizePolicy();
     tabs->removeTab(1);old->hide();old->deleteLater();
     auto sweep=shell.buildSweepPanel();Responsive::tame(sweep,scroll->viewport());
-    tabs->addTab(sweep,"Sweep");tabs->setCurrentIndex(current);
+    // The other tabs (Report, Export STL, Sequence) keep their place and controls.
+    sweep->setSizePolicy(policy);
+    tabs->insertTab(1,sweep,"Sweep");tabs->setCurrentIndex(current);
     Responsive::restoreView(scroll,view);scroll->setUpdatesEnabled(updates);
     shell.setProperty("fluidPanelRenderTimings",QString("designResultsDock Sweep %1 ms; Report retained").arg(refreshClock.elapsed()));
     return true;
