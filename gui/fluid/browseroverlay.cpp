@@ -65,6 +65,8 @@ void DesignTree::drawRow(QPainter *painter, const QStyleOptionViewItem &option, 
     // FIX-182: the tree's transparent background is also its Base colour, and
     // Fusion fills a check box with Base without its alpha, which is black.
     plain.palette.setColor(QPalette::Base, tokens.panel);
+    // Fusion draws the frame of the box in a darker shade of Window, transparent here too.
+    plain.palette.setColor(QPalette::Window, tokens.mutedText);
     if(selected) {
         const auto selectedFill=Theme::selectedFill(Theme::current());
         plain.state|=QStyle::State_Selected;

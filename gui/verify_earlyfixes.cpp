@@ -319,6 +319,16 @@ int verifyEarlyFixes(Shell &shell, Engine &engine, const QString &directory)
                         mark += qAbs(v - luma(t.panel)) > 100;
                     }
                 const QString seen = QString(" (%1 base, %2 mark of %3 px)").arg(base).arg(mark).arg(all);
+                if (state) {
+                    // The row of pixels across the left side of the box: its frame must show, or the empty box cannot be seen.
+                    double frame = 0;
+                    const int row = int((box.top() + box.height() / 2) * dpr);
+                    for (int x = int(corner.x() * dpr); x < int(box.left() * dpr); ++x)
+                        frame = qMax(frame, qAbs(luma(image.pixelColor(x, row)) - luma(image.pixelColor(int(box.center().x() * dpr), row))));
+                    check(frame > 60, name + QString(": an unchecked Browser box has a visible frame (by %1 of 255)").arg(frame, 0, 'f', 1));
+                    if (light) image.copy(QRectF(corner.x() * dpr - 8, corner.y() * dpr - 30 * dpr, 140 * dpr, 60 * dpr).toRect()).save(out.filePath("box-light.png"));
+                    else image.copy(QRectF(corner.x() * dpr - 8, corner.y() * dpr - 30 * dpr, 140 * dpr, 60 * dpr).toRect()).save(out.filePath("box-dark.png"));
+                }
                 if (state) check(base > all * 0.8, name + ": an unchecked Browser box has the panel's fill" + seen);
                 else check(base > all / 4 && mark > all / 20, name + ": a checked Browser box shows its mark on the panel's fill" + seen);
             }
