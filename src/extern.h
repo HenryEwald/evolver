@@ -902,7 +902,7 @@ extern char idname[35]; /* for saving yytext */
 extern char set_extra_name[100]; /* for saving name */
 extern int line_no;
 #define MAXHISTORY 100 
-#define HISTORYSPACE 8000
+#define HISTORYSPACE 200000
 extern char *history_space;
 extern int  history_number;    /* number of current command */
 extern int history_count;  /* number in list */
@@ -912,7 +912,7 @@ extern int  history_offsets[MAXHISTORY];
 #define NO_HISTORY 0
 #define ADD_TO_HISTORY 1
 
-#define MAXCMDSIZE 2000 
+#define MAXCMDSIZE 100000 /* longest command the history list keeps */
 extern char fulltext[MAXCMDSIZE+5]; /* for full text of commands */
 extern size_t  fulltextsize;              /* length of command */
 extern int aggrtype;  /* aggregate type being parsed */
@@ -1105,6 +1105,9 @@ extern int parse_errors;     /* for counting errors */
 extern int  recovery_flag;      /* set while recovering from parsing error */
 #define MAXCMDDEPTH 100
 extern jmp_buf jumpbuf[MAXCMDDEPTH];    /* for error recovery  */
+/* a line of any length, see prompt_line() */
+struct long_line { char *text; size_t max; };
+
 extern jmp_buf cmdbuf;    /* for command error recovery  */
 extern jmp_buf m_jumpbuf[MAXPROCS];    /* for multiproc error recovery  */
 #define UNRECOVERABLE 0

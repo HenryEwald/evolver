@@ -771,18 +771,17 @@ int exec_commands(
 { /* main event loop of program */
   while ( commandfd && (commandfd != basefd))
   {
-    char response[200];
+    char *response;
 
     datafile_flag = 0;  /* in case of error bailout sometimes */
     if ( !subshell_depth )
     {
       temp_free_all(); /* stray memory blocks */
       free_discards(DISCARDS_ALL); /* from previous cycle */
-      memset(response,0,sizeof(response));
     }
     if ( !basefd && !subshell_depth && commandfd == stdin )
       bridge_boundary("READY_MAIN");
-    if ( prompt(promptstring,response,sizeof(response)) == EOF ) 
+    if ( (response = prompt_line(promptstring)) == NULL )
       pop_commandfd();
     else 
       if ( old_menu(response) == END_COMMANDS )
@@ -899,12 +898,11 @@ void exec_file(
   push_commandfd(fd,name);
   do  /* main event loop of program */
   {
-    char response[200];
+    char *response;
 
     temp_free_all(); /* stray memory blocks */
     free_discards(DISCARDS_SOME); /* from previous cycle */
-    memset(response,0,sizeof(response));
-    if ( prompt("Enter command: ",response,sizeof(response)) == EOF ) 
+    if ( (response = prompt_line("Enter command: ")) == NULL )
       pop_commandfd();
     else 
       old_menu(response);

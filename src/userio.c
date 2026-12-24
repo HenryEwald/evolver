@@ -108,6 +108,79 @@ char *my_fgets(
 } // end my_fgets()
 
 /***********************************************************************
+* function: read_line_part()
+*
+* purpose: read a line, or as much of it as fits, from a file or stdin.
+* If more of the line is waiting, the text ends with MOREIN.  A line that
+* just fits does not, even if the file ends right after it.
+* return: NULL at the end of the file.
+*/
+
+static char *read_line_part(
+  char *s,
+  int max,  /* size of s, at least 3 */
+  FILE *stream
+)
+{ int n,c;
+  if ( my_fgets(s,max-1,stream) == NULL ) return NULL;
+  n = (int)strlen(s);
+  if ( n < max-2 || s[n-1] == '\n' ) return s;
+  c = fgetc(stream);
+  if ( c == EOF ) return s;
+  if ( c == '\r' )
+  { c = fgetc(stream);
+    if ( (c != '\n') && (c != EOF) ) ungetc(c,stream);
+    c = '\n';
+  }
+  if ( c != '\n' )
+  { ungetc(c,stream);
+    c = MOREIN;
+  }
+  s[n] = (char)c;
+  s[n+1] = 0;
+  return s;
+} // end read_line_part()
+
+/***********************************************************************
+* function: line_unfinished()
+* purpose: tell whether text ends with the MOREIN mark.
+*/
+
+static int line_unfinished(char *s)
+{ size_t n = strlen(s);
+  return n && (s[n-1] == MOREIN);
+} // end line_unfinished()
+
+/***********************************************************************
+* function: record_input()
+*
+* purpose: write input text to a log file, or to the output if fd is NULL.
+* The newline waits for the last part of a long line.
+*/
+
+static void record_input(FILE *fd, char *s)
+{ int more = line_unfinished(s);
+  size_t n = strlen(s);
+  if ( more ) s[n-1] = 0;
+  if ( fd ) fprintf(fd,"%s%s",s,more ? "" : "\n");
+  else { outstring(s); if ( !more ) outstring("\n"); }
+  if ( more ) s[n-1] = MOREIN;
+} // end record_input()
+
+/***********************************************************************
+* function: echo_file_input()
+* purpose: show text read from a command file, without the MOREIN mark.
+*/
+
+static void echo_file_input(char *s)
+{ int more = line_unfinished(s);
+  size_t n = strlen(s);
+  if ( more ) s[n-1] = 0;
+  outstring(s);
+  if ( more ) s[n-1] = MOREIN;
+} // end echo_file_input()
+
+/***********************************************************************
 *
 *  Function: getstring()
 *
@@ -119,27 +192,24 @@ void getstring(
   int max
 )
 { char *c;
-  max -= 2; /* ensure room */
   while ( commandfd && (commandfd != stdin) )
   { /* from command input file */
-    if (my_fgets(inmsg,max,commandfd) == NULL) 
+    if (read_line_part(inmsg,max,commandfd) == NULL)
     { pop_commandfd();
       continue;  /* will fall thru to stdin eventually */
     }
     else 
     {
-      if ( !topflag && !quiet_load_flag ) outstring(inmsg); /* echo */
-      if ( (int)strlen(inmsg) == max-1 ) 
-      {inmsg[max-1] = MOREIN; inmsg[max] = 0; }
+      if ( !topflag && !quiet_load_flag ) echo_file_input(inmsg);
       return;
     }
   }
 
   /* from stdin */
 #ifdef EVOLVER_BRIDGE
-  if ( bridge_input(inmsg,max+2,"continuation","more> ") == EOF ) my_exit(0);
-  if ( echo_flag ) { outstring(inmsg); outstring("\n"); }
-  if ( keylogfile_flag ) fprintf(keylogfilefd,"%s\n",inmsg);
+  if ( bridge_input(inmsg,max,"continuation","more> ") == EOF ) my_exit(0);
+  if ( echo_flag ) record_input(NULL,inmsg);
+  if ( keylogfile_flag ) record_input(keylogfilefd,inmsg);
   return;
 #endif
   broken_pipe_flag = 0; /* in case left over */
@@ -147,14 +217,14 @@ void getstring(
 #if defined(MAC_APP) || defined(WIN32S) || defined(MAC_CW)
   read_line_from_console(inmsg);
 #else
-  if ( my_fgets(inmsg,max,stdin) == NULL )
+  if ( read_line_part(inmsg,max,stdin) == NULL )
      my_exit(0);
   c = inmsg + strlen(inmsg) - 1;
   if ( *c == '\n' ) *c = 0;
-  if ( echo_flag ) { outstring(inmsg);  outstring("\n"); }
+  if ( echo_flag ) record_input(NULL,inmsg);
 #endif
 
-  if ( keylogfile_flag ) fprintf(keylogfilefd,"%s\n",inmsg);
+  if ( keylogfile_flag ) record_input(keylogfilefd,inmsg);
 } // end getstring()
 
 #ifdef OOGL
@@ -338,16 +408,18 @@ int check_pick()
 *
 *  Function: prompt()
 *
-*  Purpose: Displays prompt and gets response from user.
+*  Purpose: Displays prompt and gets response from user.  prompt() reads
+*  short answers.  Use prompt_line() for commands, which have any length.
 */
 #ifdef USE_READLINE //CSL
 #include "readline.c"
 #endif
 
-int prompt(
+static int prompt_part(
   char *promptmsg, /* to user */
   char *inmsg,    /* from user, space already allocated */
-  int max /* max char, including terminal null */
+  int max, /* max char, including terminal null */
+  int mark_flag /* end text with MOREIN if the line from stdin has more */
 )
 { char *c,*ptr;
   int oldquiet;
@@ -394,7 +466,7 @@ if ( threadflag )
 
   if ( commandfd && (commandfd != stdin) )
   { /* from command input file */
-    if (my_fgets(inmsg,max,commandfd) == NULL) 
+    if (read_line_part(inmsg,max,commandfd) == NULL)
     { return EOF; }
     else 
     { 
@@ -405,14 +477,12 @@ if ( threadflag )
 #endif  
       if ( !quiet_load_flag )
       { outstring(promptmsg);  /* so appears on screen also */
-        outstring(inmsg); /* echo */
+        echo_file_input(inmsg);
       }
       if ( (c = strchr(inmsg,'\n')) != NULL ) 
       { if ( strcmp(promptmsg,"Enter command: ") != 0 )
           *c = 0;
       }
-      else if ( (int)strlen(inmsg) == max-1 ) 
-        inmsg[max-1] = MOREIN; 
       quiet_flag = oldquiet;
       return 1; /* not EOF */         
     }
@@ -429,7 +499,7 @@ if ( threadflag )
       !strcmp(promptmsg,"Graphics command: ") ? "graphics" :
       subshell_depth ? "subshell" : "other",
       promptmsg) == EOF ) return EOF;
-  if ( echo_flag ) { outstring(inmsg); outstring("\n"); }
+  if ( echo_flag ) record_input(NULL,inmsg);
   goto bridge_input_done;
 #endif
   breakflag = 0;  /* back to user input */
@@ -444,7 +514,7 @@ if ( threadflag )
   read_line_from_console(inmsg);
 #else
 #if defined(_READLINE_H_)
-  if(use_readline(promptmsg,inmsg,max) == EOF )
+  if(use_readline(promptmsg,inmsg,max-1) == EOF )
       return EOF;
   else
 #else
@@ -465,9 +535,10 @@ if ( threadflag )
         outstring(promptmsg);
 #endif
 
-  if ( my_fgets(inmsg,max,stdin) == NULL )
+  if ( (mark_flag ? read_line_part(inmsg,max,stdin)
+                  : my_fgets(inmsg,max,stdin)) == NULL )
      return EOF;
-  if ( echo_flag ) { outstring(inmsg); outstring("\n"); }
+  if ( echo_flag ) record_input(NULL,inmsg);
   signal(SIGINT,catcher);
   }
 #endif
@@ -489,11 +560,95 @@ bridge_input_done:
   { c = inmsg + strlen(inmsg) - 1;
     if ( *c == '\n' ) *c = 0;
   }
-  if ( logfile_flag ) fprintf(logfilefd,"%s\n",inmsg);
-  if ( keylogfile_flag ) fprintf(keylogfilefd,"%s\n",inmsg);
+  if ( logfile_flag ) record_input(logfilefd,inmsg);
+  if ( keylogfile_flag ) record_input(keylogfilefd,inmsg);
 
   return 1; /* not EOF */
+} // end prompt_part()
+
+int prompt(
+  char *promptmsg, /* to user */
+  char *inmsg,    /* from user, space already allocated */
+  int max /* max char, including terminal null */
+)
+{ return prompt_part(promptmsg,inmsg,max,0);
 } // end prompt()
+
+/***********************************************************************
+*
+*  Function: rest_of_line()
+*
+*  Purpose: Joins the parts of a line that is too long for one part.
+*  Return: the whole line, in *line, which grows as needed.
+*/
+
+static char *rest_of_line(
+  char *part,   /* first part, reused for the others */
+  int max,      /* size of part */
+  int log_flag, /* the first part went to the log file, so the rest must */
+  struct long_line *line
+)
+{ size_t n = 0;
+  for (;;)
+  { size_t k = strlen(part);
+    int more = line_unfinished(part);
+    if ( more ) k--;
+    if ( n+k+3 > line->max )
+    { size_t newmax = 2*(n+k+3);
+      line->text = my_list_realloc(line->text,newmax,ETERNAL_BLOCK);
+      line->max = newmax;
+    }
+    memcpy(line->text+n,part,k);
+    n += k;
+    line->text[n] = 0;
+    if ( !more ) return line->text;
+#if defined(_READLINE_H_) && !defined(EVOLVER_BRIDGE)
+    if ( !commandfd || (commandfd == stdin) )
+    { use_readline(CONTPROMPT,part,max-1);
+      if ( keylogfile_flag ) record_input(keylogfilefd,part);
+    }
+    else
+#endif
+    getstring(part,max);
+    if ( log_flag && logfile_flag && (!commandfd || (commandfd == stdin)) )
+      record_input(logfilefd,part);
+  }
+} // end rest_of_line()
+
+/***********************************************************************
+*
+*  Function: prompt_line()
+*
+*  Purpose: Displays prompt and gets a line of any length.
+*  Return: the line, valid until the next call, or NULL at end of file.
+*/
+
+char *prompt_line(char *promptmsg)
+{ static struct long_line line;
+  char part[200];
+  if ( prompt_part(promptmsg,part,sizeof(part),1) == EOF ) return NULL;
+  return rest_of_line(part,sizeof(part),1,&line);
+} // end prompt_line()
+
+/***********************************************************************
+*
+*  Function: get_long_string()
+*
+*  Purpose: Gets a continuation line of any length, like getstring().
+*  Return: the line, valid until the next call, with room for one
+*  more character.
+*/
+
+char *get_long_string()
+{ static struct long_line line;
+  char part[1000];
+#ifdef USE_READLINE
+  prompt(MOREPROMPT,part,sizeof(part));
+#else
+  getstring(part,sizeof(part));
+#endif
+  return rest_of_line(part,sizeof(part),0,&line);
+} // end get_long_string()
 
 /***********************************************************************
 *

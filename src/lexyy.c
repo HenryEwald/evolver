@@ -3170,19 +3170,18 @@ rawreturn:
 */
 
 void get_more_input()
-{int n; 
- #ifdef USE_READLINE //CSL
-  prompt(MOREPROMPT,morebuff,MOREMAX);
- #else
+{size_t n;
+ char *line;
+ #ifndef USE_READLINE //CSL
   if ( !topflag && (!quiet_load_flag || (commandfd == stdin)) ) 
      outstring("more> ");
-  getstring(morebuff,MOREMAX);
  #endif
-  n = (int)strlen(morebuff); 
-  if ( (morebuff[n-1] != MOREIN) && (morebuff[n-1] != '\n') )
-  morebuff[n] = '\n'; morebuff[n+1] = 0;
-  catfulltext(morebuff);
-  cmdptr = morebuff;
+  line = get_long_string();
+  n = strlen(line);
+  if ( (n == 0) || (line[n-1] != '\n') )
+  { line[n] = '\n'; line[n+1] = 0; }
+  catfulltext(line);
+  cmdptr = line;
 }
 
 /***************************************************************************

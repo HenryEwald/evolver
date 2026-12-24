@@ -147,6 +147,8 @@ cmake -P scripts/smoke.cmake
   (vertices on more one-sided constraints than dimensions, a second).
 - For changes to `delete_edge()` or unstarring, run `py -3 scripts/edge-delete-check.py <evolver>`
   (mesh consistency after deleting edges of the samples and fluid templates, five seconds).
+- For changes to `prompt()`, `getstring()`, `rawinput()` or the command history, run
+  `py -3 scripts/long-line-check.py <evolver>` (commands of 150 to 120,000 characters from every source, a second).
 - For a custom session: `printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe`.
   Send `q` twice: once leaves the surface and once exits the datafile prompt.
   Avoid graphics commands during unattended validation.

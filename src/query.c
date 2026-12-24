@@ -47,13 +47,16 @@ void new_history(char *text)
   { kb_error(1585,"Command too long to save in history list.\n",WARNING);
     return;
   }
+  /* drop the oldest commands that no longer fit as a whole */
+  while ( history_count > 0 )
+  { size_t offset = history_offsets[history_count-1];
+    if ( offset + strlen(history_space+offset) + 1 + length <= HISTORYSPACE )
+      break;
+    history_offsets[--history_count] = -1;
+  }
   kb_memmove(history_space+length,history_space,HISTORYSPACE-length);
   for ( k = history_count-1 ; k >= 0 ; k-- )
-  { /* adjust pointers in history list */
     history_offsets[k+1] = history_offsets[k] + (int)length;
-    if ( history_offsets[k+1] >= HISTORYSPACE )
-       { history_offsets[k+1] = -1; history_count--; }
-  }
   strcpy(history_space,text);
   history_offsets[0] = 0;
   if ( history_count < MAXHISTORY-1 ) history_count++;
@@ -119,15 +122,19 @@ do_old:
 */
 
 void catfulltext(char *stuff)
-{
-  if ( fulltextsize > MAXCMDSIZE-3 ) return; /* too long */
+{ size_t n = strlen(stuff);
+  if ( fulltextsize + n + 3 > MAXCMDSIZE )
+  { fulltextsize = MAXCMDSIZE; /* too long, command() does not save it */
+    return;
+  }
   if ( fulltextsize > 0 ) 
-     { strcat(fulltext,"  "); /* indentation */
+     { strcpy(fulltext+fulltextsize,"  "); /* indentation */
         fulltextsize += 2;
      }
-  strncpy(fulltext+fulltextsize,stuff,MAXCMDSIZE-fulltextsize);
-  fulltextsize = strlen(fulltext);
-  if ( fulltext[fulltextsize-1] != '\n' ) fulltext[fulltextsize++] = '\n';
+  memcpy(fulltext+fulltextsize,stuff,n);
+  fulltextsize += n;
+  if ( !fulltextsize || (fulltext[fulltextsize-1] != '\n') )
+    fulltext[fulltextsize++] = '\n';
   fulltext[fulltextsize] = '\0';
 
 } // end catfulltext()
@@ -237,7 +244,10 @@ int command(
 
   /* add to history list */
   if ( mode == ADD_TO_HISTORY ) 
-    new_history(fulltext);
+  { if ( fulltextsize >= MAXCMDSIZE )
+      kb_error(1585,"Command too long to save in history list.\n",WARNING);
+    else new_history(fulltext);
+  }
 
   /* initialize current element to NULLID */
   aggregate_depth = 0; calc_quant_flag = 0;
