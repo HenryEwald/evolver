@@ -161,6 +161,8 @@ int verifyEarlyFixes(Shell &shell, Engine &engine, const QString &directory)
                 if (other.intersects(r)) bad << key + " overlaps another chip";
             rows << r;
         }
+        // A single row that cannot shrink pushes the dock wider instead: at its default of 360 px the chips must wrap.
+        if (dock->width() > 400) bad << "the chips stretch the dock";
         check(bad.isEmpty(), QString("three chips read in full in a dock %1 px wide: ").arg(dock->width()) + bad.join("; "));
 
         // ---- FIX-018: a reply and a summary in the dock at its default size, with the three chips ----
@@ -169,7 +171,7 @@ int verifyEarlyFixes(Shell &shell, Engine &engine, const QString &directory)
         chat->postSummary("## Session summary\n\n- Did: pointed at Pause\n- Left: nothing\n- Recorded for fixing: none\n");
         QTest::qWait(200);
         const int lines = view ? view->viewport()->height() / view->fontMetrics().lineSpacing() : 0;
-        check(lines >= 8, QString("the transcript shows %1 lines, %2 of %3 px of the Chat tab").arg(lines).arg(view ? view->height() : 0).arg(panel->height()));
+        check(lines >= 8 && 2 * view->height() > panel->height(), QString("the transcript shows %1 lines, %2 of %3 px of the Chat tab").arg(lines).arg(view ? view->height() : 0).arg(panel->height()));
         Verify::captureWindow(&shell, out, "fix-018-019-chat");
         dock->hide();
         chat->endSession();
