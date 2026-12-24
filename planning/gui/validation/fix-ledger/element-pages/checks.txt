@@ -1,0 +1,49 @@
+Element ID lists, valence, long string facets, export units and the K histogram
+(FIX-226 to FIX-231 and FIX-284), 2026-12-24
+
+Base: 4e082be7 (engine source of 5983f109). Candidate: 79cc1a4f (engine, CLI) and b341cfc1 (GUI, MCP), on
+claude/fix-ledger. Windows 11, TDM-GCC 10.3, Qt 6.8.3, -p1.
+sha256 (first 16)  base evolver.exe dfdc71b0b2ca91f8, evolver-engine.exe a1c7a5ae1e29e613
+candidate          evolver.exe f5232bf506eadfff, evolver-engine.exe 13118059c24f86e2,
+                   evolver-gui.exe 15f203d59ae60696, evolver-mcp.exe 36447de1e6317bd0
+
+CHECKS
+  py -3 scripts/element-check.py <evolver>                     base 32 of 48, candidate 48 of 48   (1 second)
+  py -3 gui/protocol/test_real_engine.py <evolver-engine>      base stops at the 64 ID list, candidate passes
+  evolver-gui-unit mcpCoreTools, mcpExport, stringFacetLoop    64, 50 and 7 checks, 0 failed
+  py -3 gui/mcp/python/test_mcp.py                             11 groups pass, with 64 IDs and a string model
+
+RESULTS                                                base                          candidate
+FIX-226  64 edge IDs of a refined cube                 23 answers, more false        23 answers, more true, next 23
+         MCP elements_query                            the engine's page as is       all 64 in order, or an error
+FIX-227  vertex ID + 2^32                              vertex 1, valid               refused, the session goes on
+         2^63 + an edge ID                             not run                       refused
+FIX-228  loop of 13, 500 edges                         12 corners, no marker         the whole loop, reversed edges
+                                                                                     signed, and a digest
+         loop of 6000 edges                            12 corners, no marker         12, corners_complete false, digest
+         open loop of 5 edges                          not run                       5 corners and the end vertex
+         A change at corner 13 changes the digest, and with it the selection fingerprint.
+FIX-229  cube vertex 1 after r;r, before and after g   0                             6, equal to vertex.valence
+         ring of 13 edges, simplex3.fe                 0                             2 and 4, equal to vertex.valence
+FIX-230  valence*(x^2-x) on a vertex in 4 simplices    value -0.84, force 0,         value -0.84, force 1.6,
+                                                       stiffness 0                   stiffness 8
+         The same on a cone (3), film (4), quadratic film (4) and string (3): the candidate gives the exact values.
+         The base is right for the last three.
+FIX-231  total area, body volume, string model         length^2, length^3            length, length^2
+         soap film                                     length^2, length^3            the same
+         simplex model of dimension 3                  length^2, length^3            length^3, length^4
+FIX-284  triangle (0,0) (1,0) (1,0.1), angle 0.0997    0.19635 - 0.392699            0.0981748 - 0.19635
+         The histogram also used curved edge lengths in the quadratic model, where K uses the chords, and labeled its
+         first bin with the wrong upper end. Both agree now.
+         K itself indexed outside its side array when three sides are exactly equal: K 1.0 divided an edge of the
+         triangle (1,0,0) (0,1,0) (0,0,1), whose angles are 1.0472. Now it does not, and K 1.1 does.
+
+NEIGHBORS
+  attribute 340, power 535, inverse 717, constant 1630, simplex 36, orientation 67 and content 432 checks: all pass.
+  smoke, threaded-hessian, test_real_engine, test_protocol (mock engine, 22 tests): pass.
+  Unit: 478 suites, 16264 checks, 0 failed.
+ROUTES
+  ide-preview, ide-session, agent, agent-attach, mcp-capture, ide-port-strings, ide-port-simplex, ide-port-element-values
+  and element-reports: all pass. model: all but the focus check that the base build also fails (FIX-406).
+  Not run: selection is a serial route, which needs the user's permission. The unit suite stringFacetLoop covers the
+  fingerprint and the corner list.

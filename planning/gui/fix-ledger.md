@@ -3283,8 +3283,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/bridge.c:218-224, src/bridge.c:1069-1094, src/bridge.c:1213-1238, gui/protocol/protocol.c:129-138, gui/mcp/tools_core.cpp:206-230, planning/gui/protocol.md:941-978
 - Workaround: Request one ID at a time and check the echoed ID.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: 23 of 64 edges with more=false. The engine now says more=true and gives the next index. The MCP tool asks for the rest, or fails.
+- Status: Fixed (79cc1a4f and b341cfc1, [element page checks](validation/fix-ledger/element-pages/checks.txt))
 
 ### FIX-227: A packed ID wider than the engine type can resolve to another element
 
@@ -3299,8 +3300,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/storage.h:84-100, src/bridge.c:2213-2221, src/bridge.c:1222-1236, gui/mcp/tools_core.cpp:206-211
 - Workaround: Check the advertised ID width and compare each reply with the full requested ID.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced. An ID wider than the engine type refuses the request.
+- Status: Fixed (79cc1a4f, [element page checks](validation/fix-ledger/element-pages/checks.txt))
 
 ### FIX-228: String facet details and selection fingerprints stop at twelve corners
 
@@ -3315,8 +3317,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/bridge.c:1128-1139, gui/selection.cpp:60-80, gui/inspector.cpp:757-760, planning/gui/protocol.md:967-972
 - Workaround: Check the complete oriented edge list in the model.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced. A loop over 12 edges, or an open one, is listed whole with a digest, which the fingerprint includes. Loops too long for a frame (about 3000 edges) say so.
+- Status: Fixed (79cc1a4f and b341cfc1, [element page checks](validation/fix-ledger/element-pages/checks.txt))
 
 ### FIX-229: Published vertex valence reads a force accumulator on soap films
 
@@ -3331,8 +3334,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/bridge.c:1051, src/skeleton.h:570-572, src/calcforc.c:284-289, src/stringl.c:119-120, src/evaltree.c:2125-2135, src/utility.c:1557-1580
 - Workaround: Check connectivity independently of the stored field.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: 0 on every vertex, in the string model too. The count now comes from the topology and equals the valence attribute.
+- Status: Fixed (79cc1a4f, [element page checks](validation/fix-ledger/element-pages/checks.txt))
 
 ### FIX-230: Differentiated simplex valence counts edges where scalar evaluation counts facets
 
@@ -3347,8 +3351,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/evaltree.c:2125-2135, src/eval_all.c:931-951, src/eval_sec.c:1111-1131, src/skeleton.c:353-366, src/utility.c:1557-1580, fe/simplex3.fe:10-22
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: force and stiffness 0 instead of the facet count. All evaluators share get_vertex_attr_valence().
+- Status: Fixed (79cc1a4f, [element page checks](validation/fix-ledger/element-pages/checks.txt))
 
 ### FIX-231: State and CSV exports label string length as area and enclosed area as volume
 
@@ -3363,8 +3368,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: doc/model.htm:92-94, src/stringl.c:53-63, src/bridge.c:1852-1855, gui/mcp/tools_core.cpp:138, gui/mcp/tools_core.cpp:181-188, gui/mcp/tools_export.cpp:25, gui/mcp/tools_export.cpp:121-124
 - Workaround: Interpret these fields from the source model dimension.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced. Units follow the surface dimension in state_get, elements_query and export_data.
+- Status: Fixed (b341cfc1, [element page checks](validation/fix-ledger/element-pages/checks.txt))
 
 ### FIX-232: Element page CSV and JSON writes omit the project disk budget
 
@@ -4282,7 +4288,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none in the histogram; the K command itself computes the angle correctly.
 - Session: Claude Code, 2026-12-23 (relay C5)
 - Triage: skinny_histogram() in src/trirevis.c puts plain edge lengths into the law of cosines; it needs their squares, as skinny() uses.
-- Status: Reproduced
+- Resolution: the histogram and K share smallest_angle(). K also read outside its side array when all three sides are equal; fixed too.
+- Status: Fixed (79cc1a4f, [element page checks](validation/fix-ledger/element-pages/checks.txt))
 
 ### FIX-285: Hooke3 axial stiffness jumps at the exact rest length
 
