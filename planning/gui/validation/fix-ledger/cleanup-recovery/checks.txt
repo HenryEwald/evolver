@@ -1,0 +1,50 @@
+Cleanup recovery and trial records: FIX-258, 259, 260, 328
+Date 2026-12-24. Base df86c8d9, candidate 92ef10cb. Windows 11, build-gui, build-mcp-gui, build-native-270.
+
+REPRODUCE
+  evolver-gui-unit cleanupRecovery
+  In a scratch directory holding a copy of fe/:
+    py -3 -X utf8 planning/gui/validation/se-fit-2/check-mesh-cleanup.py HOST ENGINE CLI
+
+UNIT SUITE cleanupRecovery (scripted engine)                                       base        candidate
+  258 a later command, or a later load, between the rejected trial and the reload  overwritten kept, model_changed
+      the same when the later one first keeps the session busy for 70 ms           overwritten kept, model_changed
+      the session is only busy for 70 ms, nothing changed                          restored    restored
+  259 mesh_loop, restore fails after one accepted trial: current_checkpoint        absent      checkpoint-1.dmp,
+                                                                                               digest matches
+      the same when cleanup.json cannot be written                                 absent      the same
+      a verified restore names no recovery checkpoint                              PASS        PASS
+  260 project allowance 60 s and 119 s, cleanup of 20 s, one rejected trial        halted      restore verified
+      allowance 120 s and 6 h                                                      verified    verified
+  328 57 trials, cleanup.json cannot be written: trials in the reply               40          57
+      record_error and a line in the summary                                       absent      present
+      outcome, checkpoint, no partial file                                         PASS        PASS
+      57 trials with a record: the reply lists 40, the file 57                     PASS        PASS
+  Totals: base 23 passed, 13 failed; candidate 36 passed, 0 failed.
+
+REAL ENGINE (candidate only): check-mesh-cleanup.py, 54 checks passed, 0 failed. Added:
+  loop halted  lazy.fe in mesh_loop, reload fails with ERROR 1263 after an accepted trial: the reply holds the
+               last accepted checkpoint, its digest matches the file, and the cleanup row names the same one
+  allowance    --job-hours 0.02 (72 s): the rejected trials are restored and verified
+  unrecorded   a folder takes the name cleanup.json during 60 trials: all 60 are in the reply, record_error is set
+
+BEHAVIOR
+  - isError of mesh_cleanup still follows the mesh outcome only. A lost record is reported by record null,
+    record_error and the summary.
+  - A trial whose restore was given up for a later command has the result not_restored.
+  - The reason of a mesh_loop run ended by a cleanup no longer starts with the cleanup outcome ("halted: ").
+
+LIMITS OF THIS PROOF
+  - The write failure in the tests is a name that is already taken. A short write or a full disk was not provoked.
+    It takes the same path: AtomicWrite writes beside the target and removes that file on any failure.
+  - FIX-260 covers a request longer than the whole allowance. An allowance that is already used up still refuses
+    the verification on this branch. That case is FIX-341, fixed in 2367652d on claude/admiring-dirac-vdqef6.
+  - A command that runs in the 20 ms between the end of the reload and the next timer tick is not told apart from
+    the reload. It is not overwritten by that reload, and a mesh it changed fails the comparison.
+
+NEIGHBORS (candidate)
+  All 477 unit suites, 16200 checks, 0 failed. Smoke and test_real_engine pass. check-mesh-loop.py: 23 pass.
+  Routes in real windows off the desktop: agent 62/62, agent-attach 92/92, mcp-capture 92/92.
+  gui/mcp/python/test_mcp.py: 1 failure in 2 runs. Run beside all unit suites and the cleanup script, group 4 got
+  "budget: engines" from a session_open sent just after a session_close. Run beside the three routes, all 11
+  groups pass. Recorded as FIX-407. No code of this change runs in that group.

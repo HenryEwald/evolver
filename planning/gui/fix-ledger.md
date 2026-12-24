@@ -3831,8 +3831,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/mcp/meshcleanup.cpp:161-185, gui/mcp/meshcleanup.cpp:200-201
 - Workaround: Keep the session exclusive until cleanup returns.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `cleanupRecovery` unit suite on the unfixed build.
+- Status: Fixed (92ef10cb, [cleanup recovery checks](validation/fix-ledger/cleanup-recovery/checks.txt))
 
 ### FIX-259: A failed cleanup inside mesh_loop drops the recovery checkpoint from the response
 
@@ -3847,8 +3847,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/mcp/meshcleanup.cpp:200-216, gui/mcp/meshloop.cpp:124-131, gui/mcp/meshloop.cpp:144-154, gui/mcp/hosttools.cpp:117
 - Workaround: When available, inspect the nested cleanup record for current_checkpoint.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `cleanupRecovery` unit suite on the unfixed build.
+- Status: Fixed (92ef10cb, [cleanup recovery checks](validation/fix-ledger/cleanup-recovery/checks.txt))
 
 ### FIX-260: Restore verification can be refused solely because its fixed timeout exceeds the project limit
 
@@ -3863,8 +3863,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/mcp/meshcleanup.cpp:18, gui/mcp/meshcleanup.cpp:66-75, gui/mcp/meshcleanup.cpp:184-190, gui/mcp/tools_core.cpp:42-49
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `cleanupRecovery` unit suite on the unfixed build. A used-up allowance is a separate case, FIX-341 on claude/admiring-dirac-vdqef6.
+- Status: Fixed (92ef10cb, [cleanup recovery checks](validation/fix-ledger/cleanup-recovery/checks.txt))
 
 ### FIX-261: Snapshot token estimates undercount quantity methods
 
@@ -4952,8 +4952,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/mcp/tools_mesh.cpp:86-106, gui/mcp/meshcleanup.cpp:17, gui/mcp/meshcleanup.cpp:194-219
 - Workaround: Limit each invocation to 40 trials and retain the full response.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `cleanupRecovery` unit suite on the unfixed build.
+- Status: Fixed (92ef10cb, [cleanup recovery checks](validation/fix-ledger/cleanup-recovery/checks.txt))
 
 ### FIX-333: The refine button is not visible on the Evolve toolbar at scale 2
 
@@ -5099,4 +5099,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Compare with a base run on the same host.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 8)
 - Triage: Cause not confirmed. The check needs hasFocus(), and the window is not the active one. FIX-149 lists the same check among six failures, but its History-row fix does not cover this one.
+- Status: Reported
+
+### FIX-407: session_open right after session_close can be refused with "budget: engines"
+
+- Date: 2026-12-24
+- Build: 92ef10cb
+- Kind: broken
+- Class: intermittent
+- Origin: existing
+- Tried: `gui/mcp/python/test_mcp.py` (host started with `--engines 2`) beside all unit suites and the mesh cleanup script.
+- Observed: In group 4 a session_open sent after a successful session_close returned "budget: engines". 1 failure in 2 runs; the run on a less loaded computer passed all 11 groups.
+- Expected: A slot is free when session_close returns, or session_open waits briefly for an engine that is closing.
+- Evidence: gui/mcp/enginepool.cpp:26, gui/mcp/sessions.cpp:25-32, gui/mcp/python/test_mcp.py:191, [cleanup recovery checks](validation/fix-ledger/cleanup-recovery/checks.txt)
+- Workaround: Try session_open again after a moment.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 10)
+- Triage: Likely cause, not confirmed: the pool counts closing engines, and session_close replies before the engine process has ended.
 - Status: Reported
