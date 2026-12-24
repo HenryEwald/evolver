@@ -30,6 +30,10 @@ std::optional<ContainerMoments> domedTankMoments(double R, double L, double la, 
 }
 std::optional<ContainerMoments> containmentMoments(const Containment &c)
 {
+    if(!c.planes.isEmpty()) {
+        if(!(c.volume>0) || !std::isfinite(c.volume) || !std::isfinite(norm(c.moment)))return {};
+        return ContainerMoments{c.volume,c.moment};
+    }
     const double axisLength=std::hypot(c.axis.x,c.axis.y,c.axis.z);
     if(c.pieces.isEmpty() || !(c.R>0) || !std::isfinite(c.R) || !std::isfinite(axisLength)
         || std::fabs(axisLength-1)>1e-12 || !std::isfinite(c.c0.x) || !std::isfinite(c.c0.y) || !std::isfinite(c.c0.z))

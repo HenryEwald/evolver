@@ -525,7 +525,7 @@ void Shell::renderDesign()
         const QStringList roleKeys=Shell::constraintDimKeys();
         for(auto it=f->dims.cbegin();it!=f->dims.cend();++it) {
             const auto key=it.key();
-            if(modifierWords.contains(key)||key=="baffle_of"||key=="start_of"||key=="start"||key=="axial_offset")
+            if(modifierWords.contains(key)||key=="baffle_of"||key=="start_of"||key=="start"||key=="axial_offset"||key=="cavity")
                 continue;
             if(f->role==Fluid::Role::Obstacle && QStringList{"thickness","half_thickness","copies","copy_axis_point","copy_axis_dir"}.contains(key))
                 continue;

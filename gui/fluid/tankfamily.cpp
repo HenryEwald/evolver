@@ -59,9 +59,10 @@ double endDistance(double toJoin, double R, double h)
     }
     return std::sqrt(best);
 }
+}
 // The gas start needs a gas inside a denser ambient liquid. A design that uses
 // no fluid yet has its fluids exchanged; any other design is refused.
-bool gasFluid(FluidDesign &d, Id *fluid, QString *why, QString *note)
+bool gasStartFluid(FluidDesign &d, Id *fluid, QString *why, QString *note)
 {
     const Evaluator e(d);
     auto density = [&](const FluidSpec &f) { return e.value(f.density, nullptr).value_or(NAN); };
@@ -101,7 +102,6 @@ bool gasFluid(FluidDesign &d, Id *fluid, QString *why, QString *note)
     }
     *fluid = oldAmbient;
     return true;
-}
 }
 Id tankFamilyOf(const FluidDesign &d, const Id &id)
 {
@@ -375,7 +375,7 @@ TankFamilyResult tankFamily(const FluidDesign &before, const QMap<QString, QStri
         const QString mesh = paren(v["seed_radius"]) + "/4";
         if (!oldGas) {
             QString why;
-            if (!gasFluid(d, &gas.fluid, &why, &out.note))
+            if (!gasStartFluid(d, &gas.fluid, &why, &out.note))
                 return refuse("start", why);
             gas.id = newIds.value(2).isEmpty() ? Authoring::newAuthorId() : newIds[2];
             gas.name = uniqueName(d, "Bubble");

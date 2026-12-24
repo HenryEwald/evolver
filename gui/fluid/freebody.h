@@ -20,6 +20,9 @@ struct FreeBodyConstraints {
     QMap<Id, QString> unsupportedContainers; // caller defers these until contact discovery
     QStringList errors, warnings;
 };
+// SE-FIT D2: a plane Patch wall that belongs to an imported planar cavity
+// (dims cavity = the cavity's id, shared by its walls).
+bool planarCavityWall(const Feature &);
 FreeBodyConstraints freeBodyConstraints(const FluidDesign &, const QVector<Solid> &, double lengthUnit,
                                         const std::function<double(const QString &)> &value);
 // Mesh is in SI; fields and the clearance margin are in model coordinates.

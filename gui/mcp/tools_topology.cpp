@@ -138,6 +138,7 @@ void acquireTopologyInput(Workspace &w,const Fluid::FluidDesign &d,const QString
         if(i<study.containerFeatures.size() && study.containerBodies.value(study.containerFeatures[i]).contains(body)) containers.append(i);
     if(containers.size()!=1) { fail("Topology requires exactly one supported analytic container for the selected gas"); return; }
     const auto c=study.containers[containers.first()];
+    if(!c.planes.isEmpty()) { fail("Topology does not support an imported planar cavity yet"); return; }
     if(c.pieces.isEmpty() || !std::isfinite(c.R) || c.R<=0) { fail("Invalid analytic tank"); return; }
     auto a=std::make_shared<Acquisition>(); a->w=&w; a->design=d; a->ctx=ctx; a->reply=reply;
     a->generation=w.generation(); a->revision=w.revision(); a->body=body; a->timeoutMs=timeoutMs; a->clock.start();

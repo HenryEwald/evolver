@@ -21,6 +21,9 @@ struct TankFamilyResult {
 Id tankFamilyOf(const FluidDesign &, const Id &feature);
 // The form's values for an existing tank, or a new baffled tank when `tank` is empty.
 QMap<QString, QString> tankFamilyValues(const FluidDesign &, const Id &tank);
+// The fluid of a gas start: one lighter than the ambient fluid. A design that
+// uses no fluid yet has its fluids exchanged, and note says so.
+bool gasStartFluid(FluidDesign &, Id *fluid, QString *why, QString *note);
 QStringList tankTemplates();
 QString tankTemplateOf(const FluidDesign &, const QMap<QString, QString> &values);
 void setTankTemplate(QMap<QString, QString> &values, const QString &name);

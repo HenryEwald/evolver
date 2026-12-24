@@ -233,6 +233,9 @@ DesignScene tessellateDesign(const FluidDesign &d, const Theme::Tokens &tokens, 
         for (const QString key : {"baffle_of", "start_of"})
             if (!f.suppressed && !hidden.contains(f.id) && f.dims.contains(key))
                 clear.insert(f.dims.value(key));
+    for (const auto &f : d.features)   // SE-FIT D2: so is a closed planar cavity
+        if (planarCavityWall(f))
+            clear.insert(f.id);
     for (auto &t : scene.triangles)
         if (clear.contains(t.feature)) {
             if (t.feature != selected) {

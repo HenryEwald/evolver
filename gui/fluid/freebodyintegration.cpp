@@ -73,7 +73,7 @@ bool needsFreeBody(const FluidDesign &d, const std::function<double(const QStrin
         if (feature.suppressed)
             continue;
         if (feature.role == Role::Obstacle || (feature.role == Role::Wall
-            && (feature.kind == FeatureKind::DomedTank || feature.kind == FeatureKind::Revolve)))
+            && (feature.kind == FeatureKind::DomedTank || feature.kind == FeatureKind::Revolve || planarCavityWall(feature))))
             return true;
         if (feature.role == Role::Wall)
             for (const auto &angle : d.angles)
@@ -159,9 +159,13 @@ FreeBodyConstraints attachFreeBodyConstraints(GeneratedStudy &out, const FluidDe
             out.containerFeatures.append(policy.containerFeatures[i]);
             out.containerBodyFeatures[policy.containerFeatures[i]].insert(liquid.feature);
             if(const auto feature=original.feature(policy.containerFeatures[i]))
-                out.containerNames[feature->id]=feature->name;
-            if (!wetted(policy.containerFeatures[i])) {
-                freeFields.containers.append(policy.containers[i]);
+                out.containerNames[feature->id]=policy.containers[i].planes.isEmpty()?feature->name:QString("Planar cavity");
+            // SE-FIT D2: a cavity's wetted walls are contacts; its other planes still contain the body.
+            auto container = policy.containers[i];
+            const bool planar = !container.planes.isEmpty();
+            container.planes.removeIf([&](const ContainPlane &plane) { return wetted(plane.feature); });
+            if (planar ? !container.planes.isEmpty() : !wetted(policy.containerFeatures[i])) {
+                freeFields.containers.append(container);
                 freeFields.containerFeatures.append(policy.containerFeatures[i]);
             }
         }

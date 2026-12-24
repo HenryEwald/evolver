@@ -136,6 +136,7 @@ bool containedSegment(const Containment &c, Vec3 a, Vec3 b)
     const Vec3 y = a - c.c0, delta = b - a;
     const double s0 = dot(y, c.axis), ds = dot(delta, c.axis);
     const Vec3 radial = y - c.axis * s0, dr = delta - c.axis * ds;
+    // A planar cavity has no pieces: it is convex, so its vertex check is enough.
     for (const auto &piece : c.pieces) {
         double lo = 0, hi = 1;
         if (ds == 0) {
@@ -198,6 +199,16 @@ QStringList freeBodyFeasibility(const FreeBodyConstraints &fields, const Surface
                           mesh.vertices[triangle.v[2]].p * lengthUnit});
     for (int i = 0; i < fields.containers.size(); ++i) {
         const auto &container = fields.containers[i];
+        if (!container.planes.isEmpty()) {
+            // SE-FIT D2: name each wall that is crossed; an edge between two inside points stays inside.
+            for (const auto &plane : container.planes)
+                for (const auto &vertex : mesh.vertices)
+                    if (!(dot(vertex.p * lengthUnit - plane.point, plane.normal) >= 1e-9)) {
+                        refuse(plane.feature);
+                        break;
+                    }
+            continue;
+        }
         bool valid = true;
         for (const auto &vertex : mesh.vertices)
             valid = valid && containmentValue(container, vertex.p * lengthUnit) >= 1e-9;

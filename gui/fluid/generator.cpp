@@ -629,7 +629,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     // of the model. Say so, so a converted CAD part is not silently ignored.
     if (!nested)
         for (const auto &s : solids) {
-            if ((s.role != Role::Wall && s.role != Role::Constraint) || wettedWalls.contains(s.feature) || out.containerFeatures.contains(s.feature))
+            if ((s.role != Role::Wall && s.role != Role::Constraint) || wettedWalls.contains(s.feature) || out.containerFeatures.contains(s.feature)
+                || std::any_of(out.containers.cbegin(), out.containers.cend(), [&](const Containment &c) { return std::any_of(c.planes.cbegin(), c.planes.cend(), [&](const ContainPlane &p) { return p.feature == s.feature; }); }))
                 continue;
             const auto f = d.feature(s.feature);
             if (!f || (s.role == Role::Constraint && !constraintApplies(*f, feature->id)) || f->dims.value("symmetry_plane") == "true"

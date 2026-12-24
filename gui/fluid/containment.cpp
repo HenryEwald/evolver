@@ -55,6 +55,12 @@ Containment domedTank(Vec3 c0, Vec3 axis, double R, double L, double lowAspect, 
 }
 double containmentValue(const Containment &c, Vec3 x)
 {
+    if (!c.planes.isEmpty()) {
+        double f = INFINITY;
+        for (const auto &plane : c.planes)
+            f = std::min(f, dot(x - plane.point, plane.normal) / c.R);
+        return f;
+    }
     const Vec3 y = x - c.c0;
     const double s = dot(y, c.axis);
     const Vec3 radial = y - c.axis * s;
@@ -67,8 +73,21 @@ double containmentValue(const Containment &c, Vec3 x)
         f = std::min(f, 2 * (c.pieces.last().sTo - s) / c.R);
     return f;
 }
+QString planeFormula(const ContainPlane &p)
+{
+    // Unit gradient: the constraint value is the distance from the wall.
+    return "((" + num(p.normal.x) + ")*x+(" + num(p.normal.y) + ")*y+(" + num(p.normal.z) + ")*z-(" + num(dot(p.point, p.normal)) + ")) = 0";
+}
 QString containmentFormula(const Containment &c)
 {
+    if (!c.planes.isEmpty()) {
+        QString f;
+        for (const auto &plane : c.planes) {
+            const QString text = planeFormula(plane).section(" = ", 0, 0);
+            f = f.isEmpty() ? text : "minimum(" + f + "," + text + ")";
+        }
+        return f + " = 0";
+    }
     const QString dx = "(x-(" + num(c.c0.x) + "))";
     const QString dy = "(y-(" + num(c.c0.y) + "))";
     const QString dz = "(z-(" + num(c.c0.z) + "))";

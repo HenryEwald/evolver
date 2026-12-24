@@ -1,6 +1,7 @@
 #include "designchecks.h"
 #include "fluidshape.h"
 #include "constraintrole.h"
+#include "freebody.h"
 #include "units.h"
 #include "vecmath.h"
 #include "../authoring/generatedauthorids.h"
@@ -109,7 +110,7 @@ QVector<DesignCheck> designChecks(const FluidDesign &d){
     if(!exact&&!gravity&&!symmetry)return checks;
     auto geometry=d;geometry.features.removeIf([](const Feature &f){return f.role==Role::Obstacle;});QStringList errors;const auto solids=evaluate(geometry,&errors);
     if(!errors.isEmpty())return checks;
-    QSet<Id> supported;bool contained=false,pinned=false,unsupportedWall=false;for(const auto &f:d.features)if(!f.suppressed){pinned|=f.role==Role::PinnedEdge;contained|=f.role==Role::Wall&&(f.kind==FeatureKind::DomedTank||f.kind==FeatureKind::BoxTank||f.kind==FeatureKind::CylinderTank||(f.kind==FeatureKind::Revolve&&!f.profileOpen&&e.value(f.revolveDegrees,nullptr)==std::optional<double>(360)));}
+    QSet<Id> supported;bool contained=false,pinned=false,unsupportedWall=false;for(const auto &f:d.features)if(!f.suppressed){pinned|=f.role==Role::PinnedEdge;contained|=f.role==Role::Wall&&(f.kind==FeatureKind::DomedTank||f.kind==FeatureKind::BoxTank||f.kind==FeatureKind::CylinderTank||planarCavityWall(f)||(f.kind==FeatureKind::Revolve&&!f.profileOpen&&e.value(f.revolveDegrees,nullptr)==std::optional<double>(360)));}
     for(const auto &solid:solids)if(solid.role==Role::Wall)for(const auto &face:solid.faces)unsupportedWall|=face.surface.type==SurfaceType::Freeform;
     for(const auto &liquid:solids)if(liquid.role==Role::Liquid||liquid.role==Role::Gas){const auto feature=d.feature(liquid.feature);const auto h=e.length(feature->meshLength.isEmpty()?d.mesh.targetLength:feature->meshLength,nullptr).value_or(0);auto sample=points(liquid);
         if(feature->kind==FeatureKind::FluidShape&&(exact||symmetry||gravity)){const auto &mesh=meshFor(*feature);for(const auto &v:mesh.mesh.vertices)sample<<v.p;}

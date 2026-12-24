@@ -229,6 +229,55 @@ double angle(const FluidDesign &d, const Id &fluid, const Id &wall, const std::f
             expression = entry.degrees;
     return value(expression);
 }
+// SE-FIT D2: the planes of one cavity in model units, with its capacity when
+// the walls bound a closed solid. Each wall keeps its own feature.
+Containment planarCavity(const FluidDesign &d, const Id &cavity, const QVector<Solid> &solids, double lengthUnit)
+{
+    Containment out;
+    QVector<QVector<Vec3>> loops;
+    Vec3 low{INFINITY, INFINITY, INFINITY}, high = low * -1, closure;
+    for (const auto &solid : solids) {
+        const auto feature = d.feature(solid.feature);
+        if (!feature || !planarCavityWall(*feature) || feature->suppressed || feature->dims.value("cavity") != cavity
+            || solid.faces.isEmpty())
+            continue;
+        const auto &face = solid.faces[0];
+        out.planes.append({face.surface.point * lengthUnit, unit(face.outward), feature->id});
+        for (const auto &loop : face.loops) {
+            QVector<Vec3> points;
+            for (const auto &p : loop.points) {
+                points.append(p * lengthUnit);
+                low = {std::min(low.x, points.last().x), std::min(low.y, points.last().y), std::min(low.z, points.last().z)};
+                high = {std::max(high.x, points.last().x), std::max(high.y, points.last().y), std::max(high.z, points.last().z)};
+            }
+            loops.append(points);
+        }
+    }
+    if (loops.isEmpty())
+        return out;
+    out.R = norm(high - low) / 2;
+    out.c0 = (low + high) * 0.5;
+    // The loops turn about the inward normals, so the signed sums are negative.
+    double area = 0;
+    for (const auto &loop : loops)
+        for (int i = 1; i + 1 < loop.size(); ++i) {
+            const Vec3 a = loop[0] - out.c0, b = loop[i] - out.c0, c = loop[i + 1] - out.c0;
+            const Vec3 patch = cross(b - a, c - a) * 0.5;
+            const double v = -dot(a, cross(b, c)) / 6;
+            closure = closure + patch;
+            area += norm(patch);
+            out.volume += v;
+            out.moment = out.moment + (a + b + c) * (v / 4);
+        }
+    out.moment = out.moment + out.c0 * out.volume;
+    if (norm(closure) > 1e-5 * area)
+        out.volume = NAN;
+    return out;
+}
+}
+bool planarCavityWall(const Feature &f)
+{
+    return f.role == Role::Wall && f.kind == FeatureKind::Patch && f.dims.value("surface") == "plane" && !f.dims.value("cavity").isEmpty();
 }
 FreeBodyConstraints freeBodyConstraints(const FluidDesign &d, const QVector<Solid> &solids, double lengthUnit,
                                         const std::function<double(const QString &)> &value)
@@ -262,7 +311,7 @@ FreeBodyConstraints freeBodyConstraints(const FluidDesign &d, const QVector<Soli
             if (!std::isfinite(degrees) || !(degrees == 0 || (degrees > 0 && degrees < 180)))
                 out.errors.append("contact angle must be 0 (film-separated) or strictly between 0 and 180 degrees");
             allSeparated = allSeparated && degrees == 0;
-            if (degrees == 0 && wall.kind != FeatureKind::DomedTank && wall.kind != FeatureKind::Revolve)
+            if (degrees == 0 && wall.kind != FeatureKind::DomedTank && wall.kind != FeatureKind::Revolve && !planarCavityWall(wall))
                 out.errors.append("containment needs a domed tank or a closed revolve single-valued in s: " + wall.name);
         }
     }
@@ -277,9 +326,26 @@ FreeBodyConstraints freeBodyConstraints(const FluidDesign &d, const QVector<Soli
         out.features.append(feature);
         out.appliesTo.append(membership);
     };
+    QSet<Id> cavities;
     for (const auto &feature : d.features) {
         if (feature.suppressed)
             continue;
+        if (planarCavityWall(feature) && !cavities.contains(feature.dims.value("cavity"))) {
+            // SE-FIT D2: one inward constraint per wall. A body belongs to the
+            // cavity only when its centroid is inside every wall.
+            cavities.insert(feature.dims.value("cavity"));
+            const auto container = planarCavity(d, feature.dims.value("cavity"), solids, lengthUnit);
+            QSet<Id> membership;
+            for (const auto body : bodies)
+                if (!container.planes.isEmpty() && containmentValue(container, centroids[body->feature]) >= 0)
+                    membership.insert(body->feature);
+            if (!membership.isEmpty()) {
+                for (const auto &plane : container.planes)
+                    append(plane.feature, planeFormula(plane), membership);
+                out.containers.append(container);
+                out.containerFeatures.append(feature.id);
+            }
+        }
         if (feature.role == Role::Wall && (feature.kind == FeatureKind::DomedTank || feature.kind == FeatureKind::Revolve)) {
             std::optional<Containment> container;
             if (feature.kind == FeatureKind::DomedTank) {
