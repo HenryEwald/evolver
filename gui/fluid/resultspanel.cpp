@@ -66,9 +66,9 @@ QJsonObject resultsSignature(const Engine &engine) {
         result.insert(key,v.value(key));
     return result;
 }
-class ReportControlsOnShow : public QObject {
+class BuildOnShow : public QObject {
 public:
-    ReportControlsOnShow(QWidget *page,std::function<void()> build):QObject(page),page(page),build(std::move(build)) {
+    BuildOnShow(QWidget *page,std::function<void()> build):QObject(page),page(page),build(std::move(build)) {
         page->installEventFilter(this);
     }
     bool eventFilter(QObject *,QEvent *event) override {
@@ -238,12 +238,20 @@ QWidget *Shell::buildFluidResults() {
         next->setVisible(!reason.isEmpty());layout->addWidget(next);
         Responsive::tame(widget,widget);
     };
-    if(fluidResultsTab==1)new ReportControlsOnShow(widget,buildControls);
+    if(fluidResultsTab==1)new BuildOnShow(widget,buildControls);
     else buildControls();
     auto tabs=new CurrentPageTabs;tabs->setObjectName("fluidResultsTabs");
     tabs->addTab(page,"Report");tabs->addTab(buildSweepPanel(),"Sweep");
-    tabs->addTab(StlExportController::of(this)->buildView(),"Export STL");   // SE-FIT E1 (D-EXP-2)
-    tabs->addTab(SequenceController::of(this)->buildView(),"Sequence");   // SE-FIT E3 (D-EXP-7)
+    // FIX-195: a sweep opens and redraws this panel while it runs. Pages that
+    // nobody looks at would add to that pause, so each is built when first shown.
+    auto addLater=[&](const QString &name,std::function<QWidget *()> build) {
+        auto holder=new QWidget;auto inside=new QVBoxLayout(holder);inside->setContentsMargins(0,0,0,0);
+        if(tabs->count()==fluidResultsTab)inside->addWidget(build());
+        else new BuildOnShow(holder,[holder,inside,build]{inside->addWidget(build());Responsive::tame(holder,holder);});
+        tabs->addTab(holder,name);
+    };
+    addLater("Export STL",[this]{return StlExportController::of(this)->buildView();});   // SE-FIT E1 (D-EXP-2)
+    addLater("Sequence",[this]{return SequenceController::of(this)->buildView();});   // SE-FIT E3 (D-EXP-7)
     tabs->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     tabs->setMinimumWidth(0);
     tabs->setCurrentIndex(fluidResultsTab);
