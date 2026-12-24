@@ -374,6 +374,19 @@ UNIT_SUITE(criticalRestore) {
         log = run(m, "recalc\n" + state("BEFORE") + classifyCommand(classify) + "\n" + state("AFTER") + "printf \"DONE\\n\"\n");
         u.check(log.contains("gui_cp_classify_restored"), QString("%1: Classify reaches its restore").arg(m.name));
         same(log, "Classify");
+
+        // Modes, Perturb and Load restore the same way. Classify runs first, as on
+        // the Stability page: it also sets the pressures a fixed quantity needs.
+        ModeOptions mode; mode.engine = e; mode.lambda = 1; mode.colour = false;
+        log = run(m, "recalc\n" + state("BEFORE") + classifyCommand(classify) + "\n" + modeCommand(mode) + "\n" + state("TRIAL") + restoreCommand(e) + "\n" + state("AFTER") + "printf \"DONE\\n\"\n");
+        u.check(parseMode(log).valid && stateOf(log, "BEFORE") != stateOf(log, "TRIAL"), QString("%1: Show mode moves the surface").arg(m.name));
+        same(log, "Show mode and Restore");
+        PerturbOptions perturb; perturb.engine = e; perturb.lambda = 1; perturb.maxSteps = 5; perturb.classify = false;
+        log = run(m, "recalc\n" + state("BEFORE") + classifyCommand(classify) + "\n" + perturbCommand(perturb) + "\n" + state("AFTER") + loadSideCommand(e, 1) + "\n" + state("TRIAL") + restoreCommand(e) + "\n"
+                         + state("LAST") + "printf \"DONE\\n\"\n");
+        same(log, "Perturb");
+        u.check(!stateOf(log, "BEFORE").isEmpty() && stateOf(log, "BEFORE") != stateOf(log, "TRIAL") && stateOf(log, "BEFORE") == stateOf(log, "LAST"),
+                QString("%1: Load shows a side and Restore puts the start back").arg(m.name));
     }
 }
 
