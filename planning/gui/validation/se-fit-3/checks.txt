@@ -32,3 +32,17 @@ Defects found by looking at the captures or by neighbor routes, then fixed:
 Screen 09 against the approved mockup, light and dark: pass with differences. Extra rows Half
 thickness, Seed offset and Capacity, and a Close button; units are not repeated in the fields;
 the seed keeps the approved 7 mm, which the mockup draws larger. User sign-off pending.
+
+Full unit run, final build: 466 suites, 15781 checks, all PASS.
+Neighbor routes, regressions.ps1 -Build build-gui.
+  final build           tank-family 59, design-commands 316, design-modify 59,
+                        workspace-visual 231, design-layout 170, all PASS
+  before the button moved to SHAPE
+                        design-workspace 128, fluid-core 102, design-interaction 121,
+                        fluid-results 220, tank-reference 31, all PASS; not repeated
+  control-help FAIL     57/58, the same check fails at 0c9d9016, before D1 (FIX-333)
+  fluid-vanes FAIL      260 pass and 7 fail, the same checks as at 0c9d9016; its child windows
+                        fail the same 5 checks on both builds (seed sweep panel, FIX-195)
+The runner's default build tree, build-21-gui, is from October: always pass -Build build-gui.
+bin/ evolver-gui, evolver-gui-unit and evolver-mcp updated, cmp OK; engine and CLI unchanged.
+Not run: the form in an attached agent session.

@@ -2749,6 +2749,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Error text: none
 - Workaround: none needed; results are correct, but the Report tab loses its controls.
 - Session: Claude Code, 2026-12-23 (relay B5)
+- Relay D1 (2026-12-23): the full route gives 260 pass and 7 fail, the same at 0c9d9016 and 08357f35. New among them: "unchanged rows retain private Sweep widgets", "cancellation at completed-child boundary preserves finalized rows", "no next seed after stdout drain" and an event-loop gap of 112 ms against 100.
 - Triage: The three failures remain with sweeppanel.cpp from d0a62d17. The change that introduced them was not found; find who calls refreshDesignPanels during a private run.
 - Status: Reproduced
 
