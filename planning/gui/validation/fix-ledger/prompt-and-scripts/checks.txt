@@ -1,0 +1,31 @@
+FIX-077 AND FIX-078 / prompt answers and failed scripts / 2026-12-24 / D-031, D-032, D-238, D-244
+Windows 11, Qt 6.8.3, MinGW 13.1, build-gui, engine 2.70 from build-native-270. Real windows off the desktop.
+The product fixes were already on this branch in 5c2e40e9 (architecture-i1 and architecture-i2 checks). This work
+read the code again, added checks that run without taking focus, and proved that they detect both defects.
+
+CODE READ
+  History: double-click and Run again use the same guard (engine ready, no input context, a repeatable row).
+  Shell::dispatchInput also refuses a command unless the engine is ready with no prompt open. A prompt answer
+  must name the live session, execution, prompt ID and context.
+  Editor: a script read is settled only by its own terminal callback, and needs outcome ok, the same session and
+  revision, and unchanged text and file. Apply needs its own load record with outcome ok, or a fresh session.
+  Only then is the applied hash set and the next procedure sent.
+
+ide-session, new checks                                                          guards removed   candidate
+  Run again is off at the Debug prompt                                           FAIL             PASS
+  History double-click leaves the Debug prompt, request and rows unchanged       FAIL             PASS
+  a script whose nested read fails neither synchronizes nor calls its procedure  FAIL             PASS
+  (setup: a completed g 5 row is in History at the Debug prompt)                 PASS             PASS
+ide-session, existing check
+  failed read neither synchronizes nor calls the old procedure                   FAIL             PASS
+  Totals: guards removed 63/71, candidate 71/71.
+  "Guards removed" is a temporary build, never committed: the ready tests in canRepeat and dispatchInput taken
+  out, and trackedCommand told that every outcome is a success. The other four failures of that build (edit, Stop,
+  restart, failed Apply) also count procedure calls, so the extra calls above may be their only cause.
+  Candidate GUI SHA256 0d94405eebd46549e6ee3b35d45afdcf0d779c1eed189540474f8ab5dcdbf230
+
+NEIGHBORS (candidate)
+  session 95/95, ide-diagnostics 58/58, ide-port-debugger 95/95, external-io 52/52, agent-attach 92/92,
+  files 116/116, startup 170/170, model-history 88/88. Unit suites runstate, handoff and engineFrames pass.
+  Not run: workflow, console, evolve-history and workspace-navigation. They are serial and take focus. Their
+  History checks last passed on 2026-12-14 (architecture-i1).

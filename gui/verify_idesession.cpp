@@ -28,6 +28,7 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMenu>
 #include <QPlainTextEdit>
 #include <QProcess>
@@ -302,6 +303,34 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
         check(shell.grab().save(out.filePath("breakpoint-dark.png")),"capture breakpoint-dark.png");
     }
     Theme::setOverride(std::nullopt); Theme::apply(*qApp); ws->applyTheme(Theme::current());
+    // FIX-077: neither History gesture may answer the open Debug prompt.
+    {
+        const auto target=shell.currentPrompt();
+        const auto rows=shell.historyRecords.size();
+        const auto requestId=shell.engine->requestId();
+        int stored=-1;
+        for(const auto &r:shell.historyRecords) if(r.command.startsWith("g 5") && r.outcome=="ok") stored=r.id;
+        auto *list=shell.findChild<QListWidget *>("historyList");
+        QListWidgetItem *item=nullptr;
+        for(int i=0;list && i<list->count();++i)
+            if(list->item(i)->data(Shell::historyRecordRole).toInt()==stored) item=list->item(i);
+        check(stored>=0 && item && !target.context.isEmpty(),"a completed g 5 row is in History at the Debug prompt");
+        if(item) {
+            list->clearSelection(); item->setSelected(true);
+            emit list->customContextMenuRequested(list->visualItemRect(item).center());
+            auto *menu=list->findChild<QMenu *>("historyContextMenu");
+            auto *again=menu?menu->findChild<QAction *>("historyRunAgain"):nullptr;
+            check(again && !again->isEnabled(),"Run again is off at the Debug prompt");
+            if(menu) menu->close();
+            emit list->itemDoubleClicked(item);
+        }
+        QTest::qWait(300);
+        const auto now=shell.currentPrompt();
+        check(now.session==target.session && now.execution==target.execution && now.id==target.id &&
+              now.context==target.context && ws->atDebugPrompt() && shell.engine->requestId()==requestId &&
+              shell.historyRecords.size()==rows,
+              "a History double-click neither answers the Debug prompt nor adds a row");
+    }
     if(auto cont=shell.findChild<QToolButton *>("ideDebugContinue")) QTest::mouseClick(cont,Qt::LeftButton);
     check(idle(180000) && !ws->atDebugPrompt(),"Continue (q) leaves the Debug prompt and gogo finishes");
     bool continued=false;
@@ -383,6 +412,13 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
     const bool broken=readThenRun("broken.cmd","print (1 + );\n");
     check(broken && shell.historyRecords.size()>start && shell.historyRecords.at(start).outcome=="error" &&
           !ws->inSync(ws->currentIndex()) && calls()==1,"failed read neither synchronizes nor calls the old procedure");
+    const int nestedStart=shell.historyRecords.size();
+    const bool nested=writeAll(QDir(temp.path()).filePath("inner.cmd"),"print (1 + );\n") &&
+        readThenRun("outer.cmd",QString("receipt_probe := { print 271828; }\nread \"%1\"\n")
+            .arg(QDir(temp.path()).filePath("inner.cmd")).toUtf8());
+    check(nested && shell.historyRecords.size()>nestedStart && shell.historyRecords.at(nestedStart).outcome=="error" &&
+          !ws->inSync(ws->currentIndex()) && calls()==1,
+          "a script whose nested read fails neither synchronizes nor calls its new procedure");
 
     const QString changed=QDir(temp.path()).filePath("changed.cmd");
     const bool started=writeAll(changed,"receipt_probe := { print 42; }\n") &&
