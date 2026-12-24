@@ -123,7 +123,7 @@ public:
     void judge(CleanupOp op, const QVector<int> &edges, const CleanMesh &mesh)
     {
         auto self = shared_from_this();
-        if (identicalMesh(saved.mesh, mesh)) { row(op, edges, "no_change", "engine", "The engine declined the operation", nullptr); skip(edges); step(); return; }
+        if (unchangedMesh(saved.mesh, mesh, first.mesh, rule)) { row(op, edges, "no_change", "engine", "The engine declined the operation", nullptr); skip(edges); step(); return; }
         const auto verdict = judgeCleanup(saved.mesh, mesh, first.mesh, rule);
         if (!verdict.accepted) {
             restore([self, op, edges, verdict, mesh](const QString &why) {
@@ -186,7 +186,7 @@ public:
             self->list(true, [self, next](std::optional<CleanMesh> mesh, const QString &why) {
                 if (!mesh) { next("The restored model could not be read: " + why); return; }
                 if (const auto bad = restoreProblem(self->saved.mesh, *mesh); !bad.isEmpty()) { next(bad); return; }
-                ++self->restores; self->saved.mesh = *mesh; next({});   // element numbers after the reload
+                ++self->restores; followBodies(self->first.mesh, self->saved.mesh, *mesh); self->saved.mesh = *mesh; next({});   // element numbers after the reload
             });
         });
         timer->start();

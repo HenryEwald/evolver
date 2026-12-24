@@ -34,10 +34,10 @@ struct CleanupRule {
 struct CleanConstraint { int number = 0; bool nonnegative = false, nonpositive = false, global = false; };
 struct CleanModel { QString freeFacet; QVector<CleanConstraint> constraints; QVector<int> boundaries; QStringList fixedQuantities; QString invalidate; };   // invalidate: see convergenceReset()
 struct CleanMesh {
-    struct Vertex { qint64 id = 0; double p[3] = {0, 0, 0}; bool fixed = false; QVector<int> on; bool isProtected = false, touches = false; };
+    struct Vertex { qint64 id = 0; double p[3] = {0, 0, 0}; bool fixed = false; QVector<int> on, hits, boundaries; bool isProtected = false, touches = false; };
     struct Edge { qint64 id = 0, v[2] = {0, 0}; double length = 0; bool isProtected = false; };
     struct Facet { qint64 id = 0, v[3] = {0, 0, 0}, e[3] = {0, 0, 0}, front = 0, back = 0; double area = 0; bool free = false; };
-    struct Body { qint64 id = 0; double volume = 0, target = 0; bool fixed = false; };
+    struct Body { qint64 id = 0; double volume = 0, target = 0; bool fixed = false; double offset = 0; };   // offset: volconst
     struct Quantity { QString name; double value = 0, target = 0; };
     double energy = 0, violation = 0;   // largest constraint violation
     QVector<Vertex> vertices; QVector<Edge> edges; QVector<Facet> facets; QVector<Body> bodies; QVector<Quantity> quantities;
@@ -63,10 +63,16 @@ QString cleanupCommand(const CleanMesh &, CleanupOp, const QVector<int> &edges);
 // Largest relative error of fixed volumes, fixed quantities and, against the
 // first mesh, the volumes of other bodies.
 double cleanVolumeError(const CleanMesh &, const CleanMesh &first);
+// After a verified restore: gives the first mesh's bodies their new numbers, so
+// the volume baseline follows each body.
+void followBodies(CleanMesh &first, const CleanMesh &saved, const CleanMesh &restored);
 // Empty when within tolerance.
 QString cleanToleranceProblem(const CleanMesh &, const CleanMesh &first, const CleanupRule &);
 struct CleanupVerdict { bool accepted = false; QString cause, reason; };
 CleanupVerdict judgeCleanup(const CleanMesh &before, const CleanMesh &after, const CleanMesh &first, const CleanupRule &);
+// The engine declined the operation: the same mesh, protected state and volumes,
+// still within tolerance.
+bool unchangedMesh(const CleanMesh &before, const CleanMesh &after, const CleanMesh &first, const CleanupRule &);
 bool identicalMesh(const CleanMesh &, const CleanMesh &);
 // Compares a reloaded checkpoint with the listing taken when it was saved. A
 // reload renumbers elements but keeps their order; recomputed values can differ in the last digits.

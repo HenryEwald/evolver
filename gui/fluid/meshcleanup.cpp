@@ -5,6 +5,7 @@
 #include <QStringList>
 #include <algorithm>
 #include <array>
+#include <limits>
 
 namespace Fluid {
 namespace {
@@ -54,6 +55,10 @@ QMap<QPair<qint64, qint64>, int> bodyRims(const CleanMesh &m, const QHash<qint64
     return sum;
 }
 double relative(double value, double target) { return std::abs(value - target) / (target != 0 ? std::abs(target) : 1); }
+bool sameTargets(const CleanMesh &a, const CleanMesh &b)
+{
+    return std::equal(a.quantities.begin(), a.quantities.end(), b.quantities.begin(), b.quantities.end(), [](const auto &x, const auto &y) { return x.name == y.name && x.target == y.target; });
+}
 QString text(double x) { return QString::number(x, 'g', 6); }
 }
 QString CleanupRule::problem() const
@@ -76,6 +81,14 @@ QString convergenceReset(const QJsonObject &state)
     }
     return out;
 }
+// The snapshot budget can end the quantity list early. The count includes deleted
+// slots, which are never listed, so a shorter list is complete only if nothing was cut.
+static bool allQuantitiesListed(const QJsonObject &state)
+{
+    const auto counts = state.value("counts").toObject(); const auto listed = state.value("quantities").toArray().size(); bool ok = false;
+    const auto declared = counts.value("quantities").toString().toLongLong(&ok);
+    return ok && (declared == listed || (declared > listed && state.value("detail_truncated").isBool() && !state.value("detail_truncated").toBool()));
+}
 std::optional<CleanModel> cleanModel(const QJsonObject &state, QString *why)
 {
     const auto fail = [why](const QString &w) { if (why) *why = w; return std::nullopt; };
@@ -94,6 +107,7 @@ std::optional<CleanModel> cleanModel(const QJsonObject &state, QString *why)
     }
     for (const auto &v : state.value("boundaries").toArray()) m.boundaries << v.toObject().value("number").toString().toInt();
     if (!state.value("quantities").isArray()) return fail("The engine did not publish its quantities");
+    if (!allQuantitiesListed(state)) return fail("The published quantity list is incomplete; a fixed quantity could be missed");
     for (const auto &v : state.value("quantities").toArray()) if (v.toObject().value("kind").toString() == "fixed") m.fixedQuantities << v.toObject().value("name").toString();
     m.invalidate = convergenceReset(state);
     return m;
@@ -109,12 +123,12 @@ QString cleanListCommand(const CleanModel &m)
         const auto n = QString::number(c.number);
         out += "foreach vertex mc_v" + (c.global ? QString() : " where mc_v.on_constraint " + n) + " do printf \"mc_c %d " + n + " %.17g %d\\n\", mc_v.id, mc_v.value_of_constraint " + n + ", mc_v.hit_constraint " + n + "; ";
     }
-    for (const int b : m.boundaries) out += "foreach vertex mc_v where mc_v.on_boundary " + QString::number(b) + " do printf \"mc_b %d\\n\", mc_v.id; ";
+    for (const int b : m.boundaries) out += "foreach vertex mc_v where mc_v.on_boundary " + QString::number(b) + " do printf \"mc_b %d " + QString::number(b) + "\\n\", mc_v.id; ";
     out += "foreach edge mc_e do printf \"mc_e %d %d %d %.17g %d\\n\", mc_e.id, mc_e.vertex[1].id, mc_e.vertex[2].id, mc_e.length, (" + held.join(" or ") + "); "
            "foreach facet mc_f do printf \"mc_f %d %d %d %d %d %d %d %d %d %.17g\\n\", mc_f.id, mc_f.vertex[1].id, mc_f.vertex[2].id, mc_f.vertex[3].id, "
            "abs(mc_f.edge[1].id), abs(mc_f.edge[2].id), abs(mc_f.edge[3].id), mc_f.frontbody, mc_f.backbody, mc_f.area; "
            "foreach facet where " + m.freeFacet + " do printf \"mc_w %d\\n\", id; "
-           "foreach body mc_o do printf \"mc_o %d %.17g %d %.17g\\n\", mc_o.id, mc_o.volume, mc_o.volfixed != 0, mc_o.target; ";
+           "foreach body mc_o do printf \"mc_o %d %.17g %d %.17g %.17g\\n\", mc_o.id, mc_o.volume, mc_o.volfixed != 0, mc_o.target, mc_o.volconst; ";
     for (const auto &q : m.fixedQuantities) out += "printf \"mc_q " + q + " %.17g %.17g\\n\", " + q + ".value, " + q + ".target; ";
     return out + "printf \"mc_end\\n\" }";
 }
@@ -142,10 +156,11 @@ std::optional<CleanMesh> parseCleanMesh(const QString &listing, const CleanModel
             const auto &c = kinds[number]; auto &v = m.vertices[at]; v.on << number;
             if (c.global || (!c.nonnegative && !c.nonpositive)) v.isProtected = true;
             else if (hit) v.isProtected = v.touches = true;
+            if (hit && (c.nonnegative || c.nonpositive)) v.hits << number;
             m.violation = std::max(m.violation, c.nonnegative ? -value : c.nonpositive ? value : std::abs(value));
-        } else if (tag == "mc_b" && p.size() == 2) {
-            const int at = vertex.value(whole(1), -1); if (at < 0) return fail("The mesh listing names an unknown vertex");
-            m.vertices[at].isProtected = true;
+        } else if (tag == "mc_b" && p.size() == 3) {
+            const int at = vertex.value(whole(1), -1), number = int(whole(2)); if (at < 0 || !model.boundaries.contains(number)) return fail("The mesh listing names an unknown boundary or vertex");
+            m.vertices[at].isProtected = true; m.vertices[at].boundaries << number;
         } else if (tag == "mc_e" && p.size() == 6) {
             CleanMesh::Edge e; e.id = whole(1); e.v[0] = whole(2); e.v[1] = whole(3); e.length = real(4); e.isProtected = whole(5) != 0;
             if (!vertex.contains(e.v[0]) || !vertex.contains(e.v[1])) return fail("An edge in the mesh listing has an unknown vertex");
@@ -157,7 +172,7 @@ std::optional<CleanMesh> parseCleanMesh(const QString &listing, const CleanModel
         } else if (tag == "mc_w" && p.size() == 2) {
             const int at = facet.value(whole(1), -1); if (at < 0) return fail("The mesh listing names an unknown facet");
             m.facets[at].free = true;
-        } else if (tag == "mc_o" && p.size() == 5) { CleanMesh::Body b; b.id = whole(1); b.volume = real(2); b.fixed = whole(3) != 0; b.target = b.fixed ? real(4) : 0; m.bodies << b; }
+        } else if (tag == "mc_o" && p.size() == 6) { CleanMesh::Body b; b.id = whole(1); b.volume = real(2); b.fixed = whole(3) != 0; b.target = b.fixed ? real(4) : 0; b.offset = real(5); m.bodies << b; }
         else if (tag == "mc_q" && p.size() == 4) m.quantities << CleanMesh::Quantity{p[1], real(2), real(3)};
         else if (tag == "mc_end" && p.size() == 1) ended = true;
         else return fail("Unrecognized line in the mesh listing");
@@ -242,9 +257,15 @@ double cleanVolumeError(const CleanMesh &m, const CleanMesh &first)
     for (const auto &b : m.bodies) {
         if (b.fixed) worst = std::max(worst, relative(b.volume, b.target));
         else if (was.contains(b.id)) worst = std::max(worst, relative(b.volume, first.bodies[was.value(b.id)].volume));
+        else return INFINITY;   // no baseline to compare with
     }
     for (const auto &q : m.quantities) worst = std::max(worst, relative(q.value, q.target));
     return worst;
+}
+void followBodies(CleanMesh &first, const CleanMesh &saved, const CleanMesh &restored)
+{
+    const auto at = indexById(saved.bodies);
+    for (auto &b : first.bodies) if (const int i = at.value(b.id, -1); i >= 0 && i < restored.bodies.size()) b.id = restored.bodies[i].id;
 }
 QString cleanToleranceProblem(const CleanMesh &m, const CleanMesh &first, const CleanupRule &rule)
 {
@@ -260,7 +281,7 @@ CleanupVerdict judgeCleanup(const CleanMesh &before, const CleanMesh &after, con
     if (euler(before) != euler(after)) return no("topology", "The Euler characteristic changed");
     for (const auto &v : before.vertices) if (v.isProtected) {
         const int at = v1.value(v.id, -1);
-        if (at < 0 || !std::equal(v.p, v.p + 3, after.vertices[at].p) || v.fixed != after.vertices[at].fixed) return no("protected", "Protected vertex " + QString::number(v.id) + " changed");
+        if (at < 0 || !std::equal(v.p, v.p + 3, after.vertices[at].p) || v.fixed != after.vertices[at].fixed || v.hits != after.vertices[at].hits || v.boundaries != after.vertices[at].boundaries) return no("protected", "Protected vertex " + QString::number(v.id) + " changed");
     }
     for (const auto &e : before.edges) if (e.isProtected) {
         const int at = e1.value(e.id, -1);
@@ -269,14 +290,19 @@ CleanupVerdict judgeCleanup(const CleanMesh &before, const CleanMesh &after, con
     for (const auto &v : after.vertices) {
         const int at = v0.value(v.id, -1);
         if (at < 0) return no("topology", "A new vertex appeared");
-        if (before.vertices[at].on != v.on) return no("constraints", "The constraints of vertex " + QString::number(v.id) + " changed");
+        if (before.vertices[at].on != v.on || before.vertices[at].boundaries != v.boundaries || before.vertices[at].fixed != v.fixed) return no("constraints", "The constraints of vertex " + QString::number(v.id) + " changed");
     }
-    for (const auto &e : after.edges) if (!e0.contains(e.id)) return no("topology", "A new edge appeared");
+    for (const auto &e : after.edges) {
+        const int at = e0.value(e.id, -1);
+        if (at < 0) return no("topology", "A new edge appeared");
+        if (before.edges[at].isProtected != e.isProtected) return no("constraints", "The constraints of edge " + QString::number(e.id) + " changed");
+    }
     if (before.bodies.size() != after.bodies.size()) return no("bodies", "The number of bodies changed");
     for (int i = 0; i < before.bodies.size(); ++i) {
         const auto &a = before.bodies[i], &b = after.bodies[i];
-        if (a.id != b.id || a.fixed != b.fixed || a.target != b.target) return no("bodies", "Body " + QString::number(a.id) + " or its target volume changed");
+        if (a.id != b.id || a.fixed != b.fixed || a.target != b.target || a.offset != b.offset) return no("bodies", "Body " + QString::number(a.id) + ", its target volume or its volume offset changed");
     }
+    if (!sameTargets(before, after)) return no("constraints", "A fixed quantity or its target changed");
     QSet<qint64> kept;
     for (const auto &f : after.facets) {
         const int at = f0.value(f.id, -1);
@@ -296,22 +322,37 @@ CleanupVerdict judgeCleanup(const CleanMesh &before, const CleanMesh &after, con
     if (b.minAngle < a.minAngle) return no("metric", "The smallest angle fell from " + text(a.minAngle) + " to " + text(b.minAngle) + " degrees");
     return {true, {}, "Improved: " + counts};
 }
+bool unchangedMesh(const CleanMesh &before, const CleanMesh &after, const CleanMesh &first, const CleanupRule &rule)
+{
+    return identicalMesh(before, after) && restoreProblem(before, after).isEmpty() && cleanToleranceProblem(after, first, rule).isEmpty();
+}
 bool identicalMesh(const CleanMesh &a, const CleanMesh &b)
 {
-    return std::equal(a.vertices.begin(), a.vertices.end(), b.vertices.begin(), b.vertices.end(), [](const auto &x, const auto &y) { return x.id == y.id && std::equal(x.p, x.p + 3, y.p); })
-        && std::equal(a.edges.begin(), a.edges.end(), b.edges.begin(), b.edges.end(), [](const auto &x, const auto &y) { return x.id == y.id && std::equal(x.v, x.v + 2, y.v); })
-        && std::equal(a.facets.begin(), a.facets.end(), b.facets.begin(), b.facets.end(), [](const auto &x, const auto &y) { return x.id == y.id && std::equal(x.v, x.v + 3, y.v) && x.front == y.front && x.back == y.back; });
+    return std::equal(a.vertices.begin(), a.vertices.end(), b.vertices.begin(), b.vertices.end(), [](const auto &x, const auto &y) { return x.id == y.id && std::equal(x.p, x.p + 3, y.p) && x.fixed == y.fixed && x.on == y.on && x.hits == y.hits && x.boundaries == y.boundaries; })
+        && std::equal(a.edges.begin(), a.edges.end(), b.edges.begin(), b.edges.end(), [](const auto &x, const auto &y) { return x.id == y.id && std::equal(x.v, x.v + 2, y.v) && x.isProtected == y.isProtected; })
+        && std::equal(a.facets.begin(), a.facets.end(), b.facets.begin(), b.facets.end(), [](const auto &x, const auto &y) { return x.id == y.id && std::equal(x.v, x.v + 3, y.v) && std::equal(x.e, x.e + 3, y.e) && x.front == y.front && x.back == y.back && x.free == y.free; })
+        && std::equal(a.bodies.begin(), a.bodies.end(), b.bodies.begin(), b.bodies.end(), [](const auto &x, const auto &y) { return x.id == y.id && x.fixed == y.fixed && x.target == y.target && x.offset == y.offset; })
+        && sameTargets(a, b);
 }
 QString restoreProblem(const CleanMesh &a, const CleanMesh &b)
 {
     if (a.vertices.size() != b.vertices.size() || a.edges.size() != b.edges.size() || a.facets.size() != b.facets.size() || a.bodies.size() != b.bodies.size() || a.quantities.size() != b.quantities.size()) return "The restored element counts differ from the checkpoint";
-    double extent = 0, area = 0;
-    for (const auto &v : a.vertices) for (const double x : v.p) extent = std::max(extent, std::abs(x));
+    // Lengths are judged against the mesh's own size, which a translation keeps,
+    // plus the roundoff of the coordinates. Half the longest side is never more
+    // than the largest coordinate, so neither limit exceeds that of the extent.
+    constexpr double kRoundoff = 4 * std::numeric_limits<double>::epsilon();
+    double extent = 0, half = 0, area = 0;
+    for (int k = 0; k < 3; ++k) {
+        double low = INFINITY, high = -INFINITY;
+        for (const auto &v : a.vertices) { low = std::min(low, v.p[k]); high = std::max(high, v.p[k]); extent = std::max(extent, std::abs(v.p[k])); }
+        if (high > low) half = std::max(half, high / 2 - low / 2);
+    }
     for (const auto &f : a.facets) area += f.area;
     for (int i = 0; i < a.vertices.size(); ++i) {
         const auto &x = a.vertices[i], &y = b.vertices[i];
-        for (int k = 0; k < 3; ++k) if (!(std::abs(x.p[k] - y.p[k]) <= 1e-12 * extent)) return "Restored vertex " + QString::number(i + 1) + " is not at its checkpoint position";
-        if (x.fixed != y.fixed || x.on != y.on) return "Restored vertex " + QString::number(i + 1) + " has other constraints";
+        for (int k = 0; k < 3; ++k) if (!(std::abs(x.p[k] - y.p[k]) <= std::min(1e-12 * extent, 1e-12 * half + kRoundoff * std::abs(x.p[k])))) return "Restored vertex " + QString::number(i + 1) + " is not at its checkpoint position";
+        if (x.fixed != y.fixed || x.on != y.on || x.boundaries != y.boundaries) return "Restored vertex " + QString::number(i + 1) + " has other constraints";
+        if (x.hits != y.hits) return "Restored vertex " + QString::number(i + 1) + " touches other one-sided constraints";
     }
     const auto va = indexById(a.vertices), vb = indexById(b.vertices), ea = indexById(a.edges), eb = indexById(b.edges), ba = indexById(a.bodies), bb = indexById(b.bodies);
     for (int i = 0; i < a.edges.size(); ++i) {
@@ -325,11 +366,13 @@ QString restoreProblem(const CleanMesh &a, const CleanMesh &b)
         if (!same) return "Restored facet " + QString::number(i + 1) + " differs from the checkpoint";
     }
     const auto close = [](double x, double y, double scale) { return std::abs(x - y) <= 1e-9 * std::max(std::abs(x), scale); };
+    const auto volumeLimit = [&](double v) { return std::min(1e-9 * std::max(std::abs(v), extent * area), 1e-9 * std::max(std::abs(v), half * area) + kRoundoff * extent * area); };
     for (int i = 0; i < a.bodies.size(); ++i) {
         const auto &x = a.bodies[i], &y = b.bodies[i];
-        if (x.fixed != y.fixed || !close(x.target, y.target, 0) || !close(x.volume, y.volume, extent * area)) return "Restored body " + QString::number(i + 1) + " has another volume or target";
+        if (!(std::abs(x.offset - y.offset) <= kRoundoff * std::abs(x.offset))) return "Restored body " + QString::number(i + 1) + " has another volume offset";
+        if (x.fixed != y.fixed || !close(x.target, y.target, 0) || !(std::abs(x.volume - y.volume) <= volumeLimit(x.volume))) return "Restored body " + QString::number(i + 1) + " has another volume or target";
     }
-    for (int i = 0; i < a.quantities.size(); ++i) if (!close(a.quantities[i].target, b.quantities[i].target, 0) || !close(a.quantities[i].value, b.quantities[i].value, std::abs(a.quantities[i].target))) return "Restored quantity " + a.quantities[i].name + " differs from the checkpoint";
+    for (int i = 0; i < a.quantities.size(); ++i) if (a.quantities[i].name != b.quantities[i].name || !close(a.quantities[i].target, b.quantities[i].target, 0) || !close(a.quantities[i].value, b.quantities[i].value, std::abs(a.quantities[i].target))) return "Restored quantity " + a.quantities[i].name + " differs from the checkpoint";
     if (!close(a.energy, b.energy, area)) return "The restored energy differs from the checkpoint";
     return {};
 }

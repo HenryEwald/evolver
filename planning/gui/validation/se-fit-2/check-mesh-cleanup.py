@@ -255,6 +255,48 @@ def cancelled():
         check(same_surface(s.dump("after.dmp"), local(r["current_checkpoint"]["file"])), "cancel: the live mesh equals the last accepted checkpoint")
 
 
+def acceptance(name, model, setup, look, short=0.2):
+    # FIX-254 to 257 and 327: every trial is rejected, and the restore check must
+    # still recognize the engine's own reload.
+    with Session(name, model, setup) as s:
+        before = s.dump("before.dmp")
+        r = s.clean(short_edge=short, operations=["collapse"], max_trials=3)
+        check(r["restores_verified"] >= 1 and r["outcome"] in ("unchanged", "improved"), f"{name}: rejected trials are restored and verified",
+              (r["outcome"], r["cause"], r["reason"], [(t["result"], t["cause"], t["reason"]) for t in r["trials"]]))
+        check(float(r["after"]["volume_error"]) <= 1e-3, f"{name}: the volumes keep their own baseline", r["after"]["volume_error"])
+        text = before.read_text(errors="replace")
+        check(re.search(look, text), f"{name}: the fixture has what it tests", look)
+        if not r["accepted"]:
+            check(same_surface(s.dump("after.dmp"), before), f"{name}: the live mesh equals a dump taken before cleanup")
+
+
+def far():
+    acceptance("far", "cube.fe", "r; r; g 10; set vertex x x+1000; set vertex y y+1000; set vertex z z+1000", r"\n\s*1\s+1000\.|\n\s*1\s+999\.")
+
+
+def offset():
+    acceptance("offset", "cube.fe", "r; r; body[1].volconst := 0.25; g 30", r"volconst\s+0?\.25")
+
+
+def floor_hits():
+    acceptance("floor", "wall.fe", "set vertex constraint 1; set edge constraint 1; set facet constraint 1; r; r; g 20", r"constraints?\s+1")
+
+
+def boundary():
+    acceptance("boundary", "cat.fe", "r; r; g 5", r"boundary\s+1", 0.5)
+
+
+def renumbered():
+    acceptance("renumbered", "three.fe", "dissolve body[1]; r; r", r"(?s)bodies.*\n\s*2\s.*\n\s*3\s", 0.4)
+
+
+def omitted():
+    # More quantities than one snapshot holds; the last one is fixed.
+    with Session("omitted", "many.fe", "r; g 2") as s:
+        r = s.clean(short_edge=0.12)
+        check("outcome" not in r and "incomplete" in r["error"] and not list(s.dir.glob("runs/mesh-cleanup-*")), "omitted: a fixed quantity outside the snapshot refuses the cleanup", r)
+
+
 def refused():
     with Session("refused", "cube.fe", "") as s:
         for bad in (dict(), dict(short_edge=0), dict(poor_angle_deg=60), dict(short_edge=1, operations=["pop"]), dict(short_edge=1, operations=["swap"]), dict(short_edge=1, max_trials=0)):
@@ -290,9 +332,19 @@ for name, kind in (("guard", "energy modulus 1e-9"), ("lazy", "info_only")):
 floor = "constraint 1 nonnegative\nformula: z + 0.05\nquantity filled fixed = 1 global_method facet_vector_integral\nvector_integrand:\nq1: 0\nq2: 0\nq3: z\n"
 floor = re.sub(r"(?mi)^vertices", lambda m: floor + m[0], source, count=1)
 Path("fe/wall.fe").write_text(re.sub(r"(?mi)^(1\s+1 2 3 4 5 6)\s+volume\s+1", r"\1", floor))
+many = "".join(f"quantity extra{n} info_only method facet_area global\n" for n in range(90)) + "quantity held fixed = 1 global_method facet_vector_integral\nvector_integrand:\nq1: 0\nq2: 0\nq3: z\n"
+Path("fe/many.fe").write_text(re.sub(r"(?mi)^vertices", lambda m: many + m[0], source, count=1))
+# Three separate cubes of sides 3, 1 and 2 with free volumes.
+parts = dict(vertices=[], edges=[], faces=[], bodies=[])
+for n, side in enumerate((3, 1, 2)):
+    parts["vertices"] += [f"{8*n+k} {10*n+side*x} {side*y} {side*z}" for k, (x, y, z) in enumerate(((0,0,0), (1,0,0), (1,1,0), (0,1,0), (0,0,1), (1,0,1), (1,1,1), (0,1,1)), 1)]
+    parts["edges"] += [f"{12*n+k} {8*n+p} {8*n+q}" for k, (p, q) in enumerate(((1,2), (2,3), (3,4), (4,1), (5,6), (6,7), (7,8), (8,5), (1,5), (2,6), (3,7), (4,8)), 1)]
+    parts["faces"] += [f"{6*n+k} " + " ".join(str(e + 12*n if e > 0 else e - 12*n) for e in f) for k, f in enumerate(((1,10,-5,-9), (2,11,-6,-10), (3,12,-7,-11), (4,9,-8,-12), (5,6,7,8), (-4,-3,-2,-1)), 1)]
+    parts["bodies"] += [f"{n+1} " + " ".join(str(6*n+k) for k in range(1, 7))]
+Path("fe/three.fe").write_text("".join(f"{k}\n" + "\n".join(v) + "\n" for k, v in parts.items()))
 failures = []
 with ThreadPoolExecutor(4) as pool:
-    for case, future in [(f, pool.submit(f)) for f in (cube, mound, wall, regression, inverted, recoverable, halted, cancelled, refused)]:
+    for case, future in [(f, pool.submit(f)) for f in (cube, mound, wall, regression, inverted, recoverable, halted, cancelled, refused, far, offset, floor_hits, boundary, renumbered, omitted)]:
         try:
             future.result()
         except Exception as error:

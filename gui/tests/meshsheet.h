@@ -54,11 +54,12 @@ QString listing(const CleanMesh &m)
 {
     QString o = "header\nmc_begin " + QString::number(m.energy, 'g', 17) + '\n'; const auto n = [](double x) { return ' ' + QString::number(x, 'g', 17); }; const auto d = [](qint64 x) { return ' ' + QString::number(x); };
     for (const auto &v : m.vertices) o += "mc_v" + d(v.id) + n(v.p[0]) + n(v.p[1]) + n(v.p[2]) + d(v.fixed) + '\n';
-    for (const auto &v : m.vertices) if (v.on.contains(1)) o += "mc_c" + d(v.id) + " 1 5" + d(v.touches) + '\n';
+    for (const auto &v : m.vertices) if (v.on.contains(1)) o += "mc_c" + d(v.id) + " 1 5" + d(v.hits.contains(1)) + '\n';
+    for (const auto &v : m.vertices) for (const int b : v.boundaries) o += "mc_b" + d(v.id) + d(b) + '\n';
     for (const auto &e : m.edges) o += "mc_e" + d(e.id) + d(e.v[0]) + d(e.v[1]) + n(e.length) + d(e.isProtected) + '\n';
     for (const auto &f : m.facets) o += "mc_f" + d(f.id) + d(f.v[0]) + d(f.v[1]) + d(f.v[2]) + d(f.e[0]) + d(f.e[1]) + d(f.e[2]) + d(f.front) + d(f.back) + n(f.area) + '\n';
     for (const auto &f : m.facets) if (f.free) o += "mc_w" + d(f.id) + '\n';
-    for (const auto &b : m.bodies) o += "mc_o" + d(b.id) + n(b.volume) + d(b.fixed) + n(b.target) + '\n';
+    for (const auto &b : m.bodies) o += "mc_o" + d(b.id) + n(b.volume) + d(b.fixed) + n(b.target) + n(b.offset) + '\n';
     return o + "mc_end\n";
 }
 // The irregular sheet: B sits next to A.
@@ -101,7 +102,7 @@ QString loopListing(const Relaxed &r, double tolerance = 1e-7)
 class ScriptedEngine : public Mcp::Workspace {
 public:
     CleanMesh now, dumped; QVector<CleanMesh> results; QStringList commands; qint64 rev = 1, gen = 1; int loads = 0;
-    bool failOperation = false, refuseLoad = false, wrongLoad = false, tamper = false, tornLoad = false; QString loadError; std::function<void()> onOperation, onRelax;
+    bool failOperation = false, refuseLoad = false, wrongLoad = false, tamper = false, tornLoad = false; QString loadError; std::function<void()> onOperation, onRelax; std::function<void(CleanMesh &)> onLoad;
     QVector<Relaxed> relaxations; int refinements = 0;
     QString id() const override { return "fake"; }
     QString kind() const override { return "headless"; }
@@ -133,7 +134,7 @@ public:
     {
         done({{"model_present", true}, {"representation", "soapfilm"}, {"model_type", "linear"}, {"space_dimension", "3"}, {"capabilities", QJsonObject{{"torus", false}, {"symmetry_group", false}}},
               {"constraints", QJsonArray{QJsonObject{{"number", "1"}, {"nonnegative", true}, {"nonpositive", false}, {"global", false}}}}, {"boundaries", QJsonArray()}, {"quantities", QJsonArray()},
-              {"counts", QJsonObject{{"constraints", "1"}, {"boundaries", "0"}}}}, {});
+              {"counts", QJsonObject{{"constraints", "1"}, {"boundaries", "0"}, {"quantities", "0"}}}}, {});
     }
     void queryElements(const QJsonObject &, std::function<void(QJsonObject, QString)> done) override { done({}, "unused"); }
     void cancel() override {}
@@ -142,6 +143,7 @@ public:
     {
         ++loads; if (refuseLoad) { *why = "scripted refusal"; return false; }
         now = dumped; if (wrongLoad) now.vertices[6].p[0] += 1e-6;
+        if (onLoad) onLoad(now);
         if (tornLoad) loadError = "scripted load error";
         ++gen; ++rev; return true;
     }

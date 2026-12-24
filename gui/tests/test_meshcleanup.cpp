@@ -85,3 +85,73 @@ UNIT_SUITE(meshCleanup)
     { ScriptedEngine w; w.now = mesh(irregular(), 1.5); const auto r = play(w);
       u.check(r.error && r.out["cause"] == "tolerance" && w.commands.size() == 1, "C2: a model outside its tolerance is refused before any change: " + said(r)); }
 }
+
+// FIX-254 to 257, 326 and 327: what a trial or a restore must not lose, and
+// limits that do not depend on where the mesh is.
+UNIT_SUITE(cleanupAcceptance)
+{
+    QString why; const auto start = mesh(irregular()); const auto rule = shortRule();
+    auto walls = model(); walls.boundaries = {1, 2};
+    const auto text = listing(start).replace("mc_c 12 1 5 0", "mc_c 12 1 5 1").replace("mc_e 1001 ", "mc_b 1 1\nmc_e 1001 ");
+    const auto parsed = [&](const char *from, const char *to) { auto t = text; t.replace(from, to); auto m = parseCleanMesh(t, walls, &why); u.check(m && (t != text || !*from), QString("Listing with '%1' for '%2': ").arg(to, from).simplified() + why); return m.value_or(CleanMesh()); };
+    const auto kept = parsed("", "");
+    u.check(restoreProblem(kept, kept).isEmpty() && identicalMesh(kept, kept), "FIX-254: the same hits and boundary are accepted");
+    const auto noHit = parsed("mc_c 12 1 5 1", "mc_c 12 1 5 0"), noBoundary = parsed("mc_b 1 1\n", ""), otherBoundary = parsed("mc_b 1 1\n", "mc_b 1 2\n");
+    u.check(!restoreProblem(kept, noHit).isEmpty(), "FIX-254: a lost wall hit fails the restore check");
+    u.check(!restoreProblem(kept, noBoundary).isEmpty(), "FIX-254: a lost boundary fails the restore check");
+    u.check(!restoreProblem(kept, otherBoundary).isEmpty(), "FIX-254: another boundary fails the restore check");
+    u.check(judgeCleanup(kept, noHit, kept, rule).cause == "protected" && judgeCleanup(kept, otherBoundary, kept, rule).cause == "protected", "FIX-254: a trial that loses a hit or a boundary is rejected for it");
+
+    const auto play = [&](ScriptedEngine &w) {
+        QTemporaryDir dir; Mcp::Policy policy; policy.addRoot(dir.path(), true); Mcp::EnginePool pool(policy, [] { return nullptr; }); Mcp::SessionManager sessions(pool, policy, dir.path());
+        const auto id = sessions.addWorkspace(&w, "fake"); QJsonObject out; QEventLoop loop; bool replied = false; Mcp::ToolContext ctx; ctx.cancelled = [] { return false; };
+        Mcp::runMeshCleanup(sessions, id, rule, 5, 60, ctx, [&](const Mcp::ToolResult &t) { out = t.structured; replied = true; loop.quit(); });
+        QTimer::singleShot(10000, &loop, &QEventLoop::quit); if (!replied) loop.exec();
+        u.check(replied, "The case replies"); return out;
+    };
+    const auto trial = [&](const char *what, bool changed, std::function<void(CleanMesh &)> alter) {
+        ScriptedEngine w; w.now = start; auto m = start; alter(m); w.results = {m}; const auto r = play(w); const auto row = r["trials"].toArray()[0].toObject();
+        u.check(row["result"] == (changed ? "restored" : "no_change") && r["restores_verified"] == int(changed) && w.loads == int(changed), QString("FIX-255: %1: ").arg(what) + row["result"].toString() + ' ' + row["reason"].toString());
+    };
+    trial("a truly unchanged trial is not restored", false, [](auto &) {});
+    trial("a changed fixed flag is restored", true, [](auto &m) { m.vertices[A].fixed = true; });
+    trial("a lost constraint is restored", true, [](auto &m) { m.vertices[A].on.clear(); });
+    trial("a changed target volume is restored", true, [](auto &m) { m.bodies[0].target = 1.0001; });
+    trial("a changed edge condition is restored", true, [](auto &m) { m.edges[20].isProtected = true; });
+    trial("a changed facet condition is restored", true, [](auto &m) { m.facets[3].free = false; });
+    trial("a volume drift over the limit is restored", true, [](auto &m) { m.bodies[0].volume = 1.01; });
+    trial("a volume drift under the limit is restored", true, [](auto &m) { m.bodies[0].volume = 1.0001; });
+
+    // Bodies 2 and 4 with other volumes come back from the reload as 1 and 2.
+    auto two = start; two.bodies = {CleanMesh::Body{2, 1, 0, false}, CleanMesh::Body{4, 5, 0, false}};
+    for (int i = 0; i < two.facets.size(); ++i) { two.facets[i].front = 2; two.facets[i].back = 4; }
+    const auto renumber = [](CleanMesh &m) { m.bodies[0].id = 1; m.bodies[1].id = 2; for (auto &f : m.facets) { f.front = 1; f.back = 2; } };
+    { ScriptedEngine w; w.now = two; w.results = {collapsed(two, {3.5, 2, 0})}; w.onLoad = renumber; const auto r = play(w);
+      u.check(r["restores_verified"] == 1 && r["after"].toObject()["volume_error"] == "0", "FIX-256: renumbered bodies keep their own volume baseline: " + r["after"].toObject()["volume_error"].toString()); }
+    { auto first = two, back = two; renumber(back); followBodies(first, two, back);
+      auto drift = back; drift.bodies[0].volume = 1.002;
+      u.check(cleanVolumeError(back, first) == 0 && std::abs(cleanVolumeError(drift, first) - 0.002) < 1e-12, "FIX-256: a small change in only the first body is measured");
+      u.check(!cleanToleranceProblem(drift, first, rule).isEmpty() && !(cleanVolumeError(back, start) <= 1), "FIX-256: and refused, as is a body without a baseline"); }
+
+    // A translation keeps every decision.
+    const auto moved = [](CleanMesh m, double by) { for (auto &v : m.vertices) v.p[0] += by; return m; };
+    for (const double by : {0.0, 1e3, 1e12}) {
+        const auto at = moved(start, by); const QString where = QString(" at %1").arg(by); u.check(restoreProblem(at, at).isEmpty(), "FIX-257: the same mesh is accepted" + where);
+        for (const double d : {0.1, 1e-9, 1e-11}) { auto bad = at; bad.vertices[7].p[1] += d; u.check(!restoreProblem(at, bad).isEmpty(), QString("FIX-257: a vertex displaced by %1 is refused").arg(d) + where); }
+        auto last = at; for (auto &v : last.vertices) v.p[0] = std::nextafter(v.p[0], INFINITY); u.check(restoreProblem(at, last).isEmpty(), "FIX-257: coordinates that differ in the last digit are accepted" + where);
+        auto bad = at; bad.bodies[0].volume = 2; u.check(!restoreProblem(at, bad).isEmpty(), "FIX-327: a volume of 2 for 1 is refused" + where);
+        bad = at; bad.bodies[0].offset = 1; u.check(!restoreProblem(at, bad).isEmpty(), "FIX-327: another volume offset is refused" + where);
+        bad = at; bad.bodies[0].volume += 1e-9; u.check(restoreProblem(at, bad).isEmpty(), "FIX-327: volume roundoff is accepted" + where);
+    }
+
+    // Quantities left out of the snapshot. The control has one deleted slot.
+    QJsonObject state; { ScriptedEngine w; w.queryState([&](QJsonObject s, QString) { state = s; }); }
+    const auto counted = [&](int listed, const char *slotCount, bool cut) {
+        auto s = state; QJsonArray q; for (int i = 0; i < listed; ++i) q << QJsonObject{{"name", QString("q%1").arg(i)}, {"kind", "fixed"}};
+        auto counts = s["counts"].toObject(); counts["quantities"] = slotCount;
+        s["counts"] = counts; s["quantities"] = q; s["detail_truncated"] = cut; const auto m = cleanModel(s, &why); return m && m->fixedQuantities.size() == listed;
+    };
+    u.check(counted(3, "3", false) && counted(3, "3", true), "FIX-326: a complete quantity list is accepted, also when another list was cut");
+    u.check(!counted(2, "3", true) && why.contains("quantity"), "FIX-326: an omitted quantity is refused: " + why);
+    u.check(counted(2, "3", false), "FIX-326: a deleted slot is not an omitted quantity");
+}
