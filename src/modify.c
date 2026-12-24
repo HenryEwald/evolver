@@ -2396,7 +2396,7 @@ int dissolve_facet(facet_id f_id)
        delete_facet() will take care of the second 
        facet and patch up its facetedges. */
     fe = get_facet_fe(f_id);
-    for ( fe_id = fe ; ; )
+    for ( fe_id = fe ; valid_id(fe_id) ; ) /* string facet may have no edges */
     { facetedge_id prev,next,next_fe;
       prev = get_prev_facet(fe_id);
       next = get_next_facet(fe_id);
@@ -3337,20 +3337,35 @@ void reverse_orientation_edge(edge_id e_id)
   if ( valid_id(start_fe) )
   { facetedge_id fe = start_fe;
     do 
-    { facet_id feprev,fenext,fe_fore,fe_aft;
+    { facetedge_id feprev,fenext,fe_fore,fe_aft;
       facet_id f_id = get_fe_facet(fe);
-      set_fe_facet(fe,inverse_id(f_id));
-      set_facet_fe(f_id,inverse_id(fe));
+      if ( valid_id(f_id) ) /* not a bare string edge */
+      { set_fe_facet(fe,inverse_id(f_id));
+        /* the facet keeps its starting place, so an open chain keeps its
+           first link and Lagrange facet vertices keep their order */
+        if ( equal_id(get_facet_fe(f_id),fe) )
+          set_facet_fe(f_id,inverse_id(fe));
+      }
       fenext = get_next_facet(fe);
       feprev = get_prev_facet(fe);
       set_next_facet(fe,feprev);
       set_prev_facet(fe,fenext);
       fe_fore = get_next_edge(fe);
       fe_aft = get_prev_edge(fe);
-      set_next_edge(fe,inverse_id(fe_aft));
-      set_prev_edge(fe,inverse_id(fe_fore));
-      set_prev_edge(fe_fore,inverse_id(fe));
-      set_next_edge(fe_aft,inverse_id(fe));
+      /* a link of this facetedge to itself (bare edge, or loop of one edge)
+         has both of its ends reversed */
+      if ( equal_element(fe_aft,fe) )
+        set_next_edge(fe,fe_aft);
+      else
+      { set_next_edge(fe,valid_id(fe_aft) ? inverse_id(fe_aft) : NULLID);
+        set_next_edge(fe_aft,inverse_id(fe));
+      }
+      if ( equal_element(fe_fore,fe) )
+        set_prev_edge(fe,fe_fore);
+      else
+      { set_prev_edge(fe,valid_id(fe_fore) ? inverse_id(fe_fore) : NULLID);
+        set_prev_edge(fe_fore,inverse_id(fe));
+      }
       fe = fenext;
     } while ( !equal_id(fe,start_fe) );
   }
@@ -3386,30 +3401,37 @@ void reverse_orientation_facet(facet_id f_id)
 
   /* reverse fe */
   fe = start_fe = get_facet_fe(f_id);
-  do
-  { set_fe_facet(fe,inverse_id(f_id));
-    last_fe = fe;
-    fe = get_next_edge(fe);
-  } while (valid_id(fe) && !equal_id(fe,start_fe));
-  if (!valid_id(fe)) /* in case of open string facet */
-    set_facet_fe(f_id,inverse_id(last_fe));
-  else
-    set_facet_fe(f_id,inverse_id(start_fe));
+  if ( valid_id(start_fe) )  /* a string facet may have no edges */
+  { do
+    { set_fe_facet(fe,inverse_id(f_id));
+      last_fe = fe;
+      fe = get_next_edge(fe);
+    } while (valid_id(fe) && !equal_id(fe,start_fe));
+    if (!valid_id(fe)) /* in case of open string facet */
+      set_facet_fe(f_id,inverse_id(last_fe));
+    else if ( (web.representation == SOAPFILM) && (web.modeltype == LAGRANGE) )
+      /* keep the first vertex, since wrapped control points are relative to it */
+      set_facet_fe(f_id,inverse_id(get_prev_edge(start_fe)));
+    else
+      set_facet_fe(f_id,inverse_id(start_fe));
+  }
     
-  /* invert Lagrange vertices */
+  /* Transpose the whole triangle of Lagrange vertices, edges included, to
+     match the new edge order.  Same as q_facet_setup_lagrange() does for
+     an inverted facet. */
   if ( (web.representation == SOAPFILM) && (web.modeltype == LAGRANGE) )
   { vertex_id *v = get_facet_vertices(f_id);
-    int row,spot = web.lagrange_order+1;
-    for ( row = 1 ; row < web.lagrange_order ; row++ )
-    { int rowsize = web.lagrange_order+1-row;
-      int i,mid = rowsize/2;
-      for ( i = 1 ; i < mid ; i++ )
-      { vertex_id vv = v[spot+i];
-        v[spot+i] = v[spot+rowsize-i-1];
-        v[spot+rowsize-i] = vv;
+    int n = web.lagrange_order;
+    int i,j;
+    for ( j = 0 ; j <= n ; j++ )
+      for ( i = j+1 ; i+j <= n ; i++ )
+      { int a = j*(n+1)-j*(j-1)/2+i;
+        int b = i*(n+1)-i*(i-1)/2+j;
+        vertex_id vv = v[a];
+        v[a] = v[b];
+        v[b] = vv;
       }
-      spot += rowsize;
-    }
+    top_timestamp = ++global_timestamp; /* vertex facet lists follow v[] */
   }
   
   /* reverse method orientations */

@@ -886,6 +886,7 @@ void check_edge_vol_methods(edge_id e_id)
   body_id b_id,bb_id;
   int i,j;
 
+  e_id = positive_id(e_id); /* method list has signs for the positive edge */
   start_fe = get_edge_fe(e_id);
   if ( !valid_id(start_fe) )
     should_count = 0;

@@ -5954,6 +5954,8 @@ void set_body(
     }
     next_fe = get_next_edge(fe_id);
     prev_fe = get_prev_edge(fe_id);
+    if ( equal_id(next_fe,fe_id) ) /* loop of one edge */
+      next_fe = prev_fe = NULLID;
     if ( valid_id(next_fe) ) 
     { set_prev_edge(next_fe,NULLID);
       set_facet_fe(f_id,next_fe);
@@ -5962,25 +5964,57 @@ void set_body(
       set_next_edge(prev_fe,NULLID);
     else if ( !valid_id(next_fe) ) 
       set_facet_fe(f_id,NULLID);
-    if ( valid_id(get_next_facet(fe_id)) )
-      set_edge_fe(id,get_next_facet(fe_id));
-    set_next_facet(get_prev_facet(fe_id),get_next_facet(fe_id));
-    set_prev_facet(get_next_facet(fe_id),get_prev_facet(fe_id));
+    if ( equal_id(get_next_facet(fe_id),fe_id) )
+    { /* last facet on edge, so edge gets the placeholder of a bare edge,
+         as in string_fixup() */
+      set_edge_fe(id,NULLID); /* first, so no body method comes back */
+      fe = new_facetedge(NULLFACET,id);
+      set_next_facet(fe,fe);
+      set_prev_facet(fe,fe);
+      set_next_edge(fe,inverse_id(fe));
+      set_prev_edge(fe,inverse_id(fe));
+      set_edge_fe(id,fe);
+    }
+    else
+    { set_edge_fe(id,get_next_facet(fe_id));
+      set_next_facet(get_prev_facet(fe_id),get_next_facet(fe_id));
+      set_prev_facet(get_next_facet(fe_id),get_prev_facet(fe_id));
+    }
     free_element(fe_id);
   }
   else /* valid id */
   { /* string model */
     facet_id f_id = get_body_facet(b_id);
     facetedge_id efe,eefe,fe,start_fe;
+    facetedge_id last_fe = NULLID;
     facetedge_id newfe;
     body_id bb_id;
-    int inserted_flag=0;  /* whether a linkup made */
+    int at_head=0,at_tail=0;  /* which ends of the chain the edge joins */
 
     if ( !valid_id(f_id) )
     { sprintf(errmsg,
             "Need to set the body's facet before assigning edges.\n");
       kb_error(2057,errmsg,RECOVERABLE);
     }
+
+    /* see if can place at head or end of chain, before changing anything */
+    start_fe = get_facet_fe(f_id);
+    if ( valid_id(start_fe) )
+    { if ( !valid_id(get_prev_edge(start_fe)) )
+        at_head = equal_id(get_fe_tailv(start_fe),get_edge_headv(id));
+      last_fe = start_fe;
+      while ( valid_id(fe = get_next_edge(last_fe)) && !equal_id(fe,start_fe) )
+        last_fe = fe;
+      if ( !valid_id(fe) )
+        at_tail = equal_id(get_fe_headv(last_fe),get_edge_tailv(id));
+      if ( !at_head && !at_tail )
+      { sprintf(errmsg,"Could not link edge %s onto facet %s chain.\n",
+           ELNAME(id),ELNAME1(f_id));
+        kb_error(2058,errmsg,WARNING);
+        return;
+      }
+    }
+
     if ( everything_quantities_flag )
     { bb_id = get_facet_body(f_id);
       if ( valid_id(bb_id) )
@@ -6003,34 +6037,15 @@ void set_body(
       set_prev_facet(newfe,newfe);
       set_edge_fe(id,newfe);
     }
-    /* see if can place at head or end of chain */
-    fe = start_fe = get_facet_fe(f_id);
-    if ( !valid_id(fe) )
-    { /* naked facet */
-      set_facet_fe(f_id,newfe); inserted_flag = 1;
+    /* link into chain */
+    if ( !valid_id(start_fe) ) /* naked facet */
+      set_facet_fe(f_id,newfe);
+    if ( at_head )
+    { set_next_edge(newfe,start_fe); set_prev_edge(start_fe,newfe); 
+      set_facet_fe(f_id,newfe);
     }
-    else
-    { if ( !valid_id(get_prev_edge(fe)) )
-      { if ( equal_id(get_fe_tailv(fe),get_edge_headv(id)) )
-        { set_next_edge(newfe,fe); set_prev_edge(fe,newfe); 
-          set_facet_fe(f_id,newfe); inserted_flag = 1;
-        }
-      }
-      while ( valid_id(get_next_edge(fe)) &&
-                        !equal_id(get_next_edge(fe),start_fe) )
-           fe = get_next_edge(fe);
-      if ( !valid_id(get_next_edge(fe)) )
-      { if ( equal_id(get_fe_headv(fe),get_edge_tailv(id)) )
-        { set_next_edge(fe,newfe); set_prev_edge(newfe,fe); 
-          inserted_flag = 1;
-        }
-      }
-    }
-    if ( !inserted_flag ) 
-    { sprintf(errmsg,"Could not link edge %s onto facet %s chain.\n",
-           ELNAME(id),ELNAME1(f_id));
-      kb_error(2058,errmsg,WARNING);
-    }
+    if ( at_tail )
+    { set_next_edge(last_fe,newfe); set_prev_edge(newfe,last_fe); }
   }
 } /* end set_body() */
 
