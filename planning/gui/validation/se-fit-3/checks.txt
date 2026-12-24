@@ -131,3 +131,67 @@ bin/ evolver-gui, evolver-gui-unit and evolver-mcp updated, cmp OK; engine and C
 Not run: fluid-vanes (30 min, 7 known failures, FIX-195). Vane studies refuse spin, but their tidal terms
 go through the changed loop, which only fluid-gg, generatorGradient and the unit suites cover.
 Not available: an MCP operation for spin. Found on the way: FIX-334, FIX-335.
+
+SE-FIT D4: edge-bound drop and channel-junction bubble fixtures (2026-12-23)
+CLI bin/evolver.exe 2.70a, unchanged. No GUI, engine or MCP source changed, so nothing was rebuilt.
+
+What it is: planning/gui/fixtures/se-fit/edge-drop.fe and junction-bubble.fe, original datafiles. Their
+headers and the README there define contact, corner support, length scale, orientation, Bo and event.
+What the numbers may mean is kept apart in d4-interpretation.md.
+
+EDGE-BOUND DROP, check-edge-drop.py (58 s): RESULT PASS. theta = 60, volume 1.
+  Event: the largest edge angle reaches theta + 90 = 150 degrees.
+  cap at Bo = 0    energy 0.09% and 0.03% above the exact spherical cap at edge lengths 0.15 and 0.075
+  interval of Bo   edge mesh 0.05      0.025             0.0125            edge force / weight, finest
+    phi = 45       3.6375 to 3.6500    3.5500 to 3.5625  3.5250 to 3.5375  0.962
+    phi = 90       2.0375 to 2.0500    1.9875 to 2.0000  2.0000 to 2.0125  0.969
+    phi = 135      2.4000 to 2.4125    2.3750 to 2.3875  2.3750 to 2.3875  0.971
+  The edge force falls 3 to 4% short on the finest mesh and approaches the weight as the mesh is refined.
+
+JUNCTION BUBBLE, check-junction-bubble.py. S6 fig. 9 setup: Bo = 2, w1 = 2, d = 2, w2 = 2.4, eta = 1.8,
+  lengths in half widths of the lower channel. Fig. 9 does not state the ledge depth del1. Its drawing scales
+  to del1 = 1, and phi = 35 is in its caption; both were used. Volumes of the four pictures are not given.
+  At that setup the bubble stays under the ledge from volume 0.1 to 3.32, touches both side walls (y = +-1)
+  from between 1.54 and 2.66, bulges above the ledge level before the limit, and has left by 3.36.
+  Event: the volume centroid rises above the ledge.
+  Critical volume, [retained, escaped]; S6 is read by eye from fig. 10 (about +-0.1); the difference uses
+  the middle of the rc = 0.025 interval:
+    del1  phi   rc = 0.05          rc = 0.025         S6     difference
+    1     0     open               open               1.1    not compared
+    1     10    1.618 to 1.637     1.680 to 1.700     2.0    -16%
+    1     20    2.357 to 2.385     2.419 to 2.448     2.65    -8%
+    1     35    3.275 to 3.315     3.317 to 3.357     3.5     -5%
+    1     50    4.505 to 4.553     4.660 to 4.718     4.8     -2%
+    1     60    6.073 to 6.142     6.165 to 6.242     6.55    -5%
+    1     65    7.122 to 7.204     7.583 to 7.676     7.9     -3%
+    0.5   0     no retained start  not run            0.4    not compared
+    0.5   10    0.351 to 0.355     0.386 to 0.391     0.55   -29%
+    0.5   20    0.529 to 0.535     0.563 to 0.569     0.72   -21%
+    0.5   35    0.892 to 0.903     0.926 to 0.937     1.03   -10%
+    0.5   50    1.560 to 1.579     1.542 to 1.561     1.8    -14%
+    0.5   65    3.028 to 3.062     3.122 to 3.161     3.4     -8%
+    0.5   80    over 6.63, open    over 7.40, open    8.55   not compared
+  Agreement in trend only: the limit rises with phi and with del1, as in fig. 10. Every limit is below S6.
+  Mesh at rc = 0.05, phi = 35 (edge lengths hmax and hc):
+    del1 = 1    coarse 2.96 to 3.00   base 3.27 to 3.31   fine 3.27 to 3.35
+    del1 = 0.5  coarse 0.66 to 0.67   base 0.89 to 0.90   fine 0.89 to 0.91
+  Corner radius is the larger error. At rc = 0.1 ("quick") the limits are 6 to 43% below those at rc = 0.05.
+  From 0.05 to 0.025 most still rise by 1 to 10%; del1 = 0.5, phi = 50 falls by 1%. No extrapolation to a
+  sharp edge is claimed.
+  Whole bubble without the mirror plane, phi = 35: the same intervals for both del1. phi = 0: no retained start.
+  At several lower bounds the bubble had not escaped after 60 more blocks of 40 iterations but was still
+  drifting by more than the rest limit (state "open" in probes.json, mostly at rc = 0.05).
+
+Criteria changed while the check was developed, before the runs above:
+  - Short edges had cut the iteration step to zero, and moving surfaces passed as retained. The mesh is now
+    cleaned before every block and a frozen step is refused. Conjugate gradient is not used: with the mesh
+    cleaned in every block it drove a bubble out at volume 3.0, where plain steps hold it.
+  - The rest limit was raised from 3e-4 to 1e-3 per ten blocks because mesh cleaning alone moves the centroid
+    by a few 1e-4. The 60-block hold was reworded from "at rest" to "not escaped".
+Unsupported: sharp solid edges under the bubble; phi = 0, where nothing holds the bubble along x and it
+  wanders; phi = 80 at del1 = 0.5, where it neither rests nor leaves in 200 blocks; the drop after its event.
+family.csv of both checks passes rebuild() of check-family-csv.py, with gaps at the open rows.
+Screens 04 to 06: no new screen or control. The Design model has no stepped channel and Limit search cannot run
+a plain datafile, so these families were NOT shown on those screens.
+S4 section VIII.D was not available (the page needs a login); the plan's summary of it was used.
+Runtime: trend about 20 min with 14 engines, refine and whole 6 min each, quick 2 min.

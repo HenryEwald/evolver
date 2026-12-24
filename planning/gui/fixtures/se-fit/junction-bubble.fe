@@ -1,0 +1,126 @@
+// SE-FIT D4: a gas bubble in a stepped rectangular channel full of a perfectly
+// wetting liquid (contact angle 0 in the liquid). Original fixture; the dimensions
+// follow Geile et al., NIP29 (2013), figures 8 and 9. See README.md in this folder.
+//
+// Length unit: L = half of the lower channel width. Energy unit: sigma*L^2.
+//   lower channel  0 < x < w1             z < eta
+//   upper channel  del1 < x < del1+w2     z > 0
+//   both           -dep/2 < y < dep/2; the file holds the half 0 < y < dep/2
+// The junction is 0 < z < eta. The ledge that holds the bubble is the face z = eta
+// of block A (x < del1, z > eta). Block B is x > w1, z < 0.
+// Gravity: g = |g| (sin(phi), 0, -cos(phi)), so phi = 0 is straight down the channel
+// and a positive phi drives the bubble towards x = 0, under the ledge.
+// Bo = (rho_liquid - rho_gas) |g| L^2 / sigma.
+//
+// Mirror plane: y = 0 is a symmetry plane, so the model is one half of the bubble and
+// the body volume is vol/2. Energies are those of the half. A mode that is odd in y is
+// excluded; check-d4.py repeats selected cases with the whole bubble.
+//
+// Contact: at contact angle 0 a wetting film separates gas and wall, so a pressed
+// face costs the same as a free one. The walls are one-sided constraints only.
+// Corners: the two solid edges (del1, eta) and (w1, 0) are rounded with radius rc,
+// inside the solid, so that a facet meets a surface with a normal everywhere.
+parameter w1 = 2
+parameter w2 = 2.4
+parameter dep = 2
+parameter eta = 1.8
+parameter del1 = 1
+parameter rc = 0.05
+parameter bond = 2
+parameter phi = 35
+parameter gx = sin(phi*pi/180)   // direction of gravity: (gx, 0, -gz)
+parameter gz = cos(phi*pi/180)   // set gx and gz again after changing phi
+parameter vol = 0.1       // volume of the whole bubble
+parameter seed = 0.5*vol^(1/3)
+
+#define UA (rc+x-del1)
+#define WA (rc+eta-z)
+#define UB (rc+w1-x)
+#define WB (rc+z)
+
+constraint 1 nonnegative
+formula: x
+constraint 2 nonnegative
+formula: del1+w2-x
+constraint 3              // mirror plane, open edges only
+formula: y
+constraint 4 nonnegative
+formula: dep/2-y
+constraint 5 nonnegative  // block A
+formula: ((UA > 0 && WA > 0) ? sqrt(UA^2+WA^2) : maximum(UA,WA)) - rc
+constraint 6 nonnegative  // block B
+formula: ((UB > 0 && WB > 0) ? sqrt(UB^2+WB^2) : maximum(UB,WB)) - rc
+
+integral_order_2d 2       // exact for these quadratic integrands
+
+// Potential energy of the displaced liquid.
+quantity buoy energy modulus -bond global_method facet_vector_integral
+vector_integrand:
+q1: -gx*x^2/2
+q2: 0
+q3: gz*z^2/2
+
+quantity xmom info_only global_method facet_vector_integral
+vector_integrand:
+q1: x^2/2
+q2: 0
+q3: 0
+quantity zmom info_only global_method facet_vector_integral
+vector_integrand:
+q1: 0
+q2: 0
+q3: z^2/2
+
+// The seed is a box under the ledge, near the wall x = 0; its face on y = 0 is left open.
+// Edges and faces carry the walls too, so that refinement passes them on.
+#define WALLS constraints 1 2 4 5 6
+#define MIRROR constraints 1 2 3 4 5 6
+#define X0 0.01
+#define Z0 (eta-0.01-2*seed)
+vertices
+1  X0         0    Z0        MIRROR
+2  X0+2*seed  0    Z0        MIRROR
+3  X0+2*seed  seed Z0        WALLS
+4  X0         seed Z0        WALLS
+5  X0         0    Z0+2*seed MIRROR
+6  X0+2*seed  0    Z0+2*seed MIRROR
+7  X0+2*seed  seed Z0+2*seed WALLS
+8  X0         seed Z0+2*seed WALLS
+edges
+1 1 2 MIRROR
+2 2 3 WALLS
+3 3 4 WALLS
+4 4 1 WALLS
+5 5 6 MIRROR
+6 6 7 WALLS
+7 7 8 WALLS
+8 8 5 WALLS
+9 1 5 MIRROR
+10 2 6 MIRROR
+11 3 7 WALLS
+12 4 8 WALLS
+faces
+2 2 11 -6 -10 WALLS
+3 3 12 -7 -11 WALLS
+4 4 9 -8 -12 WALLS
+5 5 6 7 8 WALLS
+6 -4 -3 -2 -1 WALLS
+bodies
+1 2 3 4 5 6 volume vol/2
+
+read
+// Edge length wanted at a point: hc at the two solid edges, growing to hmax away from them.
+// A chord of length h cuts h^2/(8 rc) into the rounded edge.
+hmax := 0.2
+hc := rc/3
+function real size (real px, real pz) {
+  local da, db;
+  da := sqrt((px-del1)^2+(pz-eta)^2); db := sqrt((px-w1)^2+pz^2);
+  return minimum(hmax, hc+0.4*minimum(da,db));
+}
+// Short edges must go: they shrink the step of g until a moving surface looks at rest.
+procedure tidy () {
+  refine edge ee where ee.length > 1.4*size(avg(ee.vertex vv,vv.x),avg(ee.vertex vv,vv.z));
+  delete edge ee where ee.length < 0.4*size(avg(ee.vertex vv,vv.x),avg(ee.vertex vv,vv.z));
+  u; V; u;
+}

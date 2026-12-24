@@ -37,7 +37,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | D1 | delivered, the Tank family form over the existing tank, ring and sphere primitives (route tank-family, check-tank-family.py); Screen 09 | se-fit-3/checks.txt, relay D1 |
 | D2 | delivered, the Planar cavity form: a closed convex shell becomes one wall and one inward constraint per plane (route planar-cavity, check-planar-cavity.py); Screen 10 | se-fit-3/checks.txt, relay D2 |
 | D3 | delivered as preview only, Steady spin in the Acceleration form with axis, origin, speed and unit; solving is refused until the evidence is reviewed (route steady-spin, check-spin.py); Screen 11 | se-fit-3/checks.txt, relay D3 |
-| D4 | not started | |
+| D4 | delivered as datafile fixtures with CLI checks (check-edge-drop.py, check-junction-bubble.py); S6 fig. 10 trend reproduced, limits 2 to 29% lower, phi = 0 and 80 open; not shown on Screens 04 to 06 | se-fit-3/checks.txt, d4-interpretation.md |
 | E1-E5 | Merged bcb405a5 | [Integration checks](../validation/se-fit-integration/checks.txt) |
 
 ## Screens
