@@ -6628,3 +6628,23 @@ FIX-226 to FIX-229 and FIX-231. Optional v1 fields only; the contract is in
   the string force pass.
 - Pages carry the representation and surface dimension, so exported units follow
   the model: a string's total area is a length and its body volume an area.
+
+## D-282 - Probes certify with a continuation; unfollowable loads are refused (2026-12-24)
+
+FIX-147, FIX-184 and FIX-335. Evidence and the measured limits are in
+`validation/fix-ledger/solve-stop/checks.txt`.
+
+- One plain step below the tolerance does not prove convergence: a bubble sliding
+  along a dome loses 1e-7 per step while 5.9e-3 above its equilibrium. Limit-search
+  probes, and critical-fill probes with `require_convergence`, therefore continue
+  with conjugate gradients after `fluid_solve`, in blocks of 50 steps. A probe is
+  converged when a whole block changes the energy by at most 50 times the tolerance.
+  The measured state is the continued one, and the commands are in the recorded run.
+- The generated `fluid_solve`, custom schedules, the fixed-scale window and designs
+  with gap energy keep their own evidence. A contact line on a cylinder without gap
+  energy is reported as unknown, because conjugate gradients wind it (D-165).
+- The generator refuses two loads that no solve can follow on the seed mesh: a
+  cylinder tank contact line without CONVEX when load * depth * chord^2 / radius
+  exceeds 0.5, and a drop on one plate that would flatten below 1/20 of its seed
+  height. A pressed drop with a tension above 1 also emits
+  `scale_limit` = 1/tension, as the manual advises.

@@ -239,7 +239,7 @@ struct Execution : std::enable_shared_from_this<Execution> {
         a->record.paramsJson = QString::fromUtf8(QJsonDocument(QJsonObject{{valueKey(req.parameter), exactDecimal(r.parameter)}, {"attempt_id", QString::fromStdString(r.attemptId)}, {"search", root}}).toJson(QJsonDocument::Compact));
         if (a->record.id.isEmpty()) { finish(a, "storage: " + store.error(), false); return; }
         const auto mapping = probeRecord(req, *copy, *a->study, r.parameter);
-        const QByteArray commands = (req.command + ";\nfluid_report();\nprintf \"EVOLVER_REPLAY_ENERGY %21.17g\\n\", total_energy;\n").toUtf8();
+        const QByteArray commands = (req.command + ";\n" + settleCommand(*a->study, a->design, req.schedule) + "fluid_report();\nprintf \"EVOLVER_REPLAY_ENERGY %21.17g\\n\", total_energy;\n").toUtf8();
         if (!store.writeArtifact(a->record.id, "model.fe", a->model) || !store.writeArtifact(a->record.id, "run.cmd", commands)
             || !store.writeArtifact(a->record.id, "mapping.json", QJsonDocument(mapping).toJson())) { finish(a, "storage: " + store.error(), false); return; }
         if (job.cancelled()) { finish(a, "Stopped by user", false); return; }
@@ -329,9 +329,9 @@ struct Execution : std::enable_shared_from_this<Execution> {
             if (!why.isEmpty() || !a->w) { self->finish(a, why.isEmpty() ? "Worker closed" : why, false); return; }
             const QString applied = verifyApplied(self->req, *a->study, a->request.parameter, state);
             if (!applied.isEmpty()) { self->finish(a, applied, false); return; }
-            const auto convergence = criticalFillConvergence(state, a->design, self->req.schedule);
+            const auto convergence = probeConvergence(state, *a->study, a->design, self->req.schedule);
             a->row["converged"] = convergence.value_or(false); a->row["convergence_known"] = convergence.has_value();
-            a->row["convergence_criterion"] = "generated schedule flag or fluid_solve absolute energy change; not mesh convergence";
+            a->row["convergence_criterion"] = probeCriterion(*a->study, a->design, self->req.schedule);
             a->row["energy"] = state.value("total_energy"); a->row["model_generation"] = QString::number(a->w->generation()); a->row["state_revision"] = QString::number(a->w->revision());
             for (const auto &v : state.value("bodies").toArray()) if (v.toObject().value("ordinal").toString() == self->req.body) a->row["gas_volume"] = v.toObject().value("volume");
             auto reader = std::make_shared<BodyExtentReader>(self->req.body, ExtentModel::fromState(state, a->w->capabilities(), a->w->generation(), a->w->revision(), self->req.lengthUnit));

@@ -316,6 +316,29 @@ UNIT_SUITE(fluidGenerator) {
     d=sessileDesign();d.features[0].kind=FeatureKind::Sphere;d.features[0].dims={{"radius","10"}};
     u.check(!generate(d).errors.isEmpty(),"unsupported floating drop still refused");
 }
+UNIT_SUITE(generatorLoadLimits) {
+    // FIX-335: Bo*depth*chord^2/radius is 0.77 here and the unrefined solve ran to -5e9.
+    auto tank=siDesignFixture();tank.gravity.enabled=true;tank.mesh.targetLength="2";tank.study.refinements=0;
+    Feature wall;wall.id=Authoring::newAuthorId();wall.name="Tank";wall.kind=FeatureKind::CylinderTank;wall.role=Role::Wall;wall.dims={{"radius","10"},{"height","30"},{"wall","1"}};
+    Feature fill;fill.id=Authoring::newAuthorId();fill.name="Fill";fill.kind=FeatureKind::Cylinder;fill.fluid=tank.fluids[1].id;fill.dims={{"radius","10"},{"height","15"}};
+    tank.features={wall,fill};tank.angles={{fill.fluid,wall.id,"90"}};
+    const auto coarse=generate(tank).errors.join("; ");
+    u.check(coarse.contains("CONVEX gap energy")&&coarse.contains("mesh length"),"coarse loaded fill without gap energy is refused with both remedies: "+coarse);
+    auto changed=tank;changed.features[0].convex=true;u.check(generate(changed).errors.isEmpty(),"gap energy admits the same mesh");
+    changed=tank;changed.mesh.targetLength="1";u.check(generate(changed).errors.isEmpty(),"finer mesh is admitted without gap energy");
+    changed=tank;changed.gravity.enabled=false;u.check(generate(changed).errors.isEmpty(),"no load, no refusal");
+    // FIX-147: a unit-tension drop at Bond number 9777 flattens to a hundredth of its height.
+    auto drop=sessileDesign(90);drop.units.system="dimensionless";drop.units.length="mm";drop.fluids[1].tension="1";
+    auto bond=[&](const QString &value,const QString &tension="1"){auto d=drop;d.gravity.bond=value;d.fluids[1].tension=tension;return generate(d);};
+    const auto heavy=bond("9777.2888899").errors.join("; ");
+    u.check(heavy.contains("flatten Drop")&&heavy.contains("Bond number 97"),"extreme Bond number is refused with its value: "+heavy);
+    const auto light=bond("100"),stiff=bond("100","72.75");
+    u.check(light.errors.isEmpty()&&light.model.settings.scaleLimit.isEmpty(),"moderate load at unit tension keeps the generated text");
+    u.check(stiff.errors.isEmpty(),"direct Bond number is independent of the tension: "+stiff.errors.join("; "));
+    u.near(stiff.model.settings.scaleLimit.toDouble(),1/72.75,1e-15,"descent scale limit is the inverse tension");
+    auto hanging=drop;hanging.gravity.bond="9777";hanging.gravity.direction.z="1";
+    u.check(!generate(hanging).errors.join("; ").contains("flatten"),"a load away from the plate does not flatten the drop");
+}
 UNIT_SUITE(generatorRuntimeAngle) {
     auto literal=sessileDesign(60,false);literal.parameters.append({Authoring::newAuthorId(),"th","60",true});
     const auto before=generate(literal);auto d=literal;d.angles[0].degrees="th";const auto runtime=generate(d);

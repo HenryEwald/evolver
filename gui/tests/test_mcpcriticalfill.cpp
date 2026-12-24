@@ -1,3 +1,4 @@
+#include "../fluid/generator.h"
 #include "unit.h"
 #include "mcp/tools_criticalfill.h"
 #include "mcp/jobs.h"
@@ -80,6 +81,31 @@ UNIT_SUITE(mcpCriticalFill)
     for(const QString steps:{"3001","1.5"}) {
         auto invalid=convergence;auto p=invalid["parameters"].toArray();p[1]=QJsonObject{{"name","gui_converge_steps"},{"value",steps}};invalid["parameters"]=p;
         u.check(!criticalFillConvergence(invalid,longer,"fluid_solve").has_value(),"out of range or fractional published step count refuses certification");
+    }
+    {   // FIX-184: a probe needs the conjugate-gradient continuation, not one small plain step.
+        GeneratedStudy study;
+        const auto text=settleCommand(study,d,"fluid_solve");
+        u.check(settleCheck(study,d,"fluid_solve")==SettleCheck::Continue&&text.contains("conj_grad on")&&text.trimmed().endsWith("conj_grad off };"),"standard probe continues with conjugate gradients and turns them off");
+        bool lines=true;for(const auto &line:text.split('\n'))lines&=line.size()<400;u.check(lines,"settle lines fit the CLI input line");
+        u.check(!probeConvergence(convergence,study,d,"fluid_solve").has_value(),"one small plain step no longer certifies a probe");
+        const double tolerance=d.study.tolerance.toDouble();
+        auto settled=[&](double change,double blocks,double step,const QString &energy) {
+            auto s=convergence;auto p=s["parameters"].toArray();
+            const QList<QPair<QString,QString>> added{{"fluid_settle_change",QString::number(change,'g',17)},{"fluid_settle_blocks",QString::number(blocks)},{"fluid_settle_step",QString::number(step)},{"fluid_settle_energy",energy}};
+            for(const auto &v:added)p.append(QJsonObject{{"name",v.first},{"value",v.second}});
+            s["parameters"]=p;return probeConvergence(s,study,d,"fluid_solve");
+        };
+        const QString energy=convergence["total_energy"].toString();
+        u.check(settled(49*tolerance,2,50,energy)==std::optional<bool>(true),"settled continuation certifies");
+        u.check(settled(4e-4,40,50,energy)==std::optional<bool>(false),"creeping bubble at the block limit is not converged");
+        u.check(settled(0,2,50,"2.9")==std::optional<bool>(false),"certificate of another state is refused");
+        u.check(settled(0,2,12,energy)==std::optional<bool>(false),"interrupted block does not certify");
+        u.check(!settled(0,41,50,energy).has_value(),"more blocks than the cap allows are refused");
+        u.check(settleCommand(study,d,"custom").isEmpty(),"custom schedule keeps its own evidence");
+        auto window=d;window.study.fixedScaleWindow=true;u.check(settleCommand(study,window,"fluid_solve").isEmpty(),"fixed-scale window keeps its own certificate");
+        study.gapConstant=1;u.check(settleCheck(study,d,"fluid_solve")==SettleCheck::None,"gap energy report keeps the published evidence");study.gapConstant=0;
+        auto cylinder=d;cylinder.features[0].kind=FeatureKind::CylinderTank;GeneratedStudy::Wall w;w.planar=false;w.face.feature="tank";study.reportWalls={w};
+        u.check(settleCheck(study,cylinder,"fluid_solve")==SettleCheck::Winding&&!probeConvergence(convergence,study,cylinder,"fluid_solve").has_value(),"contact on a cylinder without gap energy leaves convergence unknown");
     }
     QJsonObject args{{"design",d.toJson()},{"gas","Gas"},{"event","severed"},{"bracket",QJsonArray{0.2,0.8}},{"per_round",2}};
     for(const auto &bad:QVector<QJsonObject>{{{"contact_tolerance",0}},{{"contact_tolerance",-1}},{{"require_convergence","yes"}},{{"per_round",1.5}}}) {

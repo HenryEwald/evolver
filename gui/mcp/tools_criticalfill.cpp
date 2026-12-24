@@ -192,7 +192,7 @@ struct Execution:std::enable_shared_from_this<Execution> {
     void execute(std::shared_ptr<Probe> p) {
         auto &lane=lanes[p->lane]; if(!lane.w || job.cancelled()) { save(p,"Cancelled or closed worker"); return; }
         p->record.engineBuild=lane.w->engineBuild();
-        const QString step="body["+body+"].target := "+QString::number((1-p->fill)*tankVolume,'g',17)+";\n"+command+";\nfluid_report();\nprintf \"EVOLVER_REPLAY_ENERGY %21.17g\\n\", total_energy;\n";
+        const QString step="body["+body+"].target := "+QString::number((1-p->fill)*tankVolume,'g',17)+";\n"+command+";\n"+(spec.value("require_convergence").toBool()?settleCommand(*study,design,spec.value("schedule").toString("fluid_solve")):QString())+"fluid_report();\nprintf \"EVOLVER_REPLAY_ENERGY %21.17g\\n\", total_energy;\n";
         const bool warm=spec.value("start").toString("cold")=="warm"; p->commands=warm?lane.history+step:step; lane.history=p->commands;
         if(!store.writeArtifact(p->record.id,"run.cmd",p->commands.toUtf8())) { save(p,store.error()); return; }
         stage(p,"solving"); auto self=shared_from_this(); runWorkspaceCommand(sessions,lane.id,step,ctx,[self,p](ToolResult r) {
@@ -239,9 +239,10 @@ void Execution::classify(std::shared_ptr<Probe> p)
     if(!energyOk || !std::isfinite(energy) || !std::isfinite(volume) || volume<=0 || relative>1e-8) { save(p,"Probe energy/volume invalid or target relative difference exceeds fixed 1e-8"); return; }
     for(const auto &v:p->state.value("parameters").toArray()) { const auto q=v.toObject(); if(q.value("name")==QJsonValue("fluid_relax_converged")) { const auto x=q.value("value").toString(); if(x=="0" || x=="1") { p->result["converged"]=x=="1"; p->result["convergence_known"]=true; } } }
     if(spec.value("require_convergence").toBool() || design.study.fixedScaleWindow) {
-        const auto convergence=criticalFillConvergence(p->state,design,spec.value("schedule").toString("fluid_solve"));
+        const QString named=spec.value("schedule").toString("fluid_solve");
+        const auto convergence=spec.value("require_convergence").toBool()?probeConvergence(p->state,*study,design,named):criticalFillConvergence(p->state,design,named);
         p->result["convergence_known"]=convergence.has_value();p->result["converged"]=convergence.value_or(false);
-        p->result["convergence_criterion"]=design.study.fixedScaleWindow?"F1 full 11-energy window at fixed scale 0.001; not mesh convergence":"generated schedule flag or fluid_solve absolute energy change; not mesh convergence";
+        p->result["convergence_criterion"]=design.study.fixedScaleWindow?"F1 full 11-energy window at fixed scale 0.001; not mesh convergence":probeCriterion(*study,design,named);
     }
     if(spec.value("require_convergence").toBool() && (!p->result.value("convergence_known").toBool() || !p->result.value("converged").toBool())) { save(p,"Probe convergence not certified"); return; }
     Vec3 centroid{NAN,NAN,NAN}; const auto names=study->bodyMomentQuantities.value(body);
@@ -319,6 +320,60 @@ std::optional<bool> criticalFillConvergence(const QJsonObject &state,const Fluid
     QString why;const double tolerance=Fluid::Evaluator(design).value(design.study.tolerance,&why).value_or(NAN);
     if(!a||!b||!c||!why.isEmpty()||!std::isfinite(previous)||!std::isfinite(energy)||!std::isfinite(steps)||std::floor(steps)!=steps||steps<1||design.study.convergenceIterations<1||design.study.convergenceIterations>1000000||steps>design.study.convergenceIterations||!std::isfinite(tolerance)||tolerance<=0)return {};
     return std::abs(previous-energy)<=tolerance;
+}
+namespace {
+constexpr int kSettleSteps=50;
+double studyTolerance(const Fluid::FluidDesign &design)
+{
+    QString why;const double tolerance=Fluid::Evaluator(design).value(design.study.tolerance,&why).value_or(NAN);
+    return why.isEmpty()&&std::isfinite(tolerance)&&tolerance>0?tolerance:NAN;
+}
+int settleBlocks(const Fluid::FluidDesign &design) { return std::max(2,(design.study.convergenceIterations+kSettleSteps-1)/kSettleSteps); }
+}
+SettleCheck settleCheck(const Fluid::GeneratedStudy &study,const Fluid::FluidDesign &design,const QString &schedule)
+{
+    if(schedule!="fluid_solve"||design.study.fixedScaleWindow||study.program.variableNamed("fluid_relax_converged")||study.gapConstant!=0)return SettleCheck::None;
+    // D-165: conjugate gradients wind a contact line around a cylinder without gap energy.
+    for(const auto &wall:study.reportWalls)if(!wall.planar)if(const auto *f=design.feature(wall.face.feature))
+        if(f->kind==FeatureKind::CylinderTank&&!f->convex)return SettleCheck::Winding;
+    return std::isfinite(studyTolerance(design))?SettleCheck::Continue:SettleCheck::None;
+}
+QString settleCommand(const Fluid::GeneratedStudy &study,const Fluid::FluidDesign &design,const QString &schedule)
+{
+    if(settleCheck(study,design,schedule)!=SettleCheck::Continue)return {};
+    return QString("{ fluid_settle_change := 1e30; fluid_settle_blocks := 0; fluid_settle_energy := total_energy; conj_grad on;\n"
+        "do { fluid_settle_previous := total_energy; fluid_settle_step := 0;\n"
+        "do { 'g'; fluid_settle_step := fluid_settle_step + 1 } while (fluid_settle_step < %1 and breakflag == 0);\n"
+        "fluid_settle_energy := total_energy; fluid_settle_blocks := fluid_settle_blocks + 1;\n"
+        "fluid_settle_change := abs(fluid_settle_previous - fluid_settle_energy) }\n"
+        "while (fluid_settle_blocks < %2 and fluid_settle_change > %3 and breakflag == 0);\n"
+        "conj_grad off };\n").arg(kSettleSteps).arg(settleBlocks(design)).arg(QString::number(kSettleSteps*studyTolerance(design),'g',17));
+}
+std::optional<bool> probeConvergence(const QJsonObject &state,const Fluid::GeneratedStudy &study,const Fluid::FluidDesign &design,const QString &schedule)
+{
+    switch(settleCheck(study,design,schedule)) {
+    case SettleCheck::None: return criticalFillConvergence(state,design,schedule);
+    case SettleCheck::Winding: return {};
+    case SettleCheck::Continue: break;
+    }
+    if(state.value("detail_truncated").toBool())return {};
+    QMap<QString,double> values;
+    for(const auto &v:state.value("parameters").toArray()) { const auto p=v.toObject();bool ok=false;const double x=p.value("value").toString().toDouble(&ok);if(ok&&std::isfinite(x))values[p.value("name").toString()]=x; }
+    bool ok=false;const double energy=state.value("total_energy").toString().toDouble(&ok);
+    if(!ok||!std::isfinite(energy)||!values.contains("fluid_settle_change")||!values.contains("fluid_settle_blocks")||!values.contains("fluid_settle_energy")||!values.contains("fluid_settle_step"))return {};
+    const double blocks=values["fluid_settle_blocks"],change=values["fluid_settle_change"];
+    if(std::floor(blocks)!=blocks||blocks<1||blocks>settleBlocks(design)||change<0)return {};
+    // The certificate covers the measured state only, and only a whole last block.
+    return values["fluid_settle_step"]==kSettleSteps&&energy==values["fluid_settle_energy"]&&change<=kSettleSteps*studyTolerance(design);
+}
+QString probeCriterion(const Fluid::GeneratedStudy &study,const Fluid::FluidDesign &design,const QString &schedule)
+{
+    switch(settleCheck(study,design,schedule)) {
+    case SettleCheck::Continue: return "conjugate-gradient continuation: mean energy change per step over the last 50 steps at or below the study tolerance; not mesh convergence";
+    case SettleCheck::Winding: return "none: a contact line on a cylinder without CONVEX gap energy has no convergence test";
+    case SettleCheck::None: break;
+    }
+    return "generated schedule flag or fluid_solve absolute energy change; not mesh convergence";
 }
 QJsonObject criticalFillSchema()
 {

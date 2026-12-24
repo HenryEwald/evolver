@@ -1189,6 +1189,39 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         parameter("fluid_ambient_pressure",num(pressure));out.model.settings.physicalSettings["pressure"]="fluid_ambient_pressure";
         out.model.bodies[0].targetVolume.reset();out.model.bodies[0].pressure="fluid_ambient_pressure";
     }
+    // FIX-335 and FIX-147: two loaded seeds have no bounded solve on their mesh. Refuse them
+    // with the reason. The limits are measured, planning/gui/validation/fix-ledger/solve-stop.
+    if(d.gravity.enabled&&feature->role==Role::Liquid&&initialBond>0&&!options.closeWettedFaces) {
+        const double lengthScale=1/out.scales.L0,tensionRatio=sigma/out.scales.sigma0;
+        // Wetted faces are not meshed, so the liquid depth comes from the solid as well.
+        double bottom=INFINITY;for(const auto &v:mesh.vertices)bottom=std::min(bottom,-dot(g,v.p)*lengthScale);
+        for(const auto &f:liquid->faces)for(const auto &l:f.loops)for(const auto &p:l.points)bottom=std::min(bottom,-dot(g,p)*lengthScale);
+        for(const auto &c:contacts)if(c.wall->kind==FeatureKind::CylinderTank&&c.revolution.type==SurfaceType::Cylinder&&c.curved&&!c.wall->convex) {
+            // Without gap energy the contact line winds up to gain area between its chords and
+            // the round wall. Load times squared chord over radius decides how fast.
+            double load=0;
+            for(auto it=edges.cbegin();it!=edges.cend();++it)if(out.model.edges[it.value()].properties.constraints.contains(c.constraint)) {
+                const auto a=mesh.vertices[it.key().first].p*lengthScale,b=mesh.vertices[it.key().second].p*lengthScale;
+                const double depth=-dot(g,(a+b)*0.5)-bottom,chord=norm(b-a);
+                load=std::max(load,initialBond/tensionRatio*depth*chord*chord/c.revolution.R);
+            }
+            if(load>0.5)out.errors.append(QString("the contact line on %1 is too coarse for this liquid load without CONVEX gap energy, so the solve would run away; turn on CONVEX gap energy or make the mesh length about %2 times smaller")
+                .arg(c.wall->name,num(std::ceil(std::sqrt(load/0.5)*10)/10)));
+        }
+        if(contacts.size()==1&&!nested&&!loadProgram&&!gradient&&pins.isEmpty()&&out.containers.isEmpty()&&!contacts[0].curved&&!contacts[0].prism&&!contacts[0].user) {
+            const auto &c=contacts[0];double low=0,high=0;
+            for(const auto &v:mesh.vertices){const double t=dot(v.p*lengthScale-c.frame.origin,c.frame.n);low=std::min(low,t);high=std::max(high,t);}
+            const double side=high>-low?1:-1,height=std::max(high,-low),press=-side*dot(g,c.frame.n)*initialBond/tensionRatio;
+            double angle=90;for(const auto &p:out.model.parameters)if(p.name==c.theta)angle=p.value.toDouble();
+            // A heavy drop flattens to this thickness, 2 sin(theta/2) capillary lengths.
+            const double thickness=press>0?2*std::sin(angle*M_PI/360)/std::sqrt(press):INFINITY;
+            if(thickness<height/20)out.errors.append(QString("gravity would flatten %1 to %2 of its seed height (Bond number %3), more than the seed mesh can follow; lower the Bond number or the liquid volume, or start from a flatter seed")
+                .arg(feature->name,QString::number(thickness/height,'g',2),QString::number(press,'g',4)));
+            // The descent scale is unbounded in units of the tension otherwise (doc/datafile.htm, scale limit).
+            else if(press>0&&tensionRatio>1+1e-9)out.model.settings.scaleLimit=num(1/tensionRatio);
+        }
+        if(!out.errors.isEmpty())return out;
+    }
     auto action=[&](const QString &id,const QMap<QString,QString> &args=QMap<QString,QString>{}){Authoring::Statement s;s.authorId=Authoring::newAuthorId();s.kind=Authoring::Statement::Kind::Action;s.actionId=id;s.arguments=args;return s;};
     Authoring::ProgramVariable solve;solve.authorId=Authoring::newAuthorId();solve.name="fluid_solve";solve.role="command";out.program.variables.append(solve);
     Authoring::Statement command;command.authorId=Authoring::newAuthorId();command.kind=Authoring::Statement::Kind::Command;command.variable=solve.authorId;
