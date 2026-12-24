@@ -1,0 +1,47 @@
+Evidence behind a stability label (FIX-059, FIX-245 to FIX-250), 2026-12-24
+
+Base: d0510952 plus the new checks. Candidate: ebd14174, on claude/fix-ledger.
+Run: evolver-gui-unit criticalEvidence; evolver-gui-unit pointClassify. Raw output: build-gui/t30-base-*, t30-new-*.
+criticalEvidence edits recorded engine transcripts; pointClassify runs the MCP code on scripted engines.
+
+                                                                                             base   candidate
+FIX-245  restored energy off by 1e-3, 1e-8 relative, nan, inf or text gives no label          FAIL   PASS
+         the same for Restore, Perturb and Put surface back (which printed one energy twice)  FAIL   PASS
+         a rounding difference (2e-15) is still a restore                                     PASS   PASS
+         Limit: 1e-9 of the energy plus 1e-12.
+FIX-246  probe 0, counts 1/0/0, one Ritz value -3e-8                         bins 1/1/0 saddle       0/1/0 marginal
+         -3e-8, 2, 3 with counts 1/0/9                                       1/1/8                   0/1/9
+         -2, -3e-8, 4e-8, 3 with counts 2/0/8                                2/2/6                   1/2/7
+         near-zero positive, exact zero, ordinary negative, and probe -1e-6 (no pins)         PASS   PASS
+         In every case the three bins sum to the engine's count.
+FIX-247  Newton rows missing first, middle or last, or out of order; Ritz rows missing,
+         cut off, nan or text; more rows than asked for: no label                             FAIL   PASS
+         one Newton step when one was asked for                                               PASS   PASS
+FIX-248  no conclusion without a finite push distance, push energy, energy change or
+         end distance, in Perturb and in saddle_escape_start                                  FAIL   PASS
+         no finite end energy                                                                 PASS   PASS
+FIX-249  limit 0.3 s, one phase taking 0.4 s: cause time_budget, private session closed, no
+         further engine command. Classify: first state query, open, copy query, trial step.
+         Escape: open, state query, relaxation                                                FAIL   PASS
+FIX-250  a folder in the place of classification.json or branch.json: outcome error, cause
+         record, no label or session, and recovery names the saved .dmp                       FAIL   PASS
+         The record is now written whole or not at all, within the project's disk budget.
+Totals: base criticalEvidence 16 passed, 29 failed; pointClassify 53 passed, 12 failed.
+        candidate 45 and 65 passed, 0 failed.
+        On the candidate the expected number of modes is also capped at the number the model has.
+
+FIX-059  Decided by the entry's second alternative, "the summary says the threshold is absolute". Since fd343ddb it reads
+         "0 neutral (|lambda| <= 1e-06, model units)" and flags a separated near-zero cluster. Suite rigidpins checks the
+         text for the plate pair 5.35767e-06: 43 passed. No physics ruling is needed for this entry. Whether rigid modes
+         should count as neutral would be a new feature; the measurements are in ../../architecture-n2/checks.txt.
+
+NEIGHBORS (candidate)
+  All 479 unit suites, 16333 checks, 0 failed. criticalRestore runs Classify, Show mode and Perturb on the engine: 90 passed.
+  gui/mcp/python/test_mcp.py: 11 groups pass. Routes agent 62/62 and agent-attach 92/92 pass.
+  se-fit-2/check-classify.py on the real engine: minimum, saddle with escape, ineligible and unavailable pass (18 checks).
+  Its case "stopped" polls for a file that exists for milliseconds and fails now and then: candidate 4 of 7 runs pass
+  alone or under load, and it failed once more in the full run; the build of the main checkout passes 2 of 3.
+  Route critical-point: six runs, each stopped by the time limit at the known stall (FIX-144, FIX-233), 0 failed checks.
+    Three passed 54 checks: Minimum, then Saddle, index 1, each with energy and vertices as before. Three stalled right
+    after Classify started, with 15 checks; the base did that too (../stability-restore/checks.txt). None reached the end.
+Not fixed here: FIX-431, a model with fewer modes than asked for ends in an engine error, without a label.

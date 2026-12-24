@@ -841,7 +841,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: Rigid sliding modes on unbounded plates are reported as neutral, or the summary says the threshold is absolute.
 - Session: Claude Code, 2026-12-12 (evolver-e2)
 - Triage: reproduced on 05-plate-bridge at three mesh levels (pair 2.0e-3, 1.0e-5, 9.1e-7, crossing the absolute threshold at the finest mesh); see [N2 checks](validation/architecture-n2/checks.txt)
-- Status: Blocked | qualified on branch architecture-review (N2b, 2026-12-16): the summary names the absolute threshold and flags a separated near-zero cluster (Results and MCP stability_check near_zero, catalog 1.55.0). The neutral and negative counts are unchanged until a physics ruling on rigid modes.
+- Status: Fixed (fd343ddb, [stability evidence checks](validation/fix-ledger/stability-evidence/checks.txt)): the summary says the threshold is absolute, the second alternative under Expected. The counts themselves are unchanged.
 
 ### FIX-060: Applying a second design ends the engine with exit 3 (ghost study generated on the GUI thread during the load)
 
@@ -3654,8 +3654,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/criticalpoint.cpp:250-252, gui/criticalpoint.cpp:286-317, gui/criticalpanel.cpp:591-606, gui/tests/test_criticalpoint.cpp:76-77
 - Workaround: Check both energy values and reload a verified saved model on mismatch.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in `criticalEvidence` on the unfixed build
+- Status: Fixed (ebd14174, [stability evidence checks](validation/fix-ledger/stability-evidence/checks.txt))
 
 ### FIX-246: Pinned classification can count a near-zero negative mode twice
 
@@ -3670,8 +3670,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/criticalpoint.cpp:159, gui/criticalpoint.cpp:291-309, gui/criticalpoint.cpp:391-401, gui/criticalpoint.h:88-94, gui/mcp/pointclassify.cpp:171-176
 - Workaround: Inspect the raw eigenprobe and Ritz rows together before interpreting the index.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in `criticalEvidence` on the unfixed build
+- Status: Fixed (ebd14174, [stability evidence checks](validation/fix-ledger/stability-evidence/checks.txt))
 
 ### FIX-247: A partially parsed Newton or Ritz listing can still certify a point
 
@@ -3686,8 +3686,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/criticalpoint.cpp:237-247, gui/criticalpoint.cpp:270-278, gui/criticalpoint.cpp:310-317, gui/criticalpoint.cpp:356-357, gui/mcp/pointclassify.cpp:158-163
 - Workaround: Compare the listing to requested counts before accepting the certificate.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in `criticalEvidence` on the unfixed build
+- Status: Fixed (ebd14174, [stability evidence checks](validation/fix-ledger/stability-evidence/checks.txt))
 
 ### FIX-248: Saddle escape can claim descent without a finite push distance
 
@@ -3702,8 +3702,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/criticalpoint.cpp:496-500, gui/criticalpoint.cpp:532-541, gui/criticalpoint.cpp:554-568, gui/criticalpoint.h:167-170, gui/mcp/pointclassify.cpp:239-249
 - Workaround: Check the raw before, push and end measurements.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in `criticalEvidence` and `pointClassify` on the unfixed build
+- Status: Fixed (ebd14174, [stability evidence checks](validation/fix-ledger/stability-evidence/checks.txt))
 
 ### FIX-249: Classification and escape can launch a new phase after their timeout
 
@@ -3718,8 +3718,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/mcp/pointclassify.cpp:32-41, gui/mcp/pointclassify.cpp:52-58, gui/mcp/pointclassify.cpp:111-117, gui/mcp/pointclassify.cpp:215-225, gui/mcp/tools_core.cpp:37-49
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in `pointClassify` on the unfixed build
+- Status: Fixed (ebd14174, [stability evidence checks](validation/fix-ledger/stability-evidence/checks.txt))
 
 ### FIX-250: Point classification and escape can succeed without a usable record
 
@@ -3734,8 +3734,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/mcp/pointclassify.cpp:60-65, gui/mcp/pointclassify.cpp:178-186, gui/mcp/pointclassify.cpp:197-201, gui/mcp/pointclassify.cpp:253-263, gui/mcp/hosttools.cpp:117
 - Workaround: Check the record field and readable JSON before continuing.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in `pointClassify` on the unfixed build
+- Status: Fixed (ebd14174, [stability evidence checks](validation/fix-ledger/stability-evidence/checks.txt))
 
 ### FIX-251: Boundary parameter assignment accepts the first undeclared parameter
 
@@ -5552,4 +5552,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Remove facets with zero-length edges first.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 28)
 - Triage: Confirmed by running.
+- Status: Reported
+
+### FIX-431: Classify stops with error 3023 on a model with fewer modes than it asks for
+
+- Date: 2026-12-24
+- Build: ebd14174, and before it
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: The commands Classify sends, on a string with one free vertex (two modes): g 20, ritz(-1e-3,5), then eigenvalues[1] to eigenvalues[5].
+- Observed: ritz lists two values and sets the size of eigenvalues to 2. Reading eigenvalues[3] stops with "ERROR 3023: Array index 1 of array eigenvalues is 3; exceeds bound of 2". By reading the source, Classify then ends before it restores the surface and the Hessian settings; no label is given.
+- Expected: The loop stops at the number of modes the model has, and the model is classified. parseClassify already accepts such a listing.
+- Evidence: gui/criticalpoint.cpp, the gui_ritz loop in classifyCommand; src/hessian2.c:1441, src/symtable.c:1239
+- Workaround: Ask for no more eigenvalues than the model has free coordinates.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 30)
+- Triage: engine error confirmed by running, the state left behind by reading only
 - Status: Reported
