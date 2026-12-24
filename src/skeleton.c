@@ -153,115 +153,38 @@ void set_facet_body(
  
   if ( everything_quantities_flag )
   {
-     if ( web.representation == SIMPLEX )
-     { /* the volume method follows the body, as for a soapfilm facet */
-       if ( valid_id(bb_id) ) /* cancel out if already there */
-         apply_method_num(inverse_id(f_id),get_body_volmeth(bb_id)); 
-       if ( valid_id(b_id) )
-         apply_method_num(f_id,get_body_volmeth(b_id)); 
-     }
-     else if ( web.representation == SOAPFILM )
-     { facetedge_id fe = get_facet_fe(f_id);
-       edge_id e_id;
-       int i;
-       unsigned int k;
-       conmap_t *map;
-       char name[100];
-
-       if ( inverted(f_id) )  /* back facet */
-       { 
-          if ( valid_id(bb_id) ) /* cancel out if already there */
-            apply_method_num(inverse_id(f_id),get_body_volmeth(bb_id)); 
-          if ( valid_id(b_id) )
-            apply_method_num(f_id,get_body_volmeth(b_id)); 
+     if ( web.representation != STRING )
+     { /* the volume method follows the body */
+       remove_body_methods(f_id);
+       if ( !(get_fattr(f_id) & NONCONTENT) )
+       { if ( valid_id(bb_id = get_facet_body(f_id)) )
+           apply_method_num(f_id,get_body_volmeth(bb_id));
+         if ( valid_id(bb_id = get_facet_body(inverse_id(f_id))) )
+           apply_method_num(inverse_id(f_id),get_body_volmeth(bb_id));
        }
-       else /* front facet */
-       { 
-          if ( valid_id(bb_id) )
-            apply_method_num(inverse_id(f_id),get_body_volmeth(bb_id)); 
-          if ( valid_id(b_id) )
-            apply_method_num(f_id,get_body_volmeth(b_id)); 
-       }
-
        /* and content integrands on edges */
-       for ( i = 0 ; i < FACET_EDGES ; i++, fe = get_next_edge(fe))
-       { e_id = get_fe_edge(fe);
-         if ( !get_eattr(e_id) & BDRY_CONTENT ) continue;
-         map = get_e_constraint_map(e_id);
-         for ( k = 1 ; k <= map[0] ; k++ )
-         { struct constraint *con = get_constraint(map[k]);
-           int inst_num;
-           if ( con->attr & CON_CONTENT )
-           { if ( valid_id(bb_id) )
-             { if ( con->attr & NAMED_THING )
-                 sprintf(name,"body_%d_%s_meth",ordinal(bb_id)+1,con->name);
-               else
-                 sprintf(name,"body_%d_con_%d_meth",ordinal(bb_id)+1,map[k]&CONMASK);
-               inst_num = find_method_instance(name);
-               if ( inst_num < 0 )
-                  inst_num = create_body_constraint_content_method(bb_id,map[k]);
- attach_method(get_body_volquant(bb_id),name);
-               apply_method_num(inverse_id(e_id),inst_num); /* cancel */
-             }
-             if ( valid_id(b_id) )
-             { if ( con->attr & NAMED_THING ) 
-                 sprintf(name,"body_%d_%s_meth",ordinal(b_id)+1,con->name);
-               else 
-                 sprintf(name,"body_%d_con_%d_meth",ordinal(b_id)+1,map[k]&CONMASK);
-               inst_num = find_method_instance(name);
-               if ( inst_num < 0 )
-                  inst_num = create_body_constraint_content_method(b_id,map[k]);
- attach_method(get_body_volquant(b_id),name);
-               apply_method_num(e_id,inst_num);
-             }
-           }
-         }
+       if ( web.representation == SOAPFILM )
+       { facetedge_id fe = get_facet_fe(f_id);
+         int i;
+         for ( i = 0 ; (i < FACET_EDGES) && valid_id(fe) ; i++, fe = get_next_edge(fe) )
+           fixup_edge_content_meths(get_fe_edge(fe));
        }
      }
      else if ( web.representation == STRING )
      {
-       vertex_id first_v = NULLID, last_v = NULLID;
-       
-       // Apply body method to edges of face
+       // Apply body method to edges of face, and content integrands to
+       // their endpoints. Ranks can differ at any vertex, not only at the ends.
        facetedge_id first_fe = get_facet_fe(f_id);
-       if ( valid_id(first_fe) )
-       { edge_id e_id;
-         if ( inverted(f_id) )
-         { facetedge_id nextfe=first_fe;
-           /* go backwards */
-           first_v = get_fe_headv(first_fe);
-           do
-           { e_id = get_fe_edge(nextfe);
-             check_edge_vol_methods(e_id);
-             last_v = get_fe_tailv(nextfe);
-             nextfe = get_prev_edge(nextfe);
-           } while ( valid_id(nextfe) && !equal_id(nextfe,first_fe) );
-           if ( valid_id(nextfe) )
-           { first_v = last_v = NULLID;
-           }
-         }
-         else /* forward */
-         { facetedge_id nextfe=first_fe;
-           /* go forwards */
-           first_v = get_fe_tailv(first_fe);
-           do
-           { e_id = get_fe_edge(nextfe);
-             check_edge_vol_methods(e_id);
-             last_v = get_fe_headv(nextfe);
-             nextfe = get_next_edge(nextfe);
-           } while ( valid_id(nextfe) && !equal_id(nextfe,first_fe) );
-           if ( valid_id(nextfe) )
-           { first_v = last_v = NULLID;
-           }
-         }
-
-         // Content integrands on endpoints
-         if ( valid_id(first_v) )
-           assure_v_constraints(first_v);
-         if ( valid_id(last_v) )
-           assure_v_constraints(last_v);
-        
-       }      
+       facetedge_id nextfe = first_fe;
+       while ( valid_id(nextfe) )
+       { edge_id e_id = get_fe_edge(nextfe);
+         check_edge_vol_methods(e_id);
+         fixup_vertex_content_meths(get_edge_tailv(e_id));
+         fixup_vertex_content_meths(get_edge_headv(e_id));
+         /* the facet links to the first edge of an open chain */
+         nextfe = inverted(f_id) ? get_prev_edge(nextfe) : get_next_edge(nextfe);
+         if ( equal_id(nextfe,first_fe) ) break;
+       }
      }
   }
    
@@ -1772,65 +1695,19 @@ void set_v_constraint_map(
   if ( (constr->attr & CON_CONTENT) && (web.representation == STRING) )
   { 
     set_attr(v_id, BDRY_CONTENT);
-
-    if ( everything_quantities_flag )
-    { edge_id e_id,first_e;
-      int max_rank,min_rank;
-        
-      min_rank = MAXINT; max_rank = 0;
-      for ( j = 1 ; j <= (int)map[0] ; j++ )
-      { struct constraint *c;
-        if ( !(map[j] & CON_HIT_BIT) ) continue;
-        c = get_constraint(map[j]);
-        if ( c->content_rank < min_rank ) min_rank = c->content_rank;
-        if ( c->content_rank > max_rank ) max_rank = c->content_rank;
-      }
-
-      first_e = e_id = get_vertex_edge(v_id);
-      if ( valid_id(e_id) && !(get_eattr(e_id) & NONCONTENT) )
-      do
-      { 
-       body_id b_id;
-       facetedge_id first_fe,fe;
-       first_fe = fe = get_edge_fe(e_id);
-       if ( valid_id(fe) )  do
-       { facet_id f_id = get_fe_facet(fe);
-         fe = get_next_facet(fe);
-         if ( !valid_id(f_id) ) continue;
-         b_id = get_facet_body(f_id);
-         
-         if ( valid_id(b_id)  && 
-           ( (!inverted(f_id) && constr->content_rank >= max_rank) 
-               || (inverted(f_id) && constr->content_rank <= min_rank)))
-         { int methnum;
-           methnum = create_body_constraint_content_method(b_id,n);
-           attach_method_num(get_body_volquant(b_id),methnum);
-           apply_method_num(inverse_id(v_id),methnum);
-         }
-
-         b_id = get_facet_body(inverse_id(f_id));         
-         if ( valid_id(b_id) && 
-              ( (!inverted(f_id) && constr->content_rank >= max_rank) 
-               || (inverted(f_id) && constr->content_rank <= min_rank)) )
-         { int methnum;
-           methnum = create_body_constraint_content_method(b_id,n);
-           attach_method_num(get_body_volquant(b_id),methnum);
-           apply_method_num(v_id,methnum);
-         }
-       } while ( !equal_id(fe,first_fe) );
-       e_id = get_next_tail_edge(e_id);
-     } while ( !equal_id(first_e,e_id));
-   }
   }
+  /* a constraint without content also counts in the ranks */
+  fixup_vertex_content_meths(v_id);
 } // end set_v_constraint_map()
 
 /**************************************************************************
 *
-* Function: unset_v_constraint_map(
+* Function: drop_v_constraint()
 *
-* Purpose: Remove an individual level-set constraint from a vertex.
+* Purpose: Remove an individual level-set constraint and its methods from
+*          a vertex.
 */
-void unset_v_constraint_map(    
+static void drop_v_constraint(    
   vertex_id v_id,
   int n
 )
@@ -1862,6 +1739,22 @@ void unset_v_constraint_map(
       }
     }
   }
+} // end drop_v_constraint()
+
+/**************************************************************************
+*
+* Function: unset_v_constraint_map()
+*
+* Purpose: Remove a vertex from a level-set constraint, and give the content
+*          integrals to the constraints that now have the extreme rank.
+*/
+void unset_v_constraint_map(
+  vertex_id v_id,
+  int n
+)
+{
+  drop_v_constraint(v_id,n);
+  fixup_vertex_content_meths(v_id);
 } // end unset_v_constraint_map()
 
 /**************************************************************************
@@ -1879,7 +1772,7 @@ void unset_v_all_constraints(vertex_id v_id)
   map = get_v_constraint_map(v_id);
 
   for ( i = map[0] ; i >= 1 ; i-- )
-    unset_v_constraint_map(v_id,map[i]);
+    drop_v_constraint(v_id,map[i]);
 
   unset_attr(v_id,CONSTRAINT);
 
@@ -2133,46 +2026,10 @@ void set_e_constraint_map(
 /* positive_id() to agree with old way */
   }
   if ( constr->attr & CON_CONTENT )
-  { set_attr(e_id, BDRY_CONTENT);  /* BIG PROBLEM HERE GETTING RIGHT BODY!!! */
-    if ( everything_quantities_flag )
-    { facetedge_id fe,first_fe = get_edge_fe(e_id);
-      int min_rank, max_rank,j;
-
-      min_rank = MAXINT; max_rank = 0;
-      for ( j = 1 ; j <= (int)map[0] ; j++ )
-      { 
-        struct constraint *c = get_constraint(map[j]);
-        if ( c->content_rank < min_rank ) min_rank = c->content_rank;
-        if ( c->content_rank > max_rank ) max_rank = c->content_rank;
-      }
-      fe = first_fe;
-      if ( valid_id(first_fe) )
-      do
-      { 
-        body_id b_id;
-        facet_id f_id;
-        f_id = get_fe_facet(fe);
-        fe = get_next_facet(fe);
-        if ( !valid_id(f_id) ) continue;
-        if ( get_fattr(f_id) & NONCONTENT ) continue;
-        b_id = get_facet_body(f_id);
-        if ( valid_id(b_id) && (constr->content_rank >= max_rank))
-        { int methnum;
-          methnum = create_body_constraint_content_method(b_id,n);
-          attach_method_num(get_body_volquant(b_id),methnum);
-          apply_method_num(e_id,methnum);
-        }
-        b_id = get_facet_body(inverse_id(f_id));
-        if ( valid_id(b_id) && (constr->content_rank <= min_rank))
-        { int methnum;
-          methnum = create_body_constraint_content_method(b_id,n);
-          attach_method_num(get_body_volquant(b_id),methnum);
-          apply_method_num(inverse_id(e_id),methnum);
-        }
-      } while ( !equal_id(fe,first_fe) );
-
-    }
-  }
+    set_attr(e_id, BDRY_CONTENT);
+  /* a constraint without content also counts in the ranks */
+  if ( web.representation == SOAPFILM )
+    fixup_edge_content_meths(e_id);
 } // end set_e_constraint_map()
 
 /**************************************************************************
@@ -2200,11 +2057,11 @@ int n;
 
 /**************************************************************************
 *
-* Function: unset_e_constraint_map()
+* Function: drop_e_constraint()
 *
-* Purpose: Remove an edge from a level-set constraint.
+* Purpose: Remove an edge from a level-set constraint, with its methods.
 */
-void unset_e_constraint_map(
+static void drop_e_constraint(
   edge_id e_id,
   int n
 )
@@ -2242,6 +2099,23 @@ void unset_e_constraint_map(
     }
   }
 
+} // end drop_e_constraint()
+
+/**************************************************************************
+*
+* Function: unset_e_constraint_map()
+*
+* Purpose: Remove an edge from a level-set constraint, and give the content
+*          integrals to the constraints that now have the extreme rank.
+*/
+void unset_e_constraint_map(
+  edge_id e_id,
+  int n
+)
+{
+  drop_e_constraint(e_id,n);
+  if ( web.representation == SOAPFILM )
+    fixup_edge_content_meths(e_id);
 } // end unset_e_constraint_map()
 
 /**************************************************************************
@@ -2259,7 +2133,7 @@ void unset_e_all_constraints(edge_id e_id)
   map = get_e_constraint_map(e_id);
 
   for ( i = map[0] ; i >= 1 ; i-- )
-    unset_e_constraint_map(e_id,map[i]);
+    drop_e_constraint(e_id,map[i]);
 } // end unset_e_all_constraints()
 
 /**************************************************************************

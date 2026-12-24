@@ -985,16 +985,16 @@ QList<Diagnostic> ModelDocument::validate() const
             issue(result,"integrand_components",what+" content has "+QString::number(in.content.size())+
                   " component(s), but "+shape+"; the engine ignores it (measured)",owner,"content");
         if(!in.contentRank.trimmed().isEmpty()) {
-            // read_const(): a constant expression, truncated to an integer
-            // (measured: 1.5 reads as 1, angle/20 with angle 45 as 2).
+            // read_content_rank(): a constant expression. The engine refuses a
+            // fraction, because rounding could make two ranks equal (FIX-325).
             checkExpression(in.contentRank,value,owner,"content_rank",what+" content_rank");
             bool integer=false;
-            in.contentRank.trimmed().toInt(&integer);
             bool number=false;
-            in.contentRank.trimmed().toDouble(&number);
-            if(number && !integer) result.append({Diagnostic::Warning,"content_rank_fraction",what+" content_rank "+
-                in.contentRank.trimmed()+" is not an integer; the engine truncates it (measured: 1.5 reads as 1)",
-                owner,"content_rank"});
+            const double rank=in.contentRank.trimmed().toDouble(&number);
+            integer=number && std::fabs(rank-std::round(rank))<=1e-9 && std::fabs(rank)<2147483647.;
+            if(number && !integer) issue(result,"content_rank_fraction",what+" content_rank "+
+                in.contentRank.trimmed()+" is not an integer; the engine refuses it (engine error "+
+                (boundary?"3467":"1911")+")",owner,"content_rank");
         }
     };
 

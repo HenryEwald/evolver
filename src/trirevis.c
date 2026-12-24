@@ -2688,114 +2688,161 @@ void merge_collapsed_facets()
 #endif
 
 /***************************************************************************
- *   
- *   function: fixup_vertex_content_meths()
  *
- *   purpose: Make sure vertex has right set of content method instances.
- *            To be called during delete_edge().
+ *   function: remove_body_methods()
+ *
+ *   purpose: Take all body volume methods off an element.
+ */
+void remove_body_methods(element_id id)
+{ struct element *e_ptr = elptr(id);
+  int *instlist = (int*)((char*)e_ptr + get_meth_offset(id_type(id)));
+  int i;
+
+  for ( i = 0 ; i < (int)e_ptr->method_count ; i++ )
+    if ( METH_INSTANCE(instlist[i])->flags & BODY_INSTANCE )
+    { instlist[i] = instlist[--e_ptr->method_count];
+      i--;
+    }
+} /* end remove_body_methods() */
+
+/***************************************************************************
+ *
+ *   function: content_rank_range()
+ *
+ *   purpose: Find the lowest and highest content rank in a constraint map,
+ *            of all its constraints or only of those that are hit.
+ */
+void content_rank_range(
+  conmap_t *map,
+  int hit_only,
+  int *min_rank,
+  int *max_rank
+)
+{ int j;
+
+  *min_rank = MAXINT; *max_rank = -MAXINT;
+  for ( j = 1 ; j <= (int)map[0] ; j++ )
+  { struct constraint *con;
+    if ( hit_only && !(map[j] & CON_HIT_BIT) ) continue;
+    con = get_constraint(map[j]);
+    if ( con->content_rank < *min_rank ) *min_rank = con->content_rank;
+    if ( con->content_rank > *max_rank ) *max_rank = con->content_rank;
+  }
+} /* end content_rank_range() */
+
+/***************************************************************************
+ *   
+ *   function: apply_vertex_content_meths(), fixup_vertex_content_meths()
+ *
+ *   purpose: Give a string model vertex its set of content method instances.
+ *            They depend only on the present facets, bodies, constraints and
+ *            boundary, so call fixup_vertex_content_meths() after a change to
+ *            any of those. It does nothing without everything_quantities. The
+ *            conversion, which comes before that flag, calls the other.
  *
  *   algorithm: Delete old content methods, then go through adjacent 
  *              facets and look for bodies.
  */
-void fixup_vertex_content_meths(vertex_id v_id)
-{ int  meth_offset = get_meth_offset(VERTEX); 
-  struct vertex *v_ptr = (struct vertex*)vptr(v_id);
-  int *instlist = (int*)((char*)v_ptr + meth_offset);
-  facetedge_id start_fe,fe;
-  conmap_t *map;
-  struct boundary *bdry = get_vertex_boundary(v_id);
-  ATTR attr;
-  int i,k; 
-  char name[200];
+void apply_vertex_content_meths(vertex_id v_id)
+{ struct boundary *bdry;
+  edge_id e_id,first_e;
+  facetedge_id fe,first_fe;
+  int min_rank,max_rank;
+  int k,concount,sides;
   
-  if ( !everything_quantities_flag )
+  if ( web.representation != STRING )
     return;
 
-  attr = get_vattr(v_id);
-  if ( !(attr & (BOUNDARY|CONSTRAINT)) )
-    return;
+  v_id = positive_id(v_id);
+  first_e = get_vertex_edge(v_id);
+  if ( !valid_id(first_e) ) return;
 
-  /* Delete old content methods. */
-  for ( i = 0 ; i < (int)v_ptr->method_count ; i++ )
-  { if ( METH_INSTANCE(instlist[i])->flags & BODY_INSTANCE )
-    { instlist[i] = instlist[--v_ptr->method_count];
-      i--;
-    }
+  remove_body_methods(v_id);
+
+  content_rank_range(get_v_constraint_map(v_id),1,&min_rank,&max_rank);
+  concount = (int)get_v_constraint_map(v_id)[0];
+  for ( k = 1 ; k <= concount ; k++ )
+  { /* map might have moved, so get it anew */
+    int connum = get_v_constraint_map(v_id)[k] & CONMASK;
+    struct constraint *con = get_constraint(connum);
+    int rank = con->content_rank;
+
+    if ( !(con->attr & CON_CONTENT) ) continue;
+    e_id = first_e;
+    do
+    { first_fe = fe = get_edge_fe(e_id);
+      if ( valid_id(fe) && !(get_eattr(e_id) & NONCONTENT) )
+      do
+      { facet_id f_id = get_fe_facet(fe);
+        fe = get_next_facet(fe);
+        if ( !valid_id(f_id) ) continue;
+        if ( inverted(f_id) ? (rank > min_rank) : (rank < max_rank) ) continue;
+        for ( sides = 0 ; sides < 2 ; sides++ )
+        { body_id b_id = get_facet_body(sides ? inverse_id(f_id) : f_id);
+          if ( valid_id(b_id) )
+          { int methnum = create_body_constraint_content_method(b_id,connum);
+            attach_method_num(get_body_volquant(b_id),methnum);
+            apply_method_num(sides ? v_id : inverse_id(v_id),methnum);
+          }
+        }
+      } while ( valid_id(fe) && !equal_id(fe,first_fe) );
+      e_id = get_next_tail_edge(e_id);
+    } while ( valid_id(e_id) && !equal_id(first_e,e_id) );
   }
 
-  map = get_v_constraint_map(v_id);
-
-  /* Add current content methods */  
-  start_fe = fe = get_vertex_fe(v_id);
-  if ( valid_id(fe) )
+  bdry = get_vertex_boundary(v_id);
+  if ( !bdry || !(bdry->attr & CON_CONTENT) ) return;
+  e_id = first_e;
   do
-  { int sides;
-    facet_id f_id = get_fe_facet(fe);
-    vertex_id vv_id = v_id;
-    for ( sides = 0 ; sides < 2 ; sides++ )
-    { body_id b_id;
-    
-      b_id = get_facet_body(f_id);
-      if ( valid_id(f_id) && valid_id(b_id) && !(get_fattr(f_id) & NONCONTENT) )
-      { if ( attr & CONSTRAINT )
-          for ( k = 1 ; k <= (int)map[0] ; k++ )
-          { struct constraint *con = get_constraint(map[k]);
-            if ( con->attr & CON_CONTENT )
-            { if ( con->attr & NAMED_THING )
-                 sprintf(name,"body_%d_%s_meth",ordinal(b_id)+1,con->name);
-              else
-                 sprintf(name,"body_%d_con_%d_meth",ordinal(b_id)+1,map[k]&CONMASK);
-              apply_method(inverse_id(vv_id),name); 
-            }
-          }
-       if ( bdry && (bdry->attr & CON_CONTENT) )
-       { sprintf(name,"body_%d_bdry_%d_meth",ordinal(b_id)+1,get_vertex_boundary_num(v_id));
-         apply_method(inverse_id(vv_id),name);
-       }
+  { first_fe = fe = get_edge_fe(e_id);
+    if ( valid_id(fe) && !(get_eattr(e_id) & NONCONTENT) )
+    do
+    { facet_id f_id = get_fe_facet(fe);
+      fe = get_next_facet(fe);
+      if ( !valid_id(f_id) ) continue;
+      for ( sides = 0 ; sides < 2 ; sides++ )
+      { body_id b_id = get_facet_body(sides ? inverse_id(f_id) : f_id);
+        if ( valid_id(b_id) )
+          apply_method_num(sides ? inverse_id(v_id) : v_id,
+            create_body_boundary_content_method(b_id,bdry->num));
       }
-      f_id = inverse_id(f_id);
-      v_id = inverse_id(vv_id);
-    }
-    fe = get_next_facet(fe);
-  } while ( !equal_id(fe,start_fe) );
+    } while ( valid_id(fe) && !equal_id(fe,first_fe) );
+    e_id = get_next_tail_edge(e_id);
+  } while ( valid_id(e_id) && !equal_id(first_e,e_id) );
+} /* end apply_vertex_content_meths() */
+
+void fixup_vertex_content_meths(vertex_id v_id)
+{ if ( everything_quantities_flag )
+    apply_vertex_content_meths(v_id);
 } /* end fixup_vertex_content_meths() */
 
 
 /***************************************************************************
  *   
- *   function: fixup_edge_content_meths()
+ *   function: apply_edge_content_meths(), fixup_edge_content_meths()
  *
- *   purpose: Make sure edge has right set of content method instances.
- *            To be called during delete_edge().
+ *   purpose: Give an edge its set of content method instances. They depend
+ *            only on the present facets, bodies, constraints and boundary,
+ *            so call fixup_edge_content_meths() after a change to any of
+ *            those, and see apply_vertex_content_meths() about the other.
+ *            In the string model, does the area methods.
  *
  *   algorithm: Delete old content methods, then go through adjacent 
- *              facets and look for bodies.
+ *              facets and look for bodies. At an intersection of constraints,
+ *              the front bodies get the highest content rank and the back
+ *              bodies the lowest.
  */
-void fixup_edge_content_meths(edge_id e_id)
-{ int  meth_offset = get_meth_offset(EDGE); 
-  struct edge *e_ptr = (struct edge*)eptr(e_id);
-  int *instlist = (int*)((char*)e_ptr + meth_offset);
-  facetedge_id start_fe,fe;
-  conmap_t *map;
-  struct boundary *bdry = get_edge_boundary(e_id);
-  ATTR attr;
-  int i,k;
-  char name[200];
+void apply_edge_content_meths(edge_id e_id)
+{ facetedge_id start_fe,fe;
+  struct boundary *bdry;
+  int min_rank,max_rank;
+  int k,concount,sides;
   
-  if ( !everything_quantities_flag )
-    return;
-
   if ( web.representation == STRING )
   { facet_id f_id;
     body_id b_id,bb_id;
 
-    /* Delete old content methods. */
-    for ( i = 0 ; i < (int)e_ptr->method_count ; i++ )
-    { if ( METH_INSTANCE(instlist[i])->flags & BODY_INSTANCE )
-      { instlist[i] = instlist[--e_ptr->method_count];
-        i--;
-      }
-    }
+    remove_body_methods(e_id);
     fe = start_fe = get_edge_fe(e_id);
     if ( valid_id(fe) )
       do
@@ -2818,52 +2865,55 @@ void fixup_edge_content_meths(edge_id e_id)
   if ( web.representation != SOAPFILM )
     return;
 
-  attr = get_eattr(e_id);
-  if ( !(attr & (BOUNDARY|CONSTRAINT)) )
-    return;
+  e_id = positive_id(e_id);
+  start_fe = get_edge_fe(e_id);
+  if ( !valid_id(start_fe) ) return;
 
-  /* Delete old content methods. */
-  for ( i = 0 ; i < (int)e_ptr->method_count ; i++ )
-  { if ( METH_INSTANCE(instlist[i])->flags & BODY_INSTANCE )
-    { instlist[i] = instlist[--e_ptr->method_count];
-      i--;
-    }
+  remove_body_methods(e_id);
+
+  content_rank_range(get_e_constraint_map(e_id),0,&min_rank,&max_rank);
+  concount = (int)get_e_constraint_map(e_id)[0];
+  for ( k = 1 ; k <= concount ; k++ )
+  { /* map might have moved, so get it anew */
+    int connum = get_e_constraint_map(e_id)[k] & CONMASK;
+    struct constraint *con = get_constraint(connum);
+    int rank = con->content_rank;
+
+    if ( !(con->attr & CON_CONTENT) ) continue;
+    fe = start_fe;
+    do
+    { facet_id f_id = get_fe_facet(fe);
+      fe = get_next_facet(fe);
+      if ( !valid_id(f_id) || (get_fattr(f_id) & NONCONTENT) ) continue;
+      for ( sides = 0 ; sides < 2 ; sides++ )
+      { body_id b_id = get_facet_body(sides ? inverse_id(f_id) : f_id);
+        if ( valid_id(b_id) && (sides ? (rank <= min_rank) : (rank >= max_rank)) )
+        { int methnum = create_body_constraint_content_method(b_id,connum);
+          attach_method_num(get_body_volquant(b_id),methnum);
+          apply_method_num(sides ? inverse_id(e_id) : e_id,methnum);
+        }
+      }
+    } while ( valid_id(fe) && !equal_id(fe,start_fe) );
   }
 
-  map = get_e_constraint_map(e_id);
-
-  /* Add current content methods */  
-  start_fe = fe = get_edge_fe(e_id);
-  if ( valid_id(fe) )
+  bdry = get_edge_boundary(e_id);
+  if ( !bdry || !(bdry->attr & CON_CONTENT) ) return;
+  fe = start_fe;
   do
-  { int sides;
-    facet_id f_id = get_fe_facet(fe);
-    edge_id ee_id = e_id;
-    for ( sides = 0 ; sides < 2 ; sides++ )
-    { body_id b_id;
-    
-      b_id = get_facet_body(f_id);
-      if ( valid_id(f_id) && valid_id(b_id) && !(get_fattr(f_id) & NONCONTENT) )
-      { if ( attr & CONSTRAINT )
-          for ( k = 1 ; k <= (int)map[0] ; k++ )
-          { struct constraint *con = get_constraint(map[k]);
-            if ( con->attr & CON_CONTENT )
-            { if ( con->attr & NAMED_THING )
-                 sprintf(name,"body_%d_%s_meth",ordinal(b_id)+1,con->name);
-              else
-                 sprintf(name,"body_%d_con_%d_meth",ordinal(b_id)+1,map[k]&CONMASK);
-              apply_method(ee_id,name); 
-            }
-          }
-       if ( bdry && (bdry->attr & CON_CONTENT) )
-       { sprintf(name,"body_%d_bdry_%d_meth",ordinal(b_id)+1,get_edge_boundary_num(e_id));
-         apply_method(ee_id,name);
-       }
-      }
-      f_id = inverse_id(f_id);
-      ee_id = inverse_id(ee_id);
-    }
+  { facet_id f_id = get_fe_facet(fe);
     fe = get_next_facet(fe);
-  } while ( !equal_id(fe,start_fe) );
+    if ( !valid_id(f_id) || (get_fattr(f_id) & NONCONTENT) ) continue;
+    for ( sides = 0 ; sides < 2 ; sides++ )
+    { body_id b_id = get_facet_body(sides ? inverse_id(f_id) : f_id);
+      if ( valid_id(b_id) )
+        apply_method_num(sides ? e_id : inverse_id(e_id),
+          create_body_boundary_content_method(b_id,bdry->num));
+    }
+  } while ( valid_id(fe) && !equal_id(fe,start_fe) );
+} /* end apply_edge_content_meths() */
+
+void fixup_edge_content_meths(edge_id e_id)
+{ if ( everything_quantities_flag )
+    apply_edge_content_meths(e_id);
 } /* end fixup_edge_content_meths() */
 

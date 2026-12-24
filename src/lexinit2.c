@@ -457,11 +457,7 @@ int read_boundary()
        tok = yylex();
        break;
       case CONTENT_RANK_TOK:
-        { REAL rank;
-          if ( read_const(&rank) < 0 )
-            kb_error(3467,"Need integer value for content_rank.\n",
-              DATAFILE_ERROR); 
-          bdry->content_rank = (int)rank;
+        { bdry->content_rank = read_content_rank(3467);
           tok = yylex();  /* lookahead */
           break;
         }
@@ -732,11 +728,7 @@ int read_constraint()
     switch ( tok )
     {
       case CONTENT_RANK_TOK:
-        { REAL rank;
-          if ( read_const(&rank) < 0 )
-            kb_error(1911,"Need integer value for content_rank.\n",
-              DATAFILE_ERROR); 
-          con->content_rank = (int)rank;
+        { con->content_rank = read_content_rank(1911);
           tok = yylex();  /* lookahead */
           break;
         }
@@ -1843,6 +1835,37 @@ int read_const(REAL *value)
 
 /*********************************************************************
 *
+* function: read_content_rank()
+*
+* purpose: read the integer value of content_rank in a constraint or
+*          boundary declaration. Rounding a fraction could make two ranks
+*          equal, so that is an error.
+*
+* return:  the rank, 0 after an error
+*/
+
+int read_content_rank(int errnum)
+{
+  REAL rank;
+  REAL whole;
+
+  if ( read_const(&rank) <= 0 )
+  { kb_error(errnum,"Need integer value for content_rank.\n",DATAFILE_ERROR);
+    return 0;
+  }
+  whole = floor(rank+0.5);
+  /* allow roundoff in a constant expression */
+  if ( !(fabs(rank-whole) <= 1e-9) || !(fabs(whole) < (REAL)MAXINT) )
+  { sprintf(errmsg,"Need integer value for content_rank, not %1.15g.\n",
+       (DOUBLE)rank);
+    kb_error(errnum,errmsg,DATAFILE_ERROR);
+    return 0;
+  }
+  return (int)whole;
+} // end read_content_rank()
+
+/*********************************************************************
+*
 * function: const_expr()
 *
 * purpose: get numerical value of string expresssion
@@ -2672,7 +2695,7 @@ void convert_body_to_quantity(body_id b_id)
         int max_rank,min_rank,jj;
         conmap_t *map = get_v_constraint_map(v_id);
 
-        min_rank = MAXINT; max_rank = 0;
+        min_rank = MAXINT; max_rank = -MAXINT;
         for ( jj = 1 ; jj <= (int)map[0] ; jj++ )
         { struct constraint *c;
           if ( !(map[j] & CON_HIT_BIT) ) continue;
@@ -2710,7 +2733,7 @@ void convert_body_to_quantity(body_id b_id)
         if ( valid_id ( fe ) )
         { conmap_t *conmap = get_e_constraint_map(e_id);
           int min_rank = MAXINT; 
-          int max_rank = 0;
+          int max_rank = -MAXINT;
           int jj;
 
           for ( jj = 1 ; jj <= (int)conmap[0] ; jj++ )
@@ -3131,117 +3154,6 @@ void convert_bodies_to_quantities()
       
     }
   }
-  if ( web.representation == STRING )
-  { vertex_id v_id;
-    FOR_ALL_VERTICES(v_id)
-    { conmap_t *con = get_v_constraint_map(v_id);
-      int concount = (int)con[0];
-      edge_id first_e;
-      int max_rank,min_rank;
-        
-      min_rank = MAXINT; max_rank = 0;
-      for ( j = 1 ; j <= (int)con[0] ; j++ )
-      { struct constraint *c;
-        if ( !(con[j] & CON_HIT_BIT) ) continue;
-        c = get_constraint(con[j]);
-        if ( c->content_rank < min_rank ) min_rank = c->content_rank;
-        if ( c->content_rank > max_rank ) max_rank = c->content_rank;
-      }
-
-      for ( i = 1 ; i <= concount ; i++ )
-      { conmap_t *con = get_v_constraint_map(v_id); /* might have moved */
-        int connum = con[i] & CONMASK;
-        struct constraint *c = get_constraint(connum);
-        if ( !(c->attr & CON_CONTENT)) continue;
-        first_e = e_id = get_vertex_edge(v_id);
-        if ( valid_id(e_id) )
-        do
-        { char name[100];
-          facetedge_id first_fe = fe = get_edge_fe(e_id);
-          if ( valid_id(fe) && !(get_eattr(e_id) & NONCONTENT) )  
-          do
-          { f_id = get_fe_facet(fe);
-            fe = get_next_facet(fe);
-            if ( !valid_id(f_id) ) continue;
-            b_id = get_facet_body(f_id);
-            if ( valid_id(b_id)   && 
-           ( (!inverted(f_id) && c->content_rank >= max_rank) 
-               || (inverted(f_id) && c->content_rank <= min_rank)))
-            { if ( c->attr & NAMED_THING )
-                sprintf(name,"body_%d_%s_meth",ordinal(b_id)+1,c->name);
-              else
-                sprintf(name,"body_%d_con_%d_meth",ordinal(b_id)+1,connum);
-              attach_method(get_body_volquant(b_id),name);
-              apply_method(inverse_id(v_id),name);
-            }
-            b_id = get_facet_body(inverse_id(f_id));
-            if ( valid_id(b_id) && 
-              ( (!inverted(f_id) && c->content_rank >= max_rank) 
-               || (inverted(f_id) && c->content_rank <= min_rank)))
-            { if ( c->attr & NAMED_THING )
-                sprintf(name,"body_%d_%s_meth",ordinal(b_id)+1,c->name);
-              else
-                sprintf(name,"body_%d_con_%d_meth",ordinal(b_id)+1,connum);
-              attach_method(get_body_volquant(b_id),name);
-              apply_method(v_id,name);
-            }
-          } while ( !equal_id(fe,first_fe) );
-          e_id = get_next_tail_edge(e_id);
-        } while ( !equal_id(first_e,e_id));
-      }
-    }
-  }
-  else  /* SOAPFILM */
-  { FOR_ALL_EDGES(e_id)
-    { conmap_t *con = get_e_constraint_map(e_id);
-      int concount = (int)con[0];
-      facetedge_id first_fe = fe = get_edge_fe(e_id);
-      if ( valid_id ( fe ) )
-      { int min_rank, max_rank;
-
-         min_rank = MAXINT; max_rank = 0;
-         for ( j = 1 ; j <= concount ; j++ )
-         { 
-           struct constraint *c = get_constraint(con[j]);
-           if ( c->content_rank < min_rank ) min_rank = c->content_rank;
-           if ( c->content_rank > max_rank ) max_rank = c->content_rank;
-         }
-      for ( i = 1 ; i <= concount ; i++ )
-      { conmap_t *con = get_e_constraint_map(e_id);  /* might have moved */
-        int connum = con[i]&CONMASK;
-        struct constraint *c = get_constraint(connum);
-        if ( !(c->attr & CON_CONTENT) ) continue;
-        fe = first_fe;
-        do
-        { char name[100];
-          f_id = get_fe_facet(fe);
-          fe = get_next_facet(fe);
-          if ( !valid_id(f_id) ) continue;
-          if ( get_fattr(f_id) & NONCONTENT ) continue;
-          b_id = get_facet_body(f_id);
-          if ( valid_id(b_id) && (c->content_rank >= max_rank))
-          { if ( c->attr & NAMED_THING )
-              sprintf(name,"body_%d_%s_meth",ordinal(b_id)+1,c->name);
-            else
-              sprintf(name,"body_%d_con_%d_meth",ordinal(b_id)+1,connum);
-            attach_method(get_body_volquant(b_id),name);
-            apply_method(e_id,name);
-          }
-          b_id = get_facet_body(inverse_id(f_id));
-          if ( valid_id(b_id) && (c->content_rank <= min_rank) )
-          { if ( c->attr & NAMED_THING )
-              sprintf(name,"body_%d_%s_meth",ordinal(b_id)+1,c->name);
-            else
-              sprintf(name,"body_%d_con_%d_meth",ordinal(b_id)+1,connum&CONMASK);
-            attach_method(get_body_volquant(b_id),name);
-            apply_method(inverse_id(e_id),name);
-          }
-        } while ( !equal_id(fe,first_fe) );
-      }
-      }
-    }
-  }
-
   /* boundary content integrals */
   for ( j = 0 ; j < web.bdrymax ; j++ )
   { struct boundary *bdry = web.boundaries + j;
@@ -3270,67 +3182,16 @@ void convert_bodies_to_quantities()
       attach_method_num(get_body_volquant(b_id),meth1);
     }
   }
+
+  /* apply them to elements */
   if ( web.representation == STRING )
   { vertex_id v_id;
     FOR_ALL_VERTICES(v_id)
-    { struct boundary *bdry = get_boundary(v_id);  
-      edge_id first_e;
-      if ( !bdry || !(bdry->attr & CON_CONTENT) ) continue;
-      first_e = e_id = get_vertex_edge(v_id);
-      if ( valid_id(e_id) )
-      do
-      { facetedge_id first_fe = fe = get_edge_fe(e_id);
-        if ( valid_id(fe) && !(get_eattr(e_id) & NONCONTENT) ) 
-        do
-        { f_id = get_fe_facet(fe);
-          b_id = get_facet_body(f_id);
-          if ( valid_id(b_id) )
-          {
-            sprintf(inst_name1,"body_%d_bdry_%s_meth",ordinal(b_id)+1,bdry->name);
-            meth1 = find_method_instance(inst_name1);
-            apply_method_num(v_id,meth1);
-          }
-          b_id = get_facet_body(inverse_id(f_id));
-          if ( valid_id(b_id) )
-          {
-            sprintf(inst_name1,"body_%d_bdry_%s_meth",ordinal(b_id)+1,bdry->name);
-            meth1 = find_method_instance(inst_name1);
-            apply_method_num(inverse_id(v_id),meth1);
-          }
-          fe = get_next_facet(fe);
-        } while ( !equal_id(fe,first_fe) );
-        e_id = get_next_tail_edge(e_id);
-      } while ( !equal_id(first_e,e_id));
-    }
+      apply_vertex_content_meths(v_id);
   }
-  else  /* SOAPFILM */
-  { FOR_ALL_EDGES(e_id)
-    { struct boundary *bdry = get_edge_boundary(e_id);  
-      facetedge_id first_fe;
-      if ( !bdry || !(bdry->attr & CON_CONTENT) ) continue;
-      first_fe = fe = get_edge_fe(e_id);
-      if ( valid_id(fe) )
-      do
-      { f_id = get_fe_facet(fe);
-        fe = get_next_facet(fe);
-        if ( !valid_id(f_id) ) continue;
-        if ( get_fattr(f_id) & NONCONTENT ) continue;
-        b_id = get_facet_body(f_id);
-        
-        if ( valid_id(b_id) )
-        { sprintf(inst_name1,"body_%d_bdry_%s_meth",ordinal(b_id)+1,bdry->name);
-          meth1 = find_method_instance(inst_name1);
-          apply_method_num(inverse_id(e_id),meth1);
-        }
-        b_id = get_facet_body(inverse_id(f_id));
-        if ( valid_id(b_id) )
-        { sprintf(inst_name1,"body_%d_bdry_%s_meth",ordinal(b_id)+1,bdry->name);
-          meth1 = find_method_instance(inst_name1);
-          apply_method_num(e_id,meth1);
-        }
-      } while ( !equal_id(fe,first_fe) );
-    }
-  }
+  else if ( web.representation == SOAPFILM )
+    FOR_ALL_EDGES(e_id)
+      apply_edge_content_meths(e_id);
 
   /* done in convert_new_body...
   if ( web.pressure_flag )

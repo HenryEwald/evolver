@@ -3077,7 +3077,8 @@ For isolating a region of a surface. Syntax:
 <p>Follow this method instance option with a constant giving the second method parameter.</p>
 <a name="content_rank"></a>
 <h3>content_rank</h3>
-<p>An integer on a constraint or boundary declaration that orders content contributions at intersections.</p>
+<p>An integer on a constraint or boundary declaration that orders content contributions at intersections. The default is 0, and negative values are allowed. A value that is not an integer is an error.</p>
+<p>Where an edge lies on several constraints, the body on the front of a facet gets the content integrals of the highest rank, and the body on its back gets those of the lowest. Front and back are taken with the edge positively oriented on the facet. Constraints with equal rank all contribute. In the string model the same holds for a vertex on several constraints, with the highest rank for facets that contain the edge positively, and the lowest for the others. The rank of a boundary has no effect, since an element can be on only one boundary.</p>
 <a name="no_transform"></a>
 <h3>no_transform</h3>
 <p>An edge or facet attribute excluding the element from view transformations.</p>

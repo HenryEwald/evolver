@@ -627,13 +627,7 @@ void calc_constr_content_v(vertex_id v_id)
   int_val = ordinal(get_original(v_id))+1;  /* for eval  of file parameters */
   conmap = get_v_constraint_map(v_id); /* only hit constraints */
   
-  min_rank = MAXINT; max_rank = 0;
-  for ( j = 1 ; j <= (int)conmap[0] ; j++ )
-  { if ( !(conmap[j] & CON_HIT_BIT) ) continue;
-    constr = get_constraint(conmap[j]);
-    if ( constr->content_rank < min_rank ) min_rank = constr->content_rank;
-    if ( constr->content_rank > max_rank ) max_rank = constr->content_rank;
-  }
+  content_rank_range(conmap,1,&min_rank,&max_rank);
     
   for ( j = 1 ; j <= (int)conmap[0] ; j++ )
   { if ( !(conmap[j] & CON_HIT_BIT) ) continue;
@@ -735,13 +729,7 @@ void calc_constr_content_e(edge_id e_id)
     side[j] = hcoord[j] - tcoord[j];
 
 
-  min_rank = MAXINT; max_rank = 0;
-  for ( j = 1 ; j <= (int)conmap[0] ; j++ )
-  { 
-    constr = get_constraint(conmap[j]);
-    if ( constr->content_rank < min_rank ) min_rank = constr->content_rank;
-    if ( constr->content_rank > max_rank ) max_rank = constr->content_rank;
-  }
+  content_rank_range(conmap,0,&min_rank,&max_rank);
     
   for ( j = 1 ; j <= (int)conmap[0] ; j++ )
   {

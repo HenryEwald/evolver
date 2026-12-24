@@ -122,6 +122,8 @@ cmake -P scripts/smoke.cmake
   `py -3 scripts/orientation-check.py <evolver>` (links, control points, areas and volumes, two seconds).
 - For changes to the simplex model or the facet reader in `lexinit.c`, run
   `py -3 scripts/simplex-check.py <evolver>` (vertex counts and reversal, two seconds).
+- For changes to body assignment, constraint or boundary content integrals, or `content_rank`, run
+  `py -3 scripts/content-check.py <evolver>` (volumes against exact values and a fresh load, seconds).
 - For a custom session: `printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe`.
   Send `q` twice: once leaves the surface and once exits the datafile prompt.
   Avoid graphics commands during unattended validation.
