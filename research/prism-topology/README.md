@@ -56,7 +56,8 @@ Stage 2, declared after stage 1 was run and before stage 2 was:
 - Expected after each split: one contact loop, Euler number 2, one more contact arc on the base.
 - Event volume: as in stage 1.
 - Control: the same splits with the points 0.3 above the base must refill the corners under relaxation
-  and be rolled back. The control uses 10% and 90 degrees.
+  and be rolled back. The control uses 10% and 90 degrees. (Changed after the first runs: it cuts 0.05
+  off each corner on every mesh, not h/4, because on the finest mesh cleaning removed the smaller cut.)
 
 Stage 3, declared at the same time:
 - Trial when the wetted part of a base edge is shorter than h/2 and both its ends are contact points.
@@ -65,5 +66,19 @@ Stage 3, declared at the same time:
 - Expected after each merge: one more contact loop, Euler number still 2.
 - Control: a merge tried on the state right after stage 2, where the wetted part is long, is refused.
 - Start (added after stage 2 and before stage 3 was run): stage 2 ends at a saddle that is symmetric in x
-  and y. To take the same way down on every mesh, the liquid is first made 2% thinner along y. This picks
+  and y. To take the same way down on every mesh, the liquid is first made 10% thinner along y (2% in
+  the first run, which did not leave the saddle on the finest mesh). This picks
   the walls y = 1 and y = -1; nothing in the physics prefers them.
+
+## Run
+
+From this folder, about a minute for stages 1 and 2 together and half a minute for stage 3:
+
+```sh
+py study.py ../../bin/evolver.exe 1 &  py study.py ../../bin/evolver.exe 2 &  wait
+py study.py ../../bin/evolver.exe 3     # reads the states of stage 2
+py refusals.py                          # reads the states of stages 1 and 2 at h = 0.1
+```
+
+Raw files go to `runs/` (ignored). [reports/review.md](reports/review.md) has the results and limits.
+`prism.py` holds the mesh, its checks and the engine calls; `surgery.py` the three changes.

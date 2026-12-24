@@ -1,0 +1,14 @@
+ok   two lowest points - more than one lowest point
+ok   lowest point next to a wall - the patch touches a wall
+ok   volume limit - volume changes by -0.00084
+ok   turning limit - a kept triangle turns by 8 degrees
+ok   wrong expected loops - 2 contact loops, expected 1
+ok   corner already split - 0 contact points on the edge of walls (1, 2)
+ok   merge on a pool with wet corners - the wetted part does not end at two contact points
+ok   long wetted part - the wetted part is 1.95 long, over 0.05
+ok   one triangle reversed - 3 unmatched directed edges, for example (522, 454)
+ok   whole body reversed - Euler number -8, expected 2
+ok   one triangle missing - 3 unmatched directed edges, for example (532, 546)
+ok   wrong target volume - volume 1.64814426763294, target 1.6485378172193945
+ok   vertex under the base - vertex 221 is 0.001 beyond wall 0
+RESULT PASS

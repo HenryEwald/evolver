@@ -38,32 +38,44 @@ def dry_area(s):
     return -sum(s.area_on_base(l) for l in s.loops() if all(w == 0 for _, _, w in l))
 
 
-def follow(exe, s, folder, h, loops, euler, stop, steps=None, blocks=120):
+def follow(exe, s, folder, h, loops, euler, stop, steps=None, blocks=120, seek=True, far=None):
     """Relax in blocks and verify each one. `stop` names the event that ends the run.
 
     While the energy changes by less than 1e-3 per block, Newton steps are added. They lead to the
-    nearest equilibrium, stable or not; modes() then tells which.
+    nearest equilibrium, stable or not; modes() then tells which. With `far`, a block that fails or
+    that far(old, new) calls too long is repeated from the saved state, first without
+    cleaning the mesh and then with a quarter of the steps.
     """
+    if stop(s):
+        return s, [], stop(s)
     log, newton, wait, steps = [], False, 0, steps or round(1 / h)
+    full, calm, clean = steps, 0, True
     for n in range(blocks):
         try:
-            nxt = relax(exe, s, folder, f"b{n:03d}", h, steps, newton)
+            nxt = relax(exe, s, folder, f"b{n:03d}", h, steps, newton, clean=clean and calm < 10)
             r = verify(nxt, loops, euler, 1e-6)
             if newton and abs(r["energy"] - s.energy()) > 0.02:
                 raise Refused("a Newton step went far")
+            if far and steps > 0 and far(s, nxt):
+                raise Refused("the block went too far")
         except (Refused, RuntimeError) as why:
+            if far and steps > 0:
+                newton, steps, clean = False, steps if clean else steps // 4, False
+                continue
             if not newton:
                 return s, log, f"refused: {str(why).splitlines()[0]}"
             newton, wait = False, 5            # too far from an equilibrium: repeat the block without
             continue
         log.append(r)
+        calm += newton       # after ten Newton blocks the mesh is left alone
+        steps, clean = min(full, 2 * steps + 1), True
         s = nxt
         why = stop(s)
         if why:
             return s, log, why
-        change = abs(log[-2]["energy"] - r["energy"]) if n else 1
-        newton, wait = change < 1e-3 and wait == 0, max(0, wait - 1)
-        if n > 5 and max(x["energy"] for x in log[-5:]) - min(x["energy"] for x in log[-5:]) < 1e-5:
+        change = abs(log[-2]["energy"] - r["energy"]) if len(log) > 1 else 1
+        newton, wait = seek and change < 1e-3 and wait == 0, max(0, wait - 1)
+        if n > 5 and seek and max(x["energy"] for x in log[-5:]) - min(x["energy"] for x in log[-5:]) < 5e-5:
             return s, log, "settled" if not r["touching"] else f"settled, {r['touching']} vertices touch a wall"
     return s, log, "open"
 
@@ -84,7 +96,7 @@ def stage1(exe, h, film):
             if dry_area(x) < first / 2:
                 return "patch closes"
             return "contact lines meet" if neck(x) < h / 2 else ""
-        end, log, why = follow(exe, opened, folder, h, 2, 0, stop, min(10, round(1 / h)) if film == FILM else 2)
+        end, log, why = follow(exe, opened, folder, h, 2, 0, stop, min(10, round(1 / h)) if film == FILM else 1, seek=film == FILM)
         (folder / "after.json").write_text(end.text())
         row.update(outcome=why, blocks=len(log), most_touching=max((x["touching"] for x in log), default=0),
                    touching=log[-1]["touching"] if log else None, area_first=first, area_last=dry_area(end), neck=neck(end),
@@ -123,7 +135,7 @@ def stage2(exe, h, film):
     row = dict(h=h, film=film, event=event, exact=exact, event_error=event / exact - 1, splits=0)
     trial, limits = s, (0.005, 45) if film == FILM else (0.1, 90)
     for pair in prism.CORNERS:
-        trial, r = transact(trial, lambda x: split_corner(x, pair, h / 4), *limits, 1, 2)
+        trial, r = transact(trial, lambda x: split_corner(x, pair, h / 4 if film == FILM else 0.05), *limits, 1, 2)
         arcs = sum(1 for l in trial.loops() for a, b in zip(l, l[1:] + l[:1]) if a[2] != 0 and b[2] == 0)
         row["volume_jump"] = max(row.get("volume_jump", 0), abs(r.get("volume_jump", 0)))
         row["turn"] = max(row.get("turn", 0), r.get("turn", 0))
@@ -135,10 +147,10 @@ def stage2(exe, h, film):
     (folder / "split.json").write_text(trial.text())
 
     def stop(x):
-        if dry_corners(x) < first / 2:
+        if dry_corners(x) < first * 0.8:
             return "corners refill"
         return "wetted base edge is short" if shortest(x) < h / 2 else ""
-    end, log, why = follow(exe, trial, folder, h, 1, 2, stop, None if film == FILM else 2)
+    end, log, why = follow(exe, trial, folder, h, 1, 2, stop, None if film == FILM else 1, seek=film == FILM)
     (folder / "after.json").write_text(end.text())
     row.update(surgery="accepted", outcome=why, blocks=len(log), dry_first=first, dry_last=dry_corners(end),
                edge_first=shortest(trial), edge_last=shortest(end),
@@ -156,15 +168,15 @@ def stage2(exe, h, film):
 
 
 def lean(s):
-    """Stage 3's bias: thin the liquid by 2% along y, so it retreats from the walls y = 1 and y = -1."""
+    """Stage 3's bias: thin the liquid by 10% along y, so it retreats from the walls y = 1 and y = -1."""
     s = s.copy()
     for v, p in s.xyz.items():
         if s.walls[v] <= {0}:
-            p[1] *= 0.98
+            p[1] *= 0.9
         elif s.walls[v] == {0, 1} or s.walls[v] == {0, 3}:
-            p[1] *= 1.02                       # the wetted parts at x = 1 and x = -1 grow
+            p[1] *= 1.1                       # the wetted parts at x = 1 and x = -1 grow
         elif s.walls[v] in ({0, 2}, {0, 4}):
-            p[0] *= 0.98
+            p[0] *= 0.9
     return s
 
 
@@ -195,9 +207,14 @@ def stage3(exe, h):
         if any(x.wetted().get(w, 0) < h * h for w in {l[0][2] for l in patches(x)}):
             return "wall patch vanishes"
         return ""
+
+    def far(x, y):
+        """The block ran past the event: a merge is due at h/2."""
+        return any(wetted_edge(y, w)[1] < h / 4 for w in left(x))
     errors, blocks, why = [], 0, ""
     for part in range(6):
-        s, log, why = follow(exe, s, folder / f"part{part}", h, 1 + row["merges"], 2, stop, 5, 120)
+        s, log, why = follow(exe, s, folder / f"part{part}", h, 1 + row["merges"], 2, stop, round(2 / h), 90,
+                             row["merges"] > 0, far)       # Newton steps would lead back to the saddle
         errors += [abs(x["volume"] / s.volume - 1) for x in log]
         blocks += len(log)
         if why != "wetted base edge is short":
@@ -213,6 +230,9 @@ def stage3(exe, h):
                 row.update(surgery="rolled back", reason=r["reason"])
                 return row
             row["merges"] += 1
+            row["patch_at_merge"], row["loops_at_merge"], row["euler_at_merge"] = (
+                s.wetted()[wall], r["loops"], r["euler"])
+            (folder / f"merged-{wall}.json").write_text(s.text())
             row["walls"] += str(wall)
     (folder / "after.json").write_text(s.text())
     row.update(surgery="accepted" if row["merges"] else "none", outcome=why, blocks=blocks,

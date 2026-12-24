@@ -260,7 +260,7 @@ procedure tidy (real hh) {{
     if ee.valence == 1 and ee.vertex[1].nwall + ee.vertex[2].nwall <= 3 then ee.drop := 1;
     if ee.valence == 2 and (ee.vertex[1].nwall == 0 or ee.vertex[2].nwall == 0) then ee.drop := 1; }};
   delete edge ee where ee.drop == 1;
-  u; V; u;
+  u; vertex_average vertex vv where vv.nwall == 0; u;
 }}
 """
 
@@ -351,9 +351,12 @@ def evolve(exe, s, folder, name, commands):
     return out
 
 
-def relax(exe, s, folder, name, h, steps, newton=False):
-    """Clean the mesh and iterate; the steps of size zero at the end only restore the volume."""
-    return evolve(exe, s, folder, name, f"tidy({h}); g {steps}; " + (
+def relax(exe, s, folder, name, h, steps, newton=False, clean=True):
+    """Clean the mesh and iterate; the steps of size zero at the end only restore the volume.
+
+    `steps` 0 means one step of at most a tenth of the usual size.
+    """
+    return evolve(exe, s, folder, name, (f"tidy({h}); " if clean else "") + (f"g {steps}; " if steps else "optimize 0.05; g 1; ") + (
         "hessian; hessian; hessian; " if newton else "") + "m 0; g 4;\n")
 
 

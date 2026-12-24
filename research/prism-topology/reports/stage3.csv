@@ -1,4 +1,4 @@
-h,merges,walls,control,energy_start,surgery,outcome,blocks,loops,energy_end,volume_error,wet0,wet1,wet2,wet3,wet4,modes,seconds
-0.2,0,,"refused: the wetted part is 1.9 long, over 0.1",6.5356495,none,settled,17,1,6.5356948,1.3322676e-15,2.3432172,0.10802854,0.10795206,0.10802854,0.10795206,"(3, 0)",4
-0.1,0,,"refused: the wetted part is 1.95 long, over 0.05",6.579574,none,settled,7,1,6.5796269,1.9984014e-15,2.3626372,0.13252545,0.13122145,0.13245968,0.13116574,"(3, 0)",4
-0.05,0,,"refused: the wetted part is 1.98 long, over 0.025",6.5768426,none,settled,7,1,6.5768631,3.5527137e-15,2.3575209,0.13368383,0.13392099,0.13363215,0.13394805,"(3, 0)",6
+h,merges,walls,control,energy_start,volume_jump,turn,patch_at_merge,loops_at_merge,euler_at_merge,surgery,outcome,blocks,loops,energy_end,volume_error,wet0,wet1,wet2,wet3,wet4,seconds
+0.2,1,2,"refused: the wetted part is 1.9 long, over 0.1",6.5268474,0.00013722177,11.455452,0.013569756,2,2,accepted,wall patch vanishes,9,2,6.5225234,1.3322676e-15,2.2981806,0.15801621,0.013569756,0.16385646,0.058599455,2
+0.1,1,4,"refused: the wetted part is 1.95 long, over 0.05",6.5795465,2.8873659e-05,7.4319913,0.007384548,2,2,accepted,wall patch vanishes,4,2,6.5684237,8.8817842e-16,2.2612956,0.17355252,0.045115047,0.17124493,0.007384548,2
+0.05,1,4,"refused: the wetted part is 1.98 long, over 0.025",6.5769128,7.7714364e-06,5.675982,0.0058850603,2,2,accepted,wall patch vanishes,30,2,6.5556127,5.5511151e-15,2.2951397,0.20170162,0.069919006,0.19885684,0.0010718067,30
