@@ -1,0 +1,38 @@
+Package scripts that could delete or reuse files (FIX-299, FIX-300, FIX-305), 2026-12-24
+
+Base: 650a77fe. Candidate: f9feb130 (FIX-305), 39129c3d (FIX-300), cf919403 (FIX-299) on claude/fix-ledger.
+sha256 (first 16)  evolver-gui.exe base 071823d09da9dd99, candidate 9194701dfeb37c6f
+
+CHECK  packaging/windows/safety-check.ps1 [-Part stage|selftest|gui] [-Gui DIR] [-Source DIR]
+  Sentinel files in a new directory under build-package-check. stage.ps1 and selftest.ps1 run whole, with
+  stand-in tools, installer and GUI. The selftest copy has another application id and Documents folder.
+                       base                 candidate
+  stage                3 of 6 fail          6 checks, 0 failed
+  selftest             8 of 9 fail          9 checks, 0 failed
+  gui (real GUI)       2 of 5 fail          5 checks, 0 failed
+
+FIX-305
+  base       a new directory with a sentinel at a recorded name is deleted, and also with a record of only a path.
+  candidate  the record holds volume, file ID and creation time. Such a directory, an old path-only record and a
+             junction are refused, before either staging directory is touched. The script's own is still replaced.
+  change     a staging directory made by an older stage.ps1 is refused: choose a new -Out.
+FIX-300
+  base       with a reused -Out and a GUI that writes no log, the earlier snapshot is deleted and the earlier
+             RESULT PASS is read as this run's. Paths outside Documents are deleted. A failed removal is claimed.
+  candidate  each run has a new gui directory. Only a snapshot with the GUI's file name, in a package-self-test-XXXXXX
+             directory that did not exist before the run, is removed, and the removal is checked.
+FIX-299
+  base       with a working directory that allows new files but no new directories (icacls deny AD), the snapshot is
+             saved over an existing file of the same name in the working directory.
+  candidate  the self-test stops with RESULT FAIL before saving. The file is unchanged and no snapshot path is logged.
+             The same stop for a snapshot name already in use is by inspection: the directory is new, so no run
+             reaches it.
+
+NEIGHBORS
+  Real stage.ps1 (build-gui, build-native-270, Inno Setup 6.7.3) twice with one -Out: both build the installer,
+  214 staged files, and the record holds one line. The staged GUI passes its package self-test, 26/26.
+  Routes at QT_SCALE_FACTOR=0.6666666667: startup 170/170, files 116/116, checkpoints 179/179. layout.ps1 passes.
+
+NOT RUN
+  selftest.ps1 with the real installer: it would install into the user's account.
+  The CAD component build: this tree has no evolver-cadimport.exe.

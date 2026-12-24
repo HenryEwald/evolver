@@ -4488,8 +4488,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/verify_package.cpp:40-43, gui/verify_package.cpp:168-180, gui/workflow.cpp:1147-1166
 - Workaround: Use a disposable test profile with an isolated working directory.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on 650a77fe
+- Status: Fixed (cf919403, [package safety checks](validation/fix-ledger/package-safety/checks.txt))
 
 ### FIX-300: Package cleanup can remove an earlier run's snapshot
 
@@ -4504,8 +4504,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: packaging/windows/selftest.ps1:42-57, packaging/windows/selftest.ps1:158-184, packaging/windows/selftest.ps1:246-256, gui/verify_package.cpp:35-42
 - Workaround: Use a new output directory for every invocation and omit RemoveTestFiles.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on 650a77fe
+- Status: Fixed (39129c3d, [package safety checks](validation/fix-ledger/package-safety/checks.txt))
 
 ### FIX-301: Package self-test can proceed to uninstall after installation failed
 
@@ -4584,8 +4584,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: packaging/windows/stage.ps1:61-84, packaging/windows/stage.ps1:169-176
 - Workaround: Choose a fresh Out for each build.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on 650a77fe
+- Status: Fixed (f9feb130, [package safety checks](validation/fix-ledger/package-safety/checks.txt))
 
 ### FIX-306: The Windows dependency check accepts an unsuccessful import scan
 
