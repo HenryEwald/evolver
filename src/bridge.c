@@ -230,6 +230,18 @@ static long bridge_json_bytes(const cJSON *j)
   cJSON_free(text);
   return count;
 }
+/* Keep a finished entry only if its measured size fits. An estimate per kind
+   goes stale when a field is added, and the frame is then refused. */
+static int bridge_add_entry(cJSON *list,cJSON *entry,
+                            struct bridge_budget *budget)
+{
+  if(bridge_spend(budget,bridge_json_tokens(entry),
+                  bridge_json_bytes(entry)+1)) {
+    cJSON_AddItemToArray(list,entry); return 1;
+  }
+  cJSON_Delete(entry);
+  return 0;
+}
 static void bridge_snapshot_budget(const cJSON *j,
                                   struct bridge_budget *budget,long reserve)
 {
@@ -1369,7 +1381,6 @@ static void add_bodies(cJSON *values,struct bridge_budget *budget)
     cJSON *entry;
     ATTR attr;
     if(equal_id(b_id,web.outside_body)) continue; /* as show_volumes() does */
-    if(!bridge_spend(budget,21,200)) break;
     attr=get_battr(b_id);
     entry=cJSON_CreateObject();
     add_id(entry,"id",b_id);
@@ -1380,7 +1391,8 @@ static void add_bodies(cJSON *values,struct bridge_budget *budget)
     add_real(entry,"volconst",get_body_volconst(b_id));
     cJSON_AddBoolToObject(entry,"fixed_volume",(attr & FIXEDVOL)?1:0);
     cJSON_AddBoolToObject(entry,"prescribed_pressure",(attr & PRESSURE)?1:0);
-    cJSON_AddItemToArray(list,entry); listed++;
+    if(!bridge_add_entry(list,entry,budget)) break;
+    listed++;
   }
   add_count(values,"bodies_listed",listed);
 }
@@ -1392,7 +1404,6 @@ static void add_parameters(cJSON *values,struct bridge_budget *budget)
     struct global *g=globals(i);
     cJSON *entry;
     if(!bridge_is_parameter(g)) continue;
-    if(!bridge_spend(budget,17,(long)strlen(g->name)+180)) break;
     entry=cJSON_CreateObject();
     cJSON_AddStringToObject(entry,"name",g->name);
     if(g->flags & STRINGVAL) {
@@ -1409,7 +1420,8 @@ static void add_parameters(cJSON *values,struct bridge_budget *budget)
     cJSON_AddBoolToObject(entry,"read_only",(g->flags & READONLY)?1:0);
     cJSON_AddBoolToObject(entry,"forces_recalc",
         (g->flags & RECALC_PARAMETER)?1:0);
-    cJSON_AddItemToArray(list,entry); listed++;
+    if(!bridge_add_entry(list,entry,budget)) break;
+    listed++;
   }
   add_count(values,"parameters_listed",listed);
 }
@@ -1434,15 +1446,6 @@ static void add_one_symbol(cJSON *list,struct global *g,int permanent,
   else if(g->flags & BOUNDARY_NAME) kind="boundary";
   else if(g->flags & STRINGVAL) kind="string";
   n=((g->flags & (FUNCTION_NAME|PROCEDURE_NAME))?g->attr.procstuff.argcount:0);
-  if(!bridge_spend(budget,14+8*(long)n,(long)strlen(g->name)+180+80*(long)n)) {
-    size_t len=strlen(g->name), needed=len+(extra->used?1:0);
-    if(extra->used+needed<=EVG_TEXT_MAX && budget->bytes>=(long)needed) {
-      if(extra->used) extra->text[extra->used++]=' ';
-      memcpy(extra->text+extra->used,g->name,len+1);
-      extra->used+=len; budget->bytes-=(long)needed;
-    }
-    return;
-  }
   if(g->type>0 && g->type<NUMDATATYPES) type=datatype_name[g->type];
   entry=cJSON_CreateObject();
   cJSON_AddStringToObject(entry,"name",g->name);
@@ -1465,7 +1468,14 @@ static void add_one_symbol(cJSON *list,struct global *g,int permanent,
       cJSON_AddItemToArray(args,arg);
     }
   }
-  cJSON_AddItemToArray(list,entry); (*listed)++;
+  if(bridge_add_entry(list,entry,budget)) { (*listed)++; return; }
+  { size_t len=strlen(g->name), needed=len+(extra->used?1:0);
+    if(extra->used+needed<=EVG_TEXT_MAX && budget->bytes>=(long)needed) {
+      if(extra->used) extra->text[extra->used++]=' ';
+      memcpy(extra->text+extra->used,g->name,len+1);
+      extra->used+=len; budget->bytes-=(long)needed;
+    }
+  }
 }
 static void add_symbols(cJSON *values,struct bridge_budget *budget)
 {
@@ -1530,7 +1540,6 @@ static void add_constraints(cJSON *values,struct bridge_budget *budget)
     struct constraint *con=get_constraint(i);
     cJSON *entry;
     if(!(con->attr & IN_USE)) continue;
-    if(!bridge_spend(budget,26,(long)BRIDGE_FORMULA_CHARS+240)) break;
     entry=cJSON_CreateObject();
     add_count(entry,"number",(long)i);
     if(con->attr & NAMED_THING) cJSON_AddStringToObject(entry,"name",con->name);
@@ -1545,7 +1554,8 @@ static void add_constraints(cJSON *values,struct bridge_budget *budget)
         (con->attr & USURPED_BY_QUANTITY)?1:0);
     add_count(entry,"content_rank",(long)con->content_rank);
     add_formula(entry,"formula",con->formula,'X');
-    cJSON_AddItemToArray(list,entry); listed++;
+    if(!bridge_add_entry(list,entry,budget)) break;
+    listed++;
   }
   add_count(values,"constraints_listed",listed);
 }
@@ -1559,8 +1569,6 @@ static void add_boundaries(cJSON *values,struct bridge_budget *budget)
     struct boundary *bdry=web.boundaries+i;
     cJSON *entry,*coords;
     if(!(bdry->attr & IN_USE)) continue;
-    if(!bridge_spend(budget,24+4*(long)web.sdim,
-                     240+(long)web.sdim*(BRIDGE_FORMULA_CHARS+32))) break;
     entry=cJSON_CreateObject();
     add_count(entry,"number",(long)i);
     if(bdry->attr & NAMED_THING) cJSON_AddStringToObject(entry,"name",bdry->name);
@@ -1579,7 +1587,8 @@ static void add_boundaries(cJSON *values,struct bridge_budget *budget)
       add_formula(c,"formula",bdry->coordf[j],'P');
       cJSON_AddItemToArray(coords,c);
     }
-    cJSON_AddItemToArray(list,entry); listed++;
+    if(!bridge_add_entry(list,entry,budget)) break;
+    listed++;
   }
   add_count(values,"boundaries_listed",listed);
 }
@@ -1605,8 +1614,6 @@ static void add_quantities(cJSON *values,struct bridge_budget *budget)
     if(q->flags & Q_DELETED) continue;
     cJSON *methods;
     int j;
-    if(!bridge_spend(budget,30+18*(long)q->method_count,
-        (long)strlen(q->name)+320+240*(long)q->method_count)) break;
     entry=cJSON_CreateObject();
     cJSON_AddStringToObject(entry,"name",q->name);
     add_count(entry,"index",(long)k);
@@ -1654,7 +1661,8 @@ static void add_quantities(cJSON *values,struct bridge_budget *budget)
             EXTRAS(mi->type)[mi->elmodulus].name);
       cJSON_AddItemToArray(methods,method);
     }
-    cJSON_AddItemToArray(list,entry); listed++;
+    if(!bridge_add_entry(list,entry,budget)) break;
+    listed++;
   }
   add_count(values,"quantities_listed",listed);
 }

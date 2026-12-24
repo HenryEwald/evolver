@@ -186,6 +186,26 @@ try:
         assert values['detail_truncated'] and int(values['parameters_listed'])<int(values['counts']['parameters'])
         assert p.query()['message_type']=='state_snapshot'
         p.shutdown()
+        # FIX-261: long lists stop inside the 2048-token limit, whatever an
+        # entry costs. The client refuses a larger frame.
+        def tokens(j):
+            if isinstance(j,dict): return 1+sum(1+tokens(v) for v in j.values())
+            return 1+sum(map(tokens,j)) if isinstance(j,list) else 1
+        def method_model(n):
+            names=['t31m%d'%i for i in range(n)]
+            return source.replace('vertices\n',''.join('method_instance %s method facet_area\n'%m for m in names)
+                +'quantity t31q info_only'+''.join(' global_method '+m for m in names)+'\nvertices\n',1)
+        for text,ordinary,numerical in ((method_model(50),50,50),(method_model(56),0,56),(method_model(65),0,0),
+                (source+'\nread\n'+''.join('t31p%d := { print 1 }\n'%i for i in range(100)),None,None)):
+            path.write_text(text)
+            p=Peer(source=str(path))
+            for reply,want in ((p.snapshot(),ordinary),(detail_query(p,{'detail_profile':'numerical'}),numerical)):
+                values=reply['payload']['values']
+                assert tokens(reply)<=2048,tokens(reply)
+                if want is None: continue
+                assert sum(len(q['methods']) for q in values['quantities'])==want,(want,values['quantities_listed'])
+                assert values['detail_truncated'] is (want==0)
+            p.shutdown()
     fixture=os.environ.get('EVOLVER_STATE_DETAIL_FIXTURE')
     if fixture:
         p=Peer(source=str(Path(fixture).resolve()))
