@@ -1,0 +1,52 @@
+Thread errors (FIX-329). Windows: TDM-GCC build. Linux: WSL Ubuntu gcc, headless.
+Command: py -3 -X utf8 scripts/thread-error-check.py EVOLVER (20 s limit per run, 10 runs each of -p2 and -p4)
+
+Reported commands before the fix (Windows): -p1 3 of 3 return, -p2 0 of 3, -p4 0 of 3 (10 s limit).
+
+Before the fix (1 run each, 4 s limit):
+FAIL slidestr -p2: 0 of 1 runs agree with serial (2 errors, 2 values)
+FAIL slidestr -p4: 0 of 1 runs agree with serial (2 errors, 2 values)
+FAIL facet -p2: 0 of 1 runs agree with serial (3 errors, 3 values)
+FAIL facet -p4: 0 of 1 runs agree with serial (3 errors, 3 values)
+FAIL vertex -p2: 0 of 1 runs agree with serial (3 errors, 3 values)
+FAIL vertex -p4: 0 of 1 runs agree with serial (3 errors, 3 values)
+FAIL slope -p2: 0 of 1 runs agree with serial (2 errors, 3 values)
+FAIL slope -p4: 0 of 1 runs agree with serial (2 errors, 3 values)
+FAIL load -p2: 0 of 1 runs agree with serial (1 errors, 0 values)
+FAIL load -p4: 0 of 1 runs agree with serial (1 errors, 0 values)
+FAIL exit -p2: 0 of 1 runs agree with serial (1 errors, 0 values)
+FAIL exit -p4: 0 of 1 runs agree with serial (1 errors, 0 values)
+RESULT FAIL
+
+After, Windows:
+ok   slidestr -p2: 10 of 10 runs agree with serial (2 errors, 2 values)
+ok   slidestr -p4: 10 of 10 runs agree with serial (2 errors, 2 values)
+ok   facet -p2: 10 of 10 runs agree with serial (3 errors, 3 values)
+ok   facet -p4: 10 of 10 runs agree with serial (3 errors, 3 values)
+ok   vertex -p2: 10 of 10 runs agree with serial (3 errors, 3 values)
+ok   vertex -p4: 10 of 10 runs agree with serial (3 errors, 3 values)
+ok   slope -p2: 10 of 10 runs agree with serial (2 errors, 3 values)
+ok   slope -p4: 10 of 10 runs agree with serial (2 errors, 3 values)
+ok   load -p2: 10 of 10 runs agree with serial (1 errors, 0 values)
+ok   load -p4: 10 of 10 runs agree with serial (1 errors, 0 values)
+ok   exit -p2: 10 of 10 runs agree with serial (1 errors, 0 values)
+ok   exit -p4: 10 of 10 runs agree with serial (1 errors, 0 values)
+RESULT PASS
+
+After, Linux:
+ok   slidestr -p2: 10 of 10 runs agree with serial (2 errors, 2 values)
+ok   slidestr -p4: 10 of 10 runs agree with serial (2 errors, 2 values)
+ok   facet -p2: 10 of 10 runs agree with serial (3 errors, 3 values)
+ok   facet -p4: 10 of 10 runs agree with serial (3 errors, 3 values)
+ok   vertex -p2: 10 of 10 runs agree with serial (3 errors, 3 values)
+ok   vertex -p4: 10 of 10 runs agree with serial (3 errors, 3 values)
+ok   slope -p2: 10 of 10 runs agree with serial (2 errors, 3 values)
+ok   slope -p4: 10 of 10 runs agree with serial (2 errors, 3 values)
+ok   load -p2: 10 of 10 runs agree with serial (1 errors, 0 values)
+ok   load -p4: 10 of 10 runs agree with serial (1 errors, 0 values)
+ok   exit -p2: 10 of 10 runs agree with serial (1 errors, 0 values)
+ok   exit -p4: 10 of 10 runs agree with serial (1 errors, 0 values)
+RESULT PASS
+
+scripts/threaded-hessian.cmake: -p1, -p2, -p4 equal serial, 5 runs each, on Windows and Linux.
+Smoke and test_real_engine pass (Windows).

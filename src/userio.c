@@ -792,6 +792,13 @@ void kb_error(
   if ( emsg == errmsg ) { fullmsg = msg; size = msgmax; }
   else { fullmsg = errmsg; size = sizeof(errmsg); }
 
+#ifdef THREADS
+  /* The recovery targets below belong to the main thread's stack, so a
+     worker thread stops its task and leaves the error to the main thread. */
+  if ( thread_data_ptrs )
+    worker_error(errnum,emsg,mode);
+#endif
+
   bridge_error(errnum,emsg,mode);
   last_error = errnum;
 

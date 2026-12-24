@@ -1147,6 +1147,100 @@ PROF_PRINT(task_caller)
   data->task_state = 2;
 
 } // end task_caller()
+
+/*****************************************************************************
+*
+* function: worker_error()
+*
+* purpose: Error handling in a worker thread, called by kb_error().  Records
+*          the error and jumps back to run_task(), so the thread still reaches
+*          the barrier that thread_launch() waits at.  Returns if the caller
+*          is not a worker thread, or if the error is a plain warning.
+*/
+
+static jmp_buf worker_jumpbuf[MAXPROCS];  /* back to run_task() */
+
+void worker_error(
+  int errnum,
+  char *emsg,
+  int mode
+)
+{ struct thread_data *data = GET_THREAD_DATA;
+  int i;
+
+  if ( (data == NULL) || !data->task_running ) return;
+  if ( mode == WARNING )
+  { if ( !exit_after_warning && !break_on_warning ) return;
+    for ( i = 0 ; i < warnings_suppressed_count ; i++ )
+      if ( errnum == warnings_suppressed[i] ) return;
+  }
+
+  data->error_number = errnum;
+  data->error_mode = mode;
+  /* leave room for what kb_error() adds */
+  strncpy(data->error_text,emsg,ERRMSGSIZE-200);
+  data->error_text[ERRMSGSIZE-200] = 0;
+  data->error_trace_count = eval_stack_trace_spot;
+  for ( i = 0 ; i < eval_stack_trace_spot ; i++ )
+    data->error_trace[i] = eval_stack_trace[i];
+  data->error_flag = 1;
+  longjmp(worker_jumpbuf[data->worker_id],1);
+} // end worker_error()
+
+/*****************************************************************************
+*
+* function: run_task()
+*
+* purpose: Run one task in a worker thread and come back even if it fails.
+*/
+
+static void run_task(struct thread_data *data)
+{
+  data->error_flag = 0;
+  eval_stack_trace_spot = 0;
+  data->stack_top = data->eval_stack;
+  data->frame_spot = 0;
+  if ( setjmp(worker_jumpbuf[data->worker_id]) == 0 )
+  { data->task_running = 1;
+    task_caller(thread_task);
+  }
+  else
+  { /* stopped by worker_error() */
+    if ( data->web_locked ) myunlock_web();
+    if ( data->element_locked ) myunlock_element(NULLID);
+    FPRESET;
+    /* Other workers wait until this one is past their stage. */
+    thread_stages[data->worker_id].stage = max_thread_stages+1;
+  }
+  data->task_running = 0;
+} // end run_task()
+
+/*****************************************************************************
+*
+* function: report_worker_error()
+*
+* purpose: Called in the main thread when all workers have finished a task.
+*          Raises the error of the first worker that failed, if any.  The
+*          choice does not depend on timing.
+*/
+
+static void report_worker_error(void)
+{ int i,k;
+
+  for ( i = 0 ; i < nprocs ; i++ )
+  { struct thread_data *data = thread_data_ptrs[i];
+    if ( !data->error_flag ) continue;
+    for ( k = 0 ; k < nprocs ; k++ )
+      thread_data_ptrs[k]->error_flag = 0;
+    /* calls in the worker continue the main thread's call trace */
+    for ( k = 0 ; k < data->error_trace_count
+                      && eval_stack_trace_spot < TRACEMAX ; k++ )
+      eval_stack_trace[eval_stack_trace_spot++] = data->error_trace[k];
+    strcpy(errmsg,data->error_text);
+    kb_error(data->error_number,errmsg,data->error_mode);
+    return;
+  }
+} // end report_worker_error()
 #endif
 
 #ifdef WINTHREADS
@@ -1186,7 +1280,7 @@ DWORD WINAPI winthread_worker( void * arg )
     if ( InterlockedDecrement(&barrier_count) == 0 )
        SetEvent(mainthread_wakeup);
     WaitForSingleObject(workthread_wakeup,INFINITE);
-    task_caller(thread_task);
+    run_task(data);
   }
 } // end winthread_worker()
 #endif
@@ -1226,7 +1320,7 @@ void *pthread_worker( void * arg )
 }
 #endif
 
-    task_caller(thread_task);
+    run_task(data);
 
 #ifdef PTHREAD_LOG
 { /* log thread event */
@@ -1580,6 +1674,7 @@ void thread_launch(int task, int element_type)
   barrier_count = procs_requested;
   SetEvent(workthread_wakeup);
   WaitForSingleObject(mainthread_wakeup,INFINITE);
+  report_worker_error();
 
   /* Cleanup and amalgamation of data */
   switch ( task )
@@ -1655,6 +1750,7 @@ void thread_launch(int task, int element_type)
   /* wait for workers to begin waiting; */
   pthread_cond_wait(&mainthread_wakeup,&thread_mutex);
   pthread_mutex_unlock(&thread_mutex);
+  report_worker_error();
 
 #ifdef PTHREAD_LOG
 { /* log thread event */
@@ -1777,10 +1873,12 @@ int mylock_element(element_id id)
      element_locks++;
     }
    else element_unlocks++; 
+   GET_THREAD_DATA->element_locked = 1;
    return 0;  /* so can be used in conditionals */
 }
 int myunlock_element(element_id id)
-{  LeaveCriticalSection(element_mutex_ptr); 
+{  GET_THREAD_DATA->element_locked = 0;
+   LeaveCriticalSection(element_mutex_ptr); 
    return 0;
 }
 int mylock_web(void)
@@ -1789,10 +1887,12 @@ int mylock_web(void)
      web_locks++;
     }
    else web_unlocks++; 
+   GET_THREAD_DATA->web_locked = 1;
    return 0;
 }
 int myunlock_web(void)
-{  LeaveCriticalSection(web_mutex_ptr); 
+{  GET_THREAD_DATA->web_locked = 0;
+   LeaveCriticalSection(web_mutex_ptr); 
    return 0;
 }
 struct thread_data *win_get_thread_data(DWORD key)
@@ -1804,10 +1904,26 @@ struct thread_data *win_get_thread_data(DWORD key)
 /* One mutex for all elements, as in the Windows build. */
 int mylock_element(element_id id)
 { pthread_mutex_lock(&element_mutex);
+  GET_THREAD_DATA->element_locked = 1;
   return 0;  /* so can be used in conditionals */
 }
 int myunlock_element(element_id id)
-{ pthread_mutex_unlock(&element_mutex);
+{ GET_THREAD_DATA->element_locked = 0;
+  pthread_mutex_unlock(&element_mutex);
+  return 0;
+}
+int mylock_web(void)
+{ if ( pthread_mutex_trylock(&web_mutex) == EBUSY )
+  { pthread_mutex_lock(&web_mutex);
+    web_locks++;
+  }
+  else web_unlocks++;
+  GET_THREAD_DATA->web_locked = 1;
+  return 0;
+}
+int myunlock_web(void)
+{ GET_THREAD_DATA->web_locked = 0;
+  pthread_mutex_unlock(&web_mutex);
   return 0;
 }
 #endif

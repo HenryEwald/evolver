@@ -304,8 +304,8 @@ char volume_method_name[100];  /* for replacing default */
 int dirichlet_flag;  /* to do area hessian with Dirichlet hessian */
 int sobolev_flag;  /* to do area hessian with Sobolev hessian */
 
-struct treenode *eval_stack_trace[TRACEMAX+2];
-int eval_stack_trace_spot;  // points to next empty spot
+THREAD_LOCAL struct treenode *eval_stack_trace[TRACEMAX+2];
+THREAD_LOCAL int eval_stack_trace_spot;  // points to next empty spot
 
 FILE *logfd = NULL;  /* command log file */
 int read_depth;  /* for nested reads */
@@ -565,7 +565,7 @@ int graphics_title2_global; /* id number for graphics_title2 in symbol table */
 int graphics_title3_global; /* id number for graphics_title3 in symbol table */
 char *msg;      /* for constructing user messages */
 int msgmax;     /* length allocated */
-char errmsg[ERRMSGSIZE];  /*  for kb_error() routine */
+THREAD_LOCAL char errmsg[ERRMSGSIZE];  /*  for kb_error() routine */
 int suppress_erroutstring; /* to temporarily quiet erroutstring() */
 
 jmp_buf jumpbuf[MAXCMDDEPTH];    /* for error recovery  */

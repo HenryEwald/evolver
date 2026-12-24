@@ -467,12 +467,22 @@ struct dstack { REAL value, deriv[2*MAXCOORD];
 /* x^y and its partial derivatives, from power_partials() */
 struct power_partials { REAL value, x, y, xx, xy, yy; };
 
+/* Each thread needs its own error text and call trace: worker threads
+   evaluate expressions at the same time, and several can fail at once. */
+#if defined(THREADS) && defined(_MSC_VER)
+#define THREAD_LOCAL __declspec(thread)
+#elif defined(THREADS) && defined(__GNUC__)
+#define THREAD_LOCAL __thread
+#else
+#define THREAD_LOCAL
+#endif
+
 // For printing stack trace in case of error. Acts as circular
 // buffer in case of overflow, so you have the most recent
 // calls in case of error.
 #define TRACEMAX 100
-extern struct treenode *eval_stack_trace[TRACEMAX+2];
-extern int eval_stack_trace_spot;  // points to 
+extern THREAD_LOCAL struct treenode *eval_stack_trace[TRACEMAX+2];
+extern THREAD_LOCAL int eval_stack_trace_spot;  // points to 
 #define PUSH_TRACE { if ( eval_stack_trace_spot >= TRACEMAX ) \
             eval_stack_trace_spot = 0;                        \
         eval_stack_trace[eval_stack_trace_spot++] = node;  }  
@@ -1088,7 +1098,7 @@ extern int graphics_title3_global; /* id number for graphics_title3 in symbol ta
 extern char *msg;      /* for constructing user messages */
 extern int msgmax;     /* length allocated */
 #define ERRMSGSIZE 2000
-extern char errmsg[ERRMSGSIZE];  /* for error() routine */
+extern THREAD_LOCAL char errmsg[ERRMSGSIZE];  /* for error() routine */
 extern int suppress_erroutstring; /* to temporarily quiet erroutstring() */
 extern int  parse_error_flag;  /* set when parser hits error */
 extern int parse_errors;     /* for counting errors */
@@ -2298,6 +2308,16 @@ struct thread_data {  /* per thread data, pointed to by thread_data_key */
          int task_serial_number; 
          int task_state;  /* for debugging */
          int in_crit;  /* for debugging */
+         int task_running; /* set while a worker thread runs a task */
+         int web_locked;      /* locks held, for release after an error */
+         int element_locked;
+         /* error that stopped the task, reported by thread_launch() */
+         int error_flag;
+         int error_number;
+         int error_mode;
+         char error_text[ERRMSGSIZE];
+         struct treenode *error_trace[TRACEMAX+2]; /* calls in progress */
+         int error_trace_count;
          element_id iteration_id;
          REAL total_energy;
          REAL total_area;
@@ -2335,9 +2355,8 @@ extern void * web_mutex_ptr;
 #define GET_THREAD_DATA ((struct thread_data *)pthread_getspecific(thread_data_key))
 #define LOCK_ELEMENT(id)  (threadflag ? mylock_element(id) : 0)
 #define UNLOCK_ELEMENT(id)  (threadflag ? myunlock_element(id) : 0)
-#define LOCK_WEB  (threadflag ? ((pthread_mutex_trylock(web_mutex_ptr)==EBUSY)?\
-           (pthread_mutex_lock(web_mutex_ptr),web_locks++): web_unlocks++ ): 0)
-#define UNLOCK_WEB  (threadflag ? pthread_mutex_unlock(web_mutex_ptr): 0)
+#define LOCK_WEB  (threadflag ? mylock_web() : 0)
+#define UNLOCK_WEB  (threadflag ? myunlock_web() : 0)
 extern pthread_key_t thread_data_key;
 #define GET_THREAD_ID  (((struct thread_data*)(GET_THREAD_DATA))->worker_id)
 #endif

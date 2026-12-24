@@ -276,6 +276,7 @@ int mylock_element(element_id);
 int myunlock_element(element_id);
 element_id thread_next_element(void);
 void thread_launch(int,int);
+void worker_error(int,char*,int);
 void thread_project_all(int);
 void thread_calc_facet_energy(void);
 void thread_calc_facet_forces(void);
