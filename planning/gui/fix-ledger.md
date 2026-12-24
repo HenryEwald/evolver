@@ -3447,8 +3447,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/ide/findbar.cpp:48, gui/ide/findbar.cpp:119-137, gui/ide/findbar.cpp:150-161, gui/ide/findbar.cpp:221-229
 - Workaround: Use project preview or replace individual matches after checking their location.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `ide-editor` route on the unfixed build
+- Status: Fixed (fff3d333, [find and replace checks](validation/fix-ledger/find-replace/checks.txt))
 
 ### FIX-235: An active Find selection range is reused across tabs and length-changing edits
 
@@ -3463,8 +3463,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/ide/editorworkspace.cpp:524-528, gui/ide/findbar.cpp:104-137, gui/ide/findbar.cpp:156-161, gui/ide/findbar.cpp:207-228
 - Workaround: Reopen Find with a fresh selection after changing tabs or text.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `ide-editor` route on the unfixed build
+- Status: Fixed (fff3d333, [find and replace checks](validation/fix-ledger/find-replace/checks.txt))
 
 ### FIX-236: F3 after closing Find can select a previous document's offsets
 
@@ -3479,8 +3479,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/ide/editorworkspace.cpp:528, gui/ide/editorworkspace.cpp:1297-1299, gui/ide/findbar.cpp:104-117, gui/ide/findbar.cpp:140-148, gui/ide/findbar.cpp:190-204
 - Workaround: Reopen Ctrl+F after a tab switch.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `ide-editor` route on the unfixed build
+- Status: Fixed (fff3d333, [find and replace checks](validation/fix-ledger/find-replace/checks.txt))
 
 ### FIX-237: Find registers a lambda with a connection mode that asserts in Qt debug builds
 
@@ -3495,8 +3495,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/ide/findbar.cpp:104-116, gui/ide/editorworkspace.cpp:1958-1962, gui/README.md:1278
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `ide-editor` route on the unfixed build
+- Status: Fixed (fff3d333, [find and replace checks](validation/fix-ledger/find-replace/checks.txt))
 
 ### FIX-238: Editing the replacement field skips the selected first match
 
@@ -3511,8 +3511,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/ide/findbar.cpp:66-74, gui/ide/findbar.cpp:150-153, gui/ide/findbar.cpp:190-213
 - Workaround: After entering replacement text, explicitly navigate back to the desired match.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `ide-editor` route on the unfixed build
+- Status: Fixed (fff3d333, [find and replace checks](validation/fix-ledger/find-replace/checks.txt))
 
 ### FIX-239: Project Replace can change comment text with Comments disabled
 
@@ -3527,8 +3527,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/ide/fesearch.cpp:84-106, gui/ide/fesearch.cpp:126-130, gui/ide/searchpanel.cpp:105-114, gui/verify_idenavigation.cpp:260-271
 - Workaround: Restrict patterns to the code token and review every replacement.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `fesearch` unit on the unfixed build
+- Status: Fixed (10e5e804, [find and replace checks](validation/fix-ledger/find-replace/checks.txt))
 
 ### FIX-240: A cancelled final element page can still publish an export
 

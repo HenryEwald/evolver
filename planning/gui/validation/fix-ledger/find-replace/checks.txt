@@ -1,0 +1,40 @@
+Editor find and replace (FIX-234 to FIX-239), 2026-12-24
+
+Base: 82565a12 plus the new checks. Candidate: 10e5e804 (search) and fff3d333 (find bar), on claude/fix-ledger.
+Real windows off the desktop, real engine, no retry. Raw output stays in build-gui/relay-routes and relay-checks.
+
+NEW CHECKS                                                                               base    candidate
+  ide-editor     FIX-234 one selected word limits Replace all to that word               FAIL    PASS
+  ide-editor     FIX-234 in selection without a selection replaces nothing               FAIL    PASS
+  ide-editor     FIX-234 reopening without a selection: whole file, button off           FAIL    PASS
+  ide-editor     FIX-235 a range selected in one tab edits nothing in another            FAIL    PASS
+  ide-editor     FIX-235 back in its own tab the range still limits Replace all          PASS    PASS
+  ide-editor     FIX-235 shorter replacements do not pull later text into the range      FAIL    PASS
+  ide-editor     FIX-235 a longer replacement keeps the second match in the range        FAIL    PASS
+  ide-editor     FIX-235 the range moves with text inserted above it (non-ASCII text)    FAIL    PASS
+  ide-editor     FIX-236 F3 in a tab without the word selects nothing                    FAIL    PASS
+  ide-editor     FIX-236 F3 with Find closed says there is no match                      FAIL    PASS
+  ide-editor     FIX-236 F3 after an edit with Find closed selects the word              FAIL    PASS
+  ide-editor     FIX-237 typing refreshes Find on the first and second visit             FAIL    PASS
+  ide-editor     FIX-238 Replace acts on the selected first match, one Undo reverts it   FAIL    PASS
+  unit fesearch  FIX-239 five spans that cross between code and a comment                FAIL    PASS
+  unit fesearch  FIX-239 matches entirely in code or entirely in a comment stay          PASS    PASS
+The checks compare the whole text after Replace, so any change outside the range fails them.
+Totals on the candidate: ide-editor 126/126 (base 114/126), fesearch 35/35 (base 30/35).
+
+NEIGHBORS (candidate, all pass)
+  ide-navigation 84/84, ide-writing 35/35, ide-diagnostics 58/58, ide-session 67/67, test-mode 21/21
+  unit ferename 24/24, unit idenavigation 29/29
+  Not run: visual-styles, which captures the find bar. It is a serial route that takes focus. No style was changed.
+
+BEHAVIOR NOW
+  In selection takes the text selected when it is switched on. A multi-line selection still switches it on.
+  The range belongs to one editor and moves with its edits. In another tab, or with nothing selected, the button
+  stays on, the bar says "Nothing selected" and nothing can be replaced. Closing Find ends the limit.
+  Text typed exactly at an edge of the range is outside it. So is a match at the edge that Undo puts back: the range
+  can lose such a match but never gains text.
+  Opening Find on a selected word now keeps that word selected. Before, the selection moved to the first match.
+  FIX-237: a small Qt 6.8.3 program with a lambda and Qt::UniqueConnection got an invalid connection both times it
+  connected, and no calls. So in the release build typing never refreshed Find. The assertion for debug builds is
+  in QtCore/qobject.h; it was read, not reproduced (the QT_FORCE_ASSERTS program exited with 127 and no message).
+  The connection is now kept and dropped on a tab change. A run of edits leads to one search 100 ms after the last.
