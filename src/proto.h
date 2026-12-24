@@ -815,6 +815,7 @@ void constraint_free (struct constraint *);
 
 REAL find_flux (facet_id);
 int is_constant (int);
+int never_fails (int);
 void free_expr (struct expnode *);
 void perm_free_expr (struct expnode *);
 void startup (char *);

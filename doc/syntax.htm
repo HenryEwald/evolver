@@ -316,10 +316,12 @@ whitespace</a> and followed
 
 <dt> idiv </dt><dd>Integer divide. Rounds toward zero, then does
 integer division.  Ex:  7 idiv 2 is 3; -3.5 idiv 2.1 is -1;  -3 idiv 2 is -1.
+A divisor that rounds to zero, as in 7 idiv 0.5, is an error.
 <p></dd> 
 <dt>%, mod</dt><dd>Real arithmetic modulus, x % y = x - floor(x/y)*y.<p></dd>
 <dt> imod</dt><dd> Integer arithmetic modulus,
-x imod y = floor(x) - floor(floor(x)/floor(y))*floor(y). <p></dd>
+x imod y = floor(x) - floor(floor(x)/floor(y))*floor(y).
+A modulus with floor(y) zero, as in 7 imod 0.5, is an error. <p></dd>
 <dt> =</dt><dd> NOT an assignment operator.  Treated as low-precedence '-'
   so level-set constraint formulas like x^2 + y^2 - R^2 may be written
   naturally as x^2 + y^2 = R^2.<p></dd>

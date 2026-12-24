@@ -3334,8 +3334,10 @@ void more_makenode(
          { /* fold constants */
            listtop--;
            list[listtop].type = PUSHCONST_NODE;
-           if ( list[listtop].op1.real < 0.0 )
-             kb_error(1425,"log of negative number.\n", COMMAND_ERROR );
+           if ( list[listtop].op1.real <= 0.0 )
+           { kb_error(1425,"Log of zero or negative number.\n", COMMAND_ERROR );
+             list[listtop].op1.real = 1.0; /* kb_error returns in a datafile */
+           }
            list[listtop].op1.real = log(list[listtop].op1.real);
            break;
          }
@@ -3910,11 +3912,11 @@ void more_makenode(
           list[listtop].type = PUSHCONST_NODE;
           list[listtop].stack_delta = 1;
         }
-        else if ( is_constant(left) && (list[left].op1.real==0.0) )
+        else if ( is_constant(left) && (list[left].op1.real==0.0) && never_fails(right) )
          { 
            listtop = left; /* just leave 0 */
          }
-        else if ( ( is_constant(right) && (list[right].op1.real==0.0) ) )
+        else if ( is_constant(right) && (list[right].op1.real==0.0) && never_fails(left) )
          { subtree_swap(&left,&right);
            listtop = right; /* just leave 0 */
          }
@@ -3945,16 +3947,13 @@ void more_makenode(
           if ( list[right].op1.real == 0.0 ) 
           {
              kb_error(1441,"Divide by zero.",COMMAND_ERROR);
+             list[listtop].op1.real = 0.0; /* kb_error returns in a datafile */
           }
-          list[listtop].op1.real = list[left].op1.real / list[right].op1.real;
+          else
+            list[listtop].op1.real = list[left].op1.real / list[right].op1.real;
           list[listtop].type = PUSHCONST_NODE;
         }
-        else if  ( is_constant(left) && (list[left].op1.real==0.0) ) 
-        { listtop = left; /* just leave 0 */
-          list[listtop].op1.real = 0.0;
-          list[listtop].type = PUSHCONST_NODE;
-          list[listtop].stack_delta = 1;
-        }
+        /* 0/x is not folded, since x may be zero at run time */
         else if ( is_constant(right) && (list[right].op1.real==0.0) )
            kb_error(1442,"Divide by zero.",COMMAND_ERROR);
         else if ( is_constant(right) && (list[right].op1.real==1.0) )
@@ -3976,7 +3975,12 @@ void more_makenode(
           if ( (left != listtop) || (right != listtop+1) )
              kb_error(1443,"Internal error: Constant folding not working.",
                COMMAND_ERROR);
-          list[listtop].op1.real = list[left].op1.real - 
+          if ( list[right].op1.real == 0.0 )
+          { kb_error(8756,"Modulus base zero.",COMMAND_ERROR);
+            list[listtop].op1.real = 0.0; /* kb_error returns in a datafile */
+          }
+          else
+            list[listtop].op1.real = list[left].op1.real - 
               floor(list[left].op1.real / list[right].op1.real)
               *list[right].op1.real;
           list[listtop].type = PUSHCONST_NODE;
@@ -3998,7 +4002,12 @@ void more_makenode(
           if ( (left != listtop) || (right != listtop+1) )
              kb_error(1444,"Internal error: Constant folding not working.",
                COMMAND_ERROR);
-          list[listtop].op1.real = floor(list[left].op1.real) - 
+          if ( floor(list[right].op1.real) == 0.0 )
+          { kb_error(8757,"Modulus base zero.",COMMAND_ERROR);
+            list[listtop].op1.real = 0.0; /* kb_error returns in a datafile */
+          }
+          else
+            list[listtop].op1.real = floor(list[left].op1.real) - 
               floor(floor(list[left].op1.real)/floor(list[right].op1.real))
               *floor(list[right].op1.real);
           list[listtop].type = PUSHCONST_NODE;
@@ -4020,7 +4029,12 @@ void more_makenode(
           if ( (left != listtop) || (right != listtop+1) )
              kb_error(1445,"Internal error: Constant folding not working.",
                COMMAND_ERROR);
-          list[listtop].op1.real = 
+          if ( (int)(list[right].op1.real) == 0 )
+          { kb_error(8758,"Division by zero.",COMMAND_ERROR);
+            list[listtop].op1.real = 0.0; /* kb_error returns in a datafile */
+          }
+          else
+            list[listtop].op1.real = 
               (int)(list[left].op1.real)/(int)(list[right].op1.real);
           list[listtop].type = PUSHCONST_NODE;
           list[listtop].stack_delta = 1;
@@ -4660,6 +4674,41 @@ int is_constant(int node)
         return 0;
   }
 } // end is_constant()
+
+/******************************************************************
+*
+*  Function: never_fails()
+*
+*  Purpose:  See if a subtree has a value for all arguments and no side
+*            effects, so that multiplying it by a literal zero may drop it.
+*/
+
+int never_fails(int node)
+{ 
+  switch(list[node].type)
+  {  case PUSHPI_NODE:
+     case PUSHE_NODE:
+     case PUSHCONST_NODE:
+     case PUSHPARAM_NODE:
+     case PUSHGLOBAL_NODE:
+        return 1;
+     case PLUS_NODE:
+     case MINUS_NODE:
+     case EQUATE_NODE:
+     case TIMES_NODE:
+        return never_fails(node+list[node].left)
+                && never_fails(node+list[node].right);
+     case CHS_NODE:
+     case SQR_NODE:
+     case ABS_NODE:
+     case SIN_NODE:
+     case COS_NODE:
+     case ATAN_NODE:
+        return never_fails(node+list[node].left);
+     default:
+        return 0;
+  }
+} // end never_fails()
  
 /**********************************************************************
 *

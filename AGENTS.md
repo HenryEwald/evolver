@@ -129,6 +129,8 @@ cmake -P scripts/smoke.cmake
   against differences and exact values, seconds).
 - For changes to `asinh`, `atanh`, `tanh`, `asin` or `acos` in the same files, run `scripts/inverse-check.py` with the
   same arguments (seconds).
+- For changes to `idiv`, `imod`, `%`, `log`, division or constant folding in the same files, run
+  `scripts/constant-check.py` with the same arguments (literals against run-time values, seconds).
 - For a custom session: `printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe`.
   Send `q` twice: once leaves the surface and once exits the datafile prompt.
   Avoid graphics commands during unattended validation.

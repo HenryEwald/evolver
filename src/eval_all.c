@@ -686,7 +686,7 @@ void eval_all(
 
       case IMOD_NODE:
            stacktop--;
-           if ( stacktop[1].value == 0.0 ) 
+           if ( floor(stacktop[1].value) == 0.0 ) 
              kb_error(1021,"Modulus base zero.\n",RECOVERABLE);
 
            stacktop[0].value = floor(stacktop[0].value) - 

@@ -1694,7 +1694,7 @@ REAL eval (
 
       case IMOD_NODE:
         stacktop--;
-        if ( stacktop[1] == 0.0 ) 
+        if ( floor(stacktop[1]) == 0.0 ) 
         { if ( valid_id(self_id) )
             sprintf(errmsg,"Modulus base zero in %s, %s %s.\n",ex_current.name,
              typenames[id_type(self_id)],ELNAME(self_id));

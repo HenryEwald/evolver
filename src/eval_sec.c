@@ -638,7 +638,7 @@ void eval_second(
 
        case IMOD_NODE:
              stacktop--;
-             if ( stacktop[1].value == 0.0 ) 
+             if ( floor(stacktop[1].value) == 0.0 ) 
                { sprintf(errmsg,"Modulus base 0.\n");
                  sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
                     file_names[node->file_no],node->line_no);
