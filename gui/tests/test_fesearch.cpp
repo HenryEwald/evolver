@@ -86,6 +86,23 @@ UNIT_SUITE(fesearch)
         u.check(lm.size()==1 && !legacyOk && kept==legacy && failure.contains("U+0100"),
                 "an unstorable replacement is refused and the file kept: "+failure);
     }
+    {   // FIX-239: a match that reaches into an unchecked scope is not a match.
+        SearchOptions code; code.comments=false; SearchOptions notes; notes.declarations=notes.elements=notes.read=false;
+        SearchOptions codeRe=code; codeRe.regex=true;
+        const QString text="read\nprint angle // note\n// angle\nx /* c */ + angle\n/* open\nin */ angle\n";
+        u.check(searchText(text,false,"angle // note",code).isEmpty(),"code into a // comment is excluded without comments");
+        u.check(searchText(text,false,"angle // note",all).size()==1,"and found with every scope on");
+        u.check(searchText(text,false,"angle // note",notes).isEmpty(),"and excluded with comments alone");
+        u.check(searchText(text,false,"x.*angle",codeRe).isEmpty(),"a match around a /* */ comment is excluded without comments");
+        u.check(searchText(text,false,"c */ + angle",notes).isEmpty(),"comment into code is excluded with comments alone");
+        u.check(searchText(text,false,"in */ angle",notes).isEmpty() && searchText(text,false,"in */ angle",code).isEmpty(),
+                "the end of an open comment into code is excluded by either scope");
+        u.check(lineNumbers(searchText(text,false,"angle",code))==QList<int>({2,4,6}),"matches entirely in code stay");
+        u.check(lineNumbers(searchText(text,false,"angle",notes))==QList<int>({3}),"a match entirely in a comment stays with comments alone");
+        const QByteArray bytes="read\r\nprint angle // note\r\nprint angle\r\n"; const QString with=QStringLiteral("theta");
+        const auto m=searchText(DocumentState::fromBytes(bytes,"c.fe").text(),false,"angle( // note)?",codeRe,&with);
+        u.check(replaceInBytes(bytes,"c.fe",m)=="read\r\nprint angle // note\r\nprint theta\r\n","Replace leaves the excluded comment's bytes alone");
+    }
     {   // Several files.
         const QVector<SearchFile> files{{"a.fe","x angle\n",false},{"b.cmd","print angle\n",true},{"c.fe","none\n",false}};
         const auto r=search(files,"angle",all);

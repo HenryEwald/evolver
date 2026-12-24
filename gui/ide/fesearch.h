@@ -3,7 +3,7 @@
 // scoped by the Evolver grammar. A match's scope comes from FeLexer: a match
 // that starts in a comment is a comment; otherwise the region of its line
 // decides (header declarations, element rows, read commands and .cmd
-// scripts). Replace edits are text edits (IDE-7); a closed file is rewritten
+// scripts). A match that reaches into an unchecked scope is left out (FIX-239). Replace edits are text edits (IDE-7); a closed file is rewritten
 // through DocumentState so every untouched byte stays (IDE-8).
 #include "ide/textedit.h"
 

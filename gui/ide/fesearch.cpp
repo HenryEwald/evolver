@@ -90,16 +90,22 @@ QVector<SearchMatch> searchText(const QString &text,bool script,const QString &q
             const auto m=it.next();
             if(m.capturedLength()==0) continue;
             const int col=int(m.capturedStart());
-            bool comment=false;
-            for(const auto &t:lexed.tokens) if(t.kind==Tok::Comment && col>=t.begin && col<t.begin+t.length) comment=true;
             // A line that starts inside an open /* */ is a comment up to its first token.
-            if(!comment && state.inBlockComment && (lexed.tokens.isEmpty() || col<lexed.tokens.first().begin)) comment=true;
-            SearchScope scope=comment?SearchScope::Comments:
-                              FeLexer::isElementRegion(region)?SearchScope::Elements:
-                              region==Region::Read || region==Region::Script?SearchScope::Read:SearchScope::Declarations;
-            const bool keep=(scope==SearchScope::Comments && o.comments) || (scope==SearchScope::Elements && o.elements) ||
-                            (scope==SearchScope::Read && o.read) || (scope==SearchScope::Declarations && o.declarations);
+            const int open=!state.inBlockComment?0:lexed.tokens.isEmpty()?int(line.size()):lexed.tokens.first().begin;
+            auto inComment=[&](int c) {
+                if(c<open) return true;
+                for(const auto &t:lexed.tokens) if(t.kind==Tok::Comment && c>=t.begin && c<t.begin+t.length) return true;
+                return false;
+            };
+            const SearchScope lineScope=FeLexer::isElementRegion(region)?SearchScope::Elements:
+                                        region==Region::Read || region==Region::Script?SearchScope::Read:SearchScope::Declarations;
+            const bool lineOn=lineScope==SearchScope::Elements?o.elements:lineScope==SearchScope::Read?o.read:o.declarations;
+            // FIX-239: every character must be in a checked scope, because Replace takes the whole match.
+            bool keep=true;
+            if(!o.comments || !lineOn)
+                for(int c=col,end=int(m.capturedEnd());keep && c<end;++c) keep=inComment(c)?o.comments:lineOn;
             if(!keep) continue;
+            const SearchScope scope=inComment(col)?SearchScope::Comments:lineScope;
             SearchMatch s; s.line=l; s.column=col; s.length=int(m.capturedLength()); s.begin=offset+col;
             s.scope=scope; s.lineText=line; s.matched=m.captured(0);
             if(replacement) s.replacement=o.regex?expandReplacement(*replacement,m.capturedTexts()):*replacement;
