@@ -3243,6 +3243,26 @@ struct qinfo *e_info;
     Linear model only for the moment
 **********************************************************************/
 
+/* Endpoints closer than this times the radius to being opposite count as opposite.
+   Must exceed the tolerance to which vertices lie on their sphere. */
+#define SPHERE_OPPOSITE 1e-10
+
+/*********************************************************************
+*
+* function: spherical_arc_opposite_error()
+*
+* purpose:  stop where a great circle arc has no derivatives, since its 
+*           endpoints are opposite.
+*/
+
+void spherical_arc_opposite_error(e_info)
+struct qinfo *e_info;
+{ sprintf(errmsg,
+   "Edge %s has opposite endpoints on its sphere, so its great circle arc is ambiguous.\n",
+      ELNAME(e_info->id));
+  kb_error(8766,errmsg,RECOVERABLE);
+}
+
 /*********************************************************************
 *
 * function: spherical_arc_length_all()
@@ -3257,7 +3277,7 @@ int mode;
 { int i,j;
   REAL density = 1.0;
   REAL radius = sqrt(SDIM_dot(e_info->x[0],e_info->x[0]));
-  REAL c,value;
+  REAL c,d,value;
   struct method_instance *mi = METH_INSTANCE(e_info->method);
 
   /* Linear mode only for now */
@@ -3266,8 +3286,13 @@ int mode;
     density = get_edge_density(e_info->id);
 
   c = SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]);
-  value = 2*radius*asin(sqrt(c)/2/radius);
-  
+  /* d is sqrt(4*radius*radius - c), accurate also for nearly opposite endpoints */
+  for ( i = 0, d = 0.0 ; i < SDIM ; i++ )
+  { REAL s = e_info->x[0][i] + e_info->x[1][i];
+    d += s*s;
+  }
+  d = sqrt(d);
+  value = 2*radius*atan2(sqrt(c),d);
 
   if ( mode == METHOD_VALUE )
     if ( mi->flags & DEFAULT_INSTANCE )
@@ -3278,10 +3303,13 @@ int mode;
   value *= density;
   if ( mode == METHOD_VALUE ) return value;
 
+  if ( c == 0.0 ) return value;  /* no force or stiffness, as edge_length */
+  if ( d <= SPHERE_OPPOSITE*radius ) spherical_arc_opposite_error(e_info);
+
   /* gradient */
   for ( i = 0 ; i < SDIM ; i++ )
   { REAL g =
-      density*2*radius/sqrt(4*radius*radius - c)/sqrt(c)*
+      density*2*radius/d/sqrt(c)*
             e_info->sides[0][0][i];
     e_info->grad[0][i] = -g;
     e_info->grad[1][i] =  g;
@@ -3292,15 +3320,14 @@ int mode;
   /* hessian */
   for ( i = 0 ; i < SDIM ; i++ )
     for ( j = 0 ; j < SDIM ; j++ )
-    { REAL h,d;
-      d = sqrt(4*radius*radius - c);
+    { REAL h;
       h = (-.5)/d/d/d*(-2*e_info->sides[0][0][j])/sqrt(c)* 
             e_info->sides[0][0][i]
-       +  1/sqrt(4*radius*radius - c)*(-.5)/sqrt(c)
+       +  1/d*(-.5)/sqrt(c)
              /sqrt(c)/sqrt(c)*2*e_info->sides[0][0][j]*
             e_info->sides[0][0][i];
       if ( i == j ) 
-        h +=  1/sqrt(4*radius*radius - c)/sqrt(c);
+        h +=  1/d/sqrt(c);
       h *= density*2*radius;
       e_info->hess[0][0][i][j] =  h;
       e_info->hess[1][0][i][j] = -h;
@@ -3335,8 +3362,8 @@ struct qinfo *e_info;
 
 /***********************************************************************
     Named Method spherical_arc_area
-    Assumes vertices of an edge are on a sphere (in any dimension).
-    Value is the area of the spherical triangle to the south pole.
+    Assumes vertices of an edge are on a sphere in three dimensions.
+    Value is the area of the spherical triangle to the north or south pole.
 ***********************************************************************/
 
 #define NORTH 1
@@ -3349,6 +3376,8 @@ void spherical_arc_area_init(
 {
   if ( web.modeltype != LINEAR )
     kb_error(3944,"spherical_arc_area only in LINEAR mode.\n",RECOVERABLE);
+  if ( SDIM != 3 )
+    kb_error(8768,"spherical_arc_area methods need space dimension 3.\n",RECOVERABLE);
 }
 
 REAL spherical_arc_area_all(e_info,mode,pole)
@@ -3360,9 +3389,7 @@ int pole; /* NORTH or SOUTH */
   REAL *x[2];
   REAL rad = pole*sqrt(SDIM_dot(e_info->x[0],e_info->x[0]));
   REAL normal[3],dndx[3][2][3]; /* normal component derivatives */
-  REAL ss1,ss2,ss12;
   REAL legnorm[2][3],dlegnorm[2][3][2][3];
-  REAL ang1,ang2,ang12;
   REAL denom[2],denom12;
   REAL ddenom[2][2][3],ddenom12[2][3];
 
@@ -3375,22 +3402,11 @@ int pole; /* NORTH or SOUTH */
   normal[1] = x[0][2]*x[1][0] - x[0][0]*x[1][2];
   normal[2] = x[0][0]*x[1][1] - x[0][1]*x[1][0];
  
-  /* L'Huilier's formula, nonsingular for degenerate triangles */
-  ss1 = (x[0][0]*x[0][0] + x[0][1]*x[0][1] + (x[0][2]-rad)*(x[0][2]-rad))/
-             rad/rad/4;
-  ss2 = (x[1][0]*x[1][0] + x[1][1]*x[1][1] + (x[1][2]-rad)*(x[1][2]-rad))/
-             rad/rad/4;
-  ss12 = ((x[1][0]-x[0][0])*(x[1][0]-x[0][0]) 
-        + (x[1][1]-x[0][1])*(x[1][1]-x[0][1]) 
-        + (x[1][2]-x[0][2])*(x[1][2]-x[0][2]))/rad/rad/4;
-  ang1 = atan(sqrt(ss1/(1-ss1)));
-  ang2 = atan(sqrt(ss2/(1-ss2)));
-  ang12 = atan(sqrt(ss12/(1-ss12)));
-  area = 4*atan(sqrt(fabs(tan((ang1+ang2+ang12)/2)*tan((-ang1+ang2+ang12)/2)*
-                     tan((ang1-ang2+ang12)/2)*tan((ang1+ang2-ang12)/2))));
-                     /* need fabs here in case of slightly negative values */
-  area *= rad*rad;
-/*printf("%20.15f %20.15f %20.15f\n",ang1,ang2,ang12);*/
+  /* tan(area/2) = a.(b x c)/(1 + a.b + b.c + c.a) for a triangle on the unit sphere,
+     nonsingular for degenerate triangles */
+  area = 2*rad*rad*atan2(fabs(normal[2]),
+           rad*rad + x[0][0]*x[1][0] + x[0][1]*x[1][1] + x[0][2]*x[1][2]
+             + rad*(x[0][2] + x[1][2]));
   if ( (normal[2] > 0.0 && pole==SOUTH) || (normal[2] < 0.0 && pole==NORTH) ) 
     area = -area;
    
@@ -3405,13 +3421,26 @@ int pole; /* NORTH or SOUTH */
   */
 
   memset(legnorm,0,sizeof(legnorm));
-  legnorm[0][0] =  pole*x[0][1];
-  legnorm[0][1] = -pole*x[0][0];
-  legnorm[1][0] = -pole*x[1][1];
-  legnorm[1][1] =  pole*x[1][0];
-  denom[0] = rad*rad + rad*x[0][2];
-  denom[1] = rad*rad + rad*x[1][2];
-  denom12  = rad*rad + x[0][0]*x[1][0] + x[0][1]*x[1][1] + x[0][2]*x[1][2];
+  /* vertex x pole for the first vertex, pole x vertex for the second */
+  legnorm[0][0] =  rad*x[0][1];
+  legnorm[0][1] = -rad*x[0][0];
+  legnorm[1][0] = -rad*x[1][1];
+  legnorm[1][1] =  rad*x[1][0];
+  /* R^2 + A.B is |A+B|^2/2 on the sphere, which is accurate for nearly opposite points */
+  for ( i = 0 ; i < 2 ; i++ )
+    denom[i] = (x[i][0]*x[i][0] + x[i][1]*x[i][1] + (x[i][2]+rad)*(x[i][2]+rad))/2;
+  for ( j = 0, denom12 = 0.0 ; j < 3 ; j++ )
+    denom12 += (x[0][j]+x[1][j])*(x[0][j]+x[1][j])/2;
+  for ( i = 0 ; i < 2 ; i++ )
+    if ( 2*denom[i] <= SPHERE_OPPOSITE*SPHERE_OPPOSITE*rad*rad )
+    { sprintf(errmsg,
+       "Edge %s has an endpoint at the %s pole, where spherical_arc_area_%s is singular.\n",
+          ELNAME(e_info->id),pole==NORTH ? "south" : "north",pole==NORTH ? "n" : "s");
+      kb_error(8767,errmsg,RECOVERABLE);
+    }
+  if ( 2*denom12 <= SPHERE_OPPOSITE*SPHERE_OPPOSITE*rad*rad )
+    spherical_arc_opposite_error(e_info);
+
   for ( i = 0 ; i < 2 ; i++ )
     for ( j = 0 ; j < 3 ; j++ )
       e_info->grad[i][j] = 
@@ -3441,10 +3470,10 @@ int pole; /* NORTH or SOUTH */
       ddenom12[i][j] = x[1-i][j];
 
   memset(dlegnorm,0,sizeof(dlegnorm));
-  dlegnorm[0][0][0][1] = -pole;
-  dlegnorm[0][1][0][0] = pole;
-  dlegnorm[1][0][1][1] = pole;
-  dlegnorm[1][1][1][0] = -pole;
+  dlegnorm[0][0][0][1] =  rad;
+  dlegnorm[0][1][0][0] = -rad;
+  dlegnorm[1][0][1][1] = -rad;
+  dlegnorm[1][1][1][0] =  rad;
 
 
     /* Hessian */

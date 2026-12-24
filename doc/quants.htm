@@ -990,6 +990,8 @@ in the linear model,
 so there is no need to refine edges or use higher order models for accuracy.
 In other models it evaluates as the 
 <a href="quants.htm#edge_length">edge_length</a> method.
+An edge with coincident endpoints has no force. Opposite endpoints have no
+unique great circle arc, so forces and Hessians stop with an error.
 Edges are graphed as spherical arcs (actually, lots of segments).
 Element: edge.
 Parameters: none.
@@ -1021,8 +1023,9 @@ accurately for facets not including the north pole in there interiors;
 a facet including the north pole will have its area calculated as the
 negative complement of its true area, so a body defined using it could
 get the correct area by using a volconst of a whole sphere area.  If
-the singular pole falls on an edge or vertex, then results are
-unpredictable.   With these caveats, these methods are suitable for
+the singular pole falls on an edge, then results are unpredictable.
+If it falls on a vertex, or an edge has opposite endpoints, forces and
+Hessians stop with an error. The space dimension must be 3.   With these caveats, these methods are suitable for
 use with the <a href="datafile.htm#area_method_name">
 area_method_name</a> feature for substituting the default edge area
 method.  If you do a facet as an explicit quantity, you are responsible

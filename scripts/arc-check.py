@@ -1,4 +1,4 @@
-"""Check edge_length, circular_arc_length, circular_arc_area and spherical_arc_length on single edges.
+"""Check edge_length and the circular and spherical arc methods on single edges, and regular polygons on spheres.
 
 py -3 scripts/arc-check.py <evolver CLI>
 
@@ -281,6 +281,158 @@ for threads in (1, 2):
                 values.append(got('e', out))
             return len(values[0]) == 3 and values[0][0] > 1 and values[0] == values[1], str(values)
         cases[f'spherical length {order} -p{threads}'] = compare
+
+# ---- spherical arcs, linear model: derivatives along the sphere centered at the origin ----
+def unit(a):
+    r = dot(a, a).sqrt()
+    return [x/r for x in a]
+
+
+def tangents(a):
+    """Orthonormal directions across a, in any dimension."""
+    basis, start = [unit(a)], sorted(range(len(a)), key=lambda i: abs(a[i]))[:-1]
+    for i in start:
+        e = [D(int(i == j)) for j in range(len(a))]
+        for b in basis:
+            c = dot(e, b)
+            e = [x - c*y for x, y in zip(e, b)]
+        basis.append(unit(e))
+    return basis[1:]
+
+
+def sphere_length(p):
+    a, b = p
+    chord, total = [y - x for x, y in zip(a, b)], [y + x for x, y in zip(a, b)]
+    return 2*dot(a, a).sqrt()*angle_of(dot(chord, chord).sqrt(), dot(total, total).sqrt())
+
+
+def sphere_area(pole):
+    """Triangle of the edge and the pole (1 north, -1 south): tan(E/2) = a.(b x c)/(1 + a.b + b.c + c.a)."""
+    def area(p):
+        a, b = unit(p[0]), unit(p[1])
+        return 2*dot(p[0], p[0])*angle_of(pole*(a[0]*b[1] - a[1]*b[0]), 1 + dot(a, b) + pole*(a[2] + b[2]))
+    return area
+
+
+def on_sphere(name, method, f, points, bound=1e-7):
+    """Energy, force and Hessian of an edge with both ends free on their sphere."""
+    def check():
+        getcontext().prec = DIGITS
+        base = [[D(x) for x in q] for q in points]
+        radius, frames = dot(base[0], base[0]).sqrt(), [tangents(q) for q in base]
+        n = len(base[0]) - 1
+
+        def along(t):
+            return f([[radius*x for x in unit([q + sum((t[k*n + i]*frames[k][i][j] for i in range(n)), D(0))
+                                               for j, q in enumerate(base[k])])] for k in (0, 1)])
+        e, h, size = f(base), D(10)**-12, 2*n
+
+        def at(*steps):
+            t = [D(0)]*size
+            for i, s in steps:
+                t[i] += s*h
+            return along(t)
+        grad = [float((at((i, 1)) - at((i, -1)))/(2*h)) for i in range(size)]
+        hess = [[float((at((i, 1), (j, 1)) - at((i, 1), (j, -1)) - at((i, -1), (j, 1)) + at((i, -1), (j, -1)))/(4*h*h))
+                 for j in range(size)] for i in range(size)]
+        square = '+'.join(f'x{i + 1}^2' for i in range(n + 1))
+        text = model(method, points, (0, 1), f'constraint 1\nformula: {square} = {float(radius)**2!r}\n', quadratic=False)
+        text = re.sub(r'(?m)^([12] .*) $', r'\1 constraint 1', text)
+        text = run(name, text, ['printf "@e=%.17g\\n",arc.value', 'hessian_normal off', f'ritz(-1000.5,{size})', 'm 0', 'g 1']
+                   + [f'printf "@f=%.15g\\n",vertex[{k}].__force[{i + 1}]' for k in (1, 2) for i in range(n + 1)])
+        eig = sorted(float(x) for x in re.findall(rf'^\s+\d+\.\s+({NUMBER})\s*$', text, re.M))
+        force = got('f', text)
+        if len(force) == 2*n + 2:
+            force = [sum(force[k*(n + 1) + j]*float(frames[k][i][j]) for j in range(n + 1)) for k in (0, 1) for i in range(n)]
+        good = 'ERROR' not in text and near(got('e', text), [float(e)], 1e-13) \
+            and near(force, [-x for x in grad], 1e-9) and near(eig, eigen(hess), bound)
+        return good, f'want {float(e)} {[-x for x in grad]} {eigen(hess)}, got {got("e", text)} {force} {eig} {text[-300:]}'
+    cases[name] = check
+
+
+def globe(r, *places):
+    """Points of a sphere by longitude and latitude in degrees."""
+    out = []
+    for lon, lat in places:
+        lon, lat = math.radians(lon), math.radians(lat)
+        out.append((r*math.cos(lat)*math.cos(lon), r*math.cos(lat)*math.sin(lon), r*math.sin(lat)))
+    return out
+
+
+NORTH, SOUTH = ('spherical_arc_area_n', sphere_area(1)), ('spherical_arc_area_s', sphere_area(-1))
+LENGTH = ('spherical_arc_length', sphere_length)
+
+# FIX-295, FIX-296: the area and its derivatives on spheres of any radius
+PLACES = {'equator': [(0, 0), (90, 0)], 'general': [(20, 35), (75, -10)], 'back': [(75, -10), (20, 35)],
+          'south': [(10, -60), (130, -20)], 'far': [(0, 20), (150, 15)], 'over the pole': [(0, 60), (170, 50)],
+          'short': [(20, 35), (20.01, 35.02)], 'meridian': [(40, 10), (40, 55)], 'from the north': [(0, 90), (30, 20)],
+          'from the south': [(0, -90), (30, 20)], 'near opposite': [(10, 20), (189, -20)]}
+for r in (0.5, 1, 2, 30):
+    for place, p in PLACES.items():
+        for tag, (method, f) in (('north', NORTH), ('south', SOUTH), ('length', LENGTH)):
+            if place != f'from the {dict(north="south", south="north").get(tag)}':
+                on_sphere(f'sphere {tag} radius {r:g} {place}', method, f,
+                          [(2, 0, 0), (0, 2, 0)] if r == 2 and place == 'equator' else globe(r, *p),
+                          1e-6 if place == 'near opposite' else 1e-7)
+on_sphere('sphere length 2D', *LENGTH, [(3, 4), (-4, 3)])
+on_sphere('sphere length 4D', *LENGTH, [(1, 1, 1, 1), (1, -1, 1.4, .2)])
+
+# FIX-297: coincident ends have no length and no force, opposite ends no single arc. The energy stays.
+for q in ((0, 0, 2), (.6, 0, .8), (2, 1, -2)):
+    finite(f'sphere length coincident {q}', model('spherical_arc_length', [q, q], (0, 1), quadratic=False),
+           SHOW + STEP + FORCES[:2], [0]*5)
+for tag, (method, f) in (('north', NORTH), ('south', SOUTH)):
+    on_sphere(f'sphere {tag} coincident', method, f, [(1.2, 0, 1.6)]*2)
+OPPOSITE = [(.6, 0, .8), (-.6, 0, -.8)]
+for what, commands in (('force', STEP), ('hessian', ['hessian_normal off', 'ritz(-1000.5,2)'])):
+    for scale in (1, 2, .1):
+        p = [tuple(scale*x for x in q) for q in OPPOSITE]
+        says(f'sphere length opposite {scale:g}, {what}', model('spherical_arc_length', p, (0, 1), quadratic=False),
+             SHOW + commands, (math.pi*scale,), ['8766'])
+        says(f'sphere north opposite {scale:g}, {what}', model('spherical_arc_area_n', p, (0, 1), quadratic=False),
+             commands, (), ['8766'])
+    for method, z in (('spherical_arc_area_n', -2), ('spherical_arc_area_s', 2)):
+        for p in ([(0, 0, z), (2, 0, 0)], [(2, 0, 0), (0, 0, z)], [(0, 0, z), (0, 0, z)]):
+            says(f'{method} {p}, {what}', model(method, p, (0, 1), quadratic=False), commands, (), ['8767'])
+
+# FIX-298: the area needs three dimensions and the linear model
+for method in ('spherical_arc_area_n', 'spherical_arc_area_s'):
+    for dim in (2, 4):
+        for kind in ('energy', 'fixed = 0', 'info_only'):
+            says(f'{method} {dim}D {kind}', model(method, [(1,) + (0,)*(dim - 1), (0, 1) + (0,)*(dim - 2)], (0, 1),
+                 kind=kind, quadratic=False), ['recalc'], (), ['8768'])
+    says(f'{method} made quadratic', model(method, [(1, 0, 0), (0, 1, 0)], (0, 1), quadratic=False),
+         ['quadratic', 'recalc'], (), ['3944'])
+
+
+# Regular polygons on a sphere: the shortest one with n sides around a given area
+def polygon(n, r, area, axis, method):
+    sign = 1 if method.endswith('_n') else -1
+    angle = (area/r**2 + (n - 2)*math.pi)/n
+    want = 2*r*n*math.acos(math.cos(math.pi/n)/math.sin(angle/2))
+    reach = math.tan(math.acos(1/math.tan(math.pi/n)/math.tan(angle/2)))    # from the axis to a corner
+    text = f'STRING\nspace_dimension 3\nlength_method_name "spherical_arc_length"\nconstraint 1\nformula: x^2+y^2+z^2 = {r**2}\n'
+    text += f'quantity cell fixed = {sign*area} method {method} global\nvertices\n'
+    u, v, w = [[float(x) for x in q] for q in (*tangents([D(x) for x in axis]), unit([D(x) for x in axis]))]
+    if sum(w[i]*(u[(i + 1) % 3]*v[(i + 2) % 3] - u[(i + 2) % 3]*v[(i + 1) % 3]) for i in range(3)) < 0:
+        u, v = v, u
+    for k in range(n):
+        t, wide = 2*math.pi*(k + .15*math.sin(3*k + 1))/n, reach*(1 + .1*math.cos(5*k))
+        p = [w[i] + wide*(math.cos(t)*u[i] + math.sin(t)*v[i]) for i in range(3)]
+        size = math.sqrt(sum(x*x for x in p))
+        text += f'{k + 1} {" ".join(repr(r*x/size) for x in p)} constraint 1\n'
+    text += 'edges\n' + ''.join(f'{k + 1} {k + 1} {(k + 1) % n + 1}\n' for k in range(n))
+    says(f'polygon {n} radius {r:g} {method} {axis}', text,
+         ['hessian_normal off', 'g 200', 'hessian_seek', 'hessian_seek', 'hessian', 'hessian',
+          'printf "@e=%.17g @e=%.17g\\n",total_length,cell.value'], (want, sign*area), bound=1e-12)
+
+
+for r in (.5, 1, 2):
+    for n in (3, 5):
+        polygon(n, r, 1.2*r*r, (0, 0, 1), 'spherical_arc_area_n')
+        polygon(n, r, 1.2*r*r, (0, 0, -1), 'spherical_arc_area_s')
+        polygon(n, r, 1.2*r*r, (3, 1, .5), 'spherical_arc_area_n')
+        polygon(n, r, 1.2*r*r, (3, 1, .5), 'spherical_arc_area_s')
 
 with ThreadPoolExecutor(12) as pool:
     results = {n: pool.submit(c) for n, c in cases.items()}
