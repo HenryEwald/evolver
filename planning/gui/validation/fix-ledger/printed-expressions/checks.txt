@@ -1,0 +1,45 @@
+Printed expressions that changed meaning when read back (FIX-220 to FIX-223), 2026-12-24
+
+Base: 97a06a34. Candidate: 788b77ef, on claude/fix-ledger. Windows 11, TDM-GCC 10.3, -p1.
+sha256 (first 16)  base evolver.exe aee2c84ea31377f0   candidate 6bf81802d3048122, evolver-engine.exe d8f2e4789a2f9433
+
+CHECK  py -3 scripts/expression-check.py <evolver>     (about 1 second)
+  Evaluates 2299 expressions at up to 3 sets of values, dumps, reloads in a fresh process, evaluates and dumps again.
+  Every operator stands under every other one on each side; 1200 seeded cases add a third level. The first value must
+  match one worked out in Python (1e-12), the reloaded value must be the same number, both dumps the same text.
+  22 written cases (23 after the array fix) and 11 datafile integrands follow.
+  Base: 144 of 4641 fail, none of them on the first value. Candidate: 4642 of 4642 pass.
+
+           source             base after reload   candidate
+FIX-220    xx^(yy^2)          64                  512          xx=2 yy=3 zz=2
+           xx^(yy^zz)         64                  512
+           xx^(zz^(-1))       0.25                1.4142135623730951
+FIX-221    (-xx)^4            -16                 16
+           (-2)^(yy+1)        -16                 16
+           (-xx)^3, -xx^4     controls, right in both
+FIX-222    xx*(yy idiv zz)    3                   2
+FIX-223    (1<2)<3            0                   1
+           1<(2<3)            control, 0 in both
+Arrays     a - (b - c)        a - b - c           a - (b - c)   same cause, not in an entry
+
+SAMPLES  The 32 files in fe/ dumped by both builds: 4 change, only by parentheses that the source has too, such as
+  z*(y/r) instead of z*y/r. Energy on loading the source, and after g 3, against the reloaded dump:
+    sphere, channel-ellipse, channel-stadium   base differs in the last digit after g 3; candidate equal in all 17 digits
+    ellipse-tube                               0 in all runs, so it shows nothing
+  Energies from the source files are the same in both builds.
+
+NEIGHBORS
+  dump-check 65 of 65, settings-check 224 of 224, iterate-check 20 of 20, smoke, threaded-hessian and test_real_engine PASS.
+  Units: 477 suites, 16227 passed, 0 failed.
+  Routes (real windows off the desktop), checks passed:
+    ide-port-metric-view 39/39, ide-port-definitions 20/20, ide-port-arrays 26/26, ide-port-quantities 46/46
+    quantity-tools 161/161, energy-force 167/167, session-files 70/70, checkpoints 179/179, runtime-attributes 231/231
+    ide-port-transform-definitions 19/19, ide-port-periodic 68/68, ide-port-aliases 59/59
+    model 101/102: the focus check of FIX-406.
+    ide-port-integrands 25/26, 3 of 3 runs: not from this change. Its probe ep.fe gives -30.062635287892292 on the CLI
+      with 35dfeea5, 97a06a34 and 788b77ef, and the expected -3.8241713747844761 with 4b51128f. FIX-415.
+  Not run: constraint-surfaces is a serial route and needs the user's permission.
+
+FOUND AND NOT FIXED
+  FIX-413  a stored command with eprint makes dump run for ever, in both builds.
+  FIX-414  (vertex[1].on_constraint 1)*7 comes back as on_constraint (1*7), in both builds: 7 before, 0 after.

@@ -3164,8 +3164,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/exprint.c:2736-2750, src/exprint.c:2814-2820, src/exprint.c:3445-3464, src/command.yac:213, src/datafile.lex:1126
 - Workaround: Store the exponent in a separate parameter when constant for the run.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: xx^(yy^2), xx^(yy^zz) and xx^(zz^(-1)) came back as 64, 64 and 0.25 instead of 512, 512 and 1.414. A power inside an exponent now keeps its parentheses.
+- Status: Fixed (788b77ef, [printed expression checks](validation/fix-ledger/printed-expressions/checks.txt))
 
 ### FIX-221: Negative bases lose their grouping in printed powers
 
@@ -3180,8 +3181,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/exprint.c:2459-2467, src/exprint.c:2742-2750, src/exprint.c:2982-2986, src/command.yac:212-213
 - Workaround: For the fourth power use (x^2)^2.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: (-xx)^4 and (-2)^(yy+1) came back as -16 instead of 16. A negated term, a negative constant and a not keep their parentheses inside a stronger operator.
+- Status: Fixed (788b77ef, [printed expression checks](validation/fix-ledger/printed-expressions/checks.txt))
 
 ### FIX-222: Printing a product can change integer division order
 
@@ -3196,8 +3198,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/exprint.c:65-67, src/exprint.c:2702-2719, src/exprint.c:3445-3464, src/command.yac:211
 - Workaround: Keep the integer quotient in a separate variable.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: xx*(yy idiv zz) came back as 3 instead of 2. The right operand of + - * && || keeps its own grouping. Array subtraction had the same fault: a - (b - c) came back as a - b - c.
+- Status: Fixed (788b77ef, [printed expression checks](validation/fix-ledger/printed-expressions/checks.txt))
 
 ### FIX-223: Printed comparisons can move the left comparison to the right
 
@@ -3212,8 +3215,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/exprint.c:3397-3414, src/exprint.c:3445-3464, src/command.yac:203
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: (1<2)<3 came back as 0 instead of 1. A comparison on the left of another one now keeps its parentheses.
+- Status: Fixed (788b77ef, [printed expression checks](validation/fix-ledger/printed-expressions/checks.txt))
 
 ### FIX-224: Replacing a capture can leave the old metadata beside a new PNG
 
@@ -5197,4 +5201,52 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: None known.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 15)
 - Triage: Confirmed by engine swap: same GUI, 116/116 with 4b51128f, 115/116 with 35dfeea5. Cause in iterate.c not traced.
+- Status: Reported
+
+### FIX-413: Listing or dumping a command that uses eprint never ends
+
+- Date: 2026-12-24
+- Build: 788b77ef, also 97a06a34
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: `e1 := { print (eprint xx)+yy }`, then `dump "z.dmp"`, with a parameter xx.
+- Observed: The program does not come back (stopped after 30 s) and the dump is not finished.
+- Expected: The dump holds `eprint xx` and ends.
+- Evidence: src/yexparse.c (case EPRINT_NODE stores no left operand, so the printer calls itself with the same node), src/exprint.c (case EPRINT_NODE, which also prints "print" instead of "eprint"), [printed expression checks](validation/fix-ledger/printed-expressions/checks.txt)
+- Workaround: Use eprint only in commands that are not stored.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 16)
+- Triage: Confirmed by a run. The cause is read from the source.
+- Status: Reported
+
+### FIX-414: Arithmetic after on_constraint N moves into the constraint number on reload
+
+- Date: 2026-12-24
+- Build: 788b77ef, also 97a06a34
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: `e5 := { print (vertex[1].on_constraint 1)*7 }`, dump and reload, vertex 1 on constraint 1.
+- Observed: 7 before, 0 after. The dump holds `vertex[1].on_constraint 1*7`, which asks for constraint 7. A sum of `(vv.on_constraint 1)+5` changes in the same way.
+- Expected: The dump keeps the parentheses around the whole test. hit_constraint, value_of_constraint and on_boundary have the same grammar and need the same check.
+- Evidence: src/exprint.c (ON_CONSTRAINT_NODE, QUALIFIED_ATTRIBUTE_NODE), src/command.yac (fullattrib: ON_CONSTRAINT_TOK rexpr), [printed expression checks](validation/fix-ledger/printed-expressions/checks.txt)
+- Workaround: Store the test in a variable first, or put it last: 7*(vertex[1].on_constraint 1).
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 16)
+- Triage: Confirmed by a run.
+- Status: Reported
+
+### FIX-415: The integrands route gets another energy after five steps since the new step choice
+
+- Date: 2026-12-24
+- Build: 35dfeea5 and later, not 4b51128f
+- Kind: broken
+- Class: numerical
+- Origin: introduced by 99c22b8c (FIX-262 to FIX-266)
+- Tried: Route `ide-port-integrands`; also its probe ep.fe (`e1: p1` on constraint 1) on the plain CLI with `g 5`.
+- Observed: 25 of 26 checks pass. The energy is -30.0626352878923; the route expects -3.82417137478448, the value with 4b51128f. The steps differ from the first one (scale 0.730622, was 0.560063).
+- Expected: Decide whether the new steps are right for this unbounded energy. If they are, the expected number needs a reason in the route; if not, fix iterate.c.
+- Evidence: gui/verify_ideport_integrands.cpp:302, src/iterate.c, [printed expression checks](validation/fix-ledger/printed-expressions/checks.txt)
+- Workaround: None needed; the route fails, not a user control.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 16)
+- Triage: Confirmed by running four CLI builds. Look at it together with FIX-412.
 - Status: Reported
