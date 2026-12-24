@@ -300,6 +300,10 @@ void reset_web()
   mean_curv_int_flag = 0;
   boundary_curvature_flag = 0;
   normal_curvature_flag = 0;
+  div_normal_curvature_flag = 0;
+  unit_normal_flag = 0;
+  deturck_factor = 1.0;
+  check_pinning_flag = 0;
   approx_curve_flag = 0;
   kusner_flag = 0;
   klein_metric_flag = 0;

@@ -112,6 +112,8 @@ cmake -P scripts/smoke.cmake
   `py -3 scripts/dump-check.py <evolver> --objects <evolver.dir> --cc <gcc>`.
   `evolver.dir` is that build's CMake object folder; it enables the failed
   write, flush, close and rename checks.
+- For changes to settings, toggles or `reset_web()`, run
+  `py -3 scripts/settings-check.py <evolver>` (dump, reload and next model, seconds).
 - For changes to `iterate.c` or the autopop code, run
   `py -3 scripts/iterate-check.py <evolver>` (step choice and rollback, a second).
 - For a custom session: `printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe`.

@@ -165,6 +165,8 @@ Convert the
 the area associated to the vertex, which is one-third of the area of
 its adjacent vertices. The string model divides by one-half of the sum of
 the lengths of adjacent edges.  Useful in doing grain growth simulations.
+The variable <a href="syntax.htm#normal_change_limit">normal_change_limit</a>
+limits how far one step may turn the surface normal.
 
 <hr>
 <a name="assume_oriented"></a><h2>ASSUME_ORIENTED</h2>
@@ -431,6 +433,9 @@ This will do an automatic
 
 Evolver <a href="#toggle commands">toggle command</a>.
 Motion by unit velocity along normal, instead of by curvature vector.
+Turning it on asks for a weight factor. Assigning the variable
+<a href="syntax.htm#deturck_factor">deturck_factor</a> sets the weight and turns
+the toggle on without asking.
 
 <hr>
 <a name="diffusion toggle"></a><h2>DIFFUSION</h2>

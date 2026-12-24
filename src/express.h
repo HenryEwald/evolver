@@ -391,6 +391,8 @@ struct eval_frame {  /* for access to parent eval's */
 #define V_FACETS_SAME_VERTICES_COUNT 2276
 #define V_BAD_ERRORS_COUNT 2278
 #define V_DETORUS_EPSILON 2308
+#define V_NORMAL_CHANGE_LIMIT 2310
+#define V_DETURCK_FACTOR 2311
 #define V_HIGH_BOUNDARY 2307
 #define V_HIGH_CONSTRAINT 2306
 #define V_STRING_CURVE_TOLERANCE 2303

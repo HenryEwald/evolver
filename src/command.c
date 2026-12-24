@@ -1067,7 +1067,7 @@ void information()
         outstring("Effective_area is ON.\n");
     if ( mean_curv_int_flag )
         { sprintf(msg,"Integral mean curvature is ON, modulus %g.\n",
-             (DOUBLE)globals(square_curvature_param)->value.real);
+             (DOUBLE)globals(mean_curvature_param)->value.real);
           outstring(msg);
         }
     if ( square_curvature_flag )

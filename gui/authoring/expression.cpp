@@ -364,6 +364,8 @@ const QList<SymbolInfo> &internalVariables()
         iv("jiggle_temperature","iteration","jiggle temperature",RW),
         iv("iteration_counter","iteration","iteration counter",RO),
         iv("scale_scale","iteration","scale factor multiplier",RW),
+        iv("normal_change_limit","iteration","largest normal change allowed with area normalization (0: no check)",RW),
+        iv("deturck_factor","iteration","weight of unit normal motion; setting it turns deturck on",RW),
         iv("vertex_count","count","number of vertices",RO),
         iv("edge_count","count","number of edges",RO),
         iv("facet_count","count","number of facets",RO),

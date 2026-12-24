@@ -308,7 +308,8 @@ void sqcurve_force(
 void sqcurve_energy_end()
 {
   vertex_id v_id;
-  REAL modulus = globals(square_curvature_param)->value.real;
+  REAL modulus = globals(mean_curv_int_flag ? mean_curvature_param
+                      : square_curvature_param)->value.real;
   REAL energy = 0.0;
   REAL denom;
   facet_id f_id;
@@ -464,7 +465,8 @@ void sqcurve_force_end()
   vertex_id v_id;
   edge_id e_id;
   int i,j;
-  REAL modulus = globals(square_curvature_param)->value.real;
+  REAL modulus = globals(mean_curv_int_flag ? mean_curvature_param
+                      : square_curvature_param)->value.real;
   REAL e,e1,e2,denom;
   REAL f[MAXCOORD];
   REAL fudge1,fudge2,fudge3; /* combinations of values */

@@ -118,7 +118,7 @@ void local_calc_energy()
   }
 
   if ( mean_curv_int_flag )
-  { if ( globals(square_curvature_param)->value.real == 0.0 )
+  { if ( globals(mean_curvature_param)->value.real == 0.0 )
       mean_curv_int_flag &= ~EVALUATE;
     else mean_curv_int_flag |= EVALUATE;
   }

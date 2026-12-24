@@ -1427,7 +1427,7 @@ extern  int view_4D_flag;  /* 0 for doing 3D xyz projection graphics, */
 extern FILE * savefd;    /* file for binary dump of web */
 extern FILE * data_fd;    /* file for initial data */
 
-extern char cmapname[100];  /* colormap file name */
+extern char cmapname[PATHSIZE];  /* colormap file name */
 typedef REAL maprow[4];
 extern  maprow *colormap; /* rgba colormap, values 0 to 1 */
 extern int fillcolor;    /* current polygon fill color */

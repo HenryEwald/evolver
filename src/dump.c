@@ -85,6 +85,21 @@ char *exact_real(REAL value)
 
 /**************************************************************************
 *
+* function: save_pscale()
+*
+* purpose: whether a dump needs the optimization scale of a parameter.
+*          Variables the program made itself were never given a scale and
+*          have pscale and pdelta zero; only for them is zero left out.
+*/
+
+static int save_pscale(struct global *g)
+{ if ( g->attr.varstuff.pscale == 1.0 ) return 0;
+  return (g->attr.varstuff.pscale != 0.0) || (g->attr.varstuff.delta != 0.0)
+      || (g->flags & OPTIMIZING_PARAMETER);
+} // end save_pscale()
+
+/**************************************************************************
+*
 * function: default_dump_name()
 *
 * purpose: Datafile name plus ".dmp", in a buffer of DUMPNAMESIZE.
@@ -530,8 +545,7 @@ void top_dump(FILE *fd  /* destination file */)
             sprintf(msg,"pdelta = %s ",exact_real(g->attr.varstuff.delta));
             outstring(msg); 
          }
-         if ( g->attr.varstuff.pscale != 1.0 
-           && g->attr.varstuff.pscale != 0.0 )
+         if ( save_pscale(g) )
          {
             sprintf(msg,"pscale = %s ",exact_real(g->attr.varstuff.pscale));
             outstring(msg); 
@@ -673,7 +687,7 @@ void top_dump(FILE *fd  /* destination file */)
   { sprintf(msg,"MERIT_FACTOR: %s\n\n",exact_real(web.meritfactor)); outstring(msg); }
   if ( web.gravflag )
   { sprintf(msg,"GRAVITY_CONSTANT: %s\n\n",exact_real(web.grav_const)); outstring(msg); }
-  if ( web.diffusion_const != 0.0 )
+  if ( web.diffusion_flag || (web.diffusion_const != 0.0) )
   { sprintf(msg,"DIFFUSION: %s\n\n",exact_real(web.diffusion_const)); outstring(msg); }
   if ( autochop_flag )
   { sprintf(msg,"AUTOCHOP %s\n\n",exact_real(autochop_length)); outstring(msg); }
@@ -692,7 +706,7 @@ void top_dump(FILE *fd  /* destination file */)
      outstring("BOUNDARY_CURVATURE\n\n"); 
   if ( normal_curvature_flag )
      outstring("NORMAL_CURVATURE\n\n");
-  if ( total_time > 0.0 )
+  if ( total_time != 0.0 )
      { sprintf(msg,"TOTAL_TIME %s\n\n",exact_real(total_time)); outstring(msg); }
   if ( runge_kutta_flag )
      outstring("RUNGE_KUTTA\n\n"); 
@@ -701,7 +715,7 @@ void top_dump(FILE *fd  /* destination file */)
   if ( sqgauss_flag )
      { sprintf(msg,"SQUARE_GAUSSIAN_CURVATURE: %s\n\n",exact_real(globals(sqgauss_param)->value.real)); outstring(msg); }
   if ( mean_curv_int_flag )
-     { sprintf(msg,"MEAN_CURVATURE_INTEGRAL: %s\n\n",exact_real(globals(square_curvature_param)->value.real)); outstring(msg); }
+     { sprintf(msg,"MEAN_CURVATURE_INTEGRAL: %s\n\n",exact_real(globals(mean_curvature_param)->value.real)); outstring(msg); }
   if ( web.wulff_flag )
      { sprintf(msg,"WULFF:      \"%s\"\n\n",web.wulff_name); outstring(msg); }
   if ( phase_flag )
@@ -2212,8 +2226,7 @@ void bottom_dump(FILE *fd)
             sprintf(msg,"%s.pdelta = %s; ",g->name,exact_real(g->attr.varstuff.delta));
             outstring(msg); 
          }
-         if ( g->attr.varstuff.pscale != 1.0 
-           && g->attr.varstuff.pscale != 0.0 )
+         if ( save_pscale(g) )
          {
             sprintf(msg,"%s.pscale = %s ",g->name,exact_real(g->attr.varstuff.pscale));
             outstring(msg); 
@@ -2302,7 +2315,19 @@ void bottom_dump(FILE *fd)
   if ( view_4D_flag ) toggle_save("view_4D");
   if ( kusner_flag ) toggle_save("kusner");
   if ( estimate_flag ) toggle_save("estimate");
-  if ( unit_normal_flag ) toggle_save("deturck");
+  if ( unit_normal_flag || (deturck_factor != 1.0) )
+  { /* turns deturck on; "deturck on" would ask for the weight */
+    sprintf(msg,"deturck_factor := %s\n",exact_real(deturck_factor));
+    outstring(msg);
+    if ( !unit_normal_flag ) toggle_save_off("deturck");
+  }
+  /* the DIFFUSION line in the top section turns diffusion on */
+  if ( !web.diffusion_flag && (web.diffusion_const != 0.0) )
+    toggle_save_off("diffusion");
+  if ( web.scale_scale != 1.0 )
+  { sprintf(msg,"scale_scale := %s\n",exact_real(web.scale_scale));
+    outstring(msg);
+  }
   if ( sqgauss_flag ) toggle_save("sqgauss");
   if ( autopop_flag ) toggle_save("autopop");
   if ( autochop_flag ) toggle_save("autochop");
@@ -2322,6 +2347,10 @@ void bottom_dump(FILE *fd)
   if ( runge_kutta_flag ) toggle_save("runge_kutta");
   if ( check_increase_flag ) toggle_save("check_increase");
   if ( web.area_norm_flag ) toggle_save("area_normalization");
+  if ( web.norm_check_flag ) /* after the toggle, which clears it */
+  { sprintf(msg,"normal_change_limit := %s\n",exact_real(web.norm_check_max));
+    outstring(msg);
+  }
   if ( conf_edge_curv_flag ) toggle_save("conf_edge");
   if ( effective_area_flag ) toggle_save("effective_area");
   if ( web.torus_body_flag ) toggle_save("connected");
@@ -2329,10 +2358,13 @@ void bottom_dump(FILE *fd)
   if ( thickenflag ) toggle_save("thicken");
   if ( !innerflag ) toggle_save_off("show_inner");
   if ( !outerflag ) toggle_save_off("show_outer");
-  if ( colorflag )
-  { toggle_save("colormap");
-    sprintf(msg,"colorfile := \"%s\"\n",cmapname);
+  if ( cmapname[0] )
+  { strcpy(msg,"colorfile := ");
+    convert_string(cmapname,msg+strlen(msg),msgmax-100);
+    strcat(msg,"\n");
+    outstring(msg);
   }
+  if ( colorflag ) toggle_save("colormap");
   if ( dirichlet_flag ) toggle_save("dirichlet_mode");
   if ( sobolev_flag ) toggle_save("sobolev_mode");
   if ( pop_disjoin_flag ) toggle_save("pop_disjoin");

@@ -343,7 +343,7 @@ int graphgen()
     if ( strlen(cmapname) == 0 )
       prompt("Enter name of colormap file: ",cmapname,sizeof(cmapname));
     if ( cmapname[0] == 0 )
-    { outstring("No colormap used.\n"); colorflag = 0; }
+    { outstring("No colormap used.\n"); colorflag = 0; colormap = NULL; break; }
     mapfd = path_open(cmapname,NOTDATAFILENAME);
     if ( mapfd )
     {
@@ -379,7 +379,7 @@ int graphgen()
         } 
       }
     }
-    else perror(cmapname);
+    else { perror(cmapname); cmapname[0] = 0; } /* ask for another */
   }  while ( mapfd == NULL );
 
 

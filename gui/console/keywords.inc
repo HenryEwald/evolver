@@ -565,6 +565,8 @@
     {"jiggle_temperature","variable"},
     {"iteration_counter","variable"},
     {"scale_scale","variable"},
+    {"normal_change_limit","variable"},
+    {"deturck_factor","variable"},
     {"vertex_count","variable"},
     {"edge_count","variable"},
     {"facet_count","variable"},

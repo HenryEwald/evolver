@@ -1532,6 +1532,7 @@ Tree:              WHERE_
           case V_TOLERANCE: case V_HESS_EPSILON:  case V_DETORUS_EPSILON:
           case V_BOUNDING_BOX_COLOR: 
           case V_SCALE_SCALE: case V_TIME: case V_SCALE: 
+          case V_NORMAL_CHANGE_LIMIT: case V_DETURCK_FACTOR:
           case V_JIG_TEMP: case V_SCALE_LIMIT: case V_GAP_CONSTANT:
           case V_THICKNESS: case V_TARGET_TOLERANCE: case V_SCROLLBUFFERSIZE_NODE:
           case V_PICKVNUM: case V_PICKENUM: case V_PICKFNUM:

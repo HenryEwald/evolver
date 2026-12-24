@@ -492,6 +492,8 @@ void other_stuff(
         case V_DIFFUSION: oldvalue = web.diffusion_const;
             web.diffusion_flag = 1; break;
         case V_SCALE_SCALE: oldvalue = web.scale_scale; break;
+        case V_NORMAL_CHANGE_LIMIT: case V_DETURCK_FACTOR:
+              oldvalue = get_internal_variable(node->op1.name_id); break;
         case V_SCALE: oldvalue = web.scale; break;
         case V_SCALE_LIMIT: oldvalue = web.maxscale; break;
         case V_TIME: oldvalue = total_time; break;
@@ -608,6 +610,11 @@ void other_stuff(
            case V_THICKNESS: thickness = val; user_thickness_flag = 1;
                   update_display();break;
            case V_SCALE_SCALE: web.scale_scale = val; break;           
+           case V_NORMAL_CHANGE_LIMIT: /* zero for no check */
+                web.norm_check_flag = (val > 0.0);
+                web.norm_check_max = val; break;
+           case V_DETURCK_FACTOR: /* as deturck on, without its question */
+                deturck_factor = val; unit_normal_flag = 1; break;
            case V_SCALE: web.scale = val; break;
            case V_SCALE_LIMIT: web.maxscale = val; break;
            case V_LAST_ERROR: last_error = (int)val; break;
@@ -2996,7 +3003,7 @@ void more_other_stuff(
     case DETURCK_NODE:
          old = unit_normal_flag;
          unit_normal_flag = (node->op1.toggle_state==ON_) ? 1 : 0;
-         outstring(sqgauss_flag ? "Unit normal motion ON." :
+         outstring(unit_normal_flag ? "Unit normal motion ON." :
                                             "Unit normal motion OFF.");
          if ( unit_normal_flag )
               { sprintf(msg,"Enter unit normal weight factor(%g): ",
@@ -5115,7 +5122,14 @@ skip: ;
          break;
 
     case SET_COLORMAP_NODE:
-         strncpy(cmapname,*(char**)(stacktop--),sizeof(cmapname));
+       { char *name = *(char**)(stacktop--);
+         if ( strlen(name) >= sizeof(cmapname) )
+         { sprintf(errmsg,"Colormap file name is longer than %d characters.\n",
+               (int)sizeof(cmapname)-1);
+           kb_error(8750,errmsg,RECOVERABLE);
+         }
+         strcpy(cmapname,name);
+       }
          break;
 
     case RAW_CELLS_NODE: 
@@ -5447,6 +5461,10 @@ REAL get_internal_variable(int vartok /* token number of variable */)
       return web.scale; 
     case V_SCALE_SCALE:
       return web.scale_scale; 
+    case V_NORMAL_CHANGE_LIMIT:
+      return web.norm_check_flag ? web.norm_check_max : 0.0; 
+    case V_DETURCK_FACTOR:
+      return deturck_factor; 
     case V_SPACE_DIMENSION:
       return (REAL)SDIM; 
     case V_SURFACE_DIMENSION:

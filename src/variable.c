@@ -662,7 +662,7 @@ ATTR set_query_attr;
 int query_coord;
 
 /* graphing stuff */
-char cmapname[100];  /* colormap file name */ 
+char cmapname[PATHSIZE];  /* colormap file name */ 
 maprow *colormap; /* rgba colormap, values 0 to 1 */
 int fillcolor; /* current polygon fill color */
 int box_flag = 0;  /* whether or not to show outline box */

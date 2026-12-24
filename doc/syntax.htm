@@ -779,6 +779,7 @@ the values of read-only variables may not be changed by the user.
 <li><a href="#date_and_time"> date_and_time</a>
 <li><a href="#delete_count"> delete_count</a>
 <li><a href="model.htm#display_origin"> display_origin</a>
+<li><a href="#deturck_factor"> deturck_factor</a>
 <li><a href="#dissolve_count"> dissolve_count</a>
 <li><a href="#edge_count"> edge_count</a>
 <li><a href="#edge_delete_count"> edge_delete_count</a>
@@ -819,6 +820,7 @@ the values of read-only variables may not be changed by the user.
 <li><a href="#linear_metric_mix">  linear_metric_mix </a>
 <li><a href="#memory_arena"> memory_arena</a>
 <li><a href="#memory_used"> memory_used</a>
+<li><a href="#normal_change_limit"> normal_change_limit</a>
 <li><a href="#notch_count"> notch_count</a>
 <li><a href="#pickvnum">  pickvnum </a>
 <li><a href="#pickenum">  pickenum </a>
@@ -950,6 +952,13 @@ and <a href="#facet_delete_count">facet_delete_count</a>.
 Kept for backwards compatibility.
 		    </dd>
 
+
+<dt><a name="deturck_factor"> deturck_factor </a></dt>
+		<dd> Internal read-write variable.  Weight of the unit normal
+		motion of the <a href="toggle.htm#deturck">deturck</a> toggle.
+		Assigning a value also turns deturck on, without the question
+		that <tt>deturck on</tt> asks. Default value 1.
+		</dd>
 
 <dt><a name="display_origin vector"> display_origin </a></dt>
    <dd>Internal read-write vector.  For a torus mode surface,
@@ -1246,6 +1255,16 @@ variable.  Has error number of last error message.</dd>
   Total memory used in the program's heap.  Available only
   on SGI and Win32 versions. 
   </dd>
+
+<dt><a name="normal_change_limit"> normal_change_limit </a></dt>
+		<dd> Internal read-write variable.  Largest change of the
+		surface normal that a '<tt><a href="single.htm#g">g</a></tt>' step
+		may make with <a href="toggle.htm#area_normalization">area_normalization</a>
+		on; a step that exceeds it is undone.  It is the ratio that the
+		'<tt><a href="single.htm#a">a</a></tt>' command asks for.
+		Zero, the default, means no check. Turning area_normalization
+		on or off resets it to zero, so set it afterward.
+		</dd>
 
 <dt><a name="notch_count"> notch_count </a></dt>
 	<dd>Internal read-only variable. Number of edges notched in last 

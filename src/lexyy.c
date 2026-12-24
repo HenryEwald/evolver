@@ -1569,6 +1569,8 @@ struct ckey internal_variables[] = {
   {"jiggle_temperature",V_JIG_TEMP},
   {"iteration_counter",V_ITER_COUNTER},
   {"scale_scale",V_SCALE_SCALE},
+  {"normal_change_limit",V_NORMAL_CHANGE_LIMIT},
+  {"deturck_factor",V_DETURCK_FACTOR},
   {"vertex_count",V_VERTEXCOUNT},
   {"edge_count",V_EDGECOUNT},
   {"facet_count",V_FACETCOUNT},
