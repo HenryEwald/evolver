@@ -55,6 +55,20 @@ foreach($name in $oldNames) {
     if(Test-Path -LiteralPath $path) { $priorUserFiles[$path]=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash }
 }
 $snapshot=$null
+# FIX-300: only a snapshot in a private directory that the GUI made during
+# this run may be removed; these directories were there before.
+$priorWorkFolders=@(Get-ChildItem -LiteralPath $userWork -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
+function Test-OwnSnapshot([string]$path) {
+    try { if(-not $path -or [IO.Path]::GetFullPath($path) -ne $path) { return $false } } catch { return $false }
+    $folder=[IO.Path]::GetDirectoryName($path)
+    if([IO.Path]::GetFileName($path) -cne $snapshotName -or [IO.Path]::GetDirectoryName($folder) -ne $userWork) { return $false }
+    $name=[IO.Path]::GetFileName($folder)
+    if($name -cnotmatch '\Apackage-self-test-[A-Za-z0-9]{6}\z' -or $priorWorkFolders -contains $name) { return $false }
+    foreach($item in $folder,$path) {
+        if((Test-Path -LiteralPath $item) -and ((Get-Item -LiteralPath $item -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
+    }
+    $true
+}
 
 $results=New-Object System.Collections.Generic.List[string]
 $script:passed=$true
@@ -155,7 +169,11 @@ foreach($extension in $associations.Keys) {
 }
 
 # ---- the installed GUI ------------------------------------------------------
-$guiOut=Join-Path $Out 'gui'
+# FIX-300: a new directory for each run (gui, gui-2, ...), so a log in it can
+# only come from this run. New-Item fails if the directory exists.
+$guiName='gui'; for($n=2;Test-Path -LiteralPath (Join-Path $Out $guiName);$n++) { $guiName="gui-$n" }
+$guiOut=Join-Path $Out $guiName
+New-Item -ItemType Directory -Path $guiOut | Out-Null
 $argv=@()
 if($OffDesktop) { $argv+=@('-qwindowgeometry','1400x900+-4000+-4000') }
 $argv+=@('--verify-package',"`"$guiOut`"")
@@ -167,10 +185,10 @@ $guiChecks=Join-Path $guiOut 'checks.txt'
 if(Test-Path -LiteralPath $guiChecks) {
     $lines=[IO.File]::ReadAllLines($guiChecks,$utf8)
     foreach($line in $lines) { if($line -match '^(PASS|FAIL) ') { $results.Add("  gui: $line") } else { Note "gui: $line" } }
-    Check (($lines | Where-Object { $_ -like 'RESULT PASS*' }).Count -eq 1) 'gui\checks.txt reads RESULT PASS'
+    Check (($lines | Where-Object { $_ -like 'RESULT PASS*' }).Count -eq 1) "$guiName\checks.txt reads RESULT PASS"
     $guiCad=$lines -contains $(if($cadInstalled){'CAD import component: installed'}else{'CAD import component: not installed'})
     Check $guiCad "the GUI reports the CAD component the manifests say is installed ($cadInstalled)"
-} else { Check $false 'gui\checks.txt was written' }
+} else { Check $false "$guiName\checks.txt was written" }
 $guiEnergy=$null
 if(Test-Path -LiteralPath $guiChecks) {
     $m=Select-String -LiteralPath $guiChecks -Pattern '^energy after g 5 (.+)$' | Select-Object -First 1
@@ -180,8 +198,8 @@ if(Test-Path -LiteralPath $guiChecks) {
     $m=[IO.File]::ReadAllLines($guiChecks,$utf8) | Select-String -Pattern '^snapshot (.+)$' | Select-Object -First 1
     if($m) { $snapshot=$m.Matches[0].Groups[1].Value }
 }
-Check ($snapshot -and (Test-Path -LiteralPath $snapshot) -and
-       [IO.Path]::GetDirectoryName([IO.Path]::GetDirectoryName($snapshot)) -eq $userWork) "the snapshot was saved in its own directory in Documents\Surface Evolver ($snapshot)"
+$ownSnapshot=Test-OwnSnapshot $snapshot
+Check ($ownSnapshot -and (Test-Path -LiteralPath $snapshot)) "the snapshot was saved in its own directory in Documents\Surface Evolver ($snapshot)"
 $userFilesKept=$true
 foreach($entry in $priorUserFiles.GetEnumerator()) {
     if(-not (Test-Path -LiteralPath $entry.Key) -or (Get-FileHash -LiteralPath $entry.Key -Algorithm SHA256).Hash -ne $entry.Value) { $userFilesKept=$false }
@@ -245,15 +263,19 @@ if($priorMenuFiles.Count -eq 0) {
 }
 Check ($snapshot -and (Test-Path -LiteralPath $snapshot)) "the user's saved snapshot in Documents\Surface Evolver is kept"
 
-if($RemoveTestFiles -and $snapshot) {
+if($RemoveTestFiles -and $snapshot -and -not ($ownSnapshot -and (Test-OwnSnapshot $snapshot))) {
+    Check $false "the snapshot path is not this run's private directory, so it was left alone ($snapshot)"
+} elseif($RemoveTestFiles -and $snapshot) {
     # Only the file this run created, then its private directory if empty.
-    Remove-Item -LiteralPath $snapshot -ErrorAction SilentlyContinue
     $own=[IO.Path]::GetDirectoryName($snapshot)
-    if(-not (Get-ChildItem -LiteralPath $own -Force -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $own -ErrorAction SilentlyContinue }
-    if(-not $userWorkExisted -and -not (Get-ChildItem -LiteralPath $userWork -Force -ErrorAction SilentlyContinue)) {
-        Remove-Item -LiteralPath $userWork -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $snapshot -ErrorAction SilentlyContinue
+    foreach($folder in @($own)+@(if(-not $userWorkExisted) { $userWork })) {
+        if((Test-Path -LiteralPath $folder) -and -not (Get-ChildItem -LiteralPath $folder -Force)) { Remove-Item -LiteralPath $folder -ErrorAction SilentlyContinue }
     }
-    Note 'the self-test snapshot was removed afterwards (-RemoveTestFiles)'
+    $removed=-not (Test-Path -LiteralPath $snapshot)
+    Check $removed "the self-test snapshot can be removed (-RemoveTestFiles)"
+    if($removed) { Note 'the self-test snapshot was removed afterwards (-RemoveTestFiles)' }
+    if(Test-Path -LiteralPath $own) { Note "kept, not empty or in use: $own" }
 }
 $count=($results | Where-Object { $_ -match '^(PASS|FAIL) ' }).Count
 $results.Add("RESULT $(if($script:passed){'PASS'}else{'FAIL'}) $count checks")
