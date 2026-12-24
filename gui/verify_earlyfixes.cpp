@@ -1,4 +1,4 @@
-// Route --verify-early-fixes: the original cases of FIX-001, 017, 018, 019, 020, 028, 182 and 183.
+// Route --verify-early-fixes: the original cases of FIX-001, 017, 018, 019, 020, 028, 182, 183 and 333.
 // The routes that first covered them assert keyboard focus, so the runner runs them alone and in front.
 // This one needs no focus and no OS input and can run beside other routes.
 #include "assist/agentoverlay.h"
@@ -61,6 +61,23 @@ int verifyEarlyFixes(Shell &shell, Engine &engine, const QString &directory)
     };
 
     check(wait([&] { return engine.ready && !engine.busy() && engine.haveState; }, 30000), "real engine ready with the start model");
+    // ---- FIX-333: Step, Run and Refine stay on the Evolve toolbar in a small client (before the Editor raises the minimum width) ----
+    shell.selectWorkspace(Shell::Workspace::Evolve);
+    for (const QSize &size : {QSize(1000, 768), QSize(1280, 800), QSize(1600, 960)}) {
+        shell.resize(size);
+        QTest::qWait(300);
+        QStringList hidden;
+        for (const QString &name : {QString("stepAction"), QString("runAction"), QString("refineAction")}) {
+            bool shown = false;
+            for (auto *b : shell.findChildren<QToolButton *>())
+                shown |= b->isVisible() && b->window() == &shell && b->defaultAction() && b->defaultAction()->objectName() == name
+                         && b->visibleRegion().boundingRect() == b->rect();
+            if (!shown) hidden << name;
+        }
+        check(hidden.isEmpty(), QString("Step, Run and Refine are whole on the toolbar, asked %1 px, window %2 px at pixel ratio %3: ")
+                                    .arg(size.width()).arg(shell.width()).arg(shell.devicePixelRatioF()) + hidden.join(", "));
+    }
+
     shell.resize(1600, 960);
     shell.buildEditorWorkspace();
     QTest::qWait(400);

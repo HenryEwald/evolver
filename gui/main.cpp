@@ -2,6 +2,7 @@
 #include "shell.h"
 #include "appsettings.h"
 #include "verificationroutes.h"
+#include "verifycapture.h"
 #include "about.h"
 #include "constraintview.h"
 #include "crashguard.h"
@@ -241,6 +242,10 @@ int main(int argc, char **argv)
             QString::fromLocal8Bit(argv[i])=="--author-fluid-templates") verifying = true;
         else if (QString::fromLocal8Bit(argv[i])=="-qwindowgeometry") testWindowGeometry=true;
         else if (QString::fromLocal8Bit(argv[i])=="--test-unattended") testUnattended=true;
+    // FIX-193: their captures are approved at 1440 x 900 pixels, not scaled by the display.
+    for (int i = 1; i < argc; ++i)
+        if (const QByteArray option(argv[i]); option=="--verify-stl-export" || option=="--verify-sequence")
+            Verify::useUnitPixelRatio();
     // Set before QApplication so the verification pickers use Qt widgets and
     // their existing QTimer automation, rather than a native modal loop.
     if (verifying || testUnattended) QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);

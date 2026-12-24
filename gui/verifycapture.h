@@ -11,4 +11,8 @@ Share viewportShare(const QWidget *window, const QWidget *viewport);
 // (GetDpiForWindow / 96 on Windows) independently of Qt; 1 elsewhere or when
 // unavailable. Qt's device pixel ratio is this times QT_SCALE_FACTOR.
 double systemScale(QWidget *window);
+// For routes whose captures are compared in pixels: call before QApplication.
+// Sets QT_SCALE_FACTOR so that the device pixel ratio is 1 on the primary
+// display. A factor that the caller has set is kept.
+void useUnitPixelRatio();
 }

@@ -15,7 +15,8 @@
 //      over the local manual URL.
 //   8. Motion Off places the card in the same turn; Full animates it.
 //   9. Scales: the route runs itself again at QT_SCALE_FACTOR 1.5 and 2 and
-//      reads their results.
+//      reads their results. The factors are total device pixel ratios: the
+//      display's own scale is divided out, or the window would outgrow the screen.
 #include "engine.h"
 #include "shell.h"
 #include "help/controlhelp.h"
@@ -108,6 +109,7 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
     check(shell.isVisible() && shell.windowHandle() && shell.windowHandle()->isExposed(), "real Qt window exposed");
     const QString scale = qEnvironmentVariable("QT_SCALE_FACTOR");
     const qreal ratio = shell.devicePixelRatioF();
+    note(QString("window %1x%2 of 1600x960").arg(shell.width()).arg(shell.height()));
     note(QString("device pixel ratio %1, QT_SCALE_FACTOR=%2").arg(ratio).arg(scale.isEmpty() ? QString("(unset)") : scale));
     check(scale.isEmpty() || qAbs(ratio - scale.toDouble() * Verify::systemScale(&shell)) < 0.01,
           "the window runs at the requested display scale");
@@ -435,7 +437,7 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
             args[at + 1] = sub;
             QProcess run;
             QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-            env.insert("QT_SCALE_FACTOR", factor);
+            env.insert("QT_SCALE_FACTOR", QString::number(factor.toDouble() / Verify::systemScale(&shell), 'g', 17));
             env.insert(ChildVariable, "1");
             run.setProcessEnvironment(env);
             run.setStandardOutputFile(QDir(sub).filePath("stdout.txt"));
