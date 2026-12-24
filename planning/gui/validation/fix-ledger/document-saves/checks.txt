@@ -1,0 +1,55 @@
+Document saves over external edits (FIX-081, FIX-086, FIX-156), 2026-12-24
+
+Base: 121bacb5 plus the new checks. Candidate: the three commits named in the ledger, on claude/fix-ledger.
+Real windows off the desktop, real engine, no retry. Raw output stays in build-gui/relay-routes and relay-checks.
+
+NEW CHECKS                                                                     base    candidate
+  ide-editor          a second replace within one second keeps both versions   FAIL    PASS
+  ide-editor          Save after a declined reload asks again, keeps both      PASS    PASS
+  design-save-follow  declined Apply keeps an unowned .generated.fe            PASS    PASS
+  design-save-follow  a failed Save As leaves design and cache as they were    FAIL    PASS
+  design-save-follow  Save As onto an equal basename shows its own reference   none*   PASS
+  design-save-follow  Save As refuses a .refs cache another design uses        FAIL    PASS
+  unit refCacheCommitAllOrNothing  earlier caches put back, new ones removed   FAIL    PASS
+  ide-diagnostics     the Editor check runs no command of the read section     FAIL    PASS
+  ide-diagnostics     Engine output says the read section was not run          FAIL    PASS
+  design-save-follow  the check before Apply runs no command of the design     FAIL    PASS
+  * The base run says nothing here: the first version of this check left the file read-only, so its save failed.
+    By inspection the base kept the replaced cache in memory. The check now holds the file open instead.
+
+FIX-081
+  Editor Save, Design Save and Design Apply already compared the bytes on disk (F1 slices 1 and 2). One loss was
+  left: .external-<second> copies made in the same second took the same name, so the first version was lost.
+  AtomicWrite::externalCopyPath now takes an unused name.
+  Items F1 listed as open, against the expected behavior (fresh conflict handling, Save As preserved):
+  - more choices than Yes/No: No keeps both versions, checkDisk offers the reload, Save As keeps a copy.
+  - cooperating windows: each window compares the bytes on disk with those it last read or wrote. A second window
+    is another writer, which the external rewrite in the checks stands for. Two windows were not run.
+  - shared-datafile handoff: Design reads the file through openDesign, which records the digest (by inspection).
+  Limit: a write between the last compare and the rename is not detected. There is no file lock.
+FIX-086
+  Caches were replaced one by one before the design. A later failure left the destination with its old design and
+  new caches. The commit is now all or nothing, and a failed design write puts the caches back.
+  A cache replaced on disk stayed loaded, so the old part could be shown. Save now drops it from memory.
+  x.fe and x.evfd share x.refs. Save As now refuses to replace a cache the other design uses with other bytes.
+  Features listed as skipped:
+  - cache bound: done. Only the open design's caches stay in memory. A cache file is limited to 4 GiB (as before).
+  - staged sidecars: done as the rollback above.
+  - retry dialog: not added. A failed save writes nothing, names the cache and leaves the design unsaved, so Save
+    is the retry. The unit check saves again after the failure.
+FIX-156
+  DisposableValidation starts the engine with --data-only. This covers the Editor check, Design Preview and the
+  check before Apply. The heading in Engine output, the Preview status and the user guide say so.
+  Cost: an error in the read section now shows at Apply, not in the check. load_library is refused in a check.
+  Exception: a tutorial practice copy still runs its read section, in the tutorial's own folder. In the Problem 5
+  copy the answers Lref and vstar are there: with --data-only the engine publishes neither of them.
+  Design Apply refuses a body whose volume and target differ in sign. For 41 files (17 templates, 22 generated, 2
+  tutorial) that test gives the same answer with and without the read section.
+
+NEIGHBORS (candidate)
+  smoke, threaded-hessian, test_real_engine PASS; 473 unit suites, 15957 passed, 0 failed
+  ide-session 67/67, ide-preview 40/40, ide-navigation 84/84, files 116/116, design-datafile 70/70, test-mode 21/21,
+  tutorial 61/61, agent-attach 92/92, planar-cavity 67/67
+
+NOT RUN: cad-import, cad-reimport, cad-convert, cad-body, fluid-results, fluid-templates, tutorial-exercise and
+tutorial-p5 are serial routes, which take keyboard focus and need the user's permission.

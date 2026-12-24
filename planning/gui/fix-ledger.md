@@ -1136,7 +1136,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Card: F1
 - Triage: confirmed 2026-12-15 by source reading (Save never compared the target with the edited baseline; Apply replaced any datafile at the .generated.fe path)
 - Progress: F1 slice 1 (Editor Save and Design Apply preconditions) and slice 2 (Design Save onto its own file; route cases for the generated-sibling refusal and the Design Save conflict), see [F1 checks](validation/architecture-f1/checks.txt). Open: compare/reload/copy choices beyond Yes/No, shared-datafile handoff, CAD sidecar reporting (F4), cooperating windows
-- Status: open
+- Status: Fixed (4fe70335, bed9e36e, [document save checks](validation/fix-ledger/document-saves/checks.txt))
 
 ### FIX-082: Project Replace and Rename can apply preview offsets to changed files
 
@@ -1214,7 +1214,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - F4 slice 3 (2026-12-16, relay session 39): one cache resolver, Cad::resolveCachePath (cad/refcache.cpp), for the desktop and MCP; MCP reference_faces and design_convert now find a saved design's own <design>.refs cache (Workspace::designPath). mcpCadTools covers it; unit 14465/0; cad-import, cad-reimport, cad-convert, cad-body, design-save-follow, agent-attach pass. Residual unchanged otherwise. [F4 checks](validation/architecture-f4/checks.txt).
 - F4 slice 4 (2026-12-16, relay session 39): the STEP/IGES helper path hashes the source before and after the helper and refuses a change or a cache hash that differs; cadHelperStub covers it; four CAD routes pass. Open: cache byte bound, staged sidecars and retry dialog.
 - Phase 2 (relay session 45, 2026-12-17): the rest is skipped on this branch. The cache byte bound, staged sidecars and a retry dialog are new features with no failing reproduction; the data-loss part (own-cache resolution, no delete before copy, refused save on a failed cache, source hash checks) is fixed by slices 1-4.
-- Status: open (data-loss part fixed in F4 slices 1-4; features skipped)
+- Status: Fixed (bed9e36e, [document save checks](validation/fix-ledger/document-saves/checks.txt)). Cache bound and all-or-nothing copies added; no retry dialog, because a failed save writes nothing and Save is the retry.
 
 ### FIX-087: Dimensionless pair tension depends on the first liquid
 
@@ -2191,7 +2191,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: architecture review relay session 30, U2 step 4
 - Triage: the CLI (`bin/evolver.exe -p1 -x`) on cube.fe with an added `read` section `printf "probe\n" >> "probe.txt"` wrote probe.txt in its working directory at load. The engine shares that load path; an Editor check in the GUI was not run.
 - Skipped (relay session 43, 2026-12-17): needs a user decision on whether a check runs the datafile's read section (the timeout message already tells the user it does), or runs it in a private folder with the document folder on EVOLVERPATH.
-- Status: open
+- Status: Fixed (05c4f966, bed9e36e, [document save checks](validation/fix-ledger/document-saves/checks.txt)). A check no longer runs the read section, except in a tutorial practice copy.
 
 ### FIX-157: A second CAD import freezes the window until the first import's face recognition ends
 
