@@ -1,6 +1,7 @@
 #include "pointclassify.h"
 #include "sessions.h"
 #include "tools_core.h"
+#include "tools_study.h"
 #include "../actions.h"
 #include "../fluid/generator.h"
 #include <QCryptographicHash>
@@ -38,7 +39,10 @@ struct PrivateState {
         };
         clock.start();
     }
-    double left() const { return std::max(0.1, timeout - clock.elapsed() / 1000.0); }
+    // Not positive once the limit is reached. A new phase asks onTime() first,
+    // so that none starts with time the caller did not give (FIX-249).
+    double left() const { return timeout - clock.elapsed() / 1000.0; }
+    double allowance() const { return std::max(0.001, left()); }
     void refuse(const QString &why) { reply({{{"error", why}}, why, {}, true}); }
     bool makeFolder(const QString &stem, const QString &record, QString *why)
     {
@@ -55,13 +59,20 @@ struct PrivateState {
         runWorkspaceCommand(sessions, copy, command + " >>> " + Actions::quoteString(path), ctx, [path, next](const ToolResult &r) {
             QFile f(path); QString text; if (f.open(QIODevice::ReadOnly)) { text = QString::fromUtf8(f.readAll()); f.close(); }
             QFile::remove(path); next(r, text);
-        }, left(), tool);
+        }, allowance(), tool);
     }
     void closeCopy() { if (owner && !copy.isEmpty()) sessions.close(copy); copy.clear(); }
-    QJsonValue write(const QString &name, const QJsonObject &o)
+    // The whole record or none of it. On failure the reply says why and names
+    // the saved state, if there is one, since no record points to it (FIX-250).
+    bool write(const QString &name, QJsonObject &o, const QString &state)
     {
-        const auto path = QDir(folder).filePath(name); QFile out(path); const auto bytes = QJsonDocument(o).toJson();
-        return out.open(QIODevice::WriteOnly | QIODevice::NewOnly) && out.write(bytes) == bytes.size() && out.flush() ? QJsonValue(QUrl::fromLocalFile(path).toString()) : QJsonValue(QJsonValue::Null);
+        const auto path = QDir(folder).filePath(name); QString why;
+        const bool ok = writeStudyFiles(sessions, {{path, QJsonDocument(o).toJson()}}, false, &why);
+        o["record"] = ok ? QJsonValue(QUrl::fromLocalFile(path).toString()) : QJsonValue(QJsonValue::Null);
+        if (ok) return true;
+        o["record_error"] = name + " was not saved: " + (why.isEmpty() ? QString("Cannot write output file") : why);
+        if (QFileInfo(state).size() > 0) o["recovery"] = QUrl::fromLocalFile(state).toString();
+        return false;
     }
 };
 QString reasonOf(const ToolResult &r) { auto s = r.structured.value("error").toString(); return (s.isEmpty() ? r.summary : s).simplified(); }
@@ -89,6 +100,7 @@ public:
         QString why;
         if (!makeFolder("classify-", "classification.json", &why)) { refuse(why); return; }
         generation = w->generation(); revision = w->revision();
+        if (!onTime()) return;
         const auto *spec = Actions::find("analysis.eigenprobe");
         const auto status = spec ? Actions::availability(*spec, state, true) : Actions::Status();
         if (!spec || !status.usable() || status.state == Actions::Availability::Unknown) { finish("unavailable", "unsupported", status.explanation.isEmpty() ? "The engine does not report whether it can classify this model" : status.explanation); return; }
@@ -107,14 +119,22 @@ public:
             if (!self->proceed(r)) return;
             self->hash = sha256(self->saved);
             if (self->hash.isEmpty() || QFileInfo(self->saved).size() <= 0) { self->finish("error", "engine_error", "The state was not saved"); return; }
+            if (!self->onTime()) return;
             self->ctx.progress(1, 3, "State saved; checking convergence on a copy");
             self->open(self->saved, self->ctx, [self](const QString &id, const QString &why) {
                 self->copy = id;
                 if (self->ctx.cancelled()) { self->finish("cancelled", "stopped", "The check was stopped"); return; }
                 if (id.isEmpty()) { self->finish("error", "copy", "The saved state could not be opened in a private session: " + why); return; }
-                self->trial();
+                if (self->onTime()) self->trial();
             });
-        }, left(), tool);
+        }, allowance(), tool);
+    }
+    bool onTime()
+    {
+        if (ctx.cancelled()) finish("cancelled", "stopped", "The check was stopped");
+        else if (left() <= 0) finish("error", "time_budget", "The time limit was reached");
+        else return true;
+        return false;
     }
     bool proceed(const ToolResult &r)
     {
@@ -131,6 +151,7 @@ public:
         auto self = shared_from_this();
         c->queryNumericalState([self](QJsonObject state, QString why) {
             if (!why.isEmpty()) { self->finish("error", "copy", why); return; }
+            if (!self->onTime()) return;
             for (const char *key : {"special_normal", "squared_gradient"})
                 if (state.value("second_order").toObject().value(key) != self->second.value(key)) { self->finish("unavailable", "unsupported", QString("The saved state does not carry the Hessian setting %1").arg(key)); return; }
             const auto e = Critical::engineState(state); self->q.options.engine = e; self->q.options.engine.autopop = self->q.options.engine.autochop = false;
@@ -151,11 +172,12 @@ public:
         bool ok = false; change = b.captured(1).toDouble(&ok); if (!ok) change = NAN;
         if (!(change <= q.tolerance)) { finish("not_eligible", "not_converged", QString("One more step changes the energy by %1, above the tolerance %2. Relax first").arg(b.captured(1), exact(q.tolerance))); return; }
         if (!near(before, c.captured(1).toDouble())) { finish("error", "copy", "The copy could not be put back after the convergence check"); return; }
+        if (!onTime()) return;
         ctx.progress(2, 3, "Converged; counting Hessian modes on the copy"); auto self = shared_from_this();
         capture(Critical::classifyCommand(q.options), [self](const ToolResult &r, const QString &text) {
             if (r.isError && !self->ctx.cancelled() && r.structured.value("outcome") == QJsonValue("error")) { self->finish("unavailable", "engine_refused", "The engine could not classify this model: " + reasonOf(r)); return; }
             if (!self->proceed(r)) return;
-            const Critical::Thresholds limits; const auto read = Critical::parseClassify(text, limits.zero);
+            const Critical::Thresholds limits; const auto read = Critical::parseClassify(text, limits.zero, self->q.options);
             if (!read.valid) { self->finish("error", "listing", "Classify did not finish: " + read.error); return; }
             self->result = read; self->verdict = Critical::verdict(read, limits);
             const auto type = self->verdict.type;
@@ -181,9 +203,13 @@ public:
             {"crossing", "not_evaluated"}, {"escape", "not_run"},
             {"source", QJsonObject{{"session", session}, {"model_generation", QString::number(generation)}, {"state_revision", QString::number(revision)}, {"unchanged", same},
                 {"state", kept ? QJsonValue("state.dmp") : none}, {"sha256", kept ? QJsonValue(hash) : none}}}};
-        o["record"] = write("classification.json", o);
-        const bool bad = outcome == "error"; if (bad) o["error"] = reason;
-        reply({o, outcome + ": " + reason + ".", {}, bad});
+        QString said = outcome;
+        if (!write("classification.json", o, kept ? saved : QString()) && outcome == "classified") {
+            said = "error"; reason = "The point was classified, but " + o["record_error"].toString();
+            o["outcome"] = said; o["cause"] = "record"; o["reason"] = reason + "."; o["classification"] = none;
+        }
+        const bool bad = said == "error"; if (bad) o["error"] = reason;
+        reply({o, said + ": " + reason + ".", {}, bad});
     }
 };
 
@@ -199,7 +225,7 @@ public:
         const auto o = QJsonDocument::fromJson(f.readAll()).object(), c = o.value("classification").toObject(), source = o.value("source").toObject(), settings = c.value("settings").toObject(); f.close();
         if (o.value("schema") != QJsonValue(1) || o.value("outcome") != QJsonValue("classified") || c.value("type") != QJsonValue("saddle")) { refuse("Only a recorded saddle can be escaped"); return; }
         const auto modes = c.value("lowest_modes").toArray(); bool ok = false, gap = false; options.lambda = modes.at(q.mode - 1).toString().toDouble(&ok);
-        if (q.mode < 1 || !ok || !(options.lambda < 0)) { refuse("mode must name one of the record's negative modes"); return; }
+        if (q.mode < 1 || !ok || !(options.lambda < -Critical::Thresholds().zero)) { refuse("mode must name one of the record's negative modes"); return; }
         static const QRegularExpression name("^[A-Za-z_][A-Za-z_0-9]*$");
         for (const auto &v : settings.value("pins").toArray()) { if (!name.match(v.toString()).hasMatch()) { refuse("The record names an invalid quantity"); return; } options.study.pins << v.toString(); }
         options.study.gapConstant = settings.value("gap_constant").toString().toDouble(&gap); if (!gap || !std::isfinite(options.study.gapConstant)) { refuse("The record is incomplete"); return; }
@@ -212,17 +238,26 @@ public:
         if (!makeFolder("saddle-escape-", "branch.json", &why)) { refuse(why); return; }
         state = QDir(folder).filePath("start.dmp");
         if (!QFile::copy(original, state) || sha256(state) != hash) { finish("error", "copy", "The saddle state could not be copied"); return; }
+        if (!onTime()) return;
         auto self = shared_from_this(); ctx.progress(0, 2, "Opening the new branch");
         open(state, ctx, [self](const QString &id, const QString &why) {
             self->copy = id;
             if (self->ctx.cancelled()) { self->finish("cancelled", "stopped", "The escape was stopped"); return; }
             if (id.isEmpty()) { self->finish("error", "copy", "The new session did not open: " + why); return; }
+            if (!self->onTime()) return;
             auto *w = self->sessions.find(id); if (!w) { self->finish("error", "copy", "The new session closed"); return; }
             w->queryNumericalState([self](QJsonObject state, QString why) {
                 if (!why.isEmpty()) { self->finish("error", "copy", why); return; }
-                self->options.engine = Critical::engineState(state); self->relax();
+                self->options.engine = Critical::engineState(state); if (self->onTime()) self->relax();
             });
         });
+    }
+    bool onTime()
+    {
+        if (ctx.cancelled()) finish("cancelled", "stopped", "The escape was stopped");
+        else if (left() <= 0) finish("error", "time_budget", "The time limit was reached");
+        else return true;
+        return false;
     }
     bool proceed(const ToolResult &r)
     {
@@ -241,16 +276,17 @@ public:
             if (!p.valid || p.sides.size() != 1 || !p.sides[0].kept) { self->finish("error", "listing", "The relaxation did not finish: " + (p.error.isEmpty() ? QString("its result was not kept") : p.error)); return; }
             self->side = p.sides[0];
             if (!self->side->fellAway) { self->finish("returned", "no_descent", "The surface did not leave the saddle; no branch was kept"); return; }
+            if (!self->onTime()) return;
             const auto end = QDir(self->folder).filePath("branch.dmp");
             runWorkspaceCommand(self->sessions, self->copy, Critical::loadSideCommand(self->options.engine, self->q.sign) + "; dump " + Actions::quoteString(end), self->ctx, [self, end](const ToolResult &r) {
                 if (!self->proceed(r)) return;
                 if (QFileInfo(end).size() <= 0) { self->finish("error", "engine_error", "The branch was not saved"); return; }
                 self->finish("branched", self->side->settled ? "" : "step_limit", self->side->settled ? "The new session holds the relaxed branch; classify it before calling it a minimum"
                                                                                                     : "The new session holds the branch, still relaxing at the step limit");
-            }, self->left(), self->tool);
+            }, self->allowance(), self->tool);
         });
     }
-    void finish(const QString &outcome, const QString &cause, const QString &reason)
+    void finish(const QString &outcome, const QString &cause, QString reason)
     {
         const bool open = outcome == "branched"; const QString id = open ? copy : QString(); if (!open) closeCopy();
         const QJsonValue none(QJsonValue::Null); const auto end = QDir(folder).filePath("branch.dmp");
@@ -258,9 +294,13 @@ public:
             {"parent", QJsonObject{{"classification", q.classification}, {"sha256", hash}}}, {"mode", q.mode}, {"direction", q.sign}, {"lambda", number(options.lambda)}, {"amplitude_mean_edges", exact(q.amplitude)},
             {"state", open ? QJsonValue(QUrl::fromLocalFile(end).toString()) : none},
             {"relaxation", side ? QJsonValue(QJsonObject{{"steps", side->steps}, {"settled", side->settled}, {"energy", number(side->energy)}, {"energy_change", number(side->energyChange)}, {"distance_mean_edges", number(side->distance)}}) : none}};
-        o["record"] = write("branch.json", o);
-        const bool bad = outcome == "error"; if (bad) o["error"] = reason;
-        reply({o, outcome + ": " + reason + ".", {}, bad});
+        QString said = outcome;
+        if (!write("branch.json", o, open ? end : QString()) && open) {
+            closeCopy(); said = "error"; reason = "The branch was relaxed and saved, but " + o["record_error"].toString();
+            o["outcome"] = said; o["cause"] = "record"; o["reason"] = reason + "."; o["session"] = none;
+        }
+        const bool bad = said == "error"; if (bad) o["error"] = reason;
+        reply({o, said + ": " + reason + ".", {}, bad});
     }
 };
 }

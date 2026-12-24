@@ -197,7 +197,7 @@ QString classifyCommand(const ClassifyOptions &o)
     const auto t = topology(e);
     const int ritz = o.ritzCount + (o.study.pins.isEmpty() ? 0 : 1);
     QString body = "local gui_cp_k; local gui_cp_e1; local gui_cp_n0; local gui_cp_l; local gui_cp_sc; local gui_cp_ng; local gui_cp_sh; local gui_cp_j; local gui_cp_rc; "
-                   "gui_cp_n0 := vertex_count; gui_cp_ccount := vertex_count; gui_cp_l := sum(edge,length)/edge_count; gui_cp_sc := scale; "
+                   "gui_cp_n0 := vertex_count; gui_cp_ccount := vertex_count; gui_cp_cenergy := total_energy; gui_cp_l := sum(edge,length)/edge_count; gui_cp_sc := scale; "
                    "printf \"gui_cp_start %.17g %.17g %d %d %d\\n\", total_energy, gui_cp_l, vertex_count, edge_count, facet_count; "
                    + saveCoordinates(e, "gui_cp_c") + "; ";
     if (o.residual) {
@@ -232,11 +232,24 @@ QString classifyCommand(const ClassifyOptions &o)
     return leading(o.study) + "{ " + body + " }";
 }
 
-ClassifyResult parseClassify(const QString &text, double zeroTolerance)
+bool sameEnergy(double a, double b)
+{
+    // 1e-9 relative; the small absolute part is for an energy near zero.
+    return std::isfinite(a) && std::isfinite(b) && std::fabs(a - b) <= 1e-9 * std::max(std::fabs(a), std::fabs(b)) + 1e-12;
+}
+namespace {
+QString energyChanged(double now, double before)
+{
+    return QString("the restore ran, but the energy is %1 and was %2, so the surface may not be as it was").arg(now, 0, 'g', 15).arg(before, 0, 'g', 15);
+}
+}
+
+ClassifyResult parseClassify(const QString &text, double zeroTolerance, const ClassifyOptions &asked)
 {
     ClassifyResult r;
     auto lines = text.split('\n');
     bool counts = false, start = false, probe = false;
+    QString listing;   // the first gap in the numbered rows
     for (auto line : lines) {
         line = line.trimmed();
         const auto f = line.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
@@ -246,15 +259,19 @@ ClassifyResult parseClassify(const QString &text, double zeroTolerance)
             r.vertices = f[3].toInt(); r.edges = f[4].toInt(); r.facets = f[5].toInt();
         } else if (f[0] == "gui_residual" && f.size() >= 4) {
             r.normalResidual = value(f[1]); r.tangentialResidual = value(f[2]); r.totalResidual = value(f[3]);
-        } else if (f[0] == "gui_newton" && f.size() >= 4) {
+        } else if (f[0] == "gui_newton") {
+            // Rows are numbered from 1; the certificate reads them by position (FIX-247).
             bool a = false, b = false;
-            const double step = value(f[2], &a), change = value(f[3], &b);
-            if (!a || !b) { r.error = "a Newton step printed no number"; continue; }
+            const double step = value(f.value(2), &a), change = value(f.value(3), &b);
+            if (!a || !b) { if (listing.isEmpty()) listing = "a Newton step printed no number"; continue; }
+            if (f[1].toInt() != r.newtonSteps.size() + 1 && listing.isEmpty()) listing = "a Newton step is missing from the listing";
             r.newtonSteps.append(step); r.energyChanges.append(change);
-        } else if (f[0] == "gui_ritz" && f.size() >= 3) {
+        } else if (f[0] == "gui_ritz") {
             bool ok = false;
-            const double v = value(f[2], &ok);
-            if (ok) r.ritz.append(v);
+            const double v = value(f.value(2), &ok);
+            if (!ok) { if (listing.isEmpty()) listing = "an eigenvalue printed no number"; continue; }
+            if (f[1].toInt() != r.ritz.size() + 1 && listing.isEmpty()) listing = "an eigenvalue is missing from the listing";
+            r.ritz.append(v);
         } else if (f[0] == "gui_cp_probe") {
             probe = true;
         } else if (f[0] == "gui_cp_shift" && f.size() >= 2) {
@@ -263,9 +280,9 @@ ClassifyResult parseClassify(const QString &text, double zeroTolerance)
             r.linearMetric = f[1] == "1"; r.normalModes = f[2] == "1";
             r.gapOff = f.size() >= 4 && f[3] == "1";
         } else if (f[0] == "gui_cp_classify_restored" && f.size() >= 2) {
-            r.restored = true; r.restoredEnergy = value(f[1]);
+            r.restoreTried = true; r.restoredEnergy = value(f[1]);
         } else if (f[0] == "gui_cp_restore_failed") {
-            r.restored = false; r.error = "the mesh changed during the check, so the surface could not be put back";
+            r.restoreTried = false; r.error = "the mesh changed during the check, so the surface could not be put back";
         }
         // The inertia is the first count after the probe marker; later
         // counts come from the shift search and ritz, relative to their shift.
@@ -279,19 +296,35 @@ ClassifyResult parseClassify(const QString &text, double zeroTolerance)
         const auto im = index.match(line);
         if (im.hasMatch()) r.hessianIndex = im.captured(1).toInt();
     }
-    // Zero modes are the Ritz values within tolerance; they sit in the ">" count.
+    r.restored = r.restoreTried && sameEnergy(r.restoredEnergy, r.energy);
+    // What classifyCommand asked ritz for: one more with pins, and up to ten negative modes.
+    // A small model has no more modes than its inertia counts.
+    const int wanted = std::min(asked.ritzCount + (asked.study.pins.isEmpty() ? 0 : 1) + std::min(r.negative, 10), r.negative + r.positive);
+    // Zero modes are the Ritz values within tolerance. With the probe at -1e-6
+    // they sit in the ">" count; with pins it is at 0, and those below 0 sit in
+    // the "<" count. The listing starts at the lowest mode when there are
+    // negative ones, so what "<" holds beyond the values under the band is in it.
+    int below = 0;
     for (double v : r.ritz) {
         if (std::fabs(v) <= zeroTolerance) ++r.zero;
+        else if (v < 0) ++below;
         if (!(v >= r.lambdaMin)) r.lambdaMin = v;
         if (!(std::fabs(v) >= std::fabs(r.lambdaNearZero))) r.lambdaNearZero = v;
     }
-    r.positive = std::max(0, r.positive - r.zero);
+    const int fromNegative = std::clamp(r.negative - below, 0, r.zero);
+    r.zero = fromNegative + std::min(r.zero - fromNegative, r.positive);
+    r.negative -= fromNegative;
+    r.positive -= r.zero - fromNegative;
     if (r.error.isEmpty()) {
         if (!start) r.error = "the check did not start";
         else if (r.newtonSteps.isEmpty()) r.error = "the Newton steps did not run";
         else if (!counts) r.error = "the Hessian inertia was not printed";
-        else if (r.ritz.isEmpty()) r.error = "no Ritz values were printed";
-        else if (!r.restored) r.error = "the surface was not put back";
+        else if (r.ritz.isEmpty() && listing.isEmpty()) r.error = "no Ritz values were printed";
+        else if (!listing.isEmpty()) r.error = listing;
+        else if (r.newtonSteps.size() != asked.newtonSteps) r.error = QString("%1 Newton steps were printed, %2 were asked for").arg(r.newtonSteps.size()).arg(asked.newtonSteps);
+        else if (r.ritz.size() != wanted) r.error = QString("%1 eigenvalues were printed, %2 were asked for").arg(r.ritz.size()).arg(wanted);
+        else if (!r.restoreTried) r.error = "the surface was not put back";
+        else if (!r.restored) r.error = energyChanged(r.restoredEnergy, r.energy);
     }
     r.valid = r.error.isEmpty();
     return r;
@@ -418,7 +451,7 @@ QString modeCommand(const ModeOptions &o)
 
 QString restoreClassifyCommand(const EngineState &e)
 {
-    return "{ if vertex_count == gui_cp_ccount then { " + loadCoordinates(e, "gui_cp_c") + "; printf \"gui_cp_restored %.17g %.17g\\n\", total_energy, total_energy } else printf \"gui_cp_restore_failed %d %d\\n\", vertex_count, gui_cp_ccount }";
+    return "{ if vertex_count == gui_cp_ccount then { " + loadCoordinates(e, "gui_cp_c") + "; printf \"gui_cp_restored %.17g %.17g\\n\", total_energy, gui_cp_cenergy } else printf \"gui_cp_restore_failed %d %d\\n\", vertex_count, gui_cp_ccount }";
 }
 
 QString restoreCommand(const EngineState &e)
@@ -455,7 +488,10 @@ RestoreResult parseRestore(const QString &text)
     RestoreResult r;
     for (auto line : text.split('\n')) {
         const auto f = line.trimmed().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
-        if (f.size() >= 3 && f[0] == "gui_cp_restored") { r.restored = true; r.energy = value(f[1]); r.original = value(f[2]); }
+        if (f.size() >= 3 && f[0] == "gui_cp_restored") {
+            r.energy = value(f[1]); r.original = value(f[2]); r.restored = sameEnergy(r.energy, r.original);
+            r.error = r.restored ? QString() : energyChanged(r.energy, r.original);
+        }
         if (!f.isEmpty() && f[0] == "gui_cp_restore_failed") { r.restored = false; r.error = "the mesh changed since the surface was saved, so it can't be put back"; }
     }
     if (!r.restored && r.error.isEmpty()) r.error = "the restore did not finish";
@@ -502,6 +538,7 @@ PerturbResult parsePerturb(const QString &text, double tolerance)
 {
     PerturbResult r;
     PerturbSide *side = nullptr;
+    QString changed;
     bool failed = false, ended = false; // counts belong to a side only after its relax ended
     for (auto line : text.split('\n')) {
         line = line.trimmed();
@@ -520,7 +557,8 @@ PerturbResult parsePerturb(const QString &text, double tolerance)
         } else if (f[0] == "gui_side_kept" && side) {
             side->kept = true;
         } else if (f[0] == "gui_cp_restored" && f.size() >= 3) {
-            r.restored = true; r.startEnergy = value(f[2]);
+            r.startEnergy = value(f[2]); r.restored = sameEnergy(value(f[1]), r.startEnergy);
+            if (!r.restored) changed = energyChanged(value(f[1]), r.startEnergy);
         } else if (f[0] == "gui_cp_restore_failed") {
             failed = true;
         }
@@ -529,8 +567,12 @@ PerturbResult parsePerturb(const QString &text, double tolerance)
     }
     if (failed) r.error = "the mesh changed while relaxing, so the surface could not be put back";
     else if (r.sides.isEmpty()) r.error = "no side was relaxed";
-    else if (!r.restored) r.error = "the surface was not put back";
+    else if (!r.restored) r.error = changed.isEmpty() ? QString("the surface was not put back") : changed;
     for (const auto &s : r.sides) if (!s.valid && r.error.isEmpty()) r.error = "a side did not finish relaxing";
+    // The comparison below needs every one of these (FIX-248).
+    for (const auto &s : r.sides)
+        if (r.error.isEmpty() && !(std::isfinite(s.pushEnergy) && std::isfinite(s.pushDistance) && std::isfinite(s.energyChange) && std::isfinite(s.distance)))
+            r.error = "a side printed no number for its push or its end, so the two can't be compared";
     r.valid = r.error.isEmpty();
     if (!r.valid) return r;
     // Falls away: the relax kept going downhill past the push, so the energy
@@ -541,9 +583,9 @@ PerturbResult parsePerturb(const QString &text, double tolerance)
     int away = 0, back = 0;
     for (auto &s : r.sides) {
         const double scale = std::max(1.0, std::fabs(r.startEnergy));
-        const double push = std::isfinite(s.pushEnergy) ? std::fabs(s.pushEnergy - r.startEnergy) : 0;
+        const double push = std::fabs(s.pushEnergy - r.startEnergy);
         const bool lower = s.energyChange < -std::max({push, tolerance * scale, 1e-12});
-        const bool farther = !std::isfinite(s.pushDistance) || s.distance > s.pushDistance;
+        const bool farther = s.distance > s.pushDistance;
         s.fellAway = lower && farther;
         if (s.fellAway) ++away; else ++back;
     }

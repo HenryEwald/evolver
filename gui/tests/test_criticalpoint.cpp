@@ -136,6 +136,81 @@ UNIT_SUITE(criticalClassify) {
                 && rowType(0, 0, 0.2) == PointType::Minimum && rowType(0, 0, NAN) == PointType::Unknown, "sweep row types");
 }
 
+// A label needs a complete listing, a restore that worked and disjoint counts.
+UNIT_SUITE(criticalEvidence) {
+    using namespace Critical;
+    auto edited = [](const char *base, const QString &from, const QString &to) { QString t = base; return t.contains(from) ? t.replace(from, to) : QString("fixture changed"); };
+    // FIX-245: the restore marker proves an attempt, the energy proves the result.
+    const QString back = "classify_restored 7.6157417659161304";
+    for (const char *energy : {"7.61", "7.6157418", "nan", "inf", "words"}) {
+        const auto r = parseClassify(edited(catbodyMinimum, back, QString("classify_restored ") + energy));
+        u.check(!r.valid && !r.restored && r.error.contains("energy") && verdict(r).label == "Not classified", QString("restored energy %1 is no restore: %2").arg(energy, r.error));
+    }
+    u.check(!parseClassify(edited(catbodyMinimum, "gui_cp_start 7.6157417659161304", "gui_cp_start nan")).valid, "a start without an energy proves no restore");
+    auto r = parseClassify(edited(catbodyMinimum, back, "classify_restored 7.6157417659161322"));
+    u.check(r.valid && r.restored, "a rounding difference is a restore");
+    u.check(!parseRestore("gui_cp_restored 1.5 2\n").restored && !parseRestore("gui_cp_restored nan nan\n").restored, "Restore needs the saved energy back");
+    auto p = parsePerturb(edited(saddlePerturb, "gui_cp_restored 20.655655995863167", "gui_cp_restored 20.65"));
+    u.check(!p.valid && !p.restored, "Perturb needs the saved energy back");
+    u.check(restoreClassifyCommand(EngineState{}).contains("total_energy, gui_cp_cenergy") && classifyCommand({}).contains("gui_cp_cenergy := total_energy"), "Put surface back prints the saved energy, not the new one twice");
+
+    // FIX-246: pins put the probe at 0, so a near-zero negative mode is already in the "<" count.
+    ClassifyOptions pinned; pinned.study.pins = {"pin_a"}; pinned.ritzCount = 1;
+    auto counts = [](int below, int equal, int above, const QStringList &modes) {
+        QString t = QString("gui_cp_start 2 0.1 8 12 6\ngui_newton 1 1e-9 0\ngui_newton 2 1e-9 0\ngui_newton 3 1e-9 0\ngui_cp_probe\nEigencounts: %1 <, %2 ==, %3 >\n").arg(below).arg(equal).arg(above);
+        for (int i = 0; i < modes.size(); ++i) t += QString("gui_ritz %1 %2\n").arg(i + 1).arg(modes[i]);
+        return t + "gui_cp_settings 1 1 0\ngui_cp_classify_restored 2\n";
+    };
+    struct Bins { int below, equal, above; QStringList modes; int negative, zero, positive; PointType type; bool pins; const char *name; };
+    const Bins bins[] = {
+        {1, 0, 0, {"-3e-8"}, 0, 1, 0, PointType::Marginal, true, "a lone near-zero negative mode"},
+        {1, 0, 9, {"-3e-8", "2", "3"}, 0, 1, 9, PointType::Marginal, true, "a near-zero negative mode"},
+        {0, 0, 9, {"3e-8", "2"}, 0, 1, 8, PointType::Marginal, true, "a near-zero positive mode"},
+        {0, 1, 8, {"0", "2"}, 0, 1, 8, PointType::Marginal, true, "an exact zero mode"},
+        {1, 0, 9, {"-2", "3", "4"}, 1, 0, 9, PointType::Saddle, true, "an ordinary negative mode"},
+        {2, 0, 8, {"-2", "-3e-8", "4e-8", "3"}, 1, 2, 7, PointType::Saddle, true, "negative, near-zero negative and near-zero positive"},
+        {0, 0, 9, {"-3e-8"}, 0, 1, 8, PointType::Marginal, false, "a near-zero negative mode with the probe at -1e-6"},
+        {1, 0, 9, {"-2", "-3e-8"}, 1, 1, 8, PointType::Saddle, false, "both with the probe at -1e-6"},
+    };
+    for (const auto &b : bins) {
+        ClassifyOptions o = pinned; if (!b.pins) o.study.pins.clear();
+        const auto c = parseClassify(counts(b.below, b.equal, b.above, b.modes), 1e-6, o);
+        u.check(c.valid && c.negative == b.negative && c.zero == b.zero && c.positive == b.positive && verdict(c).type == b.type,
+                QString("%1: %2 / %3 / %4 %5").arg(b.name).arg(c.negative).arg(c.zero).arg(c.positive).arg(c.error));
+        u.check(c.negative + c.zero + c.positive == b.below + b.equal + b.above, QString("%1: the bins sum to the engine's count").arg(b.name));
+    }
+
+    // FIX-247: every requested step and mode, in order and finite.
+    const QString first = "gui_newton 1 0.00023243716879046215 -5.0171998822179376e-07\n", second = "gui_newton 2 2.7192654825722958e-08 0\n";
+    auto refused = [&](const QString &text, const char *what, const ClassifyOptions &o = {}) { const auto c = parseClassify(text, 1e-6, o); u.check(!c.valid && verdict(c).type == PointType::Unknown, QString("%1 is not classified: %2").arg(what, c.error)); };
+    refused(edited(catbodyMinimum, first + second, ""), "only the last Newton row");
+    refused(edited(catbodyMinimum, second, ""), "a missing middle Newton row");
+    refused(edited(catbodyMinimum, "gui_newton 3 4.1360999921326219e-12 -8.8817841970012523e-16\n", ""), "a missing last Newton row");
+    refused(edited(catbodyMinimum, first + second, second + first), "Newton rows out of order");
+    refused(edited(catenoidSaddle, "gui_ritz 1 -1.5265806619912197", "gui_ritz 1 words"), "a nonnumeric first mode");
+    refused(edited(catenoidSaddle, "gui_ritz 1 -1.5265806619912197", "gui_ritz 1 nan"), "a first mode that is nan");
+    refused(edited(catenoidSaddle, "gui_ritz 1 -1.5265806619912197\n", ""), "a missing first mode");
+    refused(edited(catenoidSaddle, "gui_ritz 6 4.0480321608850849\n", ""), "a missing last mode");
+    refused(edited(catenoidSaddle, "gui_ritz 6 4.0480321608850849\n", "gui_ritz\n"), "a cut off last mode");
+    ClassifyOptions one; one.newtonSteps = 1;
+    u.check(parseClassify(edited(catbodyMinimum, second + "gui_newton 3 4.1360999921326219e-12 -8.8817841970012523e-16\n", ""), 1e-6, one).valid, "one step is enough when one was asked for");
+    refused(catbodyMinimum, "more steps than asked for", one);
+
+    // FIX-248: falling away compares the end with the push, so both must be measured.
+    const QString side = "gui_side 1 1.9 0.01 0.05\ngui_relax 1 1 1.6\ngui_side_end 1 1 1.5 -0.5 3 1e-9\ngui_side_kept 1\ngui_cp_restored 2 2\n";
+    p = parsePerturb(side);
+    u.check(p.valid && p.sides[0].fellAway, "lower and farther than the push falls away");
+    const struct { const char *from, *to, *name; } holes[] = {
+        {"1.9 0.01 0.05", "1.9 0.01 nan", "push distance"}, {"1.9 0.01 0.05", "nan 0.01 0.05", "push energy"}, {"1.9 0.01 0.05", "1.9 0.01", "cut off push distance"},
+        {"1.5 -0.5 3", "nan -0.5 3", "end energy"}, {"1.5 -0.5 3", "1.5 nan 3", "energy change"}, {"1.5 -0.5 3", "1.5 -0.5 nan", "end distance"}};
+    for (const auto &h : holes) {
+        p = parsePerturb(QString(side).replace(h.from, h.to));
+        u.check(!p.valid && !p.sides[0].fellAway && p.summary.isEmpty() && !p.error.isEmpty(), QString("no conclusion without the %1: %2").arg(h.name, p.error));
+    }
+    p = parsePerturb(QString(side).replace("1.9 0.01 0.05", "1.9 0.01 nan").replace("1.5 -0.5 3", "1.5 -0.5 0"));
+    u.check(!p.valid && !p.sides[0].fellAway, "the reported case, a surface back at the start, is no descent");
+}
+
 UNIT_SUITE(criticalCommands) {
     using namespace Critical;
     ClassifyOptions o;

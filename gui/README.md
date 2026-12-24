@@ -2529,7 +2529,9 @@ Catalog 1.66 (SE-FIT C4) adds `point_classify`. It saves a converged state and r
 page's Classify check on that copy in a private engine, so the session keeps its state and Stop only
 closes the copy. `classification.json` keeps inertia and modes apart from the energy and never judges
 a crossing. `saddle_escape_start` follows a recorded saddle's negative mode in a new session, only
-when it is called.
+when it is called. A label needs every requested Newton step and mode, disjoint counts and the starting
+energy back after the restore. No phase starts after `timeout_s` (cause `time_budget`). A record that
+can't be saved is an error (cause `record`) with `record_error`, and `recovery` names the saved state.
 Catalog 1.67 (SE-FIT C5) adds `mesh_distribution`. It counts free-edge lengths or free-facet areas of
 the current state in fixed bins, with outliers, statistics, stage label and revision, and changes
 nothing. Pass `bin_edges` from an earlier result to compare. The engine's own `histogram` takes new

@@ -71,6 +71,8 @@ struct ClassifyResult {
     QString error;               // why not valid
     QVector<double> newtonSteps; // largest vertex move per step, in mean edge lengths
     QVector<double> energyChanges;
+    // Disjoint, and they sum to the engine's count: a Ritz value in the zero
+    // band is taken out of the bin the probe put it in (FIX-246).
     int negative = 0, zero = 0, positive = 0;
     QVector<double> ritz;        // the lowest eigenvalues with negative modes, else those nearest zero
     double lambdaMin = NAN;      // lowest Ritz value
@@ -80,13 +82,18 @@ struct ClassifyResult {
     double energy = NAN, restoredEnergy = NAN;
     double meanEdge = NAN;
     int vertices = 0, edges = 0, facets = 0;
-    bool restored = false;       // the surface was put back
+    bool restoreTried = false;   // the restore ran, whatever its energy
+    bool restored = false;       // it ran and the starting energy came back (FIX-245)
     bool linearMetric = false, normalModes = true;
     bool gapOff = false;         // the check ran with the gap energy off (R-5)
     int hessianIndex = -1;       // last "Index: N" the Newton steps printed, -1 if none
 };
 // zeroTolerance: a Ritz value with |v| <= this counts as a zero mode.
-ClassifyResult parseClassify(const QString &text, double zeroTolerance = 1e-6);
+// asked: the options the command was built from. A listing with fewer Newton
+// steps or Ritz values than they request is not valid.
+// The energy a restore must bring back: equal up to rounding, both finite.
+bool sameEnergy(double, double);
+ClassifyResult parseClassify(const QString &text, double zeroTolerance = 1e-6, const ClassifyOptions &asked = {});
 
 enum class PointType { Unknown, NotCritical, Minimum, Saddle, Marginal };
 struct Thresholds {
@@ -134,6 +141,7 @@ struct ModeResult {
     QVector<int> bins;           // facets per colour bin, blue to red
 };
 ModeResult parseMode(const QString &);
+// restored: the restore ran and the saved energy came back.
 struct RestoreResult { bool restored = false; double energy = NAN, original = NAN; QString error; };
 RestoreResult parseRestore(const QString &);
 

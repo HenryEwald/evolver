@@ -536,9 +536,10 @@ public:
         session = shell.engine ? shell.engine->session : QString(); generation = shell.engine ? shell.engine->stateGeneration : 0;
         ownSurface = shell.engine ? surfaceKey() : QString();
     }
+    ClassifyOptions asked;   // what the pending Classify was built from
     void runClassify()
     {
-        ClassifyOptions o;
+        ClassifyOptions &o = asked; o = {};
         o.engine = engineState(shell.publishedValues()); o.study = hooks();
         o.linearMetric = linear->isChecked(); o.normalModes = normalModes->isChecked();
         o.newtonSteps = newton->value(); o.ritzCount = ritzCount->value();
@@ -588,7 +589,7 @@ public:
         const bool ok = outcome == "ok";
         switch (op) {
         case Op::Classify: {
-            const auto r = parseClassify(text, thresholds.zero);
+            const auto r = parseClassify(text, thresholds.zero, asked);
             if (r.valid) {
                 last = r; now = Critical::verdict(r, thresholds); stale = false;
                 classifyMessage = r.restored ? QString("Checked at revision %1; the surface was put back.").arg(ownRevision)
@@ -603,7 +604,7 @@ public:
                 if (r.restored) classifyMessage += " The surface was put back.";
                 else last = r;   // keeps Put surface back visible
             }
-            if (!ok && !r.restored) classifyMessage += " Press Put surface back to restore the copy it saved.";
+            if ((!ok || r.restoreTried) && !r.restored) classifyMessage += " Press Put surface back to restore the copy it saved.";
             break;
         }
         case Op::PutBack: {
