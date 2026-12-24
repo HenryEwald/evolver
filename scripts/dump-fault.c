@@ -58,7 +58,7 @@ int __wrap_fclose(FILE *f)
 
 #ifdef _WIN32
 extern int (*__real___imp__commit)(int);
-extern BOOL (WINAPI *__real___imp_MoveFileExA)(LPCSTR,LPCSTR,DWORD);
+extern BOOL (WINAPI *__real___imp_MoveFileExW)(LPCWSTR,LPCWSTR,DWORD);
 #define SYNC __real___imp__commit
 #else
 int __real_fsync(int);
@@ -69,12 +69,12 @@ static int bad_sync(int fd)
   return SYNC(fd);
 }
 #ifdef _WIN32
-static BOOL WINAPI bad_move(LPCSTR a,LPCSTR b,DWORD flags)
+static BOOL WINAPI bad_move(LPCWSTR a,LPCWSTR b,DWORD flags)
 { if ( fault("rename") ) { done = 1; SetLastError(ERROR_DISK_FULL); return FALSE; }
-  return __real___imp_MoveFileExA(a,b,flags);
+  return __real___imp_MoveFileExW(a,b,flags);
 }
 int (*__wrap___imp__commit)(int) = bad_sync;
-BOOL (WINAPI *__wrap___imp_MoveFileExA)(LPCSTR,LPCSTR,DWORD) = bad_move;
+BOOL (WINAPI *__wrap___imp_MoveFileExW)(LPCWSTR,LPCWSTR,DWORD) = bad_move;
 #else
 int __wrap_fsync(int fd) { return bad_sync(fd); }
 int __real_rename(const char *,const char *);

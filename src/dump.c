@@ -1499,8 +1499,13 @@ static int readflag; /* whether READ section has been started */
 /* A dump goes to a temporary file beside the target, which replaces the
    target only after every write, the flush and the close have succeeded. */
 static FILE *dumpfd;
-static char *dump_target; /* file to replace */
-static char *dump_temp;   /* being written; NULL if writing straight to a device */
+#ifdef _WIN32
+#define DUMPCHAR wchar_t  /* so a UTF-8 name reaches the engine's files intact */
+#else
+#define DUMPCHAR char
+#endif
+static DUMPCHAR *dump_target; /* file to replace */
+static DUMPCHAR *dump_temp;   /* being written; NULL if writing straight to a device */
 
 /**************************************************************************
 *
@@ -1518,7 +1523,12 @@ void dump_unwind(void)
     dumpfd = NULL;
   }
   if ( dump_temp )
-  { remove(dump_temp);
+  {
+#ifdef _WIN32
+    _wremove(dump_temp);
+#else
+    remove(dump_temp);
+#endif
     free(dump_temp);
     dump_temp = NULL;
   }
@@ -1551,7 +1561,8 @@ static void dump_fail(char *name)
 */
 
 static void dump_open(char *name)
-{ char *base,*c;
+{ DUMPCHAR *base,*c;
+  char tempname[20];
   int fd = -1;
   int k;
   int device = 0;  /* existing target that is not an ordinary file */
@@ -1564,24 +1575,34 @@ static void dump_open(char *name)
   dump_unwind();
   errno = 0;
 #ifdef _WIN32
-  { HANDLE h = CreateFileA(name,GENERIC_WRITE,
+  { HANDLE h;
+    /* the bridge engine takes UTF-8 names, the CLI names in the ANSI code page */
+#ifdef EVOLVER_BRIDGE
+    UINT page = CP_UTF8;
+#else
+    UINT page = CP_ACP;
+#endif
+    int len = MultiByteToWideChar(page,MB_ERR_INVALID_CHARS,name,-1,NULL,0);
+    if ( len ) dump_target = (wchar_t*)calloc(len,sizeof(wchar_t));
+    if ( !dump_target ||
+         !MultiByteToWideChar(page,MB_ERR_INVALID_CHARS,name,-1,dump_target,len) )
+      goto cannot_open;
+    h = CreateFileW(dump_target,GENERIC_WRITE,
          FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,NULL,
          OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
     if ( h == INVALID_HANDLE_VALUE )
-    { DWORD err = GetLastError();
-      if ( err != ERROR_FILE_NOT_FOUND ) goto cannot_open;
-    }
+    { if ( GetLastError() != ERROR_FILE_NOT_FOUND ) goto cannot_open; }
     else
-    { DWORD attr = GetFileAttributesA(name);
+    { DWORD attr = GetFileAttributesW(dump_target);
       device = (GetFileType(h) != FILE_TYPE_DISK);
       if ( !device && (attr != INVALID_FILE_ATTRIBUTES)
              && (attr & FILE_ATTRIBUTE_REPARSE_POINT) )
       { /* replace the file a link points to, not the link */
-        DWORD len = GetFinalPathNameByHandleA(h,NULL,0,0);
-        if ( len ) dump_target = (char*)calloc(len+1,1);
-        if ( dump_target && !GetFinalPathNameByHandleA(h,dump_target,len+1,0) )
-        { free(dump_target); dump_target = NULL; }
-        if ( !dump_target ) { CloseHandle(h); goto cannot_open; }
+        DWORD size = GetFinalPathNameByHandleW(h,NULL,0,0);
+        wchar_t *final = size ? (wchar_t*)calloc(size+1,sizeof(wchar_t)) : NULL;
+        if ( !final || !GetFinalPathNameByHandleW(h,final,size+1,0) )
+        { free(final); CloseHandle(h); goto cannot_open; }
+        free(dump_target); dump_target = final;
       }
       CloseHandle(h);
     }
@@ -1603,16 +1624,19 @@ static void dump_open(char *name)
     return;
   }
 
+#ifndef _WIN32
   if ( !dump_target )
   { dump_target = (char*)calloc(strlen(name)+1,1);
     if ( !dump_target ) goto cannot_open;
     strcpy(dump_target,name);
   }
+#endif
   /* A short name in the same directory, so length limits that admit the
      target admit this too, and the rename stays on one volume. */
-  dump_temp = (char*)calloc(strlen(dump_target)+32,1);
+  for ( k = 0 ; dump_target[k] ; ) k++;
+  dump_temp = (DUMPCHAR*)calloc(k+sizeof(tempname),sizeof(DUMPCHAR));
   if ( !dump_temp ) goto cannot_open;
-  strcpy(dump_temp,dump_target);
+  memcpy(dump_temp,dump_target,k*sizeof(DUMPCHAR));
   for ( base = c = dump_temp ; *c ; c++ )
     if ( *c == '/'
 #ifdef _WIN32
@@ -1620,10 +1644,13 @@ static void dump_open(char *name)
 #endif
        ) base = c+1;
   for ( k = 0 ; (k < 1000) && (fd < 0) ; k++ )
-  { sprintf(base,"ev%05x.tmp",
+  { int j;
+    sprintf(tempname,"ev%05x.tmp",
        (unsigned int)(((unsigned int)getpid()*31u + (unsigned int)serial++) & 0xFFFFF));
+    j = 0;
+    do base[j] = (DUMPCHAR)tempname[j]; while ( tempname[j++] );
 #ifdef _WIN32
-    fd = _open(dump_temp,_O_WRONLY|_O_CREAT|_O_EXCL|_O_TEXT,_S_IREAD|_S_IWRITE);
+    fd = _wopen(dump_temp,_O_WRONLY|_O_CREAT|_O_EXCL|_O_TEXT,_S_IREAD|_S_IWRITE);
 #else
     fd = open(dump_temp,O_WRONLY|O_CREAT|O_EXCL,0666);
 #endif
@@ -1682,7 +1709,7 @@ static void dump_commit(char *name)
     /* a virus scanner or indexer can hold the file briefly */
     for ( tries = 0 ; ; tries++ )
     { DWORD err;
-      ok = MoveFileExA(dump_temp,dump_target,
+      ok = MoveFileExW(dump_temp,dump_target,
              MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);
       if ( ok || (tries >= 20) ) break;
       err = GetLastError();

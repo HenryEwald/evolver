@@ -215,7 +215,7 @@ def faults():
     objects = Path(arg.objects).resolve()
     program = work/('faulty.exe' if os.name == 'nt' else 'faulty')
     libs = ['-lpsapi'] if os.name == 'nt' else ['-lm', '-lpthread']
-    wraps = ['fputs', 'fflush', 'fclose'] + (['__imp__commit', '__imp_MoveFileExA'] if os.name == 'nt' else ['fsync', 'rename'])
+    wraps = ['fputs', 'fflush', 'fclose'] + (['__imp__commit', '__imp_MoveFileExW'] if os.name == 'nt' else ['fsync', 'rename'])
     suffix = '*.obj' if os.name == 'nt' else '*.o'
     listing = work/'objects.rsp'
     listing.write_text('\n'.join('"%s"' % f.as_posix() for f in objects.glob(suffix)))
