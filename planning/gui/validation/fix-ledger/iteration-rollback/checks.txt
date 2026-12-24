@@ -1,0 +1,47 @@
+Iteration rollback and step choice (FIX-262 to FIX-266), 2026-12-24
+
+Base: 4b51128f (iterate.c as in 678bab9c). Candidate: 99c22b8c on claude/fix-ledger. Windows 11, TDM-GCC 10.3, -p1.
+sha256 (first 16)  evolver.exe dca5c0435cad0f87  evolver-engine.exe 425229e3fcc08caf
+
+CHECK  py -3 scripts/iterate-check.py <evolver>     (about a second)
+  Known case: one vertex with energy (x - m)^2/(2m) and velocity 1, so a step of scale s ends at x = s, best s = m.
+  Base: 14 of 20 fail. Candidate: 20 of 20 pass. The 6 that also pass on the base are ordinary searches.
+
+FIX-262  m = 1, first scale .5, limit 1        base x 0, scale 0, energy .5     candidate x 1, energy 0
+         m = .25 at limit .25, m = .9 at 1     base scale 0                     candidate x .25 and .9
+         Starting at or just under the limit with a smaller best step (m = .6, .03): both builds find it.
+FIX-263  m = 1.5, scale .75, scale_scale 4     base x 1.5, scale 1.5            candidate x 1, scale 1
+         The over-relaxed move itself may still pass the limit: scale_scale multiplies the chosen scale by design.
+FIX-264  The base crashes (0xC0000005) before it can reject: normal_change_check read saved.coord, which iterate
+         leaves empty. Candidate: warning 1866, then time, energy and coordinates equal those before the step.
+         A step under the threshold is accepted and adds its scale to total_time.
+FIX-265  Rejected chop, string and film: base keeps the new elements, candidate restores mesh and coordinates.
+         The same for autopop and immediate autopop. The same step with check_increase off changes the mesh.
+FIX-266  Jiggle at the minimum: base reports 0 for a surface at 7.1e-4 and passes check_increase. Candidate
+         rejects it with check_increase on, and otherwise reports the energy that recalc gives.
+         An optimizing step without check_increase keeps its jiggle.
+
+SAMPLES (base / candidate, identical commands; volume error is |volume - target|)
+  Output identical: cube g 10,r,g 10,r,g 40,hessian x2; cube r,r,g 300; cube fixed scale .1 with check_increase;
+    mound g 10,r,g 10,r,g 40; mound G 2; mound limit .15; cat; knotty.
+  cube, limit .2, 60 steps    4.86021453775675 / 4.86012148651056   volume error 1.7e-11 / 1.7e-11
+                              The base wastes its first step at scale 0.
+  cube, conjugate gradient    50 steps 4.85215248442524 / 4.85215234726395, 300 steps 4.85215229927285 both, error 0
+  mound, conjugate gradient   50 steps 3.84907035405439 / 3.84906742891856, 300 steps 3.84830032681511 / ..81499, error 0
+  simplex3, 300 steps         0.63570892291156 / 0.635708922911561
+  quad, 100 steps             4.35250181164464 / 4.35250181161438
+  tankex, after r: 10 steps   1.7703352131035 / 1.82395586758609 (candidate behind), 150 steps 1.64335905280719 /
+                              1.63614434749875, 1000 steps 1.63693579997793 / 1.63612844894236, volume error 0
+  Trajectories differ only where the search reaches the limit: the last sample is now the limit, not a point past it.
+  100grain, 50 steps          Same mesh, coordinates and recalculated energy (19.2691420541053). Steps with a pop or a
+                              chop now print the energy of the new mesh; the base printed the one before the change.
+
+NEIGHBORS
+  smoke, threaded-hessian (-p1, -p2, -p4), test_real_engine PASS. Units: 477 suites, 16227 passed, 0 failed.
+  Routes: evolution 97/97, optimization 232/232, jiggle 135/135, topology-settings 275/275, topology-toggles 770/770,
+  ide-port-evolution-settings 16/16, energy-force 167/167, gravity 272/272. MCP conformance: 11 groups PASS.
+FOUND
+  Diffusion moves the target volumes before the step is saved, so a rejected step keeps them: FIX-409, not fixed.
+
+NOT RUN
+  MPI, long double and __float128 builds: not configured here.

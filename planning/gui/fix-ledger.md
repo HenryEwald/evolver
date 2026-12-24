@@ -3897,8 +3897,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/iterate.c:65-77, src/iterate.c:113-140, src/iterate.c:173-187, doc/iterate.htm:105-114
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed by a run
+- Status: Fixed in 99c22b8c, [iteration rollback checks](validation/fix-ledger/iteration-rollback/checks.txt)
 
 ### FIX-263: Fallback after over-relaxation can exceed scale_limit
 
@@ -3913,8 +3913,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/iterate.c:115-140, src/iterate.c:194-233, src/lexinit.c:212, planning/gui/protocol.md:326-327
 - Workaround: Keep scale_scale at 1 for this case.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed by a run
+- Status: Fixed in 99c22b8c, [iteration rollback checks](validation/fix-ledger/iteration-rollback/checks.txt)
 
 ### FIX-264: A rejected normal-change step advances total_time
 
@@ -3929,8 +3929,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/command.c:213-227, src/iterate.c:234-244, src/iterate.c:300-316, src/iterate.c:931-960, planning/gui/protocol.md:336
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed by a run; the crash described in the checks came first
+- Status: Fixed in 99c22b8c, [iteration rollback checks](validation/fix-ledger/iteration-rollback/checks.txt)
 
 ### FIX-265: A rejected iteration can keep automatic topology changes
 
@@ -3945,8 +3945,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/iterate.c:194-245, src/iterate.c:300-312, src/iterate.c:941-1000, src/verpopst.c:1183-1196
 - Workaround: Disable automatic topology changes during checks that require rollback.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed by a run
+- Status: Fixed in 99c22b8c, [iteration rollback checks](validation/fix-ledger/iteration-rollback/checks.txt)
 
 ### FIX-266: Jiggled coordinates can pass check_increase with the pre-jiggle energy
 
@@ -3961,8 +3961,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/iterate.c:200-226, src/iterate.c:288-296, src/iterate.c:540-552, src/iterate.c:1064-1079, doc/iterate.htm:76-89
 - Workaround: Disable jiggle when checking monotonic descent.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed by a run
+- Status: Fixed in 99c22b8c, [iteration rollback checks](validation/fix-ledger/iteration-rollback/checks.txt)
 
 ### FIX-267: Dump rounds accumulated time to six significant digits
 
@@ -5133,4 +5133,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Run the route again with fewer windows.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 12)
 - Triage: Likely cause, not confirmed: the route samples readiness once, 100 ms after a command, and History's own dump can still be running then.
+- Status: Reported
+
+### FIX-409: A rejected step keeps the volume that diffusion moved
+
+- Date: 2026-12-24
+- Build: 99c22b8c, also 4b51128f
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: `cube.fe`: `g 5`, `diffusion_coeff := 0.05`, `diffusion on`, `m 3`, `check_increase on`, `g`, then `print body[1].target`.
+- Observed: Warning 1865 restores the coordinates and the total time, but the target volume stays at -1.6137585981 instead of 1.
+- Expected: A rejected step also restores the target volumes.
+- Evidence: src/iterate.c (iterate calls diffuse() before save_coords()), src/diffuse.c:24, [iteration rollback checks](validation/fix-ledger/iteration-rollback/checks.txt)
+- Workaround: Set the target volumes again after a rejected step.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 14)
+- Triage: Confirmed by a run. save_coords() stores volume, pressure and volconst of each body, not its target.
 - Status: Reported
