@@ -562,7 +562,30 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         check(replaced && readAll(sharedPath)=="// mine\nPARAMETER angle = 90\n" && kept.size()==1 &&
               readAll(QDir(temp.path()).filePath(kept.value(0)))==other && se && !se->isModified(),
               "F1: an explicit replace writes the Editor text and keeps the other version ("+kept.join(",")+")");
-        answer=false; swhy.clear();
+        // Again at once: the second version must not take the first copy's name.
+        const QByteArray third="PARAMETER angle = 30\n";
+        { QFile f(sharedPath); f.open(QIODevice::WriteOnly); f.write(third); }
+        const bool twice=ws->save(si,&swhy);
+        QList<QByteArray> versions;
+        for(const auto &k:QDir(temp.path()).entryList({"shared.fe.external-*"},QDir::Files)) versions<<readAll(QDir(temp.path()).filePath(k));
+        check(twice && versions.size()==2 && versions.contains(other) && versions.contains(third),
+              QString("F1: a second replace at once keeps both other versions (%1 copies)").arg(versions.size()));
+        // A declined reload, then Save: the conflict is still there.
+        asked.clear(); answer=false; swhy.clear();
+        const QByteArray fourth="PARAMETER angle = 15\n";
+        { QFile f(sharedPath); f.open(QIODevice::WriteOnly); f.write(fourth);
+          f.setFileTime(stamp.addSecs(60),QFileDevice::FileModificationTime); }
+        ws->checkDisk();
+        const bool offered=asked.size()==1 && asked[0].contains("Reload");
+        ws->checkDisk();
+        const bool quiet=asked.size()==1;
+        if(se) se->insertAt("// more\n",0,0);
+        const bool later=!ws->save(si,&swhy);
+        check(offered && quiet && later && asked.size()==2 && swhy.contains("changed on disk") && readAll(sharedPath)==fourth && se && se->isModified(),
+              "F1: Save after a declined reload asks again and keeps both versions: "+swhy);
+        answer=true; swhy.clear();
+        check(ws->save(si,&swhy),"F1: the replace after a declined reload saves "+swhy);
+        asked=QStringList{{},{}}; answer=false; swhy.clear();
         const bool clean=ws->save(si,&swhy);
         check(clean && asked.size()==2,"F1: a save over the Editor's own last write asks nothing");
         QFile::remove(sharedPath); swhy.clear();

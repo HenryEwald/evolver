@@ -847,7 +847,7 @@ bool EditorWorkspace::saveAs(int index,const QString &path,QString *why)
             if(!readError.isEmpty() || exists!=existed || seen!=reviewed)
                 return refuse(name+" changed again while the Editor asked; nothing was written");
             if(exists) {
-                external=path+".external-"+QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss");
+                external=AtomicWrite::externalCopyPath(path);
                 QString problem;
                 if(TestWritePolicy::writeRefused(external,&problem) || !AtomicWrite::replace(external,seen,&problem))
                     return refuse("the other version could not be kept ("+problem+"); nothing was written");
@@ -2392,7 +2392,8 @@ PreviewOutcome EditorWorkspace::previewOutcome(int index) const
 
 // One DisposableValidation per document at a time; a newer revision deletes
 // the running one, which stops its engine. The bytes are the document's own
-// (IDE-8), checked in the document's folder so relative reads resolve.
+// (IDE-8), checked in the document's folder so relative #include files
+// resolve. The read section is not run (FIX-156).
 void EditorWorkspace::startPreview(int index,bool forced)
 {
     if(index<0 || index>=docs.size()) return;
@@ -2487,7 +2488,7 @@ void EditorWorkspace::refreshProblems(int index)
         const int at=rejectedLine(d.previewResult);
         const QString verdict=d.previewResult.accepted?QString("accepted %1 s").arg(d.previewResult.seconds,0,'f',1):
                               at>0?QString("rejected line %1").arg(at):QStringLiteral("rejected");
-        engineText->setOutput(QString::fromUtf8("evolver-engine preview of %1 · %2").arg(name,verdict),d.previewOut,d.previewErr);
+        engineText->setOutput(QString::fromUtf8("evolver-engine preview of %1 · %2 · read section was not run").arg(name,verdict),d.previewOut,d.previewErr);
     } else if(!d.previewResult.ran) engineText->setOutput({},{},{});
     refreshStatus();
 }

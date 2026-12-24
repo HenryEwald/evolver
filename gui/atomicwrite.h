@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QDateTime>
+#include <QFileInfo>
 #include <QSaveFile>
 
 namespace AtomicWrite {
@@ -31,5 +33,15 @@ inline bool replace(const QString &path,const QByteArray &bytes,QString *problem
     return replace(path,bytes,problem,[](QSaveFile &file,const QByteArray &data) {
         return file.write(data);
     });
+}
+
+// FIX-081: an unused name beside `path` for the version a save replaces, so
+// two replaces in one second keep two copies.
+inline QString externalCopyPath(const QString &path)
+{
+    const QString base=path+".external-"+QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss");
+    QString name=base;
+    for(int n=2;QFileInfo::exists(name);++n) name=base+"-"+QString::number(n);
+    return name;
 }
 }
