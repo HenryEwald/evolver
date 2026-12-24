@@ -2912,8 +2912,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/yexparse.c:4006-4016, src/evaltree.c:1711-1723, doc/syntax.htm:317-318
 - Workaround: Check the truncated divisor before evaluating.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: the CLI ended with a division fault. A literal divisor that converts to zero is now error 8758.
+- Status: Fixed (b191dff9, [literal and run-time checks](validation/fix-ledger/constant-domains/checks.txt))
 
 ### FIX-205: imod tests the raw divisor before dividing by its floor
 
@@ -2928,8 +2929,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/yexparse.c:3984-3996, src/evaltree.c:1695-1709, src/eval_all.c:581-591, src/eval_sec.c:639-651
 - Workaround: Require floor(divisor) != 0.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: nan as a literal and in all three evaluators. All four now test floor(divisor), and the manual says so.
+- Status: Fixed (b191dff9, [literal and run-time checks](validation/fix-ledger/constant-domains/checks.txt))
 
 ### FIX-206: Curvature attributes overwrite the previous derivative operand
 
@@ -3040,8 +3042,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/yexparse.c:3331-3339, src/yexparse.c:3962-3974, src/evaltree.c:1890-1902, src/eval_all.c:564-579
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: -inf and nan. The literals are now errors 1425 and 8756.
+- Status: Fixed (b191dff9, [literal and run-time checks](validation/fix-ledger/constant-domains/checks.txt))
 
 ### FIX-213: Zero folding discards required denominator evaluation
 
@@ -3056,8 +3059,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/yexparse.c:3927-3958, src/eval_sec.c:599-606
 - Workaround: Check the denominator explicitly.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced in all three evaluators, and also for 0*f(x) with f outside its domain. 0/x is no longer folded, and a literal zero factor removes only operands that cannot fail.
+- Status: Fixed (b191dff9, [literal and run-time checks](validation/fix-ledger/constant-domains/checks.txt))
 
 ### FIX-214: Power at zero changes value or error by exponent spelling
 
@@ -5414,5 +5418,21 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/cnstrnt.c (constr_edge_content_q, constr_vol_grad_q), src/filml.c (film_constr_grad), src/stringl.c (string_constr_grad), [content rank checks](validation/fix-ledger/content-rank/checks.txt)
 - Workaround: Use convert_to_quantities or -q.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 19)
+- Triage: Confirmed by running.
+- Status: Reported
+
+### FIX-425: idiv overflows a 32-bit integer and can hang the engine
+
+- Date: 2026-12-24
+- Build: a0c4be2b
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: 3e9 idiv 2, and -2147483648 idiv -1, as literals and with a variable, on the CLI.
+- Observed: The first prints -1073741824 in both forms. The second never returns in both forms, probably because the division fault is raised again and again.
+- Expected: 1500000000 and 2147483648, or an error.
+- Evidence: src/yexparse.c (IDIV_NODE), and the IDIV_NODE cases in src/evaltree.c, src/eval_all.c and src/eval_sec.c cast to int
+- Workaround: Keep both operands below 2^31 in size.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 22)
 - Triage: Confirmed by running.
 - Status: Reported
