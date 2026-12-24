@@ -1010,6 +1010,7 @@ void read_surface_energy(void);
 void iterate (void );
 void fix_vertices (void );
 void move_vertices (int,REAL );
+void center_arc_midpoints(void);
 void local_move_vertices (int,REAL );
 void jiggle (void );
 void element_id_jiggle (void );

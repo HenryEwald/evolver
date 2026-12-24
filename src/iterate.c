@@ -563,6 +563,8 @@ void move_vertices(
 
   partner_move(); /* in case doing partners */
 
+  center_arc_midpoints();
+
   project_all(1, mode);
  
 

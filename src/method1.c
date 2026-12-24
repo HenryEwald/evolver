@@ -210,6 +210,11 @@ REAL q_edge_tension_gradient(struct qinfo *e_info)
   if ( web.modeltype == LAGRANGE ) 
       return lagrange_edge_tension_grad(e_info);
   energy = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
+  if ( energy == 0.0 ) /* no direction; leave zero force, as in quadratic */
+  { for ( j = 0 ; j < SDIM ; j++ )
+      e_info->grad[0][j] = e_info->grad[1][j] = 0.0;
+    return 0.0;
+  }
   fudge = 1/energy;
   if ( mi->flags & USE_DENSITY )
   {  REAL density = get_edge_density(e_info->id);
@@ -243,6 +248,15 @@ REAL q_edge_tension_hessian(struct qinfo *e_info)
   if ( web.modeltype == LAGRANGE )  return lagrange_edge_tension_hess(e_info);
 
   energy = len = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
+  if ( len == 0.0 ) /* no direction; leave zero force and stiffness */
+  { for ( i = 0 ; i < SDIM ; i++ )
+    { e_info->grad[0][i] = e_info->grad[1][i] = 0.0;
+      for ( j = 0 ; j < SDIM ; j++ )
+        e_info->hess[0][0][i][j] = e_info->hess[0][1][i][j] = 
+        e_info->hess[1][0][i][j] = e_info->hess[1][1][i][j] = 0.0;
+    }
+    return 0.0;
+  }
   fudge = 1/len;
   if ( mi->flags & USE_DENSITY )
   {  REAL density = get_edge_density(e_info->id);
@@ -2284,10 +2298,11 @@ REAL hooke3_energy_hessian(struct qinfo *e_info)
   Models an edge as a circular arc through three points.
 Usable with quadratic model.  Uses arclength formula
 
-  L = ||v1 - v0||*asin(sinth)/sinth
+  L = ||v2 - v0||*th/sin(th)
 
-where sinth is the sin of the exterior angle between
-the short chords, found with cross product.
+where th is the exterior angle between the short chords 
+v1 - v0 and v2 - v1.  The three points span a plane, so this 
+works in any dimension.
 
   At request of Wacharin Wichiramala, 12-24-99.
 
@@ -2297,9 +2312,6 @@ void circ_debug(REAL,REAL,REAL,REAL,REAL*,REAL*,REAL*,REAL*);
 void circular_arc_aux (REAL,REAL,REAL,REAL,REAL*, REAL [][2],
     REAL [][2][3][2], REAL *,REAL [][2],REAL [][2][3][2],REAL *,REAL [][2],
     REAL [][2][3][2], REAL *,REAL [][2],REAL [][2][3][2],int);
-REAL cirf(REAL);
-REAL cirfp(REAL);
-REAL cirfpp(REAL);
 REAL circular_arc_length_all( struct qinfo *, int );
 REAL caf(REAL);
 REAL cafp(REAL);
@@ -2328,6 +2340,8 @@ void circular_arc_length_init(
 * function circular_arc_aux()
 *
 * purpose: calculate various quantities common to circular arc functions
+*          in the plane.  If two of the three points coincide, there is no
+*          definite arc, and the edge is taken to be its chord.
 *
 */
 void circ_debug(  /* 2.30c order; upstream 2.70a swapped dx2 and dy1 */
@@ -2364,8 +2378,33 @@ void circular_arc_aux(
 
   denom1 = sqrt(dx1*dx1+dy1*dy1);
   denom2 = sqrt(dx2*dx2+dy2*dy2);
-  if (denom1*denom2 == 0.0) {*chordptr = 0.0; return ;}
   *chordptr = chord = sqrt((dx1+dx2)*(dx1+dx2)+(dy1+dy2)*(dy1+dy2));
+  if ( (denom1 == 0.0) || (denom2 == 0.0) || (chord == 0.0) )
+  { *sinthptr = 0.0; *costhptr = 1.0; *angleptr = 0.0;
+    if ( mode == METHOD_VALUE ) return;
+    for ( i = 0 ; i < 3 ; i++ )
+     for ( j = 0 ; j < 2 ; j++ )
+     { dchord[i][j] = dsinth[i][j] = dcosth[i][j] = dangle[i][j] = 0.0;
+       if ( mode == METHOD_HESSIAN )
+        for ( ii = 0 ; ii < 3 ; ii++ )
+         for ( jj = 0 ; jj < 2 ; jj++ )
+          ddchord[i][j][ii][jj] = ddsinth[i][j][ii][jj] =
+          ddcosth[i][j][ii][jj] = ddangle[i][j][ii][jj] = 0.0;
+     }
+    if ( chord == 0.0 ) return;
+    dchord[2][0] = (dx1+dx2)/chord;
+    dchord[2][1] = (dy1+dy2)/chord;
+    dchord[0][0] = -dchord[2][0];
+    dchord[0][1] = -dchord[2][1];
+    if ( mode == METHOD_HESSIAN )
+     for ( j = 0 ; j < 2 ; j++ )
+      for ( jj = 0 ; jj < 2 ; jj++ )
+      { REAL h = ((j==jj ? 1.0 : 0.0) - dchord[2][j]*dchord[2][jj])/chord;
+        ddchord[0][j][0][jj] = ddchord[2][j][2][jj] = h;
+        ddchord[0][j][2][jj] = ddchord[2][j][0][jj] = -h;
+      }
+    return;
+  }
   *sinthptr = sinth = (dx1*dy2 - dy1*dx2)/denom1/denom2;
   *costhptr = costh = (dx1*dx2 + dy1*dy2)/denom1/denom2;
   angle = atan2(sinth,costh);
@@ -2399,12 +2438,12 @@ void circular_arc_aux(
 
   for ( i = 0 ; i < 3 ; i++ )
    for ( ii = 0 ; ii < 3; ii++ )
-    for ( j = 0 ; j < SDIM  ; j++ )
-     for ( jj = 0 ; jj < SDIM  ; jj++ )
+    for ( j = 0 ; j < 2 ; j++ )
+     for ( jj = 0 ; jj < 2 ; jj++ )
       ddchord[i][j][ii][jj] = 0.0;
 
   for ( ii = 0 ; ii < 3; ii++ )
-    for ( jj = 0 ; jj < SDIM  ; jj++ )
+    for ( jj = 0 ; jj < 2 ; jj++ )
     { ddchord[0][0][ii][jj] = (dx1+dx2)/chord/chord*dchord[ii][jj];
       ddchord[0][1][ii][jj] = (dy1+dy2)/chord/chord*dchord[ii][jj];
     }
@@ -2412,9 +2451,9 @@ void circular_arc_aux(
   ddchord[0][0][2][0] += -1/chord;
   ddchord[0][1][0][1] +=  1/chord;
   ddchord[0][1][2][1] += -1/chord;
-  for ( j = 0 ; j < SDIM  ; j++ )
+  for ( j = 0 ; j < 2 ; j++ )
    for ( ii = 0 ; ii < 3; ii++ )
-    for ( jj = 0 ; jj < SDIM  ; jj++ )
+    for ( jj = 0 ; jj < 2 ; jj++ )
       ddchord[2][j][ii][jj] = -ddchord[0][j][ii][jj];
     
 
@@ -2593,150 +2632,254 @@ void circular_arc_aux(
 *
 * function: circular_arc_length_value()
 *
-* purpose:  method value
+* purpose:  method value.  Does not move any vertex; see
+*           center_arc_midpoints() for that.
 *
 */
 
 REAL circular_arc_length_value(struct qinfo *e_info)
 { 
-  REAL value = 0.0;
-  REAL dx1,dx2,dy1,dy2,sinth,costh,chord,angle;
-  REAL density = 1.0;
+  REAL value;
   struct method_instance *mi = METH_INSTANCE(e_info->method);
 
   if ( web.modeltype != QUADRATIC ) 
        return q_edge_tension_value(e_info);
 
-  if ( mi->flags & USE_DENSITY )
-      density = get_edge_density(e_info->id);
-
-  dx1 = e_info->x[1][0] - e_info->x[0][0];
-  dy1 = e_info->x[1][1] - e_info->x[0][1];
-  dx2 = e_info->x[2][0] - e_info->x[1][0];
-  dy2 = e_info->x[2][1] - e_info->x[1][1];
-  circular_arc_aux(dx1,dy1,dx2,dy2,&chord,NULL,NULL,&sinth,NULL,
-    NULL,&costh,NULL,NULL,&angle,NULL,NULL,METHOD_VALUE);
-
-  
-  if ( chord == 0.0 ) return 0.0;
-  if ( sinth == 0.0 ) value = chord;
-  else 
-  { vertex_id v_id = e_info->v[1];
-    value = angle*chord/sinth;
-    /* fix up midpoint to center of arc */
-    e_info->x[1][0] = e_info->x[0][0]+(dx1+dx2)/2+(dy1+dy2)/2*sinth/(1+costh);
-    e_info->x[1][1] = e_info->x[0][1]+(dy1+dy2)/2-(dx1+dx2)/2*sinth/(1+costh);
- 
-    if (get_vattr(v_id) & BOUNDARY )
-    { /* update boundary parameter to agree with coordinates */
-      b_extrapolate(get_boundary(v_id),get_coord(v_id),e_info->x[1],
-         get_coord(v_id),get_param(v_id), get_param(v_id),v_id);
-    }
-  }
+  value = circular_arc_length_all(e_info,METHOD_VALUE);
 
   if ( mi->flags & DEFAULT_INSTANCE )
   { binary_tree_add(web.total_area_addends,value);
     set_edge_length(e_info->id,value); 
   }
 
-  value *= density;
+  if ( mi->flags & USE_DENSITY )
+    value *= get_edge_density(e_info->id);
   return value;
 } // end circular_arc_length_value()
-
-REAL cirf(REAL th)
-{ if ( th == 0.0 ) return 1.0;
-  return th/sin(th);
-}
-
-// Derivative of cirf()
-REAL cirfp(REAL th)
-{ if ( fabs(th) < .1 )
-   return th*(1./3 + th*th*(7./90 + th*th*(31./2520
-       + th*th*(127./75600 + th*th*73./342144))));
-  return (sin(th)-th*cos(th))/sin(th)/sin(th);
-}
-
-// Second derivative of cirf()
-REAL cirfpp(REAL th)
-{ REAL s,c;
-  if ( fabs(th) < .1 )
-   return (1./3 + th*th*(7./30 + th*th*(31./504
-       + th*th*(127./10800 + th*th*73./38016))));
-  s = sin(th); c = cos(th);
-  return (-2*c/s + th*c*c/s/s + th/s/s)/s;
-}
 
 /*********************************************************************
 *
 * function: circular_arc_length_all()
 *
-* purpose:  method value, gradient and hessian
+* purpose:  length without density (METHOD_VALUE), or value, gradient 
+*           and hessian with density, in any dimension.
 *
-* NOTE: hessian_diff does not work with hessian here, since
-*    value() moves midpoints.
+* With a = x1 - x0, b = x2 - x1, c = a + b, the length is |c|*F(u) where
+* u = cos(th) = a.b/|a||b| and F(u) = th/sin(th).  F is a smooth function 
+* of u for u > -1, so nothing is singular on a straight edge.  From
+*   (1-u^2)F' = uF - 1  and  (1-u^2)F'' = 3uF' + F
+* the series in w = 1-u has coefficient ratios n/(2n+1).
 */
 
 REAL circular_arc_length_all(
   struct qinfo *e_info,
   int mode
 )
-{ int i,j,ii,jj;
-  REAL angle,value = 0.0;
-  REAL dx1,dx2,dy1,dy2,sinth,costh,chord;
-  REAL dchord[3][2];
-  REAL dsinth[3][2];
-  REAL dcosth[3][2];
-  REAL dangle[3][2];
-  REAL ddchord[3][2][3][2];
-  REAL ddsinth[3][2][3][2];
-  REAL ddcosth[3][2][3][2];
-  REAL ddangle[3][2][3][2];
+{ int i,j,k,m,n;
+  REAL a[MAXCOORD],b[MAXCOORD],c[MAXCOORD]; /* chords, then unit vectors */
+  REAL ua[2][MAXCOORD]; /* derivatives of u by a and b */
+  REAL lena,lenb,lenc;
+  REAL u = 1.0, w = 0.0;
+  REAL F = 1.0, F1 = 0.0, F2 = 0.0; /* and derivatives by u */
   REAL density = 1.0;
-  struct method_instance *mi = METH_INSTANCE(e_info->method);
+  /* derivatives of a and b by the vertices */
+  static int dab[3][2] = { {-1,0}, {1,-1}, {0,1} };
 
-  if ( web.modeltype != QUADRATIC )
-       return q_edge_tension_gradient(e_info);
-
-  if ( mi->flags & USE_DENSITY )
+  if ( mode != METHOD_VALUE )
+  { if ( METH_INSTANCE(e_info->method)->flags & USE_DENSITY )
       density = get_edge_density(e_info->id);
+    for ( k = 0 ; k < 3 ; k++ )
+      for ( i = 0 ; i < SDIM ; i++ )
+        e_info->grad[k][i] = 0.0;
+    if ( mode == METHOD_HESSIAN )
+      for ( k = 0 ; k < 3 ; k++ )
+        for ( m = 0 ; m < 3 ; m++ )
+          for ( i = 0 ; i < SDIM ; i++ )
+            for ( j = 0 ; j < SDIM ; j++ )
+              e_info->hess[k][m][i][j] = 0.0;
+  }
 
-  dx1 = e_info->x[1][0] - e_info->x[0][0];
-  dy1 = e_info->x[1][1] - e_info->x[0][1];
-  dx2 = e_info->x[2][0] - e_info->x[1][0];
-  dy2 = e_info->x[2][1] - e_info->x[1][1];
-  circular_arc_aux(dx1,dy1,dx2,dy2,&chord,dchord,ddchord,&sinth,dsinth,
-  ddsinth,&costh,dcosth,ddcosth,&angle,dangle,ddangle,mode);
+  for ( i = 0 ; i < SDIM ; i++ )
+  { a[i] = e_info->x[1][i] - e_info->x[0][i];
+    b[i] = e_info->x[2][i] - e_info->x[1][i];
+    c[i] = a[i] + b[i];
+  }
+  lena = sqrt(SDIM_dot(a,a));
+  lenb = sqrt(SDIM_dot(b,b));
+  lenc = sqrt(SDIM_dot(c,c));
+  if ( lenc == 0.0 ) return 0.0; /* ends coincide, so no definite circle */
+  for ( i = 0 ; i < SDIM ; i++ )
+  { c[i] /= lenc;
+    ua[0][i] = ua[1][i] = 0.0;
+  }
 
-  if (chord == 0.0) return 0.0;
-  value = chord*cirf(angle);
+  if ( (lena != 0.0) && (lenb != 0.0) ) /* else use the chord */
+  { u = 0.0;
+    for ( i = 0 ; i < SDIM ; i++ )
+    { a[i] /= lena; b[i] /= lenb;
+      u += a[i]*b[i];
+      w += (a[i]-b[i])*(a[i]-b[i])/2;
+    }
+    if ( w < 0.5 )
+    { REAL coeff = 1.0, power = 1.0; /* power is w^(n-2) after n = 1 */
+      F1 = -1./3; F = 1 + w/3;
+      coeff = 1./3;
+      for ( n = 2 ; n < 100 ; n++ )
+      { REAL term;
+        coeff *= n/(REAL)(2*n+1);
+        term = coeff*power;
+        F2 += n*(n-1)*term;
+        F1 -= n*term*w;
+        F  += term*w*w;
+        if ( n*n*term < 1e-40 ) break;
+        power *= w;
+      }
+    }
+    else
+    { REAL s = 0.0;
+      for ( i = 0 ; i < SDIM ; i++ )
+        for ( j = 0 ; j < i ; j++ )
+        { REAL d = a[i]*b[j] - a[j]*b[i];
+          s += d*d;
+        }
+      if ( (s == 0.0) && (mode != METHOD_VALUE) )
+      { sprintf(errmsg,
+         "Edge %s has its midpoint in line with its ends but beyond them, so its circular arc is infinite.\n",
+           ELNAME(e_info->id));
+        kb_error(8764,errmsg,RECOVERABLE);
+      }
+      F  = atan2(sqrt(s),u)/sqrt(s);
+      F1 = (u*F - 1)/s;
+      F2 = (3*u*F1 + F)/s;
+    }
+    for ( i = 0 ; i < SDIM ; i++ )
+    { ua[0][i] = (b[i] - u*a[i])/lena;
+      ua[1][i] = (a[i] - u*b[i])/lenb;
+    }
+  }
 
-  if ( mode == METHOD_VALUE )
-   if ( mi->flags & DEFAULT_INSTANCE )
-     binary_tree_add(web.total_area_addends,value);
+  if ( mode == METHOD_VALUE ) return lenc*F;
 
-  value *= density;
-  if ( mode == METHOD_VALUE ) return value;
+  for ( k = 0 ; k < 3 ; k++ )
+    for ( m = 0 ; m < 2 ; m++ )
+      for ( i = 0 ; i < SDIM ; i++ )
+        e_info->grad[k][i] += density*dab[k][m]*(c[i]*F + lenc*F1*ua[m][i]);
 
-  for ( i = 0 ; i < 3 ; i++ )
+  if ( mode == METHOD_GRADIENT ) return density*lenc*F;
+
+  for ( i = 0 ; i < SDIM ; i++ )
     for ( j = 0 ; j < SDIM ; j++ )
-      e_info->grad[i][j] = density*(dchord[i][j]*cirf(angle)
-          + chord*cirfp(angle)*dangle[i][j]);
- 
-  if ( mode == METHOD_GRADIENT ) return value;
+    { REAL delta = (i==j) ? 1.0 : 0.0;
+      REAL uu[2][2];  /* second derivatives of u */
+      REAL h[2][2];   /* second derivatives of length by a and b */
 
-  for ( i = 0 ; i < 3 ; i++ )
-    for ( j = 0 ; j < SDIM ; j++ )
-      for ( ii = 0 ; ii < 3 ; ii++ )
-        for ( jj = 0 ; jj < SDIM ; jj++ )
-          e_info->hess[i][ii][j][jj] =  density*(
-              ddchord[i][j][ii][jj]*cirf(angle)
-                + dchord[i][j]*cirfp(angle)*dangle[ii][jj]
-          + dchord[ii][jj]*cirfp(angle)*dangle[i][j]
-          + chord*cirfpp(angle)*dangle[ii][jj]*dangle[i][j]
-          + chord*cirfp(angle)*ddangle[i][j][ii][jj]);
+      uu[0][0] = uu[0][1] = uu[1][0] = uu[1][1] = 0.0;
+      if ( (lena != 0.0) && (lenb != 0.0) )
+      { uu[0][0] = -(ua[0][j]*a[i] + ua[0][i]*a[j] 
+                       + u*(delta - a[i]*a[j])/lena)/lena;
+        uu[1][1] = -(ua[1][j]*b[i] + ua[1][i]*b[j] 
+                       + u*(delta - b[i]*b[j])/lenb)/lenb;
+        uu[0][1] = ((delta - b[i]*b[j])/lenb - ua[1][j]*a[i])/lena;
+        uu[1][0] = ((delta - b[i]*b[j])/lenb - ua[1][i]*a[j])/lena;
+      }
+      for ( k = 0 ; k < 2 ; k++ )
+        for ( m = 0 ; m < 2 ; m++ )
+          h[k][m] = density*( (delta - c[i]*c[j])/lenc*F
+                       + F1*(c[i]*ua[m][j] + ua[k][i]*c[j])
+                       + lenc*(F2*ua[k][i]*ua[m][j] + F1*uu[k][m]));
+      for ( k = 0 ; k < 3 ; k++ )
+        for ( m = 0 ; m < 3 ; m++ )
+          e_info->hess[k][m][i][j] = 
+              dab[k][0]*(dab[m][0]*h[0][0] + dab[m][1]*h[0][1])
+            + dab[k][1]*(dab[m][0]*h[1][0] + dab[m][1]*h[1][1]);
+    }
  
-  return value;
+  return density*lenc*F;
 } /* end circular_arc_length_all */
+
+/*********************************************************************
+*
+* function: center_arc_midpoints()
+*
+* purpose:  Put the midpoints of circular arcs halfway along their arcs,
+*           which does not change the arcs.  To be called after moving 
+*           vertices, not by evaluations.  Moves only free midpoints of 
+*           edges whose circular_arc_length is in the energy or a 
+*           constraint.
+*/
+
+static int is_moving_arc(int k)
+{ struct method_instance *mi = METH_INSTANCE(abs(k));
+  int j;
+
+  if ( (mi->flags & Q_DELETED) || (mi->modulus == 0.0) ||
+     (basic_gen_methods[mi->gen_method].value != circular_arc_length_value) )
+    return 0;
+  for ( j = 0 ; j < MMAXQUANTS ; j++ )
+    if ( mi->quants[j] >= 0 )
+    { struct gen_quant *q = GEN_QUANT(mi->quants[j]);
+      if ( (q->flags & (Q_ENERGY|Q_FIXED|Q_CONSERVED)) && 
+                      !(q->flags & Q_DELETED) && (q->modulus != 0.0) )
+        return 1;
+    }
+  return 0;
+}
+
+void center_arc_midpoints()
+{ int k,i;
+  int some = 0, all = 0;
+  int meth_offset;
+  edge_id e_id;
+
+  if ( web.modeltype != QUADRATIC ) return;
+  for ( k = LOW_INST ; k < meth_inst_count ; k++ )
+    if ( is_moving_arc(k) )
+    { some = 1;
+      if ( METH_INSTANCE(k)->flags & GLOBAL_INST ) all = 1;
+    }
+  if ( !some ) return;
+
+  meth_offset = get_meth_offset(EDGE);
+  FOR_ALL_EDGES(e_id)
+  { vertex_id v_id = get_edge_midv(e_id);
+    REAL *t,*h,*x;
+    REAL a[MAXCOORD],b[MAXCOORD],c[MAXCOORD],p[MAXCOORD],ww[MAXCOORD];
+    REAL aa,bb,cc,ac,pp,cosine,rise;
+
+    if ( get_vattr(v_id) & (FIXED|BOUNDARY|CONSTRAINT) ) continue;
+    if ( !all )
+    { struct element *e_ptr = elptr(e_id);
+      int *instlist = (int*)((char*)e_ptr + meth_offset);
+      for ( k = 0 ; k < (int)e_ptr->method_count ; k++ )
+        if ( is_moving_arc(instlist[k]) ) break;
+      if ( k == (int)e_ptr->method_count ) continue;
+    }
+
+    t = get_coord(get_edge_tailv(e_id));
+    h = get_coord(get_edge_headv(e_id));
+    x = get_coord(v_id);
+    if ( web.symmetry_flag )
+    { (*sym_wrap)(h,ww,get_edge_wrap(e_id));
+      h = ww;
+    }
+    for ( i = 0 ; i < SDIM ; i++ )
+    { a[i] = x[i] - t[i]; b[i] = h[i] - x[i]; c[i] = h[i] - t[i]; }
+    aa = SDIM_dot(a,a); bb = SDIM_dot(b,b); cc = SDIM_dot(c,c);
+    if ( (aa == 0.0) || (bb == 0.0) || (cc == 0.0) ) continue;
+
+    /* p is from the chord to the midpoint; the middle of the arc is
+       |c|/2*tan(th/2) that way, and |p||c| = |a||b|sin(th) */
+    ac = SDIM_dot(a,c);
+    for ( i = 0 ; i < SDIM ; i++ ) p[i] = a[i] - ac/cc*c[i];
+    pp = SDIM_dot(p,p);
+    if ( pp == 0.0 ) continue; /* straight */
+    cosine = SDIM_dot(a,b)/sqrt(aa*bb);
+    if ( 1 + cosine <= 0.0 ) continue; /* nearly infinite */
+    rise = cc/2/sqrt(aa*bb)/(1 + cosine);
+    for ( i = 0 ; i < SDIM ; i++ )
+      x[i] = t[i] + c[i]/2 + rise*p[i];
+  }
+} /* end center_arc_midpoints() */
  
 REAL circular_arc_length_grad(struct qinfo *e_info)
 { if ( web.modeltype != QUADRATIC )
@@ -2847,7 +2990,7 @@ REAL th;
 *
 *  function: circular_arc_area_init()
 *
-*  purpose:  check that we are in quadratic model.
+*  purpose:  check that we are in quadratic model, in the plane.
 */
 
 void circular_arc_area_init(mode,mi)
@@ -2856,6 +2999,8 @@ struct method_instance *mi;
 {
   if ( (web.modeltype == LAGRANGE) && (web.lagrange_order >= 2) )
     kb_error(2860,"circular_arc_area method needs LINEAR or QUADRATIC model.\n",RECOVERABLE);
+  if ( (web.modeltype == QUADRATIC) && (SDIM != 2) )
+    kb_error(8765,"circular_arc_area method needs space dimension 2 in the QUADRATIC model.\n",RECOVERABLE);
 }
 
 /**************************************************************************
@@ -2886,8 +3031,6 @@ int mode;
   dy2 = e_info->x[2][1] - e_info->x[1][1];
   circular_arc_aux(dx1,dy1,dx2,dy2,&chord,dchord,ddchord,&sinth,dsinth,
     ddsinth,&costh,dcosth,ddcosth,&angle,dangle,ddangle,mode);
-
-  if (chord == 0.0) return 0.0;
 
   if ( web.torus_flag )
   { wrap = (get_edge_wrap(e_info->id)>>TWRAPBITS) & WRAPMASK;
@@ -3171,7 +3314,7 @@ int mode;
 REAL spherical_arc_length_value(e_info)
 struct qinfo *e_info;
 { if ( web.modeltype != LINEAR )
-       return q_edge_tension_gradient(e_info);
+       return q_edge_tension_value(e_info);
   return spherical_arc_length_all(e_info,METHOD_VALUE);
 }
 

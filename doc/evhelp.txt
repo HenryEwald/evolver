@@ -1591,7 +1591,8 @@ declaration:
 Named method. Description: Area between an edge and the y axis, with the
 edge modelled as a circular arc through three points. Useful in the
 quadratic model; in other models it is the same as edge_area. It is
-particularly meant to be used as area_method_name.  Element:
+particularly meant to be used as area_method_name. In the quadratic model, a
+space dimension other than 2 is an error. Element:
 edge. Parameters: none. Models: quadratic. Ambient dimension: 2.
 Orientable: yes. Hessian: yes. Example datafile declaration:
 
@@ -1613,6 +1614,15 @@ in the quadratic model, it evaluates as the edge_length method. The
 presence of this quantity has the side effect of automatically toggling
 circular_arc_draw, causing edges to display as circular arcs in the
 quadratic model. Particularly meant for length_method_name.
+The three points may lie in any plane of the space. If the midpoint
+coincides with one endpoint, the edge counts as its straight chord, and if
+the endpoints coincide, the length is 0. If the midpoint is in line with
+the endpoints but beyond them, the arc is infinite, and its force and
+Hessian give an error. Evaluating the length moves nothing. When vertices
+are moved by iteration or Hessian commands, midpoints of edges with this
+method in the energy or a constraint are put back halfway along their arcs,
+which does not change the arcs, unless they are fixed or on a constraint or
+boundary.
 Element: edge. Parameters: none. Models: quadratic.
 Ambient dimension: any. Hessian: yes. Example datafile declaration:
 
@@ -3354,7 +3364,8 @@ Example datafile declaration:
 
 Named method. Description: Length of edge. Quadratic or Lagrange model
 uses Gaussian quadrature of order integral_order_1D. edge_length and
-edge_tension are synonyms.  Element: edge. Parameters: none.
+edge_tension are synonyms. An edge of zero length has no direction, so its
+force and Hessian are taken as zero. Element: edge. Parameters: none.
 Models: linear, quadratic, Lagrange. Ambient dimension: any. Hessian: yes.
 Example datafile declaration:
 
@@ -12536,7 +12547,8 @@ modelling string networks on spheres, and is suitable for use with the
 length_method_name feature for substituting the default edge length
 calculation method. Note that this method is an exact spherical calculation
 in the linear model, so there is no need to refine edges or use higher
-order models for accuracy. Edges are graphed as spherical arcs (actually,
+order models for accuracy. In other models it evaluates as the edge_length
+method. Edges are graphed as spherical arcs (actually,
 lots of segments). Element: edge. Parameters: none. Models: linear. Ambient
 dimension: 3. Hessian: yes. Example datafile declaration:
 

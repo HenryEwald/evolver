@@ -2291,6 +2291,7 @@ void hessian_move(
   #endif
 
   if ( mode == SET_VELOCITY ) return;
+  center_arc_midpoints();
   if ( hess_move_con_flag )
   {
      calc_all_grads(CALC_VOLGRADS);

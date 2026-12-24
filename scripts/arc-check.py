@@ -1,0 +1,293 @@
+"""Check edge_length, circular_arc_length, circular_arc_area and spherical_arc_length on single edges.
+
+py -3 scripts/arc-check.py <evolver CLI>
+
+Energies are compared with 50-digit values, forces and Hessian eigenvalues with 50-digit central differences.
+"""
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal as D, getcontext
+import math
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+exe = str(Path(sys.argv[1]).resolve())
+env = dict(os.environ, EVOLVERPATH=os.pathsep.join([str(root/'fe'), str(root/'doc')]))
+work = Path(tempfile.mkdtemp(prefix='evarc'))
+NUMBER = r'[-+]?(?:\d[\d.]*(?:e[-+]?\d+)?|nan|inf)'
+DIGITS = 50
+
+
+def run(name, text, commands, threads=1):
+    folder = Path(tempfile.mkdtemp(prefix=re.sub(r'[^\w.]+', '-', name) + '-', dir=work))
+    (folder/'m.fe').write_text(text)
+    p = subprocess.run([exe, f'-p{threads}', 'm.fe'], input='\n'.join(commands) + '\nq\nq\n', text=True, cwd=folder,
+                       env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60, errors='replace')
+    return p.stdout + (f'\nERROR exit {p.returncode}' if p.returncode else '')
+
+
+def got(tag, text):
+    return [float(x) for x in re.findall(f'@{tag}=({NUMBER})', text)]
+
+
+def near(a, b, bound):
+    scale = max([1.0] + [abs(x) for x in b])
+    return len(a) == len(b) and all(abs(x - y) <= bound*scale for x, y in zip(a, b))
+
+
+# ---- exact values ----
+def dot(a, b):
+    return sum((x*y for x, y in zip(a, b)), D(0))
+
+
+def atan(x):
+    if abs(x) > D('0.05'):
+        return 2*atan(x/(1 + (1 + x*x).sqrt()))
+    total, power, n = D(0), x, 1
+    while abs(power) > D(10)**-(DIGITS + 5):
+        total += power/n
+        power *= -x*x
+        n += 2
+    return total
+
+
+def angle_of(s, c):
+    """Angle in (-pi,pi) with this sine and cosine, up to a common factor."""
+    r = (s*s + c*c).sqrt()
+    return 2*atan(s/(r + c)) if c > -r*D('0.999999') else D(0)
+
+
+def split(p):
+    return [q - r for q, r in zip(p[1], p[0])], [q - r for q, r in zip(p[2], p[1])], [q - r for q, r in zip(p[2], p[0])]
+
+
+def arc_length(p):
+    a, b, c = split(p)
+    chord, aa, bb, ab = dot(c, c).sqrt(), dot(a, a), dot(b, b), dot(a, b)
+    if not aa or not bb or not chord:
+        return chord
+    s = max(D(0), aa*bb - ab*ab).sqrt()
+    if s < D(10)**-22*ab:                       # th/sin(th) is 1 + th^2/6
+        return chord
+    return chord*angle_of(s, ab)/(s/(aa*bb).sqrt())
+
+
+def arc_area(p, symmetric=False):
+    a, b, c = split(p)
+    aa, bb, ab, s = dot(a, a), dot(b, b), dot(a, b), a[0]*b[1] - a[1]*b[0]
+    base = (p[0][0]*p[2][1] - p[0][1]*p[2][0])/2 if symmetric else -c[0]*(p[2][1] + p[0][1])/2
+    if not aa or not bb or not dot(c, c):
+        return base
+    r = (aa*bb).sqrt()
+    if abs(s) < D(10)**-8*ab:                    # (th - sin cos)/sin^2 = 2/3 th + 4/45 th^3 + 4/315 th^5
+        th = s/ab*(1 - (s/ab)**2/3)
+        return dot(c, c)/4*(2*th/3 + 4*th**3/45) + base
+    return dot(c, c)/4*(angle_of(s, ab) - s*ab/(r*r))/(s*s/(r*r)) + base
+
+
+def straight(p):
+    c = [q - r for q, r in zip(p[-1], p[0])]
+    return dot(c, c).sqrt()
+
+
+def derivatives(f, points, free):
+    """Energy, gradient and Hessian by the coordinates of the free points."""
+    getcontext().prec = DIGITS
+    p = [[D(x) for x in q] for q in points]
+    dim, h = len(p[0]), D(10)**-12
+    var = [(k, i) for k in free for i in range(dim)]
+
+    def at(*steps):
+        q = [list(r) for r in p]
+        for (k, i), s in steps:
+            q[k][i] += s*h
+        return f(q)
+    e = at()
+    grad = [float((at((v, 1)) - at((v, -1)))/(2*h)) for v in var]
+    hess = [[float((at((v, 1), (w, 1)) - at((v, 1), (w, -1)) - at((v, -1), (w, 1)) + at((v, -1), (w, -1)))/(4*h*h))
+             for w in var] for v in var]
+    return float(e), grad, hess
+
+
+def eigen(m):
+    """Eigenvalues of a symmetric matrix by Jacobi rotations."""
+    m, n = [list(r) for r in m], len(m)
+    for _ in range(60):
+        for i in range(n):
+            for j in range(i):
+                if abs(m[i][j]) > 1e-300:
+                    t = 0.5*math.atan2(2*m[i][j], m[j][j] - m[i][i])
+                    c, s = math.cos(t), math.sin(t)
+                    for k in range(n):
+                        m[k][i], m[k][j] = c*m[k][i] - s*m[k][j], s*m[k][i] + c*m[k][j]
+                    for k in range(n):
+                        m[i][k], m[j][k] = c*m[i][k] - s*m[j][k], s*m[i][k] + c*m[j][k]
+    return sorted(m[i][i] for i in range(n))
+
+
+# ---- datafiles: point 1 is the tail, 2 the head, 3 the midpoint ----
+def model(method, points, free, head='', line='', kind='energy', quadratic=True):
+    """points are tail, midpoint, head, or tail, head in the linear model."""
+    order = (0, 2, 1) if len(points) == 3 else (0, 1)
+    text = f'STRING\nspace_dimension {len(points[0])}\n' + ('quadratic\n' if quadratic else '') + head
+    text += f'quantity arc {kind} method {method} global {line}\nvertices\n'
+    for n, k in enumerate(order, 1):
+        text += f'{n} {" ".join(str(x) for x in points[k])} {"" if k in free else "fixed"}\n'
+    return text + f'edges\n1 1 2 {"3" if len(points) == 3 else ""} tension 0\n'
+
+
+cases = {}
+
+
+def exact(name, method, f, points, free, head='', bound=1e-7, factor=1, line='', quadratic=True):
+    def check():
+        e, grad, hess = derivatives(f, points, free)
+        ids = {0: 1, 1: 3, 2: 2} if len(points) == 3 else {0: 1, 1: 2}
+        n, dim = len(grad), len(points[0])
+        text = run(name, model(method, points, free, head, line, quadratic=quadratic),
+                   ['printf "@e=%.17g\\n",arc.value', 'hessian_normal off', f'ritz(-1000.5,{n})', 'm 0', 'g 1']
+                   + [f'printf "@f=%.15g\\n",vertex[{ids[k]}].__force[{i + 1}]' for k in free for i in range(dim)])
+        eig = sorted(float(x) for x in re.findall(rf'^\s+\d+\.\s+({NUMBER})\s*$', text, re.M))
+        good = 'ERROR' not in text and near(got('e', text), [factor*e], 1e-13) \
+            and near(got('f', text), [-factor*x for x in grad], 1e-9) \
+            and near(eig, [factor*x for x in eigen(hess)], bound)
+        return good, f'want {e} {[-x for x in grad]} {eigen(hess)}, got {got("e", text)} {got("f", text)} {eig} {text[-300:]}'
+    cases[name] = check
+
+
+def says(name, text, commands, values, errors=(), bound=1e-13, threads=1):
+    """The printed @e values, and exactly these error numbers."""
+    def check():
+        out = run(name, text, commands, threads)
+        found = re.findall(r'ERROR (\w+)', out)
+        return near(got('e', out), list(values), bound) and set(errors) == set(found) - {'1325'}, out[-900:]
+    cases[name] = check
+
+
+# FIX-291: length in any dimension, from nearly straight to nearly closed arcs
+def bent(angle, r=1.0, middle=0.5):
+    """Tail, midpoint, head of an arc that turns by this angle, in the plane."""
+    return [(round(r*math.sin(t*angle), 15), round(r*(1 - math.cos(t*angle)), 15)) for t in (0, middle, 1)]
+
+
+def lift(points, dim):
+    """The same shape in a tilted plane."""
+    if dim == 2:
+        return points
+    u, v = ((0.6, 0, 0.8), (-0.48, 0.8, 0.36)) if dim == 3 else ((0.5, 0.5, 0.5, 0.5), (0.5, -0.5, 0.5, -0.5))
+    return [tuple(round(x*p + y*q, 15) for p, q in zip(u, v)) for x, y in points]
+
+
+ALL = (0, 1, 2)
+for dim in (2, 3, 4):
+    for angle in (0.2, 1.5, 1.98, 2.2, 3.5, 5.5):
+        for middle in (0.5, 0.3):
+            exact(f'arc length {dim}D turn {angle:g} middle {middle:g}', 'circular_arc_length', arc_length,
+                  lift(bent(angle, 1.0, middle), dim), ALL)
+exact('arc length vertical', 'circular_arc_length', arc_length, [(1, 2, 0), (1, 2, .5), (1, 2, 2)], ALL)
+exact('arc length xz half circle', 'circular_arc_length', arc_length, [(-1, 0, 0), (0, 0, 1), (1, 0, 0)], ALL)
+exact('arc length straight', 'circular_arc_length', arc_length, [(0, 0), (.3, .4), (1.2, 1.6)], ALL)
+exact('arc length nearly straight', 'circular_arc_length', arc_length, [(0, 0, 0), (1, 1e-7, 0), (2, 0, 0)], ALL)
+exact('arc length density', 'circular_arc_length', arc_length, lift(bent(1.5), 3), ALL, factor=3, line='modulus 3')
+exact('arc length 1D', 'circular_arc_length', arc_length, [(0,), (1,), (3,)], ALL)
+
+# Area, in the plane
+for angle in (0.05, 0.19, 0.21, 1.5, 3.5, 5.5):
+    for middle in (0.5, 0.3):
+        exact(f'arc area turn {angle:g} middle {middle:g}', 'circular_arc_area', arc_area, bent(angle, 1.0, middle), ALL)
+        exact(f'arc area symmetric turn {angle:g} middle {middle:g}', 'circular_arc_area',
+              lambda p: arc_area(p, True), bent(-angle, 1.0, middle), ALL, head='symmetric_content\n')
+
+# Coincident points: with the midpoint on an end the edge is its chord
+SHOW = ['printf "@e=%.17g\\n",arc.value']
+STEP = ['m 0', 'g 1']
+FORCES = [f'printf "@e=%.15g @e=%.15g\\n",vertex[{k}].__force[1],vertex[{k}].__force[2]' for k in (1, 2, 3)]
+RITZ = ['hessian_normal off', 'ritz(-1000.5,2)']
+
+
+def finite(name, text, commands, values, threads=1):
+    """Values, no error and no nan anywhere, also in the Hessian."""
+    def check():
+        out = run(name, text, commands + RITZ, threads)
+        return near(got('e', out), list(values), 1e-13) and not re.search(r'\bnan\b|\binf\b|ERROR|2548', out), out[-900:]
+    cases[name] = check
+
+
+END = [(0, 1), (0, 1), (3, 5)]
+finite('arc length midpoint on tail', model('circular_arc_length', END, ALL), SHOW + STEP + FORCES,
+       (5, .6, .8, -.6, -.8, 0, 0))
+finite('arc area midpoint on tail', model('circular_arc_area', END, ALL), SHOW + STEP + FORCES,
+       (-9, -3, 1.5, 3, 1.5, 0, 0))
+for m in ('circular_arc_length', 'circular_arc_area', 'edge_length', 'spherical_arc_length'):
+    finite(f'{m} all coincide', model(m, [(0, 0)]*3, ALL), SHOW + STEP + FORCES, [0]*7)
+finite('arc length closed', model('circular_arc_length', [(0, 0), (1, 0), (0, 0)], ALL), SHOW + STEP + FORCES, [0]*7)
+finite('arc area closed', model('circular_arc_area', [(0, 2), (1, 0), (0, 2)], ALL), SHOW + STEP + FORCES,
+       (0, -2, 0, 2, 0, 0, 0))
+FOLD = model('circular_arc_length', [(0, 0), (3, 0), (2, 0)], ALL)
+for what, commands in (('force', STEP), ('hessian', RITZ)):
+    says(f'arc length folded, {what}', FOLD, commands, (), ['8764'])
+
+# FIX-290: a linear or Lagrange edge of length 0 has no force and no stiffness
+for lagrange in ('', 'lagrange 2', 'lagrange 4'):
+    for m in ('edge_length', 'circular_arc_length') if not lagrange else ('edge_length',):
+        text = model(m, [(0, 0), (0, 0)], (0, 1), quadratic=False)
+        finite(f'{m} {lagrange} zero length', text, [lagrange] + SHOW + STEP + FORCES[:2], [0]*5)
+finite('string zero length', 'STRING\nspace_dimension 2\nvertices\n1 0 0\n2 0 0\n3 1 0 fixed\nedges\n1 1 2\n2 2 3\n',
+       RITZ + ['m 0.1', 'g 1', 'printf "@e=%.15g @e=%.15g @e=%.15g\\n",total_length,vertex[1].x,vertex[2].x'], (1, 0, .1))
+for p in ([(0, 0, 1), (.6, 0, .2)], [(1, 2), (4, 6)]):
+    exact(f'edge length {len(p[0])}D', 'edge_length', straight, p, (0, 1), quadratic=False)
+
+# FIX-292
+for kind in ('energy', 'fixed = 0', 'info_only'):
+    says(f'arc area 3D {kind}', model('circular_arc_area', lift(bent(1.5), 3), ALL, kind=kind), ['recalc'], (), ['8765'])
+says('arc area 3D linear', model('circular_arc_area', [(0, 1, 5), (3, 5, 7)], (0, 1), quadratic=False), SHOW, (-9,))
+says('arc area 3D made quadratic', model('circular_arc_area', [(0, 1, 5), (3, 5, 7)], (0, 1), quadratic=False),
+     ['quadratic', 'recalc'], (), ['8765'])
+
+# FIX-293: measuring moves nothing, and a step centers only free midpoints
+OFF = [(-1, 0), (.6, .8), (1, 0)]
+WHERE = ['printf "@e=%.17g @e=%.17g\\n",vertex[3].x,vertex[3].y']
+MEASURE = ['recalc', *SHOW, 'recalc', *WHERE]
+for kind in ('energy', 'info_only', 'fixed = 3'):
+    for free in ((), (1,)):
+        says(f'measure {kind} midpoint {"free" if free else "fixed"}', model('circular_arc_length', OFF, free, kind=kind),
+             MEASURE, (math.pi, .6, .8))
+says('step, midpoint fixed', model('circular_arc_length', OFF, (0,)), ['m 0', 'g 3'] + WHERE, (.6, .8))
+says('step, midpoint free', model('circular_arc_length', OFF, (1,)), ['m 0', 'g 1'] + SHOW + WHERE, (math.pi, 0, 1), bound=1e-12)
+says('step, only measured', model('circular_arc_length', OFF, (1,), kind='info_only'), ['m 0', 'g 1'] + WHERE, (.6, .8))
+LINE = 'constraint 1\nformula: x = 0.6\n'
+says('step, midpoint on a constraint', model('circular_arc_length', OFF, (1,), head=LINE).replace('0.8 \n', '0.8 constraint 1\n'),
+     ['m 0', 'g 1'] + WHERE, (.6, .8))
+tilted = lift([(-1, 0), (.6, .8), (1, 0)], 3)
+says('step, midpoint free 3D', model('circular_arc_length', tilted, (1,)), ['m 0', 'g 1', *SHOW,
+     'printf "@e=%.17g @e=%.17g @e=%.17g\\n",vertex[3].x,vertex[3].y,vertex[3].z'], (math.pi, *lift([(0, 1)], 3)[0]), bound=1e-12)
+says('torus step', 'STRING\ntorus\nspace_dimension 2\nperiods\n4 0\n0 4\nquadratic\n'
+     'quantity arc energy method circular_arc_length global\nvertices\n1 3 1 fixed\n2 1 1 fixed\n3 4.6 1.8\n'
+     'edges\n1 1 2 3 + * tension 0\n', ['m 0', 'g 1'] + SHOW + WHERE, (math.pi, 4, 2), bound=1e-12)
+
+# FIX-294: outside the linear model the value is the plain length, also as the default length
+for threads in (1, 2):
+    for order in ('quadratic', 'lagrange 3'):
+        def compare(order=order, threads=threads):
+            values = []
+            for m in ('spherical_arc_length', 'edge_length'):
+                text = 'STRING\nspace_dimension 3\nlength_method_name "%s"\nvertices\n1 1 0 0\n2 0 1 0\nedges\n1 1 2\n' % m
+                out = run(f'spherical {order} {m}', text, [order, 'set vertex y y+0.1 where id == 3', 'recalc',
+                          'printf "@e=%.15g @e=%.15g @e=%.15g\\n",total_length,total_energy,edge[1].length'], threads)
+                values.append(got('e', out))
+            return len(values[0]) == 3 and values[0][0] > 1 and values[0] == values[1], str(values)
+        cases[f'spherical length {order} -p{threads}'] = compare
+
+with ThreadPoolExecutor(12) as pool:
+    results = {n: pool.submit(c) for n, c in cases.items()}
+failed = 0
+for n, r in results.items():
+    good, detail = r.result()
+    failed += not good
+    print('pass' if good else 'FAIL', n, '' if good else detail)
+print(f'{len(cases) - failed} of {len(cases)} pass')
+sys.exit(failed > 0)

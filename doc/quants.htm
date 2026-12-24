@@ -468,6 +468,8 @@ scalar_integrand: x^2 + y^2 - 2x + 3
 <a href="#quantity top">Named method.</a>
 Description: Length of edge. 
 Quadratic model uses Gaussian quadrature of order integral_order_1D.
+An edge of zero length has no direction, so its force and Hessian are 
+taken as zero.
 Element: edge.
 Parameters: none.
 Models: linear, quadratic, Lagrange.
@@ -936,6 +938,15 @@ If not in the quadratic model, it evaluates as the
 The presence of this quantity has the side effect of automatically
 toggling <a href="toggle.htm#circular_arc_draw">circular_arc_draw</a>, 
 causing edges to display as circular arcs in the quadratic model.
+The three points may lie in any plane of the space.  If the midpoint coincides
+with one endpoint, the edge counts as its straight chord, and if the 
+endpoints coincide, the length is 0.  If the midpoint is in line with the 
+endpoints but beyond them, the arc is infinite, and its force and Hessian 
+give an error.  Evaluating the length moves nothing.  When vertices are moved
+by iteration or Hessian commands, midpoints of edges with this method in the 
+energy or a constraint are put back halfway along their arcs, 
+which does not change the arcs, unless they are fixed or on a constraint 
+or boundary.
 Element: edge.
 Parameters: none.
 Models: quadratic.
@@ -952,7 +963,8 @@ Description: Area between an edge and the y axis, with the edge modelled
 as a circular arc through three points.  Useful in the 
 <a href="model.htm#quadratic model">quadratic model</a>;
 in other models it is the same as
-<a href="quants.htm#facet_area">edge_area</a>.
+<a href="quants.htm#edge_area">edge_area</a>.
+In the quadratic model, a space dimension other than 2 is an error.
 Element: edge.
 Parameters: none.
 Models: quadratic.
@@ -976,6 +988,8 @@ length_method_name</a> feature for substituting the default edge length
 calculation method.  Note that this method is an exact spherical calculation
 in the linear model,
 so there is no need to refine edges or use higher order models for accuracy.
+In other models it evaluates as the 
+<a href="quants.htm#edge_length">edge_length</a> method.
 Edges are graphed as spherical arcs (actually, lots of segments).
 Element: edge.
 Parameters: none.

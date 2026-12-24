@@ -96,6 +96,7 @@ REAL lagrange_edge_tension_grad(struct qinfo *e_info)
      det = det_adjoint(mat,dim);
      value += gl->gausswt[m]*sqrt(det);
      /* gradients */
+     if ( det == 0.0 ) continue; /* no direction, as in hessian */
      fudge = density*gl->gausswt[m]/sqrt(det)/factorial[dim];
      for ( k = 0 ; k < gl->lagpts ; k++ )
         for ( j = 0 ; j < SDIM ; j++ )

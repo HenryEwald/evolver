@@ -139,6 +139,8 @@ cmake -P scripts/smoke.cmake
   `py -3 scripts/curvature-check.py <evolver>` (forces against differences of the energy, a second).
 - For changes to the hooke methods in `method1.c`, run `py -3 scripts/spring-check.py <evolver>`
   (exact energies, forces and stiffnesses, a second).
+- For changes to edge length or circular arc methods in `method1.c`, run `py -3 scripts/arc-check.py <evolver>`
+  (lengths, areas, forces and Hessians of single edges against 50-digit values, two seconds).
 - For a custom session: `printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe`.
   Send `q` twice: once leaves the surface and once exits the datafile prompt.
   Avoid graphics commands during unattended validation.
