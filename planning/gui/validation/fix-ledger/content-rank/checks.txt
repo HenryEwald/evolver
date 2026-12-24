@@ -1,0 +1,44 @@
+Body reassignment, content integrals and content rank (FIX-322 to FIX-325), 2026-12-24
+
+Base: 789bc7b1. Candidate: 03a64239, on claude/fix-ledger. Windows 11, TDM-GCC 10.3, -p1.
+sha256 (first 16)  base evolver.exe 262acfa1fd2684a3   candidate e49e6bfa4ed4cd07, evolver-engine.exe e0e48cf454fd9783
+
+CHECK  py -3 scripts/content-check.py <evolver>     (about 6 seconds)
+  Base: 256 of 432 pass. Candidate: 432 of 432. Tolerance 1e-12.
+  Each case changes bodies, constraints or a boundary, then compares the live volumes with a fresh load of the dump,
+  and, in the soap film cases with one facet, with exact values worked out in the script.
+  Soap film: a triangle with one edge on one to three constraints, ranks different, equal, negative, mixed and far
+  apart, the edge in both directions, eight body changes, classic start and -q. Also a parametric boundary, two facets
+  on the edge, named constraints, a NONCONTENT facet, refinement, quadratic and Lagrange 3, and constraints or the
+  boundary removed and set.
+  String: a closed cell with a corner on two constraints, an open chain with an end there, and a boundary.
+  Declarations: 12 ranks on a constraint and on a boundary.
+
+           case (bodies 1, 2, 3)                        base                    candidate and exact
+FIX-322    ranks 2 and 1, facet moved to body 2, -q     -0.5, 4, 0              0, 3.5, 0
+FIX-323    boundary, front body 3 and back body 1, -q   -3.5, 0, 0.5            2.5, 0, -2.5
+FIX-324    ranks -1 and -2, no change                   0.5, 0, 0               3.5, 0, 0
+FIX-325    content_rank 1.2 and 1.8                     both read as 1          error 1911, boundary 3467
+  In the first two base rows body 1 keeps, or gets, content that belongs to another body.
+
+THE FIX  One function builds the content methods of an edge (or string vertex) from its present facets, bodies,
+  constraints and boundary. Conversion, body assignment, set and unset of constraints and boundaries, and edge deletion
+  all use it, so the result cannot depend on the order of the changes.
+
+ALSO WRONG IN THE BASE, FIXED BY THE SAME FUNCTION
+  Setting constraints of rising rank one after the other kept the integrals of the lower ranks. Removing the constraint
+  of highest rank did not give the integral to the next. "set edge boundary" looked for a method name that never
+  existed. Assigning a body to a NONCONTENT facet counted its volume. In the string model a corner between two walls
+  that is not an end of the chain was left out.
+
+SAMPLES  All 8 files in fe/ with a content integral, with and without -q: g 5, r, g 5, l .02, u, V, g 5. Total energy
+  and all body volumes are the same to 15 digits in both builds, 16 of 16 runs.
+
+NEIGHBORS
+  orientation-check 67 of 67, simplex-check 36 of 36, settings-check 224 of 224, iterate-check 20 of 20, smoke,
+  threaded-hessian and test_real_engine pass. Unit suites: 477 suites, 16227 checks, 0 failed. MCP conformance passes.
+  GUI route ide-port-integrands: 25 of 26. The failure is FIX-415, as before. Its probe with content_rank 1.5 now
+  expects refusal by the engine (1911) and by the Editor, which showed a truncation warning until now.
+
+FOUND AND RECORDED  FIX-422 (sign of boundary content), FIX-423 (negative rank shown as 0), FIX-424 (classic mode ignores
+  ranks in quadratic volumes and in volume gradients). The base has all three.

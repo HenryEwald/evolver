@@ -4871,8 +4871,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evalmore.c:5871-5881, src/skeleton.c:179-212, src/lexinit2.c:3194-3239, doc/commands.htm:3073-3075
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: the front and back body got every content integral and the old body kept some. Assignment now applies the rank rules of the conversion.
+- Status: Fixed (03a64239, [content rank checks](validation/fix-ledger/content-rank/checks.txt))
 
 ### FIX-323: Changing facet body can leave a boundary content integral on the old body
 
@@ -4887,8 +4888,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evalmore.c:5871-5881, src/skeleton.c:154-214, src/lexinit2.c:3245-3271, src/lexinit2.c:3306-3331
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: the boundary integral stayed with the old body. It now follows the facet, in the soap film and string models.
+- Status: Fixed (03a64239, [content rank checks](validation/fix-ledger/content-rank/checks.txt))
 
 ### FIX-324: All-negative content ranks can suppress the front-side volume contribution
 
@@ -4903,8 +4905,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit2.c:734-741, src/lexinit2.c:3194-3232, src/skeleton.c:2131-2158, doc/commands.htm:3073-3075
 - Workaround: Use nonnegative ranks while preserving their relative order.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: the front body got nothing. The highest rank is now taken from the ranks present, also in classic mode.
+- Status: Fixed (03a64239, [content rank checks](validation/fix-ledger/content-rank/checks.txt))
 
 ### FIX-325: Fractional content ranks silently collapse to the same integer
 
@@ -4919,8 +4922,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit2.c:458-466, src/lexinit2.c:734-741, src/lexinit2.c:3202-3228, doc/commands.htm:3073-3075
 - Workaround: Use explicit integer ranks.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: 1.2 and 1.8 both read as 1. A fraction is now error 1911 (constraint) or 3467 (boundary), and an error in the Editor.
+- Status: Fixed (03a64239, [content rank checks](validation/fix-ledger/content-rank/checks.txt))
 
 ### FIX-326: Mesh cleanup can skip fixed quantities omitted by the snapshot budget
 
@@ -5353,5 +5357,53 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit.c, error 1162, [simplex model checks](validation/fix-ledger/simplex-model/checks.txt)
 - Workaround: Correct the vertex number in the datafile.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 18)
+- Triage: Confirmed by running.
+- Status: Reported
+
+### FIX-422: A boundary content integral has the opposite sign of a constraint content integral
+
+- Date: 2026-12-24
+- Build: 03a64239, and the same in 789bc7b1
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: A triangle at z = 1 with one edge in the x direction on parametric boundary 1 with content c1: 3, and the same edge on a constraint with that content.
+- Observed: The front body has volume -2.5 with the boundary and 3.5 with the constraint. The manual says that boundary integrals are implemented with the same syntax as for level set constraints, and gives one sign rule. The string model has the same difference.
+- Expected: One sign rule, or a manual that states the difference. A change of sign would alter existing datafiles, such as fe/column.fe, so the user must choose.
+- Evidence: apply_edge_content_meths() and apply_vertex_content_meths() in src/trirevis.c, doc/datafile.htm ("Parameterized boundary declaration"), [content rank checks](validation/fix-ledger/content-rank/checks.txt)
+- Workaround: Negate the content of a boundary, and check the volume after loading.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 19)
+- Triage: Confirmed by running.
+- Status: Reported
+
+### FIX-423: The protocol reports a negative content rank as 0
+
+- Date: 2026-12-24
+- Build: 03a64239, and the same in 789bc7b1
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace: read how the engine writes content_rank of constraints and boundaries into a snapshot.
+- Observed: add_count() writes every negative number as 0, and the schema allows only digits. The GUI then shows content rank 0 for rank -1.
+- Expected: The rank as declared. Protocol v1 is frozen, so this needs an optional field.
+- Evidence: src/bridge.c (add_count, content_rank), gui/protocol/schema.json, gui/model.cpp:663, [content rank checks](validation/fix-ledger/content-rank/checks.txt)
+- Workaround: Read the rank in the datafile or with list constraint.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 19)
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-424: Classic mode ignores content ranks in quadratic volumes and in all volume gradients
+
+- Date: 2026-12-24
+- Build: 03a64239, and the same in 789bc7b1
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: One triangle with an edge on two constraints with content of ranks 1 and 2, body volume fixed at 1. M 1 and M 2, recalc, g, with and without -q.
+- Observed: Quadratic model: volume 4.1667 in classic mode and 1.1667 with -q. Linear model: the volumes agree (1.1667), but after g the classic run gives warning 1055 (no convergence in 10 projections), volume 1.00241 and pressure 0.17334, where -q gives 0.999986 and 0.52634. The gradients add the content of every constraint.
+- Expected: The rank rules of calc_constr_content_e() in the quadratic volume and in the gradients, so that both modes agree.
+- Evidence: src/cnstrnt.c (constr_edge_content_q, constr_vol_grad_q), src/filml.c (film_constr_grad), src/stringl.c (string_constr_grad), [content rank checks](validation/fix-ledger/content-rank/checks.txt)
+- Workaround: Use convert_to_quantities or -q.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 19)
 - Triage: Confirmed by running.
 - Status: Reported
