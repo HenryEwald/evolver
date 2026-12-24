@@ -525,7 +525,7 @@ QWidget *EditorWorkspace::buildCentre()
         minimap->setVisible(index>=0 && minimapWanted); attachSplit(); showIndex(index); refreshProblems(index); refreshStatus(); checkDisk();
         caretKey=index>=0?elementKeyAt(index,docs[index].editor->caretLine()):QString();
         refreshInspector();
-        if(finder->isVisible()) { finder->setEditor(editorAt(index)); finder->refresh(); }
+        if(!finder->isHidden()) { finder->setEditor(editorAt(index)); finder->refresh(); }
     });
     connect(tabs,&QTabBar::tabCloseRequested,this,[this](int index) { closeDocument(index); });
     return centre;
@@ -1296,7 +1296,10 @@ void EditorWorkspace::attachWritingHelp(int index)
             if(e->key()==Qt::Key_H && m==(Qt::ControlModifier|Qt::ShiftModifier)) { openProjectSearch(true); return true; }
             if(e->key()==Qt::Key_F3 && (m==Qt::NoModifier || m==Qt::ShiftModifier)) {
                 if(finder->findEdit()->text().isEmpty()) { openFind(false); return true; }
-                finder->setEditor(editor); finder->next(m==Qt::ShiftModifier?-1:1); return true;
+                finder->setEditor(editor);
+                if(!finder->next(m==Qt::ShiftModifier?-1:1) && finder->isHidden() && statusMessage)
+                    statusMessage("No match for "+finder->findEdit()->text());   // FIX-236: no bar shows it
+                return true;
             }
         }
         if(e->key()==Qt::Key_Escape && docs[i].hover->isVisible()) { docs[i].hover->hide(); return true; }

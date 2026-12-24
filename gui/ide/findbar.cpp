@@ -10,6 +10,8 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QSignalBlocker>
+#include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -45,7 +47,7 @@ FindBar::FindBar(QWidget *parent) : QWidget(parent)
     caseButton=toggle("Aa","Match case","ideFindCase");
     wordButton=toggle("ab","Whole word","ideFindWord");
     regexButton=toggle(".*","Regular expression","ideFindRegex");
-    selectionButton=toggle("in selection","Find in the selected lines only","ideFindSelection");
+    selectionButton=toggle("in selection","Find in the selected text only","ideFindSelection");
     highlightButton=toggle("highlight","Highlight every match","ideFindHighlight"); highlightButton->setChecked(true);
     count=new QLabel; count->setObjectName("ideFindCount"); count->setMinimumWidth(80);
     // D-253: Lucide icons, not glyphs; quiet help buttons with accessible names.
@@ -65,7 +67,8 @@ FindBar::FindBar(QWidget *parent) : QWidget(parent)
     rows->addLayout(top); rows->addWidget(replaceRow);
     connect(findText,&QLineEdit::textChanged,this,[this] { refresh(); select(0); });
     connect(replaceText,&QLineEdit::textChanged,this,[this] { refresh(); });
-    for(auto *b:{caseButton,wordButton,regexButton,selectionButton,highlightButton})
+    connect(selectionButton,&QToolButton::toggled,this,[this](bool on) { if(on) takeRange(); else dropRange(); refresh(); });
+    for(auto *b:{caseButton,wordButton,regexButton,highlightButton})
         connect(b,&QToolButton::toggled,this,[this] { refresh(); });
     connect(prev,&QToolButton::clicked,this,[this] { next(-1); });
     connect(nextButton,&QToolButton::clicked,this,[this] { next(1); });
@@ -73,6 +76,8 @@ FindBar::FindBar(QWidget *parent) : QWidget(parent)
     connect(one,&QToolButton::clicked,this,[this] { replaceOne(); });
     connect(every,&QToolButton::clicked,this,[this] { replaceAll(); });
     findText->installEventFilter(this); replaceText->installEventFilter(this);
+    refreshTimer=new QTimer(this); refreshTimer->setSingleShot(true); refreshTimer->setInterval(100);
+    connect(refreshTimer,&QTimer::timeout,this,[this] { if(!isHidden()) refresh(); });
     applyTheme(true);
     hide();
 }
@@ -106,31 +111,74 @@ void FindBar::setEditor(FeEditor *e)
     if(editor==e) return;
     if(editor) { editor->SendScintilla(SB::SCI_SETINDICATORCURRENT,(unsigned long)MatchIndicator);
                  editor->SendScintilla(SB::SCI_INDICATORCLEARRANGE,0UL,editor->SendScintilla(SB::SCI_GETLENGTH)); }
-    editor=e;
+    disconnect(textConnection);
+    editor=e; found.clear(); currentMatch=-1;   // FIX-236: another document's offsets
     if(editor) {
         editor->SendScintilla(SB::SCI_INDICSETSTYLE,(unsigned long)MatchIndicator,long(SB::INDIC_ROUNDBOX));
         editor->SendScintilla(SB::SCI_INDICSETFORE,(unsigned long)MatchIndicator,QColor("#e2b340"));
         editor->SendScintilla(SB::SCI_INDICSETALPHA,(unsigned long)MatchIndicator,70L);
         editor->SendScintilla(SB::SCI_INDICSETOUTLINEALPHA,(unsigned long)MatchIndicator,150L);
-        connect(editor,&QsciScintilla::textChanged,this,[this,e=editor.data()] { if(isVisible() && editor==e) refresh(); },Qt::UniqueConnection);
+        // FIX-237: Qt refuses UniqueConnection for a lambda, so the old connection is dropped above.
+        textConnection=connect(editor,&QsciScintilla::textChanged,this,[this] {
+            if(replacing) return;
+            // The offsets are out of date at once; an action searches again. One
+            // delayed search follows a run of edits (typing, Rename, Format).
+            found.clear(); currentMatch=-1;
+            if(!isHidden()) refreshTimer->start();
+        });
     }
+}
+
+void FindBar::takeRange()
+{
+    dropRange();
+    if(!editor) return;
+    rangeEditor=editor;
+    rangeBegin=editor->SendScintilla(SB::SCI_GETSELECTIONSTART); rangeEnd=editor->SendScintilla(SB::SCI_GETSELECTIONEND);
+    rangeConnection=connect(editor,&QsciScintillaBase::SCN_MODIFIED,this,[this](int at,int type,const char *,int length,int,int,int,int,int,int) {
+        if(type&SB::SC_MOD_INSERTTEXT) {
+            // Text put at an edge is outside, unless this bar put it there.
+            if(replacing?at<rangeBegin:at<=rangeBegin) rangeBegin+=length;
+            if(replacing?at<=rangeEnd:at<rangeEnd) rangeEnd+=length;
+            rangeEnd=qMax(rangeBegin,rangeEnd);
+        } else if(type&SB::SC_MOD_DELETETEXT) {
+            auto moved=[&](long p) { return p<=at?p:qMax(long(at),p-length); };
+            rangeBegin=moved(rangeBegin); rangeEnd=moved(rangeEnd);
+        }
+    });
+}
+
+void FindBar::dropRange()
+{
+    disconnect(rangeConnection);
+    rangeEditor=nullptr; rangeBegin=rangeEnd=-1;
+}
+
+bool FindBar::apply(const QVector<TextEdit> &edits)
+{
+    replacing=true;
+    const bool ok=editor->applyTextEdits(edits);
+    replacing=false;
+    return ok;
 }
 
 void FindBar::open(FeEditor *e,bool replace)
 {
     setEditor(e);
     replaceRow->setVisible(replace);
-    selectionBegin=selectionEnd=-1;
-    if(editor && editor->hasSelectedText()) {
-        const QString selected=editor->selectedText();
-        int l1=0,c1=0,l2=0,c2=0; editor->getSelection(&l1,&c1,&l2,&c2);
-        if(selected.contains(u'\n')) {
-            // A multi-line selection becomes the "in selection" range.
-            const QString all=editor->text();
-            auto offset=[&](int line,int col) { qsizetype o=0; for(int i=0;i<line;++i) o=all.indexOf(u'\n',o)+1; return o+col; };
-            selectionBegin=offset(l1,c1); selectionEnd=offset(l2,c2);
-            selectionButton->setChecked(true);
-        } else findText->setText(selected);
+    const QString selected=editor && editor->hasSelectedText()?editor->selectedText():QString();
+    const bool block=selected.contains(u'\n');
+    // FIX-234: a multi-line selection becomes the "in selection" range. Otherwise
+    // only a bar that is already open keeps the range it has in this editor.
+    if(block || isHidden() || !hasRange()) {
+        const QSignalBlocker quiet(selectionButton);
+        dropRange(); selectionButton->setChecked(block);
+        if(block) takeRange();
+    }
+    if(!selected.isEmpty() && !block) {
+        // Without the field's signal, which would move the selection to the first match.
+        const QSignalBlocker quiet(findText);
+        findText->setText(selected);
     }
     show();
     findText->setFocus(); findText->selectAll();
@@ -140,6 +188,8 @@ void FindBar::open(FeEditor *e,bool replace)
 void FindBar::dismiss()
 {
     hide();
+    { const QSignalBlocker quiet(selectionButton); selectionButton->setChecked(false); }   // F3 has no hidden limit
+    dropRange(); found.clear(); currentMatch=-1;
     if(editor) {
         editor->SendScintilla(SB::SCI_SETINDICATORCURRENT,(unsigned long)MatchIndicator);
         editor->SendScintilla(SB::SCI_INDICATORCLEARRANGE,0UL,editor->SendScintilla(SB::SCI_GETLENGTH));
@@ -149,19 +199,29 @@ void FindBar::dismiss()
 
 void FindBar::refresh()
 {
-    found.clear(); currentMatch=-1;
+    refreshTimer->stop(); found.clear(); currentMatch=-1;
     if(!editor) { count->clear(); return; }
     QString error;
     const QString replacement=replaceText->text();
     found=searchText(editor->text(),editor->styler()->isScript(),findText->text(),options(),&replacement,&error);
-    if(selectionButton->isChecked() && selectionBegin>=0) {
+    const QByteArray bytes=editor->text().toUtf8();
+    auto utf16=[&](long at) { return QString::fromUtf8(bytes.left(at)).size(); };
+    const bool limited=selectionButton->isChecked(), refused=limited && !hasRange();
+    if(refused) found.clear();
+    else if(limited) {
+        const qsizetype from=utf16(rangeBegin), to=utf16(rangeEnd);
         QVector<SearchMatch> inside;
-        for(const auto &m:found) if(m.begin>=selectionBegin && m.begin+m.length<=selectionEnd) inside.append(m);
+        for(const auto &m:found) if(m.begin>=from && m.begin+m.length<=to) inside.append(m);
         found=inside;
     }
-    paintMatches();
+    // FIX-238: the match that is selected in the editor is the current one.
+    const qsizetype begin=utf16(editor->SendScintilla(SB::SCI_GETSELECTIONSTART)), end=utf16(editor->SendScintilla(SB::SCI_GETSELECTIONEND));
+    for(int i=0;i<found.size();++i) if(found[i].begin==begin && found[i].begin+found[i].length==end) { currentMatch=i; break; }
+    if(!isHidden()) paintMatches();
     if(!error.isEmpty()) count->setText("Bad pattern");
     else if(findText->text().isEmpty()) count->clear();
+    else if(refused) count->setText("Nothing selected");
+    else if(currentMatch>=0) count->setText(QString("%1 of %2").arg(currentMatch+1).arg(found.size()));
     else count->setText(found.isEmpty()?QStringLiteral("No results"):QString("%1 found").arg(found.size()));
 }
 
@@ -207,9 +267,10 @@ bool FindBar::next(int direction)
 bool FindBar::replaceOne()
 {
     if(!editor) return false;
-    if(currentMatch<0 || currentMatch>=found.size()) return next(1);
+    refresh();                                 // the selection may have moved since
+    if(currentMatch<0) return next(1);
     const SearchMatch m=found[currentMatch];
-    if(!editor->applyTextEdits({{m.begin,m.begin+m.length,m.replacement}})) return false;
+    if(!apply({{m.begin,m.begin+m.length,m.replacement}})) return false;
     const int at=currentMatch;
     refresh();
     // The next match after the replacement, so Replace walks the file.
@@ -223,7 +284,7 @@ int FindBar::replaceAll()
     if(!editor) return 0;
     refresh();
     const int n=int(found.size());
-    if(n && !editor->applyTextEdits(replaceEdits(found))) return 0;
+    if(n && !apply(replaceEdits(found))) return 0;
     refresh();
     count->setText(QString("%1 replaced").arg(n));
     return n;

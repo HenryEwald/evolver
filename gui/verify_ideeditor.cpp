@@ -9,6 +9,7 @@
 #include "ide/feeditor.h"
 #include "ide/breadcrumbbar.h"
 #include "ide/feindex.h"
+#include "ide/findbar.h"
 #include "ide/minimap.h"
 #include "refreshprobe.h"
 #include "theme.h"
@@ -22,6 +23,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLabel>
+#include <QLineEdit>
 #include <QStatusBar>
 #include <QPlainTextEdit>
 #include <QTabBar>
@@ -597,6 +599,103 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         ws->askYesNo=previousAsk;
         if(se) se->setModified(false);
         ws->closeDocument(si); QTest::qWait(30);
+    }
+
+    // FIX-234 to FIX-238: the find bar edits only what it shows as matched.
+    {
+        QString fwhy;
+        auto make=[&](const QString &name,const QByteArray &bytes) {
+            const QString path=QDir(temp.path()).filePath(name);
+            QFile f(path); f.open(QIODevice::WriteOnly); f.write(bytes); f.close(); return path; };
+        const QString pathA=make("find-a.fe","// a\n"), pathB=make("find-b.fe","// b\n");
+        const bool opened=ws->openFile(pathA,&fwhy) && ws->openFile(pathB,&fwhy);
+        check(opened,"Find: opens two files "+fwhy);
+        FindBar *find=ws->findBar();
+        auto *inSelection=find->findChild<QToolButton *>("ideFindSelection"), *one=find->findChild<QToolButton *>("ideReplaceOne"),
+             *every=find->findChild<QToolButton *>("ideReplaceAll");
+        auto show=[&](const QString &path) { ws->setCurrent(ws->indexOfPath(path)); QTest::qWait(20); return ws->currentEditor(); };
+        auto key=[&](FeEditor *e,int k,Qt::KeyboardModifiers m=Qt::NoModifier) { e->setFocus(); QTest::keyClick(e,Qt::Key(k),m); };
+        // Starts each case: the bar closed, tab A shown with this text and no selection.
+        auto start=[&](const QString &text) {
+            if(!find->isHidden()) find->dismiss();
+            find->findEdit()->clear(); find->replaceEdit()->clear();
+            FeEditor *e=show(pathA); e->setText(text); e->setCursorPosition(0,0); return e; };
+        auto escaped=[](QString t) { return t.replace(u'\n',QStringLiteral("\\n")); };
+        if(opened && inSelection && one && every) {
+            // FIX-234
+            FeEditor *fa=start("x angle\ny angle\n");
+            fa->setSelection(1,2,1,7); key(fa,Qt::Key_H,Qt::ControlModifier);
+            find->replaceEdit()->setText("theta"); inSelection->setChecked(true); every->click();
+            check(fa->text()=="x angle\ny theta\n","FIX-234: one selected word limits Replace all to that word: "+escaped(fa->text()));
+            fa=start("x angle\ny angle\n");
+            find->findEdit()->setText("angle"); fa->setCursorPosition(0,0); key(fa,Qt::Key_H,Qt::ControlModifier);
+            find->replaceEdit()->setText("theta"); inSelection->setChecked(true); every->click();
+            check(fa->text()=="x angle\ny angle\n","FIX-234: in selection without a selection replaces nothing: "+escaped(fa->text()));
+            fa=start("x angle\ny angle\nz angle\n");
+            find->findEdit()->setText("angle"); fa->setSelection(0,0,1,7); key(fa,Qt::Key_H,Qt::ControlModifier);
+            const bool limited=inSelection->isChecked() && find->matches().size()==2;
+            QTest::keyClick(find->findEdit(),Qt::Key_Escape); fa->setCursorPosition(0,0); key(fa,Qt::Key_H,Qt::ControlModifier);
+            check(limited && !inSelection->isChecked() && find->matches().size()==3,
+                  QString("FIX-234: reopening without a selection searches the whole file, button off (%1)").arg(find->matches().size()));
+
+            // FIX-235: tabs.
+            const QString lines="x angle\ny angle\nz angle\n";
+            fa=start(lines); fa->setSelection(1,0,2,0); key(fa,Qt::Key_H,Qt::ControlModifier);
+            find->findEdit()->setText("angle"); find->replaceEdit()->setText("theta");
+            FeEditor *fb=show(pathB); fb->setText("0123456789 angle\n"); fb->setText(lines);
+            every->click();
+            check(fb->text()==lines,"FIX-235: a range selected in one tab edits nothing in another: "+escaped(fb->text()));
+            fa=show(pathA); every->click();
+            check(fa->text()=="x angle\ny theta\nz angle\n","FIX-235: back in its own tab the range still limits Replace all: "+escaped(fa->text()));
+            // Edits that shorten, lengthen or move the range.
+            fa=start("angle angle\nangle\n"); fa->setSelection(0,0,1,0); key(fa,Qt::Key_H,Qt::ControlModifier);
+            find->findEdit()->setText("angle"); find->replaceEdit()->setText("a");
+            for(int i=0;i<4;++i) one->click();
+            check(fa->text()=="a a\nangle\n","FIX-235: shorter replacements do not pull later text into the range: "+escaped(fa->text()));
+            fa=start("angle angle\nangle\n"); fa->setSelection(0,0,1,0); key(fa,Qt::Key_H,Qt::ControlModifier);
+            find->findEdit()->setText("angle"); find->replaceEdit()->setText("a_much_longer_name");
+            one->click(); one->click();
+            check(fa->text()=="a_much_longer_name a_much_longer_name\nangle\n","FIX-235: a longer replacement keeps the second match in the range: "+escaped(fa->text()));
+            fa=start(QString::fromUtf8("x angle\n\xC3\xA9 angle\nz angle\n")); fa->setSelection(1,0,2,0); key(fa,Qt::Key_H,Qt::ControlModifier);
+            find->findEdit()->setText("angle"); find->replaceEdit()->setText("theta");
+            fa->insertAt(QString::fromUtf8("// \xC3\xA9 angle\n"),0,0); every->click();
+            check(fa->text()==QString::fromUtf8("// \xC3\xA9 angle\nx angle\n\xC3\xA9 theta\nz angle\n"),"FIX-235: the range moves with text inserted above it: "+escaped(fa->text()));
+
+            // FIX-236
+            fb=show(pathB); fb->setText("0123456789012345\n"); fa=start("x angle\ny angle\n");
+            key(fa,Qt::Key_F,Qt::ControlModifier); find->findEdit()->setText("angle");
+            QTest::keyClick(find->findEdit(),Qt::Key_Escape);
+            fb=show(pathB); fb->setCursorPosition(0,0);
+            QString said; const auto status=ws->statusMessage;
+            ws->statusMessage=[&](const QString &m) { said=m; if(status) status(m); };
+            key(fb,Qt::Key_F3); ws->statusMessage=status;
+            check(!fb->hasSelectedText() && find->matches().isEmpty(),"FIX-236: F3 in a tab without the word selects nothing: "+escaped(fb->selectedText()));
+            check(said=="No match for angle","FIX-236: F3 with Find closed says there is no match: "+said);
+            fa=start("x angle\ny angle\n"); key(fa,Qt::Key_F,Qt::ControlModifier); find->findEdit()->setText("angle");
+            QTest::keyClick(find->findEdit(),Qt::Key_Escape);
+            fa->insertAt("// new\n",0,0); fa->setCursorPosition(0,0); key(fa,Qt::Key_F3);
+            int l1=0,c1=0,l2=0,c2=0; fa->getSelection(&l1,&c1,&l2,&c2);
+            check(fa->selectedText()=="angle" && l1==1 && c1==2,QString("FIX-236: F3 after an edit with Find closed selects the word (line %1: %2)").arg(l1+1).arg(escaped(fa->selectedText())));
+
+            // FIX-237: typing refreshes the results, also on a second visit.
+            fa=start("x angle\n"); fb=show(pathB); fb->setText("none\n"); fa=show(pathA);
+            key(fa,Qt::Key_F,Qt::ControlModifier); find->findEdit()->setText("angle");
+            fa->insertAt("angle\n",0,0); QTest::qWait(250); const int firstVisit=int(find->matches().size());
+            show(pathB); fa=show(pathA); fa->insertAt("angle\n",0,0); QTest::qWait(250); const int secondVisit=int(find->matches().size());
+            check(firstVisit==2 && secondVisit==3,QString("FIX-237: typing refreshes Find on the first and second visit (%1, %2)").arg(firstVisit).arg(secondVisit));
+
+            // FIX-238
+            fa=start("x angle\ny angle\n"); key(fa,Qt::Key_H,Qt::ControlModifier);
+            find->findEdit()->setText("angle"); find->replaceEdit()->setText("theta"); one->click();
+            const QString replacedOnce=fa->text(); fa->undo();
+            check(replacedOnce=="x theta\ny angle\n" && fa->text()=="x angle\ny angle\n",
+                  "FIX-238: Replace acts on the selected first match, one Undo reverts it: "+escaped(replacedOnce)+" then "+escaped(fa->text()));
+            if(!find->isHidden()) find->dismiss();
+            find->findEdit()->clear(); find->replaceEdit()->clear();
+        } else check(false,"Find: the bar's buttons exist");
+        for(const QString &path:{pathA,pathB}) if(const int i=ws->indexOfPath(path); i>=0) { show(path)->setModified(false); ws->closeDocument(i); }
+        ws->setCurrent(ws->indexOfPath(copy)); QTest::qWait(30);
+        check(ws->currentEditor()==ed,"Find: closing both files returns to mound.fe");
     }
 
     // Captures for checkpoint A.
