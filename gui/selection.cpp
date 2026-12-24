@@ -77,7 +77,41 @@ QString elementFingerprint(const QJsonObject &entry)
         const auto c = corner.toObject();
         parts << "c" + c.value("vertex").toObject().value("id").toString();
     }
+    // FIX-228: a long or open loop lists only its first corners as objects; the
+    // digest covers every vertex and oriented edge of it.
+    const auto digest = entry.value("corner_digest").toString();
+    if (!digest.isEmpty())
+        parts << "loop=" + entry.value("corner_count").toString() + ":" + digest;
     return parts.join('|');
+}
+
+QVector<quint64> facetLoop(const QJsonObject &entry, const QString &what,
+                           bool *complete)
+{
+    QVector<quint64> out;
+    if (complete) *complete = entry.value("corners_complete").toBool(true);
+    const auto text = entry.value(what == "edge" ? "corner_edges" : "corner_vertices").toString();
+    if (!text.isEmpty()) {
+        for (const auto &word : text.split(' ', Qt::SkipEmptyParts))
+            out << (word.startsWith('-') ? word.mid(1) : word).toULongLong();
+        return out;
+    }
+    for (const auto &corner : entry.value("corners").toArray())
+        out << corner.toObject().value(what).toObject().value("ordinal").toString().toULongLong();
+    return out;
+}
+
+QVector<quint64> facetLoopIds(const QJsonObject &entry, const QString &what)
+{
+    // IDs of one type differ by their ordinals, so the first corner gives the
+    // rest without decoding a mask (as authorbinding.cpp does for labels).
+    const auto first = entry.value("corners").toArray().first().toObject().value(what).toObject();
+    const quint64 id = unorientedElementId(first.value("id").toString().toULongLong());
+    const quint64 ordinal = first.value("ordinal").toString().toULongLong();
+    QVector<quint64> out;
+    if (!id || !ordinal) return out;
+    for (const auto n : facetLoop(entry, what)) out << id - ordinal + n;
+    return out;
 }
 
 ElementKey elementKeyFromEntry(const QJsonObject &entry, quint64 generation,

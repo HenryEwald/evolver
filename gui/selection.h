@@ -17,6 +17,7 @@
 // never silently retargeted onto whatever now occupies the slot.
 #include <QJsonObject>
 #include <QString>
+#include <QVector>
 
 // T4 (FIX-091): what a shown picture belongs to. A pick, a caret jump or a
 // context action names what the picture showed; once the model moved without
@@ -67,6 +68,14 @@ int elementTypeFromWord(const QString &word);
 // The fingerprint of one `element_page` entry: what must stay the same for a
 // packed ID to still name the element it named before.
 QString elementFingerprint(const QJsonObject &entry);
+// The ordinals of a facet's whole corner loop, "vertex" or "edge", without
+// orientation. A long string facet lists its loop in corner_vertices and
+// corner_edges instead of in objects (FIX-228). `complete` says whether any
+// corner is missing.
+QVector<quint64> facetLoop(const QJsonObject &entry, const QString &what,
+                           bool *complete = nullptr);
+// The same as packed IDs, positively oriented.
+QVector<quint64> facetLoopIds(const QJsonObject &entry, const QString &what);
 // Build a key from one `element_page` entry.
 ElementKey elementKeyFromEntry(const QJsonObject &entry, quint64 generation,
                                quint64 revision);

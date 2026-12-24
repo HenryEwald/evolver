@@ -575,7 +575,7 @@ list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/oracles.cpp fluid/report.cpp flui
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdesigntools.cpp tests/test_mcpcadtools.cpp)
 target_sources(evolver-gui-unit PRIVATE engine.cpp install.cpp protocol/protocol.c protocol/vendor/cJSON.c tests/test_mcppool.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_engineframes.cpp tests/test_jobstate.cpp)
-target_sources(evolver-gui-unit PRIVATE tests/test_mcpcoretools.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_mcpcoretools.cpp tests/test_facetloop.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpactions.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdesignops.cpp)
 target_link_libraries(evolver-gui-unit PRIVATE Qt6::Network)

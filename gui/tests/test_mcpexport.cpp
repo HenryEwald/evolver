@@ -17,6 +17,7 @@ public:
     int pages=0,total=401,replyAfterMs=0; bool bounds=true;
     std::function<void()> onPage; // runs while a page request is outstanding
     QString id() const override { return "export"; }
+    QString representation,dimension;
     QString kind() const override { return "fake"; }
     bool busy() const override { return false; }
     qint64 revision() const override { return rev; }
@@ -26,13 +27,14 @@ public:
     void queryState(std::function<void(QJsonObject,QString)> done) override {
         if(changeOnRead) ++rev;
         if(changeBetweenTables) QTimer::singleShot(0,this,[this] { ++rev; });
-        done({{"bodies",QJsonArray{QJsonObject{{"id","1"},{"volume","1.2345678901234567"}}}}},{});
+        done({{"representation",representation},{"surface_dimension",dimension},{"bodies",QJsonArray{QJsonObject{{"id","1"},{"volume","1.2345678901234567"}}}}},{});
     }
     void queryElements(const QJsonObject &a,std::function<void(QJsonObject,QString)> done) override {
         const int offset=a.value("offset").toString().toInt(),limit=a.value("limit").toString().toInt();
         bounds=bounds && limit>0 && limit<=200; ++pages; QJsonArray rows;
         for(int i=offset;i<qMin(total,offset+limit);++i) rows.append(QJsonObject{{"id",QString::number(i)},{"coordinates",QJsonArray{"1.2345678901234567","0","0"}}});
-        const QJsonObject page{{"elements",rows},{"more",offset+rows.size()<total},{"next_offset",QString::number(offset+rows.size())}};
+        if(!dimension.isEmpty()) for(int i=0;i<rows.size();++i) { auto row=rows[i].toObject(); row["area"]="1"; rows[i]=row; }
+        const QJsonObject page{{"representation",representation},{"surface_dimension",dimension},{"elements",rows},{"more",offset+rows.size()<total},{"next_offset",QString::number(offset+rows.size())}};
         if(onPage) onPage();
         if(replyAfterMs>0) QTimer::singleShot(replyAfterMs,this,[done,page] { done(page,{}); });
         else done(page,{});
@@ -101,6 +103,15 @@ UNIT_SUITE(mcpExport)
     };
     const auto paged=invoke("paged",{"vertices"});
     u.check(!paged.isError && workspace.pages==3 && workspace.bounds && paged.structured.value("files").toArray()[0].toObject().value("rows")==401,"element pages exhaust source at 200 per request");
+    // FIX-231: a string model's bodies are areas, and its facets too.
+    workspace.total=1; workspace.representation="string"; workspace.dimension="1";
+    const auto planar=invoke("planar",{"bodies","facets"}); const auto tables=[&](const QString &file) { return contents(QDir(tmp.path()).filePath("data/tables/"+file)); };
+    u.check(!planar.isError && tables("planar-bodies.csv").contains("volume [model_length^2]") && tables("planar-bodies.csv").contains("target_volume [model_length^2]") && tables("planar-facets.csv").contains("area [model_length^2]"),"FIX-231 string model tables");
+    workspace.representation="soapfilm"; workspace.dimension="2"; const auto film=invoke("film",{"bodies","facets"});
+    u.check(!film.isError && tables("film-bodies.csv").contains("volume [model_length^3]") && tables("film-facets.csv").contains("area [model_length^2]"),"FIX-231 soap film tables keep their units");
+    workspace.representation="simplex"; workspace.dimension="3"; const auto cell=invoke("cell",{"bodies","facets"});
+    u.check(!cell.isError && tables("cell-bodies.csv").contains("volume [model_length^4]") && tables("cell-facets.csv").contains("area [model_length^3]"),"FIX-231 simplex tables");
+    workspace.representation.clear(); workspace.dimension.clear();
     workspace.pages=0; workspace.total=200001;
     const auto capped=invoke("capped",{"vertices"});
     u.check(!capped.isError && workspace.pages==1000 && workspace.bounds && capped.structured.value("files").toArray()[0].toObject().value("rows")==200000 && !capped.structured.value("warnings").toArray().isEmpty(),"element cap returns warning and bounded rows");

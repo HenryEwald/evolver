@@ -161,10 +161,7 @@ void Shell::consumeAuthorBindingPage(const QJsonObject &page)
                 if(body) binding.bodyFacets[body].insert(id);
             }
             if(binding.stringModel)
-                for(const auto &corner:entry.value("corners").toArray()) {
-                    const auto edge=corner.toObject().value("edge").toObject().value("id").toString().toULongLong();
-                    if(edge) binding.stringFacetEdges[id].insert(unorientedElementId(edge));
-                }
+                for(const auto edge:facetLoopIds(entry,"edge")) binding.stringFacetEdges[id].insert(edge);
         }
         if(author.isEmpty()) continue;
         if(type==ElementKey::Vertex) binding.vertexLabels.insert(id,label);
@@ -173,8 +170,7 @@ void Shell::consumeAuthorBindingPage(const QJsonObject &page)
             binding.engineEnds[author].append({entry.value("tail").toObject().value("id").toString().toULongLong(),
                                                entry.value("head").toObject().value("id").toString().toULongLong()});
         if(type==ElementKey::Facet)
-            for(const auto &corner: entry.value("corners").toArray())
-                binding.engineCorners[author]<<corner.toObject().value("vertex").toObject().value("id").toString().toULongLong();
+            binding.engineCorners[author]<<facetLoopIds(entry,"vertex");
     }
     if(page.value("more").toBool()) {
         binding.pagingOffset=page.value("next_offset").toString().toULongLong();

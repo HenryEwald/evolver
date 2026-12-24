@@ -2,17 +2,20 @@
 #include <QStringDecoder>
 #include "mcp/tools_core.h"
 #include "mcp/sessions.h"
+#include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QTemporaryDir>
 namespace {
 class FakeWorkspace:public Mcp::Workspace {
 public:
     QString transcript,origin,error="fixture failure",stderrLine; int pages=0; bool fail=false;
+    QString representation,dimension; int perReply=0,moveAt=0,wrongAt=0; qint64 rev=9; bool declare=true;
     QString id() const override { return "fake"; }
     QString kind() const override { return "headless"; }
     bool busy() const override { return false; }
-    qint64 revision() const override { return 9; }
+    qint64 revision() const override { return rev; }
     void submit(const QString &,const QString &who,std::function<void(Mcp::CommandOutcome)> done) override {
         origin=who; Mcp::CommandOutcome r; r.ok=true; r.outcome="ok"; r.revision=9;
         if(fail) { r.ok=false; r.outcome="failed"; r.error=error; }
@@ -20,13 +23,24 @@ public:
         r.stderrText=r.stdoutText+(stderrLine.isEmpty()?QString():"\r\n"+stderrLine+"\r\n\r"); done(r);
     }
     void queryState(std::function<void(QJsonObject,QString)> done) override {
-        done({{"total_energy","1.2345678901234567"},{"total_area","2"},{"counts",QJsonObject{{"vertices","8"}}},
+        done({{"representation",representation},{"surface_dimension",dimension},{"total_energy","1.2345678901234567"},{"total_area","2"},{"counts",QJsonObject{{"vertices","8"}}},
             {"bodies",QJsonArray{QJsonObject{{"id","123"},{"ordinal","1"},{"volume","1.2345678901234567"},{"target_volume","1"},{"pressure","2"}}}},
             {"parameters",QJsonArray{QJsonObject{{"name","x"},{"type","real"},{"value","1.2345678901234567"}},QJsonObject{{"name","label"},{"type","string"},{"text","123"}}}},
             {"quantities",QJsonArray{QJsonObject{{"name","q"},{"kind","info"},{"value","3"}}}}},{});
     }
     void queryElements(const QJsonObject &request,std::function<void(QJsonObject,QString)> done) override {
-        ++pages; done({{"type",request.value("type")},{"total","1"},{"elements",QJsonArray{QJsonObject{{"id","123"},{"ordinal","1"},{"coordinates",QJsonArray{"1.2345678901234567","0","0"}}}}}},{});
+        ++pages;
+        if(request.contains("ids")) { // as src/bridge.c: a prefix of the list, in order
+            const auto ids=request.value("ids").toArray(); QJsonArray rows;
+            for(int i=0;i<qMin(perReply,int(ids.size()));++i) rows.append(QJsonObject{{"id",i+1==wrongAt?QJsonValue("7"):ids[i]},{"valid",true}});
+            QJsonObject page{{"by_id",true},{"elements",rows}};
+            if(declare) { page["more"]=rows.size()<ids.size(); page["next_offset"]=QString::number(rows.size()<ids.size()?rows.size():0); }
+            else { page["more"]=false; page["next_offset"]="0"; }
+            if(pages==moveAt) ++rev;
+            done(page,{}); return;
+        }
+        if(!dimension.isEmpty()) { done({{"representation",representation},{"surface_dimension",dimension},{"elements",QJsonArray{QJsonObject{{"id","1"},{"area","1"},{"length","1"},{"volume","1"},{"target_volume","1"},{"volconst","0"}}}}},{}); return; }
+        done({{"type",request.value("type")},{"total","1"},{"elements",QJsonArray{QJsonObject{{"id","123"},{"ordinal","1"},{"coordinates",QJsonArray{"1.2345678901234567","0","0"}}}}}},{});
     }
     void cancel() override {}
     QJsonObject capabilities() const override { return {{"model_loaded",true}}; }
@@ -119,5 +133,32 @@ UNIT_SUITE(mcpCoreTools)
     r=call("elements_query",{{"type","vertex"},{"to_file",page}});
     u.check(!r.isError && QFileInfo(page).size()==csvBytes && QFileInfo(page+".json").size()==jsonBytes,"FIX-232 page written when both files fit");
     policy.budget.diskGb=unlimited;
+    // FIX-226: a list longer than one engine reply is continued, never returned short.
+    auto ask=[&](int n) {
+        QJsonArray ids; for(int i=0;i<n;++i) ids.append(QString::number(1000+i));
+        ToolResult result; int replies=0; w.pages=0; w.rev=9;
+        tools.find("elements_query")->handler({{"session","fake"},{"type","edge"},{"ids",ids}},{},[&](const ToolResult &x) { result=x; ++replies; });
+        QElapsedTimer clock; clock.start(); while(!replies && clock.elapsed()<5000) QCoreApplication::processEvents(QEventLoop::AllEvents,5);
+        for(int i=0;i<5;++i) QCoreApplication::processEvents();
+        u.check(replies==1,"FIX-226 one reply"); return result;
+    };
+    for(const bool declared:{true,false}) {
+        w.perReply=23; w.declare=declared; r=ask(64); const auto got=r.structured["elements"].toArray(); bool ordered=got.size()==64;
+        for(int i=0;i<got.size();++i) ordered&=got[i].toObject()["id"]==QString::number(1000+i);
+        u.check(!r.isError && ordered && w.pages==3 && r.structured["listed"]=="64" && r.structured["more"]==QJsonValue(false),"FIX-226 all 64 IDs in order from three replies");
+    }
+    w.perReply=64; r=ask(64); u.check(!r.isError && w.pages==1 && r.structured["elements"].toArray().size()==64,"FIX-226 a complete reply needs no second query");
+    w.perReply=0; r=ask(2); u.check(r.isError && r.summary.contains("1000"),"FIX-226 an ID that never fits is refused by name");
+    w.perReply=3; w.moveAt=2; r=ask(8); u.check(r.isError && r.summary.contains("changed"),"FIX-226 a model that moves between replies is refused"); w.moveAt=0;
+    w.wrongAt=2; r=ask(3); u.check(r.isError,"FIX-226 an answer for another ID is refused"); w.wrongAt=0;
+    // FIX-231: units follow the surface dimension.
+    struct Case { const char *kind,*dimension,*surface,*facet,*body; };
+    for(const Case &c:{Case{"string","1","model_length","model_length^2","model_length^2"},Case{"soapfilm","2","model_length^2","model_length^2","model_length^3"},Case{"simplex","3","model_length^3","model_length^3","model_length^4"}}) {
+        w.representation=c.kind; w.dimension=c.dimension; r=call("state_get",{}); const auto bodyUnits=r.structured["bodies"].toObject()["units"].toObject();
+        u.check(r.structured["units"].toObject()["area"]==c.surface && bodyUnits["volume"]==c.body && bodyUnits["target_volume"]==c.body && bodyUnits["pressure"]=="engine_pressure",QString("FIX-231 %1 state units").arg(c.kind));
+        r=call("elements_query",{{"type","facet"},{"to_file",QDir(tmp.path()).filePath(QString(c.kind)+".csv")}}); const auto units=r.structured["units"].toObject();
+        u.check(!r.isError && units["area"]==c.facet && units["length"]=="model_length" && units["volume"]==c.body && units["target_volume"]==c.body && units["volconst"]==c.body,QString("FIX-231 %1 page units").arg(c.kind));
+    }
+    w.representation.clear(); w.dimension.clear();
     r=call("elements_query",{{"type","vertex"},{"limit",1000000000000.0}}); u.check(r.isError,"overflowing limit refused");
 }

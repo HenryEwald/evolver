@@ -6,6 +6,8 @@
 #include "jobs.h"
 #include "schema.h"
 #include "../actions.h"
+#include "elementunits.h"
+#include <QTimer>
 #include <QCryptographicHash>
 #include <QFile>
 #include <QDir>
@@ -22,7 +24,6 @@ QByteArray cell(QJsonValue v) {
     text.replace('"',"\"\""); return ('"'+text+'"').toUtf8();
 }
 QJsonObject link(const QString &path,const QString &mime) { return {{"type","resource_link"},{"uri",QUrl::fromLocalFile(path).toString()},{"name",QFileInfo(path).fileName()},{"mimeType",mime}}; }
-QString unit(const QString &c) { return c=="coordinates" || c=="length"?"model_length":c=="area"?"model_length^2":c=="volume" || c=="target_volume" || c=="volconst"?"model_length^3":c=="pressure"?"engine_pressure":c=="density"?"engine_density":c=="boundary_parameters"?"engine_parameter":"1"; }
 }
 ToolResult writeExportTable(SessionManager &s,const QString &name,const QString &tableName,const QJsonObject &data,QJsonObject provenance,bool overwrite)
 {
@@ -126,8 +127,8 @@ struct ExportExecution:std::enable_shared_from_this<ExportExecution> {
         }
         else if(name=="bodies") {
             if(state.value("detail_truncated").toBool()) { finish(failure("Published body table is truncated")); return; }
-            QJsonArray bodyRows; for(const auto &v:state.value("bodies").toArray()) { const auto b=v.toObject(); bodyRows.append(QJsonArray{b.value("id"),b.value("ordinal"),b.value("volume"),b.value("target_volume"),b.value("pressure")}); }
-            data={{"columns",QJsonArray{"id","ordinal","volume","target_volume","pressure"}},{"units",QJsonObject{{"id","1"},{"ordinal","1"},{"volume","model_length^3"},{"target_volume","model_length^3"},{"pressure","engine_pressure"}}},{"rows",bodyRows}};
+            const auto measure=modelMeasure(state); QJsonArray bodyRows; for(const auto &v:state.value("bodies").toArray()) { const auto b=v.toObject(); bodyRows.append(QJsonArray{b.value("id"),b.value("ordinal"),b.value("volume"),b.value("target_volume"),b.value("pressure")}); }
+            data={{"columns",QJsonArray{"id","ordinal","volume","target_volume","pressure"}},{"units",QJsonObject{{"id","1"},{"ordinal","1"},{"volume",bodyUnit(measure)},{"target_volume",bodyUnit(measure)},{"pressure","engine_pressure"}}},{"rows",bodyRows}};
         } else if(name=="moments") {
             if(state.value("detail_truncated").toBool()) { finish(failure("Published moments are truncated")); return; }
             QJsonArray moments; for(const auto &v:state.value("quantities").toArray()) { const auto q=v.toObject(); if(q.value("name").toString().startsWith("moment_")) moments.append(QJsonArray{q.value("name"),q.value("value")}); }
@@ -151,7 +152,7 @@ struct ExportExecution:std::enable_shared_from_this<ExportExecution> {
             if(more && self->scanned<200000) { self->offset=next; QTimer::singleShot(0,self->owner.data(),[self] { self->page(); }); return; }
             if(more) self->warnings.append("Element scan stopped at 200000 rows");
             QSet<QString> names; for(const auto &v:self->rows) for(const auto &c:v.toObject().keys()) names.insert(c);
-            auto columns=names.values(); columns.sort(); if(columns.isEmpty()) columns={"id"}; QJsonObject units; for(const auto &c:columns) units[c]=unit(c);
+            auto columns=names.values(); columns.sort(); if(columns.isEmpty()) columns={"id"}; QJsonObject units; const auto measure=modelMeasure(page); for(const auto &c:columns) units[c]=columnUnit(c,measure);
             QJsonArray dataRows; for(const auto &v:self->rows) { QJsonArray row; for(const auto &c:columns) row.append(v.toObject().value(c)); dataRows.append(row); }
             self->save({{"columns",QJsonArray::fromStringList(columns)},{"units",units},{"rows",dataRows}});
         });

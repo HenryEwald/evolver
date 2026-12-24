@@ -755,8 +755,12 @@ void Shell::renderSelection()
         ref("Front body:", "front_body", "selectionFrontBody");
         ref("Back body:", "back_body", "selectionBackBody");
         QStringList corners;
-        for (const auto &item : entry.value("corners").toArray())
-            corners << item.toObject().value("vertex").toObject().value("ordinal").toString();
+        bool complete = true;
+        for (const auto ordinal : facetLoop(entry, "vertex", &complete))
+            corners << QString::number(ordinal);
+        if (!complete)
+            corners << QString("(first %1 of %2)").arg(corners.size())
+                           .arg(entry.value("corner_count").toString());
         row("Corner vertices:", corners.join(", "), "selectionCorners");
     } else if (word == "body") {
         row("Volume:", entry.value("volume").toString(), "selectionVolume");

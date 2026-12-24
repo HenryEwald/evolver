@@ -260,6 +260,27 @@ async def check(args, project):
                 require(remaining.structuredContent['sessions'] == [], 'Closed session retained')
                 print('PASS 7 sandbox: engine refuses system; recovery and session close work', flush=True)
 
+                # FIX-226: 64 edges need several engine replies; the tool answers all of them in order.
+                ids_sid = (await call('session_open', {'model': str(ROOT / 'fe/cube.fe')})).structuredContent['session']
+                await call('engine_command', {'session': ids_sid, 'command': 'r;r'})
+                edge_ids, offset = [], 0
+                while len(edge_ids) < 64:
+                    edge_page = (await call('elements_query', {'session': ids_sid, 'type': 'edge', 'offset': offset})).structuredContent
+                    edge_ids += [e['id'] for e in edge_page['elements']]
+                    offset = int(edge_page['next_offset'])
+                edge_ids = edge_ids[:64]
+                answer = (await call('elements_query', {'session': ids_sid, 'type': 'edge', 'ids': edge_ids})).structuredContent
+                require([e['id'] for e in answer['elements']] == edge_ids and answer['more'] is False, 'Every requested ID answered in order')
+                await call('elements_query', {'session': ids_sid, 'type': 'edge', 'ids': [str(int(edge_ids[0]) + 2**32)]}, error=True)
+                await call('session_close', {'session': ids_sid})
+                # FIX-231: a string model is measured in lengths and its bodies in areas.
+                string_model = project / 'string-units.fe'
+                string_model.write_text('string\nspace_dimension 2\nvertices\n1 0 0\n2 1 0\n3 0 1\nedges\n1 1 2\n2 2 3\n3 3 1\nfaces\n1 1 2 3\nbodies\n1 1\n', encoding='utf-8')
+                string_sid = (await call('session_open', {'model': str(string_model)})).structuredContent['session']
+                string_state = (await call('state_get', {'session': string_sid})).structuredContent
+                require(string_state['units']['area'] == 'model_length' and string_state['bodies']['units']['volume'] == 'model_length^2'
+                        and abs(string_state['area'] - 2 - 2**.5) < 1e-6 and abs(string_state['bodies']['rows'][0][2] - .5) < 1e-6, f'String units: {string_state}')
+                await call('session_close', {'session': string_sid})
                 topology_session = (await call('session_open', {})).structuredContent['session']
                 await call('design_new', {'session': topology_session})
                 await call('design_edit', {'session': topology_session, 'what': 'Centred gas sphere, liquid fill 0.45', 'ops': [
