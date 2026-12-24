@@ -33,13 +33,11 @@ void facet_force_l_hi_d(facet_id f_id)
   REAL wee_area = 0.0000000001*web.min_area;
   REAL factor,s1s1,s1s2,s2s2;
   vertex_id v_id[MAXCOORD+1];
-  edge_id    e_id[FACET_EDGES];
 
   /* get side vectors */
   fe_id = get_facet_fe(f_id);
   for ( i = 0 ; i < FACET_EDGES ; i++, fe_id = get_next_edge(fe_id) )
      { v_id[i] = get_fe_tailv(fe_id);
-        e_id[i] = get_fe_edge(fe_id);
         x[i] = get_coord(v_id[i]);
         force[i] = get_force(v_id[i]);
      }
@@ -78,9 +76,8 @@ void facet_force_l_hi_d(facet_id f_id)
      factor = get_facet_density(f_id)/area/4;
   else factor = 1/area/4;
 
-  if ( ((square_curvature_flag | mean_curv_int_flag) & EVALUATE)
-            && !kusner_flag && !conf_edge_curv_flag ) 
-     sqcurve_force(v_id,e_id,side);
+  if ( VERTEX_CURV ) 
+     sqcurve_energy(v_id,side);
 
   /* force on each vertex */
 
@@ -139,8 +136,7 @@ void facet_energy_l_hi_d(facet_id f_id)
   web.total_energy    += energy;
 
   /* do square curvature if wanted */
-  if ( ((square_curvature_flag | mean_curv_int_flag) & EVALUATE )
-            && !kusner_flag && !conf_edge_curv_flag )
+  if ( VERTEX_CURV )
      sqcurve_energy(v_id,side);
 
     

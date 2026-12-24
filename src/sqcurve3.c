@@ -52,7 +52,6 @@ void star_sqcurve_method_init(
 )
 { int k,n;
   struct gen_quant_method *gm;
-  int eltype;
 
   if ( web.dimension != 2 )
     kb_error(1610,"sq_mean_curvature method only for 2D facets.\n",RECOVERABLE);
@@ -66,17 +65,7 @@ void star_sqcurve_method_init(
         globals(square_curvature_param)->value.real;
 
   /* see if using (H - H_0)^2 adjustment */
-  h0_flag = 0;
-  h0_attr = find_extra("h_zero",&eltype);
-  if ( h0_attr >= 0 )
-    h0_flag = H0_IN_ATTR; 
-  else
-  { k = lookup_global("h_zero");
-    if ( k >= 0 ) 
-    { h0_flag = H0_IN_GLOBAL;
-      h0_value = globals(k)->value.real;
-    }
-  }
+  h0_flag = find_h_zero(&h0_value);
 
   if ( star_sq_mean_curvature_mi < 0 )
   { /* see what method indices correspond to what methods */

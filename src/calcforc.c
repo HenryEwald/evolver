@@ -129,8 +129,7 @@ void local_calc_energy()
     else sqgauss_flag |= EVALUATE;
   }
 
-  if ( ((square_curvature_flag | mean_curv_int_flag) & EVALUATE)
-          && !kusner_flag && !conf_edge_curv_flag ) 
+  if ( VERTEX_CURV ) 
      sqcurve_energy_init();
 
   if ( web.representation == SIMPLEX )
@@ -152,13 +151,11 @@ void local_calc_energy()
     }
 
     /* boundary energy  and square curvature */
-    if ( ((square_curvature_flag | mean_curv_int_flag) & EVALUATE)
-                    && !kusner_flag  && !conf_edge_curv_flag ) 
+    if ( VERTEX_SQ_CURV ) 
           sqcurve_energy_string_init();
     FOR_ALL_VERTICES(v_id)
     { ATTR attr = get_vattr(v_id);
-      if ( ((square_curvature_flag | mean_curv_int_flag) & EVALUATE)
-                    && !kusner_flag  && !conf_edge_curv_flag ) 
+      if ( VERTEX_SQ_CURV ) 
            sqcurve_energy_string(v_id);
       if ( attr & BDRY_ENERGY )
       { if ( attr & CONSTRAINT )
@@ -188,8 +185,7 @@ void local_calc_energy()
     }
   } /* end SOAPFILM */
 
-  if ( ((square_curvature_flag | mean_curv_int_flag) & EVALUATE)
-          && !kusner_flag && !conf_edge_curv_flag ) 
+  if ( VERTEX_CURV ) 
      sqcurve_energy_end();
 
   if ( (square_curvature_flag & EVALUATE) && kusner_flag ) 
@@ -309,9 +305,8 @@ void local_calc_force()
     else sqgauss_flag |= EVALUATE;
   }
 
-  if ( ((square_curvature_flag | mean_curv_int_flag) & EVALUATE) 
-            && !kusner_flag && !conf_edge_curv_flag ) 
-     sqcurve_force_init();
+  if ( VERTEX_CURV ) 
+     sqcurve_energy_init();
 
   if ( unit_normal_flag )  /* for Dennis DeTurck */
   {  
@@ -332,14 +327,12 @@ void local_calc_force()
        calc_simplex_edge_force(e_id);
   }
   else if ( web.representation == STRING )
-  { if ( ((square_curvature_flag | mean_curv_int_flag) & EVALUATE)
-                    && !kusner_flag && !conf_edge_curv_flag ) 
+  { if ( VERTEX_SQ_CURV ) 
         sqcurve_energy_string_init();
     FOR_ALL_VERTICES(v_id)
     { ATTR attr = get_vattr(v_id);
       if ( attr &  FIXED ) continue;
-      if ( ((square_curvature_flag | mean_curv_int_flag) & EVALUATE)
-                    && !kusner_flag && !conf_edge_curv_flag ) 
+      if ( VERTEX_SQ_CURV ) 
           sqcurve_force_string(v_id);
       if ( !(attr & BDRY_ENERGY) ) continue;
       if ( attr & CONSTRAINT )
@@ -381,8 +374,7 @@ void local_calc_force()
         (*calc_facet_forces)(f_id);
   }
 
-  if ( ((square_curvature_flag | mean_curv_int_flag) & EVALUATE )
-          && !kusner_flag && !conf_edge_curv_flag ) 
+  if ( VERTEX_CURV ) 
      sqcurve_force_end();
 
   if ( (square_curvature_flag & EVALUATE) && kusner_flag ) 

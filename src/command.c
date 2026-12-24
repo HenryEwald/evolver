@@ -1037,8 +1037,11 @@ void information()
     outstring(msg);
 
     if ( self_similar_flag )
-      { sprintf(msg,"Self similar motion is ON; coefficient %f\n,",  
-        (DOUBLE)globals(lookup_global(SELFSIM_NAME))->value.real);
+      { int param = lookup_global(SELFSIM_NAME); /* made at first use */
+        if ( param < 0 )
+          sprintf(msg,"Self similar motion is ON; coefficient 1 (default)\n");
+        else sprintf(msg,"Self similar motion is ON; coefficient %f\n",
+          (DOUBLE)globals(param)->value.real);
          outstring(msg);
       }
 

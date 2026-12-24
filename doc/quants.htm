@@ -1477,6 +1477,10 @@ included as an energy, with syntax
 </pre>
 where modulus is the multiplier for the energy.  The modulus winds up
 as the internal read-write variable mean_curvature_modulus.
+This term is separate from square_curvature: both can be declared, each
+with its own modulus. It uses the unsigned mean curvature and ignores
+<tt>h_zero</tt>, unless <a href="toggle.htm#normal_curvature">normal_curvature</a>
+is on: then it is the signed H - <tt>h_zero</tt>.
 <hr>
 <a name="ignore_constraints"></a>
 <a name="ignore_fixed"></a>

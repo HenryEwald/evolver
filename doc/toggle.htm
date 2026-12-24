@@ -966,6 +966,10 @@ velocity toward a self-similar motion. Applies only
 when the old top-of-datafile "squared_curvature" declaration is used,
 or the sqcurve named method.
 The global read-write variable self_sim_coeff is used as a multiplier.
+The curvature residual at a vertex is H - h_zero - self_sim_coeff*(x . n),
+where x is the position, n is the unit normal, and
+<a href="misc.htm#h_zero">h_zero</a> is 0 if not defined. The residual is
+squared and integrated over the area. If self_sim_coeff is not defined, it is 1.
 <hr>
 <a name="shading"></a><h2>SHADING</h2>
 

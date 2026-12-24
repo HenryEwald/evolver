@@ -44,7 +44,6 @@ void sqcurve_method_init(
   MAT2D(x,MAXCOORD,MAXCOORD);
   vertex_id vv_id;
   WRAPTYPE wraps[FACET_VERTS];
-  int eltype;
 
   if ( web.modeltype != LINEAR )
      kb_error(1758,"sq_mean_curvature method method only for LINEAR model.\n",
@@ -92,17 +91,7 @@ void sqcurve_method_init(
   } /* end if ( mi ) */
 
   /* see if using (H - H_0)^2 adjustment */
-  h0_flag = 0;
-  h0_attr = find_extra("h_zero",&eltype);
-  if ( h0_attr >= 0 )
-    h0_flag = H0_IN_ATTR; 
-  else
-  { k = lookup_global("h_zero");
-    if ( k >= 0 ) 
-    { h0_flag = H0_IN_GLOBAL;
-      h0_value = globals(k)->value.real;
-    }
-  }
+  h0_flag = find_h_zero(&h0_value);
 
   if ( self_similar_flag )
   { int param = lookup_global(SELFSIM_NAME);
@@ -244,6 +233,11 @@ void sqcurve_method_init(
          switch ( h0_flag )
          { case H0_IN_GLOBAL: vc->term = vc->h - h0_value; break;
            case H0_IN_ATTR:   vc->term = vc->h - *VREAL(vv_id,h0_attr); break;
+         }
+         if ( self_similar_flag && (vc->area > 0.0) )
+         { /* same residual as in sqcurve_method_value() */
+           vc->vol = SDIM_dot(get_coord(vv_id),vc->normal);
+           vc->term -= selfsim_coeff*vc->vol/(vc->area/3);
          }
        }
      }
@@ -595,7 +589,7 @@ REAL sqcurve_method_value(struct qinfo *v_info)
      }
      if ( self_similar_flag )
      { vc->vol = SDIM_dot(get_coord(v_id),vc->normal);
-       sim = selfsim_coeff*vc->vol;
+       sim = selfsim_coeff*vc->vol/area; /* coeff * position . unit normal */
        term -= sim;
      }
      venergy = term*term;
@@ -765,11 +759,9 @@ REAL sqcurve_method_grad(struct qinfo *v_info)
         else ad[i] = aread[i];
       }
       if ( self_similar_flag )
-      { vc->vol = SDIM_dot(get_coord(v_id),vc->normal);
-        sim = selfsim_coeff*vc->vol/area;
-        vc->term -= sim/area;
+      { sim = selfsim_coeff*vc->vol/area;
         for ( i = 0 ; i < SDIM  ;i++ )
-        { simd[i] = selfsim_coeff*vc->normal[i];
+        { simd[i] = (selfsim_coeff*vc->normal[i] - sim*aread[i])/area;
           grad[i] += 2*vc->term* (- simd[i])*a;
         }
       }
@@ -966,7 +958,8 @@ REAL sqcurve_method_grad(struct qinfo *v_info)
               net = 2*vc1->term*fd[i]*a 
                       + vc1->term*vc1->term*(ad[i]+ec->aderiv[1][i]/3);
               if ( self_similar_flag )
-                net += 2*vc1->term*(-selfsim_coeff*ec->volderiv[1][i])*a;
+                net -= 2*vc1->term*selfsim_coeff*(ec->volderiv[1][i]
+                                 - vc1->vol/area*ad[i])/area*a;
               grad[i] += net;
             }
           }
@@ -1029,7 +1022,8 @@ REAL sqcurve_method_grad(struct qinfo *v_info)
               net = 2*vc2->term*fd[i]*a 
                       + vc2->term*vc2->term*(ad[i]+ec->aderiv[0][i]/3);
               if ( self_similar_flag )
-                net += 2*vc2->term*(-selfsim_coeff*ec->volderiv[0][i])*a;
+                net -= 2*vc2->term*selfsim_coeff*(ec->volderiv[0][i]
+                                 - vc2->vol/area*ad[i])/area*a;
               grad[i] += net;
             }
           }
@@ -1580,25 +1574,14 @@ void sqcurve2_string_init(
   int mode,
   struct method_instance *mi
 )
-{ int eltype;
-  int k;
+{
   
   if ( web.modeltype != LINEAR )
     kb_error(3211,"Method sqcurve_string only for LINEAR model.\n",
        RECOVERABLE);
 
   /* see if using (H - H_0)^2 adjustment */
-  h0_flag = 0;
-  h0_attr = find_extra("h_zero",&eltype);
-  if ( h0_attr >= 0 )
-    h0_flag = H0_IN_ATTR; 
-  else
-  { k = lookup_global("h_zero");
-    if ( k >= 0 ) 
-    { h0_flag = H0_IN_GLOBAL;
-      h0_value = globals(k)->value.real;
-    }
-  }
+  h0_flag = find_h_zero(&h0_value);
 
 } // end sqcurve2_string_init()
 
@@ -1868,25 +1851,14 @@ void sq_mean_curv_cyl_init(
   int mode,
   struct method_instance *mi
 )
-{ int k;
-  int eltype;
+{
 
   if ( web.modeltype != LINEAR )
      kb_error(2486,"sq_mean_curv_cyl method only for LINEAR model.\n",
         RECOVERABLE);
 
   /* see if using (H - H_0)^2 adjustment */
-  h0_flag = 0;
-  h0_attr = find_extra("h_zero",&eltype);
-  if ( h0_attr >= 0 )
-    h0_flag = H0_IN_ATTR; 
-  else
-  { k = lookup_global("h_zero");
-    if ( k >= 0 ) 
-    { h0_flag = H0_IN_GLOBAL;
-      h0_value = globals(k)->value.real;
-    }
-  }
+  h0_flag = find_h_zero(&h0_value);
 } // end sq_mean_curv_cyl_init()
 
 /************************************************************************

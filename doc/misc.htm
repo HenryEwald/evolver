@@ -425,7 +425,9 @@ where h is the actual mean curvature and h0 is the equilibrium or
 intrinsic mean curvature. Several of the squared mean curvature
 named methods can use h0, either in the form of a variable h_zero
 or a real-valued vertex attribute h_zero.  If the vertex attribute
-exists, it takes precedence.
+exists, it takes precedence.  The attribute must be a single real on
+vertices.  Any other kind is error 8760 (not a single real) or 8761
+(not on vertices) when a curvature energy is evaluated.
 
 Methods using h_zero:
 <ul>

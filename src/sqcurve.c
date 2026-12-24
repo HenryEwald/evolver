@@ -22,35 +22,53 @@ REAL selfsim_coeff; /* self similarity */
 
 /***********************************************************************
 *
-*  Function: sqcurve_energy_init()
+*  Function: find_h_zero()
 *
-*  Purpose: Initializes data structures for square curvature.
-*           Call before doing facet loop in calc_energy or calc_force.
+*  Purpose: Find the prescribed mean curvature h_zero for all square
+*           curvature energies: a real scalar vertex attribute, or else a
+*           global variable. Sets h0_attr, or *value for a global.
+*
+*  Return:  H0_IN_ATTR, H0_IN_GLOBAL, or 0 if there is no h_zero.
 */
 
-void sqcurve_energy_init()
-{ int k;
-  int eltype;
+int find_h_zero(REAL *value)
+{ int k,eltype;
 
-  total_sqcurve = 0.0;
-  total_length  = 0.0;
-  if ( web.representation != SOAPFILM ) return; /* not needed for string */
-
-  v_curve = (struct v_curve_t *)temp_calloc(web.skel[VERTEX].max_ord+1,
-                         sizeof(struct v_curve_t));
-
-  /* see if using (H - H_0)^2 adjustment */
-  h0_flag = 0;
-  h0_attr = find_extra("h_zero",&eltype);
+  h0_attr = find_attribute(VERTEX,"h_zero");
   if ( h0_attr >= 0 )
-    h0_flag = H0_IN_ATTR; 
-  else
-  { k = lookup_global("h_zero");
-    if ( k >= 0 ) 
-    { h0_flag = H0_IN_GLOBAL;
-      h0_value = globals(k)->value.real;
+  { struct extra *ex = EXTRAS(VERTEX) + h0_attr;
+    if ( (ex->type != REAL_TYPE) || (ex->array_spec.datacount != 1) )
+    { h0_attr = -1;
+      kb_error(8760,
+       "The vertex attribute h_zero must be a single real for curvature energies.\n",
+          RECOVERABLE);
+      return 0;
     }
+    return H0_IN_ATTR;
   }
+  if ( find_extra("h_zero",&eltype) >= 0 )
+  { sprintf(errmsg,
+      "Curvature energies need h_zero on vertices or as a global, not on type %s.\n",
+         typenames[eltype]);
+    kb_error(8761,errmsg,RECOVERABLE);
+    return 0;
+  }
+  k = lookup_global("h_zero");
+  if ( k < 0 ) return 0;
+  *value = globals(k)->value.real;
+  return H0_IN_GLOBAL;
+} // end find_h_zero()
+
+/***********************************************************************
+*
+*  Function: sqcurve_settings()
+*
+*  Purpose: Read h_zero and the self similarity coefficient.
+*/
+
+static void sqcurve_settings()
+{
+  h0_flag = find_h_zero(&h0_value);
   if ( self_similar_flag )
   { int param = lookup_global(SELFSIM_NAME);
     if ( param < 0 ) /* missing, so add */
@@ -61,57 +79,33 @@ void sqcurve_energy_init()
     selfsim_coeff = globals(param)->value.real/6; /* area and volume factor */
     if ( h0_flag == 0 ) { h0_flag = H0_IN_GLOBAL; h0_value = 0.0; }
   }
-} // end sqcurve_energy_init()
+} // end sqcurve_settings()
 
 /***********************************************************************
 *
-*  Function: sqcurve_force_init()
+*  Function: sqcurve_energy_init()
 *
 *  Purpose: Initializes data structures for square curvature.
-*              Call before doing facet loop in calc_energy or calc_force.
+*           Call before doing facet loop in calc_energy or calc_force.
 */
 
-void sqcurve_force_init()
-{ int k;
-  int eltype;
-  
+void sqcurve_energy_init()
+{
+  total_sqcurve = 0.0;
+  total_length  = 0.0;
   if ( web.representation != SOAPFILM ) return; /* not needed for string */
 
+  sqcurve_settings();
   v_curve = (struct v_curve_t *)temp_calloc(web.skel[VERTEX].max_ord+1,
                          sizeof(struct v_curve_t));
-  e_curve = (struct e_curve_t *)temp_calloc(web.skel[EDGE].max_ord+1,
-                         sizeof(struct e_curve_t));
-
-  /* see if using (H - H_0)^2 adjustment */
-  h0_flag = 0;
-  h0_attr = find_extra("h_zero",&eltype);
-  if ( h0_attr >= 0 )
-    h0_flag = H0_IN_ATTR; 
-  else
-  { k = lookup_global("h_zero");
-    if ( k >= 0 ) 
-    { h0_flag = H0_IN_GLOBAL;
-      h0_value = globals(k)->value.real;
-    }
-  }
-
-  if ( self_similar_flag )
-  { int param = lookup_global(SELFSIM_NAME);
-    if ( param < 0 ) /* missing, so add */
-    { param = add_global(SELFSIM_NAME);
-      globals(param)->value.real = 1.0;  /* default */
-      globals(param)->flags |=  ORDINARY_PARAM | RECALC_PARAMETER;
-    }
-    selfsim_coeff = globals(param)->value.real/6; /* area and volume factor */
-    if ( h0_flag == 0 ) { h0_flag = H0_IN_GLOBAL; h0_value = 0.0; }
-  }
-} // end sqcurve_force_init()
+} // end sqcurve_energy_init()
 
 /********************************************************************
 *
 *  Function: sqcurve_energy()
 *
-*  Purpose:  Does square curvature energy calculation for a facet.
+*  Purpose:  Adds the area, area gradient and normal of a facet to its
+*            vertices. Call in the facet loop of calc_energy or calc_force.
 *
 */
 
@@ -168,133 +162,209 @@ void sqcurve_energy(
 } // end sqcurve_energy()
 
 
-/************************************************************************
+/*************************************************************************
 *
-*  Function: sqcurve_force()
+*  function: vertex_curvature()
 *
-*  Purpose:  Does square curvature force calculation for a facet.
+*  purpose: Curvature energy density of one vertex, for modulus 1, from the
+*           sums made by sqcurve_energy(). The energy is density*vc->a/3.
+*           If p is not NULL, also finds the partial derivatives of the
+*           density, so energy and force come from the same formula.
+*
+*           For squared curvature the kinds are normal_curvature, h_zero or
+*           self_similar, effective_area, and plain. The mean curvature
+*           integral uses normal_curvature or plain.
+*/
+
+#define CURV_SQUARE 0
+#define CURV_MEAN   1
+
+struct curve_partials { REAL force[MAXCOORD];  /* by area gradient */
+                        REAL normal[MAXCOORD]; /* by normal sum */
+                        REAL x[MAXCOORD];      /* by explicit position */
+                        REAL area;             /* by star area */
+                      };
+
+static REAL vertex_curvature(
+  vertex_id v_id,
+  int kind,  /* CURV_SQUARE or CURV_MEAN */
+  struct curve_partials *p
+)
+{ ATTR attr = get_vattr(v_id);
+  struct v_curve_t *vc = v_curve + loc_ordinal(v_id);
+  REAL force[MAXCOORD],normal[MAXCOORD]; /* projected to constraints */
+  REAL cf=0.0,cn=0.0,df=0.0,dn=0.0; /* density derivatives are
+             cf*force + cn*normal by force, df*force + dn*normal by normal */
+  REAL ff,fn,nn,h,area,density,scale;
+  struct constraint *con[MAXCONHIT];
+  REAL perp[MAXCOORD];
+  int project_normal = effective_area_flag || normal_curvature_flag;
+  int oncount = 0;
+  int i,j;
+
+  if ( p ) memset((char*)p,0,sizeof(*p));
+  if ( attr & (FIXED|BOUNDARY) ) return 0.0;
+  if ( vc->area == 0.0 ) return 0.0;
+  if ( !boundary_curvature_flag ) vc->a = vc->area;
+  area = vc->area/3; /* curvature normalization area */
+
+  for ( j = 0 ; j < SDIM ; j++ )
+  { force[j] = vc->force[j];
+    normal[j] = vc->normal[j];
+  }
+  if ( attr & CONSTRAINT )
+  { conmap_t *conmap = get_v_constraint_map(v_id);
+
+    for ( j = 1 ; j <= (int)conmap[0] ; j++ )
+      if ( (conmap[j] & CON_HIT_BIT) && (oncount < web.sdim) )
+         con[oncount++] = get_constraint(conmap[j]);
+    constr_proj(TANGPROJ,oncount,con,get_coord(v_id),
+                            force,perp,NULL,NO_DETECT,v_id);
+    for ( j = 0 ; j < SDIM ; j++ )
+      force[j] -= perp[j];
+    if ( project_normal )
+    { constr_proj(TANGPROJ,oncount,con,get_coord(v_id),
+                            normal,perp,NULL,NO_DETECT,v_id);
+      for ( j = 0 ; j < SDIM ; j++ )
+        normal[j] -= perp[j];
+    }
+  }
+
+  ff = SDIM_dot(force,force);
+  fn = SDIM_dot(force,normal);
+  nn = SDIM_dot(normal,normal);
+
+  if ( normal_curvature_flag )
+  { REAL h0 = 0.0;
+    switch ( h0_flag )
+    { case H0_IN_GLOBAL: h0 = h0_value; break;
+      case H0_IN_ATTR:   h0 = *VREAL(v_id,h0_attr); break;
+    }
+    h = -h0;
+    if ( fn != 0.0 )
+    { h += 3*ff/fn; /* mean, and normal was twice area */
+      cf = 6/fn;
+      cn = df = -3*ff/fn/fn;
+    }
+    density = (kind == CURV_MEAN) ? h : h*h;
+    scale = (kind == CURV_MEAN) ? 1.0 : 2*h;
+    cf *= scale; cn *= scale; df *= scale;
+  }
+  else if ( kind == CURV_MEAN ) /* unsquared and unsigned */
+  { density = sqrt(ff)/2/area;
+    if ( ff > 0.0 ) cf = 1/(2*area*sqrt(ff));
+    if ( p ) p->area = -density/vc->area;
+  }
+  else if ( h0_flag )
+  { REAL sim = 0.0;
+    h = (nn > 0.0) ? 3*fn/nn : 0.0; /* since normal = 6*volgrad */
+    vc->h = h;
+    h -= (h0_flag == H0_IN_ATTR) ? *VREAL(v_id,h0_attr) : h0_value;
+    if ( self_similar_flag )
+    { /* coefficient times position dot unit normal */
+      vc->vol = SDIM_dot(get_coord(v_id),normal);
+      sim = selfsim_coeff*vc->vol/area;
+      h -= sim;
+    }
+    density = h*h;
+    if ( nn > 0.0 )
+    { cn = df = 2*h*3/nn;
+      dn = -2*h*6*fn/nn/nn;
+    }
+    if ( p && self_similar_flag )
+    { REAL *x = get_coord(v_id);
+      for ( j = 0 ; j < SDIM ; j++ )
+      { p->normal[j] = -2*h*selfsim_coeff*x[j]/area;
+        p->x[j] = -2*h*selfsim_coeff*normal[j]/area;
+      }
+      p->area = 2*h*sim/vc->area;
+    }
+  }
+  else if ( effective_area_flag )
+  { density = 0.0;
+    if ( nn > 0.0 )
+    { density = 9*ff/nn; /* 9 = 36/4 */
+      cf = 18/nn;
+      dn = -18*ff/nn/nn;
+    }
+  }
+  else /* plain squared curvature */
+  { density = ff/area/area/4;
+    cf = 1/(2*area*area);
+    if ( p ) p->area = -2*density/vc->area;
+  }
+
+  if ( p )
+  { for ( i = 0 ; i < SDIM ; i++ )
+    { p->force[i] += cf*force[i] + cn*normal[i];
+      p->normal[i] += df*force[i] + dn*normal[i];
+    }
+    if ( oncount )
+    { /* the projection is symmetric, so apply it to the partials */
+      constr_proj(TANGPROJ,oncount,con,get_coord(v_id),
+                            p->force,perp,NULL,NO_DETECT,v_id);
+      for ( j = 0 ; j < SDIM ; j++ )
+        p->force[j] -= perp[j];
+      if ( project_normal )
+      { constr_proj(TANGPROJ,oncount,con,get_coord(v_id),
+                            p->normal,perp,NULL,NO_DETECT,v_id);
+        for ( j = 0 ; j < SDIM ; j++ )
+          p->normal[j] -= perp[j];
+      }
+    }
+  }
+  return density;
+} // end vertex_curvature()
+
+/*************************************************************************
+*
+*  function: vertex_sq_mean_curvature()
+*
+*  purpose: Squared mean curvature of a vertex, for the sqcurve attribute.
 *
 */
 
-void sqcurve_force(
-  vertex_id *v_id, /* vertex list of facet */
-  edge_id *e_id,     /* edge list */
-  REAL (*side)[MAXCOORD]  /* side vectors */
-)
-{ 
-  REAL det;
-  struct v_curve_t *vc[FACET_VERTS];
-  int i,j,k;
-  REAL force[FACET_VERTS][MAXCOORD];
-  REAL tt[FACET_VERTS][FACET_VERTS]; /* side dot products */
-  REAL area;
-  struct e_curve_t *ec[FACET_EDGES];
-  int fixcount=0;
+REAL vertex_sq_mean_curvature(vertex_id v_id)
+{
+  sqcurve_method_init(METHOD_VALUE,NULL); /* does nothing if up to date */
+  sqcurve_settings();
+  return vertex_curvature(v_id,CURV_SQUARE,NULL);
+} // end vertex_sq_mean_curvature()
 
-  for ( j = 0 ; j < FACET_VERTS ; j++ )
-     for ( k = 0 ; k <= j ; k++ )
-        tt[j][k] = tt[k][j] = SDIM_dot(side[j],side[k]);
+/*************************************************************************
+*
+*  function: div_normal_curvature_energy()
+*
+*  purpose: Squared curvature from the divergence of the vertex normals,
+*           for modulus 1.
+*/
 
-  det = tt[0][0]*tt[1][1] - tt[0][1]*tt[0][1];
+static REAL div_normal_curvature_energy()
+{ facet_id f_id;
+  REAL energy = 0.0;
 
-  area = sqrt(det)/2;
-  for ( i = 0 ; i < FACET_VERTS ; i++ )
-     { vc[i] = v_curve + loc_ordinal(v_id[i]);
-        vc[i]->area += area;
-     }
-  if ( boundary_curvature_flag ) /* apportion area differently */
-     { fixcount = 0;
-        for ( i = 0 ; i < FACET_VERTS ; i++ )
-          if ( get_vattr(v_id[i]) & (BOUNDARY|FIXED) ) fixcount++;
-        for ( i = 0 ; i < FACET_VERTS ; i++ )
-          if ( !(get_vattr(v_id[i]) & (BOUNDARY|FIXED)) )
-             vc[i]->a += 3*area/(3-fixcount);
-     }
-  for ( i = 0 ; i < FACET_EDGES ; i++ )
-     ec[i] = e_curve + loc_ordinal(e_id[i]);
+  FOR_ALL_FACETS(f_id)
+  { REAL *norm[3];  /* vertex normals */
+    REAL side[3][3]; /* facet sides */
+    REAL normal[3];  /* facet normal */
+    int i;
+    REAL h,denom;
+    facetedge_id fe;
 
-  memset((char*)force,0,sizeof(force));
-  for ( j = 0 ; j < FACET_VERTS ; j++ )
-  { int i1 = (j+1)%FACET_VERTS;
-    int i2 = (j+2)%FACET_VERTS;
-    for ( i = 0 ; i < SDIM ; i++ )
-      force[j][i] = (tt[i1][i1]*side[i2][i] - tt[i1][i2]*side[i1][i])/4/area;
-   }
-
-  /* first and second derivatives at vertices */
-  for ( i = 0 ; i < FACET_VERTS ; i++ )
-     { int ii = (i+1)%FACET_VERTS; /* opposite side from vertex i */
-        for ( j = 0 ; j < SDIM ; j++ )
-          vc[i]->force[j] += force[i][j];
-        if ( boundary_curvature_flag && (fixcount != 3) )
-         for ( j = 0 ; j < SDIM ; j++ )
-          vc[i]->star_force[j] += 3*force[i][j]/(3-fixcount);
-        for ( j = 0 ; j < SDIM ; j++ )
-          { vc[i]->deriv2[j][j] +=  tt[ii][ii]/4/area;
-             for ( k = 0 ; k < SDIM ; k++ )
-                vc[i]->deriv2[j][k] -= (force[i][j]*force[i][k]+0.25*side[ii][j]
-                                                *side[ii][k])/area;
-          }
-     }
-
-  /* now first and second derivatives on edges */
-  for ( i = 0 ; i < FACET_EDGES ; i++ )
-  { int i1 =  (i+1)%FACET_EDGES;
-    int i2 =  (i+2)%FACET_EDGES;
-    for ( j = 0 ; j < SDIM ; j++ )
-    { ec[i]->deriv2[j][j] += tt[i1][i2]/4/area;
-      for ( k = 0 ; k < SDIM ; k++ )
-        if ( inverted(e_id[i]) )
-           ec[i]->deriv2[k][j] += (-side[i1][j]*side[i2][k]/2
-                                   + side[i2][j]*side[i1][k]/4
-                                   -force[i1][j]*force[i][k])/area;
-         else
-           ec[i]->deriv2[j][k] += (-side[i1][j]*side[i2][k]/2
-                                   + side[i2][j]*side[i1][k]/4
-                                   -force[i1][j]*force[i][k])/area;
-      if ( boundary_curvature_flag 
-                     && (get_vattr(v_id[i2]) & (FIXED|BOUNDARY)) )
-      { if ( inverted(e_id[i]) )
-        { ec[i]->aderiv[0][j] += 0.5*force[i1][j];
-          ec[i]->aderiv[1][j] += 0.5*force[i][j];
-        }
-        else
-        { ec[i]->aderiv[0][j] += 0.5*force[i][j];
-          ec[i]->aderiv[1][j] += 0.5*force[i1][j];
-        }
-      }
-
-      if ( inverted(e_id[i]) )
-      { ec[i]->deriv[0][j] += force[i1][j];
-        ec[i]->deriv[1][j] += force[i][j];
-      }
-      else
-      { ec[i]->deriv[0][j] += force[i][j];
-        ec[i]->deriv[1][j] += force[i1][j];
-      }
+    for ( i = 0, fe = get_facet_fe(f_id) ; i < 3 ; i++ )
+    { get_fe_side(fe,side[i]);
+      norm[i] = v_curve[loc_ordinal(get_fe_tailv(fe))].normal;
+      fe = get_next_edge(fe);
     }
-    if ( self_similar_flag )
-    { REAL cp[MAXCOORD];
-      int ii;
-      cross_prod(get_coord(get_edge_tailv(e_id[i])),
-                            get_coord(get_edge_headv(e_id[i])), cp);
-      ii =  inverted(e_id[i1]) ? 0 : 1;
-      for ( j = 0 ; j < SDIM ; j++ ) ec[i1]->volderiv[ii][j] += cp[j];
-      ii =  inverted(e_id[i2]) ? 1 : 0;
-      for ( j = 0 ; j < SDIM ; j++ ) ec[i2]->volderiv[ii][j] += cp[j];
-    }
-  } 
-  
-  if ( effective_area_flag || normal_curvature_flag || div_normal_curvature_flag
-            || self_similar_flag || h0_flag ) 
-  /* accumulate normal vector at each vertex */
-    { REAL normal[MAXCOORD];
-      cross_prod(side[0],side[1],normal);
-      for ( i = 0 ; i < 3 ; i ++ )
-         for ( j = 0 ; j < SDIM ; j++ )
-            vc[i]->normal[j] += normal[j];
-    }
- } // end sqcurve_force()
+    cross_prod(side[0],side[1],normal);
+    denom = dot(normal,normal,3);
+    for ( i = 0, h = 0.0 ; i < 3 ; i++ )
+      h += triple_prod(normal,side[(i+1)%3],norm[i])/
+                  sqrt(dot(norm[i],norm[i],3))/denom;
+    energy += h*h*sqrt(denom)/2;
+  }
+  return energy/4; /* mean factor */
+} // end div_normal_curvature_energy()
 
 /*************************************************************************
 *
@@ -308,52 +378,30 @@ void sqcurve_force(
 void sqcurve_energy_end()
 {
   vertex_id v_id;
-  REAL modulus = globals(mean_curv_int_flag ? mean_curvature_param
-                      : square_curvature_param)->value.real;
-  REAL energy = 0.0;
-  REAL denom;
-  facet_id f_id;
+  int kind;
 
   if ( web.representation == STRING )
   { binary_tree_add(web.total_energy_addends,total_sqcurve);
     return; /* rest not needed for string */
   }
- 
-  if ( div_normal_curvature_flag )
-  { FOR_ALL_FACETS(f_id)
-    { REAL *norm[3];  /* vertex normals */
-      REAL side[3][3]; /* facet sides */
-      REAL normal[3];  /* facet normal */
-      int i;
-      REAL h;
-      facetedge_id fe;
+  if ( web.representation != SOAPFILM ) return;
 
-      for ( i = 0, fe = get_facet_fe(f_id) ; i < 3 ; i++ )
-        { v_id = get_fe_tailv(fe);
-          get_fe_side(fe,side[i]);
-          norm[i] = v_curve[loc_ordinal(v_id)].normal;
-          fe = get_next_edge(fe);
-        }
-      cross_prod(side[0],side[1],normal);      
-      denom = dot(normal,normal,3);
-      for ( i = 0, h = 0.0 ; i < 3 ; i++ )
-         h += triple_prod(normal,side[(i+1)%3],norm[i])/
-                  sqrt(dot(norm[i],norm[i],3))/denom;
-      energy += h*h*sqrt(denom)/2;
-    }
-    binary_tree_add(web.total_energy_addends,energy/4);/* mean factor */
-    return;
+  for ( kind = CURV_SQUARE ; kind <= CURV_MEAN ; kind++ )
+  { REAL energy = 0.0;
+
+    if ( kind == CURV_SQUARE ? !VERTEX_SQ_CURV
+                             : !(mean_curv_int_flag & EVALUATE) ) continue;
+    if ( (kind == CURV_SQUARE) && div_normal_curvature_flag )
+      energy = div_normal_curvature_energy();
+    else
+      FOR_ALL_VERTICES(v_id)
+      { REAL density = vertex_curvature(v_id,kind,NULL);
+        energy += density*v_curve[loc_ordinal(v_id)].a/3;
+      }
+    binary_tree_add(web.total_energy_addends,energy*
+       globals(kind == CURV_MEAN ? mean_curvature_param
+                                 : square_curvature_param)->value.real);
   }
-
-  FOR_ALL_VERTICES(v_id)
-  { REAL venergy = vertex_sq_mean_curvature(v_id);
-    int ordv = loc_ordinal(v_id);
-    struct v_curve_t *vc = v_curve + ordv;
-
-    energy += venergy*vc->a/3;
-
-  }
-  binary_tree_add(web.total_energy_addends,modulus*energy);
 
   temp_free((char*)v_curve);
   v_curve = NULL;
@@ -361,545 +409,133 @@ void sqcurve_energy_end()
 
 /*************************************************************************
 *
-*  function: vertex_sq_mean_curvature()
-*
-*  purpose: calculate squared mean curvature of given vertex
-*              from data generated by sqcurve_energy.
-*
-*/
-
-REAL vertex_sq_mean_curvature(vertex_id v_id)
-{ REAL h,venergy;
-  ATTR attr = get_vattr(v_id);
-  int ordv = loc_ordinal(v_id);
-  struct v_curve_t *vc;
-  REAL denom,f;
-  REAL area; /* curvature normalization area */
-  REAL h0_val=0.0;
-
-  if ( !v_curve ) 
-     sqcurve_method_init(METHOD_VALUE,NULL);
-     
-  vc = v_curve + ordv;
-  if ( (attr & (FIXED|BOUNDARY)) ) return 0.0;
-  if ( vc->area == 0.0 ) return 0.0;
-
-  switch ( h0_flag )
-  { case H0_IN_GLOBAL: h0_val = h0_value; break;
-    case H0_IN_ATTR:   h0_val = *VREAL(v_id,h0_attr); break;
-  }
-  if ( !boundary_curvature_flag )
-     { vc->a = vc->area; area = vc->area/3; } 
-  else { area = vc->area/3; }
-  if ( attr & CONSTRAINT )
-  {
-    conmap_t* conmap = get_v_constraint_map(v_id);
-    int j,oncount = 0;
-    struct constraint *con[MAXCONHIT];
-    REAL perp[MAXCOORD];
-
-    for ( j = 1 ; j <= (int)conmap[0] ; j++ )
-      if ( (conmap[j] & CON_HIT_BIT) && (oncount < web.sdim) ) 
-         con[oncount++] = get_constraint(conmap[j]);
-
-    constr_proj(TANGPROJ,oncount,con,get_coord(v_id),
-                            vc->force,perp,NULL,NO_DETECT,v_id);
-    for ( j = 0 ; j < SDIM ; j++ )
-       vc->force[j] -= perp[j];
-    if ( effective_area_flag || normal_curvature_flag )
-    { constr_proj(TANGPROJ,oncount,con,get_coord(v_id),
-                                 vc->normal,perp,NULL,NO_DETECT,v_id);
-      for ( j = 0 ; j < SDIM ; j++ )
-        vc->normal[j] -= perp[j];
-    }
-  } 
-  if ( normal_curvature_flag )
-  { f = SDIM_dot(vc->force,vc->force);
-    denom = SDIM_dot(vc->force,vc->normal);
-    if ( denom == 0.0 )  h = 0.0;
-    else h = 3*f/denom;  /* mean, and  normal was twice area */
-    if ( h0_flag ) h -= h0_val;
-    if ( mean_curv_int_flag )
-       venergy = h;
-    else /* squared curvature */
-       venergy = h*h;
-  }
-  else if ( h0_flag )
-  { REAL term,sim; 
-    vc->h = h = SDIM_dot(vc->force,vc->normal)/
-                          SDIM_dot(vc->normal,vc->normal)*3;
-                            /* since vc->normal = 6*volgrad */
-    term = h - h0_val;
-    if ( self_similar_flag )
-    { vc->vol = SDIM_dot(get_coord(v_id),vc->normal);
-      sim = selfsim_coeff*vc->vol;
-      term -= sim;
-    }
-    venergy = term*term;
-   }
-   else if ( mean_curv_int_flag ) /* unsquared curvature */
-       venergy = sqrt(SDIM_dot(vc->force,vc->force))/2/area;
-   else if ( effective_area_flag )
-   { f = SDIM_dot(vc->force,vc->force);
-     denom = SDIM_dot(vc->normal,vc->normal);
-     if ( denom == 0.0 ) venergy = 0.0;
-     else
-        venergy = 9*f/denom;  /* 9 = 36/4 */
-   }
-   else /* plain squared curvature */
-     venergy = SDIM_dot(vc->force,vc->force)/area/area/4;
-
-  return venergy;
-} // end vertex_sq_mean_curvature()
-
-/*************************************************************************
-*
 *  function: sqcurve_force_end()
 *
-*  purpose:  Convert square curvature data into forces.
+*  purpose:  Convert square curvature data into forces. The energy depends
+*            on the area, area gradient and normal sums of each vertex
+*            star, so its gradient is a sum over facets of the derivatives
+*            of these sums, weighted by the partials of the energy.
 *
 */
 
 void sqcurve_force_end()
 {
   vertex_id v_id;
-  edge_id e_id;
-  int i,j;
-  REAL modulus = globals(mean_curv_int_flag ? mean_curvature_param
-                      : square_curvature_param)->value.real;
-  REAL e,e1,e2,denom;
-  REAL f[MAXCOORD];
-  REAL fudge1,fudge2,fudge3; /* combinations of values */
-  REAL fudge11=0.0,fudge12=0.0,fudge13=0.0; /* combinations of values */
-  REAL fudge21=0.0,fudge22=0.0,fudge23=0.0; /* combinations of values */
-  REAL h; /* curvature */
-  REAL area; /* curvature normalization area */
-  REAL a;     /* integral area allocation */
-
-  if ( div_normal_curvature_flag ) 
-      kb_error(1646,"Force not implemented yet for div_normal_curvature.\n",
-         RECOVERABLE );
+  facet_id f_id;
+  struct curve_partials *sums; /* partials of total energy */
+  REAL *alloc;                 /* partials by allocated area */
+  MAT2D(x,MAXCOORD,MAXCOORD);
+  int i,j,kind;
 
   if ( web.representation != SOAPFILM )
   { sqcurve_force_string_end();
     return;
   }
 
-  FOR_ALL_VERTICES(v_id)
-  { REAL *force = get_force(v_id);
-    struct v_curve_t *vc = v_curve + loc_ordinal(v_id);
-    ATTR attr = get_vattr(v_id);
-    REAL  ad[MAXCOORD];
-    REAL h0_val=0.0;
+  if ( VERTEX_SQ_CURV && div_normal_curvature_flag )
+      kb_error(1646,"Force not implemented yet for div_normal_curvature.\n",
+         RECOVERABLE );
 
-    switch ( h0_flag )
-    { case H0_IN_GLOBAL: h0_val = h0_value; break;
-      case H0_IN_ATTR:   h0_val = *VREAL(v_id,h0_attr); break;
-    }
+  sums = (struct curve_partials *)temp_calloc(web.skel[VERTEX].max_ord+1,
+                         sizeof(struct curve_partials));
+  alloc = (REAL *)temp_calloc(web.skel[VERTEX].max_ord+1,sizeof(REAL));
 
-    if ( (attr & (FIXED|BOUNDARY))  ) continue;
-    if ( vc->area == 0.0 ) continue;
-    if ( !boundary_curvature_flag )
-    { vc->a = vc->area; area = a = vc->a/3; } 
-    else { a = vc->a/3; area = vc->area/3; }
-    for ( i = 0 ; i < SDIM  ;i++ ) /* alloc area deriv */
-        if ( boundary_curvature_flag ) ad[i] = vc->star_force[i]/3;
-        else ad[i] = vc->force[i]/3;
-    if ( attr & CONSTRAINT )
-    { conmap_t *conmap = get_v_constraint_map(v_id);
-      int oncount = 0;
-      struct constraint *con[MAXCONHIT];
-      REAL perp[MAXCOORD];
+  for ( kind = CURV_SQUARE ; kind <= CURV_MEAN ; kind++ )
+  { REAL modulus;
 
-      for ( j = 1 ; j <= (int)conmap[0] ; j++ )
-      { if ( (conmap[j] & CON_HIT_BIT) && (oncount < web.sdim))
-          con[oncount++] = get_constraint(conmap[j]);
+    if ( kind == CURV_SQUARE ? !VERTEX_SQ_CURV
+                             : !(mean_curv_int_flag & EVALUATE) ) continue;
+    modulus = globals(kind == CURV_MEAN ? mean_curvature_param
+                                 : square_curvature_param)->value.real;
+    FOR_ALL_VERTICES(v_id)
+    { int ordv = loc_ordinal(v_id);
+      struct curve_partials p;
+      REAL density = vertex_curvature(v_id,kind,&p);
+      REAL weight = modulus*v_curve[ordv].a/3;
+      REAL *force = get_force(v_id);
+
+      alloc[ordv] += modulus*density/3;
+      sums[ordv].area += weight*p.area;
+      for ( i = 0 ; i < SDIM ; i++ )
+      { sums[ordv].force[i] += weight*p.force[i];
+        sums[ordv].normal[i] += weight*p.normal[i];
+        force[i] -= weight*p.x[i];
       }
+    }
+  }
 
-      constr_proj(TANGPROJ,oncount,con,get_coord(v_id),
-                                 vc->force,perp,NULL,NO_DETECT,v_id);
+  FOR_ALL_FACETS(f_id)
+  { vertex_id v[FACET_VERTS];
+    struct curve_partials *pv[FACET_VERTS];
+    REAL side[2][MAXCOORD];
+    REAL g[2][MAXCOORD];  /* area gradients by the sides */
+    REAL d[2][MAXCOORD];  /* changes of sides along sums[].force */
+    REAL r[2][MAXCOORD];  /* energy gradients by the sides */
+    REAL p,q,t,dp,dq,dt,area,darea,wa;
+    facetedge_id fe = get_facet_fe(f_id);
+    int fixcount = 0;
+
+    for ( i = 0 ; i < FACET_VERTS ; i++, fe = get_next_edge(fe) )
+    { v[i] = get_fe_tailv(fe);
+      pv[i] = sums + loc_ordinal(v[i]);
+      if ( get_vattr(v[i]) & (BOUNDARY|FIXED) ) fixcount++;
+    }
+    get_facet_verts(f_id,x,NULL);  /* in tail order */
+    for ( i = 0 ; i < 2 ; i++ )
       for ( j = 0 ; j < SDIM ; j++ )
-        vc->force[j] -= perp[j];
-
-      if ( effective_area_flag || normal_curvature_flag )
-      { constr_proj(TANGPROJ,oncount,con,get_coord(v_id),
-                              vc->normal,perp,NULL,NO_DETECT,v_id);
-        for ( j = 0 ; j < SDIM ; j++ )
-          vc->normal[j] -= perp[j];
+      { side[i][j] = x[i+1][j] - x[i][j];
+        d[i][j] = pv[i+1]->force[j] - pv[i]->force[j];
       }
-    }
+    p = SDIM_dot(side[0],side[0]);
+    q = SDIM_dot(side[0],side[1]);
+    t = SDIM_dot(side[1],side[1]);
+    area = p*t - q*q;
+    if ( area <= 0.0 ) continue;
+    area = sqrt(area)/2;
 
-    /* vertex self-second derivatives */
-    if ( mean_curv_int_flag ) /* unsquared curvature */
-    { e = sqrt(SDIM_dot(vc->force,vc->force));
-      if ( e == 0.0 ) continue; /* no curvature */
-        for ( i = 0 ; i < SDIM ; i++ )
-          f[i] = SDIM_dot(vc->force,vc->deriv2[i])/e/2;
-    }
-    else if ( normal_curvature_flag )
-    { e = SDIM_dot(vc->force,vc->force);
-      denom = SDIM_dot(vc->force,vc->normal);
-      if ( denom != 0.0 )
-      { h = 3*e/denom;
-        if ( h0_flag ) h -= h0_val;
-        if ( mean_curv_int_flag )
-        { fudge1 = 2/denom*vc->area;
-          fudge2 = fudge1*e/denom/2;
-          fudge3 = h/6;
-          for ( i = 0 ; i < SDIM ; i++ )
-            f[i] = fudge1*dot(vc->force,vc->deriv2[i],SDIM)
-                   - fudge2*dot(vc->normal,vc->deriv2[i],SDIM)
-                   + fudge3*(boundary_curvature_flag ? vc->star_force[i] :
-                                  vc->force[i]);
-/* Note: Convex Exemplar cc 6.2.1 chokes on SDIM_dot here */
-        }
-        else /* squared curvature */
-        { fudge1 = 4*h/denom*vc->area;
-          fudge2 = fudge1*e/denom/2;
-          fudge3 = h*h/3;
-          for ( i = 0 ; i < SDIM ; i++ )
-            f[i] = fudge1*dot(vc->force,vc->deriv2[i],SDIM)
-                  - fudge2*dot(vc->normal,vc->deriv2[i],SDIM)
-                     + fudge3*(boundary_curvature_flag ? vc->star_force[i] :
-                              vc->force[i]);
-        }
-      }
-      else 
-        for ( i = 0 ; i < SDIM ; i++ ) f[i] =0.0;
-    }
-    else if ( effective_area_flag )
-    { e = SDIM_dot(vc->force,vc->force);
-      denom = SDIM_dot(vc->normal,vc->normal);
-      if ( denom != 0.0 )
-        for ( i = 0 ; i < SDIM ; i++ )
-          f[i] = 18*SDIM_dot(vc->force,vc->deriv2[i])/denom*a
-                + 9*e/denom*ad[i];
-      else
-         for ( i = 0 ; i < SDIM ; i++ ) f[i] =0.0;
-    }
-    else /* squared curvature */
-    { e = SDIM_dot(vc->force,vc->force)/vc->area*3.0/4;
-      for ( i = 0 ; i < SDIM ; i++ )
-        f[i] = (2*SDIM_dot(vc->force,vc->deriv2[i])
-               - 4/3.0*e*vc->force[i])/vc->area*3.0/4;
+    /* total weight of the area of this facet */
+    for ( i = 0, wa = 0.0 ; i < FACET_VERTS ; i++ )
+    { REAL w = alloc[loc_ordinal(v[i])];
+      wa += pv[i]->area;
+      if ( !boundary_curvature_flag ) wa += w;
+      else if ( !(get_vattr(v[i]) & (BOUNDARY|FIXED)) )
+        wa += 3*w/(3-fixcount);
     }
 
-    if ( h0_flag  && !normal_curvature_flag)
-    { REAL net,sim;
-      REAL fd[MAXCOORD],simd[MAXCOORD];
-      REAL aread[MAXCOORD];
-      vc->norm = SDIM_dot(vc->normal,vc->normal);
-      vc->f = SDIM_dot(vc->force,vc->normal);
-      vc->h = h = vc->f/vc->norm*3;
-      for ( i = 0 ; i < SDIM  ;i++ )
-        fd[i] = SDIM_dot(vc->normal,vc->deriv2[i])/vc->norm*3;
-      for ( i = 0 ; i < SDIM  ;i++ )
-      { aread[i] = vc->force[i]/3;
-        if ( boundary_curvature_flag ) ad[i] = vc->star_force[i]/3;
-        else ad[i] = aread[i];
-      }
-      vc->term = h - h0_val;
-      if ( self_similar_flag )
-      { vc->vol = SDIM_dot(get_coord(v_id),vc->normal);
-        sim = selfsim_coeff*vc->vol/area;
-        vc->term -= sim/area;
-        for ( i = 0 ; i < SDIM  ;i++ )
-           { simd[i] = selfsim_coeff*vc->normal[i];
-              force[i] -= modulus*2*vc->term* (- simd[i])*a;
-           }
-      }
-      for ( i = 0  ; i < SDIM ; i++ )
-      { net = 2*vc->term*fd[i]*a + vc->term*vc->term*ad[i];
-        force[i] -= modulus*net;
-      }
+    /* the area Hessian is symmetric, so its product with sums[].force is
+       the change of the area gradient along sums[].force */
+    dp = 2*SDIM_dot(side[0],d[0]);
+    dq = SDIM_dot(side[0],d[1]) + SDIM_dot(side[1],d[0]);
+    dt = 2*SDIM_dot(side[1],d[1]);
+    for ( j = 0 ; j < SDIM ; j++ )
+    { g[0][j] = (t*side[0][j] - q*side[1][j])/4/area;
+      g[1][j] = (p*side[1][j] - q*side[0][j])/4/area;
     }
-    else
-      for ( i = 0 ; i < SDIM ; i++ )
-        force[i] -= modulus*f[i];
+    darea = SDIM_dot(g[0],d[0]) + SDIM_dot(g[1],d[1]);
+    for ( j = 0 ; j < SDIM ; j++ )
+    { r[0][j] = (dt*side[0][j] + t*d[0][j] - dq*side[1][j] - q*d[1][j])/4/area
+                  + (wa - darea/area)*g[0][j];
+      r[1][j] = (dp*side[1][j] + p*d[1][j] - dq*side[0][j] - q*d[0][j])/4/area
+                  + (wa - darea/area)*g[1][j];
+    }
+    if ( SDIM == 3 ) /* normal sums exist only here */
+    { REAL w[MAXCOORD],c[MAXCOORD];
+      for ( j = 0 ; j < SDIM ; j++ )
+        w[j] = pv[0]->normal[j] + pv[1]->normal[j] + pv[2]->normal[j];
+      cross_prod(side[1],w,c);
+      for ( j = 0 ; j < SDIM ; j++ ) r[0][j] += c[j];
+      cross_prod(w,side[0],c);
+      for ( j = 0 ; j < SDIM ; j++ ) r[1][j] += c[j];
+    }
+    for ( j = 0 ; j < SDIM ; j++ )
+    { get_force(v[0])[j] += r[0][j];
+      get_force(v[1])[j] -= r[0][j] - r[1][j];
+      get_force(v[2])[j] -= r[1][j];
+    }
   }
 
-  FOR_ALL_EDGES(e_id)
-  {
-     vertex_id headv = get_edge_headv(e_id);
-     vertex_id tailv = get_edge_tailv(e_id);
-     struct e_curve_t *ec = e_curve + loc_ordinal(e_id);
-     struct v_curve_t *vc1 = v_curve + loc_ordinal(tailv);
-     struct v_curve_t *vc2 = v_curve + loc_ordinal(headv);
-     REAL *force1 = get_force(tailv); 
-     REAL *force2 = get_force(headv); 
-     REAL s[MAXCOORD],cross1[MAXCOORD],cross2[MAXCOORD];
-     REAL denom1=0.0,denom2=0.0;
-     REAL s0[MAXCOORD];
-     REAL wa[MAXCOORD],wb[MAXCOORD],w[MAXCOORD],aw[MAXCOORD],vw[MAXCOORD];
-     facetedge_id fe;
-     facet_id f_id;
-
-     
-     if ( (vc1->area == 0.0) || (vc2->area == 0.0) ) continue;
-     if ( mean_curv_int_flag )  /* unsquared curvature */
-      { e1 = sqrt(SDIM_dot(vc1->force,vc1->force));
-        e2 = sqrt(SDIM_dot(vc2->force,vc2->force));
-      }
-     else if ( normal_curvature_flag )
-      {
-         facetedge_id fe_a;
-         facetedge_id fe_b;
-         REAL sa[MAXCOORD],sb[MAXCOORD];
-
-         fe = get_edge_fe(e_id);
-         fe_a = get_prev_edge(fe);
-         fe_b = get_prev_edge(get_next_facet(fe));
-         get_edge_side(e_id,s0);
-
-         get_edge_side(get_fe_edge(fe_a),sa);
-         cross_prod(vc1->force,sa,cross1);
-         if ( (assume_oriented_flag && inverted(get_fe_facet(fe_a))) 
- || (!assume_oriented_flag && triple_prod(vc1->normal,sa,s0) < 0.0 ) )
-         { for ( i = 0 ; i < SDIM ; i++ ) cross1[i] = -cross1[i];
-         }
-         if ( fe_b != fe_a ) /* check for single edge on constraint */
-           { get_edge_side(get_fe_edge(fe_b),sb);
-              cross_prod(vc1->force,sb,s);
-              if ( (assume_oriented_flag && inverted(get_fe_facet(fe_b))) 
- || (!assume_oriented_flag && triple_prod(vc1->normal,sb,s0) < 0.0 ) )
-              {  for ( i = 0 ; i < SDIM ; i++ ) cross1[i] -= s[i];
-              }
-              else  for ( i = 0 ; i < SDIM ; i++ ) cross1[i] += s[i];
-           }
-
-         e1 = SDIM_dot(vc1->force,vc1->force);
-         denom1 = SDIM_dot(vc1->force,vc1->normal);
-         if ( denom1 != 0.0 )
-         { h = 3*e1/denom1;
-           switch ( h0_flag )
-           { case H0_IN_GLOBAL: h -= h0_value; break;
-             case H0_IN_ATTR:   h -= *VREAL(tailv,h0_attr); break;
-           }
-           if ( mean_curv_int_flag )
-           { fudge11 = 2/denom1*vc1->area;
-             fudge12 = fudge11*e1/denom1/2;
-             fudge13 = h/6;
-           }
-           else
-           { fudge11 = 4*h/denom1*vc1->area;
-             fudge12 = fudge11*e1/denom1/2;
-             fudge13 = h*h/3;
-           }
-         }
-         else  fudge11 = fudge12 = fudge13 = 0.0; 
-
-         e2 = SDIM_dot(vc2->force,vc2->force);
-         denom2 = SDIM_dot(vc2->force,vc2->normal);
-         if ( denom2 != 0.0 )
-         { h = 3*e2/denom2;
-           switch ( h0_flag )
-           { case H0_IN_GLOBAL: h -= h0_value; break;
-             case H0_IN_ATTR:   h -= *VREAL(headv,h0_attr); break;
-           }
-           if ( mean_curv_int_flag )
-           { fudge21 = 2/denom2*vc2->area;
-             fudge22 = fudge21*e2/denom2/2;
-             fudge23 = h/6;
-           }
-           else
-           { fudge21 = 4*h/denom2*vc2->area;
-             fudge22 = fudge21*e2/denom2/2;
-             fudge23 = h*h/3;
-           }
-         }
-         else  fudge21 = fudge22 = fudge23 = 0.0; 
-
-         cross_prod(vc2->force,sa,cross2);
-         if ( (assume_oriented_flag && !inverted(get_fe_facet(fe_a))) 
- || (!assume_oriented_flag && triple_prod(vc2->normal,sa,s0) > 0.0 ) )
-         { for ( i = 0 ; i < SDIM ; i++ ) cross2[i] = -cross2[i];
-         }
-         if ( fe_b != fe_a ) /* check for single edge on constraint */
-         { cross_prod(vc2->force,sb,s);
-           if ( (assume_oriented_flag && !inverted(get_fe_facet(fe_b))) 
- || (!assume_oriented_flag && triple_prod(vc2->normal,sb,s0) > 0.0 ) )
-           {
-              for ( i = 0 ; i < SDIM ; i++ ) cross2[i] -= s[i];
-           }
-           else  for ( i = 0 ; i < SDIM ; i++ ) cross2[i] += s[i];
-         }
-      }
-     else if ( effective_area_flag )
-      { 
-         facetedge_id fe_a;
-         facetedge_id fe_b;
-         REAL sa[MAXCOORD],sb[MAXCOORD];
-
-         fe = get_edge_fe(e_id);
-         fe_a = get_prev_edge(fe);
-         fe_b = get_prev_edge(get_next_facet(fe));
-         get_edge_side(e_id,s0);
-
-         get_edge_side(get_fe_edge(fe_a),sa);
-         cross_prod(vc1->normal,sa,cross1);
-         if ( (assume_oriented_flag && inverted(get_fe_facet(fe_a))) 
- || (!assume_oriented_flag &&  SDIM_dot(cross1,s0) < 0.0 ) )
-           for ( i = 0 ; i < SDIM ; i++ ) cross1[i] = -cross1[i];
-         if ( fe_b != fe_a ) /* check for single edge on constraint */
-           { get_edge_side(get_fe_edge(fe_b),sb);
-              cross_prod(vc1->normal,sb,s);
-              if ( (assume_oriented_flag && inverted(get_fe_facet(fe_b))) 
- || (!assume_oriented_flag && SDIM_dot(s,s0) < 0.0 ) )
-                 for ( i = 0 ; i < SDIM ; i++ ) cross1[i] -= s[i];
-              else  for ( i = 0 ; i < SDIM ; i++ ) cross1[i] += s[i];
-           }
-
-         e1 = SDIM_dot(vc1->force,vc1->force);
-         denom1 = SDIM_dot(vc1->normal,vc1->normal);
-         e2 = SDIM_dot(vc2->force,vc2->force);
-         denom2 = SDIM_dot(vc2->normal,vc2->normal);
-
-         cross_prod(vc2->normal,sa,cross2);
-         if ( (assume_oriented_flag && !inverted(get_fe_facet(fe_a))) 
- || (!assume_oriented_flag &&  SDIM_dot(cross2,s0) > 0.0 ) )
-           for ( i = 0 ; i < SDIM ; i++ ) cross2[i] = -cross2[i];
-         if ( fe_b != fe_a ) /* check for single edge on constraint */
-           { cross_prod(vc2->normal,sb,s);
-              if ( (assume_oriented_flag && !inverted(get_fe_facet(fe_b))) 
- || (!assume_oriented_flag &&  SDIM_dot(s,s0) > 0.0 ) )
-                 for ( i = 0 ; i < SDIM ; i++ ) cross2[i] -= s[i];
-              else  for ( i = 0 ; i < SDIM ; i++ ) cross2[i] += s[i];
-           }
-      }
-     else  /* squared curvature */
-      { e1 = SDIM_dot(vc1->force,vc1->force)/vc1->area*3.0/4;
-         e2 = SDIM_dot(vc2->force,vc2->force)/vc2->area*3.0/4;
-      }
-
-     if ( !(get_vattr(tailv) & (FIXED|BOUNDARY)) )
-       { /* force on head due to curvature at tail */
-          if ( mean_curv_int_flag )  /* unsquared curvature */
-             { if ( e1 == 0.0 ) break;
-               for ( i = 0 ; i < SDIM ; i++ )
-                  f[i] = SDIM_dot(vc1->force,ec->deriv2[i])/e1/2;
-             }
-          else if ( normal_curvature_flag )
-           for ( i = 0 ; i < SDIM ; i++ )
-             { f[i] = fudge11*SDIM_dot(vc1->force,ec->deriv2[i])
-                  - fudge12*(cross1[i]+SDIM_dot(vc1->normal,ec->deriv2[i]))
-                  + fudge13*ec->deriv[1][i] ;
-             }
-          else if ( effective_area_flag )
-             for ( i = 0 ; i < SDIM ; i++ )
-             { if ( denom1 != 0.0 )
-                   f[i] = 6*SDIM_dot(vc1->force,ec->deriv2[i])/denom1*vc1->area
-                     + 3*e1/denom1*ec->deriv[1][i] 
-                     - 6*e1/denom1/denom1*cross1[i]*vc1->area;
-               else f[i] = 0.0;
-             }
-          else  /* squared curvature */
-           for ( i = 0 ; i < SDIM ; i++ )
-             f[i] = (- 4/3.0*e1*ec->deriv[1][i]
-             + 2*SDIM_dot(vc1->force,ec->deriv2[i]))/vc1->area*3.0/4;
-          if ( h0_flag && !normal_curvature_flag )
-           {REAL fd[MAXCOORD],ad[MAXCOORD],net;
-             fe = get_edge_fe(e_id);
-/* Gotta pay attention to wrapping
-             wa = get_coord(get_fe_headv(get_next_edge(fe)));
-             wb = get_coord(get_fe_headv(get_next_edge(get_next_facet(fe))));
-*/
-             get_edge_side(get_fe_edge(get_next_edge(fe)),wa);
-             get_edge_side(get_fe_edge(get_next_edge(get_next_facet(fe))),wb);
-             f_id = get_fe_facet(fe);
-             if ( inverted(f_id) )
-               for ( i = 0 ; i < SDIM ; i++ ) w[i] = wb[i] - wa[i];
-             else for ( i = 0 ; i < SDIM ; i++ ) w[i] = wa[i] - wb[i];
-             cross_prod(w,vc1->force,aw);
-             cross_prod(w,vc1->normal,vw);
-             for ( i = 0 ; i < SDIM ; i++ )
-             { fd[i] = (SDIM_dot(vc1->normal,ec->deriv2[i])/vc1->norm
-                           + aw[i]/vc1->norm - vc1->f*2*vw[i]/vc1->norm/vc1->norm)*3;
-               ad[i] = ec->deriv[1][i]/3;
-             }
-             area = vc1->area/3;
-             a = vc1->a/3;
-             for ( i = 0 ; i < SDIM ; i++ )
-             {
-               net = 2*vc1->term*fd[i]*a 
-                       + vc1->term*vc1->term*(ad[i]+ec->aderiv[1][i]/3);
-               if ( self_similar_flag )
-                 net += 2*vc1->term*(-selfsim_coeff*ec->volderiv[1][i])*a;
-               force2[i] -= modulus*net;
-             }
-           }
-          else
-           for ( i = 0 ; i < SDIM ; i++ )
-             force2[i] -= modulus*f[i];
-       }
-
-     if ( !(get_vattr(headv) & (FIXED|BOUNDARY)) )
-       { /* force on tail due to curvature at head */
-          if ( mean_curv_int_flag )  /* unsquared curvature */
-           { if ( e2 == 0.0 ) break;
-               for ( i = 0 ; i < SDIM ; i++ )
-                  for ( j = 0,f [i] = 0.0 ; j < SDIM ; j++ )
-                       f[i] += vc2->force[j]*ec->deriv2[j][i]/e2/2;
-           }
-          else if ( normal_curvature_flag )
-           for ( i = 0 ; i < SDIM ; i++ )
-             { f[i] = fudge23*ec->deriv[0][i] - fudge22*cross2[i];
-               for ( j = 0 ; j < SDIM ; j++ )
-                      f[i] += fudge21*vc2->force[j]*ec->deriv2[j][i]
-                               - fudge22*vc2->normal[j]*ec->deriv2[j][i];
-             }
-          else if ( effective_area_flag )
-           for ( i = 0 ; i < SDIM ; i++ )
-             { if ( denom2 != 0.0 )
-                 { f[i] =    3*e2/denom2*ec->deriv[0][i] 
-                               - 6*e2/denom2/denom2*cross2[i]*vc2->area;
-                   for ( j = 0 ; j < SDIM ; j++ )
-                      f[i] += 6*vc2->force[j]*ec->deriv2[j][i]/denom2*vc2->area;
-                 }
-               else f[i] = 0.0;
-             }
-          else  /* squared curvature */
-           for ( i = 0 ; i < SDIM ; i++ )
-           { f[i] = -4/3.0*e2*ec->deriv[0][i]/vc2->area*3.0/4;
-              for ( j = 0 ; j < SDIM ; j++ )
-                  f[i] += 2*vc2->force[j]*ec->deriv2[j][i]/vc2->area*3.0/4;
-           }
-
-          if ( h0_flag && !normal_curvature_flag )
-            {REAL fd[MAXCOORD],ad[MAXCOORD],net;
-             fe = get_edge_fe(e_id);
-             get_edge_side(get_fe_edge(get_next_edge(fe)),wa);
-             get_edge_side(get_fe_edge(get_next_edge(get_next_facet(fe))),wb);
-             f_id = get_fe_facet(fe);
-             if ( inverted(f_id) )
-               for ( i = 0 ; i < SDIM ; i++ ) w[i] = wb[i] - wa[i];
-             else for ( i = 0 ; i < SDIM ; i++ ) w[i] = wa[i] - wb[i];
-             cross_prod(vc2->force,w,aw);
-             cross_prod(vc2->normal,w,vw);
-             for ( i = 0 ; i < SDIM ; i++ )
-             { for ( j = 0, fd[i] = 0.0 ; j < SDIM ; j++ )
-                  fd[i] += vc2->normal[j]*ec->deriv2[j][i];
-               fd[i] = (fd[i]/vc2->norm
-                           + aw[i]/vc2->norm - vc2->f*2*vw[i]/vc2->norm/vc2->norm)*3;
-               ad[i] = ec->deriv[0][i]/3;
-             }
-             area = vc2->area/3;
-             a = vc2->a/3;
-             for ( i = 0 ; i < SDIM ; i++ )
-             {
-               net = 2*vc2->term*fd[i]*a 
-                       + vc2->term*vc2->term*(ad[i]+ec->aderiv[0][i]/3);
-               if ( self_similar_flag )
-                 net += 2*vc2->term*(-selfsim_coeff*ec->volderiv[0][i])*a;
-               force1[i] -= modulus*net;
-             }
-           }
-          else
-           for ( i = 0 ; i < SDIM ; i++ )
-             force1[i] -= modulus*f[i];
-       }
-  }
-
-  temp_free((char*)e_curve);  e_curve = NULL;
+  temp_free((char*)alloc);
+  temp_free((char*)sums);
   temp_free((char*)v_curve);  v_curve = NULL;
 } // end sqcurve_force_end()
 

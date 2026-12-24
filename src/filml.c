@@ -92,8 +92,7 @@ void facet_energy_l(
   }
 
   /* do square curvature if wanted */
-  if ( ((square_curvature_flag | mean_curv_int_flag) & EVALUATE )
-        && !kusner_flag && !conf_edge_curv_flag )
+  if ( VERTEX_CURV )
      sqcurve_energy(v_id,side);
 
 
@@ -196,9 +195,8 @@ void facet_force_l(facet_id f_id)
     goto end_euclidean;
   }
 
-  if ( ((square_curvature_flag | mean_curv_int_flag) & EVALUATE)
-        && !kusner_flag && !conf_edge_curv_flag ) 
-     sqcurve_force(v_id,e_id,side);
+  if ( VERTEX_CURV ) 
+     sqcurve_energy(v_id,side);
 
   /* calculate area */ 
   ss = SDIM_dot(side[0],side[0]);

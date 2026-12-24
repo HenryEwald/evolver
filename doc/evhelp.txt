@@ -5578,7 +5578,9 @@ where h is the actual mean curvature and h0 is the equilibrium or
 intrinsic mean curvature. Several of the squared mean curvature
 named methods can use h0, either in the form of a variable h_zero
 or a real-valued vertex attribute h_zero.  If the vertex attribute
-exists, it takes precedence. 
+exists, it takes precedence. The attribute must be a single real on
+vertices. Any other kind is error 8760 (not a single real) or 8761
+(not on vertices) when a curvature energy is evaluated.
 
 Methods using h_zero:
   sq_mean_curv_cyl
@@ -8119,6 +8121,9 @@ included as an energy, with syntax
   mean_curvature_integral: modulus
 where modulus is the multiplier for the energy.  The modulus winds up
 as the internal read-write variable mean_curvature_modulus.
+This term is separate from square_curvature: both can be declared, each
+with its own modulus. It uses the unsigned mean curvature and ignores
+h_zero, unless normal_curvature is on: then it is the signed H - h_zero.
 
 <-------------------- mean_curvature_modulus ---------------------------->
 There is an obsolete use of mean_curvature_integral in the top of the
@@ -8127,6 +8132,9 @@ included as an energy, with syntax
   mean_curvature_integral: modulus
 where modulus is the multiplier for the energy.  The modulus winds up
 as the internal read-write variable mean_curvature_modulus.
+This term is separate from square_curvature: both can be declared, each
+with its own modulus. It uses the unsigned mean curvature and ignores
+h_zero, unless normal_curvature is on: then it is the signed H - h_zero.
 
 <-------------------- mean_curvature_integral ---------------------------->
 <-------------------- mean_curvature_integral_a ---------------------------->
@@ -11896,7 +11904,10 @@ Evolver toggle command. If squared mean curvature energy is being used,
 this scales the velocity toward a self-similar motion.   Applies only
 when the old top-of-datafile "squared_curvature" declaration is used,
 or the sqcurve named method. The global read-write variable self_sim_coeff 
-is used as a multiplier.
+is used as a multiplier. The curvature residual at a vertex is
+H - h_zero - self_sim_coeff*(x . n), where x is the position, n is the unit
+normal, and h_zero is 0 if not defined. The residual is squared and
+integrated over the area. If self_sim_coeff is not defined, it is 1.
 
 <-------------------- self_sim_coeff ---------------------------->
 

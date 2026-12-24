@@ -1047,6 +1047,10 @@ extern int spherical_arc_flag; /* whether to draw edges as spherical arcs */
 
 /* flag bits to say if should be evaluated since modulus nonzero */
 #define EVALUATE 0x0002
+/* legacy curvature at vertices; the edge formulas replace only the square */
+#define VERTEX_SQ_CURV ((square_curvature_flag & EVALUATE) \
+                          && !kusner_flag && !conf_edge_curv_flag)
+#define VERTEX_CURV (VERTEX_SQ_CURV || (mean_curv_int_flag & EVALUATE))
 
 #define SELFSIM_NAME "self_sim_coeff"
 extern int self_similar_flag;
