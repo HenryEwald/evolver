@@ -4820,8 +4820,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/yexparse.c:1035-1038, src/evaltree.c:1335-1359, src/lexinit.c:3063-3099, src/modify.c:3376-3418, doc/datafile.htm:1356-1358
 - Workaround: Avoid reverse_orientation on simplex facets.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: reversal exchanged the body sides but kept the vertex order, so the volume of a bent 4-simplex went from 0.0420 to 0.0315. The facetedge loop itself was skipped. Facets and edges now exchange the first two corners of their list, with all Lagrange control points, and leave facetedges alone. The body volume method now follows the facet.
+- Status: Fixed (4bb21869, [simplex model checks](validation/fix-ledger/simplex-model/checks.txt))
 
 ### FIX-320: A linear simplex facet with one missing vertex passes the reader's count check
 
@@ -4836,8 +4837,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit.c:746-751, src/lexinit.c:2987-2991, src/lexinit.c:3063-3069, src/lexinit.c:3093-3098
 - Workaround: Supply all three vertices for this triangle.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: a triangle with two vertices loaded with area 0. A linear simplex now needs exactly dimension plus one vertices, else error 1155 or 1153.
+- Status: Fixed (4bb21869, [simplex model checks](validation/fix-ledger/simplex-model/checks.txt))
 
 ### FIX-321: The Lagrange simplex reader admits one control point beyond its declared count
 
@@ -4852,8 +4854,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit.c:2983-2991, src/lexinit.c:3063-3069, src/lexinit.c:3093-3098, src/lexinit.c:3231-3239
 - Workaround: Validate the control count before loading.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: N plus one control points loaded. The first excess vertex is now refused, and no excess vertex is written.
+- Status: Fixed (4bb21869, [simplex model checks](validation/fix-ledger/simplex-model/checks.txt))
 
 ### FIX-322: Reassigning a soap-film body ignores content ranks at a constraint intersection
 
@@ -5302,5 +5305,53 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/dump.c (faces), src/lexinit.c:3204, [reversal and attachment checks](validation/fix-ledger/reversal-attachment/checks.txt)
 - Workaround: Dissolve the empty facet before saving.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 17)
+- Triage: Confirmed by running.
+- Status: Reported
+
+### FIX-419: The reader overwrites a corner of simplex edges that are triangles
+
+- Date: 2026-12-24
+- Build: 4bb21869, and the same in 2d25ab2c
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: A simplex model of surface dimension 3 with the edge element "1 2 3 4", then a dump.
+- Observed: The dump lists the edge as 2 4 4. The reader takes the last vertex as the head and stores it at the head place, which is the second corner. In the Lagrange model the corner at the end of the first row is overwritten in the same way.
+- Expected: The edge keeps the vertices of the datafile.
+- Evidence: src/lexinit.c:2617, src/inline.h (set_edge_headv), [simplex model checks](validation/fix-ledger/simplex-model/checks.txt)
+- Workaround: None for surface dimension 3 or more. Leave out edge elements where they are not needed.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 18)
+- Triage: Confirmed by running.
+- Status: Reported
+
+### FIX-420: simplex_vector_integral is 0 in the linear simplex model
+
+- Date: 2026-12-24
+- Build: 4bb21869, and the same in 2d25ab2c
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: A tetrahedron of four simplex facets with a quantity of method simplex_vector_integral on each facet (integrand x*z+y, y^2, x+z^2).
+- Observed: The quantity and each facet value are 0. q_facet_setup() points at the coordinates of a simplex facet but never copies them. In the Lagrange model the method refuses with error 1552.
+- Expected: The value of the integral.
+- Evidence: src/quantity.c:3911-3917, [simplex model checks](validation/fix-ledger/simplex-model/checks.txt)
+- Workaround: Use the Lagrange model with facet_vector_integral for surface dimension 2.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 18)
+- Triage: Confirmed by running.
+- Status: Reported
+
+### FIX-421: An undefined vertex number in a Lagrange facet list can crash the reader
+
+- Date: 2026-12-24
+- Build: 4bb21869, and the same in 2d25ab2c
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: A soap film with lagrange_order 2 and vertex number 900000000 in the "vertices" list of a facet.
+- Observed: The program stops with a segmentation fault. This branch tests vlist[number] without comparing the number with the length of the list. The simplex and edge branches compare it first.
+- Expected: Error 1162, "vertex is not defined".
+- Evidence: src/lexinit.c, error 1162, [simplex model checks](validation/fix-ledger/simplex-model/checks.txt)
+- Workaround: Correct the vertex number in the datafile.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 18)
 - Triage: Confirmed by running.
 - Status: Reported

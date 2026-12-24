@@ -1,0 +1,43 @@
+Simplex facet reader and reversal of simplex vertex lists (FIX-319 to FIX-321), 2026-12-24
+
+Base: 2d25ab2c. Candidate: 4bb21869, on claude/fix-ledger. Windows 11, TDM-GCC 10.3, -p1.
+sha256 (first 16)  base evolver.exe 2345ac66c9a15540   candidate 421a9c80fb2645e0, evolver-engine.exe 35de1d3b7ea254eb
+
+CHECK  py -3 scripts/simplex-check.py <evolver>     (about 2 seconds)
+  Base: 8 of 36 pass. Candidate: 36 of 36.
+  Reader: loads N, N-1, N+1 and N+7 vertices on facet 1. Triangles and tetrahedra, linear and Lagrange order 2 to 4,
+  and soap films of order 2 to 4. N loads. The others stop with the count error at that facet.
+  Reversal: one facet, or all, once and twice, on bent surfaces. Compares vertex lists with an independent
+  permutation, the body sides, the area, the volume and (Lagrange triangles) an oriented integral, runs the C command,
+  and loads each dump in a fresh process. The linear cases are refined after reversal.
+  Edges: the same for an edge element that is a side of facet 1.
+  simplex3.fe: volume 1/24, and the same result of g 2, r, g 2 with and without reversing all facets first.
+
+           case                                           base                           candidate
+FIX-319    bent 4-simplex, reverse facet[1]               volume 0.04196 to 0.03151      0.04196
+           the same, reverse all facets                   volume 0.04196 to -0.04196     0.04196
+FIX-320    linear triangle "2 1 2"                        loads, facet area 0            error 1155, not loaded
+FIX-321    Lagrange simplex, N+1 control points           accepted, written past list    error 1153, nothing written
+
+NOTES ON THE REPORTS
+  FIX-319: the loop over facetedges was already skipped for an invalid link. The wrong volume came from exchanging the
+  body sides without turning the vertex list.
+  FIX-321: error 1153 does not leave the reader, so the excess vertices were also written after the error.
+  The second reader branch (soap film, errors 1161 and 1163) was right: its three cases pass in both builds.
+
+FOUND ON THE WAY AND FIXED  In the Lagrange simplex model set_facet_body() left the volume method of a facet with the
+  old body. A dump loaded with body volume 0, and reversal alone gave the negative volume.
+
+FOUND AND RECORDED  FIX-419 (edge elements that are triangles), FIX-420 (simplex_vector_integral is 0), FIX-421
+  (undefined Lagrange vertex number). The base has all three.
+
+TOLERANCE  1e-12, except the area of curved Lagrange tetrahedra after an odd number of reversals: 1e-8. That area is no
+  polynomial and the integration rule is not symmetric in the corners. The largest change seen was 3.3e-9. The volume,
+  which the rule integrates exactly, agrees to 1e-12.
+
+SAMPLE  simplex3.fe, g 5, r, g 5, U, g 5, r, g 3: energy 0.56668005917145137 and volume 0.039997663043226529 in both.
+
+NEIGHBORS
+  orientation-check 67 of 67, settings-check 224 of 224, iterate-check 20 of 20, expression-check 4642 of 4642,
+  dump-check 65 of 65, smoke, threaded-hessian and test_real_engine pass. Unit suites: 477 suites, 16227 checks, 0 failed.
+  GUI routes not run: no GUI source changed.
