@@ -1852,6 +1852,114 @@ static REAL hooke_length, hooke_power;
 
 /***************************************************************
 *
+*  function: spring_law()
+*
+*  purpose: Energy of one spring as a function of its length, with
+*           the first two derivatives, for all the hooke methods.
+*              energy = scale*|length-rest|^power
+*              energy = -log|length-rest|          for power 0
+*           At the rest length the derivatives are their limits, or 0 
+*           where they have no finite limit (power below 1 or 2).
+*           There the energy is infinite if the power is not positive;
+*           that is an error when derivatives are wanted.
+*
+*  return: energy
+*/
+
+static REAL spring_law(
+  struct qinfo *e_info,
+  REAL length,
+  REAL rest,
+  REAL power,
+  REAL scale,
+  REAL *first,  /* first derivative by length, or NULL for energy only */
+  REAL *second  /* second derivative */
+)
+{ REAL diff = length - rest;
+  REAL size = fabs(diff);
+
+  if ( first )
+  { if ( (size == 0.0) && (power <= 0.0) )
+    { sprintf(errmsg,
+       "Edge %s has its rest length, where the spring energy of power %g is infinite.\n",
+          ELNAME(e_info->id),(DOUBLE)power);
+      kb_error(8762,errmsg,RECOVERABLE);
+    }
+    if ( power == 0.0 )
+    { *first = -1/diff;
+      *second = 1/diff/diff;
+    }
+    else
+    { *first = ((size == 0.0) && (power <= 1.0)) ? 0.0 :
+          scale*power*pow(size,power-1)*(diff < 0.0 ? -1 : 1);
+      *second = ((power == 1.0) || ((size == 0.0) && (power < 2.0))) ? 0.0 :
+          scale*power*(power-1)*pow(size,power-2);
+    }
+  }
+  if ( power == 0.0 ) return -log(size);
+  return scale*pow(size,power);
+} // end spring_law()
+
+/***************************************************************
+*
+*  function: spring_derivatives()
+*
+*  purpose: Energy of one spring, with its gradient and optionally
+*           its hessian by the endpoints.
+*
+*  return: energy
+*/
+
+static REAL spring_derivatives(
+  struct qinfo *e_info,
+  REAL rest,
+  REAL power,
+  REAL scale,
+  int hess_flag
+)
+{ REAL *side = e_info->sides[0][0];
+  REAL ****h = e_info->hess;
+  REAL d = sqrt(SDIM_dot(side,side));
+  REAL first,second,across;
+  REAL unit[MAXCOORD];
+  REAL energy = spring_law(e_info,d,rest,power,scale,&first,&second);
+  int j,jj;
+
+  if ( d == 0.0 )
+  { if ( first != 0.0 )
+    { sprintf(errmsg,
+       "Edge %s has zero length, so its spring force has no direction.\n",
+          ELNAME(e_info->id));
+      kb_error(8763,errmsg,RECOVERABLE);
+    }
+    /* Zero rest length also: the stiffness is the same in all directions. */
+    across = second;
+    for ( j = 0 ; j < SDIM ; j++ ) unit[j] = 0.0;
+  }
+  else
+  { across = first/d;
+    for ( j = 0 ; j < SDIM ; j++ ) unit[j] = side[j]/d;
+  }
+
+  for ( j = 0 ; j < SDIM ; j++ )
+  { e_info->grad[0][j] = -first*unit[j];
+    e_info->grad[1][j] = first*unit[j];
+  }
+  if ( hess_flag )
+    for ( j = 0 ; j < SDIM ; j++ )
+      for ( jj = 0 ; jj < SDIM ; jj++ )
+      { REAL f = (second - across)*unit[j]*unit[jj];
+        if ( j == jj ) f += across;
+        h[1][1][j][jj] += f;
+        h[1][0][j][jj] -= f;
+        h[0][1][j][jj] -= f;
+        h[0][0][j][jj] += f;
+      }
+  return energy;
+} // end spring_derivatives()
+
+/***************************************************************
+*
 *  function: hooke_energy_init()
 *
 *  purpose: initialization for hooke_energy() and 
@@ -1899,12 +2007,8 @@ void hooke_energy_init(
 
 REAL hooke_energy(struct qinfo *e_info)
 {
-  REAL d,diff;
-
-  d = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
-  diff = fabs(d - hooke_length);
-  if ( hooke_power == 0.0 ) return -log(diff);
-  return pow(diff,hooke_power);
+  REAL d = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
+  return spring_law(e_info,d,hooke_length,hooke_power,1.0,NULL,NULL);
 } // end hooke_energy()
 
 
@@ -1919,27 +2023,7 @@ REAL hooke_energy(struct qinfo *e_info)
 
 REAL hooke_energy_gradient(struct qinfo *e_info)
 {
-  REAL d,diff,coeff;
-  REAL energy;
-  int j;
-
-  d = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
-  diff = d - hooke_length;
-  if ( diff == 0.0 ) return 0.0;
-  if ( hooke_power == 0.0 )
-  { energy = -log(fabs(diff));
-     coeff = -1/diff/d;
-  }
-  else
-  { energy =  pow(fabs(diff),hooke_power);
-     coeff = hooke_power*energy/diff/d;
-  }
-  for ( j = 0 ; j < SDIM ; j++ )
-     {
-        e_info->grad[0][j] = -coeff*e_info->sides[0][0][j];
-        e_info->grad[1][j] = coeff*e_info->sides[0][0][j];
-     }
-  return energy;
+  return spring_derivatives(e_info,hooke_length,hooke_power,1.0,0);
 } // end hooke_energy_gradient()
 
 
@@ -1955,77 +2039,7 @@ REAL hooke_energy_gradient(struct qinfo *e_info)
 
 REAL hooke_energy_hessian(struct qinfo *e_info)
 {
-  REAL d,diff,coeff,egrad,ehess;
-  REAL energy;
-  int j,jj; 
-  REAL ****h = e_info->hess;
-
-  d = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
-  if ( d == 0.0 )
-    return 0.0;
-  diff = d - hooke_length;
-  if ( diff == 0.0 )
-  { energy = 0.0;
-    egrad = hooke_power == 1 ? 1.0 : 0.0;
-    ehess = hooke_power == 2 ? 1.0 : 0.0;
-  }
-  else
-  {
-    if ( hooke_power == 0.0 )
-    { energy = -log(fabs(diff));
-      coeff = -1/diff/d;
-    }
-    else
-    { energy =  pow(fabs(diff),hooke_power);
-      coeff = hooke_power*energy/diff/d;
-    }
-    for ( j = 0 ; j < SDIM ; j++ )
-    {
-       e_info->grad[0][j] = -coeff*e_info->sides[0][0][j];
-       e_info->grad[1][j] = coeff*e_info->sides[0][0][j];
-    }
-    egrad = energy/diff;
-    ehess = energy/diff/diff;
-  }
-
-  if ( hooke_power == 0.0 )
-  {  if ( diff )
-     for ( j = 0 ; j < SDIM ; j++ )
-     { REAL f;
-        f = -1/diff/d;
-        h[1][1][j][j] += f;
-        h[1][0][j][j] -= f;
-        h[0][1][j][j] -= f;
-        h[0][0][j][j] += f;
-        for ( jj = 0 ; jj < SDIM ; jj++ )
-        { f = (1/diff + 1/d)/diff*e_info->sides[0][0][j]*e_info->sides[0][0][jj]/d/d;
-          h[1][1][j][jj] += f;
-          h[1][0][j][jj] -= f;
-          h[0][1][j][jj] -= f;
-          h[0][0][j][jj] += f;
-        }
-     }
-  }
-  else
-  {
-     for ( j = 0 ; j < SDIM ; j++ )
-     { REAL f;
-        f = hooke_power*egrad/d;
-        h[1][1][j][j] += f;
-        h[1][0][j][j] -= f;
-        h[0][1][j][j] -= f;
-        h[0][0][j][j] += f;
-        for ( jj = 0 ; jj < SDIM ; jj++ )
-        { f = hooke_power*(ehess*(hooke_power-1) - egrad/d)
-                     *e_info->sides[0][0][j]*e_info->sides[0][0][jj]/d/d;
-          h[1][1][j][jj] += f;
-          h[1][0][j][jj] -= f;
-          h[0][1][j][jj] -= f;
-          h[0][0][j][jj] += f;
-        }
-     }
-  } 
-  return energy;
+  return spring_derivatives(e_info,hooke_length,hooke_power,1.0,1);
 } // end hooke_energy_hessian()
 
 
@@ -2093,12 +2107,9 @@ void hooke2_energy_init(
 
 REAL hooke2_energy(struct qinfo *e_info)
 {
-  REAL d,diff;
-
-  d = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
-  diff = fabs(d - *((REAL*)get_extra(e_info->id,hooke2_attr)));
-  if ( hooke2_power == 0.0 ) return -log(diff);
-  return pow(diff,hooke2_power);
+  REAL rest = *((REAL*)get_extra(e_info->id,hooke2_attr));
+  REAL d = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
+  return spring_law(e_info,d,rest,hooke2_power,1.0,NULL,NULL);
 } // end hooke2_energy()
 
 
@@ -2113,27 +2124,8 @@ REAL hooke2_energy(struct qinfo *e_info)
 
 REAL hooke2_energy_gradient(struct qinfo *e_info)
 {
-  REAL d,diff,coeff;
-  REAL energy;
-  int j;
-
-  d = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
-  diff = (d - *((REAL*)get_extra(e_info->id,hooke2_attr)));
-  if ( diff == 0.0 ) return 0.0;
-  if ( hooke2_power == 0.0 )
-  { energy = -log(fabs(diff));
-    coeff = -1/diff/d;
-  }
-  else
-  { energy =  pow(fabs(diff),hooke2_power);
-    coeff = hooke2_power*energy/diff/d;
-  }
-  for ( j = 0 ; j < SDIM ; j++ )
-  {
-     e_info->grad[0][j] = -coeff*e_info->sides[0][0][j];
-     e_info->grad[1][j] = coeff*e_info->sides[0][0][j];
-  }
-  return energy;
+  REAL rest = *((REAL*)get_extra(e_info->id,hooke2_attr));
+  return spring_derivatives(e_info,rest,hooke2_power,1.0,0);
 } // end hooke2_energy_gradient()
 
 
@@ -2147,77 +2139,8 @@ REAL hooke2_energy_gradient(struct qinfo *e_info)
 
 REAL hooke2_energy_hessian(struct qinfo *e_info)
 {
-  REAL d,diff,coeff,egrad,ehess;
-  REAL energy;
-  int j,jj;
-  REAL ****h = e_info->hess;
-
-  d = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
-  if ( d == 0.0 )
-    return 0.0;
-  diff = (d - *((REAL*)get_extra(e_info->id,hooke2_attr)));
-  if ( diff == 0.0 ) 
-  { energy = 0.0;
-    egrad = hooke2_power == 1 ? 1 : 0.0;
-    ehess = hooke2_power == 2 ? 1 : 0.0;
-  }
-  else
-  {
-    if ( hooke2_power == 0.0 )
-    { energy = -log(fabs(diff));
-      coeff = -1/diff/d;
-    }
-    else
-    { energy = pow(fabs(diff),hooke2_power);
-      coeff = hooke2_power*energy/diff/d;
-    }
-    for ( j = 0 ; j < SDIM ; j++ )
-    {
-      e_info->grad[0][j] = -coeff*e_info->sides[0][0][j];
-      e_info->grad[1][j] = coeff*e_info->sides[0][0][j];
-    }
-    egrad = energy/diff;
-    ehess = energy/diff/diff;
-  }
-  
-  if ( hooke2_power == 0.0 )
-  {  if ( diff )
-     for ( j = 0 ; j < SDIM ; j++ )
-     { REAL f;
-        f = -1/diff/d;
-        h[1][1][j][j] += f;
-        h[1][0][j][j] -= f;
-        h[0][1][j][j] -= f;
-        h[0][0][j][j] += f;
-        for ( jj = 0 ; jj < SDIM ; jj++ )
-        { f = (1/diff + 1/d)/diff*e_info->sides[0][0][j]*e_info->sides[0][0][jj]/d/d;
-          h[1][1][j][jj] += f;
-          h[1][0][j][jj] -= f;
-          h[0][1][j][jj] -= f;
-          h[0][0][j][jj] += f;
-        }
-     }
-  }
-  else
-  {
-     for ( j = 0 ; j < SDIM ; j++ )
-     { REAL f;
-        f = hooke2_power*egrad/d;
-        h[1][1][j][j] += f;
-        h[1][0][j][j] -= f;
-        h[0][1][j][j] -= f;
-        h[0][0][j][j] += f;
-        for ( jj = 0 ; jj < SDIM ; jj++ )
-        { f = hooke2_power*(ehess*(hooke2_power-1) - egrad/d)
-                     *e_info->sides[0][0][j]*e_info->sides[0][0][jj]/d/d;
-          h[1][1][j][jj] += f;
-          h[1][0][j][jj] -= f;
-          h[0][1][j][jj] -= f;
-          h[0][0][j][jj] += f;
-        }
-     }
-  } 
-  return energy;
+  REAL rest = *((REAL*)get_extra(e_info->id,hooke2_attr));
+  return spring_derivatives(e_info,rest,hooke2_power,1.0,1);
 } // end hooke2_energy_hessian()
 
 
@@ -2225,7 +2148,8 @@ REAL hooke2_energy_hessian(struct qinfo *e_info)
   
      Hooke Energy 3 - Hooke's Law using elastic model.
      Uses "hooke_size" edge attribute as equilibrium length.
-     energy = 0.5*(length-hooke_size)^2/hooke_size
+     energy = 0.5*|length-hooke_size|^hooke3_power/hooke_size
+     or -log|length-hooke_size| for power 0
     
 ********************************************************************/
 
@@ -2282,6 +2206,25 @@ void hooke3_energy_init(
 
 /*******************************************************************
 *
+*  function: hooke3_rest_length
+*
+*  purpose:  rest length of one edge, which must not be zero
+*
+*/
+
+static REAL hooke3_rest_length(struct qinfo *e_info)
+{ REAL rest = *((REAL*)get_extra(e_info->id,hooke3_attr));
+
+  if ( rest == 0.0 )
+  { sprintf(errmsg,"Edge %s has %s zero.\n",ELNAME(e_info->id),
+        HOOKE3_ATTR_NAME);
+    kb_error(2143,errmsg,RECOVERABLE);
+  }
+  return rest;
+} // end hooke3_rest_length()
+
+/*******************************************************************
+*
 *  function: hooke3_energy
 *
 *  purpose:  energy of one edge, deviation from set edge length
@@ -2290,20 +2233,12 @@ void hooke3_energy_init(
 
 REAL hooke3_energy(struct qinfo *e_info)
 {
-  REAL d,diff,length;
+  REAL rest = hooke3_rest_length(e_info);
+  REAL d = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
 
-  length = *((REAL*)get_extra(e_info->id,hooke3_attr));
-  if ( length == 0.0 )
-  { sprintf(errmsg,"Edge %s has %s zero.\n",ELNAME(e_info->id),
-        HOOKE3_ATTR_NAME);
-     kb_error(2143,errmsg,RECOVERABLE);
-  }
-  d = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
-  if ( frickenhaus_flag && (d < length) ) return 0.0;
-  diff = fabs(d - length);
-  if ( hooke3_power == 0.0 ) return -log(diff);
-  return 0.5*pow(diff,hooke3_power)/length;
-} // hooke3_energy()
+  if ( frickenhaus_flag && (d < rest) ) return 0.0;
+  return spring_law(e_info,d,rest,hooke3_power,0.5/rest,NULL,NULL);
+} // end hooke3_energy()
 
 
 
@@ -2317,30 +2252,11 @@ REAL hooke3_energy(struct qinfo *e_info)
 
 REAL hooke3_energy_gradient(struct qinfo *e_info)
 {
-  REAL d,diff,coeff;
-  REAL energy;
-  int j;
-  REAL length;
+  REAL rest = hooke3_rest_length(e_info);
+  REAL d = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
 
-  length = *((REAL*)get_extra(e_info->id,hooke3_attr));
-  d = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
-  if ( frickenhaus_flag && (d < length) ) return 0.0;
-  diff = (d - length);
-  if ( diff == 0.0 ) return 0.0;
-  if ( hooke3_power == 0.0 )
-  { energy = -log(fabs(diff));
-    coeff = -1/diff/d;
-  }
-  else
-  { energy = 0.5*pow(fabs(diff),hooke3_power)/length;
-    coeff  = hooke3_power*energy/diff/d;
-  }
-  for ( j = 0 ; j < SDIM ; j++ )
-  {
-     e_info->grad[0][j] = -coeff*e_info->sides[0][0][j];
-     e_info->grad[1][j] = coeff*e_info->sides[0][0][j];
-  }
-  return energy;
+  if ( frickenhaus_flag && (d < rest) ) return 0.0;
+  return spring_derivatives(e_info,rest,hooke3_power,0.5/rest,0);
 } // end hooke3_energy_gradient()
 
 
@@ -2354,81 +2270,11 @@ REAL hooke3_energy_gradient(struct qinfo *e_info)
 
 REAL hooke3_energy_hessian(struct qinfo *e_info)
 {
-  REAL d,diff,coeff,egrad,ehess;
-  REAL energy;
-  int j,jj;
-  REAL ****h = e_info->hess;
-  REAL length;
+  REAL rest = hooke3_rest_length(e_info);
+  REAL d = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
 
-  length = *((REAL*)get_extra(e_info->id,hooke3_attr));
-  d = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
-  if ( d == 0 ) 
-    return 0.0;
-  if ( frickenhaus_flag && (d < length) ) 
-    return 0.0;
-  diff = (d - length);
-  if ( diff == 0.0 ) 
-  { energy = 0.0;
-    egrad = hooke3_power == 1 ? 1 : 0;
-    ehess = hooke3_power == 2 ? 1 : 0;
-  }
-  else
-  {
-    if ( hooke3_power == 0.0 )
-    { energy = -log(fabs(diff));
-      coeff = -1/diff/d;
-    }
-    else
-    { energy = 0.5*pow(fabs(diff),hooke3_power)/length;
-      coeff  = hooke3_power*energy/diff/d;
-    }
-    for ( j = 0 ; j < SDIM ; j++ )
-    {
-      e_info->grad[0][j] = -coeff*e_info->sides[0][0][j];
-      e_info->grad[1][j] = coeff*e_info->sides[0][0][j];
-    }
-    egrad = energy/diff;
-    ehess = energy/diff/diff;
-  }
-  
-  if ( hooke3_power == 0.0 )
-  {  if ( diff )
-     for ( j = 0 ; j < SDIM ; j++ )
-     { REAL f;
-        f = -1/diff/d;
-        h[1][1][j][j] += f;
-        h[1][0][j][j] -= f;
-        h[0][1][j][j] -= f;
-        h[0][0][j][j] += f;
-        for ( jj = 0 ; jj < SDIM ; jj++ )
-        { f = (1/diff + 1/d)/diff*e_info->sides[0][0][j]*e_info->sides[0][0][jj]/d/d;
-          h[1][1][j][jj] += f;
-          h[1][0][j][jj] -= f;
-          h[0][1][j][jj] -= f;
-          h[0][0][j][jj] += f;
-        }
-     }
-  }
-  else
-  {
-     for ( j = 0 ; j < SDIM ; j++ )
-     { REAL f;
-        f = hooke3_power*egrad/d;
-        h[1][1][j][j] += f;
-        h[1][0][j][j] -= f;
-        h[0][1][j][j] -= f;
-        h[0][0][j][j] += f;
-        for ( jj = 0 ; jj < SDIM ; jj++ )
-        { f = hooke3_power*(ehess*(hooke3_power-1) - egrad/d)
-                     *e_info->sides[0][0][j]*e_info->sides[0][0][jj]/d/d;
-          h[1][1][j][jj] += f;
-          h[1][0][j][jj] -= f;
-          h[0][1][j][jj] -= f;
-          h[0][0][j][jj] += f;
-        }
-     }
-  } 
-  return energy;
+  if ( frickenhaus_flag && (d < rest) ) return 0.0;
+  return spring_derivatives(e_info,rest,hooke3_power,0.5/rest,1);
 } // end hooke3_energy_hessian()
 
 /*********************************************************************

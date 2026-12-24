@@ -627,6 +627,10 @@ energy, since the restoring force is linear in displacement and the
 energy is quadratic (when p=2).  As an extra added bonus, 
 a `hooke_power' of 0 will give
 <pre> E = -\log|L-L_0|.</pre>
+With a power of 0 or less, the energy is infinite at the equilibrium length,
+and evaluating the force or Hessian there is an error. So is evaluating them
+on an edge of zero length, unless its equilibrium length is also zero, since
+the force then has no direction.
 See <a href="#hooke2_energy">hooke2_energy</a> for individual edge
 equilibrium lengths.
 Element: edge.
@@ -650,13 +654,17 @@ Description: Same as <a href="#hooke_energy">hooke_energy</a>,
 but each edge has an equilibrium length
 <a href="elements.htm#extra attributes">extra attribute</a> `hooke_size'
 (which the user need not declare).
-If the user does not set hooke_size by the time the method is 
-first called, the value will default to the current length.
-Hooke_size is not automatically adjusted by refining.
+If the attribute does not exist when the method is first called, it is
+created with the current length of each edge as its value. If you declare the
+attribute yourself, there is no such default: edges without a value have
+hooke_size 0 until you set it.
+Hooke_size is not automatically adjusted by refining. The two halves of
+an edge both keep its value, and new edges inside facets have hooke_size 0.
 It is the responsibility of the
 user to reset hooke_size after refining; you could re-define the 'r' command
 <pre>
-   r :::= { 'r'; set vertex hooke_size hooke_size/2 }
+   r :::= { 'r'; set edge hooke_size hooke_size/2;
+            set edge hooke_size length where hooke_size == 0 }
 </pre>
 to take care of it automatically.
 The power of displacement used is given by the internal
@@ -669,7 +677,6 @@ Hessian: yes.
 Example datafile declaration:
 <pre>
 parameter hooke2_power  2     // the default
-define edge attribute hooke_size real
 quantity slinky energy method hooke2_energy global
 ...
 read
@@ -684,8 +691,19 @@ Description: Same as <a href="#hooke2_energy">hooke2_energy</a>,
 but uses an elastic model instead of a spring. The energy is
 <pre>energy = 0.5*(length-hooke_size)^2/hooke_size.</pre>
 The exponent can be altered from 2 by setting the parameter hooke3_power.
+With hooke3_power 0 the energy is -\log|length-hooke_size|.
 If the internal variable frickenhaus_flag is nonzero, then the energy
 is taken to be 0 if the length is less than the equilibrium length.
+A hooke_size of 0 is an error. New edges inside facets have hooke_size 0
+after refining, so keep the modulus at 0 until you have set it:
+<pre>
+   r :::= { slinky.modulus := 0; 'r';
+            set edge hooke_size hooke_size/2;
+            set edge hooke_size length where hooke_size == 0;
+            slinky.modulus := 1 }
+</pre>
+Declare the attribute if the modulus starts at 0, as in the example, since the
+method is then not called and does not create it.
 Element: edge.
 Parameters: none.
 Models: linear.
@@ -694,10 +712,12 @@ Hessian: yes.
 Example datafile declaration:
 <pre>
 parameter hooke3_power  2     // the default
-quantity slinky energy method hooke3_energy global
+define edge attribute hooke_size real
+quantity slinky energy modulus 0 method hooke3_energy global
 ...
 read
 r;r;set edge hooke_size length
+slinky.modulus := 1
 </pre>
 
 <hr><h3> <a name="local_hooke_energy">local_hooke_energy </a></h3>

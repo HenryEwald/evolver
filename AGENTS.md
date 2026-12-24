@@ -137,6 +137,8 @@ cmake -P scripts/smoke.cmake
   arguments (values, gradients and Hessians against quadrature, seconds).
 - For changes to `sqcurve.c`, `sqcurve2.c` or the curvature toggles, run
   `py -3 scripts/curvature-check.py <evolver>` (forces against differences of the energy, a second).
+- For changes to the hooke methods in `method1.c`, run `py -3 scripts/spring-check.py <evolver>`
+  (exact energies, forces and stiffnesses, a second).
 - For a custom session: `printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe`.
   Send `q` twice: once leaves the surface and once exits the datafile prompt.
   Avoid graphics commands during unattended validation.
