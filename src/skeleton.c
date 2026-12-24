@@ -153,7 +153,14 @@ void set_facet_body(
  
   if ( everything_quantities_flag )
   {
-     if ( web.representation == SOAPFILM )
+     if ( web.representation == SIMPLEX )
+     { /* the volume method follows the body, as for a soapfilm facet */
+       if ( valid_id(bb_id) ) /* cancel out if already there */
+         apply_method_num(inverse_id(f_id),get_body_volmeth(bb_id)); 
+       if ( valid_id(b_id) )
+         apply_method_num(f_id,get_body_volmeth(b_id)); 
+     }
+     else if ( web.representation == SOAPFILM )
      { facetedge_id fe = get_facet_fe(f_id);
        edge_id e_id;
        int i;

@@ -2993,7 +2993,7 @@ void read_faces()
   if ( web.representation == SIMPLEX )
   { if ( web.modeltype == LAGRANGE )
         numv = binom_coeff(web.lagrange_order+web.dimension,web.dimension); 
-    else numv = web.dimension;
+    else numv = web.dimension+1;
   }
   else if ( web.modeltype == LAGRANGE )
   { numv = binom_coeff(web.lagrange_order+web.dimension,web.dimension);
@@ -3071,8 +3071,10 @@ void read_faces()
       int vercount = 0;
       vertex_id *v = get_facet_vertices(this_facet_id);
       while ( (tok = gettok(INTEGER_TOK)) == INTEGER_TOK )
-      { if ( vercount++ > numv )
-          kb_error(1153,"Too many vertices for facet.\n",DATAFILE_ERROR);
+      { if ( vercount++ >= numv )
+        { kb_error(1153,"Too many vertices for facet.\n",DATAFILE_ERROR);
+          continue;  /* kb_error returns here, and the list is full */
+        }
 #ifdef MPI_EVOLVER
         if ( yylval.qnum == 0 )
              yylval.qnum = 1;

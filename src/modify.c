@@ -3289,6 +3289,43 @@ void merge_facet(
 
 /****************************************************************************
 *
+* function: reverse_simplex_vertices()
+*
+* purpose: reverse the orientation of an ordered simplex vertex list by
+*          exchanging its first two corners.  In the Lagrange model all control
+*          points move with them, so that each keeps its place in space.
+*/
+
+static void reverse_simplex_vertices(
+  vertex_id *v,
+  int dim   /* dimension of the simplex */
+)
+{ int inx[MAXCOORD+1];  /* barycentric index */
+  int order = (web.modeltype == LAGRANGE) ? web.lagrange_order : 1;
+  int a,b,k;
+
+  if ( dim < 1 ) return;  /* a single point has no order */
+  for ( k = 0 ; k <= dim ; k++ ) inx[k] = 0;
+  inx[0] = order;
+  a = 0;
+  do
+  { if ( inx[0] > inx[1] )  /* each pair once */
+    { vertex_id vv = v[a];
+      int swapped[MAXCOORD+1];
+      for ( k = 0 ; k <= dim ; k++ ) swapped[k] = inx[k];
+      swapped[0] = inx[1];
+      swapped[1] = inx[0];
+      b = lagrange_index(dim,order,swapped);
+      v[a] = v[b];
+      v[b] = vv;
+    }
+    a++;
+  } while ( increment_lagrange_index(dim,inx) );
+  top_timestamp = ++global_timestamp;
+} /* end reverse_simplex_vertices() */
+
+/****************************************************************************
+*
 * function: reverse_orientation_edge()
 *
 * purpose: reverse the orientation of an edge
@@ -3319,9 +3356,15 @@ void reverse_orientation_edge(edge_id e_id)
     case LAGRANGE:
        remove_vertex_edge(v_id[0],e_id);
        remove_vertex_edge(v_id[1],inverse_id(e_id));
+       v = get_edge_vertices(e_id);
+       if ( web.representation == SIMPLEX )
+       { reverse_simplex_vertices(v,web.dimension-1);
+         set_edge_headv(e_id,v_id[0]);
+         set_edge_tailv(e_id,v_id[1]);
+         break;
+       }
        set_edge_headv(e_id,v_id[0]);
        set_edge_tailv(e_id,v_id[1]);
-       v = get_edge_vertices(e_id);
        for ( i = 1 ; i <= web.lagrange_order/2 ; i++ )
        { vertex_id vv = v[i];
          v[i] = v[web.lagrange_order - i];
@@ -3332,8 +3375,8 @@ void reverse_orientation_edge(edge_id e_id)
   set_vertex_edge(v_id[1],e_id);
   set_vertex_edge(v_id[0],inverse_id(e_id));
 
-  /* reverse id in facet-edges */
-  start_fe = get_edge_fe(e_id);
+  /* reverse id in facet-edges, which the simplex model does not have */
+  start_fe = (web.representation == SIMPLEX) ? NULLID : get_edge_fe(e_id);
   if ( valid_id(start_fe) )
   { facetedge_id fe = start_fe;
     do 
@@ -3398,6 +3441,13 @@ void reverse_orientation_facet(facet_id f_id)
   bb_id = get_facet_body(inverse_id(f_id));
   set_facet_body(f_id,bb_id);
   set_facet_body(inverse_id(f_id),b_id);
+
+  if ( web.representation == SIMPLEX )
+  { /* an ordered vertex list, without facetedges */
+    reverse_simplex_vertices(get_facet_vertices(f_id),web.dimension);
+    fptr(f_id)->attr ^= NEGBOUNDARY;
+    return;
+  }
 
   /* reverse fe */
   fe = start_fe = get_facet_fe(f_id);
