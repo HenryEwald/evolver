@@ -1237,8 +1237,16 @@ QWidget *limitSearchPanel(Shell &s) {
     Theme::setRole(copySpec,"command");
     auto actions=new QWidget;
     actions->setObjectName("limitFooter");
-    auto actionRow=new QHBoxLayout(actions);
-    actionRow->setContentsMargins(0,0,0,0);
+    auto footerRows=new QVBoxLayout(actions);
+    footerRows->setContentsMargins(0,0,0,0);
+    footerRows->setSpacing(4);
+    // FIX-185: why Run is off stays beside Run, not in the scrolling form.
+    auto reason=note();
+    reason->setObjectName("limitReason");
+    reason->hide();
+    footerRows->addWidget(reason);
+    auto actionRow=new QHBoxLayout;
+    footerRows->addLayout(actionRow);
     actionRow->addWidget(openRun);
     actionRow->addStretch(1);
     actionRow->addWidget(copySpec);
@@ -1252,7 +1260,7 @@ QWidget *limitSearchPanel(Shell &s) {
         QString why;
         if(QFileInfo(path).isDir()&&c->policy.canRead(path,&why))QDesktopServices::openUrl(QUrl::fromLocalFile(path));
     });
-    // A tooltip, not a row: the compact dock must keep Run and its blocking reason in view.
+    // A tooltip, not a row: the compact dock must keep the setup in view.
     stop->setToolTip("Stop cancels the search and any pending retry. The live model is never changed.");
     stop->setAccessibleDescription(stop->toolTip());
     auto status=note();
@@ -2030,7 +2038,11 @@ QWidget *limitSearchPanel(Shell &s) {
         if(isFamily&&why.isEmpty())why=familyWhy;
         stop->setEnabled(busy);
         view->setVisible(!c->result.isEmpty());
-        QString text=busy?QString():why;
+        if(busy)why.clear();
+        if(reason->text()!=why)reason->setText(why);
+        reason->setVisible(!why.isEmpty());
+        if(run->toolTip()!=why)run->setToolTip(why);
+        QString text;
         if(!busy&&isFamily&&!c->familyResult.isEmpty())text+="\n"+familySummary(c->familyResult);
         if(!busy&&!c->result.isEmpty())text+="\nSelected result\n"+summary(c->result);
         status->setText(text.trimmed());

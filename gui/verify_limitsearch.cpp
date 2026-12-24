@@ -2431,18 +2431,39 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
           &&initialPreview.value("coordinate").toDouble()==0.413,"Study exposes G-2 gas and plane preview inputs");
     auto revision=engine.stateRevision;
     if(qEnvironmentVariableIntValue("EVOLVER_VERIFY_LIMIT_SETUP")==1){
-        auto blocked=[&](QString reason,bool scroll=false){
-            QTest::qWait(500);
-            // The runtime rows lengthen the form past the dock; scroll like a reader.
-            if(scroll)for(auto label:shell.findChildren<QLabel *>())if(label->text()==reason&&label->isVisible())
-                for(auto w=label->parentWidget();w;w=w->parentWidget())if(auto area=qobject_cast<QScrollArea *>(w)){area->ensureWidgetVisible(label);break;}
-            if(scroll)QTest::qWait(100);
+        // The route edits the design outside an event handler, so Qt keeps the
+        // replaced panel until the next wait ends. Delete it now, as after a click.
+        auto settle=[](int ms){
+            QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+            QTest::qWait(ms);
+        };
+        // FIX-185: the whole reason stays in view wherever the form is scrolled.
+        auto blocked=[&](QString reason){
+            settle(500);
             auto run=button("limitRun");
-            bool visible=false;
-            for(auto label:shell.findChildren<QLabel *>())
-                if(label->text()==reason&&label->isVisible()&&label->visibleRegion().contains(label->rect())
-                   &&label->heightForWidth(label->width())<=label->height())visible=true;
-            check(run&&run->isVisible()&&!run->isEnabled()&&visible,"blocked with visible reason "+reason);
+            auto scroll=shell.designStudyDock?qobject_cast<QScrollArea *>(shell.designStudyDock->widget()):nullptr;
+            auto visible=[&]{
+                for(auto label:shell.findChildren<QLabel *>())
+                    if(label->text()==reason&&label->isVisible()&&label->visibleRegion().contains(label->rect())
+                       &&label->heightForWidth(label->width())<=label->height())return true;
+                return false;
+            };
+            QStringList hidden;
+            if(!visible())hidden<<"as shown";
+            if(scroll){
+                auto bar=scroll->verticalScrollBar();
+                const int saved=bar->value();
+                for(int value:{bar->minimum(),bar->maximum()}){
+                    bar->setValue(value);
+                    QTest::qWait(50);
+                    if(!visible())hidden<<(value==bar->minimum()?"at the top":"at the end");
+                }
+                bar->setValue(saved);
+                QTest::qWait(50);
+            }
+            check(run&&run->isVisible()&&!run->isEnabled(),"Run is off: "+reason);
+            check(scroll&&hidden.isEmpty(),"blocked with visible reason "+reason+(hidden.isEmpty()?QString():" Hidden "+hidden.join(", ")));
+            check(run&&run->toolTip()==reason,"Run's tooltip gives the reason: "+reason);
         };
         auto axis=shell.findChild<QComboBox *>("limit_axis");
         if(!check(axis&&axis->isVisible()&&!axis->accessibleName().isEmpty(),"named axis control"))return 1;
@@ -2460,7 +2481,10 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         set("lower","-1");
         set("attempt_s","599");
         blocked("Check the attempt budget and worker limits. Silence must fit within the deadline.");
+        check(shell.screen()->grabWindow(shell.winId()).save(directory+"/blocked-setup.png"),"blocked setup capture");
         set("attempt_s","3600");
+        QTest::qWait(500);
+        check(button("limitRun")->isEnabled()&&button("limitRun")->toolTip().isEmpty(),"valid limits enable Run and drop the reason");
         // SE-FIT A2: gas volume uses the same form, range fields and preview.
         auto parameter=shell.findChild<QComboBox *>("limit_parameter");
         auto lowerField=shell.findChild<QLineEdit *>("limit_lower");
@@ -2472,7 +2496,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         auto weightless=shell.design;
         weightless.gravity.enabled=false;
         shell.applyDesignEdit(weightless,"Disable gravity for setup verification");
-        QTest::qWait(500);
+        settle(500);
         check(button("limitRun")->isEnabled(),"volume search needs no uniform gravity");
         button("limitCopySpec")->click();
         const auto copied=QJsonDocument::fromJson(QGuiApplication::clipboard()->text().toUtf8()).object();
@@ -2481,13 +2505,13 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         check(request&&request->gasVolume()&&request->spec.lo==0.2&&request->spec.hi==0.35,"copied volume specification passes the shared MCP validation "+copyWhy);
         shell.designUndo.undo();
         shell.runDesignAction("design.limit_search");   // Undo rebuilds the Study panel
-        QTest::qWait(600);
+        settle(600);
         // SE-FIT A2: a design parameter marked runtime, with its unit and legal range.
         parameter=shell.findChild<QComboBox *>("limit_parameter");
         if(!check(parameter,"parameter control after Undo"))return 1;
         parameter->setCurrentIndex(parameter->findData("runtime_parameter"));
         set("lower","-1");set("upper","1");
-        blocked("Mark a design parameter as runtime first.",true);
+        blocked("Mark a design parameter as runtime first.");
         parameter->setCurrentIndex(parameter->findData("gas_volume"));
         auto writable=shell.design;
         writable.parameters.append({"load","load_bo","0.25",false});
@@ -2496,14 +2520,14 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         shell.designSelection="load";
         shell.renderDesign();
         shell.showDesignPanel("Properties");
-        QTest::qWait(500);
+        settle(500);
         auto mark=shell.findChild<QCheckBox *>("designParameterRuntime");
         if(!check(mark&&!mark->isChecked(),"parameter properties offer the runtime mark"))return 1;
         mark->click();
-        QTest::qWait(500);
+        settle(500);
         check(!shell.design.parameters.isEmpty()&&shell.design.parameters.last().runtime,"runtime mark edits the design");
         shell.runDesignAction("design.limit_search");
-        QTest::qWait(600);
+        settle(600);
         parameter=shell.findChild<QComboBox *>("limit_parameter");
         if(!check(parameter,"parameter control for the marked design"))return 1;
         parameter->setCurrentIndex(parameter->findData("runtime_parameter"));
@@ -2513,7 +2537,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         QTest::qWait(500);
         check(!button("limitRun")->isEnabled(),"undeclared unit blocks the search");
         unit->setCurrentIndex(unit->findData("1"));
-        blocked("Keep the bounds inside the legal range.",true);
+        blocked("Keep the bounds inside the legal range.");
         set("legal_lower","-2");set("legal_upper","2");
         QTest::qWait(500);
         check(button("limitRun")->isEnabled()&&unit->isVisible(),"runtime parameter setup accepted");
@@ -2528,7 +2552,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         shell.designUndo.undo();
         shell.designUndo.undo();
         shell.runDesignAction("design.limit_search");
-        QTest::qWait(600);
+        settle(600);
         parameter=shell.findChild<QComboBox *>("limit_parameter");
         lowerField=shell.findChild<QLineEdit *>("limit_lower");
         if(!check(parameter&&lowerField&&parameter->currentData()=="gas_volume"&&lowerField->text()=="0.2","rebuilt panel keeps the volume search"))return 1;
@@ -2551,7 +2575,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         check(gasBox&&gasBox->count()==0&&preview()["gas"].toString().isEmpty(),"suppressed gas absent");
         shell.designUndo.undo();
         shell.runDesignAction("design.limit_search");
-        QTest::qWait(600);
+        settle(600);
         check(button("limitRun")&&button("limitRun")->isEnabled()&&preview()==initialPreview,
               "undo restores gas and valid setup");
         check(engine.stateRevision==revision&&limitSearchEvidence(shell).isEmpty(),"setup dispatches no solve");
