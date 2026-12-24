@@ -1795,9 +1795,18 @@ into a directory with spaces and non-ASCII characters and checks the
 manifest. It runs `--verify-package DIR` in the installed GUI with no
 EVOLVERPATH and only Windows on PATH: open `cube.fe` by name, `g 5`, help,
 save a snapshot under a non-ASCII name, reload it, and File > Exit. It also
-runs the CLI, uninstalls, and checks what is removed and what is kept. Its
+runs the CLI, uninstalls, and checks what is removed and what is kept. Each
+run writes a new `gui`, `gui-2`, ... directory, and `-RemoveTestFiles` removes
+only a snapshot in a private directory made during that run. Its
 first line says whether the run was a clean-machine gate or a developer
 pre-check.
+
+After changing `stage.ps1`, `selftest.ps1` or `gui/verify_package.cpp`, run
+`packaging/windows/safety-check.ps1 -Gui bin`. It uses sentinel files and
+stand-in tools in `build-package-check/` to check that nothing foreign is
+removed or overwritten. It installs nothing. `stage.ps1` replaces only the
+staging directory it made itself. After an upgrade from an older version,
+choose a new `-Out`.
 
 ## Fluid modeler core (FM1)
 

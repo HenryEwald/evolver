@@ -170,11 +170,23 @@ int verifyPackage(Shell &shell,Engine &,const QString &,const QString &directory
     // selftest.ps1 reads the "snapshot" line and removes only that file.
     QTemporaryDir own(QDir(work).filePath("package-self-test-XXXXXX"));
     own.setAutoRemove(false);
-    check(own.isValid() && same(QFileInfo(own.path()).absolutePath(),work),
-          "a private snapshot directory is created in the working directory");
+    const bool ownDirectory=own.isValid() && same(QFileInfo(own.path()).absolutePath(),work);
+    check(ownDirectory,"a private snapshot directory is created in the working directory");
+    // FIX-299: without it the snapshot path would be relative and could name
+    // the user's own file, so stop before saving. selftest.ps1 also gets no
+    // "snapshot" line and removes nothing.
+    if(!ownDirectory) {
+        log<<"RESULT FAIL "<<count<<" checks, stopped before saving\n";
+        return 1;
+    }
     const auto snapshot=QDir(own.path()).filePath(QString::fromUtf8("package self-test \xC3\xBC\xE6\xB5\x8B.dmp"));
+    const bool unused=!QFileInfo::exists(snapshot) && !QFileInfo(snapshot).isSymLink();
+    check(unused,"the snapshot name is new in its private directory");
+    if(!unused) {
+        log<<"RESULT FAIL "<<count<<" checks, stopped before saving\n";
+        return 1;
+    }
     log<<"snapshot "<<QDir::toNativeSeparators(snapshot)<<'\n';
-    check(!QFileInfo::exists(snapshot),"the snapshot name is new in its private directory");
     check(shell.saveSnapshot(snapshot) && settled() && QFileInfo(snapshot).size()>0,
           "Save snapshot writes "+QDir::toNativeSeparators(snapshot));
     check(shell.openModel(snapshot) && settled() &&
