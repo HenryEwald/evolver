@@ -2686,7 +2686,6 @@ void registerDesign(QList<ActionSpec> &list)
         {"design.create_4", "DESIGN", "CREATE", 6, "ev-plate", false},
         {"design.create_7", "DESIGN", "CREATE", 7, "ev-tank", false},
         {"design.create_domed_tank", "DESIGN", "CREATE", 8, "ev-tank-domed", false},
-        {"design.configure_tank", "DESIGN", "CREATE", 9, "ev-tank-family", false},   // SE-FIT D1
         {"design.import_cad", "DESIGN", "INSERT", 0, "ev-import", true},   // D-259
         {"design.cad_convert_face", "DESIGN", "INSERT", 1, "ev-wall", false},   // D-259 Task 10
         {"design.cad_fit_face", "DESIGN", "INSERT", 2, "ev-classify", false},
@@ -2702,6 +2701,7 @@ void registerDesign(QList<ActionSpec> &list)
         {"design.pattern", "DESIGN", "SHAPE", 1, "ev-pattern", false},
         {"design.split", "DESIGN", "SHAPE", 2, "ev-trim", false},
         {"design.offset_face", "DESIGN", "SHAPE", 3, "ev-offset", false},
+        {"design.configure_tank", "DESIGN", "SHAPE", 4, "ev-tank-family", false},   // SE-FIT D1; SHAPE folds before INSPECT
         {"design.role_liquid", "DESIGN", "ASSIGN", 0, "ev-liquid", false},
         {"design.role_gas", "DESIGN", "ASSIGN", 1, "ev-bubble", false},
         {"design.role_wall", "DESIGN", "ASSIGN", 2, "ev-wall", false},
