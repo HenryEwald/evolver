@@ -59,6 +59,9 @@ static char *linestart;
 static int  bracket_depth; 
 
 /* precedence levels for knowing how to parenthesize */
+/* These follow the %left and %right lines in command.yac.  The operand on the
+   side that does not associate gets the next higher level, so an operator of
+   the same level there keeps its parentheses: x*(y idiv z), (x<y)<z. */
 #define PREC_INDEX    55
 #define PREC_POW      50
 #define PREC_UMINUS   45
@@ -74,6 +77,21 @@ static int  bracket_depth;
 #define PREC_COND     13
 #define PREC_ASSIGN   10
 #define PREC_ARG       0
+
+/* parentheses for an operator of level prec inside one of level prec_parent */
+static void open_paren(int prec_parent, int prec)
+{ if ( prec_parent > prec )
+  { strcpy(pos,"(");
+    pos++;
+  }
+}
+
+static void close_paren(int prec_parent, int prec)
+{ if ( prec_parent > prec )
+  { strcpy(pos,")");
+    pos++;
+  }
+}
 
 /**************************************************************************
 *
@@ -761,7 +779,7 @@ void exprint_recur(
          break;
 
       case DOT_NODE:
-         binary_print(node,prec_parent,PREC_MUL," * ",PREC_MUL);
+         binary_print(node,prec_parent,PREC_MUL," * ",PREC_MUL+1);
          break;
 
       case ARRAY_LVALUE_INDEXED_NODE:
@@ -817,7 +835,7 @@ void exprint_recur(
 		  exprint_recur(node+node->left,node->op1.intval=='*'?PREC_MUL:PREC_ADD);
          sprintf(pos," %c ",node->op1.intval);
          pos += strlen(pos);
-         exprint_recur(node+node->right,node->op1.intval=='*'?PREC_MUL:PREC_ADD);
+         exprint_recur(node+node->right,(node->op1.intval=='*'?PREC_MUL:PREC_ADD)+1);
          break;
 
       /* end whole-array syntax */
@@ -2457,9 +2475,13 @@ void exprint_recur(
          return;
 
       case PUSHCONST_NODE:
-         strcpy(pos,exact_real(node->op1.real));
+       { char *number = exact_real(node->op1.real);
+         /* a leading minus sign reads back as a unary minus */
+         int paren = (number[0] == '-') && (prec_parent > PREC_UMINUS);
+         sprintf(pos,paren ? "(%s)" : "%s",number);
          pos += strlen(pos);
          return;
+       }
 
       case PUSHPI_NODE:
          sprintf(pos,"pi");
@@ -2654,16 +2676,16 @@ void exprint_recur(
          return;
 
       case ARRAY_ADD_NODE:
-         binary_print(node,prec_parent,PREC_ADD," + ",PREC_ADD);
+         binary_print(node,prec_parent,PREC_ADD," + ",PREC_ADD+1);
          return;
 
       case ARRAY_SUBTRACT_NODE:
-         binary_print(node,prec_parent,PREC_ADD," - ",PREC_ADD);
+         binary_print(node,prec_parent,PREC_ADD," - ",PREC_ADD+1);
          return;
 
       case ARRAY_MULTIPLY_NODE:
       case ARRAY_SCALAR_MULTIPLY_NODE:
-         binary_print(node,prec_parent,PREC_MUL," * ",PREC_MUL);
+         binary_print(node,prec_parent,PREC_MUL," * ",PREC_MUL+1);
          return;
 
       case ARRAY_SCALAR_DIVIDE_NODE: // special, since denominator got swapped to first
@@ -2682,7 +2704,7 @@ void exprint_recur(
         break;
 
       case PLUS_NODE:
-         binary_print(node,prec_parent,PREC_ADD," + ",PREC_ADD);
+         binary_print(node,prec_parent,PREC_ADD," + ",PREC_ADD+1);
          return;
 
       case MINUS_NODE:
@@ -2694,7 +2716,7 @@ void exprint_recur(
          return;
 
       case TIMES_NODE:
-         binary_print(node,prec_parent,PREC_MUL,"*",PREC_MUL);
+         binary_print(node,prec_parent,PREC_MUL,"*",PREC_MUL+1);
          return;
 
       case DIVIDE_NODE:
@@ -2728,19 +2750,23 @@ void exprint_recur(
          return;
 
       case INV_NODE:
+         open_paren(prec_parent,PREC_POW);
          exprint_recur(node+node->left,PREC_POW);
          sprintf(pos,"^(-1)");
          pos += strlen(pos);
+         close_paren(prec_parent,PREC_POW);
          return;
 
       case INTPOW_NODE:
+         open_paren(prec_parent,PREC_POW);
          exprint_recur(node+node->left,PREC_POW);
-         sprintf(pos,"^%1d",node->op1.intpow);
+         sprintf(pos,node->op1.intpow < 0 ? "^(%1d)" : "^%1d",node->op1.intpow);
          pos += strlen(pos);
+         close_paren(prec_parent,PREC_POW);
          return;
 
       case POW_NODE:
-         binary_print(node,prec_parent,PREC_POW,"**",PREC_POW);
+         binary_print(node,prec_parent,PREC_POW,"**",PREC_POW+1);
          return;
 
       case MAXIMUM_NODE:
@@ -2806,11 +2832,13 @@ void exprint_recur(
          return;
 
       case SQR_NODE:
+         open_paren(prec_parent,PREC_POW);
          sprintf(pos,"(");
          pos += strlen(pos);
          exprint_recur(node+node->left,PREC_ARG);
          sprintf(pos,")^2");
          pos += strlen(pos);
+         close_paren(prec_parent,PREC_POW);
          return;
 
       case SQRT_NODE:
@@ -2974,15 +3002,19 @@ void exprint_recur(
          return;
       
       case CHS_NODE:
+         open_paren(prec_parent,PREC_UMINUS);
          sprintf(pos," -");
          pos += strlen(pos);
          exprint_recur(node+node->left,PREC_UMINUS);
+         close_paren(prec_parent,PREC_UMINUS);
          return;
       
       case NOT_NODE:
+         open_paren(prec_parent,PREC_NOT);
          sprintf(pos," not ");
          pos += strlen(pos);
          exprint_recur(node+node->left,PREC_NOT);
+         close_paren(prec_parent,PREC_NOT);
          return;
       
       case VIEW_MATRIX_NODE:
@@ -3407,10 +3439,10 @@ void exprint_recur(
          binary_print(node,prec_parent,PREC_COMP," < ",PREC_COMP);
          return;
      case AND_NODE:
-         binary_print(node,prec_parent,PREC_AND," && ",PREC_AND);
+         binary_print(node,prec_parent,PREC_AND," && ",PREC_AND+1);
          return;
      case OR_NODE:
-         binary_print(node,prec_parent,PREC_OR," || ",PREC_OR);
+         binary_print(node,prec_parent,PREC_OR," || ",PREC_OR+1);
          return;
      case CONJUNCTION_END_NODE:     
          exprint_recur(node+node->left,prec_parent);
@@ -3444,18 +3476,13 @@ void binary_print(
   int prec2
 )
 {
-  if ( prec_parent > prec1 ) 
-   { sprintf(pos,"(");
-     pos += strlen(pos);
-   }
-  exprint_recur(node+node->left,prec1);
+  open_paren(prec_parent,prec1);
+  /* comparisons are the only right associative operators */
+  exprint_recur(node+node->left,prec1 == PREC_COMP ? prec1+1 : prec1);
   sprintf(pos,"%s",op);
   pos += strlen(pos);
   exprint_recur(node+node->right,prec2);
-  if ( prec_parent > prec1 )
-    { sprintf(pos,")");
-      pos += strlen(pos);
-    }
+  close_paren(prec_parent,prec1);
   return;
 } // end binary_print()
 
