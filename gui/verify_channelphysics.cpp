@@ -1,5 +1,6 @@
 #include "verify_workspacecommon.h"
 #include "shell.h"
+#include "verifysettle.h"
 #include "ide/programrunner.h"
 #include "engine.h"
 #include "viewport.h"
@@ -85,7 +86,7 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
     auto drain=[&]{const auto bytes=active.records.join('\n').toUtf8()+"\n";const bool ok=active.traceComplete()&&records.write(bytes)==bytes.size()&&records.flush();if(ok)active.releaseEventRecords();return check(ok,"engine event evidence archived");};
     auto save=[&](const QString &path,const QByteArray &bytes){QFile f(out.filePath(path));return f.open(QIODevice::WriteOnly)&&f.write(bytes)==bytes.size();};
     auto wait=[](auto condition,int limit=30000){QElapsedTimer t;t.start();while(!condition()&&t.elapsed()<limit)QTest::qWait(20);return condition();};
-    auto settle=[&](int limit=30000){return wait([&]{return active.ready&&!active.busy()&&active.inputContext().isEmpty();},limit)&&(QTest::qWait(120),active.ready&&!active.busy());};
+    auto settle=[&](int limit=30000){return Verify::settled(shell,active,limit);};
     auto number=[](const QJsonValue &v){return v.isString()?v.toString().toDouble():v.toDouble(NAN);};
     auto relative=[](double x,double y){return std::abs(x-y)/qMax(qMax(std::abs(x),std::abs(y)),1e-30);};
     auto button=[&](const QString &name){auto b=shell.findChild<QPushButton *>(name);if(!check(b&&b->isEnabled(),"Study control "+name))return false;b->click();QTest::qWait(60);return true;};

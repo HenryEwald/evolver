@@ -1,5 +1,6 @@
 #include "verify_workspacecommon.h"
 #include "shell.h"
+#include "verifysettle.h"
 #include "ide/programrunner.h"
 #include "engine.h"
 #include "viewport.h"
@@ -104,7 +105,7 @@ int verifyFluidWalls(Shell &shell, Engine &active, const QString &directory)
         return condition();
     };
     auto settle = [&](Engine &e, int limit = 30000) {
-        return wait([&] { return e.ready && !e.busy() && e.inputContext().isEmpty(); }, limit) && (QTest::qWait(120), e.ready && !e.busy());
+        return Verify::settled(shell, e, limit);
     };
     auto number = [](const QJsonValue &v) { return v.isString() ? v.toString().toDouble() : v.toDouble(NAN); };
     auto compare = [&](double a, double b, double tolerance, const QString &what) {

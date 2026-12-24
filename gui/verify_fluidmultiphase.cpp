@@ -1,5 +1,6 @@
 #include "verify_workspacecommon.h"
 #include "shell.h"
+#include "verifysettle.h"
 #include "engine.h"
 #include "viewport.h"
 #include "actions.h"
@@ -53,7 +54,7 @@ int verifyFluidMultiphase(Shell &shell,Engine &engine,const QString &directory) 
     auto check=[&](bool ok,QString text){log<<(ok?"PASS ":"FAIL ")<<text<<'\n';log.flush();passed&=ok;};
     auto save=[&](QString name,QByteArray data){QFile f(out.filePath(name));return f.open(QIODevice::WriteOnly)&&f.write(data)==data.size();};
     auto wait=[&](auto predicate,int limit=30000){QElapsedTimer t;t.start();while(!predicate()&&t.elapsed()<limit)QTest::qWait(10);return predicate();};
-    auto settle=[&](Engine &e,int limit=30000){return wait([&]{return e.ready&&!e.busy()&&e.inputContext().isEmpty();},limit)&&(QTest::qWait(150),e.ready&&!e.busy());};
+    auto settle=[&](Engine &e,int limit=30000){return Verify::settled(shell,e,limit);};
     auto command=[&](QString text,int limit=30000){return shell.dispatch(text,"Fluid multiphase verification")&&settle(engine,limit);};
     auto number=[](QJsonValue v){return v.toString().toDouble();};
     auto body=[&](int i){return engine.stateValues["bodies"].toArray().at(i).toObject();};
