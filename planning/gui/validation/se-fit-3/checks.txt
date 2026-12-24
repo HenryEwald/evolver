@@ -1,0 +1,34 @@
+SE-FIT D1 and Screen 09: Tank family (2026-12-23)
+Built with Qt 6.8.3 and MinGW 13.1.0 in build-gui; engine and CLI unchanged.
+
+What it is: DESIGN > SHAPE > Configure tank. One Properties form over the existing DomedTank
+wall, a Ring with the Obstacle role and a gas Sphere. Aspect ratio is the axial semi-axis over
+the radius; a flat end is 0.
+
+Unit suites, final build: tankFamilyModel 104, tankFamilyRing 11, all PASS.
+  capacity   without a baffle equals pi R^2 L + 2 pi R^2 (a1 + a2)/3 to 1e-13 for equal,
+             unequal and one flat end, the flat cylinder and the zero-length sphere; the
+             integral of the generated containment outline agrees to 1e-6
+  refusals   20 cases name the row and return no design: dimensions, two flat ends with no
+             length, baffle or seed outside, blocked or too wide opening, seed on wall or ring
+  other      each gas start generates with positive volume; a turned and moved tank carries
+             its baffle and bubble; saved designs read back
+CLI, check-tank-family.py on the 11 exported datafiles: 14/14 PASS.
+  volume     positive at the start; at its target after g 20, r, g 20
+  contact    a bubble grown in the opening and an interior bubble press on the ring (67 and
+             111 vertices), residual -2e-9 and -9.6e-9; a lower bubble presses on the end (21),
+             residual -9.5e-9; no edge crosses the ring
+  limit      growing in steps of 0.6 without fluid_obstacle_refine lets edges cross the ring;
+             fluid_obstacle_check reports it (124 to 340 edges). Refine between steps.
+Window route tank-family, DPR 1.5: 59/59, RESULT PASS. Failed Apply keeps the document and the
+Undo count, valid Apply is one entry, Undo, Reset, Close, reopening from the baffle, Apply to
+the engine.
+Defects found by looking at the captures or by neighbor routes, then fixed:
+  - the camera was not fitted, so a 40 mm tank was not visible; now fitted for a new tank
+  - the Start a design card covered the draft
+  - the opaque wall hid the baffle and the seed; a tank with either is now see-through
+  - the button in CREATE pushed INSPECT into a menu at scale 2 (design-commands failed);
+    it is in SHAPE, which folds first
+Screen 09 against the approved mockup, light and dark: pass with differences. Extra rows Half
+thickness, Seed offset and Capacity, and a Close button; units are not repeated in the fields;
+the seed keeps the approved 7 mm, which the mockup draws larger. User sign-off pending.

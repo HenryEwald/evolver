@@ -4939,3 +4939,19 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Codex static review, 2026-12-23
 - Triage: unconfirmed
 - Status: Reported
+
+### FIX-333: The refine button is not visible on the Evolve toolbar at scale 2
+
+- Date: 2026-12-23
+- Build: build-gui evolver-gui.exe at 08357f35, and a build of 0c9d9016 (before SE-FIT D1)
+- Kind: gui
+- Class: product
+- Origin: existing
+- Tried: regressions.ps1 -Routes control-help on both builds.
+- Observed: 57 of 58 on both. The child window at QT_SCALE_FACTOR 2 reports "8. the toolbar refineAction card shows 'r': no visible button".
+- Expected: The route passes, as recorded earlier at 54/54.
+- Error text: none
+- Workaround: type r, or use the Mesh menu.
+- Session: Claude Code, 2026-12-23 (relay D1)
+- Triage: the change that introduced it was not looked for.
+- Status: Reproduced
