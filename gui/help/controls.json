@@ -5389,7 +5389,7 @@
         "doc/commands.htm#do",
         "gui/actions.cpp:evolve.converge"
       ],
-      "command": "{ gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < {limit} and abs(gui_converge_previous - total_energy) > {tolerance} and breakflag == 0) }",
+      "command": "{ gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; 'g'; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < {limit} and abs(gui_converge_previous - total_energy) > {tolerance} and breakflag == 0) }",
       "manual": "commands.htm#do",
       "act": "trigger",
       "how": "Sends one `do { g } while (...)` loop. The engine itself tests the energy change and the iteration limit after each step, so the loop needs no round trips. Stop ends it at a safe point.",
