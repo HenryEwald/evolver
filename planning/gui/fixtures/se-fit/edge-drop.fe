@@ -1,0 +1,90 @@
+// SE-FIT D4: a drop on a flat face, held at the straight edge of that face.
+// Original fixture; it reproduces no published figure. See README.md in this folder.
+//
+// Solid: x < 0, z < 0. The drop sits on the top face z = 0; the edge is the line x = z = 0
+// and the side face x = 0, z < 0 is dry.
+// Length unit: L = (drop volume)^(1/3), so the volume is 1. Energy unit: sigma*L^2.
+// Gravity: g = |g| (sin(phi), 0, -cos(phi)): phi = 0 presses the drop on the face,
+// phi = 90 pulls it straight over the edge, phi > 90 also lifts it off the face.
+// Bo = (rho_drop - rho_gas) |g| L^2 / sigma.
+//
+// Contact: on the face the contact line is free and meets it at the angle theta. It cannot
+// pass the edge (constraint 2), so it is pinned where it touches it. There the angle psi from
+// the wetted face through the liquid may be anything from theta to theta + 90 (Gibbs).
+// Measured event: the largest psi on the edge reaches theta + 90, and the liquid would wet the
+// side face. The side face itself is not modelled, so nothing after the event is represented.
+// Mirror plane: y = 0. The file holds the half y > 0; the body volume is 1/2.
+parameter theta = 60
+parameter phi = 90
+parameter bond = 0.2       // after changing it also set weight.modulus := -bond
+parameter gx = sin(phi*pi/180)   // set gx and gz again after changing phi
+parameter gz = cos(phi*pi/180)
+parameter wet = cos(theta*pi/180)
+
+constraint 1              // top face, with the wetted area as an edge integral
+formula: z
+energy:
+e1: wet*y                 // the contact edges run so that the integral of y dx is minus the area
+e2: 0
+e3: 0
+constraint 2 nonnegative  // the contact line stays on the face
+formula: -x
+constraint 3              // mirror plane
+formula: y
+
+integral_order_2d 2       // exact for this quadratic integrand
+
+quantity weight energy modulus -bond global_method facet_vector_integral
+vector_integrand:
+q1: gx*x^2/2
+q2: 0
+q3: -gz*z^2/2
+
+vertices
+1 -1 0   0 constraints 1 2 3
+2  0 0   0 constraints 1 2 3
+3  0 0.5 0 constraints 1 2
+4 -1 0.5 0 constraints 1 2
+5 -1 0   1 constraint 3
+6  0 0   1 constraint 3
+7  0 0.5 1
+8 -1 0.5 1
+edges
+2 2 3 constraints 1 2
+3 3 4 constraints 1 2
+4 4 1 constraints 1 2
+5 5 6 constraint 3
+6 6 7
+7 7 8
+8 8 5
+9 1 5 constraint 3
+10 2 6 constraint 3
+11 3 7
+12 4 8
+faces
+2 2 11 -6 -10
+3 3 12 -7 -11
+4 4 9 -8 -12
+5 5 6 7 8
+bodies
+1 2 3 4 5 volume 0.5
+
+read
+hmax := 0.15   // edge length away from the solid edge
+hc := 0.05     // edge length at the solid edge
+// psi, in degrees, of the facet on each contact edge held at the solid edge.
+define edge attribute held integer
+define edge attribute psi real
+procedure angles () {
+  set edge held 0; set edge psi 0;
+  foreach edge ee where on_constraint 1 and max(ee.vertex vv,abs(vv.x)) < 1e-6 do {
+    ee.held := 1;
+    foreach ee.facet ff do foreach ff.vertex vv where vv.z != 0 do
+      ee.psi := atan2(vv.z,-vv.x)*180/pi;
+  };
+}
+procedure tidy () {
+  refine edge ee where ee.length > 1.4*minimum(hmax, hc+0.3*sqrt(avg(ee.vertex vv,vv.x)^2+avg(ee.vertex vv,vv.z)^2));
+  delete edge ee where ee.length < 0.4*minimum(hmax, hc+0.3*sqrt(avg(ee.vertex vv,vv.x)^2+avg(ee.vertex vv,vv.z)^2));
+  u; V; u;
+}
