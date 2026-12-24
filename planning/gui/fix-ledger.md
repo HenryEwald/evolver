@@ -3420,7 +3420,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: run without `-p`, or with `-p1`.
 - Session: agent (D-279)
 - Triage: reproduced
-- Status: open
+- Status: Fixed in commit c9fc8ef6. A worker stops its task and the main thread raises the error, on Windows and Linux. scripts/thread-error-check.py runs six failing models 10 times each with -p2 and -p4. Evidence: [checks](validation/fix-ledger/threads/checks.txt).
 
 ### FIX-330: Settings "Restart engine" ignores a changed thread count
 
