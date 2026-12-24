@@ -135,6 +135,8 @@ int Viewport::commandHandleAt(QPointF pixel) const
 {
     double nearest = 12;
     int found = -1;
+    if (designCovered())
+        return found;
     for (int i = 0; i < commandHandles.size(); ++i) {
         const auto end = commandHandleEnd(commandHandles[i]);
         const double distance = QLineF(pixel, end).length();

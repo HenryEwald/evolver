@@ -23,6 +23,7 @@ struct Admission {
 struct ToolContext {
     std::shared_ptr<Admission> admission=std::make_shared<Admission>();
     bool jobUsage=false; // internal only: command time is already included by a server job
+    bool undo=false; // internal only: puts back a checkpoint, so it runs and is charged even with no time left
     QJsonValue requestId,progressToken;
     std::function<void(double,double,const QString &)> progress=[](double,double,const QString &) {};
     std::function<bool()> cancelled=[] { return false; };

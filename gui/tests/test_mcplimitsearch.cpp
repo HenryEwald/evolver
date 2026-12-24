@@ -687,6 +687,9 @@ UNIT_SUITE(mcpLimitFamily)
     auto stop = driveFamily(*req, [](double) { return 0.1; }, {}, {}, 0);
     int cancelled = 0; for (const auto &c : stop.run.cases) cancelled += c.status == "cancelled";
     u.check(stop.terminal && stop.run.state == "cancelled" && stop.calls == 1 && cancelled == 5, "family stop: one search, five cases cancelled");
+    auto last = driveFamily(*req, [](double) { return 0.1; }, {}, {}, 5);
+    u.check(last.terminal && last.run.state == "cancelled" && last.calls == 6 && last.run.cases.back().status != "done",
+            "family stop: stopping the last open case is not recorded as done");
 
     // Time limit: no search starts once affordable() is false.
     auto spent = driveFamily(*req, [](double) { return 0.1; }, {}, [](int calls) { return calls < 2; });

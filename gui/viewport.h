@@ -344,6 +344,9 @@ private:
     bool pressCommandHandle(QPointF);
     void moveCommandHandle(QPointF);
     bool commandHandleDragging = false;
+    // An export preview replaces the design on screen, so the hidden design takes no pointer or sketch key.
+    bool designCovered() const {return cameraMode==CameraMode::Local && showingExportPreview();}
+    bool coveredPress = false;   // the held press began over a preview
     Fluid::CommandHandle commandHandleStart;
     QPointF commandHandleFrom, commandHandleLast;
     double commandHandleAngle = 0;

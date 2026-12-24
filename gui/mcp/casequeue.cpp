@@ -106,10 +106,11 @@ QString scan(const QString &text,const std::function<QString(const QString &)> &
 }
 QString fileUse(const QString &code)
 {
-    static const QRegularExpression other("\\b(load|addload|replace_load|permload|system|exec|chdir|parameter_file|phasefile|wulff|colormap)\\b(?!\\s*:?=)",
+    static const QRegularExpression other("\\b(?:load|addload|replace_load|permload|system|exec|parallel_exec|task_exec|load_library|geompipe|geomview|chdir|parameter_file|phasefile|wulff|colormap)\\b(?!\\s*:?=)"
+                                          "|\\bcolorfile\\b|(?<!\\|)\\|(?!\\|)", // colorfile := reads its file; one | starts a program
                                           QRegularExpression::CaseInsensitiveOption);
     const auto match=other.match(code);
-    return match.hasMatch()?match.captured(1).toLower():QString();
+    return match.hasMatch()?match.captured(0).toLower():QString();
 }
 QString resolveInclude(const QString &name,const QString &folder)
 {
@@ -273,8 +274,12 @@ QString queueCommandRefusal(const QString &commands)
     QString code,problem;
     scan(commands,[&problem](const QString &) { problem="The commands contain #include"; return QString(); },&code,&problem);
     if(!problem.isEmpty()) return problem;
-    static const QRegularExpression files("\\b(read|dump)\\b(?!\\s*:?=)|>\\s*\"|>>|\\|\\s*\"",QRegularExpression::CaseInsensitiveOption);
-    const auto use=files.match(code).hasMatch()?files.match(code).captured(0).trimmed():fileUse(code);
+    static const QRegularExpression files("\\b(read|dump|logfile|keylogfile|postscript|ooglfile|binary_off_file)\\b(?!\\s*:?=)|>\\s*\"|>>",QRegularExpression::CaseInsensitiveOption);
+    // The one-letter commands that ask for a file name.
+    static const QRegularExpression asks("\\b[dFP]\\b(?!\\s*:)");
+    auto use=files.match(code).captured(0).trimmed();
+    if(use.isEmpty()) use=asks.match(code).captured(0);
+    if(use.isEmpty()) use=fileUse(code);
     return use.isEmpty()?QString():"The commands use "+use+". A queue case may not reach other files; its final state is saved for you.";
 }
 double queueBalance(const JobManager &jobs) { return jobs.hourBudget*3600-jobs.runtimeSeconds(); }

@@ -19,12 +19,12 @@ UNIT_SUITE(mcpCaseQueue)
     u.check(source.error.isEmpty() && source.includes.size()==2,"nested includes are found; comments are not: "+source.error);
     u.check(source.model.contains("PARAMETER inner = 2") && !source.model.contains("#include \"lib"),"the frozen model holds the included text");
     u.check(source.includes[0].toObject().value("path")=="lib/loads.inc" && source.includes[1].toObject().value("path")=="lib/inner.inc","include paths are relative and in order");
-    for(const auto &text:{"vertices\nread\nread \"other.cmd\"\n","vertices\nread\nread name\n","parameter_file \"p\"\n","vertices\nread\nsystem \"x\"\n","#include \"none.inc\"\n","#include \"lib/*.inc\"\n","#include \"../../out.inc\"\n","/* open","\"open"}) {
+    for(const auto &text:{"vertices\nread\nread \"other.cmd\"\n","vertices\nread\nread name\n","parameter_file \"p\"\n","vertices\nread\nsystem \"x\"\n","vertices\nread\ng | name\n","vertices\nread\ncolorfile := \"x\"\n","vertices\nread\nload_library \"x\"\n","#include \"none.inc\"\n","#include \"lib/*.inc\"\n","#include \"../../out.inc\"\n","/* open","\"open"}) {
         put("bad.fe",text); u.check(!readQueueSource(policy,project,"bad.fe").error.isEmpty(),QString("refused datafile: ")+text);
     }
     put("loop.fe","#include \"loop.fe\"\n"); u.check(readQueueSource(policy,project,"loop.fe").error.contains("nested too deeply"),"an include loop ends");
-    for(const auto &text:{"g 10; r","if total_energy > 3 then g","print \"dump load > x\"","load := 2; g"}) u.check(queueCommandRefusal(text).isEmpty(),QString("allowed commands: ")+text);
-    for(const auto &text:{"dump \"x\"","read \"x\"","list vertices > \"x\"","g >> \"x\"","g | \"x\"","LOAD \"x\"","exec sprintf(\"x\")"}) u.check(!queueCommandRefusal(text).isEmpty(),QString("refused commands: ")+text);
+    for(const auto &text:{"g 10; r","if total_energy > 3 then g","print \"dump load > x\"","load := 2; g","if a > 1 || b > 2 then g","set facet color red; D"}) u.check(queueCommandRefusal(text).isEmpty(),QString("allowed commands: ")+text);
+    for(const auto &text:{"dump \"x\"","read \"x\"","list vertices > \"x\"","g >> \"x\"","g | \"x\"","LOAD \"x\"","exec sprintf(\"x\")","g | name","g >> name","logfile \"x\"","keylogfile name","PostScript \"x\"","ooglfile \"x\"","binary_off_file \"x\"","geompipe \"x\"","geomview \"x\"","parallel_exec \"x\"","task_exec 1,\"x\"","load_library \"x\"","colorfile := \"x\"","d\nname","P 3","g; F"}) u.check(!queueCommandRefusal(text).isEmpty(),QString("refused commands: ")+text);
 
     EnginePool pool(project+"/engine",project,policy); SessionManager sessions(pool,policy,project); JobManager jobs;
     const QJsonArray cases{QJsonObject{{"file","a.fe"},{"commands","g 1"}},QJsonObject{{"after","1"},{"commands","g 2"}},QJsonObject{{"file","a.fe"},{"after","2"},{"time_s",30}}};

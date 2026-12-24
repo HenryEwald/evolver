@@ -81,6 +81,9 @@ UNIT_SUITE(mcpCoreTools)
     sessions.remainingSeconds=[] { return 0.; };
     r=call("engine_command",{{"command","g 1"}});
     u.check(r.isError && r.structured.value("needs_confirmation").toBool() && charges==beforeJob,"exhausted interactive budget refuses before dispatch and charge");
+    ToolContext undo; undo.undo=true;
+    runWorkspaceCommand(sessions,"fake","g 1",undo,[&](ToolResult result) { jobReply=result; },20,"mesh_cleanup");
+    u.check(!jobReply.isError && charges==beforeJob+1,"a checkpoint restore runs and is charged after the budget is spent");
     sessions.remainingSeconds={};
     w.fail=true; const int beforeFailure=charges;
     r=call("engine_command",{{"command","bad"}});
