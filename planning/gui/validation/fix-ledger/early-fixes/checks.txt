@@ -1,0 +1,47 @@
+Entries implemented before the relay (FIX-001, 017 to 021, 028), 2026-12-24
+
+Base: 124a563a. Candidate: 80825919 on claude/fix-ledger. Windows 11, Qt 6.8.3, MinGW 13.1.
+sha256 (first 16)  candidate evolver-gui.exe 3a193d52701f1a1f, engine 3d77a92b2754a963
+
+INTEGRATION
+  c3464bdc (2026-12-12) holds the fixes of FIX-001, 017, 018, 019, 020 and 021.
+  e3fed1b2 (2026-12-11) holds the fix of FIX-028. Both are ancestors of 678bab9c, the base of this branch.
+
+METHOD
+  The routes that first covered these entries (tutorial-coach, agent-overlay, agent-chat, editor-assist) take
+  keyboard focus, so they need the user's permission and were NOT RUN. The new route early-fixes replays the
+  original cases in a real window off the desktop, without focus or OS input. Unit suite fehover replays FIX-021.
+  early-fixes, candidate  21/21 at display scales 1.5, 1.0 and 2.0
+  Undo test: with the earlier fixes removed from the source, each of its checks for them fails (two builds: 11/21 with
+    all removed, and 19/21 with the two chat fixes removed, after checks 9 and 10 were made stricter because they
+    had passed in the first).
+
+RESULTS
+  FIX-001  Show target reveals the hidden Project pane, and the hidden drawer on Problems. Works in the base.
+  FIX-017  STILL FAILED in the base, 20/21: all markers were whole and apart, but the tag Section plane covered the
+           viewport buttons beside it and the tag Console covered three buttons of the dock header.
+           Fixed in 130a78cc: a tag that has no clear side slides along its target, and a tag inside a large target
+           moves off that target's controls. unit tutorialPlacement: base 8 pass, 2 fail; candidate 10 pass.
+           The capture was viewed: no tag covers a button.
+  FIX-018  The transcript shows 24 lines, 387 of 618 px of the Chat tab, with four chips and the banner, in the dock at
+           its default 360 px width (window 1600 x 960). Works in the base.
+  FIX-019  The chips read in full and wrap to three rows at 360 px. Works in the base. The capture was viewed.
+  FIX-020  A problem squiggle keeps its range and wavy style during Find, after the marks are cleared and after the
+           find bar leaves the document. Works in the base. Route ide-navigation checks the range too.
+  FIX-021  All 197 datafile and 289 command keywords reach a manual topic. Six (conserved, tolerance, method,
+           modulus, quantity, diffusion) STILL SHOWED no text in the base: their heading is followed directly by
+           another anchor, which ended the topic. Fixed in 30d3789e. unit fehover: base 15 pass, 2 fail;
+           candidate 17 pass.
+  FIX-028  With the application's default location (the test profile of QStandardPaths), critical fill and regime map
+           make their run folders under the application data folder and nothing beside the design. The Project
+           tree hides critical-fill-* and regime-map-* folders. Works in the base.
+           No run folder was moved or deleted. The main checkout's fe/ holds none today (0 critical-fill-* and
+           0 regime-map-* folders, seen before this work ran any search).
+
+NEIGHBORS (candidate)
+  ide-navigation 84/84, ide-diagnostics 58/58, ide-editor 126/126, ide-writing 35/35, tutorial 61/61 (three scales).
+  All unit suites: 481 suites, 16383 passed, 0 failed.
+  Not run: the four serial routes above.
+
+NEW
+  FIX-436: a callout on a control inside a highlighted dock shows only its number, not its text.

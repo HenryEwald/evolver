@@ -62,7 +62,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: Show target raises the Editor side panel on Project (or the bottom drawer on Problems), as `Player` already does for docks and `editor.line:N` (gui/tutorial/player.cpp, parameterised-target reveal). gui/tutorials/README.md lists both as catalog targets.
 - Workaround: Removed both stops from research/aae518-project5/project5-lesson.json.
 - Session: agent (Project 5 course authoring)
-- Status: implemented in the shared working tree, pending commit ([F checks](validation/architecture-f/checks.txt)).
+- Status: Verified (c3464bdc, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
 
 
 ### FIX-002: regression routes `ide-editor`, `ide-math`, `ide-port-debugger`: fail before and after the Editor lag fix
@@ -279,7 +279,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: markers and tags stay inside the window and clear of other controls, as the tutorial coach's tag placement does with `setTagContext` (plan section 4.2).
 - Workaround: highlight without `numbered`, or one target at a time.
 - Session: agent (D-258 Task 12)
-- Status: implemented in the shared working tree, pending commit ([F checks](validation/architecture-f/checks.txt)).
+- Status: Fixed (c3464bdc for the markers, 130a78cc for the tags, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
 
 ### FIX-018: Agent dock Chat tab: the transcript shows about four lines at the default dock size
 
@@ -291,7 +291,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: the transcript gets most of the dock height, so a reply or a session summary can be read without scrolling (plan section 4.3).
 - Workaround: undock or enlarge the Agent dock, or scroll the transcript.
 - Session: agent (D-258 Task 16)
-- Status: implemented in the shared working tree, pending commit ([F checks](validation/architecture-f/checks.txt)).
+- Status: Verified (c3464bdc, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
 
 ### FIX-019: Agent dock Chat tab: context chips squeeze to unreadable text when three or more are shown
 
@@ -303,7 +303,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: every chip shows its label and a readable value, wrapping to a second row when the dock is narrow (plan section 4.3).
 - Workaround: hover a chip for its tooltip, or widen the Agent dock.
 - Session: agent (D-258 Task 17)
-- Status: implemented in the shared working tree, pending commit ([F checks](validation/architecture-f/checks.txt)).
+- Status: Verified (c3464bdc, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
 
 ### FIX-020: Editor find bar: match highlights use indicator 21, the error squiggle indicator
 
@@ -315,7 +315,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: find matches use their own indicator, so error squiggles keep their wavy red style and survive Find (plan 5.7 problem indicators).
 - Workaround: edit or Validate after a find to redraw the problem squiggles.
 - Session: agent (D-258 Task 18)
-- Status: implemented in the shared working tree, pending commit ([F checks](validation/architecture-f/checks.txt)).
+- Status: Verified (c3464bdc, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
 
 ### FIX-021: Editor keyword hover: 38 lexyy.c keywords have no manual topic, so hovering them shows nothing
 
@@ -327,7 +327,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: each keyword hover and F1 reaches the manual section that documents it (a `manual_anchor` row in `contexts.csv` where the manual covers it under another anchor, or a short manual entry).
 - Workaround: search the manual (Help > Manual, or `manual_lookup`) for the word.
 - Session: agent (D-258 Task 19)
-- Status: implemented in the shared working tree, pending commit ([F checks](validation/architecture-f/checks.txt)).
+- Status: Fixed (c3464bdc, and 30d3789e for six keywords without text, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
 
 ### FIX-022: design.checks: the Design Checks dock stays visible in the Evolve workspace
 
@@ -422,7 +422,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Workaround: delete the folders by hand; the critique mockup F9 groups them under one "Generated runs" node
 - Session: agent (impeccable critique, 2026-12-11)
 - Seen again: 2026-12-11, same build, the regime map (`fluid/regimepanel.cpp` `regime()`) does the same: 116 `regime-map-*` folders in `fe/`
-- Status: open (fix in the working tree, not committed: critical fill and regime map runs write under the application data folder, and the Editor Project tree hides `critical-fill-*` and `regime-map-*` folders; the existing 103 + 116 folders in `fe/` are untouched)
+- Status: Verified (e3fed1b2, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
 
 ### FIX-029: agent-drive and agent-overlay routes: cursor-position assertions failed on the shared desktop
 
@@ -5634,4 +5634,21 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 37)
 - Triage: Fails in every run, before and after task 37. Cause not traced. The rows suggest that the two traces run at the same time, so the route ends one worker of each.
+- Status: Reproduced
+
+### FIX-436: agent overlay: a callout on a control inside a highlighted dock shows only its number
+
+- Date: 2026-12-24
+- Build: 80825919, and the same in 124a563a
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: route early-fixes: numbered highlight of two viewport buttons and the Console dock, then a callout with a title and text on the console command field.
+- Observed: The callout is collapsed to its marker, number 4. Its title and text appear nowhere in the window.
+- Expected: The callout shows its text, as it does when the dock around the control is not highlighted.
+- Evidence: gui/tutorial/placement.cpp, placeTags(): a tag may not touch any highlighted target, and the dock surrounds the command field. [early fix checks](validation/fix-ledger/early-fixes/checks.txt)
+- Error text: none
+- Workaround: clear the highlight on the dock before the callout
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 38)
+- Triage: Seen in the route's capture. A highlighted target that contains the callout's own target should not block the tag.
 - Status: Reproduced
