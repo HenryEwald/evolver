@@ -89,3 +89,45 @@ change after them; the three planarCavity suites, controlHelpLint and the route 
 bin/ evolver-gui, evolver-gui-unit and evolver-mcp updated, cmp OK; engine and CLI unchanged.
 Not run: fluid-vanes (30 min, 7 known failures, FIX-195), because every generator change since D1
 applies only to walls with the `cavity` dim, by reading the diff. Not available: an MCP tool for the import.
+
+SE-FIT D3 and Screen 11: Steady spin (2026-12-23)
+Built with Qt 6.8.3 and MinGW 13.1.0 in build-gui; engine and CLI unchanged.
+
+What it is: a Steady spin section in FLUID > Acceleration with axis, origin, angular speed and unit
+(rad/s, rpm, deg/s), an axis overlay and a review datafile. The energy density is -(1/2) rho w^2 r^2,
+written as the same facet, wall and fixed-face flux as the orbital tides, with its own spin_* parameters
+and centrifugal_* quantities. Tides stay a separate field.
+PREVIEW ONLY: generating for a solve is refused for a nonzero spin until the evidence below has been
+reviewed and `SpinQualified` in gui/fluid/spin.h is set. The review datafile is marked UNQUALIFIED.
+
+Unit suites: steadySpinModel 25, steadySpinFlux 5, steadySpinStudy 26, all PASS. They cover the units,
+the zero axis, nonfinite speeds and origins, serialization, and zero speed giving the baseline file.
+CLI, check-spin.py on the exported datafiles: 24 checks, all PASS (80 s).
+  equal height  virtual work per volume equals (1/2) rho w^2 (r2^2 - r1^2) to 1e-14
+  wall terms    open and closed walls agree to 1e-15 for a box, cylinder and sphere with a tilted,
+                translated axis
+  bubble        moves to the translated axis within 0.06%; its shape is within 0.2% and its pressure
+                within 0.02% of the Young-Laplace solution
+  liquid        fitted surface pressure against r^2 and height: (1/2) rho w^2 and rho g within 1.2%
+  sign          reversed spin gives the same energy (bubble and liquid)
+  zero spin     the same energy and vertices as the baseline file
+The limits were not changed after the first run. These settings were: the solve steps, two mesh sizes,
+the bubble speed (15 to 30 rad/s), a box instead of a cylinder for the liquid, and the volume centroid
+instead of the bounding-box center.
+
+Window route steady-spin, DPR 1.5: 56/56, RESULT PASS. Edits, refusals, overlay, tides together with
+spin, refused Apply, review file, save, Undo; every row fits at 1440 x 900 and 1000 x 768.
+Screen 11 against the approved mockup, light and dark: pass with differences. The base field keeps its
+four radio buttons; labels are above the fields; the unit is a separate row. Edits apply at once with
+Undo, so there is no Cancel or Update preview. The review button and a line on gravity and tides are
+extra. The mockup draws a positive speed turning clockwise seen from +Z; the arrow here is right-handed.
+The dark viewport and Browser check boxes in light are as on other screens. Sign-off pending.
+
+Full unit run: 472 suites, 15951 checks, all PASS.
+Neighbor routes, regressions.ps1 -Build build-gui: acceleration-ui 26, fluid-gg 109, tank-family 59,
+planar-cavity 67, design-workspace 128, design-commands 316, fluid-core 102,
+fluid-physics 170, all PASS. control-help 57/58, only the known FIX-333 (the refineAction card).
+bin/ evolver-gui, evolver-gui-unit and evolver-mcp updated, cmp OK; engine and CLI unchanged.
+Not run: fluid-vanes (30 min, 7 known failures, FIX-195). Vane studies refuse spin, but their tidal terms
+go through the changed loop, which only fluid-gg, generatorGradient and the unit suites cover.
+Not available: an MCP operation for spin. Found on the way: FIX-334, FIX-335.

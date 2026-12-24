@@ -36,7 +36,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | C5 | delivered, distributions on fixed bins as the MCP tool mesh_distribution (check-mesh-distribution.py) and before/after in the Mesh panel (route SETUP=6) | se-fit-2/checks.txt, se-fit-2/histograms.md, relay C5 |
 | D1 | delivered, the Tank family form over the existing tank, ring and sphere primitives (route tank-family, check-tank-family.py); Screen 09 | se-fit-3/checks.txt, relay D1 |
 | D2 | delivered, the Planar cavity form: a closed convex shell becomes one wall and one inward constraint per plane (route planar-cavity, check-planar-cavity.py); Screen 10 | se-fit-3/checks.txt, relay D2 |
-| D3-D4 | not started | |
+| D3 | delivered as preview only, Steady spin in the Acceleration form with axis, origin, speed and unit; solving is refused until the evidence is reviewed (route steady-spin, check-spin.py); Screen 11 | se-fit-3/checks.txt, relay D3 |
+| D4 | not started | |
 | E1-E5 | Merged bcb405a5 | [Integration checks](../validation/se-fit-integration/checks.txt) |
 
 ## Screens
@@ -52,7 +53,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | 08 | partial: C1 rows and C5 distributions; no cleanup or loop controls | se-fit-2/checks.txt, relay C1 | |
 | 09 | PASS 59/59 route tank-family (relay D1) | Pass with differences (se-fit-3/checks.txt) | pending |
 | 10 | PASS 67/67 route planar-cavity (relay D2) | Pass with differences (se-fit-3/checks.txt) | pending |
-| 11 | not started | | |
+| 11 | PASS 56/56 route steady-spin (relay D3) | Pass with differences (se-fit-3/checks.txt) | pending |
 | 12-13 | Integrated s179 | Pass with differences | pending |
 
 ## Decisions
