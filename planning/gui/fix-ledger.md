@@ -2461,7 +2461,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: either Run sel. refuses a datafile-section line before the engine with a reason, or the sweep treats the engine's refusal of a user-chosen line as the expected answer. This is a product choice for the user.
 - Session: relay 46, 2026-12-18
 - Triage: not a regression of engine or dispatch; the engine refusal is correct. Left open for the choice above.
-- Status: open
+- Status: Fixed (92ed68df, [run reason checks](validation/fix-ledger/run-reasons/checks.txt))
 <!-- SE-FIT branch entries: recorded as FIX-141..144 on claude/admiring-dirac-vdqef6, renumbered FIX-178..181 when main was merged on 2026-12-19. -->
 
 ### FIX-178: Limit search charges settled attempts again at host shutdown
@@ -2597,7 +2597,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Observed: The combined disabled Run and fully visible reason check fails for nonfinite input, bracket order and worker limits. The failing condition within that check is still unknown.
 - Expected: Invalid inputs disable Run and show the complete reason.
 - Evidence: [Session 60 checks](validation/se-fit-2/checks.txt), build-gui/fit60/red and green.
-- Status: Reproduced
+- Status: Fixed (69b4483c, [run reason checks](validation/fix-ledger/run-reasons/checks.txt))
 
 ### FIX-186: Revealed family log precedes its controls in keyboard order
 
@@ -5102,7 +5102,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 2)
 - Triage: not traced; one run. See [baseline checks](validation/fix-ledger/baseline/checks.txt).
-- Status: Reported
+- Status: Fixed (69b4483c, [run reason checks](validation/fix-ledger/run-reasons/checks.txt))
 
 ### FIX-403: An immediately cancelled replay can return a successful tool response without a job state
 
@@ -5618,3 +5618,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 34)
 - Triage: Confirmed by running both builds. Cause not traced.
 - Status: Reported
+
+### FIX-435: regression route `limit-search` in family gap mode: the second lost worker belongs to another case
+
+- Date: 2026-12-24
+- Build: 69b4483c, and the same in 38b51f98
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: limit-search with EVOLVER_VERIFY_LIMIT_SETUP=4 and QT_SCALE_FACTOR=0.6666666667, off the desktop.
+- Observed: 9/10. "06 gap kept, next case on its own branch, reverse complete" fails. The rows are forward 0 unresolved, forward 10 done, reverse 10 unresolved, reverse 0 done. Both gaps give "Probe p00 attempt 1: Engine exited or failed".
+- Expected: The route loses both workers of the first forward case, and the reverse trace is complete.
+- Evidence: gui/verify_limitsearch.cpp, the EVOLVER_VERIFY_LIMIT_SETUP value 4 block, [run reason checks](validation/fix-ledger/run-reasons/checks.txt)
+- Error text: none
+- Workaround: none
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 37)
+- Triage: Fails in every run, before and after task 37. Cause not traced. The rows suggest that the two traces run at the same time, so the route ends one worker of each.
+- Status: Reproduced

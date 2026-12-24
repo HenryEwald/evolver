@@ -1,0 +1,43 @@
+Editor Run selection and limit search reasons (FIX-177, FIX-185, FIX-402), 2026-12-24
+
+Base: 38b51f98. Candidate: 69b4483c (92ed68df for FIX-177), on claude/fix-ledger. Windows 11, Qt 6.8.3, MinGW 13.1.
+sha256 (first 16)  candidate evolver-gui.exe fb2df5a4d86acbc3, engine 3d77a92b2754a963
+Real windows off the desktop, QT_SCALE_FACTOR=0.6666666667. "Base" runs are the old code with the new checks.
+
+FIX-177
+  Decision: Run selection refuses, before the engine, any datafile text outside the read section. The entry left
+    this choice to the user; the work item made it. The button is off and its tooltip says "a datafile line is
+    not a command; put the caret or selection in the read section". Ctrl+Enter gives the same reason.
+  The first nonblank line of a selection decides, so a selection from the datafile into read is refused too.
+    A .cmd document and the read section run as before.
+  unit runstate       base 28 pass, 2 fail    candidate 30 pass
+  route ide-session   base 72/79, all 7 failures in the new checks    candidate 79/79, 4 of 4 runs
+    New checks: caret line in sync, selection into read made forwards and backwards, and no History record or
+    transcript text after the refusals. A selection inside read can run.
+
+FIX-185
+  Cause: the reason was the last row of the scrolling form, while Run is pinned below the form. The reason was out
+    of view at the top of the form, and with the longer runtime form also as first shown.
+  Fix: the reason is in the pinned footer above Run, and is Run's tooltip. The footer grows with wrapped text.
+  route limit-search, EVOLVER_VERIFY_LIMIT_SETUP=1. For each of the seven reasons: Run is off, the whole text is
+    visible as shown and at both scroll ends, and the tooltip equals it.
+    old checks, old code  1166/1170 (the three reasons named in FIX-185 passed as first shown)
+    new checks, old code  1168/1186; every reason is hidden at the top
+    candidate             1186/1186, 2 of 2 runs. The capture with the longest reason was viewed.
+
+FIX-402
+  Cause: the route, not the application. It edits the design outside an event handler, so Qt kept the replaced
+    panel and the route read its old controls. The route now deletes replaced panels first, as after a click.
+    The four checks of FIX-402 pass in both candidate runs.
+
+NEIGHBORS (candidate)
+  limit-search SETUP=2 11/11, SETUP=3 10/10, SETUP=5 41/41, SETUP=6 42/42.
+  ide-editor 126/126, ide-diagnostics 58/58, ide-navigation 84/84, ide-binding-latency 1/1, ide-port-chrome 187/187,
+    ide-writing 35/35, design-datafile 70/70, design-start 17/17.
+  Units controlHelp 32, controlHelpLint 12, 0 failed.
+  limit-search SETUP=4 9/10 in 2 of 2 runs, and 9/10 on the base with the same rows: FIX-435, not this change.
+  ide-math 61/62 once ("Off: the grab equals the grab with the math view never enabled"), beside nine other routes
+    and three searches. Then 62/62 in 5 of 5 runs, base 3 of 3. Not traced.
+  ide-session failed once on the base, "F9 sends the breakpoint" (70/71, old checks).
+  Not run: the full limit-search route (18 min; it fails four checks at scale 1.5, FIX-401), and design-commands
+    and control-help (serial, need the user's permission).
