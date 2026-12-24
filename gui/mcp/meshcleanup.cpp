@@ -2,6 +2,7 @@
 #include "sessions.h"
 #include "tools_core.h"
 #include "../actions.h"
+#include "../atomicwrite.h"
 #include <QCryptographicHash>
 #include <QDir>
 #include <QElapsedTimer>
@@ -68,7 +69,8 @@ public:
         if (!owner || !w) { next("Session closed"); return; }
         if (w->generation() != generation || w->revision() != revision) { next("changed"); return; }
         auto context = ctx; if (restoring) context.cancelled = [] { return false; };
-        const double left = restoring ? kRestoreSeconds : std::max(0.1, timeout - clock.elapsed() / 1000.0); auto self = shared_from_this();
+        // A command longer than the whole project allowance is refused (FIX-260).
+        const double left = restoring ? std::min(kRestoreSeconds, sessions.policy.budget.jobHours * 3600) : std::max(0.1, timeout - clock.elapsed() / 1000.0); auto self = shared_from_this();
         runWorkspaceCommand(sessions, session, text, context, [self, next](const ToolResult &r) {
             if (self->w) { self->generation = self->w->generation(); self->revision = self->w->revision(); }
             next(r.isError ? r.summary.isEmpty() ? QString("The engine command failed") : r.summary : QString());
@@ -127,7 +129,7 @@ public:
         const auto verdict = judgeCleanup(saved.mesh, mesh, first.mesh, rule);
         if (!verdict.accepted) {
             restore([self, op, edges, verdict, mesh](const QString &why) {
-                self->row(op, edges, why.isEmpty() ? "restored" : "restore_failed", verdict.cause, verdict.reason, &mesh);
+                self->row(op, edges, restoreResult(why), verdict.cause, verdict.reason, &mesh);
                 if (!why.isEmpty()) { self->halt(why); return; }
                 self->skip(edges); self->step();
             });
@@ -154,14 +156,15 @@ public:
     {
         const bool stopped = ctx.cancelled(); const auto reason = stopped ? QString("The cleanup was stopped") : why; auto self = shared_from_this();
         restore([self, op, edges, stopped, reason](const QString &bad) {
-            self->row(op, edges, bad.isEmpty() ? "restored" : "restore_failed", stopped ? "stopped" : "engine_error", reason, nullptr);
+            self->row(op, edges, restoreResult(bad), stopped ? "stopped" : "engine_error", reason, nullptr);
             if (!bad.isEmpty()) self->halt(bad); else self->finish(stopped ? "cancelled" : "error", stopped ? "stopped" : "engine_error", reason);
         });
     }
+    static QString restoreResult(const QString &why) { return why.isEmpty() ? "restored" : why == "changed" ? "not_restored" : "restore_failed"; }
     void restore(Next next)
     {
         if (!owner || !w) { next("The session closed"); return; }
-        if (w->generation() != generation || w->revision() != revision) { next("Another command changed the model"); return; }
+        if (w->generation() != generation || w->revision() != revision) { next("changed"); return; }
         if (digest(saved.path) != saved.sha256) { next("The checkpoint file changed or is missing"); return; }
         load(next);
     }
@@ -175,6 +178,8 @@ public:
             if (wait->elapsed() > kRestoreSeconds * 1000) { stop(); next("The checkpoint did not load in time"); return; }
             if (self->w->busy()) return;
             if (!*submitted) {
+                // A command that ran since the trial must not be overwritten (FIX-258).
+                if (self->w->generation() != self->generation || self->w->revision() != self->revision) { stop(); next("changed"); return; }
                 QString why;
                 if (!self->w->loadModel(self->saved.path, &why)) { if (why == "busy") return; stop(); next("The checkpoint did not load: " + why); return; }
                 *submitted = true; return;
@@ -184,6 +189,7 @@ public:
             if (self->w->generation() == self->generation) { next("The engine did not load the checkpoint"); return; }
             self->generation = self->w->generation(); self->revision = self->w->revision();
             self->list(true, [self, next](std::optional<CleanMesh> mesh, const QString &why) {
+                if (why == "changed") { next(why); return; }
                 if (!mesh) { next("The restored model could not be read: " + why); return; }
                 if (const auto bad = restoreProblem(self->saved.mesh, *mesh); !bad.isEmpty()) { next(bad); return; }
                 ++self->restores; followBodies(self->first.mesh, self->saved.mesh, *mesh); self->saved.mesh = *mesh; next({});   // element numbers after the reload
@@ -198,7 +204,7 @@ public:
         rows.append(o);
     }
     void foreign() { finish("halted", "model_changed", "Another command changed the model during cleanup. It was not restored"); }
-    void halt(const QString &why) { finish("halted", "restore_failed", why + ". The model may hold a rejected trial. Load the checkpoint file"); }
+    void halt(const QString &why) { if (why == "changed") foreign(); else finish("halted", "restore_failed", why + ". The model may hold a rejected trial. Load the checkpoint file"); }
     void finish(const QString &outcome, const QString &cause, const QString &reason)
     {
         const bool bad = outcome == "error" || outcome == "halted"; const auto exact = [](double x) { return QString::number(x, 'g', 17); };
@@ -211,12 +217,14 @@ public:
             {"after", first.path.isEmpty() || outcome == "halted" ? none : QJsonValue(cleanupMetricJson(saved.mesh, first.mesh, rule))},
             {"original_checkpoint", file(first)}, {"current_checkpoint", file(saved)}, {"relaxation_required", accepted > 0 || outcome == "halted"}, {"trials", rows}};
         if (w) { o["model_generation"] = QString::number(w->generation()); o["state_revision"] = QString::number(w->revision()); }
-        const auto record = QDir(folder).filePath("cleanup.json"); QFile out(record); const auto bytes = QJsonDocument(o).toJson();
-        const bool written = out.open(QIODevice::WriteOnly | QIODevice::NewOnly) && out.write(bytes) == bytes.size() && out.flush();
+        const auto record = QDir(folder).filePath("cleanup.json"); QString lost;
+        const bool written = AtomicWrite::replaceTogether({{record, QJsonDocument(o).toJson()}}, false, &lost);
         o["record"] = written ? QJsonValue(QUrl::fromLocalFile(record).toString()) : none;
-        if (rows.size() > kListedTrials) { auto last = rows; while (last.size() > kListedTrials) last.removeFirst(); o["trials"] = last; }
+        // Without the file this reply is the only trial history, so it stays whole (FIX-328).
+        if (!written) o["record_error"] = lost;
+        else if (rows.size() > kListedTrials) { auto last = rows; while (last.size() > kListedTrials) last.removeFirst(); o["trials"] = last; }
         if (bad) o["error"] = reason;
-        reply({o, outcome + ": " + reason + ".", {}, bad});
+        reply({o, outcome + ": " + reason + "." + (written ? QString() : "\nThe cleanup record was not saved. trials lists every trial."), {}, bad});
     }
 };
 }

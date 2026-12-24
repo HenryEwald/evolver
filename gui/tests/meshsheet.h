@@ -102,11 +102,11 @@ QString loopListing(const Relaxed &r, double tolerance = 1e-7)
 class ScriptedEngine : public Mcp::Workspace {
 public:
     CleanMesh now, dumped; QVector<CleanMesh> results; QStringList commands; qint64 rev = 1, gen = 1; int loads = 0;
-    bool failOperation = false, refuseLoad = false, wrongLoad = false, tamper = false, tornLoad = false; QString loadError; std::function<void()> onOperation, onRelax; std::function<void(CleanMesh &)> onLoad;
+    bool failOperation = false, refuseLoad = false, wrongLoad = false, tamper = false, tornLoad = false, occupied = false; QString loadError; std::function<void()> onOperation, onRelax; std::function<void(CleanMesh &)> onLoad;
     QVector<Relaxed> relaxations; int refinements = 0;
     QString id() const override { return "fake"; }
     QString kind() const override { return "headless"; }
-    bool busy() const override { return false; }
+    bool busy() const override { return occupied; }
     QString error() const override { return loadError; }
     qint64 revision() const override { return rev; }
     qint64 generation() const override { return gen; }

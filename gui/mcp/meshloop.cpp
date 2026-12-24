@@ -20,7 +20,7 @@ public:
     QString wall, reset, folder; CleanModel model; LoopState at; QElapsedTimer clock; qint64 generation = 0, revision = 0;
     // The measurement of the mesh in the engine now. Any change clears it.
     std::optional<LoopReading> current; MeshVerdict verdict; CleanupMetric metric;
-    QVector<CleanMesh> earlier; QJsonArray rows, cleanups;
+    QVector<CleanMesh> earlier; QJsonArray rows, cleanups; QJsonValue recovery;
     LoopCase(SessionManager &s, QString id, MeshLoopRequest r, ToolContext c, ToolReply done)
         : sessions(s), owner(&s), w(s.find(id)), session(std::move(id)), q(std::move(r)), ctx(std::move(c)), reply(std::move(done)) {}
     bool cleaning() const { return q.limits.cleanups > 0; }
@@ -124,10 +124,13 @@ public:
         runMeshCleanup(sessions, session, q.rule, q.limits.trials, std::max(0.1, left()), context, [self](const ToolResult &r) {
             if (self->w) { self->generation = self->w->generation(); self->revision = self->w->revision(); }
             const auto o = r.structured; const auto outcome = o.value("outcome").toString(); QJsonObject row{{"cycle", self->at.cycle}};
-            for (const auto &key : {"outcome", "cause", "reason", "trials_run", "accepted", "restores_verified", "before", "after", "record"}) row[key] = o.value(key);
+            for (const auto &key : {"outcome", "cause", "reason", "trials_run", "accepted", "restores_verified", "before", "after", "record", "original_checkpoint", "current_checkpoint"}) row[key] = o.value(key);
+            // Without its record the cleanup reply is the only trial history (FIX-328).
+            if (o.contains("record_error")) for (const auto &key : {"record_error", "trials"}) row[key] = o.value(key);
+            if (outcome == "halted") self->recovery = o.value("current_checkpoint");
             self->cleanups.append(row);
             if (outcome == "cancelled") { self->finish("cancelled", "stopped", "The run was stopped during cleanup"); return; }
-            if (outcome != "improved" && outcome != "unchanged") { self->finish("error", outcome == "halted" ? "cleanup_halted" : "cleanup", r.summary); return; }
+            if (outcome != "improved" && outcome != "unchanged") { self->finish("error", outcome == "halted" ? "cleanup_halted" : "cleanup", o.value("reason").toString(r.summary)); return; }
             self->at.cleanupSpent = outcome == "unchanged"; self->relax();
         });
     }
@@ -149,6 +152,8 @@ public:
             {"limits", QJsonObject{{"cycles", q.limits.cycles}, {"steps", q.limits.steps}, {"cleanups", q.limits.cleanups}, {"cleanup_trials", q.limits.trials}, {"facets", q.target.facetCap}, {"seconds", q.timeout}}},
             {"cycles", rows}, {"cleanups", cleanups}, {"start_mesh", QFileInfo(start).size() > 0 ? QJsonValue(QUrl::fromLocalFile(start).toString()) : none}};
         if (cause == "oscillation") o["oscillation"] = QJsonObject{{"level", at.period ? "mesh" : "energy"}, {"kind", at.period && at.period != 2 ? "repeated_state" : "two_cycle"}, {"period", at.period ? at.period : 2}};
+        // The last accepted state, which start_mesh can predate (FIX-259).
+        if (recovery.isObject()) o["current_checkpoint"] = recovery;
         const auto record = QDir(folder).filePath("loop.json"); QFile out(record); const auto bytes = QJsonDocument(o).toJson();
         o["record"] = out.open(QIODevice::WriteOnly | QIODevice::NewOnly) && out.write(bytes) == bytes.size() && out.flush() ? QJsonValue(QUrl::fromLocalFile(record).toString()) : none;
         const bool bad = outcome == "error"; if (bad) o["error"] = reason;

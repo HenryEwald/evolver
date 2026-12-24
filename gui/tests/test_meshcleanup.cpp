@@ -1,6 +1,10 @@
 #include "meshsheet.h"
+#include "mcp/meshloop.h"
 #include "unit.h"
+#include <QCryptographicHash>
 #include <QEventLoop>
+#include <QJsonDocument>
+#include <QUrl>
 #include <QTimer>
 
 // SE-FIT C2: metric, eligibility, acceptance rules and the checkpoint case on
@@ -154,4 +158,84 @@ UNIT_SUITE(cleanupAcceptance)
     u.check(counted(3, "3", false) && counted(3, "3", true), "FIX-326: a complete quantity list is accepted, also when another list was cut");
     u.check(!counted(2, "3", true) && why.contains("quantity"), "FIX-326: an omitted quantity is refused: " + why);
     u.check(counted(2, "3", false), "FIX-326: a deleted slot is not an omitted quantity");
+}
+
+// FIX-258 to 260 and 328: whose model a restore may replace, the time it may
+// take, and what the caller still holds after a failure.
+UNIT_SUITE(cleanupRecovery)
+{
+    struct Run { QJsonObject out, record; QString summary, folder; bool error = false, digestHolds = false; QStringList files; };
+    struct Setup { CleanupRule rule = shortRule(); int trials = 5; double timeout = 60, jobSeconds = 6 * 3600; bool loop = false; };
+    const auto play = [&](ScriptedEngine &w, const Setup &q, std::function<void(ScriptedEngine &, const QString &folder)> onOperation = {}) {
+        QTemporaryDir dir; Mcp::Policy policy; policy.addRoot(dir.path(), true); policy.budget.jobHours = q.jobSeconds / 3600;
+        Mcp::EnginePool pool(policy, [] { return nullptr; }); Mcp::SessionManager sessions(pool, policy, dir.path());
+        const auto id = sessions.addWorkspace(&w, "fake"); Run r; QEventLoop loop; bool replied = false; Mcp::ToolContext ctx; ctx.cancelled = [] { return false; };
+        const auto folder = [&] { const QDir runs(dir.path() + "/runs"); return runs.filePath(runs.entryList({"mesh-cleanup-*"}, QDir::Dirs).value(0)); };
+        if (onOperation) w.onOperation = [&] { onOperation(w, folder()); };
+        const auto done = [&](const Mcp::ToolResult &t) {
+            r.out = t.structured; r.error = t.isError; r.summary = t.summary; r.files = QDir(folder()).entryList(QDir::Files);
+            const auto c = r.out.value("current_checkpoint").toObject(); QFile dump(QUrl(c["file"].toString()).toLocalFile());
+            r.digestHolds = dump.open(QIODevice::ReadOnly) && c["sha256"].toString().toLatin1() == QCryptographicHash::hash(dump.readAll(), QCryptographicHash::Sha256).toHex();
+            QFile record(folder() + "/cleanup.json"); if (record.open(QIODevice::ReadOnly)) r.record = QJsonDocument::fromJson(record.readAll()).object();
+            replied = true; loop.quit();
+        };
+        if (q.loop) {
+            Mcp::MeshLoopRequest l; l.target.maxEdge = 3; l.target.facetCap = 1000; l.rule = q.rule; l.limits.cleanups = 4; l.limits.trials = q.trials; l.timeout = q.timeout;
+            Mcp::runMeshLoop(sessions, id, l, ctx, done);
+        } else Mcp::runMeshCleanup(sessions, id, q.rule, q.trials, q.timeout, ctx, done);
+        QTimer::singleShot(10000, &loop, &QEventLoop::quit); if (!replied) loop.exec();
+        u.check(replied, "The case replies"); return r;
+    };
+    const auto said = [](const Run &r) { return r.out["outcome"].toString() + ' ' + r.out["cause"].toString() + ' ' + r.out["reason"].toString(); };
+    const auto start = mesh(irregular()), inverted = collapsed(start, {3.5, 2, 0});
+
+    // FIX-258. The scripted trial is judged at once; the reload waits for the first timer tick.
+    for (const bool waits : {false, true}) for (const bool reloaded : {false, true}) {
+        ScriptedEngine w; w.now = start; w.results = {inverted};
+        const auto r = play(w, {}, [&](ScriptedEngine &e, const QString &) {
+            const auto later = [&e, reloaded] { e.occupied = false; e.now.bodies[0].target = 7; ++e.rev; if (reloaded) ++e.gen; };
+            if (waits) QTimer::singleShot(0, &e, [&e, later] { e.occupied = true; QTimer::singleShot(70, &e, later); }); else QTimer::singleShot(0, &e, later);
+        });
+        u.check(r.error && r.out["outcome"] == "halted" && r.out["cause"] == "model_changed" && r.out["after"].isNull() && w.loads == 0 && w.now.bodies[0].target == 7 && r.digestHolds,
+                QString("FIX-258: a later %1%2 is kept: ").arg(reloaded ? "load" : "command", waits ? " that keeps the session busy" : "") + said(r));
+    }
+    { ScriptedEngine w; w.now = start; w.results = {inverted}; const auto r = play(w, {}, [&](ScriptedEngine &e, const QString &) { QTimer::singleShot(0, &e, [&e] { e.occupied = true; QTimer::singleShot(70, &e, [&e] { e.occupied = false; }); }); });
+      u.check(!r.error && r.out["restores_verified"] == 1 && w.loads == 1 && identicalMesh(w.now, start), "FIX-258: a restore that only waits still completes: " + said(r)); }
+
+    // FIX-260. 120 s for one listing is more than the whole allowance.
+    for (const double allowance : {60.0, 119.0, 120.0, 21600.0}) {
+        ScriptedEngine w; w.now = start; w.results = {inverted}; Setup q; q.timeout = 20; q.jobSeconds = allowance; const auto r = play(w, q);
+        u.check(!r.error && r.out["outcome"] == "unchanged" && r.out["restores_verified"] == 1 && identicalMesh(w.now, start), QString("FIX-260: a restore is verified within an allowance of %1 s: ").arg(allowance) + said(r));
+    }
+
+    // FIX-259. Two short edges: the first trial is accepted, the second cannot be restored.
+    auto pair = irregular(); pair.p[6] = {1.45, 1, 0}; pair.p[7] = {1.55, 1, 0}; const auto two = mesh(pair), kept = collapsed(two); auto drifted = kept; drifted.bodies[0].volume = 1.01;
+    const auto block = [](ScriptedEngine &, const QString &folder) { QDir(folder).mkdir("cleanup.json"); };
+    for (const bool lost : {false, true}) {
+        ScriptedEngine w; w.now = two; w.relaxations = {{two}}; w.results = {kept, drifted}; w.wrongLoad = true; Setup q; q.loop = true;
+        const auto r = play(w, q, lost ? std::function<void(ScriptedEngine &, const QString &)>(block) : nullptr); const auto pass = r.out["cleanups"].toArray()[0].toObject(); const QString when = lost ? " without a cleanup record: " : ": ";
+        u.check(r.error && r.out["cause"] == "cleanup_halted" && pass["accepted"] == 1 && !r.out["start_mesh"].toString().isEmpty(), "FIX-259: the restore fails after an accepted trial" + when + said(r));
+        u.check(r.digestHolds && r.out["current_checkpoint"].toObject()["file"].toString().endsWith("/checkpoint-1.dmp"), "FIX-259: the loop returns the last accepted checkpoint and its digest" + when + r.out["current_checkpoint"].toObject()["file"].toString());
+        u.check(pass["current_checkpoint"] == r.out["current_checkpoint"] && pass["original_checkpoint"].toObject()["file"].toString().endsWith("/checkpoint-0.dmp"), "FIX-259: the cleanup row names both checkpoints" + when);
+        u.check(pass["record"].isNull() == lost && pass["trials"].toArray().size() == (lost ? 2 : 0) && pass.contains("record_error") == lost, "FIX-328: the loop keeps the trials of a cleanup without a record" + when);
+    }
+    { ScriptedEngine w; w.now = start; w.relaxations = {{start}, {start}}; w.results = {inverted}; Setup q; q.loop = true; const auto r = play(w, q);
+      u.check(r.out["outcome"] == "complete" && !r.out.contains("current_checkpoint"), "FIX-259: a verified restore asks for no recovery: " + said(r)); }
+
+    // FIX-328. The engine declines every operation, so each trial leaves one row.
+    Setup many; many.rule = shortRule(10); many.rule.poorAngle = 46; many.trials = 100;
+    auto wide = start;   // three separate sheets
+    for (int k = 1; k < 3; ++k) {
+        auto m = start; const int by = 10000 * k;
+        for (auto &v : m.vertices) { v.id += by; v.p[0] += 10 * k; }
+        for (auto &e : m.edges) { e.id += by; for (auto &v : e.v) v += by; }
+        for (auto &f : m.facets) { f.id += by; for (auto &v : f.v) v += by; for (auto &e : f.e) e += by; }
+        wide.vertices += m.vertices; wide.edges += m.edges; wide.facets += m.facets; wide.energy += m.energy;
+    }
+    { ScriptedEngine w; w.now = wide; const auto r = play(w, many);
+      u.check(!r.error && r.out["trials_run"].toInt() > 40 && r.out["trials"].toArray().size() == 40 && !r.out["record"].isNull() && !r.out.contains("record_error") && r.record["trials"].toArray().size() == r.out["trials_run"].toInt(), QString("FIX-328: with a record the reply lists the last 40 of %1 trials").arg(r.out["trials_run"].toInt())); }
+    { ScriptedEngine w; w.now = wide; const auto r = play(w, many, block); const auto rows = r.out["trials"].toArray(); bool each = rows.size() == r.out["trials_run"].toInt(); for (int i = 0; i < rows.size(); ++i) each = each && rows[i].toObject()["trial"] == i + 1;
+      u.check(r.out["record"].isNull() && rows.size() > 40 && each, QString("FIX-328: without a record the reply lists all %1 trials: %2").arg(r.out["trials_run"].toInt()).arg(rows.size()));
+      u.check(!r.out["record_error"].toString().isEmpty() && r.summary.contains("record"), "FIX-328: the lost record is reported: " + r.summary);
+      u.check(!r.error && r.out["outcome"] == "unchanged" && r.digestHolds && r.files == QStringList{"checkpoint-0.dmp"}, "FIX-328: the outcome and checkpoint are kept and no partial file is left: " + said(r) + ' ' + r.files.join(' ')); }
 }

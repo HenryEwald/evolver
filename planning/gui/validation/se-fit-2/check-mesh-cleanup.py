@@ -42,13 +42,13 @@ def local(uri):
 
 
 class Session:
-    def __init__(self, name, model, setup):
+    def __init__(self, name, model, setup, *options):
         self.dir = out / name
         (self.dir / "fe").mkdir(parents=True)
         for sample in Path("fe").glob("*.fe"):
             (self.dir / "fe" / sample.name).write_bytes(sample.read_bytes())
         self.index = 0
-        self.process = subprocess.Popen([host, "--mode", "headless", "--engine", engine, "--project", self.dir, "--toolsets", "core,design,jobs"],
+        self.process = subprocess.Popen([host, "--mode", "headless", "--engine", engine, "--project", self.dir, "--toolsets", "core,design,jobs", *options],
                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
         self.timer = threading.Timer(150, self.process.kill)
         self.timer.start()
@@ -236,6 +236,42 @@ def halted():
         check(transcript.count("delete edge[") and "delete edge[" not in transcript.split("ERROR 1263")[-1], "failed restore: no operation follows it")
 
 
+def loop_halted():
+    # The same failure inside mesh_loop: its reply must name the accepted state.
+    with Session("loophalt", "lazy.fe", CUBE + "; guard_count := facet_count - 1") as s:
+        r = s.call("mesh_loop", session=s.id, max_free_edge=0.5, facet_cap=5000, tolerance=0.01, max_cleanups=1, short_edge=0.12)
+        r = next(json.loads(item["text"]) for item in r["content"] if item.get("text", "").startswith("{"))   # an error reply
+        pass_ = r["cleanups"][0]
+        check(r["cause"] == "cleanup_halted" and pass_["accepted"] >= 1, "loop: a failed restore after an accepted trial ends the run", r["reason"])
+        kept = r["current_checkpoint"]
+        check(hashlib.sha256(local(kept["file"]).read_bytes()).hexdigest() == kept["sha256"] and kept == pass_["current_checkpoint"] and local(kept["file"]).name == f"checkpoint-{pass_['accepted']}.dmp",
+              "loop: the reply holds the last accepted checkpoint and its digest", kept["file"])
+
+
+def allowance():
+    # 72 s for the project: less than the 120 s a restore may otherwise take.
+    with Session("allowance", "sheet.fe", "", "--job-hours", "0.02") as s:
+        r = s.clean(short_edge=0.43, operations=["collapse"], max_trials=5, timeout_s=20)
+        check(r["outcome"] == "unchanged" and r["restores_verified"] >= 1, "allowance: a short project allowance still verifies the restore", r["reason"])
+
+
+def unrecorded():
+    # A folder takes the record's name while the trials run.
+    with Session("unrecorded", "cube.fe", CUBE) as s:   # 60 trials, three of them accepted
+        s.index += 1
+        s.send(dict(id=s.index, method="tools/call", params=dict(name="mesh_cleanup", arguments=dict(session=s.id, short_edge=0.2, poor_angle_deg=40, volume_tolerance=1e-5, max_trials=60))))
+        end = time.time() + 60
+        while time.time() < end and not list(s.dir.glob("runs/mesh-cleanup-*/checkpoint-0.dmp")):
+            time.sleep(0.01)
+        folder = next(s.dir.glob("runs/mesh-cleanup-*"))
+        (folder / "cleanup.json").mkdir()
+        answer = s.reply(s.index)
+        r = answer["structuredContent"]
+        check(r["record"] is None and r["record_error"] and "record" in answer["content"][0]["text"], "unrecorded: the lost record is reported", r["record_error"])
+        check(r["trials_run"] > 40 and [t["trial"] for t in r["trials"]] == list(range(1, r["trials_run"] + 1)), "unrecorded: every trial is in the reply", (r["trials_run"], len(r["trials"])))
+        check(r["outcome"] in ("unchanged", "improved") and local(r["current_checkpoint"]["file"]).is_file() and not [p for p in folder.iterdir() if p.suffix != ".dmp" and p.name != "cleanup.json"], "unrecorded: the outcome and checkpoint are kept, with no partial file", r["outcome"])
+
+
 def cancelled():
     with Session("cancel", "cube.fe", "r; r; r; g 5; refine edge ee where ee.id % 11 == 0; g 3") as s:
         s.index += 1
@@ -344,7 +380,7 @@ for n, side in enumerate((3, 1, 2)):
 Path("fe/three.fe").write_text("".join(f"{k}\n" + "\n".join(v) + "\n" for k, v in parts.items()))
 failures = []
 with ThreadPoolExecutor(4) as pool:
-    for case, future in [(f, pool.submit(f)) for f in (cube, mound, wall, regression, inverted, recoverable, halted, cancelled, refused, far, offset, floor_hits, boundary, renumbered, omitted)]:
+    for case, future in [(f, pool.submit(f)) for f in (cube, mound, wall, regression, inverted, recoverable, halted, cancelled, refused, far, offset, floor_hits, boundary, renumbered, omitted, loop_halted, allowance, unrecorded)]:
         try:
             future.result()
         except Exception as error:
