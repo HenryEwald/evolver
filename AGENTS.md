@@ -145,6 +145,8 @@ cmake -P scripts/smoke.cmake
   `py -3 scripts/element-check.py <evolver>` (angles, cutoffs, valence derivatives, a second).
 - For changes to `project_v_constr()` in `cnstrnt.c`, run `py -3 scripts/corner-check.py <evolver>`
   (vertices on more one-sided constraints than dimensions, a second).
+- For changes to `delete_edge()` or unstarring, run `py -3 scripts/edge-delete-check.py <evolver>`
+  (mesh consistency after deleting edges of the samples and fluid templates, five seconds).
 - For a custom session: `printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe`.
   Send `q` twice: once leaves the surface and once exits the datafile prompt.
   Avoid graphics commands during unattended validation.

@@ -1339,6 +1339,27 @@ int delete_edge(edge_id short_edge)
     }
   }
 
+  /* A triangle around a loop edge has the same edge on its other two sides.
+     Deleting that edge would merge it with the loop. Deleting the loop 
+     removes the triangle and the edge. */
+  if ( web.representation == SOAPFILM )
+  { base_fe = first_fe = get_edge_fe(short_edge);
+    if ( valid_id(base_fe) ) do
+    { if ( valid_id(get_fe_facet(base_fe)) &&
+          (equal_element(get_fe_edge(get_next_edge(base_fe)),short_edge) ||
+           equal_element(get_fe_edge(get_prev_edge(base_fe)),short_edge)) )
+      { if ( verbose_flag )
+        { sprintf(msg,
+           "Not deleting edge %s since it is on two sides of facet %s.\n",
+              ELNAME(short_edge),ELNAME1(get_fe_facet(base_fe)));
+          outstring(msg);
+        }
+        return 0;
+      }
+      base_fe = get_next_facet(base_fe);
+    } while ( !equal_id(base_fe,first_fe) );
+  }
+
   if ( verbose_flag )
   { sprintf(msg,"Deleting edge %s\n",ELNAME(short_edge));
     outstring(msg);
@@ -1403,7 +1424,7 @@ int delete_edge(edge_id short_edge)
       if ( equal_element(e_id,short_edge) ) 
          continue;
       set_edge_tailv(e_id,keep_v);
-      if ( ++nn > web.skel[EDGE].count ) 
+      if ( ++nn > 2*web.skel[EDGE].count ) /* loop edges have two ends here */
       { sprintf(errmsg,"Internal error: Bad edge loop on vertex %s.\n",
            ELNAME(elim_v));
         kb_error(1344,errmsg,WARNING); 
@@ -1411,6 +1432,8 @@ int delete_edge(edge_id short_edge)
       }
     }
   }
+  else /* loop edge, take off its other end too */
+    remove_vertex_edge(keep_v,edge_inverse(short_edge));
   remove_vertex_edge(keep_v,short_edge);
 
 #ifdef MPI_EVOLVER
@@ -1467,6 +1490,44 @@ int delete_edge(edge_id short_edge)
         }
         bbase_fe = get_next_facet(bbase_fe);
       } /*while ( valid_id(bbase_fe) && (!equal_id(bbase_fe,base_fe)) );*/
+    }
+    else if ( equal_id(next_fe,base_fe) )
+    { /* no other side left, after a two-sided facet next to it went */
+      f_id = get_fe_facet(base_fe);
+      if ( valid_id(f_id) ) free_element(f_id);
+    }
+    else if ( (web.representation == SOAPFILM) &&
+                 !valid_id(get_fe_facet(base_fe)) )
+    { /* facet already gone, see next case */
+    }
+    else if ( (web.representation == SOAPFILM) &&
+               (equal_element(get_fe_edge(next_fe),short_edge) ||
+                equal_element(get_fe_edge(prev_fe),short_edge)) )
+    { /* Triangle around a loop edge, made by deleting facets above. It has
+         no area, so drop it and its side on the loop. */
+      int next_is_twin = equal_element(get_fe_edge(next_fe),short_edge);
+      facetedge_id twin = next_is_twin ? next_fe : prev_fe;
+      facetedge_id side = next_is_twin ? prev_fe : next_fe;
+      edge_id side_edge = get_fe_edge(side);
+
+      f_id = get_fe_facet(base_fe);
+      set_fe_facet(twin,NULLID); /* freed when the loop gets to it */
+      free_element(f_id);
+      if ( !equal_element(side_edge,short_edge) )
+      { facetedge_id side_next = get_next_facet(side);
+        facetedge_id side_prev = get_prev_facet(side);
+        if ( equal_id(side_next,side) )
+        { set_edge_fe(side_edge,NULLID);
+          free_element(side_edge);
+        }
+        else
+        { set_next_facet(side_prev,side_next);
+          set_prev_facet(side_next,side_prev);
+          set_edge_fe(side_edge,side_next);
+        }
+        free_element(side);
+      }
+      else set_fe_facet(side,NULLID);
     }
     else
     { /* eliminate whole facet */
