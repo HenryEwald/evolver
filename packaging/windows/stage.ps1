@@ -60,27 +60,62 @@ if(-not $isccVersion) { $isccVersion='unknown (pinned by evolver.iss)' }
 
 $outDir=Join-Path $repo $Out
 $stage=Join-Path $outDir 'stage'
+$cadStage=Join-Path $outDir 'stage-cad'
 # Review R0: remove only a stage this script created. <Out>\stage-owner.txt
-# lists the stage directories it made; anything else, and any link or
-# junction, is refused instead of deleted (choose a new -Out).
+# holds one line per stage directory: its identity, a tab and its path.
+# FIX-305: the identity (volume, file ID and creation time) belongs to that
+# one directory, so a later directory with the same name is refused, as are
+# links, junctions and the older records that held only paths.
 $owner=Join-Path $outDir 'stage-owner.txt'
-function Clear-OwnedStage($path) {
+Add-Type -Namespace Packaging -Name Folder -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential, Pack=4)] struct Info {
+    public uint Attributes; public long Created, Accessed, Written;
+    public uint Volume, SizeHigh, SizeLow, Links, IndexHigh, IndexLow; }
+[DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string name, uint access, uint share,
+    IntPtr security, uint disposition, uint flags, IntPtr template);
+[DllImport("kernel32.dll", SetLastError=true)]
+static extern bool GetFileInformationByHandle(Microsoft.Win32.SafeHandles.SafeFileHandle handle, out Info info);
+public static string Identity(string path) {
+    // Share everything; open existing; backup semantics (directories) and the link itself.
+    using(var handle=CreateFileW(path, 0, 7, IntPtr.Zero, 3, 0x02200000, IntPtr.Zero)) {
+        Info info;
+        if(handle.IsInvalid || !GetFileInformationByHandle(handle, out info)) throw new System.ComponentModel.Win32Exception();
+        return String.Format("{0:x8}-{1:x8}{2:x8}-{3:x16}", info.Volume, info.IndexHigh, info.IndexLow, info.Created);
+    }
+}
+'@
+function Get-StageRecord($path) { "$([Packaging.Folder]::Identity($path))`t$path" }
+# The records without any for this path, which a removal or a new stage ends.
+function Set-StageRecords($path,[string[]]$new=@()) {
+    $kept=@(if(Test-Path -LiteralPath $owner) { [IO.File]::ReadAllLines($owner,$utf8) | Where-Object { $_ -and ($_ -split "`t")[-1] -ne $path } })
+    [IO.File]::WriteAllLines($owner,[string[]]($kept+$new),$utf8)
+}
+function Assert-OwnedStage($path) {
     if(-not (Test-Path -LiteralPath $path)) { return }
     $item=Get-Item -LiteralPath $path -Force
-    $owned=(Test-Path -LiteralPath $owner) -and ((Get-Content -LiteralPath $owner) -contains $item.FullName)
+    $owned=(Test-Path -LiteralPath $owner) -and ([IO.File]::ReadAllLines($owner,$utf8) -contains (Get-StageRecord $path))
     if(($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or -not $owned) {
-        throw "$path was not made by stage.ps1 (not listed in $owner) or is a link: choose a new -Out"
+        throw "$path is not the directory stage.ps1 made (no matching record in $owner) or is a link: choose a new -Out"
     }
     $links=@(Get-ChildItem -LiteralPath $path -Recurse -Force | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint })
     if($links) { throw "$path holds a link or junction ($($links[0].FullName)): choose a new -Out" }
-    Remove-Item -LiteralPath $path -Recurse -Force
+}
+function Clear-OwnedStage($path) {
+    Assert-OwnedStage $path
+    if(Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
+    Set-StageRecords $path
 }
 function New-OwnedStage($path) {
     New-Item -ItemType Directory -Path $path | Out-Null
-    Add-Content -LiteralPath $owner -Value (Get-Item -LiteralPath $path).FullName -Encoding UTF8
+    Set-StageRecords $path @(Get-StageRecord $path)
 }
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+# Refuse either directory before removing anything.
+Assert-OwnedStage $stage
+Assert-OwnedStage $cadStage
 Clear-OwnedStage $stage
+Clear-OwnedStage $cadStage
 New-OwnedStage $stage
 
 # The GUI and its Qt/MinGW runtime. windeployqt finds the compiler runtime
@@ -167,8 +202,6 @@ $lines=Get-ChildItem -LiteralPath $stage -Recurse -File | Sort-Object FullName |
 # (followed through their imports; Qt and MinGW come from the main stage)
 # and the OCCT licence notices, with their own manifest.
 $cadHelper=Join-Path $repo "$GuiBuild\gui\bin\evolver-cadimport.exe"
-$cadStage=Join-Path $outDir 'stage-cad'
-Clear-OwnedStage $cadStage
 $withCad=(-not $NoCad) -and (Test-Path -LiteralPath $cadHelper)
 if($withCad) {
     $occtBin=Join-Path $Occt 'win64\gcc\bin'
