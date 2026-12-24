@@ -44,38 +44,59 @@ QList<TagPlacement> placeTags(const QRect &bounds, const QList<QRect> &avoid,
             sides.removeAll(req.placement);
             sides.prepend(req.placement);
         }
+        auto overlaps = [](const QRect &r, const QList<QRect> &others) {
+            for (const auto &o : others)
+                if (r.intersects(o)) return true;
+            return false;
+        };
+        const QSize s = req.size;
+        const QRect &t = req.target;
+        // Pass 0 leaves every `prefer` rectangle uncovered; pass 1 may cover one.
         for (int pass = prefer.isEmpty() ? 1 : 0; pass < 2 && p.collapsed; ++pass) {
-            for (const auto &side : sides) {
-                QPoint anchor;
-                const QRect r = clampAlong(onSide(req.target, req.size, side, gap, &anchor), bounds, side);
-                if (!bounds.contains(r)) continue;
-                bool clear = true;
-                for (const auto &a : avoid) clear &= !r.intersects(a);
-                for (const auto &q : placed) clear &= !r.adjusted(-4, -4, 4, 4).intersects(q);
-                if (pass == 0)
-                    for (const auto &c : prefer) clear &= !r.intersects(c);
-                if (!clear) continue;
+            auto free = [&](const QRect &r) {
+                return bounds.contains(r) && !overlaps(r.adjusted(-4, -4, 4, 4), placed) && (pass || !overlaps(r, prefer));
+            };
+            auto place = [&](const QRect &r, const QPoint &anchor) {
                 p.collapsed = false;
                 p.rect = r;
                 p.anchor = anchor;
                 placed << r;
-                break;
-            }
-        }
-        // A large target such as the viewport or a dock may hold its own tag,
-        // inset in its top-right corner, with no leader line.
-        const QSize s = req.size;
-        if (p.collapsed && req.target.width() >= 2 * s.width() && req.target.height() >= 2 * s.height()) {
-            const QRect r(req.target.topRight() + QPoint(-gap - s.width(), gap), s);
-            bool clear = bounds.contains(r);
-            for (const auto &a : avoid) clear &= a == req.target || a.contains(req.target) || !r.intersects(a);
-            for (const auto &q : placed) clear &= !r.adjusted(-4, -4, 4, 4).intersects(q);
-            if (clear) {
-                p.collapsed = false;
-                p.rect = r;
-                p.anchor = r.center();
-                placed << r;
-            }
+            };
+            auto trySides = [&](int slide) {
+                for (const auto &side : sides) {
+                    QPoint anchor;
+                    const QRect at = onSide(t, s, side, gap, &anchor);
+                    const bool vertical = side == "right" || side == "left";
+                    if (slide > (vertical ? s.height() : s.width())) continue;
+                    for (const int by : {slide, -slide}) {
+                        const QRect r = clampAlong(at.translated(vertical ? 0 : by, vertical ? by : 0), bounds, side);
+                        if (!free(r) || overlaps(r, avoid)) continue;
+                        place(r, anchor);
+                        return;
+                    }
+                }
+            };
+            trySides(0);
+            // In a row of controls the neighbour's tag can hold the clear side:
+            // slide along the sides, at most the tag's own length.
+            if (pass == 0)
+                for (int slide = 8; p.collapsed && slide <= qMax(s.width(), s.height()); slide += 8) trySides(slide);
+            // A large target such as the viewport or a dock may hold its own tag,
+            // inset in its top-right corner, with no leader line. Pass 0 moves it
+            // down, then left, off the target's own controls.
+            if (!p.collapsed || t.width() < 2 * s.width() || t.height() < 2 * s.height()) continue;
+            const QPoint corner = t.topRight() + QPoint(-gap - s.width(), gap);
+            auto inset = [&](const QPoint &at) {
+                const QRect r(at, s);
+                if (!free(r)) return false;
+                for (const auto &a : avoid)
+                    if (a != t && !a.contains(t) && r.intersects(a)) return false;
+                place(r, r.center());
+                return true;
+            };
+            if (pass) { inset(corner); continue; }
+            for (int x = corner.x(); p.collapsed && x >= t.left() + gap; x -= 16)
+                for (int y = corner.y(); y + s.height() + gap <= t.bottom() && !inset({x, y}); y += 16) {}
         }
         out << p;
     }

@@ -286,4 +286,24 @@ UNIT_SUITE(tutorialPlacement)
     // When every side covers some control, the tag is still placed.
     p = placeTags(window, {button}, {{button, QSize(200, 60), "auto"}}, 10, {QRect(0, 0, 1000, 700)});
     u.check(!p[0].collapsed, "covering a control is allowed when no side is clear of controls");
+    // FIX-017: a toolbar row on the window's lower edge. Only the space above
+    // is clear, and the first tag holds the middle of it.
+    {
+        QList<QRect> row;
+        for (int i = 0; i < 12; ++i) row << QRect(500 + i * 34, 600, 31, 31);
+        const QSize size(114, 30);
+        const QRect low(0, 640, 1000, 60);
+        const QList<QRect> targets = {row[5], row[6]};
+        p = placeTags(window, targets, {{row[5], QSize(147, 30), "auto"}, {row[6], size, "auto"}}, 10, row + QList<QRect>{low});
+        bool clear = !p[0].collapsed && !p[1].collapsed && !p[0].rect.intersects(p[1].rect);
+        for (const auto &c : row + QList<QRect>{low}) clear = clear && !p[0].rect.intersects(c) && !p[1].rect.intersects(c);
+        u.check(clear, "tags of neighbours in a toolbar slide apart and cover no button");
+        // A dock whose header buttons fill its corner, on the window's lower edge.
+        const QRect dock(0, 450, 1000, 250);
+        const QList<QRect> buttons = {QRect(940, 455, 27, 27), QRect(970, 455, 27, 27), QRect(0, 380, 1000, 60)};
+        p = placeTags(window, {dock}, {{dock, size, "auto"}}, 10, buttons);
+        clear = !p[0].collapsed && dock.contains(p[0].rect);
+        for (const auto &c : buttons) clear = clear && !p[0].rect.intersects(c);
+        u.check(clear, "a dock holds its tag below its header buttons");
+    }
 }
