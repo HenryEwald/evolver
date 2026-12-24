@@ -1,0 +1,36 @@
+Incomplete elliptic integral F: slopes, Hessian and domain (FIX-208, FIX-209, FIX-210), 2026-12-24
+
+Base: 39633cc0. Candidate: 6f7bef33, on claude/fix-ledger. Windows 11, TDM-GCC 10.3, -p1.
+sha256 (first 16)  base evolver.exe 55495dd460483ad6   candidate af061275c5ba38b2, evolver-engine.exe dc7ee83c22d08a29
+
+CHECK  py -3 scripts/elliptic-check.py <evolver> --objects <evolver.dir> --cc <gcc>     (10 seconds)
+  Base: 1361 of 2123 pass. Candidate: 2123 of 2123.
+  The references are adaptive 20-point Gauss-Legendre quadratures of (1 - m sin^2 t)^(-1/2) and of its first two
+  derivatives in m. They use no formula of the program. eval(), eval_all() and eval_second() are read directly.
+  Bounds, relative plus absolute times min(1, |phi|): 1e-12 for the value and slopes, 1e-10 for the Hessian, plus 1e-15.
+
+RESULTS  phi = pi/4
+                                       base                  candidate and quadrature
+FIX-208    dF/dm at m = 0.5            -2.8997411538         0.0930048629
+FIX-209    d2F/dm2 at m = 0            0.0568307335          0.0333932335     (the difference is 3/128)
+FIX-210    F(-pi/4, 4)                 nan                   error 2425, as for pi/4
+
+ALSO FOUND BY THE COMPARISON AND FIXED IN F
+  m = 1              the value was phi. It is now asinh(tan phi), and an error from pi/2 on, where F is infinite.
+  m > 1, |phi|>pi/2  F(3.1, 4) gave 0.0416 although the integrand is not real on the way. Now error 2425.
+  m near 0 and 1     dF/dm lost all digits to cancellation (d2F/dm2 at m = 1e-20 was 1.25e19).
+  m sin^2 phi = 1    the slopes are infinite there. Now error 8759. The value stays K(1/m)/sqrt(m).
+
+METHOD  dF/dm is s^3/6 RD(cos^2, 1, 1 - m s^2) with whole periods added, one function for both evaluators. d2F/dm2 comes
+  from the differential equation of F in m, with a two-term Taylor series close to m = 0 and m = 1.
+
+COVERED  |phi| from 0 to 40 and m from -1e4 to 1e6, both signs of phi, literals folded by the parser, and one nonlinear
+  pair of arguments for the chain rule. incompleteEllipticE at moderate m is a control. Its errors outside that range
+  are recorded as FIX-427.
+
+NEIGHBORS
+  power-check 535 of 535, inverse-check 717 of 717, constant-check 1630 of 1630, attribute-check 340 of 340,
+  expression-check 4642 of 4642. smoke, threaded-hessian and test_real_engine pass. Unit suites: 477 suites, 16227
+  checks, 0 failed. userfunc.c and eval_sec.c pass gcc -fsyntax-only with -DLONGDOUBLE.
+  All 8 runs of the four samples with elliptic integrals (g 5, hessian, g 5, with and without -q): output identical to
+  the base. No sample uses F.

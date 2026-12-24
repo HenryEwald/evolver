@@ -2980,8 +2980,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/userfunc.c:613-619, src/userfunc.c:648-665, src/eval_all.c:674-682, src/eval_sec.c:1036-1052
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: at phi=pi/4, m=0.5 the slope was -2.8997 and the quadrature gives 0.0930. Both evaluators now use one symmetric integral.
+- Status: Fixed (6f7bef33, [quadrature checks](validation/fix-ledger/elliptic-f/checks.txt))
 
 ### FIX-209: Incomplete elliptic F uses the wrong harmonic in the zero-parameter Hessian
 
@@ -2996,8 +2997,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/userfunc.c:659-662, src/userfunc.c:633-636
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: 0.05683 at phi=pi/4, m=0, and the quadrature gives 0.03339. The last term is sin(4*phi) now, and values of m close to 0 no longer lose their digits.
+- Status: Fixed (6f7bef33, [quadrature checks](validation/fix-ledger/elliptic-f/checks.txt))
 
 ### FIX-210: Incomplete elliptic F misses the negative side of its real domain check
 
@@ -3012,8 +3014,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/userfunc.c:563-570, src/userfunc.c:419-425
 - Workaround: Check the absolute value of sqrt(m)*sin(phi) before use.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: phi=-pi/4, m=4 gave nan. The check uses the absolute value. Amplitudes beyond pi/2 with m > 1 are errors too, and m = 1 gives asinh(tan(phi)) instead of phi.
+- Status: Fixed (6f7bef33, [quadrature checks](validation/fix-ledger/elliptic-f/checks.txt))
 
 ### FIX-211: Boolean expressions can contribute a spurious force and curvature
 
@@ -5454,4 +5457,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Define the quantity again after loading a dump without it.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 23)
 - Triage: Confirmed on the candidate CLI.
+- Status: Reported
+
+### FIX-427: Incomplete elliptic E loses accuracy or fails at the ends of its parameter range
+
+- Date: 2026-12-24
+- Build: 6f7bef33
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: incompleteEllipticE(phi,m) and its derivatives against quadrature, with the probe of scripts/elliptic-check.py.
+- Observed: At phi=9.9e-5, m=1e6 the value is -1.389e-4. At phi=pi/4, m=1e-20 the m slope is 0 and the second m derivative 1.25e19. At m=1 the Hessian is nan and inf. For m=1 and phi > pi the value is error 2663. At phi=1.55, m=0.95 the value is off by 3e-12.
+- Expected: 9.884e-5; -0.07135 and -0.01113; finite entries (-0.7071, -0.3536 and -0.02304 at phi=pi/4); the integral of |cos(t)|; and about 1e-15.
+- Evidence: src/userfunc.c: the series below 1e-4 has m^3/40 where m^2/40 is right, the slopes divide by m and m-1, and RD() has 3*ee2*ee4 where DLMF 19.36.2 has 3/20. [quadrature checks](validation/fix-ledger/elliptic-f/checks.txt)
+- Workaround: Keep m between 0.1 and 0.99, where the check found errors below 1e-10.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 24)
+- Triage: Confirmed by running.
 - Status: Reported
