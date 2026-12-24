@@ -33015,6 +33015,246 @@
       "since": "D-258"
     },
     {
+      "id": "design.spinEnabled",
+      "object": "spinEnabled",
+      "workspace": "design",
+      "title": "Steady spin",
+      "short": "Turn the whole model steadily about a fixed axis. Preview only.",
+      "what": "Adds the centrifugal field of a steady rotation to the design. A design with a nonzero spin cannot be solved until the field has been scientifically reviewed.",
+      "sources": [
+        "gui/fluid/spinpanel.cpp:spinEnabled",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "toggle",
+      "how": "Each edit is one Design Undo step. Turning it off keeps the values.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "SE-FIT D3"
+    },
+    {
+      "id": "design.spinAxis",
+      "object": "spinAxis",
+      "workspace": "design",
+      "title": "Spin axis",
+      "short": "Direction of the spin axis in model coordinates.",
+      "what": "Selects model X, Y or Z, or Custom for three components.",
+      "sources": [
+        "gui/fluid/spinpanel.cpp:spinAxis",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "A model axis is one Design Undo step. Custom only shows the component fields.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "SE-FIT D3"
+    },
+    {
+      "id": "design.spinAxisX",
+      "object": "spinAxisX",
+      "workspace": "design",
+      "title": "Spin axis X",
+      "short": "X component of a custom spin axis.",
+      "what": "X component of the axis direction. The length of the vector does not matter, but a zero axis is refused.",
+      "sources": [
+        "gui/fluid/spinpanel.cpp:spinAxisX",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. A value that cannot be used stays in its field with the reason, and the design does not change.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "SE-FIT D3"
+    },
+    {
+      "id": "design.spinAxisY",
+      "object": "spinAxisY",
+      "workspace": "design",
+      "title": "Spin axis Y",
+      "short": "Y component of a custom spin axis.",
+      "what": "Y component of the axis direction. The length of the vector does not matter, but a zero axis is refused.",
+      "sources": [
+        "gui/fluid/spinpanel.cpp:spinAxisY",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. A value that cannot be used stays in its field with the reason, and the design does not change.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "SE-FIT D3"
+    },
+    {
+      "id": "design.spinAxisZ",
+      "object": "spinAxisZ",
+      "workspace": "design",
+      "title": "Spin axis Z",
+      "short": "Z component of a custom spin axis.",
+      "what": "Z component of the axis direction. The length of the vector does not matter, but a zero axis is refused.",
+      "sources": [
+        "gui/fluid/spinpanel.cpp:spinAxisZ",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. A value that cannot be used stays in its field with the reason, and the design does not change.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "SE-FIT D3"
+    },
+    {
+      "id": "design.spinOriginX",
+      "object": "spinOriginX",
+      "workspace": "design",
+      "title": "Spin origin X",
+      "short": "X of a point on the spin axis, in the design length unit.",
+      "what": "X of a point the spin axis passes through, in model coordinates and the design length unit.",
+      "sources": [
+        "gui/fluid/spinpanel.cpp:spinOriginX",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. A value that cannot be used stays in its field with the reason, and the design does not change.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "SE-FIT D3"
+    },
+    {
+      "id": "design.spinOriginY",
+      "object": "spinOriginY",
+      "workspace": "design",
+      "title": "Spin origin Y",
+      "short": "Y of a point on the spin axis, in the design length unit.",
+      "what": "Y of a point the spin axis passes through, in model coordinates and the design length unit.",
+      "sources": [
+        "gui/fluid/spinpanel.cpp:spinOriginY",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. A value that cannot be used stays in its field with the reason, and the design does not change.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "SE-FIT D3"
+    },
+    {
+      "id": "design.spinOriginZ",
+      "object": "spinOriginZ",
+      "workspace": "design",
+      "title": "Spin origin Z",
+      "short": "Z of a point on the spin axis, in the design length unit.",
+      "what": "Z of a point the spin axis passes through, in model coordinates and the design length unit.",
+      "sources": [
+        "gui/fluid/spinpanel.cpp:spinOriginZ",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. A value that cannot be used stays in its field with the reason, and the design does not change.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "SE-FIT D3"
+    },
+    {
+      "id": "design.spinSpeed",
+      "object": "spinSpeed",
+      "workspace": "design",
+      "title": "Angular speed",
+      "short": "Angular speed about the axis, in the speed unit below.",
+      "what": "Positive turns right-handed about the axis. The sign does not change the equilibrium. Zero gives the design without spin.",
+      "sources": [
+        "gui/fluid/spinpanel.cpp:spinSpeed",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. A value that cannot be used stays in its field with the reason, and the design does not change.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "SE-FIT D3"
+    },
+    {
+      "id": "design.spinUnit",
+      "object": "spinUnit",
+      "workspace": "design",
+      "title": "Speed unit",
+      "short": "Unit of the angular speed: rad/s, rpm or deg/s.",
+      "what": "Sets the unit in which the angular speed is read. It does not convert the number already entered.",
+      "sources": [
+        "gui/fluid/spinpanel.cpp:spinUnit",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "SE-FIT D3"
+    },
+    {
+      "id": "design.spinAxisShown",
+      "object": "spinAxisShown",
+      "workspace": "design",
+      "title": "Show axis and direction",
+      "short": "Draw the spin axis, direction and speed in the Design view.",
+      "what": "Draws the spin axis, its origin and the direction of rotation over the Design view.",
+      "sources": [
+        "gui/fluid/spinpanel.cpp:spinAxisShown",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "toggle",
+      "how": "Display only: the design and the engine do not change.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "SE-FIT D3"
+    },
+    {
+      "id": "design.spinReview",
+      "object": "spinReview",
+      "workspace": "design",
+      "title": "Save review datafile",
+      "short": "Write a datafile marked as unqualified for a check in the CLI.",
+      "what": "Writes the design with its spin to an Evolver datafile marked UNQUALIFIED, so that a reviewer can check it in the command-line program. It needs a nonzero speed.",
+      "sources": [
+        "gui/fluid/spinpanel.cpp:spinReview",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "trigger",
+      "how": "Choose a file name. The design and the engine do not change.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "SE-FIT D3"
+    },
+    {
       "id": "design.design_meshLength",
       "object": "design_meshLength",
       "workspace": "design",

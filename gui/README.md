@@ -2940,6 +2940,13 @@ radial references; energy declarations come from the generated cache. Field
 arrows are a display-only direction schematic. --verify-acceleration-ui DIR
 sets every model through controls and applies each in the real engine.
 
+Steady spin (SE-FIT D3) is in gui/fluid/spin.{h,cpp} and spinpanel.{h,cpp}. Units:
+`steadySpinModel`, `steadySpinFlux` and `steadySpinStudy`; the last one writes the
+CLI cases when `EVOLVER_SPIN_EVIDENCE_DIR` is set, for
+planning/gui/validation/se-fit-3/check-spin.py. `--verify-steady-spin DIR` drives
+the form, the refusals, the axis overlay, undo, save and the review datafile.
+Solving stays refused while `SpinQualified` in spin.h is false.
+
 
 MCP/research Task43 adds the Study Sweep mode selector and Critical fill panel.
 `--verify-critical-fill DIR` drives the real shared job on a dimensionless R=1

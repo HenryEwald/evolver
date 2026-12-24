@@ -2094,6 +2094,26 @@ The read-only energy preview uses the current generated datafile. Show field
 arrows adds a display-only direction schematic through the shared overlay
 layout, with uniform and gradient layers drawn separately. It changes no
 Design data. Each field edit is one Design Undo entry.</p>
+<p><b>Steady spin</b> turns the whole model at a constant rate about a fixed
+axis. Choose model X, Y or Z, or Custom and three components; give a point the
+axis passes through, in the design length unit; and give the angular speed in
+rad/s, rpm or deg/s. Changing the unit does not convert the number. A positive
+speed turns right-handed about the axis, but the equilibrium does not depend
+on the sign. A zero axis or a speed that is not a finite number is refused
+with its reason, and the design stays as it was.</p>
+<p>In the turning model the liquid has the extra energy
+-&frac12;&rho;&omega;&sup2;r&sup2; per volume, where r is the distance from the
+axis. At equal height the pressure therefore rises outward by
+&frac12;&rho;&omega;&sup2;(r&#8322;&sup2; - r&#8321;&sup2;). Spin adds to gravity and
+to the orbital tides, which stay separate settings and are held fixed in the
+turning model. Show axis and direction draws the axis and does not change the
+design.</p>
+<p>Steady spin is <b>preview only</b>. The centrifugal potential requires
+scientific validation before solving, so Apply, studies and exports of a
+design with a nonzero spin are refused; the design itself can be saved.
+<b>Save review datafile...</b> writes a datafile marked UNQUALIFIED for a check
+in the command-line program. A zero speed gives the same datafile as no spin.
+Vane studies and liquid films do not accept spin.</p>
 <a name="agent-dock"></a><h2 id="agent-dock">Agent dock</h2>
 <p>The Agent chip opens the dock with the consented client and project above
 four tabs: <b>Chat</b>, <b>Activity</b> (the latest 500 completed calls),
