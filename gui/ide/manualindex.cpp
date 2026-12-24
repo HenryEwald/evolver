@@ -95,12 +95,22 @@ bool ManualIndex::loadNext()
             // The text runs to the first anchor or heading after some text, so
             // stacked empty anchors (<a name="hessian"></a><a name="hessian command">)
             // share the heading and paragraph that follow them.
-            QVector<int> bounds;
-            for(int k=i+1;k<marks.size();++k) bounds.append(marks[k].at);
-            for(int hd:headings) if(hd>start) bounds.append(hd);
+            // FIX-021: an anchor right after the heading, or inside its first
+            // sentence, does not end the topic: there only a heading does.
+            QVector<QPair<int,bool>> bounds;   // position, is a heading
+            for(int k=i+1;k<marks.size();++k) bounds.append({marks[k].at,false});
+            for(int hd:headings) if(hd>start) bounds.append({hd,true});
             std::sort(bounds.begin(),bounds.end());
             int stop=int(html.size());
-            for(int b:bounds) if(b>start && !plainText(html.mid(start,b-start)).isEmpty()) { stop=b; break; }
+            bool titleOnly=false;
+            for(const auto &[b,isHeading]:bounds) {
+                if(b<=start || (titleOnly && !isHeading)) continue;
+                const QString part=html.mid(start,b-start);
+                if(plainText(part).isEmpty()) continue;
+                const int close=int(part.lastIndexOf(QStringLiteral("</h"),-1,Qt::CaseInsensitive));
+                titleOnly=!isHeading && close>=0 && plainText(part.mid(part.indexOf(u'>',close)+1)).isEmpty();
+                if(!titleOnly) { stop=b; break; }
+            }
             Topic t; t.file=file; t.anchor=marks[i].name;
             // The title is the anchor's own text when it has any.
             const auto close=anchorClose.match(html,start);

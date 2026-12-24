@@ -3,6 +3,7 @@
 #include "ide/fehover.h"
 
 #include <QFile>
+#include <QRegularExpression>
 
 using namespace Ide;
 
@@ -73,4 +74,23 @@ UNIT_SUITE(fehover)
             "constraint 1: "+rowValue(c,"Formula")+" / "+rowValue(c,"Used by"));
     const auto p=hoverAt(ix,mound,8,24,&manual);    // angle in #define WALLT
     u.check(p.title=="angle" && rowValue(p,"Declared")=="= 90" && !hasRow(p,"Session"),"angle: declared = 90");
+    // FIX-021: every keyword of both lexer tables reaches a manual section with text, by hover and by F1.
+    QFile lex(QStringLiteral(EVOLVER_SOURCE_ROOT "/src/lexyy.c"));
+    const QString source=lex.open(QIODevice::ReadOnly)?QString::fromLatin1(lex.readAll()):QString();
+    for(const bool script:{false,true}) {
+        const QString name=script?"command_keywords[]":"datafile_keywords[]";
+        const qsizetype from=source.indexOf(name), to=source.indexOf("};",from);
+        QStringList words,missed;
+        static const QRegularExpression entry(R"re(\{\s*"([^"]+)"\s*,)re");
+        if(from>=0 && to>from)
+            for(auto it=entry.globalMatch(source.mid(from,to-from));it.hasNext();) words<<it.next().captured(1).toLower();
+        words.removeDuplicates();
+        for(const auto &w:words) {
+            const auto wx=FeIndex::build(w+'\n',script?"hover.cmd":"hover.fe",script,0);
+            const auto wh=hoverAt(wx,w+'\n',0,1,&manual);
+            bool text=false; for(const auto &r:wh.rows) text|=!r.value.trimmed().isEmpty();
+            if(!manual.find(w) || !wh.valid || wh.manualAnchor.isEmpty() || !text) missed<<QString("%1 (%2 %3)").arg(w,wh.kind,wh.manualAnchor);
+        }
+        u.check(words.size()>100 && missed.isEmpty(),QString("%1: %2 keywords, without a manual topic: %3").arg(name).arg(words.size()).arg(missed.join(' ')));
+    }
 }
