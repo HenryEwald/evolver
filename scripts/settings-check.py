@@ -65,6 +65,7 @@ def trip(name, setup, probe, wanted=(), model=cube, unwanted=()):
     if not (d/'a.dmp').exists():
         return check(False, name, 'no dump: ' + first)
     again = run('a.dmp', 'dump "b.dmp"\n' + probe, d)
+    check('ERROR' not in first, name + ': the first session has no error', re.findall('.*ERROR.*', first))
     a, b = marks(first), marks(again)
     have = dict(a)
     check(a and all(have.get(k) == v for k, v in wanted), name + ': set', (wanted, a[:6], first[-300:]))
@@ -150,11 +151,11 @@ def colors():
 # ---- settings of one model must not reach the next -----------------------------
 TOGGLES = '''deturck pinning div_normal_curvature kraynikpopedge diffusion normal_motion conj_grad approx_curv runge_kutta
 check_increase area_normalization effective_area normal_curvature boundary_curvature mean_curvature_integral sqgauss
-kusner conf_edge autopop autochop dirichlet_mode sobolev_mode pop_disjoin pop_to_edge post_project hessian_diff
+kusner conf_edge autopop autochop dirichlet_mode sobolev_mode pop_disjoin pop_to_edge post_project
 force_pos_def self_similar interp_bdry_param quiet estimate assume_oriented old_area quietgo homothety zener_drag
-volgrads_every ackerman jiggle'''.split()
+volgrads_every jiggle'''.split()
 TOGGLES_OFF = 'kraynikpopvertex ribiere hessian_normal metric_conversion gravity hessian_quiet'.split()
-VALUES = {'scale_scale': '0.5', 'total_time': '-5', 'diffusion': '0.5', 'scale_limit': '0.3', 'scale': '0.2'}
+VALUES = {'scale_scale': '0.5', 'total_time': '-5', 'diffusion_coeff': '0.5', 'scale_limit': '0.3', 'scale': '0.2'}
 
 
 def state(d, commands):
@@ -170,6 +171,7 @@ def leak(name, commands, fresh):
     d = work/('leak_' + re.sub(r'\W+', '_', name))
     d.mkdir()
     marked, dumped, out = state(d, commands + '\nload "next.fe"\n')
+    check('ERROR' not in out, 'FIX-280 %s: the session has no error' % name, re.findall('.*ERROR.*', out))
     differ = [(x, y) for x, y in zip(fresh[0], marked) if x != y] + \
              [(x, y) for x, y in zip(fresh[1].split('\n'), dumped.split('\n')) if x != y]
     check(marked and len(marked) == len(fresh[0]) and not differ, 'FIX-280 %s stays with its model' % name,
@@ -203,9 +205,9 @@ try:
             ('FIX-269 area normalization with a limit', MOTION + 'r\na\n0.001', show('normal_change_limit') + STEP,
              [('normal_change_limit', '0.001')]),
             ('FIX-269 area normalization alone', MOTION + 'r\na\n', show('normal_change_limit') + STEP, [('normal_change_limit', '0')]),
-            ('FIX-270 diffusion off', 'diffusion := 0.5\ndiffusion off', 'printf "@d=%d@\\n",(diffusion)\n' + STEP, [('d', '0')]),
-            ('FIX-270 diffusion on', 'diffusion := 0.5\ndiffusion on', 'printf "@d=%d@\\n",(diffusion)\n' + STEP, [('d', '1')]),
-            ('FIX-270 diffusion on, constant 0', 'diffusion on', 'printf "@d=%d@\\n",(diffusion)\n' + STEP, [('d', '1')]),
+            ('FIX-270 diffusion off', 'diffusion_coeff := 0.5\ndiffusion off', show('diffusion_coeff') + 'printf "@d=%d@\\n",(diffusion)\n' + STEP, [('d', '0')]),
+            ('FIX-270 diffusion on', 'diffusion_coeff := 0.5\ndiffusion on', show('diffusion_coeff') + 'printf "@d=%d@\\n",(diffusion)\n' + STEP, [('d', '1')]),
+            ('FIX-270 diffusion on, constant 0', 'diffusion on', show('diffusion_coeff') + 'printf "@d=%d@\\n",(diffusion)\n' + STEP, [('d', '1')]),
             ('FIX-281 deturck 3.5', MOTION + 'r\ndeturck on\n3.5', show('deturck_factor') + 'printf "@d=%d@\\n",(deturck)\n' + STEP,
              [('deturck_factor', '3.5'), ('d', '1')]),
             ('FIX-281 deturck 1', MOTION + 'r\ndeturck on\n1', show('deturck_factor') + 'printf "@d=%d@\\n",(deturck)\n' + STEP,
