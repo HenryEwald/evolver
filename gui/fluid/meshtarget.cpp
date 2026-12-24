@@ -55,7 +55,7 @@ QString meshMeasureCommand(const QString &wall, double tolerance)
 }
 QString meshTargetCommand(const QString &wall, double tolerance, int maxSteps, const QString &more)
 {
-    return "{ gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < "
+    return "{ gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; 'g'; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < "
         + QString::number(maxSteps) + " and abs(gui_converge_previous - total_energy) > " + exact(tolerance) + " and breakflag == 0); "
         + meshMeasureCommand(wall, tolerance) + (more.isEmpty() ? QString() : "; " + more) + " }";
 }

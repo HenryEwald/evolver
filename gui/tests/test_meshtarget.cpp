@@ -97,5 +97,5 @@ UNIT_SUITE(meshTarget)
     auto strings = state({}, 0); strings["representation"] = "string";
     u.check(!meshWallCondition(strings, &why) && !meshWallCondition({}, &why), "C1: string models and missing states refused");
     const auto command = meshTargetCommand("fixed == 0", 1e-8, 50);
-    u.check(command.indexOf(" g; ") < command.indexOf("mt_facets") && !command.contains(" r;") && command.contains("breakflag == 0"), "C1: one command relaxes first, then lists, and never refines");
+    u.check(command.contains(" 'g'; ") && command.indexOf(" 'g'; ") < command.indexOf("mt_facets") && !command.contains(" r;") && command.contains("breakflag == 0"), "C1: one command relaxes first, then lists, and never refines");
 }

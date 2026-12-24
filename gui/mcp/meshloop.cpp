@@ -115,7 +115,7 @@ public:
     void refine()
     {
         invalidate(); at.cleanedLast = at.cleanupSpent = false; auto self = shared_from_this();
-        command("{ r" + reset + " }", [self](const ToolResult &r) { if (self->proceed(r)) self->relax(); });
+        command("{ 'r'" + reset + " }", [self](const ToolResult &r) { if (self->proceed(r)) self->relax(); });
     }
     void clean()
     {

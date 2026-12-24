@@ -204,6 +204,9 @@ std::optional<ActionSpec> effectiveSpec(const Statement &s)
     if(!spec) return std::nullopt;
     ActionSpec effective=*spec;
     if(s.spelling=="letter" && !spec->letterTemplate.isEmpty()) effective.commandTemplate=spec->letterTemplate;
+    // A generated solve is read while its datafile loads, which clears every
+    // redefinition, so its bare g is the built-in one and the files stay as they were.
+    if(s.spelling=="letter" && s.actionId=="evolve.converge") effective.commandTemplate.replace("'g'","g");
     return effective;
 }
 

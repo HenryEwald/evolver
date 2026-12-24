@@ -138,6 +138,17 @@ def refined():
         check(sphere < finer < energy and energy - finer < 0.05, "refined: a finer mesh is closer to the sphere", (sphere, finer, energy))
 
 
+
+def redefined():
+    # FIX-252: a model's own g and r do not change the steps, the cap test or the result.
+    runs = []
+    for name, letters in (("letters-standard", ""), ("letters-redefined", 'g :::= { printf "own g\\n" }; r :::= { \'r\'; \'r\' }')):
+        with Session(name, letters) as s:
+            r = s.loop(max_free_edge=0.3, facet_cap=5000, tolerance=1e-8)
+            runs.append((brief(r), tests(r), r["final"]["energy_value"]))
+    check(runs[0] == runs[1] and runs[0][0][0] == "complete", "redefined: the same cycles, steps, facets and energy as with the standard letters", runs)
+
+
 def coarse():
     with Session("coarse", "r") as s:
         r = s.loop(max_free_edge=0.3, facet_cap=383, tolerance=1e-7)
@@ -225,7 +236,7 @@ def design():
 
 failures = []
 with ThreadPoolExecutor(4) as pool:
-    for case, future in [(f, pool.submit(f)) for f in (refined, coarse, unconverged, oscillating, cleaned, both, budgets, cancelled, refused, design) if f.__name__ in (sys.argv[5:] or [f.__name__])]:
+    for case, future in [(f, pool.submit(f)) for f in (refined, redefined, coarse, unconverged, oscillating, cleaned, both, budgets, cancelled, refused, design) if f.__name__ in (sys.argv[5:] or [f.__name__])]:
         try:
             future.result()
         except Exception as error:

@@ -50,7 +50,7 @@ QString meshLoopCommand(const QString &wall, double tolerance, int maxSteps, con
 {
     const auto tol = QString::number(tolerance, 'g', 17);
     return "{ gui_converge_previous := total_energy; gui_converge_steps := 0; ml_older := 0; ml_alternations := 0; "
-        "do { ml_older := gui_converge_previous; gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1; "
+        "do { ml_older := gui_converge_previous; gui_converge_previous := total_energy; 'g'; gui_converge_steps := gui_converge_steps + 1; "
         "if gui_converge_steps > 1 and abs(ml_older - total_energy) <= " + tol + " and abs(gui_converge_previous - total_energy) > " + tol
         + " then { ml_alternations := ml_alternations + 1 } else { ml_alternations := 0 } } while (gui_converge_steps < " + QString::number(maxSteps)
         + " and abs(gui_converge_previous - total_energy) > " + tol + " and ml_alternations < " + QString::number(kAlternations) + " and breakflag == 0); "

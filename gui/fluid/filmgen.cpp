@@ -496,7 +496,9 @@ GeneratedStudy generateFilms(const FluidDesign &design)
         command.body.append(action("mesh.refine"));
     }
     command.body.append(action("evolve.go", {{"count", "40"}}));
-    command.body.append(action("evolve.converge", {{"tolerance", emittedTolerance}, {"limit", QString::number(design.study.convergenceIterations)}}));
+    auto converge = action("evolve.converge", {{"tolerance", emittedTolerance}, {"limit", QString::number(design.study.convergenceIterations)}});
+    converge.spelling = "letter";
+    command.body.append(converge);
     out.program.statements.append(command);
     for (const auto &diagnostic : out.model.validate()) {
         if (diagnostic.severity == Authoring::Diagnostic::Error)

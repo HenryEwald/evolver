@@ -119,7 +119,7 @@ public:
             const auto next = relaxations.takeFirst(); now = next.mesh; QFile f(quoted);
             if (f.open(QIODevice::WriteOnly)) f.write(loopListing(next).toUtf8());
             if (onRelax) onRelax();
-        } else if (text == "{ r }") ++refinements;
+        } else if (text == "{ 'r' }") ++refinements;
         else if (text.contains("mc_begin")) { QFile f(quoted); if (f.open(QIODevice::WriteOnly)) f.write(listing(now).toUtf8()); }
         else if (text.startsWith("dump")) { dumped = now; QFile f(quoted); if (f.open(QIODevice::WriteOnly)) f.write(listing(now).toUtf8()); last = quoted; }
         else {

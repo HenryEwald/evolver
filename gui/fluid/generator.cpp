@@ -1294,7 +1294,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         auto pass=block(Statement::Kind::If,"fluid_window_span <= ("+d.study.tolerance+") and breakflag == 0");pass.body.append(windowAssign("fluid_relax_converged","1"));full.body.append(pass);
         valid.body.append(full);valid.hasElse=true;
         auto stop=block(Statement::Kind::Break,{});valid.elseBody.append(stop);loop.body.append(valid);command.body.append(loop);
-    } else command.body.append(action("evolve.converge",{{"tolerance",d.study.tolerance},{"limit",QString::number(d.study.convergenceIterations)}}));
+    } else { auto converge=action("evolve.converge",{{"tolerance",d.study.tolerance},{"limit",QString::number(d.study.convergenceIterations)}});converge.spelling="letter";command.body.append(converge); }
     out.gapConstant=gapConstant?*gapConstant:0;
     if(gapConstant&&*gapConstant!=0) {
         Authoring::Statement reset;reset.authorId=Authoring::newAuthorId();reset.kind=Authoring::Statement::Kind::Assignment;

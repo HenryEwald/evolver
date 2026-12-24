@@ -1,10 +1,14 @@
 #include "unit.h"
+#include "actions.h"
 #include "criticalpoint.h"
+#include "fluid/meshloop.h"
+#include "fluid/meshtarget.h"
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QTemporaryDir>
 #include <cmath>
 
@@ -462,6 +466,60 @@ UNIT_SUITE(criticalRestore) {
         same(log, "Perturb");
         u.check(!stateOf(log, "BEFORE").isEmpty() && stateOf(log, "BEFORE") != stateOf(log, "TRIAL") && stateOf(log, "BEFORE") == stateOf(log, "LAST"),
                 QString("%1: Load shows a side and Restore puts the start back").arg(m.name));
+    }
+}
+
+// A model may redefine g and r; the generated solves and checks still take the
+// built-in step, so they print and reach the same as without it (FIX-252).
+UNIT_SUITE(builtInLetters) {
+    using namespace Critical;
+    const QString cli = restoreCli();
+    if (cli.isEmpty()) {
+        QTextStream(stdout) << "NOT RUN builtInLetters: no bin/evolver above this program and EVOLVER_CAD_GATE_CLI is not set\n";
+        return;
+    }
+    QTemporaryDir dir;
+    QFile fe(dir.filePath("cube.fe"));
+    u.check(fe.open(QIODevice::WriteOnly) && fe.write("vertices\n1 0 0 0\n2 1 0 0\n3 1 1 0\n4 0 1 0\n5 0 0 1\n6 1 0 1\n7 1 1 1\n8 0 1 1\n"
+        "edges\n1 1 2\n2 2 3\n3 3 4\n4 4 1\n5 5 6\n6 6 7\n7 7 8\n8 8 5\n9 1 5\n10 2 6\n11 3 7\n12 4 8\n"
+        "faces\n1 1 10 -5 -9\n2 2 11 -6 -10\n3 3 12 -7 -11\n4 4 9 -8 -12\n5 5 6 7 8\n6 -4 -3 -2 -1\nbodies\n1 1 2 3 4 5 6 volume 1\n") > 0, "cube written");
+    fe.close();
+    ClassifyOptions classify; classify.residual = true; classify.ritzCount = 1;
+    PerturbOptions perturb; perturb.lambda = 1; perturb.maxSteps = 5; perturb.classify = false;
+    const QString classified = classifyCommand(classify);
+    QString why;
+    const QString converge = Actions::preview(*Actions::find("evolve.converge"), {{"tolerance", "1e-6"}, {"limit", "30"}}, &why);
+    const QMap<QString, QString> commands{
+        {"Run to convergence", converge},
+        {"mesh target", Fluid::meshTargetCommand("fixed == 0", 1e-6, 30)},
+        {"mesh loop", Fluid::meshLoopCommand("fixed == 0", 1e-6, 30, nullptr)},
+        {"monitored relaxation", monitoredRelax(30, 1e-6, true)},
+        {"Classify with a residual", classified},
+        {"Perturb", classified + "\n" + perturbCommand(perturb)}};
+    for (auto it = commands.begin(); it != commands.end(); ++it) {
+        auto run = [&](const QString &redefine) {
+            QProcess p;
+            p.setProcessChannelMode(QProcess::MergedChannels);
+            QFile cmd(dir.filePath("commands.cmd"));
+            if (cmd.open(QIODevice::WriteOnly)) cmd.write((definitions() + "r\n" + redefine + it.value() + "\nprintf \"AT %d %.17g\\n\", facet_count, total_energy\nprint \"DONE\"\n").toUtf8());
+            cmd.close();
+            p.setWorkingDirectory(dir.path());
+            p.start(cli, {"-x", "-f", "commands.cmd", "cube.fe"});
+            p.write("q\nq\n");
+            p.closeWriteChannel();
+            if (!p.waitForFinished(60000)) { p.kill(); p.waitForFinished(5000); }
+            const QString log = QString::fromLocal8Bit(p.readAll());
+            QStringList lines;
+            for (const auto &line : log.split('\n'))
+                if (line.contains(QRegularExpression("^\\s*(\\d+\\. |gui_|mt_|ml_|AT |T31|ERROR)"))) lines << line.trimmed();
+            if (!log.contains("DONE")) lines << "the run did not end: " + log.right(300);
+            return lines;
+        };
+        const auto standard = run({}), redefined = run("g :::= { printf \"T31 g\\n\" }\nr :::= { 'r'; 'r' }\n");
+        u.check(standard.size() > 2 && standard.last().startsWith("AT 96 "), it.key() + ": runs on the standard letters");
+        u.check(standard == redefined, it.key() + ": the same steps and result with g and r redefined");
+        if (standard != redefined || standard.size() < 3)
+            QTextStream(stdout) << "  standard  " << standard.mid(standard.size() - 3).join(" | ").left(400) << "\n  redefined " << redefined.mid(qMax(0, redefined.size() - 3)).join(" | ").left(400) << '\n';
     }
 }
 

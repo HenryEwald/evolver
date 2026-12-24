@@ -731,7 +731,7 @@ bound and leaves the mode, and `conj_grad`, `ribiere`, `check_increase`,
 `area_normalization`, `jiggle`, `runge_kutta` and `diffusion` take `on`/`off`.
 
 **Run to convergence** sends one ordinary command - a braced
-`DO { previous := total_energy; g; steps := steps + 1 } WHILE (steps < limit and
+`DO { previous := total_energy; 'g'; steps := steps + 1 } WHILE (steps < limit and
 abs(previous - total_energy) > tolerance and breakflag == 0)` - so the engine
 evaluates the threshold and the GUI neither counts iterations nor re-submits
 (D-046). The body is a plain `g`, not `g 1`: a cancelled `g 1` clears the break

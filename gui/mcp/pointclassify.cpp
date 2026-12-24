@@ -156,7 +156,7 @@ public:
                 if (state.value("second_order").toObject().value(key) != self->second.value(key)) { self->finish("unavailable", "unsupported", QString("The saved state does not carry the Hessian setting %1").arg(key)); return; }
             const auto e = Critical::engineState(state); self->q.options.engine = e; self->q.options.engine.autopop = self->q.options.engine.autochop = false;
             self->capture(Critical::definitions() + "{ autopop off; autochop off; pc_energy := total_energy; pc_scale := scale; printf \"pc_state %.17g %d %d %d\\n\", total_energy, vertex_count, edge_count, facet_count; "
-                + Critical::saveSurface(e, "gui_cp_c") + "; g 1; printf \"pc_trial %.17g\\n\", abs(total_energy - pc_energy); " + Critical::loadSurface(e, "gui_cp_c") + "; scale := pc_scale; printf \"pc_back %.17g\\n\", total_energy }",
+                + Critical::saveSurface(e, "gui_cp_c") + "; 'g' 1; printf \"pc_trial %.17g\\n\", abs(total_energy - pc_energy); " + Critical::loadSurface(e, "gui_cp_c") + "; scale := pc_scale; printf \"pc_back %.17g\\n\", total_energy }",
                 [self](const ToolResult &r, const QString &text) { if (self->proceed(r)) self->tried(text); });
         });
     }

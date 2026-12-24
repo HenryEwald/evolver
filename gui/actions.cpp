@@ -807,9 +807,9 @@ void registerSolver(QList<ActionSpec> &list)
     // Convergence stopping. The threshold is evaluated by the interpreter
     // itself, in an ordinary DO ... WHILE loop of plain single iterations, so
     // the GUI neither schedules the solver nor decides when it has converged.
-    // One plain `g` per pass is used rather than `g 1`, because a cancelled
-    // `g 1` clears the break flag as it leaves its repetition and the loop
-    // would carry on: with a plain `g` the break reaches the loop and Stop
+    // One plain 'g' per pass is used rather than 'g' 1, because a cancelled
+    // 'g' 1 clears the break flag as it leaves its repetition and the loop
+    // would carry on: with a plain 'g' the break reaches the loop and Stop
     // ends the run at the engine's own safe point.
     list << make("evolve.converge","Run to convergence...","Evolve",
         "Iterate until the total energy changes by less than a threshold, or "
@@ -818,7 +818,7 @@ void registerSolver(QList<ActionSpec> &list)
         "converge convergence threshold tolerance until residual stop energy",
         "commands.htm","do","model_loaded","",
         "{ gui_converge_previous := 0; gui_converge_steps := 0; "
-        "do { gui_converge_previous := total_energy; g; "
+        "do { gui_converge_previous := total_energy; 'g'; "
         "gui_converge_steps := gui_converge_steps + 1 } "
         "while (gui_converge_steps < {limit} and "
         "abs(gui_converge_previous - total_energy) > {tolerance} and "

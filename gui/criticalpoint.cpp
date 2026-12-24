@@ -201,11 +201,11 @@ QString classifyCommand(const ClassifyOptions &o)
                    "printf \"gui_cp_start %.17g %.17g %d %d %d\\n\", total_energy, gui_cp_l, vertex_count, edge_count, facet_count; "
                    + saveCoordinates(e, "gui_cp_c") + "; ";
     if (o.residual) {
-        // __velocity after one g step is the projected force at the saved
+        // __velocity after one 'g' step is the projected force at the saved
         // shape: the residual. The step itself is undone at once.
         const QString speed = e.dimension == 2 ? "__velocity[1]^2+__velocity[2]^2" : "__velocity[1]^2+__velocity[2]^2+__velocity[3]^2";
         const QString along = "(__velocity[1]*vertexnormal[1]+__velocity[2]*vertexnormal[2]+__velocity[3]*vertexnormal[3])";
-        body += t.on + "g 1; ";
+        body += t.on + "'g' 1; ";
         if (e.soapfilm && e.dimension == 3)
             body += "printf \"gui_residual %.17g %.17g %.17g\\n\", sqrt(sum(vertex, " + along + "^2)), sqrt(abs(sum(vertex, " + speed + " - " + along + "^2))), sqrt(sum(vertex, " + speed + ")); ";
         else
@@ -509,7 +509,7 @@ QString perturbCommand(const PerturbOptions &o)
         const QString s = QString::number(sign);
         work += loadCoordinates(e, "gui_cp_x0") + "; " + moveAlong(e, o.study, o.lambda, o.amplitude, sign, o.linearMetric, o.normalModes) + "; ";
         work += "printf \"gui_side %d %.17g %.17g %.17g\\n\", " + s + ", total_energy, gui_cp_s, " + distance(e, "gui_cp_x0", "gui_cp_lbar") + "; ";
-        work += "gui_cp_steps := 0; do { gui_cp_prev := total_energy; g; gui_cp_steps := gui_cp_steps + 1; printf \"gui_relax %d %d %.17g\\n\", " + s + ", gui_cp_steps, total_energy } "
+        work += "gui_cp_steps := 0; do { gui_cp_prev := total_energy; 'g'; gui_cp_steps := gui_cp_steps + 1; printf \"gui_relax %d %d %.17g\\n\", " + s + ", gui_cp_steps, total_energy } "
                 "while (gui_cp_steps < " + QString::number(o.maxSteps) + " and abs(gui_cp_prev - total_energy) > " + num(o.tolerance) + "*abs(total_energy) and breakflag == 0); ";
         work += "printf \"gui_side_end %d %d %.17g %.17g %.17g %.17g\\n\", " + s + ", gui_cp_steps, total_energy, total_energy-gui_cp_e0, " + distance(e, "gui_cp_x0", "gui_cp_lbar")
               + ", abs(gui_cp_prev - total_energy)/maximum(abs(total_energy), 1e-300); ";
@@ -699,7 +699,7 @@ QString monitoredRelax(int limit, double tolerance, bool soapfilm)
     const QString residual = soapfilm
         ? "sqrt(sum(vertex, (__velocity[1]*vertexnormal[1]+__velocity[2]*vertexnormal[2]+__velocity[3]*vertexnormal[3])^2))"
         : "sqrt(sum(vertex, __velocity[1]^2+__velocity[2]^2))";
-    return "{ gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1; "
+    return "{ gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; 'g'; gui_converge_steps := gui_converge_steps + 1; "
            "if gui_converge_steps imod 10 == 0 then printf \"gui_residual_step %d %.17g %.17g\\n\", gui_converge_steps, total_energy, " + residual + " } while (gui_converge_steps < "
            + QString::number(limit) + " and abs(gui_converge_previous - total_energy) > " + num(tolerance) + " and breakflag == 0) }";
 }
