@@ -34,7 +34,7 @@ struct CleanupRule {
 struct CleanConstraint { int number = 0; bool nonnegative = false, nonpositive = false, global = false; };
 struct CleanModel { QString freeFacet; QVector<CleanConstraint> constraints; QVector<int> boundaries; QStringList fixedQuantities; QString invalidate; };   // invalidate: see convergenceReset()
 struct CleanMesh {
-    struct Vertex { qint64 id = 0; double p[3] = {0, 0, 0}; bool fixed = false; QVector<int> on, hits, boundaries; bool isProtected = false, touches = false; };
+    struct Vertex { qint64 id = 0; double p[3] = {0, 0, 0}; bool fixed = false; QVector<int> on, hits, boundaries; bool isProtected = false; };
     struct Edge { qint64 id = 0, v[2] = {0, 0}; double length = 0; bool isProtected = false; };
     struct Facet { qint64 id = 0, v[3] = {0, 0, 0}, e[3] = {0, 0, 0}, front = 0, back = 0; double area = 0; bool free = false; };
     struct Body { qint64 id = 0; double volume = 0, target = 0; bool fixed = false; double offset = 0; };   // offset: volconst

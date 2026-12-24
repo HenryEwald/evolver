@@ -37,6 +37,18 @@ UNIT_SUITE(meshCleanup)
     auto over = listing(start); over.replace("mc_c 12 1 5 0", "mc_c 12 1 -0.5 0");
     const auto violated = parseCleanMesh(over, model(), &why); u.check(violated && violated->violation == 0.5 && !cleanToleranceProblem(*violated, *violated, rule).isEmpty(), "C2: a one-sided violation is measured with its sign");
 
+    // Swap (FIX-253): the diagonal of one flattened cell, and each of its four corners protected in turn.
+    auto flat = sheet(); flat.p[7] = {1.65, 1.35, 0}; flat.p[11] = {1.35, 1.65, 0};
+    CleanupRule thin; thin.poorAngle = 20; const auto patch = mesh(flat);
+    const auto swaps = [&](const CleanMesh &m) { const auto found = pick(m, thin, CleanupOp::Swap); return found.isEmpty() ? QString() : cleanupCommand(m, CleanupOp::Swap, found); };
+    u.check(swaps(patch) == "{ equiangulate edge[1612] }", "C2: a free poor diagonal is eligible for a swap");
+    for (const int id : {7, 13, 8, 12}) {
+        auto pinned = patch; for (auto &v : pinned.vertices) if (v.id == id) v.fixed = v.isProtected = true;
+        u.check(swaps(pinned).isEmpty(), QString("C2: a fixed corner %1 excludes the swap").arg(id));
+        auto wall = listing(patch); wall.replace(QString("mc_c %1 1 5 0").arg(id), QString("mc_c %1 1 5 1").arg(id));
+        const auto resting = parseCleanMesh(wall, model(), &why); u.check(resting && swaps(*resting).isEmpty(), QString("C2: a corner %1 on a one-sided wall excludes the swap").arg(id));
+    }
+
     // Acceptance.
     const auto good = collapsed(start);
     auto v = judgeCleanup(start, good, start, rule); u.check(v.accepted, "C2: the collapse is accepted: " + v.reason);

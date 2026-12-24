@@ -155,7 +155,7 @@ std::optional<CleanMesh> parseCleanMesh(const QString &listing, const CleanModel
             if (at < 0 || !kinds.contains(number)) return fail("The mesh listing names an unknown constraint or vertex");
             const auto &c = kinds[number]; auto &v = m.vertices[at]; v.on << number;
             if (c.global || (!c.nonnegative && !c.nonpositive)) v.isProtected = true;
-            else if (hit) v.isProtected = v.touches = true;
+            else if (hit) v.isProtected = true;
             if (hit && (c.nonnegative || c.nonpositive)) v.hits << number;
             m.violation = std::max(m.violation, c.nonnegative ? -value : c.nonpositive ? value : std::abs(value));
         } else if (tag == "mc_b" && p.size() == 3) {
@@ -221,7 +221,9 @@ QVector<int> cleanupCandidates(const CleanMesh &m, const CleanupRule &rule, Clea
             auto common = near[a]; common.intersect(near[b]);
             if (common.size() == 2) order << qMakePair(e.length, i);
         } else {
-            if (near[c].contains(d) || (m.vertices[a].touches && m.vertices[b].touches)) continue;
+            // A swap changes the edges at all four corners.
+            const auto held = [&](int v) { return m.vertices[v].isProtected; };
+            if (near[c].contains(d) || held(a) || held(b) || held(c) || held(d)) continue;
             double worst = 180, cosines = 0;
             for (const int f : facets[i]) {
                 worst = std::min(worst, smallestAngle(m, m.facets[f], edge));
