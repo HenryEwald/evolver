@@ -1,0 +1,37 @@
+Spherical arc lengths and areas (FIX-295 to FIX-298), 2026-12-24
+
+Base: 2ca7e8c2 (engine source of 198efa5b). Candidate: 5983f109, on claude/fix-ledger. Windows 11, TDM-GCC 10.3, -p1.
+sha256 (first 16)  base evolver.exe f8d92d948f752832   candidate dfdc71b0b2ca91f8, evolver-engine.exe a1c7a5ae1e29e613
+
+CHECK  py -3 scripts/arc-check.py <evolver>     (3 seconds)
+  Base: 175 of 297 pass. Candidate: 297 of 297. 193 of the cases are new.
+  One edge with both ends on a sphere constraint. The energy is compared with a 50-digit value. The force along the
+  sphere and the Hessian eigenvalues (ritz) are compared with 50-digit central differences along the sphere.
+  Bounds: 1e-13, 1e-9 and 1e-7 (1e-6 for nearly opposite ends). Radii 0.5, 1, 2 and 30, eleven places, both poles.
+
+RESULTS                                                            base                       candidate
+FIX-295  radius 2, (2,0,0) to (0,2,0), area to the north pole      6.28318530717959           6.28318530717959
+         force at (0,2,0) along x                                  1                          2
+         area gained per radian of longitude there (tangent -2)    2                          4
+FIX-296  radius 1, places 20,35 and 75,-10 and others: Hessian     wrong eigenvalues          equal to the differences
+         example, longitude 40, latitudes 10 and 55, largest       1.2200                     0.7201 (exact 0.7201)
+FIX-297  length with coincident ends: force and Hessian            nan                        0
+         length with opposite ends, radius 2: value                6.2832 (2 pi)              6.2832
+         force and Hessian there                                   inf and nan                error 8766
+         area with opposite ends                                   no message                 error 8766
+         area with an end at the singular pole                     no message                 error 8767
+FIX-298  area methods in 2 or 4 dimensions                         no message                 error 8768
+         area methods made quadratic                               error 3944                 error 3944
+ALSO     area of an edge along a meridian (exact 0)                -7.0e-9                    below 1e-13
+
+WHOLE MODELS  regular polygons with 3 or 5 sides on spheres of radius 0.5, 1 and 2, area fixed at 1.2 R^2 by either
+  area method, around a pole or an oblique axis: g 200, hessian_seek twice, hessian twice.
+  The length and area equal the exact ones to 1e-12 in all 24. Base: 21 of 24.
+  The three base misses are 5e-12 to 2e-9 in length, from rounding in the old area formula. Both builds can print
+  "Hessian not positive definite" here: the polygon is free to rotate, so some eigenvalues are 0.
+  Around a closed cell the pole legs of neighboring edges cancel, in the gradient and in the Hessian. That is why most
+  base runs are right. A single edge, or a cell split between methods, has no such cancellation.
+
+NEIGHBORS
+  spring, curvature, content, iterate, orientation, simplex and settings checks: pass.
+  smoke, threaded-hessian, test_real_engine: pass. Unit: 477 suites, 16227 checks, 0 failed.

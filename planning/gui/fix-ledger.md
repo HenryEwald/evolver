@@ -4467,8 +4467,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:975-984, src/method1.c:3372-3387, src/method1.c:3397-3409, src/method1.c:3418-3429
 - Workaround: Use a unit-radius formulation and rescale area if the model permits.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: the force at the end of the case was 1, not 2. The pole legs now carry the radius. Checked at radius 0.5 to 30 for both poles. Closed cells were mostly right, because the legs cancel there.
+- Status: Fixed (5983f109, [sphere checks](validation/fix-ledger/spheres/checks.txt))
 
 ### FIX-296: Pole-leg Hessian entries have the opposite sign to their gradients
 
@@ -4483,8 +4484,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:3418-3429, src/method1.c:3454-3471
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: wrong Hessian eigenvalues also at radius 1. The four leg derivatives now match the gradient.
+- Status: Fixed (5983f109, [sphere checks](validation/fix-ledger/spheres/checks.txt))
 
 ### FIX-297: Spherical length returns nonfinite derivatives for coincident or opposite endpoints
 
@@ -4499,8 +4501,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:3265-3280, src/method1.c:3292-3319, doc/quants.htm:948-964
 - Workaround: Avoid coincident and antipodal endpoints.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: inf and nan forces. Coincident endpoints now give zero force and stiffness, as FIX-290. Opposite endpoints stop force and Hessian with error 8766, an end at the singular pole of an area method with 8767. The energy stays.
+- Status: Fixed (5983f109, [sphere checks](validation/fix-ledger/spheres/checks.txt))
 
 ### FIX-298: Spherical area callbacks accept an incompatible space dimension
 
@@ -4515,8 +4518,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:3356-3363, src/method1.c:3371-3396, src/method1.c:3426-3429, src/method1.c:3461-3471, doc/quants.htm:996-1001
 - Workaround: Use space_dimension 3.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: accepted without a message in 2 and 4 dimensions. The area methods now need dimension 3 (error 8768).
+- Status: Fixed (5983f109, [sphere checks](validation/fix-ledger/spheres/checks.txt))
 
 ### FIX-299: Package verification continues after failing to reserve a private snapshot path
 
@@ -5525,4 +5529,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Turn circular_arc_draw off before popping vertices in three dimensions.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 27)
 - Triage: unconfirmed
+- Status: Reported
+
+### FIX-430: Facet method spherical_area gives nan for a facet with coincident vertices
+
+- Date: 2026-12-24
+- Build: 5983f109, also 198efa5b
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Two facets on the unit sphere with method spherical_area, one with vertices 1 and 2 both at (1,0,0). Printed the quantity, then ran g 1 with scale 0.
+- Observed: The quantity is nan and so are the forces. The vertices then fail to converge to the constraint, and the step is undone with warning 1864.
+- Expected: Area 0 for that facet, and finite forces or a numbered error.
+- Evidence: src/method2.c:1265-1319, the angles divide by v, which is 0 when a side is 0, and the gradient by sqrt(1-u*u).
+- Workaround: Remove facets with zero-length edges first.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 28)
+- Triage: Confirmed by running.
 - Status: Reported
