@@ -2946,8 +2946,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/command.yac:2874-2877, src/evaltree.c:2072-2077, src/evaltree.c:2093-2098, src/eval_all.c:894-908, src/eval_sec.c:1074-1088
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: x + mean_curvature gave no force. Only a quantity defined inside backquotes can name these attributes. Both evaluators now push the value, with zero derivatives.
+- Status: Fixed (39633cc0, [derivative checks](validation/fix-ledger/attribute-derivatives/checks.txt))
 
 ### FIX-207: Body-side selectors vanish from differentiated facet integrands
 
@@ -2962,8 +2963,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/yexparse.c:4680-4685, src/evaltree.c:2360-2394, src/eval_all.c:1121-1146, src/eval_sec.c:1336-1362
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced on facets and string edges, for a quantity defined inside backquotes. side_body_number() in src/evaltree.c now serves all three evaluators.
+- Status: Fixed (39633cc0, [derivative checks](validation/fix-ledger/attribute-derivatives/checks.txt))
 
 ### FIX-208: Incomplete elliptic F has inconsistent parameter gradients
 
@@ -3026,8 +3028,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/command.yac:3274-3275, src/yexparse.c:4602-4615, src/eval_all.c:496-518, src/eval_sec.c:538-560
 - Workaround: Use an explicit conditional returning 1 or 0.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: (1 && x^2) gave a force of -0.8 at x = 0.4. The end of && and || now clears the derivatives in both evaluators.
+- Status: Fixed (39633cc0, [derivative checks](validation/fix-ledger/attribute-derivatives/checks.txt))
 
 ### FIX-212: Constant log and real modulus bypass zero-domain diagnostics
 
@@ -5435,4 +5438,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Keep both operands below 2^31 in size.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 22)
 - Triage: Confirmed by running.
+- Status: Reported
+
+### FIX-426: A dump with a command-only attribute in an integrand does not load
+
+- Date: 2026-12-24
+- Build: 39633cc0
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: vv := `define quantity qq energy method facet_scalar_integral scalar_integrand: frontbody*x;`, 1 and then dump.
+- Observed: The dump has scalar_integrand: frontbody*x, and reading it gives error 2381, because frontbody is a keyword only in commands. mean_curvature, sqcurve and backbody are the same kind of name.
+- Expected: The datafile reader accepts these attributes in an expression, or the definition refuses them.
+- Evidence: src/lexyy.c:3662, [derivative checks](validation/fix-ledger/attribute-derivatives/checks.txt)
+- Workaround: Define the quantity again after loading a dump without it.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 23)
+- Triage: Confirmed on the candidate CLI.
 - Status: Reported
