@@ -1,5 +1,11 @@
 #include "unit.h"
 #include "criticalpoint.h"
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QProcess>
+#include <QTemporaryDir>
 #include <cmath>
 
 // Transcripts below are the gui_* lines and Eigencounts lines the engine
@@ -135,7 +141,7 @@ UNIT_SUITE(criticalCommands) {
     ClassifyOptions o;
     QString c = classifyCommand(o);
     u.check(c.startsWith(definitions()) && c.count("define vertex attribute") >= 6, "classify defines its attributes first");
-    u.check(c.contains("sizeof(__v_constraint_list) > 0"), "constraint loop guarded for models without constraints");
+    u.check(c.contains("gui_cp_i <= sizeof(p)"), "parameter loop follows the space the model declares");
     u.check(c.contains("linear_metric on") && c.contains("linear_metric off"), "linear_metric toggled on and back");
     u.check(c.contains("printf \"gui_cp_probe\\n\"") && c.contains("ritz(gui_cp_sh, gui_cp_rc)"), "probe marker and shifted ritz");
     u.check(!c.contains("gap_quant") && !c.contains("convert_to_quantities"), "no gap handling without a gap");
@@ -163,8 +169,8 @@ UNIT_SUITE(criticalCommands) {
     u.check(!flat.contains("gui_mode_bins") && !flat.contains(".z") && !flat.contains("vertexnormal"), "string model: no z, normals or colours");
 
     const QString restore = restoreCommand(EngineState{});
-    u.check(restore.contains("unset gui_cp_v constraint gui_cp_q") && restore.contains("set gui_cp_v constraint gui_cp_q") && restore.contains("frontcolor := gui_cp_f.gui_cp_col[1]"),
-            "restore releases and rejoins changed one-sided hits and puts colours back");
+    u.check(!restore.contains("constraint") && restore.contains("gui_cp_v.p[gui_cp_i] := gui_cp_v.gui_cp_x0[gui_cp_i+3]") && restore.contains("frontcolor := gui_cp_f.gui_cp_col[1]"),
+            "restore changes no constraint membership and puts every parameter and the colours back");
     u.check(restoreClassifyCommand(EngineState{}).contains("gui_cp_c[1]") && restoreClassifyCommand(EngineState{}).contains("gui_cp_ccount"), "Classify's own copy can be put back");
 
     PerturbOptions p; p.lambda = 6.8;
@@ -249,4 +255,124 @@ UNIT_SUITE(criticalTracking) {
     Trace flat;
     for (int i = 0; i < 120; ++i) { Residual r; r.step = i + 1; r.energy = 1 + 1e-12 * i; r.relativeChange = 2e-7; flat.samples.append(r); }
     u.check(traceState(flat, 1e-7, 100) == TraceState::Stalled, "flat but never below tolerance is stalled");
+}
+
+// The restore on the real engine (FIX-243, FIX-244). Each model runs in the
+// command-line Evolver, which compiles the same sources as evolver-engine.
+// Every vertex is printed before and after: coordinates, membership and wall
+// hit of each constraint, and each boundary parameter.
+namespace {
+QString restoreCli()
+{
+    const auto named = qEnvironmentVariable("EVOLVER_CAD_GATE_CLI");
+    if (!named.isEmpty()) return QFile::exists(named) ? QFileInfo(named).absoluteFilePath() : QString();
+    QDir dir(QCoreApplication::applicationDirPath());
+    do {
+        for (const char *name : {"bin/evolver.exe", "bin/evolver"})
+            if (QFile::exists(dir.filePath(name))) return dir.filePath(name);
+    } while (dir.cdUp());
+    return {};
+}
+struct RestoreModel {
+    const char *name, *text;
+    int constraints;
+    const char *changes;         // what one g step must change: "hits" or "parameters"
+    bool classify = true;
+};
+// Short strings that one step moves onto a wall, off a wall or along a boundary.
+// The engine releases a wall hit only in a model with a fixed quantity, so the
+// models that leave a wall have a spare one on a vertex beside it.
+#define RESTORE_SPARE "quantity spare fixed = 0.5 method vertex_scalar_integral\nscalar_integrand: x\n"
+const RestoreModel restoreModels[] = {
+    {"one wall reached", "constraint 1 nonnegative\nformula: y\n"
+     "vertices\n1 -1 -0.5 0 fixed\n2 -0.3 0.02 0 constraint 1\n3 0.3 0.02 0 constraint 1\n4 1 -0.5 0 fixed\nedges\n1 1 2\n2 2 3\n3 3 4\n", 1, "hits"},
+    {"one wall left", "constraint 1 nonnegative\nformula: y\n" RESTORE_SPARE
+     "vertices\n1 -1 0.5 0 fixed\n2 -0.3 0 0 constraint 1\n3 0.3 0 0 constraint 1\n4 1 0.5 0 fixed\n5 0.5 0.3 0 spare\nedges\n1 1 2\n2 2 3\n3 3 5\n4 5 4\n", 1, "hits"},
+    {"two adjacent walls reached", "constraint 1 nonnegative\nformula: x\nconstraint 2 nonnegative\nformula: y\nconstraint 3\nformula: z\n"
+     "vertices\n1 -1 -0.2 0 fixed\n2 0.02 0.03 0 constraint 1 2 3\n3 -0.2 -1 0 fixed\n4 -0.1 -0.6 0.1\nedges\n1 1 2\n2 2 4\n3 4 3\n", 3, "hits"},
+    {"two adjacent walls left", "constraint 1\nformula: z\nconstraint 2 nonnegative\nformula: x\nconstraint 3 nonnegative\nformula: y\n" RESTORE_SPARE
+     "vertices\n1 1 0.2 0 fixed\n2 0 0 0 constraint 1 2 3\n3 0.2 1 0 fixed\n4 0.4 0.9 0.3 spare\nedges\n1 1 2\n2 2 4\n3 4 3\n", 3, "hits"},
+    {"boundaries with one, two and three parameters", "boundary 1 parameters 1\nx1: cos(p1)\nx2: sin(p1)\nx3: 0\n"
+     "boundary 2 parameters 2\nx1: p1\nx2: p2\nx3: 1 + p1^2 + p2^2\nboundary 3 parameters 3\nx1: p1\nx2: p2\nx3: p3 + 0.1*p1*p2\n"
+     "vertices\n1 0.3 boundary 1\n2 0.2 0.4 boundary 2\n3 -0.1 0.3 2 boundary 3\n4 0.5 -0.5 2.5\n5 0 0 3 fixed\nedges\n1 1 2\n2 2 3\n3 3 4\n4 4 5\n", 0, "parameters", false},   // hessian crashes with three parameters (FIX-405)
+    {"boundaries with one and two parameters", "boundary 1 parameters 1\nx1: cos(p1)\nx2: sin(p1)\nx3: 0\n"
+     "boundary 2 parameters 2\nx1: p1\nx2: p2\nx3: 1 + p1^2 + p2^2\n"
+     "vertices\n1 0.3 boundary 1\n2 0.2 0.4 boundary 2\n3 0.5 -0.5 2.5\n4 0 0 3 fixed\nedges\n1 1 2\n2 2 3\n3 3 4\n", 0, "parameters"},
+};
+QString stateLine(const char *tag, int constraints)
+{
+    QString text = QString("{ foreach vertex sv do { printf \"%1 %d %.17g %.17g %.17g on\", sv.id, sv.x, sv.y, sv.z; ").arg(tag);
+    for (int c = 1; c <= constraints; ++c)
+        text += QString("if sv on_constraint %1 then printf \" %1\"; if sv hit_constraint %1 then printf \"hit\"; ").arg(c);
+    return text + "printf \" p\"; for ( si := 1 ; si <= sizeof(p) ; si += 1 ) { printf \" %.17g\", sv.p[si] }; printf \"\\n\" } }\n";
+}
+QStringList stateOf(const QString &log, const QString &tag)
+{
+    QStringList rows;
+    for (auto line : log.split('\n')) {
+        const int at = line.indexOf(tag + ' ');
+        if (at >= 0) rows << line.mid(at + tag.size() + 1).trimmed();
+    }
+    return rows;
+}
+// The part of each row a step has to change for the check to mean anything.
+QStringList partOf(const QStringList &rows, const QString &part)
+{
+    QStringList out;
+    for (const auto &row : rows) out << (part == "hits" ? row.section(" on", 1).section(" p", 0, 0) : row.section(" p", 1));
+    return out;
+}
+}
+
+UNIT_SUITE(criticalRestore) {
+    using namespace Critical;
+    const QString cli = restoreCli();
+    if (cli.isEmpty()) {
+        QTextStream(stdout) << "NOT RUN criticalRestore: no bin/evolver above this program and EVOLVER_CAD_GATE_CLI is not set\n";
+        return;
+    }
+    QTemporaryDir dir;
+    auto run = [&](const RestoreModel &m, const QString &commands) {
+        QFile fe(dir.filePath("model.fe")), cmd(dir.filePath("commands.cmd"));
+        u.check(fe.open(QIODevice::WriteOnly) && fe.write(QByteArray("STRING\nspace_dimension 3\nscale 0.1 fixed\n") + m.text) > 0 && cmd.open(QIODevice::WriteOnly)
+                    && cmd.write(commands.toUtf8()) > 0, QString("%1: model written").arg(m.name));
+        fe.close(); cmd.close();
+        QProcess p;
+        p.setWorkingDirectory(dir.path());
+        p.setProcessChannelMode(QProcess::MergedChannels);
+        p.start(cli, {"-x", "-f", "commands.cmd", "model.fe"});
+        p.write("q\nq\n");
+        p.closeWriteChannel();
+        const bool finished = p.waitForFinished(60000);
+        if (!finished) { p.kill(); p.waitForFinished(5000); }
+        const QString log = QString::fromLocal8Bit(p.readAll());
+        const bool ok = finished && p.exitStatus() == QProcess::NormalExit && !log.contains("ERROR") && log.contains("DONE");
+        u.check(ok, QString("%1: the engine ran every command").arg(m.name));
+        if (!ok) QTextStream(stdout) << log.right(1500) << '\n';
+        return log;
+    };
+    EngineState e; e.soapfilm = false;
+    ClassifyOptions classify; classify.engine = e; classify.normalModes = true; classify.ritzCount = 1;
+    for (const auto &m : restoreModels) {
+        auto state = [&](const char *tag) { return stateLine(tag, m.constraints); };
+        auto same = [&](const QString &log, const QString &what) {
+            const auto before = stateOf(log, "BEFORE"), after = stateOf(log, "AFTER");
+            const bool ok = !before.isEmpty() && before == after;
+            u.check(ok, QString("%1: %2 leaves coordinates, membership, hits and parameters as they were").arg(m.name, what));
+            for (int i = 0; !ok && i < before.size(); ++i)
+                if (before[i] != after.value(i)) QTextStream(stdout) << "  before " << before[i] << "\n  after  " << after.value(i) << '\n';
+        };
+        // One step from the saved surface, then the restore every caller uses.
+        QString log = run(m, definitions() + "recalc\n" + state("BEFORE") + saveSurface(e, "gui_cp_c") + "\ng 1\n" + state("TRIAL") + loadSurface(e, "gui_cp_c") + "\n"
+                                 + state("AFTER") + "g 1\n" + state("NEXT") + "printf \"DONE\\n\"\n");
+        u.check(partOf(stateOf(log, "BEFORE"), m.changes) != partOf(stateOf(log, "TRIAL"), m.changes), QString("%1: the step changes the %2").arg(m.name, m.changes));
+        same(log, "a step and its restore");
+        // The step after the restore repeats the first one: nothing hidden changed.
+        u.check(stateOf(log, "TRIAL") == stateOf(log, "NEXT"), QString("%1: the next step repeats the first").arg(m.name));
+
+        if (!m.classify) continue;
+        log = run(m, "recalc\n" + state("BEFORE") + classifyCommand(classify) + "\n" + state("AFTER") + "printf \"DONE\\n\"\n");
+        u.check(log.contains("gui_cp_classify_restored"), QString("%1: Classify reaches its restore").arg(m.name));
+        same(log, "Classify");
+    }
 }

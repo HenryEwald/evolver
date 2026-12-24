@@ -7,8 +7,8 @@
 // number here was printed by the engine; this file only turns the numbers
 // into a label.
 //
-// Every command that moves the surface first saves the coordinates (and the
-// boundary parameter p1) in vertex attributes, and puts them back before it
+// Every command that moves the surface first saves the coordinates and every
+// boundary parameter in vertex attributes, and puts them back before it
 // ends, so a check never changes the user's surface. The attributes are
 // defined by definitions(), which goes outside any redirected block.
 #include <QJsonObject>
@@ -54,10 +54,10 @@ struct ClassifyOptions {
 // Attribute definitions shared by every command here. They must be sent as
 // their own lines, outside a `{ ... } >>> file` block.
 QString definitions();
-// Save every vertex's coordinates, boundary parameter p1 and one-sided hit
-// state in one of the real[5] attributes definitions() makes (gui_cp_c for a
-// caller outside this file), and put them back; loadSurface ends with
-// recalc. Put back only while vertex_count is what it was at the save.
+// Save every vertex's coordinates and boundary parameters (up to 8) in one of
+// the real[11] attributes definitions() makes (gui_cp_c for a caller outside
+// this file), and put them back; loadSurface ends with recalc, which sets the
+// one-sided wall hits from the position. Put back only while vertex_count is what it was at the save.
 QString saveSurface(const EngineState &, const QString &attribute);
 QString loadSurface(const EngineState &, const QString &attribute);
 

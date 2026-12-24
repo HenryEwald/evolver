@@ -15,24 +15,13 @@ QString eachFacet(const QString &body) { return "{ foreach facet gui_cp_f do { "
 
 QStringList axes(const EngineState &e) { return e.dimension == 2 ? QStringList{"x", "y"} : QStringList{"x", "y", "z"}; }
 
-// attribute[1..dim] := coordinates, attribute[4] := p1 (0 off a boundary),
-// attribute[5] := which constraints the vertex hits, one bit per constraint
-// number up to 50. A one-sided constraint a vertex hits holds it on the
-// wall, so the hit state is part of the shape (D-243).
-QString hitBit(const QString &mask, const QString &constraint)
+// attribute[1..3] := coordinates, attribute[4..] := every boundary parameter.
+// sizeof(p) is the most parameters any boundary declares, 0 in a model
+// without boundaries. A vertex off a boundary may use the space for its own
+// values, so it is copied too.
+QString eachParameter(const QString &body)
 {
-    return "(floor(" + mask + "/2^(" + constraint + "-1)) - 2*floor(" + mask + "/2^" + constraint + "))";
-}
-// Visits each constraint number (up to 50) the vertex gui_cp_v is on, as
-// gui_cp_q. A constraint list entry carries the hit bits above the number
-// (CON_HIT_BIT, TEMP_CON_HIT_BIT in src/skeleton.h), so they are stripped.
-// The list has no entries in a model without constraints, and reading one
-// is then an error, hence the sizeof guard.
-QString eachConstraint(const QString &body)
-{
-    return "if sizeof(__v_constraint_list) > 0 then { for (gui_cp_i := 1; gui_cp_i <= gui_cp_v.__v_constraint_list[1]; gui_cp_i += 1) { "
-           "gui_cp_q := gui_cp_v.__v_constraint_list[gui_cp_i+1]; if gui_cp_q < 0 then gui_cp_q += 2147483648; "
-           "if gui_cp_q >= 1073741824 then gui_cp_q -= 1073741824; if gui_cp_q >= 1 and gui_cp_q <= 50 then { " + body + " } } }";
+    return eachVertex("for (gui_cp_i := 1; gui_cp_i <= sizeof(p); gui_cp_i += 1) { " + body + " }");
 }
 QString saveCoordinates(const EngineState &e, const QString &attribute)
 {
@@ -40,29 +29,20 @@ QString saveCoordinates(const EngineState &e, const QString &attribute)
     const auto a = axes(e);
     for (int i = 0; i < a.size(); ++i)
         body << QString("gui_cp_v.%1[%2] := gui_cp_v.%3").arg(attribute).arg(i + 1).arg(a[i]);
-    body << QString("gui_cp_v.%1[4] := gui_cp_v.p1").arg(attribute);
-    body << QString("gui_cp_v.%1[5] := 0; ").arg(attribute)
-                + eachConstraint(QString("if gui_cp_v.hit_constraint gui_cp_q then gui_cp_v.%1[5] += 2^(gui_cp_q-1)").arg(attribute));
-    return eachVertex(body.join("; "));
+    return eachVertex(body.join("; ")) + "; " + eachParameter(QString("gui_cp_v.%1[gui_cp_i+3] := gui_cp_v.p[gui_cp_i]").arg(attribute));
 }
-// p1 first, so a boundary vertex is then given its exact saved coordinates.
-// A vertex whose hit state changed leaves those constraints while it is
-// moved and rejoins them after: assigning coordinates to a vertex that hits a
-// one-sided constraint would only project it back onto the wall.
+// recalc places a boundary vertex from its parameters, so they must all be
+// back before it. For a vertex on constraints it clears the one-sided hits and
+// sets them again from the position (project_v_constr, RESET_ONESIDEDNESS), so
+// the saved coordinates bring the saved hit state back. Constraints are never
+// unset here: a restore must not be able to lose one (FIX-243).
 QString loadCoordinates(const EngineState &e, const QString &attribute)
 {
-    const QString mask = "gui_cp_v." + attribute + "[5]";
-    QString text = eachVertex("gui_cp_v.gui_cp_u := 0; "
-                              + eachConstraint("if " + hitBit(mask, "gui_cp_q") + " != gui_cp_v.hit_constraint gui_cp_q then gui_cp_v.gui_cp_u += 2^(gui_cp_q-1)")) + "; ";
-    auto changed = [](const QString &step) { return eachConstraint("if " + hitBit("gui_cp_v.gui_cp_u", "gui_cp_q") + " then " + step + " gui_cp_v constraint gui_cp_q"); };
-    text += "{ foreach vertex gui_cp_v where gui_cp_u > 0 do { " + changed("unset") + " } }; ";
-    QStringList body{QString("gui_cp_v.p1 := gui_cp_v.%1[4]").arg(attribute)};
+    QStringList body;
     const auto a = axes(e);
     for (int i = 0; i < a.size(); ++i)
         body << QString("gui_cp_v.%1 := gui_cp_v.%2[%3]").arg(a[i], attribute).arg(i + 1);
-    text += eachVertex(body.join("; ")) + "; ";
-    text += "{ foreach vertex gui_cp_v where gui_cp_u > 0 do { " + changed("set") + " } }; ";
-    return text + "recalc";
+    return eachParameter(QString("gui_cp_v.p[gui_cp_i] := gui_cp_v.%1[gui_cp_i+3]").arg(attribute)) + "; " + eachVertex(body.join("; ")) + "; recalc";
 }
 // Largest vertex distance from the coordinates in attribute, over mean edge.
 QString distance(const EngineState &e, const QString &attribute, const QString &meanEdge)
@@ -197,13 +177,12 @@ EngineState engineState(const QJsonObject &values)
 
 QString definitions()
 {
-    return "define vertex attribute gui_cp_x0 real[5]\n"
-           "define vertex attribute gui_cp_c real[5]\n"
+    return "define vertex attribute gui_cp_x0 real[11]\n"
+           "define vertex attribute gui_cp_c real[11]\n"
            "define vertex attribute gui_cp_x real[3]\n"
            "define vertex attribute gui_cp_n real[3]\n"
-           "define vertex attribute gui_cp_xp real[5]\n"
-           "define vertex attribute gui_cp_xm real[5]\n"
-           "define vertex attribute gui_cp_u real\n"
+           "define vertex attribute gui_cp_xp real[11]\n"
+           "define vertex attribute gui_cp_xm real[11]\n"
            "define facet attribute gui_cp_col integer[2]\n"
            "define facet attribute gui_cp_dn real\n";
 }

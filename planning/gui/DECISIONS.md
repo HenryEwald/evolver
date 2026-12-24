@@ -5261,12 +5261,11 @@ by the pure functions in `gui/criticalpoint.cpp`.
   tangential residual (`__velocity`); `__force` omits the volume pressure
   term and is not a residual.
 - Every tool that moves the surface saves it in vertex attributes first:
-  coordinates, `p1`, and the hit state of each one-sided constraint (numbers
-  1 to 50). Assigning coordinates to a vertex that hits a one-sided wall only
-  projects it back, so changed constraints are unset, the vertex is placed and
-  they are set again. `__v_constraint_list` entries carry hit bits 31 and 30;
-  the list has no entries in a model without constraints and reading one then
-  errors, hence a `sizeof` guard. `high_constraint` is a datafile keyword only
+  coordinates and every boundary parameter (`p[1]` to `p[sizeof(p)]`, up to 8).
+  The restore sets the parameters, then the coordinates, then runs `recalc`,
+  which clears one-sided hits and sets them again from the position. It never
+  unsets a constraint: the first version did, and lost the membership
+  (FIX-243, revised 2026-12-24). `high_constraint` is a datafile keyword only
   in this build. The restore runs only while `vertex_count` is unchanged;
   autopop and autochop are held off while a displaced copy relaxes.
 - `eigenprobe(λ, n)` leaves its eigenvector in the vertex force, but `move`
