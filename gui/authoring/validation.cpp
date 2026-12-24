@@ -65,7 +65,9 @@ void DisposableValidation::launch(const QString &engineExecutable,
     }
 
     engine=std::make_unique<Engine>(this);
-    engine->options=TestWritePolicy::engineOptions({"-p1","-x"});
+    QStringList options={"-p1","-x"};
+    if(!runCommands) options<<"--data-only";
+    engine->options=TestWritePolicy::engineOptions(options);
     engine->diagnostic=[this](const Engine::Diagnostic &diagnostic) {
         outcome.engineDiagnostics.append({diagnostic.severity,diagnostic.code,diagnostic.text,
             diagnostic.sourceFile,diagnostic.line,authorAtLine(diagnostic.line)});

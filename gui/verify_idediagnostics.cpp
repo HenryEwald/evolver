@@ -331,6 +331,23 @@ int verifyIdeDiagnostics(Shell &shell,Engine &active,const QString &directory)
     check(bytes()==original,"Undo restores the file");
     check(readAll(copy)==original,"the file on disk was never written");
 
+    // 7. FIX-156: a check reads the surface and runs no command of the file.
+    {
+        const QString scripted=QDir(temp.path()).filePath("scripted.fe");
+        const QStringList before=QDir(temp.path()).entryList(QDir::Files);
+        QByteArray source=original.left(original.lastIndexOf("\nread"));
+        source+="\nread\nprintf \"ran\\n\" >>> \"canary.txt\"\nr\ndump \"canary.dmp\"\n";
+        check(writeAll(scripted,source) && ws->openFile(scripted,&why),"opens a datafile whose read section writes files "+why);
+        const int sd=ws->currentIndex();
+        QElapsedTimer s; s.start();
+        while((ws->previewRunning(sd) || !ws->previewOutcome(sd).ran) && s.elapsed()<10000) QTest::qWait(20);
+        QStringList after=QDir(temp.path()).entryList(QDir::Files); after.removeAll("scripted.fe");
+        check(ws->previewOutcome(sd).ran && ws->previewOutcome(sd).accepted,"FIX-156: the preview accepts its surface");
+        check(after==before,"FIX-156: the check runs no command: files beside the document "+after.join(", "));
+        check(output->toPlainText().section(u'\n',0,0).contains("read section was not run"),"FIX-156: Engine output says the read section was not run");
+        ws->closeDocument(sd); QTest::qWait(30);
+    }
+
     if(mode) mode->setCurrentIndex(0);
     QTest::qWait(100);
     log<<(passed?"ROUTE PASS\n":"ROUTE FAIL\n");

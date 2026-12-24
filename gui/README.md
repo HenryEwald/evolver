@@ -1171,7 +1171,9 @@ Validate, Split) are disabled with the tooltip "no document" (QA-018).
 - **Checks.** `felint` runs local checks with quick fixes; Validate
   (Ctrl+Shift+V, and 1.2 s after the last edit) loads the bytes in a
   throwaway preview engine, never the session, and lists the engine's
-  messages verbatim. A rule the engine only warns about is a warning.
+  messages verbatim. A rule the engine only warns about is a warning. The
+  engine runs with `--data-only`: the read section is not run, so a check
+  writes no file, and its errors show when the file is applied (FIX-156).
 - **Session.** F5 saves and applies a datafile through `Shell::dispatch` with
   the origin `editor` (Run script for a `.cmd`); Ctrl+Enter runs the
   selection, Ctrl+F5 the procedure at the caret, F9 sets an engine

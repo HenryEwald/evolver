@@ -1885,6 +1885,7 @@ bool Player::checkAnswer()
         return true;
     }
     auto *v = new Authoring::DisposableValidation(this);
+    v->runCommands = true;   // the Problem 5 copy has two blanks in its read section
     validation_ = v;
     const quint64 token = session_.token(), revision = exercise_->revision();
     QPointer<Authoring::DisposableValidation> self(v);
