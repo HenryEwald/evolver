@@ -1,0 +1,40 @@
+Seed sweep keeps the Report page (FIX-195), 2026-12-24
+
+Fixes: 4ffac797 (refresh), 473f1ac1 (hidden pages). Windows 11, Qt 6.8.3, MinGW 13.1. sha256 (first 16)
+evolver-gui.exe 1e61255c9dad3746 (first fix), 96dc68ddb5c9ec24 (both), evolver-engine.exe 3d77a92b2754a963
+
+CAUSE
+  refreshPrivateSweep() (gui/fluid/sweeppanel.cpp, 8208021c) replaces only the Sweep page, but wanted exactly two
+  Results tabs. bce49bc5 added Export STL and 1e0c2f89 added Sequence, so it always returned false and its caller
+  rebuilt every visible Design panel. Now it needs Sweep at index 1 and puts the new page back there.
+  The same two pages, although hidden, made each opening and redraw of Results slower. They are now built when first shown.
+  Not part of this: "finalized partial rows", "completed-child boundary" and "no next seed after stdout drain" failed
+  because the W4 ring child ended in error 5883 before its first row. 5eafdf54 (FIX-174) fixed that.
+
+BEFORE (relay D1, 2026-12-23, build-gui/d1/rv in the main checkout)
+  fluid-vanes 260 pass, 7 fail. Its child runs at factors 1, 1.5 and 2 failed 5, 4 and 5 checks.
+  Completion rebuilt designResultsDock in 57 to 73 ms.
+FIRST FIX ONLY
+  fluid-vanes 262 pass, 2 fail: event-loop gap 123 ms (limit 100) as Results opens, and the child at factor 2 (125 ms).
+  Every Report check passes, here and in the three children. Completion: Sweep page 15 ms, Report retained.
+BOTH FIXES
+  fluid-vanes 264/264, gap 73 ms in the full sweep. Its children at factors 1, 1.5 and 2 pass, gap 56, 81 and 97 ms.
+  child mode at factor 2 (pixel ratio 3), three runs: gap 95, 97 and 101 ms. One is over the limit: FIX-439.
+  child mode at factors 1.5 and 1: 158/158 each, gap 70 and 60 ms
+  fluid-sweep 50/50, stl-export 145/145, sequence 125/125 (QT_SCALE_FACTOR 0.6666666667)
+  evolver-gui-unit, all suites: 481 suites, 16387 checks, 0 failed
+  New check in the route: a private run keeps the tab order and the pages beside Sweep.
+
+COST OF THE HIDDEN PAGES (temporary timing, one run each)
+                                    both pages    without them    built when shown
+  child at factor 2, longest gap    123 ms        97 ms           96 ms
+  rebuild of the Results panel      40 ms         26 ms           25 ms
+
+HOW IT RAN
+  Real windows, NVIDIA OpenGL 4.6, on a separate Windows desktop, with EVOLVER_VERIFY_NO_FOCUS=1. The route now honours
+  that variable: it sets Qt's active window and does not ask Windows for the foreground.
+  The first child run was on the user's desktop. An evolver-gui window was then the foreground window in 46 of 172
+  samples (FIX-438). On the separate desktop it was in 0 of 83.
+LIMIT
+  early-fixes 37/45 on the separate desktop: the 8 Browser box checks grab the screen, and that grab is all white there
+  (one colour in box-dark.png and box-light.png). They were not repeated on the user's desktop with these builds.

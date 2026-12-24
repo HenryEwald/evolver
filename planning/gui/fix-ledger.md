@@ -2761,7 +2761,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: Claude Code, 2026-12-23 (relay B5)
 - Relay D1 (2026-12-23): the full route gives 260 pass and 7 fail, the same at 0c9d9016 and 08357f35. New among them: "unchanged rows retain private Sweep widgets", "cancellation at completed-child boundary preserves finalized rows", "no next seed after stdout drain" and an event-loop gap of 112 ms against 100.
 - Triage: The three failures remain with sweeppanel.cpp from d0a62d17. The change that introduced them was not found; find who calls refreshDesignPanels during a private run.
-- Status: Reproduced
+- Cause: the sweep-only refresh wanted exactly two Results tabs; Export STL (bce49bc5) and Sequence (1e0c2f89) made it rebuild the whole panel.
+- Status: Fixed (4ffac797, 473f1ac1, [seed sweep checks](validation/fix-ledger/seed-sweep-report/checks.txt))
 
 ### FIX-196: Two chats started in the same millisecond share one transcript
 
@@ -5668,4 +5669,36 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 39)
 - Triage: Give each fixed colour a light variant in Theme::icon(), or theme tokens for the feature colours.
+- Status: Reproduced
+
+### FIX-438: A verification route comes to the foreground with EVOLVER_VERIFY_NO_FOCUS set
+
+- Date: 2026-12-24
+- Build: 4ffac797, evolver-gui.exe 1e61255c9dad3746
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: route fluid-vanes in child mode on the user's desktop with EVOLVER_VERIFY_NO_FOCUS=1, sampling the foreground window every 0.2 s.
+- Observed: a window of an evolver-gui process was in the foreground in 46 of 172 samples. The sampler recorded the name only, so another session's window is possible but none was seen.
+- Expected: the user's program stays in the foreground.
+- Error text: none
+- Workaround: run the route on a separate Windows desktop (0 of 83 samples). Screen grabs are white there, so early-fixes loses 8 checks.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 40)
+- Triage: find which window activates. VerificationWindows in gui/main.cpp sets WA_ShowWithoutActivating on Polish only.
+- Status: open
+
+### FIX-439: Opening Results during a sweep takes about 100 ms at a pixel ratio of 3
+
+- Date: 2026-12-24
+- Build: 473f1ac1, evolver-gui.exe 96dc68ddb5c9ec24
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: route fluid-vanes in child mode, QT_SCALE_FACTOR=2 on a display at 150 %, three times.
+- Observed: "partial Stop max event-loop gap" 95, 97 and 101 ms. The check allows 100, so it fails now and then. At factors 1 and 1.5 it is 60 and 70 ms.
+- Expected: below 100 ms with a margin.
+- Error text: none
+- Workaround: none needed
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 40)
+- Triage: the window is painted twice in one event-loop turn, about 40 ms each, and the panel is built in 25 ms. The limit search panel (limitSearchResults) is built with the Report page while the Sweep tab is shown, and its layout runs between the two paints. Building it when first shown is untested. Settling the layouts in showDesignPanel, or skipping the second pass of Responsive::restoreView, did not help.
 - Status: Reproduced
