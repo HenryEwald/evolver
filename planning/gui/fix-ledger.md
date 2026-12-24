@@ -2743,7 +2743,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Workaround: Case queues resolve the final path themselves (gui/mcp/casequeue.cpp, finalPath). Other tools do not.
 - Session: Claude Code, 2026-12-23 (relay B4)
 - Triage: Move finalPath into Policy and check hosts whose project folder is itself behind a junction.
-- Status: Reproduced
+- Status: Fixed in 01245cca, [chat and path checks](validation/fix-ledger/chat-and-paths/checks.txt)
 
 ### FIX-195: Seed sweep rebuilds the applied Report controls
 
@@ -2778,7 +2778,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Workaround: none needed; a user cannot end a chat and start another within one millisecond.
 - Session: Claude Code, 2026-12-23 (relay C4)
 - Triage: gui/assist/chatqueue.cpp:96 builds the ID from the time to the millisecond. Add a counter or a UUID part.
-- Status: Reproduced
+- Status: Fixed in 01245cca, [chat and path checks](validation/fix-ledger/chat-and-paths/checks.txt)
 
 ### FIX-197: Reciprocal powers reverse the gradient and mix up Hessian indices
 

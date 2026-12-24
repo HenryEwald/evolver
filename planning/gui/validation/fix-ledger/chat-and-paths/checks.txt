@@ -1,0 +1,36 @@
+FIX-194 AND FIX-196 / Paths through junctions, one transcript per chat / 2026-12-24
+Windows 11, Qt 6.8.3, MinGW 13.1, build-gui and build-mcp-gui, engine 2.70 from build-native-270.
+Every junction is made in a temporary folder and removed as a link by the check (gui/tests/junction.h).
+
+CAUSE
+  FIX-194: QFileInfo::canonicalFilePath keeps a directory junction in the path, so a path that leads outside looked
+  as if it were inside. Case queues had their own resolver. The MCP policy, the runs folder check, the test-mode write
+  guard and the Research panel did not.
+  FIX-196: the chat ID was only the time to the millisecond.
+
+FIX
+  finalPath (gui/finalpath.cpp) asks Windows where a path leads. All of the above now use it, and case queues use the
+  shared policy again. Roots are resolved the same way, so a project behind a junction still works. A junction
+  without a target is refused.
+  The chat ID keeps the time, for sorting, and adds 12 random hexadecimal digits.
+
+UNIT CHECKS (same checks)             old product code       01245cca
+  mcpPolicy                           9 of 125 fail          125 pass
+  testWritePolicy                     1 of 9 fails           9 pass
+  mcpRunStore                         2 of 188 fail          188 pass
+  chatQueue (400 quick chats)         1 of 56 fails          56 pass
+  chatQueue repeated, 10 at a time    not repeated           40 of 40 runs pass
+  Refused: a junction out of the root, a chain of two, a new file behind one, one without a target, a write through a
+  junction to a read-only root, a run folder and a runs folder that lead outside.
+  Allowed: a junction inside the root, a project behind a junction, an existing folder beyond 260 characters.
+
+NEIGHBORS
+  Unit: 477 suites, 16227 checks pass.
+  se-fit-2/check-queue.py, real host and engine: 7 lanes pass, with its own junction case.
+  gui/mcp/python/test_mcp.py: 11 groups pass.
+  Routes, 8 at a time: automation 49, agent 62, agent-attach 92, research-ui 27, mcp-capture 92, test-mode 21,
+  session 95, files 116, checkpoints 179, model-history 91: all pass.
+  The Research panel change has no junction check of its own. research-ui covers its normal use.
+  Not run: agent-chat and the other serial routes, which take focus or move the cursor.
+  GUI SHA256 14c98763ef4a52a0d68e8c33a7ed27da9bd8122b69e0b945a492dfba0e6840a5
+  MCP SHA256 238f9dd26dc1d567d090928f1a216bb88c1fda8553156b03c8d0088759d4d382
