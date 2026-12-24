@@ -1,4 +1,5 @@
 #include "unit.h"
+#include "junction.h"
 #include "mcp/policy.h"
 #include <QTemporaryDir>
 #include <QDir>
@@ -43,4 +44,25 @@ UNIT_SUITE(mcpPolicy)
     u.check(!p.canRead(QString(),&why),"empty path denied");
     QFile f(dir.filePath("root/file")); f.open(QIODevice::WriteOnly); f.close();
     u.check(!p.canWrite(dir.filePath("root/file/child"),&why),"existing file cannot be directory ancestor");
+#ifdef Q_OS_WIN
+    // FIX-194: a directory junction is judged by where it leads.
+    auto touch=[&](const QString &name) { QFile file(dir.filePath(name)); u.check(file.open(QIODevice::WriteOnly),"fixture "+name); };
+    for(const auto &name:{"outside/deep","root/real","gone"}) dir.mkpath(name);
+    for(const auto &name:{"outside/deep/file","root/real/file","readonly/file"}) touch(name);
+    const TestJunction out(dir.filePath("root/out"),dir.filePath("outside")),in(dir.filePath("root/in"),dir.filePath("root/real")),
+        locked(dir.filePath("root/locked"),dir.filePath("readonly")),chain(dir.filePath("root/chain"),dir.filePath("root/out/deep")),
+        broken(dir.filePath("root/broken"),dir.filePath("gone")),alias(dir.filePath("alias"),dir.filePath("root"));
+    u.check(QDir().rmdir(dir.filePath("gone")) && out.made() && in.made() && locked.made() && chain.made() && broken.made() && alias.made(),"disposable junctions");
+    for(const auto &name:{"root/out","root/out/deep/file","root/out/new/file","root/chain/file","root/OUT/deep/file"})
+        u.check(!p.canRead(dir.filePath(name),&why) && why=="Path is outside allowed roots" && !p.canWrite(dir.filePath(name),&why) && why=="Path is outside writable roots",QString("junction leaving the root refused: ")+name);
+    u.check(!p.canRead(dir.filePath("root/broken/file"),&why) && !p.canWrite(dir.filePath("root/broken/file"),&why),"junction without a target refused");
+    u.check(p.canRead(dir.filePath("root/in/file"),&why) && p.canWrite(dir.filePath("root/in/new"),&why),"junction inside the root allowed");
+    u.check(p.canRead(dir.filePath("root/locked/file"),&why) && !p.canWrite(dir.filePath("root/locked/file"),&why),"junction to a read-only root stays read-only");
+    Mcp::Policy behind; behind.addRoot(dir.filePath("alias"),true);
+    for(const auto &name:{"alias","alias/file","alias/new/file","root/file","alias/in/file"})
+        u.check(behind.canWrite(dir.filePath(name),&why),QString("project behind a junction allowed: ")+name);
+    u.check(!behind.canRead(dir.filePath("alias/out/deep/file"),&why) && !behind.canRead(dir.filePath("readonly/file"),&why),"project behind a junction stays confined");
+    const QString deep=QString(120,'a')+"/"+QString(120,'b')+"/"+QString(60,'c');
+    u.check(dir.mkpath("root/"+deep) && p.canWrite(dir.filePath("root/"+deep+"/new"),&why),"existing folder beyond 260 characters allowed");
+#endif
 }

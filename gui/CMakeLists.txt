@@ -430,6 +430,7 @@ list(APPEND EVOLVER_MCP_SOURCES fluid/criticalfill.cpp)
 list(APPEND EVOLVER_MCP_SOURCES fluid/limitsearch.cpp fluid/bodyextent.cpp fluid/limitadapter.cpp)
 # SE-FIT C1: mesh resolution rule for the free surface.
 list(APPEND EVOLVER_MCP_SOURCES fluid/meshtarget.cpp fluid/meshdistribution.cpp fluid/meshcleanup.cpp mcp/meshcleanup.cpp fluid/meshloop.cpp mcp/meshloop.cpp mcp/tools_mesh.cpp mcp/pointclassify.cpp mcp/tools_classify.cpp)
+list(APPEND EVOLVER_MCP_SOURCES finalpath.cpp)   # FIX-194: path checks follow junctions
 list(APPEND EVOLVER_MCP_SOURCES fluid/orbit.cpp fluid/spin.cpp)
 list(APPEND EVOLVER_MCP_SOURCES fluid/topology.cpp)
 list(APPEND EVOLVER_MCP_SOURCES fluid/clipmesh.cpp)

@@ -3,6 +3,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QTimer>
+#include <QUuid>
 
 namespace Assist {
 namespace {
@@ -93,7 +94,11 @@ void ChatQueue::record(const ChatMessage &m, const QString &part)
 
 void ChatQueue::append(const ChatMessage &m)
 {
-    if (session_.isEmpty()) session_ = "chat-" + QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss-zzz");
+    // The time sorts the transcripts; the random part keeps two chats started
+    // in the same millisecond apart, also in two windows (FIX-196).
+    if (session_.isEmpty())
+        session_ = "chat-" + QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss-zzz-")
+            + QUuid::createUuid().toString(QUuid::Id128).left(12);
     record(m, m.text);
     messages_.append(m);
     if (messages_.size() > HistoryLimit) messages_.remove(0, messages_.size() - HistoryLimit);

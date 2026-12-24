@@ -1,4 +1,5 @@
 #include "runstore.h"
+#include "../finalpath.h"
 #include "version.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -74,7 +75,7 @@ RunStore::RunStore(QString directory):project(QFileInfo(directory).canonicalFile
 #else
     constexpr auto sensitivity=Qt::CaseSensitive;
 #endif
-    if(QFileInfo(root).exists() && QFileInfo(root).canonicalFilePath().compare(root,sensitivity)!=0) { diagnostic="Runs directory must not redirect outside its project location"; return; }
+    if(QFileInfo(root).exists() && finalPath(root).compare(QDir(finalPath(project)).filePath("runs"),sensitivity)!=0) { diagnostic="Runs directory must not redirect outside its project location"; return; }
     paths.addRoot(root,true);
 }
 bool processAlive(qint64 pid)

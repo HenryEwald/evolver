@@ -1,4 +1,5 @@
 #include "policy.h"
+#include "../finalpath.h"
 #include <QDir>
 #include <QFileInfo>
 #include <QDirIterator>
@@ -33,12 +34,12 @@ static QString canonical(const QString &path)
     QString absolute=QDir::cleanPath(QFileInfo(path).absoluteFilePath());
     QFileInfo existing(absolute); QStringList tail;
     while(!existing.exists()) {
-        if(existing.isSymLink()) return {}; // unresolved link is never a new file
+        if(existing.isSymLink() || existing.isJunction()) return {}; // unresolved link is never a new file
         const QString parent=existing.absolutePath();
         if(parent==existing.absoluteFilePath()) return {};
         tail.prepend(existing.fileName()); existing.setFile(parent);
     }
-    const QString base=existing.canonicalFilePath();
+    const QString base=finalPath(existing.absoluteFilePath());
     if(base.isEmpty() || (!tail.isEmpty() && !existing.isDir())) return {};
     return QDir::cleanPath(base+(tail.isEmpty()?QString():"/"+tail.join('/')));
 }

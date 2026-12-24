@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QString>
 #include <QStringList>
+#include "finalpath.h"
 
 namespace TestWritePolicy {
 
@@ -43,7 +44,7 @@ inline bool writeRefused(const QString &path, QString *why)
 #endif
     // Check existing ancestors too. A junction under the profile can lead
     // outside even when the destination file has not been created yet.
-    const QString canonicalRoot=QFileInfo(root).canonicalFilePath();
+    const QString canonicalRoot=finalPath(root);
     if (!canonicalRoot.isEmpty() && (absolute.compare(root,sensitivity)==0 ||
                                     absolute.startsWith(root+'/',sensitivity))) {
         QFileInfo ancestor(absolute);
@@ -52,7 +53,7 @@ inline bool writeRefused(const QString &path, QString *why)
             if (parent==ancestor.absoluteFilePath()) break;
             ancestor.setFile(parent);
         }
-        const QString resolved=ancestor.canonicalFilePath();
+        const QString resolved=finalPath(ancestor.absoluteFilePath());
         if (resolved.compare(canonicalRoot,sensitivity)==0 ||
             resolved.startsWith(canonicalRoot+'/',sensitivity)) return false;
     }

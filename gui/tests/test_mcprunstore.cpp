@@ -1,4 +1,5 @@
 #include "unit.h"
+#include "junction.h"
 #include "mcp/runstore.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -206,4 +207,19 @@ UNIT_SUITE(mcpRunStore)
         u.check(ownedRecovered && ownedRecovered->value("replay")=="interrupted" && ownedRecovered->value("recovery").toObject().value("owner_check")=="recorded_owner_exited" && !ownedRecovered->contains("replay_owner") && !ownedRecovered->contains("replay_work"),"exited replay owner recovers and its live registration is retired");
     }
     u.check(processAlive(QCoreApplication::applicationPid()),"real process check recognizes current host");
+#ifdef Q_OS_WIN
+    {
+        // FIX-194: neither the runs folder nor one run may lead out of the project.
+        QTemporaryDir area; const QDir dir(area.path());
+        for(const auto &name:{"project/runs","outside","moved"}) dir.mkpath(name);
+        const TestJunction run(dir.filePath("project/runs/linked"),dir.filePath("outside")),runs(dir.filePath("moved/runs"),dir.filePath("outside")),
+            alias(dir.filePath("alias"),dir.filePath("project"));
+        u.check(run.made() && runs.made() && alias.made(),"disposable junctions");
+        RunStore linked(dir.filePath("project")),moved(dir.filePath("moved")),behind(dir.filePath("alias")); QString made;
+        u.check(!linked.writeArtifact("linked","model.fe","x") && linked.artifactPath("linked","model.fe").isEmpty(),"run folder leading outside refused");
+        u.check(moved.create("solve",&made).isEmpty() && !moved.error().isEmpty() && QDir(dir.filePath("outside")).isEmpty(),"runs folder leading outside refused");
+        const auto id=behind.create("solve",&made);
+        u.check(!id.isEmpty() && behind.writeArtifact(id,"model.fe","x") && QFileInfo::exists(dir.filePath("project/runs/"+id+"/model.fe")),"project behind a junction keeps its runs");
+    }
+#endif
 }

@@ -9,6 +9,7 @@
 #include <QJsonDocument>
 #include <QTemporaryDir>
 #include <QJsonArray>
+#include <QSet>
 #include <QTimer>
 
 // D-258 Task 13: the chat queue, chat_wait and chat_reply over a fake host,
@@ -318,4 +319,22 @@ UNIT_SUITE(chatQueue)
     u.check(t.messages().isEmpty() && t.unread() == 0 && t.session().isEmpty(), "End chat clears the messages and unread queue");
     t.postUser("again", {});
     u.check(!t.session().isEmpty() && t.transcriptPath() != path, "the next message starts a new transcript");
+
+    // FIX-196: many chats start within one millisecond, in one window or two.
+    Assist::ChatQueue other;
+    other.transcriptFolder = t.transcriptFolder;
+    QSet<QString> sessions, files;
+    for (int i = 0; i < 200; ++i)
+        for (auto *queue : {&t, &other}) {
+            queue->endSession();
+            queue->postUser("start", {});
+            sessions.insert(queue->session());
+            files.insert(queue->transcriptPath());
+        }
+    int single = 0;
+    for (const auto &name : files) {
+        QFile transcript(name);
+        single += transcript.open(QIODevice::ReadOnly) && transcript.readAll().count('\n') == 1;
+    }
+    u.check(sessions.size() == 400 && files.size() == 400 && single == 400, "each of 400 quick chats has its own ID and transcript");
 }

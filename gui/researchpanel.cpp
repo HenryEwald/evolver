@@ -1,6 +1,7 @@
 #include "researchpanel.h"
 #include "shell.h"
 #include "docktitle.h"
+#include "finalpath.h"
 #include "ribbon.h"
 #include "theme.h"
 #include "responsive.h"
@@ -40,9 +41,9 @@ QString json(const QJsonValue &v) {
         v.isArray()?QString::fromUtf8(QJsonDocument(v.toArray()).toJson(QJsonDocument::Compact)):v.toVariant().toString();
 }
 QString confined(const QString &root,const QString &relative) {
-    const auto path=QFileInfo(QDir(root).filePath(relative)).canonicalFilePath();
-    const auto base=QFileInfo(root).canonicalFilePath();
-    return !path.isEmpty()&&path.startsWith(base+"/",Qt::CaseInsensitive)?path:QString();
+    const auto path=finalPath(QDir(root).filePath(relative));
+    const auto base=finalPath(root);
+    return !path.isEmpty()&&!base.isEmpty()&&path.startsWith(base+"/",Qt::CaseInsensitive)?path:QString();
 }
 }
 ResearchPanel::ResearchPanel(Shell &s):QWidget(&s),shell(s)

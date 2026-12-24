@@ -3,6 +3,7 @@
 #include "tools_core.h"
 #include "tools_study.h"
 #include "../actions.h"
+#include "../finalpath.h"
 #include "../jobstate.h"
 #include <QCryptographicHash>
 #include <QDir>
@@ -14,12 +15,6 @@
 #include <QTemporaryDir>
 #include <QUrl>
 #include <cmath>
-#ifdef Q_OS_WIN
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#endif
 namespace Mcp {
 namespace {
 #ifdef Q_OS_WIN
@@ -35,26 +30,6 @@ ToolResult refused(const QString &why)
     if(why.startsWith("over_budget")) { o["needs_confirmation"]=true; o["kind"]="over_budget"; }
     return {o,why,{},true};
 }
-// The file a path really leads to; empty when there is none. Qt's canonical
-// path does not follow Windows directory junctions.
-QString finalPath(const QString &path)
-{
-#ifdef Q_OS_WIN
-    const auto native=QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath()).toStdWString();
-    const HANDLE file=CreateFileW(native.c_str(),0,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS,nullptr);
-    if(file==INVALID_HANDLE_VALUE) return {};
-    std::wstring buffer(32768,L'\0');
-    const DWORD size=GetFinalPathNameByHandleW(file,buffer.data(),DWORD(buffer.size()),FILE_NAME_NORMALIZED);
-    CloseHandle(file);
-    if(!size || size>=buffer.size()) return {};
-    auto result=QString::fromWCharArray(buffer.data(),int(size));
-    if(result.startsWith("\\\\?\\UNC\\")) result="\\\\"+result.mid(8);
-    else if(result.startsWith("\\\\?\\")) result=result.mid(4);
-    return QDir::cleanPath(QDir::fromNativeSeparators(result));
-#else
-    return QFileInfo(path).canonicalFilePath();
-#endif
-}
 // Files inside the project are stored relative to it, others by final path.
 QString storedPath(const QString &project,const QString &file)
 {
@@ -63,9 +38,6 @@ QString storedPath(const QString &project,const QString &file)
 }
 QString expectedPath(const QString &project,const QString &stored)
 { return QDir::cleanPath(QDir(finalPath(project)).absoluteFilePath(stored)); }
-// The policy knows the project by the path the host was given.
-bool readable(const Policy &policy,const QString &project,const QString &file,QString *why)
-{ return policy.canRead(QDir(project).absoluteFilePath(storedPath(project,file)),why); }
 std::optional<QByteArray> readAll(const QString &path,QString *why)
 {
     QFile file(path);
@@ -172,7 +144,7 @@ QJsonObject fileCheck(const Policy &policy,const QString &project,const QString 
     const auto path=expectedPath(project,stored); QString why,current,state="verified",detail="Verified";
     if(!QFileInfo(path).isFile()) { state="missing"; detail="Moved or missing"; }
     else if(finalPath(path).compare(path,pathCase)) { state="moved"; detail="Path now leads to another file"; }
-    else if(!readable(policy,project,path,&why)) { state="denied"; detail=why; }
+    else if(!policy.canRead(path,&why)) { state="denied"; detail=why; }
     else if(const auto bytes=readAll(path,&why);!bytes) { state="denied"; detail=why; }
     else { current=digest(*bytes); if(current!=approved) { state="changed"; detail="Changed"; } }
     return {{"name",name},{"path",stored},{"state",state},{"detail",detail},{"approved",approved},{"current",current}};
@@ -237,7 +209,7 @@ QueueSource readQueueSource(const Policy &policy,const QString &project,const QS
     auto fail=[&](const QString &why) { result.error=why; result.model.clear(); return result; };
     const auto top=finalPath(expectedPath(project,file)); QString why;
     if(top.isEmpty() || !QFileInfo(top).isFile()) return fail("Datafile not found: "+file);
-    if(!readable(policy,project,top,&why)) return fail(why+": "+file);
+    if(!policy.canRead(top,&why)) return fail(why+": "+file);
     const auto folder=QFileInfo(top).absolutePath(); int depth=0;
     std::function<QString(const QString &)> open=[&](const QString &path)->QString {
         const auto bytes=readAll(path,&why);
@@ -252,7 +224,7 @@ QueueSource readQueueSource(const Policy &policy,const QString &project,const QS
             if(++depth>20) return stop("Includes nested too deeply");
             const auto found=resolveInclude(name,folder);
             if(found.isEmpty()) return stop("Include not found: "+name);
-            if(!readable(policy,project,found,&why)) return stop(why+": "+name);
+            if(!policy.canRead(found,&why)) return stop(why+": "+name);
             const auto inner=open(found); --depth;
             if(!result.error.isEmpty()) return stop(result.error);
             return inner;
