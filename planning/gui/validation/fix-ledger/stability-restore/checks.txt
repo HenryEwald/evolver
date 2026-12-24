@@ -1,0 +1,53 @@
+Stability restore and boundary parameter bounds (FIX-243, 244, 251), 2026-12-24
+
+Base: bfee6545 plus the new checks. Candidate: 0aa7a9f3 (restore) and 015ebe29 (bounds), on claude/fix-ledger.
+Each check runs the commands the GUI builds in the command-line Evolver, which compiles the engine's sources.
+Every vertex is printed with %.17g before and after: coordinates, constraint membership and hits, parameters.
+Run: evolver-gui-unit criticalRestore; evolver-gui-unit boundaryParameterBounds. Raw output: build-gui/t8.
+
+criticalRestore: vertex rows equal before and after                       step + restore      Classify
+  model                                                                   base   candidate    base   candidate
+  one wall reached during the step (two vertices)                         FAIL   PASS         FAIL   PASS
+  one wall left                                                           FAIL   PASS         FAIL   PASS
+  two adjacent walls reached, a third constraint unchanged                FAIL   PASS         FAIL   PASS
+  two adjacent walls left, a third constraint unchanged                   FAIL   PASS         FAIL   PASS
+  boundaries with one, two and three parameters                           FAIL   PASS         not run, FIX-405
+  boundaries with one and two parameters                                  FAIL   PASS         FAIL   PASS
+Each model also checks that the step really changes the hits or parameters, and that one more step after the
+restore repeats the first exactly. Totals: base 33 passed, 17 failed; candidate 50 passed, 0 failed.
+98172312 adds Show mode, Perturb, Load and Restore for the five models that Classify accepts, run after Classify as on the
+Stability page: 90 passed, 0 failed. Those additions were not run on the base.
+
+Examples on the base ("on" lists constraints, "hit" marks a wall hit, "p" lists parameters)
+  one wall reached       before 2 -0.3 0.02 0 on 1 p               after 2 -0.3 0.02 0 on p
+  two walls, Classify    before 2 0.02 0.03 0 on 1 2 3hit p        after 2 0.02 0.03 0 on 3hit p
+  two parameters         before 2 0.2 0.4 1.2 on p 0.2 0.4         after 2 0.2 -1.0579 2.1592 on p 0.2 -1.0579
+  FIX-244 was worse than reported: recalc places the vertex from the unrestored p2, so its position was lost too.
+
+boundaryParameterBounds: "set vertex p2", "vertex[1].p2 :=" and "vertex[1].p2 +="                   base   candidate
+  first undeclared parameter on a boundary refused (one and two parameters), value unchanged        FAIL   PASS
+  off a boundary, the first parameter past the model's reserved space refused                       FAIL   PASS
+  every declared parameter, and reserved space off a boundary, still accepted                       PASS   PASS
+  Totals: base 11 passed, 9 failed; candidate 20 passed, 0 failed.
+  p[n] is a separate path. It already stops at the reserved space (error 3023), but it still stores a value in
+  a reserved slot that the vertex's own boundary does not declare.
+
+NEIGHBORS (candidate)
+  All 475 unit suites, 16068 checks, 0 failed (before the 40 added checks). Smoke, threaded Hessian and test_real_engine pass.
+  scripts/dump-check.py: 65 checks, 0 failed. gui/mcp/python/test_mcp.py: 11 groups pass.
+  Routes in real windows off the desktop, against baseline/checks.txt:
+agent PASS 62/62. critical-fill PASS 42/42. channel-physics FAIL 371/372, the same check as the baseline (FIX-145).
+  critical-point: no complete pass today, on either version. The panel keeps "The engine is running a command."
+    after the engine is idle (FIX-144, FIX-233) and the route waits until its limit. Candidate GUI: 5 of 5 runs
+    stalled, one of them after 49 checks. Base GUI, same host and hour: 4 of 4 stalled, after 15 to 64 checks.
+    The only failed check was that wait. "Classify leaves the surface as it was" passed in both candidate runs that
+    reached it. No candidate run reached Modes, Perturb or Load, so those rest on criticalRestore above.
+  model: "the rebuilt parameter field keeps the typed 45 and focus" failed in 5 of 5 candidate and 3 of 4 base
+    runs, 101/102 each. It needs keyboard focus in a window kept off the desktop. Recorded as FIX-406.
+  Not run: fluid-results (serial, takes focus), and limit-search and regime-map, which also use this restore.
+
+BEHAVIOR NOW
+  The restore sets all parameters, then the coordinates, then runs recalc. It never unsets a constraint. recalc
+  clears one-sided hits and sets them from the position. A vertex that is on a wall but was released from it
+  therefore reads as hit again, as after any recalc.
+  The two criticalCommands checks that required the unset and set commands now require that there are none.

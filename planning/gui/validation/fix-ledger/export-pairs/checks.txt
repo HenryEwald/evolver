@@ -28,7 +28,7 @@ NEW CHECKS                                                                      
 Totals on the candidate: mcpExport 44/44 (base 29/44), mcpActions 574/574 (572/574), mcpCoreTools 40/40 (38/40).
 
 NEIGHBORS (candidate, all pass)
-  All 475 unit suites, 47994 checks, 0 failed (mcpStudyTools 56/56 covers the shared group writer).
+  All 473 unit suites, 15998 checks, 0 failed (mcpStudyTools 56/56 covers the shared group writer).
   Routes in real windows off the desktop, no retry: agent 62/62, agent-attach 92/92, mcp-capture 92/92, files 116/116.
   gui/mcp/python/test_mcp.py with bin/evolver-mcp.exe: 11 groups pass; cube energy 4.9046537626620408 in engine and CLI.
 

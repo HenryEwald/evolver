@@ -3591,8 +3591,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/criticalpoint.cpp:31-35, gui/criticalpoint.cpp:52-65, src/evaltree.c:3925-3936, src/skeleton.c:1835-1842, gui/tests/test_criticalpoint.cpp:165-167, planning/gui/DECISIONS.md:5263-5271
 - Workaround: Keep a separate verified checkpoint and reload it after a changed contact state.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `criticalRestore` unit suite on the unfixed build
+- Status: Fixed (0aa7a9f3, [stability restore checks](validation/fix-ledger/stability-restore/checks.txt))
 
 ### FIX-244: Stability restore omits all boundary parameters after p1
 
@@ -3607,8 +3607,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/criticalpoint.cpp:37-46, gui/criticalpoint.cpp:59-65, src/iterate.c:601-610, src/dump.c:1017-1031, doc/constrnt.htm:272-279
 - Workaround: Use an independent dump and reload for multi-parameter boundary models.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `criticalRestore` unit suite on the unfixed build
+- Status: Fixed (0aa7a9f3, [stability restore checks](validation/fix-ledger/stability-restore/checks.txt))
 
 ### FIX-245: Classify accepts a restoration marker even when the energy does not return
 
@@ -3719,8 +3719,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/yexparse.c:1164-1166, src/evaltree.c:4333-4348, src/evalmore.c:1289-1308, src/evalmore.c:1772-1793, doc/constrnt.htm:272-279
 - Workaround: Limit writes to declared parameters.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `boundaryParameterBounds` unit suite on the unfixed build
+- Status: Fixed (015ebe29, [stability restore checks](validation/fix-ledger/stability-restore/checks.txt))
 
 ### FIX-252: Convergence and mesh checks can execute a model's redefined g or r
 
@@ -5067,4 +5067,36 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Capture under a new name.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 7)
 - Triage: unconfirmed
+- Status: Reported
+
+### FIX-405: hessian crashes the engine on a boundary with three parameters
+
+- Date: 2026-12-24
+- Build: 015ebe29 (also bfee6545)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: In a string model in three dimensions, put one vertex on a boundary with `parameters 3` and run `g 1`, then `hessian`. Classify point does the same.
+- Observed: The process ends with a segmentation fault in hessian_init. One and two parameters work.
+- Expected: Either take the step or refuse with an error.
+- Evidence: src/hessian.c:1794 allocates conhess_base with SDIM-1 columns, and src/hessian.c:1822 writes one column per parameter. gdb places the fault in hessian_init. That the short allocation is the cause is read from the source, not tested with a fix.
+- Workaround: Use a free vertex or a level-set constraint instead of a boundary with as many parameters as dimensions.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 8)
+- Triage: confirmed 2026-12-24 by a run
+- Status: Reported
+
+### FIX-406: regression route `model`: the typed value and focus check fails when the window is off the desktop
+
+- Date: 2026-12-24
+- Build: 015ebe29, and the same tree with the GUI source of bfee6545
+- Kind: broken
+- Class: intermittent
+- Origin: existing
+- Tried: `routes.sh critical-point model`, several copies side by side.
+- Observed: "the rebuilt parameter field keeps the typed 45 and focus, and sends nothing" failed in 5 of 5 runs at 015ebe29 and 3 of 4 with the older GUI source. The other 101 checks pass.
+- Expected: The route passes without taking the user's focus, or the check does not depend on the active window.
+- Evidence: gui/verify_model.cpp:288, [stability restore checks](validation/fix-ledger/stability-restore/checks.txt)
+- Workaround: Compare with a base run on the same host.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 8)
+- Triage: Cause not confirmed. The check needs hasFocus(), and the window is not the active one. FIX-149 lists the same check among six failures, but its History-row fix does not cover this one.
 - Status: Reported
