@@ -1,0 +1,33 @@
+FIX-193 AND FIX-333 / GUI routes on a scaled display / 2026-12-24
+Windows 11, screen 2560 x 1600 pixels at 150 %, Qt 6.8.3, MinGW 13.1, build-gui. Real windows off the desktop.
+
+DECISION
+  The layouts are right in both cases. The test setup was wrong: a scale meant as the whole device pixel ratio
+  was multiplied by the display's own 1.5. No expected size changed.
+
+FIX-193, routes stl-export and sequence
+  The approved captures are 1440 x 900, 1280 x 800 and 1000 x 768 pixels. At ratio 1.5 the same clients give
+  2160 x 1350, 1920 x 1200 and 1500 x 1152. Only the size part of the check failed.
+  Fix: Verify::useUnitPixelRatio() divides out the display scale before Qt starts, for these two routes only.
+                                     stl-export   sequence
+    before                           139/145      119/125
+    after                            145/145      125/125
+    after, QT_SCALE_FACTOR=1 forced  139/145      119/125   (the size check still finds a wrong ratio)
+  screen12-dark-1440.png was looked at: nothing clipped or overlapping.
+
+FIX-333, route control-help
+  Its child at "scale 2" ran at ratio 3. Windows does not let a window grow past the screen: 1600 px asked, 855 px
+  given (2565 pixels, from the old capture). Refine is last on the toolbar and moves to the overflow menu there.
+  Fix: the child's factor is divided by the display scale, as verify_workspacevisual.cpp does.
+  New check in early-fixes, Step, Run and Refine whole on the toolbar:
+    ratio   window width for 1000, 1280, 1600 px asked   result
+    1.5     1000, 1280, 1600                             PASS (48/48)
+    2       1000, 1280, 1282                             PASS (48/48)
+    3       855, 1280, 1600                              FAIL at 855, refineAction: the reported failure
+  Without the new check early-fixes passes 45/45 at ratio 2.
+
+NOT RUN
+  Route control-help after the fix. It is serial (it takes keyboard focus), and the user has not allowed those runs.
+  The change is compiled, and the toolbar was measured at the same ratio and window width (2, 1282 px) in early-fixes.
+
+Candidate GUI SHA256 starts 094e1c21bbfa13a7

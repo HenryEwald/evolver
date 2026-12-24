@@ -2726,7 +2726,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Workaround: none
 - Session: Claude Code, 2026-12-23 (relay A2.2)
 - Triage: Not caused by SE-FIT A2.2. The check combines several conditions; which one fails was not determined.
-- Status: Reproduced
+- Triage: The size part fails: the captures are compared in pixels and the display is at 150 %. The windows are right, the setup was not.
+- Status: Fixed (96ba96bb, [display scale checks](validation/fix-ledger/display-scale/checks.txt))
 
 ### FIX-194: MCP path policy does not follow Windows directory junctions
 
@@ -5038,7 +5039,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: type r, or use the Mesh menu.
 - Session: Claude Code, 2026-12-23 (relay D1)
 - Triage: the change that introduced it was not looked for.
-- Status: Reproduced
+- Triage: Test setup. The child ran at pixel ratio 3, where the screen limits the window to 855 px and Refine moves to the overflow menu. At a real ratio of 2, and down to 1000 px, Refine is on the toolbar. The control-help route itself was not run again, because it needs permission for serial routes.
+- Status: Fixed (96ba96bb, [display scale checks](validation/fix-ledger/display-scale/checks.txt))
 
 ### FIX-334: The CLI rejects a typed command longer than about 200 characters
 
@@ -5702,3 +5704,19 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 40)
 - Triage: the window is painted twice in one event-loop turn, about 40 ms each, and the panel is built in 25 ms. The limit search panel (limitSearchResults) is built with the Report page while the Sweep tab is shown, and its layout runs between the two paints. Building it when first shown is untested. Settling the layouts in showDesignPanel, or skipping the second pass of Responsive::restoreView, did not help.
 - Status: Reproduced
+
+### FIX-440: The overflow arrow of the toolbar and menu bar is almost invisible in the dark theme
+
+- Date: 2026-12-24
+- Build: build-gui evolver-gui.exe, control-help capture of 2026-12-23
+- Kind: gui
+- Class: application
+- Origin: existing
+- Tried: looked at scale-2/card-hold.png, a window 855 px wide.
+- Observed: the arrows that open the hidden toolbar actions and menus are near black on the dark bar, so nothing shows that Refine is behind one.
+- Expected: the arrows have the contrast of the other icons.
+- Error text: none
+- Workaround: widen the window, or use the menus and Ctrl+R.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 41)
+- Triage: qt_toolbar_ext_button and qt_menubar_ext_button probably draw Fusion's own arrow, not a themed icon. Not checked in the light theme.
+- Status: open
