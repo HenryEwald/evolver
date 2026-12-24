@@ -88,19 +88,24 @@ int main(int argc,char **argv)
     }
     if(!QFileInfo(project).isDir()) return fail("Project must be an existing directory");
     policy.addRoot(project,true);
-    const QDir binary(QCoreApplication::applicationDirPath()); const QDir repo(binary.absoluteFilePath("../../.."));
+    // The repository is found by its doc/ folder, from bin/ as well as from a build tree.
+    const QDir binary(QCoreApplication::applicationDirPath()); const QString sourceDoc=Install::sourceDocumentationDirectory();
+    const QDir repo(sourceDoc.isEmpty()?binary.absoluteFilePath("../../.."):QFileInfo(sourceDoc).absolutePath());
+    // Without an option, an engine or CLI beside the server comes first, then the current build in bin/.
+    auto program=[&](const QString &name) {
+        const QString fallback=repo.filePath("build-native/bin/"+name);
+        for(const auto &path:{binary.filePath(name),repo.filePath("bin/"+name)}) if(QFileInfo(path).isFile()) return path;
+        return fallback;
+    };
     const QDir root(Install::root().isEmpty()?repo.path():Install::root());
     for(const auto &path:QStringList{root.filePath("fe"),root.filePath("doc"),root.filePath("gui/fluid/templates")}) if(QFileInfo(path).isDir()) policy.addRoot(path,false);
     for(const auto &root:parser.values("root")) { if(!QFileInfo(root).isDir()) return fail("Read root does not exist"); policy.addRoot(root,false); }
     QString engine=parser.value("engine");
-    if(engine.isEmpty()) {
-        const QString packaged=Install::root();
-        engine=packaged.isEmpty()?repo.filePath("build-native/bin/evolver-engine.exe"):QDir(packaged).filePath("evolver-engine.exe");
-    }
+    if(engine.isEmpty()) engine=program("evolver-engine.exe");
     engine=QFileInfo(engine).absoluteFilePath();
     if(!QFileInfo(engine).isFile()) return fail("Engine executable not found; use --engine");
     QString cli=parser.value("cli");
-    if(cli.isEmpty()) cli=Install::root().isEmpty()?repo.filePath("build-native/bin/evolver.exe"):QDir(Install::root()).filePath("evolver.exe");
+    if(cli.isEmpty()) cli=program("evolver.exe");
     cli=QFileInfo(cli).absoluteFilePath();
     Mcp::ToolRegistry tools; const QString selected=parser.value("toolsets");
     if(!selected.isEmpty()) { const auto sets=selected.split(',',Qt::SkipEmptyParts); tools.setEnabledToolsets(QSet<QString>(sets.begin(),sets.end())); }

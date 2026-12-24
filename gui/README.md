@@ -3026,9 +3026,12 @@ forms through the official SDK using isolated copies of completed map tables.
 
 Build with `-DEVOLVER_BUILD_MCP=ON` in the GUI Qt kit. The normal executable is
 `build-mcp-gui/gui/bin/evolver-mcp.exe`. The repository `.mcp.json` registers the
-copy in `bin/` with `--mode auto --project research/jaron-2008` and names the
-engine, CLI and read-only folders, because the defaults do not fit `bin/` (FIX-332). Launch the client from the
-checkout root, or replace these paths with absolute paths. Native dependencies
+copy in `bin/` with `--mode auto --project research/jaron-2008`. The server finds
+its repository from its own location, in `bin/` or in a build tree: `fe`, `doc`, the
+templates and the manual pages. Without `--engine` and `--cli` it uses the programs beside
+it, then those in `bin/`, then `build-native/bin/`. After a change to this lookup run
+`py -3 gui/mcp/python/check_location.py bin/evolver-mcp.exe build-mcp-gui/gui/bin/evolver-mcp.exe`.
+Launch the client from the checkout root, or replace the relative paths with absolute paths. Native dependencies
 must be available on PATH (the Qt kit for development, packaged DLLs for release).
 Use `--engine` and `--cli` for explicit executable paths when using another layout.
 Headless budgets accept `--engines` (integer 1..64), `--job-hours` (greater
