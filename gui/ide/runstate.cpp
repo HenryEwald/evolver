@@ -1,10 +1,11 @@
 // Editor workspace (D-238): see runstate.h. The rows of plan 5.8:
 //   no session engine   Apply starts one and loads; runs and breakpoints off
 //   text in sync        Apply reloads; everything on
+//   outside read        Run selection off in a .fe: its lines are no commands
 //   text differs, saved Apply loads; Run procedure is "Apply, then run";
 //                       Run selection runs with a "text differs" note
 //   text dirty          Apply saves first; Run procedure "Save, apply, then
-//                       run"; Run selection only for .cmd or a read section
+//                       run"
 //   engine busy         Apply waits (an Explore Open is refused while busy,
 //                       so the Editor says so instead of queueing); runs off,
 //                       Stop on; breakpoints may be toggled (Task 28)
@@ -44,7 +45,8 @@ RunAvailability runAvailability(RunAction action,const RunState &s,const QString
     case RunAction::RunSelection:
         if(!s.engine) return off("no simulation");
         if(s.busy) return off("the engine is busy; wait for it or press Stop");
-        if(s.dirty && !s.script && !s.inRead) return off("unsaved datafile text outside read; Apply first");
+        // FIX-177: the engine answers a datafile line with a syntax error.
+        if(!s.script && !s.inRead) return off("a datafile line is not a command; put the caret or selection in the read section");
         return on(s.inSync?QStringLiteral("Run selection"):QStringLiteral("Run selection (text differs)"));
     case RunAction::Breakpoint:
         if(!s.engine) return off("no simulation");

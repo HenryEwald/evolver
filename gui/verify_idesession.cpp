@@ -219,6 +219,36 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
         if(row.origin=="editor" && row.command=="gogo")
             check(row.dependency==CommandHistory::Dependency::None,"literal Editor source remains opaque");
 
+    // FIX-177: a datafile line never reaches the engine, also while the session
+    // holds the same text. A line or selection of the read section does.
+    {
+        int dataLine=-1;
+        for(int i=0;i<ed->lines();++i) if(ed->lineText(i).startsWith("PARAMETER angle = 90")) dataLine=i;
+        auto *button=shell.findChild<QToolButton *>("ribbon_editor_run_selection");
+        const auto records=shell.historyRecords.size();
+        const QString before=shell.transcript->toPlainText();
+        auto refused=[&](const QString &what) {
+            QTest::qWait(200);
+            QString why;
+            check(button && !button->isEnabled() && button->toolTip().contains("datafile"),
+                  what+": Run sel. is off with a reason: "+(button?button->toolTip():QString("no button")));
+            QTest::keyClick(ed,Qt::Key_Return,Qt::ControlModifier);
+            check(!ws->runSelection(doc,&why) && why.contains("datafile"),what+": Run selection refuses: "+why);
+        };
+        ed->setCursorPosition(dataLine,0);
+        refused("a datafile line in sync");
+        ed->setSelection(dataLine,0,gogoLine,4);
+        refused("a selection from the datafile into read");
+        ed->setSelection(gogoLine,4,dataLine,0);
+        refused("the same selection made backwards");
+        QTest::qWait(200);
+        check(shell.historyRecords.size()==records && shell.transcript->toPlainText()==before,"the refused lines sent nothing to the engine");
+        ed->setSelection(gogoLine,0,gogoLine,4);
+        QTest::qWait(200);
+        check(button && button->isEnabled(),"a selection in the read section can run");
+        ed->setCursorPosition(gogoLine,0);
+    }
+
     // 3. Run selection from an untitled script: the energy at 17 digits.
     ws->newDocument("printf \"E=%.17g\\n\", total_energy\ng 5\nprintf \"E=%.17g\\n\", total_energy\n",true,"session.cmd");
     FeEditor *script=ws->currentEditor();

@@ -36120,7 +36120,7 @@
         "gui/user-guide.html#program"
       ],
       "act": "trigger",
-      "how": "Output appears in the console; an engine error is listed in Problems on the line that failed.",
+      "how": "Output appears in the console; an engine error is listed in Problems on the line that failed. In a datafile only the read section can run: elsewhere the button is disabled with \"a datafile line is not a command\".",
       "effects": [
         "mesh",
         "history"

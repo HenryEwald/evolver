@@ -698,6 +698,11 @@ void EditorWorkspace::adopt(Doc doc)
         for(int i=0;i<docs.size();++i) if(docs[i].editor==editor) refreshTitle(i);
     });
     connect(editor,&QsciScintilla::cursorPositionChanged,this,[this](int,int) { refreshStatus(); });
+    // The start of a selection can change while the caret stays.
+    connect(editor,&QsciScintilla::selectionChanged,this,[this,editor] {
+        const int i=indexOfEditor(editor);
+        if(i>=0 && i==currentIndex() && selectionLine(i)!=runLine) refreshRunButtons();
+    });
     // Task 29: the caret's element drives the inspector, the preview highlight
     // and the closed-loop hint.
     connect(editor,&QsciScintilla::cursorPositionChanged,this,[this,editor](int line,int) {
@@ -2655,8 +2660,21 @@ RunState EditorWorkspace::runStateAt(int index,int line) const
     return r;
 }
 
+int EditorWorkspace::selectionLine(int index) const
+{
+    if(index<0 || index>=docs.size()) return -1;
+    const auto *editor=docs[index].editor;
+    int line=-1,column=0,endLine=-1,endColumn=0;
+    editor->getSelection(&line,&column,&endLine,&endColumn);
+    if(line<0) return editor->caretLine();
+    // Blank text in front of the first command does not count.
+    while(line<endLine && editor->lineText(line).mid(column).trimmed().isEmpty()) { ++line; column=0; }
+    return line;
+}
+
 RunAvailability EditorWorkspace::availability(int index,RunAction action,const QString &procedure,int line) const
 {
+    if(action==RunAction::RunSelection && line<0) line=selectionLine(index);
     RunAvailability a=runAvailability(action,runStateAt(index,line),procedure);
     // A run needs a model in the session: the file-name prompt has none.
     const SessionView s=sessionNow();
@@ -2988,6 +3006,7 @@ void EditorWorkspace::refreshRunButtons()
         RunAvailability rp=availability(i,RunAction::RunProcedure,proc);
         if(proc.isEmpty()) rp={false,{},QStringLiteral("put the caret on a procedure line")};
         enable("editor.run_procedure",rp);
+        runLine=selectionLine(i);
         enable("editor.run_selection",availability(i,RunAction::RunSelection));
     } else for(const char *id:{"editor.apply","editor.run_procedure","editor.run_selection"})
         enable(id,{false,{},QStringLiteral("no document")});

@@ -18,7 +18,13 @@ UNIT_SUITE(runstate)
     u.check(runAvailability(RunAction::Apply,sync).label=="Reload","in sync: Apply reloads");
     const auto runSync=runAvailability(RunAction::RunProcedure,sync,"gogo");
     u.check(runSync.enabled && !runSync.needsApply && runSync.label=="Run gogo in session","in sync: Run gogo in session (card J)");
-    u.check(runAvailability(RunAction::RunSelection,sync).enabled,"in sync: Run selection on");
+    // FIX-177: a datafile line is no command, also when the session holds the same text.
+    const auto selSync=runAvailability(RunAction::RunSelection,sync);
+    u.check(!selSync.enabled && selSync.reason.contains("datafile"),"in sync, outside read: Run selection off with a reason");
+    RunState syncRead=sync; syncRead.inRead=true;
+    u.check(runAvailability(RunAction::RunSelection,syncRead).enabled,"in sync, in read: Run selection on");
+    RunState syncScript=sync; syncScript.script=true;
+    u.check(runAvailability(RunAction::RunSelection,syncScript).enabled,"in sync .cmd: Run selection on");
     u.check(runAvailability(RunAction::Breakpoint,sync).enabled,"in sync: breakpoints on");
 
     RunState differs; differs.engine=true;            // saved, not what the session holds
@@ -26,7 +32,9 @@ UNIT_SUITE(runstate)
     const auto runDiffers=runAvailability(RunAction::RunProcedure,differs,"gogo");
     u.check(runDiffers.enabled && runDiffers.needsApply && !runDiffers.needsSave && runDiffers.label=="Apply file, then run gogo",
             "differs: Apply file, then run gogo (card J)");
-    const auto selDiffers=runAvailability(RunAction::RunSelection,differs);
+    u.check(!runAvailability(RunAction::RunSelection,differs).enabled,"differs, outside read: Run selection off");
+    RunState differsRead=differs; differsRead.inRead=true;
+    const auto selDiffers=runAvailability(RunAction::RunSelection,differsRead);
     u.check(selDiffers.enabled && selDiffers.label.contains("text differs"),"differs: Run selection notes text differs");
     u.check(!runAvailability(RunAction::Breakpoint,differs).enabled,"differs: breakpoints wait for Apply");
 
@@ -42,7 +50,7 @@ UNIT_SUITE(runstate)
     u.check(runAvailability(RunAction::RunSelection,dirtyScript).enabled,"dirty .cmd: Run selection on");
     u.check(!runAvailability(RunAction::Breakpoint,dirty).enabled,"dirty: breakpoints off");
 
-    RunState busy=sync; busy.busy=true;
+    RunState busy=sync; busy.busy=true; busy.inRead=true;
     u.check(!runAvailability(RunAction::Apply,busy).enabled,"busy: Apply waits (Open is refused while busy)");
     u.check(!runAvailability(RunAction::RunProcedure,busy).enabled && !runAvailability(RunAction::RunSelection,busy).enabled,
             "busy: runs off");

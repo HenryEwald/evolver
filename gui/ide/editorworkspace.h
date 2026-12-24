@@ -208,6 +208,7 @@ public:
     std::function<void()> stopRun;
     void sessionChanged();                      // Shell: each published state and command end
     RunState runStateAt(int index,int line=-1) const;
+    int selectionLine(int index) const;         // first line Run selection would send
     RunAvailability availability(int index,RunAction,const QString &procedure={},int line=-1) const;
     bool inSync(int index) const;
     bool applyDocument(int index,QString *why=nullptr,QByteArray *submittedSha=nullptr,QString next={});                         // F5
@@ -304,6 +305,7 @@ private:
     // and session cannot change inside the pass. Valid only while set.
     struct RunStateMemo { int index=-1, line=-1; RunState state; };
     mutable std::optional<RunStateMemo> runStateMemo;
+    int runLine=-1;                             // the line Run sel. was last refreshed for
     struct Doc {
         FeEditor *editor=nullptr;
         DocumentState state;
