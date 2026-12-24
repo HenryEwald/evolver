@@ -312,6 +312,96 @@ int constr_proj_matrix_wall(
 
 /******************************************************************
 *
+*  Function:  select_v_constr()
+*
+*  Purpose:  Choose the constraints to project a vertex on when more
+*            apply than the space has dimensions, as in a corner of
+*            one-sided constraints or after a long trial move.
+*            Two-sided constraints come first, then one-sided ones by
+*            distance. Those whose gradient depends on the gradients
+*            already chosen are left out.
+*
+*  Input:    held, heldcount: map indexes of one-sided constraints that
+*            apply even if satisfied; heldcount -1 means all marked hit.
+*  Output:   chosen: map indexes, at most SDIM of them.
+*  Return:   number chosen
+*/
+
+#define MIN_CONSTR_ANGLE 1e-3  /* sine, below which gradients are dependent */
+
+static int v_constr_applies(
+  conmap_t *conmap,
+  int j,          /* index in conmap */
+  REAL diff,      /* value of constraint */
+  int *held,
+  int heldcount
+)
+{ struct constraint *con = get_constraint(conmap[j]);
+  int k;
+
+  if ( !(con->attr & (NONNEGATIVE|NONPOSITIVE)) ) return 1;
+  if ( heldcount < 0 )
+  { if ( conmap[j] & CON_HIT_BIT ) return 1; }
+  else for ( k = 0 ; k < heldcount ; k++ )
+    if ( held[k] == j ) return 1;
+  if ( (con->attr & NONNEGATIVE) && (diff > web.tolerance) ) return 0;
+  if ( (con->attr & NONPOSITIVE) && (diff < -web.tolerance) ) return 0;
+  return 1;
+} // end v_constr_applies()
+
+static int select_v_constr(
+  vertex_id v_id,
+  conmap_t *conmap,
+  int *held,
+  int heldcount,
+  int *chosen
+)
+{ REAL *x = get_coord(v_id);
+  REAL basis[MAXCOORD][MAXCOORD];  /* orthonormal, spans chosen gradients */
+  int count = 0;
+
+  while ( count < SDIM )
+  { int best = 0;
+    int best_two_sided = 0;
+    REAL best_dist = -1.0;
+    REAL best_dir[MAXCOORD];
+    int i,j,k;
+
+    for ( j = 1 ; j <= (int)conmap[0] ; j++ )
+    { struct constraint *con = get_constraint(conmap[j]);
+      int two_sided = !(con->attr & (NONNEGATIVE|NONPOSITIVE));
+      REAL diff,size,rest,dist;
+      REAL grad[MAXCOORD];
+
+      for ( k = 0 ; k < count ; k++ ) 
+        if ( chosen[k] == j ) break;
+      if ( k < count ) continue;
+      eval_all(con->formula,x,SDIM,&diff,grad,v_id);
+      if ( !v_constr_applies(conmap,j,diff,held,heldcount) ) continue;
+      size = sqrt(SDIM_dot(grad,grad));
+      if ( !(size > 0.0) ) continue;
+      dist = fabs(diff)/size;
+      if ( (two_sided < best_two_sided) || 
+             ((two_sided == best_two_sided) && !(dist > best_dist)) ) 
+        continue;
+      for ( k = 0 ; k < count ; k++ )
+      { REAL c = SDIM_dot(grad,basis[k]);
+        for ( i = 0 ; i < SDIM ; i++ ) grad[i] -= c*basis[k][i];
+      }
+      rest = sqrt(SDIM_dot(grad,grad));
+      if ( !(rest > MIN_CONSTR_ANGLE*size) ) continue;
+      best = j; best_two_sided = two_sided; best_dist = dist;
+      for ( i = 0 ; i < SDIM ; i++ ) best_dir[i] = grad[i]/rest;
+    }
+    if ( !best ) break;
+    for ( i = 0 ; i < SDIM ; i++ ) basis[count][i] = best_dir[i];
+    chosen[count++] = best;
+  }
+  return count;
+} // end select_v_constr()
+
+/******************************************************************
+*
 *  Function:  project_v_constr()
 *
 *  Purpose:  project a vertex onto its constraints.
@@ -337,6 +427,9 @@ int project_v_constr(
   int dcon=0; /* which constraint has largest difference */
   /*int hit_one_side;*/ /* if hits a one-sided constraint */
   int new_hits = 0; /* total new hits */
+  int onmap[MAXCOORD]; /* indexes in conmap of con[] */
+  int held[MAXCOORD];  /* one-sided constraints to stay on, */
+  int heldcount = -1;  /* or -1 for those marked as hit */
 
   if ( one_sided_reset == RESET_ONESIDEDNESS )
     clear_v_constraint_status(v_id);  // moved from inside loop, so 1-sided con is sticky
@@ -354,30 +447,38 @@ int project_v_constr(
     {
       thiscon = get_constraint(conmap[j]);
       diff = eval(thiscon->formula,x,v_id,NULL);
-      if ( ((thiscon->attr & NONNEGATIVE) && !(conmap[j] & CON_HIT_BIT) && 
-               ( diff > web.tolerance ))
-       || ((thiscon->attr & NONPOSITIVE) && !(conmap[j] & CON_HIT_BIT) && 
-               ( diff < -web.tolerance )) )
-      {
-        continue;
-      }
-      if ( oncount >= web.sdim )
-      { sprintf(errmsg,"Vertex %s hits more constraints than dimension of space.\n",
-            ELNAME(v_id));
-        kb_error(5883,errmsg,RECOVERABLE);
-      }
-      if ( thiscon->attr & (NONNEGATIVE|NONPOSITIVE) )
-      { /* hit_one_side = 1; */
-        if ( !(conmap[j] & CON_HIT_BIT) ) new_hits++;
-        set_attr(v_id,HIT_ONE_SIDED);
-      }
-      f[oncount] = -diff;
-      con[oncount++] = thiscon;
+      if ( !v_constr_applies(conmap,j,diff,held,heldcount) ) continue;
       if ( fabs(diff) > maxdiff ) 
       { maxdiff = fabs(diff); dcon = conmap[j]&CONMASK; }
       totaldiff += fabs(diff);
+      if ( oncount < web.sdim )
+      { f[oncount] = -diff;
+        con[oncount] = thiscon;
+        onmap[oncount] = j;
+      }
+      oncount++;
+    }
+    if ( oncount > web.sdim )
+    { /* more than can be independent */
+      heldcount = select_v_constr(v_id,conmap,held,heldcount,onmap);
+      oncount = heldcount;
+      for ( j = 0 ; j < oncount ; j++ )
+      { held[j] = onmap[j];
+        con[j] = get_constraint(conmap[onmap[j]]);
+        f[j] = -eval(con[j]->formula,x,v_id,NULL);
+      }
       if ( one_sided_reset == RESET_ONESIDEDNESS )
-          set_v_constraint_status(v_id,conmap[j]);
+        clear_v_constraint_status(v_id);
+    }
+    for ( j = 0 ; j < oncount ; j++ )
+    { conmap_t c = conmap[onmap[j]];
+      if ( con[j]->attr & (NONNEGATIVE|NONPOSITIVE) )
+      { /* hit_one_side = 1; */
+        if ( !(c & CON_HIT_BIT) ) new_hits++;
+        set_attr(v_id,HIT_ONE_SIDED);
+      }
+      if ( one_sided_reset == RESET_ONESIDEDNESS )
+          set_v_constraint_status(v_id,c);
       walls++;
     }
     if ( totaldiff < web.tolerance ) break;

@@ -143,6 +143,8 @@ cmake -P scripts/smoke.cmake
   (lengths, areas, forces and Hessians of single edges against 50-digit values, two seconds).
 - For changes to `K` (`skinny()` and its histogram in `trirevis.c`) or to vertex valence, run
   `py -3 scripts/element-check.py <evolver>` (angles, cutoffs, valence derivatives, a second).
+- For changes to `project_v_constr()` in `cnstrnt.c`, run `py -3 scripts/corner-check.py <evolver>`
+  (vertices on more one-sided constraints than dimensions, a second).
 - For a custom session: `printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe`.
   Send `q` twice: once leaves the surface and once exits the datafile prompt.
   Avoid graphics commands during unattended validation.
