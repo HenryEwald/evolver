@@ -1,0 +1,52 @@
+Checkpoint comparison and cleanup acceptance: FIX-254, 255, 256, 257, 326, 327
+Date 2026-12-24. Base 3010985b, candidate 9961dabd. Windows 11, build-gui, build-mcp-gui, build-native-270.
+
+REPRODUCE
+  evolver-gui-unit cleanupAcceptance
+  In a scratch directory holding a copy of fe/:
+    py -3 -X utf8 planning/gui/validation/se-fit-2/check-mesh-cleanup.py HOST ENGINE CLI
+
+UNIT SUITE cleanupAcceptance                                                      base        candidate
+  254 lost hit, lost boundary, other boundary, and a trial that loses them        4 FAIL      PASS
+  255 fixed flag, constraint, target, edge, facet or volume changed, same mesh    7 FAIL      PASS
+      a truly unchanged trial is still "no_change" with no reload                 PASS        PASS
+  256 volume_error after bodies 2 and 4 (volumes 1 and 5) reload as 1 and 2       4           0
+      a 0.002 change in only the first body, and a body without a baseline        2 FAIL      PASS
+  257 vertex displaced by 0.1 / 1e-9 / 1e-11, mesh shifted by 0                   refused     refused
+      the same, shifted by 1e3                         refused / accepted / accepted          refused
+      the same, shifted by 1e12                                                   accepted    refused
+      same mesh, and x coordinates one last digit apart, at all three             accepted    accepted
+  327 volume 2 for 1, shifted by 1e12                                             accepted    refused
+      another volume offset, at all three                                         not listed  refused
+      volume changed by 1e-9, at all three                                        accepted    accepted
+  326 two of three fixed quantities listed in a cut snapshot                      accepted    refused
+      complete list, and a deleted slot in an uncut snapshot                      accepted    accepted
+  Totals: base 32 passed, 24 failed; candidate all pass.
+  The base build had the old listing format, so its tests were run without the boundary number and the volume
+  offset, and without the call to followBodies, which it does not have.
+
+LIMITS (none is looser than before)
+  position  was 1e-12 * E. Now min(that, 1e-12 * L + 4 eps * |coordinate|).
+  volume    was 1e-9 * max(|V|, E * area). Now min(that, 1e-9 * max(|V|, L * area) + 4 eps * E * area).
+  offset    new: 4 eps * |offset|.
+  E is the largest absolute coordinate and L half the longest side of the bounding box, so L <= E.
+
+REAL ENGINE (candidate): 48 checks passed, 0 failed, about 30 s. The nine earlier cases are unchanged. Added:
+  far         cube shifted by 1000 in x, y and z: 3 rejected trials, 3 verified restores, live mesh as before
+  offset      body[1].volconst 0.25: rejected trials restored, the offset survives the dump and reload
+  floor       bubble with a one-sided floor constraint: 3 verified restores
+  boundary    cat.fe with two parametric boundaries: 3 verified restores
+  renumbered  three cubes, body 1 dissolved, free volumes 1 and 8 reloaded from bodies 2 and 3 as 1 and 2:
+              volume_error after the restores is 0
+  omitted     91 quantities, the last one fixed: refused before a checkpoint folder is made
+
+FIX-326 SCOPE
+  With a current engine the MCP host already refused a cut snapshot ("Numerical state detail is incomplete",
+  gui/mcp/workspace.h, present since fa9bbaca2, before the report). Only engines without the
+  state_numerical_details capability take the path the report describes. cleanModel() now refuses there too.
+  The omitted case above therefore passes on the base as well; the unit checks are the ones that show the fix.
+
+NEIGHBORS (candidate)
+  All 476 unit suites, 16164 checks, 0 failed. Smoke, threaded Hessian and test_real_engine pass.
+  gui/mcp/python/test_mcp.py: 11 groups pass.
+  Routes in real windows off the desktop: agent 62/62, agent-attach 92/92, mcp-capture 92/92.

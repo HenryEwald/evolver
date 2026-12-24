@@ -3767,8 +3767,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/fluid/meshcleanup.cpp:139-148, gui/fluid/meshcleanup.cpp:305-325, gui/mcp/meshcleanup.cpp:186-190, gui/tests/test_meshcleanup.cpp:31-32
 - Workaround: Stop after a reload and inspect the active contact set independently.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `cleanupAcceptance` unit suite on the unfixed build.
+- Status: Fixed (9961dabd, [cleanup acceptance checks](validation/fix-ledger/cleanup-acceptance/checks.txt))
 
 ### FIX-255: Cleanup can accept a metadata-only change as an unchanged trial
 
@@ -3783,8 +3783,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/fluid/meshcleanup.cpp:269-292, gui/fluid/meshcleanup.cpp:299-304, gui/mcp/meshcleanup.cpp:123-130
 - Workaround: Check protected metadata against the last accepted checkpoint.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `cleanupAcceptance` unit suite on the unfixed build.
+- Status: Fixed (9961dabd, [cleanup acceptance checks](validation/fix-ledger/cleanup-acceptance/checks.txt))
 
 ### FIX-256: Cleanup compares nonfixed body volumes against old IDs after renumbering
 
@@ -3799,8 +3799,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/fluid/meshcleanup.cpp:239-247, gui/fluid/meshcleanup.cpp:316-331, gui/mcp/meshcleanup.cpp:56-61, gui/mcp/meshcleanup.cpp:186-190
 - Workaround: Use contiguous body numbers verified across a dump and reload.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `cleanupAcceptance` unit suite on the unfixed build.
+- Status: Fixed (9961dabd, [cleanup acceptance checks](validation/fix-ledger/cleanup-acceptance/checks.txt))
 
 ### FIX-257: Checkpoint position tolerance grows with distance from the origin
 
@@ -3815,8 +3815,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/fluid/meshcleanup.cpp:305-315, gui/tests/test_meshcleanup.cpp:49-51
 - Workaround: Keep the mesh close to the origin when practical.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `cleanupAcceptance` unit suite on the unfixed build.
+- Status: Fixed (9961dabd, [cleanup acceptance checks](validation/fix-ledger/cleanup-acceptance/checks.txt))
 
 ### FIX-258: A later command can be overwritten while cleanup waits to reload
 
@@ -4920,8 +4920,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/bridge.c:1490-1509, src/bridge.c:1846, src/bridge.c:1913-1929, gui/engine.cpp:518-528, gui/fluid/meshtarget.cpp:20-32, gui/fluid/meshcleanup.cpp:79-99, gui/fluid/meshcleanup.cpp:117-119, gui/fluid/meshcleanup.cpp:239-251, gui/mcp/meshcleanup.cpp:40-57
 - Workaround: Check for detail_truncated and avoid cleanup when fixed-quantity coverage is uncertain.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `cleanupAcceptance` unit suite on the unfixed build. Only engines without the numerical state profile were affected; for others the MCP host already refused a cut snapshot.
+- Status: Fixed (9961dabd, [cleanup acceptance checks](validation/fix-ledger/cleanup-acceptance/checks.txt))
 
 ### FIX-327: Checkpoint verification can accept a large volume discrepancy after translation
 
@@ -4936,8 +4936,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/fluid/meshcleanup.cpp:305-314, gui/fluid/meshcleanup.cpp:327-331, gui/mcp/meshcleanup.cpp:186-190
 - Workaround: Independently compare restored volumes to the saved body table.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `cleanupAcceptance` unit suite on the unfixed build.
+- Status: Fixed (9961dabd, [cleanup acceptance checks](validation/fix-ledger/cleanup-acceptance/checks.txt))
 
 ### FIX-328: A failed cleanup record write can erase the only complete trial history
 
