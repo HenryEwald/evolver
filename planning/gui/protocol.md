@@ -958,7 +958,7 @@ declared boundary, and it runs no interpreter code.
 **The answer.** `state_snapshot.payload.values.element_page` appears **only** on
 the snapshot that answers such a query, never on an ordinary boundary snapshot.
 It reports `type`, `total` (the engine's own count for that type), the page's
-`offset`, `listed`, `next_offset` and `more`, or `by_id` for an ID list, and an
+`offset`, `listed`, `next_offset` and `more`, with `by_id` true for an ID list, and an
 `elements` array. Every REAL in it is a decimal string in the same
 `real_format` spelling as the rest of the state, every count and packed ID is a
 canonical decimal string, and nothing in the page is recalculated: stored
@@ -984,6 +984,28 @@ binding limit is the receiving parser's v1 token ceiling rather than the byte
 count. The engine answers with however many entries fit and says so through
 `more` and `next_offset`; the first entry of a request is always emitted, so a
 client that asked for one element always gets an answer.
+
+**ID lists, long loops and units (D-281).** All of this is additive.
+
+- An ID list is answered in order, as a prefix when not every entry fits. Then
+  `more` is true and `next_offset` is the index in the list of the first
+  unanswered ID; ask again with the rest. When all are answered `more` is false
+  and `next_offset` is `0`. `listed` counts the answers.
+- An ID that does not fit the build's ID type (`capabilities.element_id_bits`)
+  refuses the whole request with `query_state_element_request_unsupported`.
+- `corners` holds at most the first 12 corners of an edge loop as objects. A
+  string facet with more than 12 edges, or whose loop is open, also has
+  `corner_count` (edges), `corners_open`, `corner_digest` (FNV-1a over every
+  oriented vertex and edge ID in loop order) and `corners_complete`. When that is
+  true, `corner_vertices` and `corner_edges` give the whole loop as one string
+  each: vertex ordinals, and edge ordinals with a minus sign when reversed, as in
+  a datafile. An open loop has one more vertex than edges. When it is false the
+  loop was too long for a frame (about 3000 edges) and only the digest covers it.
+- `valence` counts edges around the vertex, facets in the simplex model, as the
+  `valence` attribute does. It is absent if the count cannot be made.
+- The page repeats `representation` and `surface_dimension` d, which give the
+  units: surface measure is length^d, body volume length^(d+1). A string facet's
+  `area` is the area inside its loop, length^2.
 
 ### 21ag: external process status and transport capabilities (D-105)
 

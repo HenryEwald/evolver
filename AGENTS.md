@@ -141,6 +141,8 @@ cmake -P scripts/smoke.cmake
   (exact energies, forces and stiffnesses, a second).
 - For changes to edge length, circular arc or spherical arc methods in `method1.c`, run `py -3 scripts/arc-check.py <evolver>`
   (lengths, areas, forces and Hessians of single edges against 50-digit values, two seconds).
+- For changes to `K` (`skinny()` and its histogram in `trirevis.c`) or to vertex valence, run
+  `py -3 scripts/element-check.py <evolver>` (angles, cutoffs, valence derivatives, a second).
 - For a custom session: `printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe`.
   Send `q` twice: once leaves the surface and once exits the datafile prompt.
   Avoid graphics commands during unattended validation.

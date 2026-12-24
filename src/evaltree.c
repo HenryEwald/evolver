@@ -2142,10 +2142,7 @@ REAL eval (
         else id = q_id;
         switch ( id_type(id) )
          { case VERTEX:
-              if ( web.representation == SIMPLEX )
-                *++stacktop = (REAL)get_vertex_fvalence(id);
-              else 
-                *++stacktop = (REAL)get_vertex_evalence(id);
+              *++stacktop = (REAL)get_vertex_attr_valence(id);
               break;
             case EDGE:
               *++stacktop = (REAL)get_edge_valence(id);

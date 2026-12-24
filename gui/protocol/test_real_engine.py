@@ -1,5 +1,6 @@
 """Real interpreter integration checks; stdlib development harness, no mock."""
 import json
+import math
 import os
 import re
 from pathlib import Path
@@ -1086,6 +1087,103 @@ try:
             print('PASS saturated metadata with large named-constraint entries and four explicit IDs')
         finally:
             constrained.shutdown()
+
+    # FIX-226 to FIX-229: complete ID lists, wide IDs, long loops, valence.
+    def every(peer,kind):
+        out=[];offset='0'
+        while True:
+            part=peer.page(type=kind,offset=offset,limit='200'); out+=part['elements']
+            if not part['more']: return out
+            assert int(part['next_offset'])>int(offset),part['next_offset']
+            offset=part['next_offset']
+    def valences(peer):
+        """The published counts, and the interpreter's own for valences_agree."""
+        got={(int(e['ordinal']),int(e['valence'])) for e in every(peer,'vertex')}
+        asked=peer.submit('foreach vertex vv do printf "VALENCE %d %d\\n",vv.id,vv.valence')
+        assert asked['payload']['outcome']=='ok'
+        return got
+    def valences_agree(peer,got):
+        # The engine's stdout is complete only after it ends.
+        want={(int(a),int(b)) for a,b in re.findall(r'(?m)^VALENCE (\d+) (\d+)\s*$',bytes(peer.output[0]).decode('latin-1'))}
+        assert got==want and len(want)>3,(sorted(got)[:9],sorted(want)[:9])
+    ids_peer=Peer()
+    try:
+        assert ids_peer.submit('g 1; r')['payload']['outcome']=='ok'
+        ids=[e['id'] for e in every(ids_peer,'edge')][:64]; assert len(ids)==64
+        answered=[];parts=0
+        while len(answered)<64:
+            part=ids_peer.page(type='edge',ids=ids[len(answered):]); got=[e['id'] for e in part['elements']]
+            left=64-len(answered)-len(got); parts+=1
+            assert got and part['more'] is (left>0),(len(got),left,part['more'])
+            assert part['listed']==str(len(got)) and part['next_offset']==(str(len(got)) if left else '0'),part
+            answered+=got
+        assert answered==ids and parts>1,parts
+        width=int(ids_peer.values()['capabilities']['element_id_bits'])
+        if width<64:
+            for wide in (int(ids[0])+2**32,2**63+int(ids[0])):
+                refusal=ids_peer.ask({'type':'edge','ids':[ids[1],str(wide)]})
+                assert refusal['message_type']=='protocol_error' and refusal['payload']['fatal'] is False,refusal
+                assert refusal['payload']['code']=='query_state_element_request_unsupported'
+        assert ids_peer.page(type='edge',ids=[ids[0]])['elements'][0]['valid'] is True
+        film=valences(ids_peer)
+        body=ids_peer.page(type='body',limit='1')['elements'][0]['id']
+        assert ids_peer.page(type='body',ids=[str(int(body)+1)])['elements'][0]['out_of_range'] is True
+    finally:
+        ids_peer.shutdown()
+    valences_agree(ids_peer,film)
+    print('PASS 64 edge IDs in %d declared parts, wide IDs refused, film valence'%parts)
+    simplex=Peer(source='fe/simplex3.fe')
+    try:
+        assert {e['valence'] for e in every(simplex,'vertex')}=={'4'}
+        assert simplex.submit('g 1')['payload']['outcome']=='ok'
+        cells=valences(simplex)
+        page3=simplex.page(type='facet',limit='1')
+        assert page3['surface_dimension']=='3' and page3['representation']=='simplex',page3
+    finally:
+        simplex.shutdown()
+    valences_agree(simplex,cells)
+    print('PASS simplex vertex valence counts facets')
+    with tempfile.TemporaryDirectory() as directory:
+        def loop_model(n,reverse=(),open_arc=False,swap=None):
+            """n vertices on a circle; edge k runs from k to k+1, or back."""
+            corners=list(range(1,n+1))
+            if swap: corners[swap-1]=n+1
+            ends=[(corners[i],corners[(i+1)%n]) for i in range(n-1 if open_arc else n)]
+            text='string\nspace_dimension 2\nvertices\n'
+            text+=''.join('%d %.17g %.17g\n'%(i+1,math.cos(2*math.pi*i/n),math.sin(2*math.pi*i/n)) for i in range(n))
+            text+='%d 2 2\nedges\n'%(n+1)
+            text+=''.join('%d %d %d\n'%((i+1,b,a) if i+1 in reverse else (i+1,a,b)) for i,(a,b) in enumerate(ends))
+            loop=[-(i+1) if i+1 in reverse else i+1 for i in range(len(ends))]
+            text+='faces\n1 '+' '.join(map(str,loop))+'\n'
+            path=Path(directory)/'loop.fe'; path.write_text(text); return path,corners,loop
+        def facet_entry(**options):
+            path,corners,loop=loop_model(**options); peer=Peer(source=path)
+            try:
+                part=peer.page(type='facet',limit='1'); assert len(part['elements'])==1,part
+                assert part['representation']=='string' and part['surface_dimension']=='1',part
+                again=peer.page(type='facet',ids=[part['elements'][0]['id']])['elements'][0]
+                assert again==part['elements'][0]
+                got=valences(peer) if options['n']==13 else None
+            finally: peer.shutdown()
+            if got: valences_agree(peer,got)
+            return again,corners,loop
+        entry,corners,loop=facet_entry(n=12)
+        assert len(entry['corners'])==12 and 'corner_count' not in entry,entry
+        digests=set()
+        for options in (dict(n=13,reverse=(2,13)),dict(n=13),dict(n=13,swap=13),dict(n=500,reverse=(400,))):
+            entry,corners,loop=facet_entry(**options)
+            assert entry['corners_complete'] is True and entry['corners_open'] is False,entry
+            assert [int(x) for x in entry['corner_vertices'].split()]==corners,options
+            assert [int(x) for x in entry['corner_edges'].split()]==loop,options
+            assert entry['corner_count']==str(len(loop)) and len(entry['corners'])==12
+            digests.add(entry['corner_digest'])
+        assert len(digests)==4,digests
+        entry,corners,loop=facet_entry(n=6,open_arc=True)
+        assert entry['corners_open'] is True and [int(x) for x in entry['corner_vertices'].split()]==corners,entry
+        assert [int(x) for x in entry['corner_edges'].split()]==loop and len(entry['corners'])==5,entry
+        entry,corners,loop=facet_entry(n=6000)
+        assert entry['corners_complete'] is False and entry['corner_count']=='6000' and 'corner_edges' not in entry,entry
+        print('PASS string loops of 12, 13, 500 and 6000 edges, an open one, and their valence')
 
     # The user-facing index is the ordinal, and it is exactly what vertex[k]
     # and the .id attribute mean, so a page entry addresses the same element

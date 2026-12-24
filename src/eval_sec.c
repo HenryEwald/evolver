@@ -1100,7 +1100,7 @@ void eval_second(
              ++stacktop;
              switch ( id_type(id) )
               { case VERTEX:
-                      stacktop->value = (REAL)get_vertex_evalence(id);
+                      stacktop->value = (REAL)get_vertex_attr_valence(id);
                    break;
                 case EDGE:
                       stacktop->value = (REAL)get_edge_valence(id);

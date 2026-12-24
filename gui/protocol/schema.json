@@ -1351,6 +1351,8 @@
                     "more": {
                       "type": "boolean"
                     },
+                    "representation": {"type": "string", "enum": ["string", "soapfilm", "simplex"]},
+                    "surface_dimension": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$"},
                     "elements": {
                       "type": "array",
                       "items": {
@@ -1418,6 +1420,13 @@
                           "no_transform": {"type": "boolean"},
                           "orientation": {"type": "string", "enum": ["1", "-1"]},
                           "wrap": {"type": "string", "pattern": "^-?(0|[1-9][0-9]{0,19})$"},
+                          "valence": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$"},
+                          "corner_count": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$"},
+                          "corner_digest": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+                          "corners_open": {"type": "boolean"},
+                          "corners_complete": {"type": "boolean"},
+                          "corner_vertices": {"type": "string"},
+                          "corner_edges": {"type": "string"},
                           "corners": {
                             "type": "array",
                             "items": {

@@ -539,6 +539,7 @@ int rebody(void);
 int merge_bodies(void);
 int get_body_valence (body_id );
 int get_vertex_evalence (vertex_id );
+int get_vertex_attr_valence (vertex_id );
 int get_vertex_fvalence (vertex_id );
 void make_vfacet_lists(void);
 void make_bfacet_lists(void);

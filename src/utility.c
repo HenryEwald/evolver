@@ -1579,6 +1579,23 @@ int get_vertex_evalence(vertex_id v_id)
   return n;
 } // end get_vertex_evalence()
 
+/***************************************************************
+*
+*  Function:  get_vertex_attr_valence
+*
+*  Purpose:  value of the valence attribute of a vertex: the number of
+*            facets around it in the simplex model, otherwise of edges.
+*            All expression evaluators use this.
+*
+*/
+
+int get_vertex_attr_valence(vertex_id v_id)
+{
+  if ( web.representation == SIMPLEX )
+    return get_vertex_fvalence(v_id);
+  return get_vertex_evalence(v_id);
+} // end get_vertex_attr_valence()
+
 
 /***************************************************************
 *

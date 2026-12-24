@@ -6610,3 +6610,21 @@ Separate `-p1` engines already exist for each case, so the cases run side by sid
   existence searches and case queues are still serial.
 
 Evidence: `planning/gui/validation/parallel-sweeps/checks.txt`.
+
+## D-281 - Element pages declare what they leave out (2026-12-24)
+
+FIX-226 to FIX-229 and FIX-231. Optional v1 fields only; the contract is in
+`planning/gui/protocol.md`, "ID lists, long loops and units".
+
+- An ID list that does not fit one frame is answered as a prefix with `more` and
+  `next_offset`. The MCP `elements_query` tool asks for the rest at one model
+  state and returns every ID in order, or fails. It never returns a short list.
+- An ID wider than the engine's ID type refuses the request. Narrowing it named
+  another element.
+- Corner objects stay at 12, because each costs 21 of the 2048 JSON values of a
+  frame. Longer loops are two strings plus a digest of the whole loop, and the
+  selection fingerprint includes the digest.
+- `valence` is counted from the topology. The stored field is a scratch count of
+  the string force pass.
+- Pages carry the representation and surface dimension, so exported units follow
+  the model: a string's total area is a length and its body volume an area.

@@ -1022,6 +1022,106 @@ static void add_constraint_list(cJSON *e,conmap_t *conmap)
     cJSON_AddItemToArray(list,c);
   }
 }
+/* The stored valence is a scratch count of the string force pass, so count
+   the topology as the `valence` attribute does (get_vertex_attr_valence):
+   facets in the simplex model, edges otherwise.  Its walkers raise kb_error
+   on a broken ring, which must not unwind a snapshot; -1 says unavailable. */
+static long bridge_vertex_valence(vertex_id v_id)
+{
+  ATTR attr=get_vattr(v_id);
+  long n=0;
+  if(web.representation==SIMPLEX) {
+    facet_id first=get_vertex_first_facet(v_id),f_id=first;
+    if(attr & Q_MIDFACET) return 1;
+    if(!valid_id(first)) return 0;
+    do {
+      if(++n>(long)web.skel[FACET].count) return -1;
+      f_id=get_next_vertex_facet(v_id,f_id);
+      if(!valid_id(f_id)) return -1;
+    } while(!equal_element(f_id,first));
+  } else {
+    edge_id first=get_vertex_edge(v_id),e_id=first;
+    if(attr & (Q_MIDPOINT|Q_MIDEDGE)) return 1;
+    if(!valid_element(first)) return 0;
+    do {
+      if(++n>2*(long)web.skel[EDGE].count) return -1;
+      e_id=get_next_tail_edge(e_id);
+      if(!valid_id(e_id)) return -1;
+    } while(!equal_id(e_id,first));
+  }
+  return n;
+}
+/* The corners of a facet with an edge loop.  A string facet can have any
+   number of edges, and a corner object costs 21 of the 2048 JSON values of a
+   frame, so only the first BRIDGE_CORNERS are objects.  A longer or an open
+   loop also carries the whole loop as two strings, vertex ordinals and signed
+   edge ordinals as a datafile lists them, and a digest of every oriented ID.
+   A loop too long for the strings keeps the digest and the count, and
+   corners_complete says whether the entry lists every corner. */
+#define BRIDGE_CORNERS 12
+#define BRIDGE_CORNER_TEXT 16000
+static void bridge_digest(uint64_t *h,uint64_t id)
+{
+  int i;
+  for(i=0;i<8;i++) { *h^=(id>>(8*i))&0xFF; *h*=((uint64_t)1<<40)+0x1B3; }
+}
+static void add_facet_loop(cJSON *e,cJSON *corners,facet_id f_id)
+{
+  facetedge_id start=get_facet_fe(f_id),fe=start,last=start,prev;
+  long count=0,most=(long)web.skel[FACETEDGE].count,back=0;
+  uint64_t digest=((uint64_t)0xCBF29CE4<<32)+0x84222325;
+  char *vtext,*etext,hex[24];
+  size_t vused=0,eused=0;
+  int closed=0,fits=1;
+  if(!valid_id(start)) return;
+  /* An open loop starts at the edge that has no predecessor. */
+  for(prev=get_prev_edge(start);valid_id(prev) && !equal_id(prev,start) &&
+      back<most;prev=get_prev_edge(prev),back++) fe=prev;
+  if(valid_id(prev)) fe=start; else start=fe;
+  vtext=(char *)cJSON_malloc(BRIDGE_CORNER_TEXT);
+  etext=(char *)cJSON_malloc(BRIDGE_CORNER_TEXT);
+  if(!vtext || !etext) fits=0;
+  else vtext[0]=etext[0]=0;
+  while(valid_id(fe) && count<most) {
+    edge_id e_id=get_fe_edge(fe);
+    vertex_id v_id=get_fe_tailv(fe);
+    if(count<BRIDGE_CORNERS) {
+      cJSON *c=cJSON_CreateObject();
+      add_ref(c,"vertex",v_id);
+      add_ref(c,"edge",e_id);
+      cJSON_AddItemToArray(corners,c);
+    }
+    bridge_digest(&digest,(uint64_t)v_id); bridge_digest(&digest,(uint64_t)e_id);
+    if(fits) {
+      vused+=sprintf(vtext+vused,"%s%ld",count?" ":"",(long)ordinal(v_id)+1);
+      eused+=sprintf(etext+eused,"%s%s%ld",count?" ":"",
+          inverted(e_id)?"-":"",(long)ordinal(e_id)+1);
+      if(vused+32>BRIDGE_CORNER_TEXT ||
+          eused+32>BRIDGE_CORNER_TEXT) fits=0;
+    }
+    count++; last=fe;
+    fe=get_next_edge(fe);
+    if(equal_id(fe,start)) { closed=1; break; }
+  }
+  if(!closed && !valid_id(fe)) {
+    vertex_id v_id=get_fe_headv(last);
+    bridge_digest(&digest,(uint64_t)v_id);
+    if(fits) sprintf(vtext+vused," %ld",(long)ordinal(v_id)+1);
+  } else if(!closed) fits=0;    /* a ring that never closes is not a loop */
+  if(!closed || count>BRIDGE_CORNERS) {
+    add_count(e,"corner_count",count);
+    snprintf(hex,sizeof(hex),"%08lx%08lx",(unsigned long)(digest>>32),
+        (unsigned long)(digest&0xFFFFFFFFUL));
+    cJSON_AddStringToObject(e,"corner_digest",hex);
+    cJSON_AddBoolToObject(e,"corners_open",closed?0:1);
+    cJSON_AddBoolToObject(e,"corners_complete",fits);
+    if(fits) {
+      cJSON_AddStringToObject(e,"corner_vertices",vtext);
+      cJSON_AddStringToObject(e,"corner_edges",etext);
+    }
+  }
+  cJSON_free(vtext); cJSON_free(etext);
+}
 /* The fingerprint a client stores with a selection.  A storage slot that was
    freed and reused carries a different lineage or a different neighbourhood,
    so a client that revalidates after every revision cannot edit the element
@@ -1056,7 +1156,8 @@ static void add_element_entry(cJSON *list,int type,element_id id)
       /* 21an: the vertex flags `set` and `unset` change (evaltree.c). */
       cJSON_AddBoolToObject(e,"bare",(attr & BARE_NAKED)?1:0);
       cJSON_AddBoolToObject(e,"hit_partner",(attr & HIT_PARTNER)?1:0);
-      add_count(e,"valence",(long)get_vertex_valence(v_id));
+      { long valence=bridge_vertex_valence(v_id);
+        if(valence>=0) add_count(e,"valence",valence); }
       if(attr & BOUNDARY) {
         /* A vertex on a parametric boundary is stored as its boundary
            parameters; its coordinates are what the boundary's coordinate
@@ -1133,18 +1234,7 @@ static void add_element_entry(cJSON *list,int type,element_id id)
           add_ref(c,"vertex",v[i]);
           cJSON_AddItemToArray(corners,c);
         }
-      } else {
-        facetedge_id fe=get_facet_fe(f_id),start;
-        start=fe;
-        for(i=0;i<12 && valid_id(fe);i++) {
-          cJSON *c=cJSON_CreateObject();
-          add_ref(c,"vertex",get_fe_tailv(fe));
-          add_ref(c,"edge",get_fe_edge(fe));
-          cJSON_AddItemToArray(corners,c);
-          fe=get_next_edge(fe);
-          if(equal_id(fe,start)) break;
-        }
-      }
+      } else add_facet_loop(e,corners,f_id);
       break;
     }
     case BODY: {
@@ -1204,7 +1294,7 @@ static void add_element_page(cJSON *values,int loaded,
   /* Reserve the page object, keys, counters and type string. Every entry,
      including the first, then pays its actual cost (constraints and space
      dimension can make a vertex larger than the old 64-token estimate). */
-  if(!bridge_spend(budget,32,512)) return;
+  if(!bridge_spend(budget,36,560)) return;
   page=cJSON_AddObjectToObject(values,"element_page");
   cJSON_AddStringToObject(page,"type",bridge_type_word(type));
   list=cJSON_AddArrayToObject(page,"elements");
@@ -1218,19 +1308,26 @@ static void add_element_page(cJSON *values,int loaded,
   }
   cJSON_AddBoolToObject(page,"model_present",1);
   add_count(page,"total",(long)web.skel[type].count);
+  /* What the unit of a stored area or volume needs: the measure of a facet or
+     a surface is model_length to the power of the dimension. */
+  add_count(page,"surface_dimension",(long)web.dimension);
+  cJSON_AddStringToObject(page,"representation",
+      web.representation==STRING?"string":
+      web.representation==SIMPLEX?"simplex":"soapfilm");
   if(bridge.query_id_count) {
     /* An explicit list: every requested ID is answered, in order, including
        the ones that are no longer allocated.  A client learns that its
-       selection is gone rather than silently getting a different element. */
+       selection is gone rather than silently getting a different element.
+       IDs that do not fit in the frame are declared: `more` is true and
+       `next_offset` is the index in the list of the first unanswered one. */
     unsigned k;
     cJSON_AddBoolToObject(page,"by_id",1);
     add_count(page,"offset",0);
-    add_count(page,"next_offset",0);
-    cJSON_AddBoolToObject(page,"more",0);
     for(k=0;k<bridge.query_id_count;k++) {
       element_id id=bridge.query_ids[k];
       if(!valid_id(id) || id_type(id)!=type ||
-          (unsigned)(id & OFFSETMASK)>(unsigned)web.skel[type].max_ord) {
+          web.skel[type].count<1 || web.skel[type].max_ord<0 ||
+          (uint64_t)(id & OFFSETMASK)>(uint64_t)web.skel[type].max_ord) {
         cJSON *e=cJSON_CreateObject();
         add_id(e,"id",id);
         cJSON_AddStringToObject(e,"type",bridge_type_word(type));
@@ -1243,6 +1340,9 @@ static void add_element_page(cJSON *values,int loaded,
       add_element_entry(list,type,id);
       if(!bridge_keep_entry(list,budget)) break;
     }
+    add_count(page,"listed",(long)k);
+    add_count(page,"next_offset",k<bridge.query_id_count?(long)k:0);
+    cJSON_AddBoolToObject(page,"more",k<bridge.query_id_count?1:0);
     return;
   }
   cJSON_AddBoolToObject(page,"by_id",0);
@@ -1882,8 +1982,8 @@ static void snapshot_locked(const char *state,uint64_t query)
       add_element_page(values,loaded,&required);
       bridge.query_limit=limit;
       page=cJSON_GetObjectItemCaseSensitive(values,"element_page");
-      if(page) bridge_spend(&budget,bridge_json_tokens(page)+33,
-                                       bridge_json_bytes(page)+513);
+      if(page) bridge_spend(&budget,bridge_json_tokens(page)+37,
+                                       bridge_json_bytes(page)+561);
     }
     if(!numerical) add_display(values,loaded,&budget);
   }
@@ -2225,6 +2325,9 @@ static int parse_element_query(cJSON *p)
         cJSON_GetArraySize(ids)>BRIDGE_QUERY_IDS) return 0;
     for(item=ids->child;item;item=item->next) {
       if(!evg_uint(item,&number)) return 0;
+      /* A value wider than this build's ID names no element.  Narrowing it
+         would answer with another one. */
+      if((uint64_t)(element_id)number!=number) return 0;
       bridge.query_ids[bridge.query_id_count++]=(element_id)number;
     }
   } else {

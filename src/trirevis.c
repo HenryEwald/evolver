@@ -874,6 +874,34 @@ void area_histogram()
 } // end area_histogram()
 
 
+/* Smallest angle of a triangle, opposite its shortest side, from the squares
+   of its side lengths.  Also gives the middle and longest sides and the
+   cosine.  A degenerate triangle has angle 0. */
+static REAL smallest_angle(
+  REAL *sside, /* squares of side lengths */
+  int *mid,
+  int *big,
+  REAL *cosa
+)
+{ int smallside;
+
+  /* find shortest side */
+  smallside = (sside[0] < sside[1]) ? 0 : 1;
+  smallside = (sside[smallside] < sside[2]) ? smallside : 2;
+  /* find longest side */
+  *big = (sside[0] > sside[1]) ? 0 : 1;
+  *big = (sside[*big] > sside[2]) ? *big : 2;
+  if ( smallside == *big ) /* all equal */
+    smallside = 0;
+  /* find middle side */
+  *mid = 3 - (smallside + *big);
+  if ( sside[*mid] == 0.0 ) *cosa = 1.0;
+  else *cosa = (sside[*mid]+sside[*big]-sside[smallside])/2/
+                             sqrt(sside[*mid]*sside[*big]);
+  if ( *cosa >= 1.0 ) { *cosa = 1.0; return 0.0; }
+  return acos(*cosa);
+} // end smallest_angle()
+
 /***********************************************************
 *
 *  Function:  skinny()
@@ -914,7 +942,7 @@ int skinny(REAL min_angle   /* criterion for weeding out small triangles */)
     REAL angle;      /* area of triangle */
     facetedge_id fe[FACET_EDGES+1]; /* edges of triangle, with wrap */
     int i;              /* side number */
-    int smallside, mid, big;
+    int mid, big;
     REAL *tailx,*newx;
 
     /* skip already modified triangles */
@@ -929,17 +957,7 @@ int skinny(REAL min_angle   /* criterion for weeding out small triangles */)
       fe[i+1] = get_next_edge(fe[i]);
     }
 
-    /* find shortest side */
-    smallside = (sside[0] < sside[1]) ? 0 : 1;
-    smallside = (sside[smallside] < sside[2]) ? smallside : 2;
-    /* find longest side */
-    big = (sside[0] > sside[1]) ? 0 : 1;
-    big = (sside[big] > sside[2]) ? big : 2;
-    /* find middle side */
-    mid = 3 - (smallside+big);
-	cosa = (sside[mid]+sside[big]-sside[smallside])/2/
-                             sqrt(sside[mid]*sside[big]) ;
-    angle = acos(cosa);
+    angle = smallest_angle(sside,&mid,&big,&cosa);
     if ( angle > min_angle )  /* skip fat triangles */
          continue;
 
@@ -994,30 +1012,23 @@ void skinny_histogram()
   /* main loop sweeping over all triangles */ 
   FOR_ALL_FACETS(f_id)
     {
+        REAL side[MAXCOORD];  /* side vector */
         REAL sside[FACET_EDGES]; /* squares of side lengths */ 
-        REAL angle;      /* area of triangle */
+        REAL angle;      /* smallest angle of triangle */
+        REAL cosa;       /* its cosine */
         facetedge_id fe[FACET_EDGES+1]; /* edges of triangle */
         int i;              /* side number */
-        int smallside,mid,big;
+        int mid,big;
 
-        /* find sides and area */
+        /* find sides, from the same vectors as skinny() */
         fe[0] = get_facet_fe(f_id);
         for ( i = 0 ; i < FACET_EDGES ; i++ ) 
           { 
-             calc_edge(get_fe_edge(fe[i]));
-             sside[i] = get_edge_length(get_fe_edge(fe[i]));
+             get_fe_side(fe[i],side);
+             sside[i] = SDIM_dot(side,side);
              fe[i+1] = get_next_edge(fe[i]);
           }
-        /* find shortest side */
-        smallside = (sside[0] < sside[1]) ? 0 : 1;
-        smallside = (sside[smallside] < sside[2]) ? smallside : 2;
-        /* find longest side */
-        big = (sside[0] > sside[1]) ? 0 : 1;
-        big = (sside[big] > sside[2]) ? big : 2;
-        /* find middle side */
-        mid = 3 - (smallside+big);
-        angle = acos((sside[mid]+sside[big]-sside[smallside])/2/
-                                 sqrt(sside[mid]*sside[big]) );
+        angle = smallest_angle(sside,&mid,&big,&cosa);
         if ( angle == 0.0 ) n = 0;
         else
           n = HISTO_BINS + (int)floor(log(angle/M_PI)*HISTO_BINSIZE); 
@@ -1034,7 +1045,7 @@ void skinny_histogram()
   if ( bincount[0] )
      {
         sprintf(msg,"%f - %g      %6d \n",0.0,
-             (DOUBLE)(M_PI*exp((-HISTO_BINS/2)/HISTO_BINSIZE)), bincount[0]);
+             (DOUBLE)(M_PI*exp((1-HISTO_BINS)/HISTO_BINSIZE)), bincount[0]);
         outstring(msg);
      }
   for ( n = 1 ; n < HISTO_BINS ; n++ )
