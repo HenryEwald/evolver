@@ -4334,9 +4334,10 @@ REAL eval (
           { struct boundary *boundary = get_boundary(q_id);
              REAL *param = get_param(q_id);
              REAL *xx = get_coord(q_id);
-             if ( node->op2.coordnum > boundary->pcount )
+             /* coordnum counts from 0 */
+             if ( node->op2.coordnum >= boundary->pcount )
              { sprintf(errmsg,"Parameter number is %d; maximum is %d.\n",
-                 node->op2.coordnum,boundary->pcount); 
+                 node->op2.coordnum+1,boundary->pcount); 
                sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
                  file_names[node->file_no],node->line_no);
                kb_error(1296,errmsg,RECOVERABLE);
@@ -4353,6 +4354,13 @@ REAL eval (
          else
           { /* probably just handy for storage */
              REAL *param = get_param(q_id);
+             if ( node->op2.coordnum >= web.maxparam )
+             { sprintf(errmsg,"Parameter number is %d; maximum is %d.\n",
+                 node->op2.coordnum+1,web.maxparam); 
+               sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
+                 file_names[node->file_no],node->line_no);
+               kb_error(8748,errmsg,RECOVERABLE);
+             }
              param[node->op2.coordnum] = *(stacktop--);
           }
          /* go back to next element generator */

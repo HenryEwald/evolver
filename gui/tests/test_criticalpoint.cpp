@@ -376,3 +376,47 @@ UNIT_SUITE(criticalRestore) {
         same(log, "Classify");
     }
 }
+
+// Boundary parameter assignment stops at the declared count, on both paths
+// and with an operator, and off a boundary at the space the model has (FIX-251).
+UNIT_SUITE(boundaryParameterBounds) {
+    const QString cli = restoreCli();
+    if (cli.isEmpty()) {
+        QTextStream(stdout) << "NOT RUN boundaryParameterBounds: no bin/evolver above this program and EVOLVER_CAD_GATE_CLI is not set\n";
+        return;
+    }
+    QTemporaryDir dir;
+    QFile fe(dir.filePath("model.fe"));
+    u.check(fe.open(QIODevice::WriteOnly) && fe.write("STRING\nspace_dimension 3\nboundary 1 parameters 1\nx1: cos(p1)\nx2: sin(p1)\nx3: 0\n"
+        "boundary 2 parameters 2\nx1: p1\nx2: p2\nx3: 1 + p1*p2\nvertices\n1 0.3 boundary 1\n2 0.2 0.4 boundary 2\n3 0 0 3 fixed\nedges\n1 1 2\n2 2 3\n") > 0, "model written");
+    fe.close();
+    struct Case { const char *command; bool accepted; const char *vertex; int parameter; double value; };
+    const Case cases[] = {
+        {"set vertex p1 0.5 where id==1", true, "1", 1, 0.5}, {"vertex[1].p1 := 0.6", true, "1", 1, 0.6}, {"vertex[1].p1 += 0.1", true, "1", 1, 0.7},
+        {"set vertex p2 0.7 where id==1", false, "1", 2, 0}, {"vertex[1].p2 := 0.7", false, "1", 2, 0}, {"vertex[1].p2 += 0.7", false, "1", 2, 0},
+        {"set vertex p2 0.5 where id==2", true, "2", 2, 0.5}, {"vertex[2].p2 := 0.6", true, "2", 2, 0.6}, {"vertex[2].p2 += 0.1", true, "2", 2, 0.7},
+        {"set vertex p3 9 where id==2", false, "2", 2, 0.7}, {"vertex[2].p3 := 9", false, "2", 2, 0.7}, {"vertex[2].p3 += 9", false, "2", 2, 0.7},
+        {"set vertex p2 5 where id==3", true, "3", 2, 5}, {"vertex[3].p2 := 6", true, "3", 2, 6}, {"vertex[3].p2 += 1", true, "3", 2, 7},
+        {"set vertex p3 9 where id==3", false, "3", 2, 7}, {"vertex[3].p3 := 9", false, "3", 2, 7}, {"vertex[3].p3 += 9", false, "3", 2, 7},
+    };
+    QString text;
+    for (const auto &c : cases) text += QString("print \"CASE\"\n%1\nprintf \"VALUE %.17g\\n\", vertex[%2].p%3\n").arg(c.command, c.vertex).arg(c.parameter);
+    QProcess p;
+    p.setWorkingDirectory(dir.path());
+    p.setProcessChannelMode(QProcess::MergedChannels);
+    p.start(cli, {"model.fe"});
+    p.write(text.toUtf8() + "q\nq\n");
+    p.closeWriteChannel();
+    const bool finished = p.waitForFinished(60000);
+    if (!finished) { p.kill(); p.waitForFinished(5000); }
+    const auto parts = QString::fromLocal8Bit(p.readAll()).split("CASE");
+    const int count = int(std::size(cases));
+    u.check(finished && p.exitStatus() == QProcess::NormalExit && parts.size() == count + 1, "the engine answered every command");
+    for (int i = 0; i < count && i + 1 < parts.size(); ++i) {
+        const auto &c = cases[i];
+        const int at = parts[i + 1].indexOf("VALUE ");
+        const double value = at < 0 ? NAN : parts[i + 1].mid(at + 6).section('\n', 0, 0).trimmed().toDouble();
+        const bool refused = parts[i + 1].contains("ERROR");
+        u.check(refused == !c.accepted && std::fabs(value - c.value) < 1e-12, QString("%1 is %2").arg(c.command, c.accepted ? "accepted" : "refused and changes nothing"));
+    }
+}

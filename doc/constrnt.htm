@@ -279,7 +279,9 @@ command. Example:
 </pre>
 It is not an error to access the parameters of a vertex not on a boundary
 as long as some vertex is on a boundary (so that space is allocated in
-the vertex structure for parameters).
+the vertex structure for parameters).  Setting a parameter that the vertex's
+boundary does not declare is an error, as is setting one beyond the most
+parameters of any boundary for a vertex not on a boundary.
 
 <p>A general guideline is to use constraints for two-dimensional walls
 and boundaries for one-dimensional wires. If you are using a boundary wire,

@@ -1295,9 +1295,9 @@ void other_stuff(
                   REAL *param = get_param(id);
                   REAL *xx = get_coord(id);
                   
-                  if ( pnum > boundary->pcount )
+                  if ( pnum >= boundary->pcount ) /* pnum counts from 0 */
                   { sprintf(errmsg,"Parameter number is %d; maximum is %d.\n",
-                         pnum,boundary->pcount);
+                         pnum+1,boundary->pcount);
                     sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
                          file_names[node->file_no],node->line_no);
                     kb_error(1149,errmsg,RECOVERABLE);
@@ -1311,7 +1311,7 @@ void other_stuff(
                }
                else /* just parking a value probably */ 
                { REAL *param = get_param(id);
-                 if ( pnum > web.maxparam )
+                 if ( pnum >= web.maxparam )
                  { sprintf(errmsg,"Parameter index too high.\n");
                    sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
                     file_names[node->file_no],node->line_no);
@@ -1770,15 +1770,16 @@ void other_stuff(
                   REAL *xx = get_coord(id);
                   REAL v;
                   int pnum = node->op2.attr_kind-SET_PARAM_1_NODE; 
-                  REAL oldvalue = param[pnum];
+                  REAL oldvalue;
                   if ( node->right ) pnum += (int)*(stacktop--);
-                  if ( pnum > boundary->pcount )
+                  if ( pnum >= boundary->pcount ) /* pnum counts from 0 */
                   { sprintf(errmsg,"Parameter number is %d; maximum is %d.\n",
-                          pnum,boundary->pcount);
+                          pnum+1,boundary->pcount);
                     sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
                          file_names[node->file_no],node->line_no);
                     kb_error(1213,errmsg,RECOVERABLE);
                   }
+                  oldvalue = param[pnum];
                   v = *(stacktop--);
                   switch ( assign_type )
                   { case ASSIGN_OP:  break;
@@ -1797,9 +1798,17 @@ void other_stuff(
               else /* just parking a value probably */ 
                  { REAL *param = get_param(id);
                    int pnum = node->op2.attr_kind-SET_PARAM_1_NODE;
-                   REAL oldvalue = param[pnum];
+                   REAL oldvalue;
                    REAL v;
                    if ( node->right ) pnum += (int)*(stacktop--);
+                   if ( pnum >= web.maxparam )
+                   { sprintf(errmsg,"Parameter number is %d; maximum is %d.\n",
+                          pnum+1,web.maxparam);
+                     sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
+                          file_names[node->file_no],node->line_no);
+                     kb_error(8749,errmsg,RECOVERABLE);
+                   }
+                   oldvalue = param[pnum];
                   v = *(stacktop--);
                   switch ( assign_type )
                   { case ASSIGN_OP:  break;
