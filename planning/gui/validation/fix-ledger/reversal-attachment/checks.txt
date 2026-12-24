@@ -1,0 +1,47 @@
+Facet and edge reversal, and edges attached to string bodies (FIX-313 to FIX-318), 2026-12-24
+
+Base: b78ab438. Candidate: fe689792, on claude/fix-ledger. Windows 11, TDM-GCC 10.3, -p1.
+sha256 (first 16)  base evolver.exe 6bf81802d3048122   candidate 2345ac66c9a15540, evolver-engine.exe 47098f74d57dcd87
+
+CHECK  py -3 scripts/orientation-check.py <evolver>     (about 2 seconds)
+  Reverses facets or edges twice. Compares edge lists, every control point, the areas, the volume and two oriented
+  integrals before, after one and after two reversals, runs the C command, and loads the dump in a fresh process.
+  The sheet cases bend all control points and use the linear, quadratic and Lagrange (order 2 to 6) models.
+  String cases also run with -q. After each body assignment an edge is dissolved, the surface refined and all edges
+  reversed, with the C command after each step.
+  Base: 12 of 67 pass. Candidate: 67 of 67.
+  The base also changes the starting edge of closed facets when an edge is reversed, which moves the corners of
+  Lagrange facets away from their edges.
+
+           case                                           base                        candidate
+FIX-313    cube.fe, lagrange 4, facet 1, second row       125 15 16 113 to 125 16 16  15 and 16 exchanged with their
+                                                          and 15, area 0.25 to 0.2416 mirror points, area 0.25
+FIX-314    open chain 1 2 3, reverse bare edge 5          facet 1 lists -5            1 2 3
+FIX-315    open chain 1 2 3, reverse edge 2               -2 3                        1 -2 3
+FIX-316    unset edge[4] frontbody, its only side         C: bad chain around edge    clean
+           the same with -q, then set it again            never returns               volume -5.25, as at the start
+FIX-317    set edge[5] frontbody 1, endpoints apart       warning, valence 1, C: edge warning, dump unchanged
+                                                          not reached in facet
+FIX-318    reverse facet 2 without edges                  facet 2 lists -3 -2 -1      facet 2 empty, others unchanged
+           dissolve facet 2 without edges                 links of facet 1 freed      others unchanged
+
+FOUND ON THE WAY AND FIXED  Reversing a string facet with -q changed the body volume (1 to -9 for a unit square at
+  y=4). check_edge_vol_methods() compared the signs of an inverted edge with the list of the positive edge.
+
+FOUND AND RECORDED  FIX-416 (Lagrange torus volume after facet reversal), FIX-417 (curved edges across a period),
+  FIX-418 (dump of a facet without edges). The base has all three. The periodic cases of the check cover facets and
+  areas only, for this reason.
+
+SAMPLES  r, g 5, reverse_orientation edges, recalc, g 5 on cube, mound, quad, slidestr, popstr, twointor, 100grain and
+  phelanc: the energy after the reversal equals the one before in all 17 digits, in both builds. After g 5 the builds
+  agree to 3e-16 relative; the last digit moves because facets now keep their first edge.
+
+NEIGHBORS
+  settings-check 224 of 224, iterate-check 20 of 20, expression-check 4642 of 4642, smoke, threaded-hessian and
+  test_real_engine PASS.
+  Units: 477 suites, 16227 passed, 0 failed.
+  Routes (real windows off the desktop), checks passed: element-orientation 306/306, delete-dissolve 156/156,
+    merge-rebody 185/185, model-order 329/329, ide-port-strings 24/24, ide-port-periodic 68/68,
+    torus-duplicate 137/137, topology-settings 275/275, element-creation 238/238, mesh 101/101,
+    stl-export 145/145 (QT_SCALE_FACTOR=0.6666666667, see FIX-193).
+  NOT RUN: visual-styles, a serial route that takes focus.

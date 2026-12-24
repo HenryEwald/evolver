@@ -4718,8 +4718,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/modify.c:3399-3413, src/quantity.c:4017-4032, doc/commands.htm:2520-2527
 - Workaround: Avoid reversing higher-order facets until the permutation is verified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: on facet 1 of cube.fe at order 4 the row 15 16 became 16 16, a control point was lost, and the area went from 0.25 to 0.2416. Orders 2 to 6 also kept the old corners while the edges were reversed. The whole triangle is now transposed, so one reversal keeps area, volume and oriented integrals, and two restore every point.
+- Status: Fixed (fe689792, [reversal and attachment checks](validation/fix-ledger/reversal-attachment/checks.txt))
 
 ### FIX-314: Reversing a bare string edge can rewrite an unrelated facet link
 
@@ -4734,8 +4735,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit.c:1751-1754, src/lexinit2.c:1884-1903, src/modify.c:3335-3355, src/skeleton.c:272-287, src/storage.c:43, src/storage.h:149-154
 - Workaround: Exclude bare edges from reversal.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: reversing bare edge 5 made facet 1 list -5 instead of 1 2 3. A null facet is now skipped, and the placeholder link stays as it was.
+- Status: Fixed (fe689792, [reversal and attachment checks](validation/fix-ledger/reversal-attachment/checks.txt))
 
 ### FIX-315: Reversing an interior edge of an open string facet drops the prefix from forward traversal
 
@@ -4750,8 +4752,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/modify.c:3335-3355, src/skeleton.c:272-287, src/dump.c:1310-1321, src/modify.c:2322-2332
 - Workaround: Avoid this command on interior edges of open chains.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: reversing the middle edge of 1 2 3 listed -2 3. The facet now keeps its starting place, and lists 1 -2 3.
+- Status: Fixed (fe689792, [reversal and attachment checks](validation/fix-ledger/reversal-attachment/checks.txt))
 
 ### FIX-316: Unsetting the sole body side of a string edge leaves its anchor on a freed facetedge
 
@@ -4766,8 +4769,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evalmore.c:5894-5905, src/evalmore.c:5928-5943, src/evalmore.c:5973-5978, src/inline.h:168-186, src/storage.c:550-560
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: the C command reported a bad chain around the edge, and with -q assigning the side again never returned. The edge now gets the placeholder of a bare edge. A loop of one edge no longer leaves its facet on the freed link.
+- Status: Fixed (fe689792, [reversal and attachment checks](validation/fix-ledger/reversal-attachment/checks.txt))
 
 ### FIX-317: A rejected string body assignment leaves a partial facetedge attachment
 
@@ -4782,8 +4786,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evalmore.c:5944-6008
 - Workaround: Check that the endpoints join an available chain end before assignment.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: after warning 2058 the edge had valence 1 on a facet that did not list it. The ends of the chain are now checked first, so a refused assignment changes nothing.
+- Status: Fixed (fe689792, [reversal and attachment checks](validation/fix-ledger/reversal-attachment/checks.txt))
 
 ### FIX-318: An empty string facet can enter reversal and dissolution through a null link
 
@@ -4798,8 +4803,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evalmore.c:5930-5938, src/modify.c:2389-2405, src/modify.c:3387-3398, src/skeleton.c:852-859, src/inline.h:81-97, src/storage.h:149-154
 - Workaround: Check for empty facets before running these operations.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: reversing the empty facet 2 made it list the edges of facet 1, and dissolving it took links from facet 1. Both now skip the links of a facet without edges.
+- Status: Fixed (fe689792, [reversal and attachment checks](validation/fix-ledger/reversal-attachment/checks.txt))
 
 ### FIX-319: Simplex facet reversal enters a facetedge loop on vertex-list geometry
 
@@ -5249,4 +5255,52 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: None needed; the route fails, not a user control.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 16)
 - Triage: Confirmed by running four CLI builds. Look at it together with FIX-412.
+- Status: Reported
+
+### FIX-416: Reversing facets changes the body volume of a Lagrange torus model
+
+- Date: 2026-12-24
+- Build: fe689792, and the same in b78ab438
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: fe/twointor.fe on the CLI: g 3, lagrange 2 (or 4), g 2, reverse_orientation facets, recalc.
+- Observed: body[1].volume goes from 0.5 to 0.1875. The area stays right. The linear and quadratic models keep 0.5.
+- Expected: The volume does not depend on the orientation of a facet.
+- Evidence: src/torvol.c:1012, [reversal and attachment checks](validation/fix-ledger/reversal-attachment/checks.txt)
+- Workaround: Reverse facets before changing to the Lagrange model.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 17)
+- Triage: Confirmed by running. Likely cause: the Lagrange torus volume multiplies by the NEGBOUNDARY sign, which the linear and quadratic versions do not, and the body method already changes sign.
+- Status: Reported
+
+### FIX-417: Reversing a curved edge that crosses a period moves its interior points
+
+- Date: 2026-12-24
+- Build: fe689792, and the same in b78ab438
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: fe/twointor.fe on the CLI: g 3, M 2 (or lagrange 2, lagrange 4), g 2, reverse_orientation edges, recalc.
+- Observed: total_area goes from 3.343 to 28.42 (order 4: 33.63). A second reversal restores it.
+- Expected: The same surface. The interior points are stored in the cell of the tail, which changes, so they need the wrap of the edge applied.
+- Evidence: src/modify.c (reverse_orientation_edge), src/utility.c (get_facet_verts), [reversal and attachment checks](validation/fix-ledger/reversal-attachment/checks.txt)
+- Workaround: Reverse edges in the linear model.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 17)
+- Triage: Confirmed by running, for the quadratic and Lagrange models. Edges without a wrap are right.
+- Status: Reported
+
+### FIX-418: A dump with a string facet that has no edges cannot be loaded
+
+- Date: 2026-12-24
+- Build: fe689792, and the same in b78ab438
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: A string model with one edge on facet 2: unset edge[4] frontbody, dump, then load the dump.
+- Observed: The dump has a line with only the facet number, and the reader stops with error 1158, "Face 2 has too few edges".
+- Expected: A dump loads again: either the reader accepts the empty facet, or the dump leaves it out with its body side.
+- Evidence: src/dump.c (faces), src/lexinit.c:3204, [reversal and attachment checks](validation/fix-ledger/reversal-attachment/checks.txt)
+- Workaround: Dissolve the empty facet before saving.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 17)
+- Triage: Confirmed by running.
 - Status: Reported
