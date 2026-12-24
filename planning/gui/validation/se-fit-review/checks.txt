@@ -1,0 +1,35 @@
+SE-FIT review before the merge to main, 2026-12-24
+Reviewed fdff3918..678bab9c. Fixes 2367652d and 29307701 (FIX-336 to FIX-345).
+Engine and CLI from build-native-270 (TDM-GCC). GUI and unit from build-gui,
+routes and MCP server from build-mcp-gui (Qt 6.8.3, MinGW-w64 13.1).
+Raw output under build-mcp-gui/review, not committed.
+
+evolver-gui-unit           472 suites, 15974 passed, 0 failed (29307701)
+scripts/smoke.cmake        PASS
+cube.fe, mound.fe          CLI sessions identical before and after
+threaded-hessian.cmake     PASS at p1, p2, p4
+test_real_engine.py        exit 0
+gui/mcp/python/test_mcp.py PASS, 11 groups
+
+Routes, real window, Retry 0
+On 29307701
+  limit-search 1671/1671
+  section 64/64  design-save-follow 38/38  display 83/83  viewport-image 21/21
+With the spin overlay fix, before the report crash fix
+  steady-spin 56/56  planar-cavity 67/67  tank-family 59/59
+  acceleration-ui 26/26  sequence 127/127  stl-export 145/145
+  (sequence and stl-export at QT_SCALE_FACTOR=0.6667)
+On 2367652d
+  viewer 25/25  agent 62/62  agent-attach 93/93  state 37/37  geometry 29/29
+  camera-commands 180/180  settings 173/173  mesh 101/101
+  fluid-sweep 50/50  test-mode 21/21
+
+limit-search failed four checks on 678bab9c and on 2367652d. The route looked
+for the new panel while the replaced one still existed (FIX-345). With that
+corrected it crashed in BondInterval::paintEvent (FIX-344), stack trace by gdb.
+Idle viewport with Results shown: about 200 frames a second before, 0 in 1 s
+after (FIX-343).
+
+Not run: routes that move the cursor or need keyboard focus, including the
+design and sketch interaction routes. No test covers the STL reader skipping
+a file's commands (FIX-336) or the list behind Ask before each solve (FIX-338).
