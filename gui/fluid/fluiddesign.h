@@ -63,12 +63,19 @@ struct Gravity {
     Vec3Expr direction{"0", "0", "-1"};
     QString bond;                             // dimensionless Bond expression (D-186)
 };
+struct SteadySpin {                           // SE-FIT D3: rotation about an axis through `origin`
+    bool enabled = false;
+    QString speed = "0", unit = "rad/s";      // signed, right-handed about the axis
+    Vec3Expr axis{"0","0","1"}, origin{"0","0","0"};
+    bool isDefault() const;
+};
 struct Acceleration {
     QString model;
     QString body="Earth";
     QString mu,bodyRadius,altitude="320e3",omega;
     Vec3Expr axis{"0","0","1"},normal{"0","1","0"},cm{"0","0","0"};
     QString coefficient="hydrostatic",tidal="radial";
+    SteadySpin spin;                          // independent of `model` and the orbit
     bool isDefault() const;
 };
 struct MeshSettings { QString targetLength = "0.25"; QString order = "linear"; };

@@ -463,7 +463,7 @@ std::optional<PrismProfile> fluidShapeHost(const FluidDesign &d,const Feature &f
     auto prism = *solids[0].faces[0].surface.prism;
     prism.closeCircularRim = !prism.infinite && prism.shape == PrismProfile::Shape::Circle
         && f.dims.value("shape") == "drop"
-        && d.acceleration.model != "gradient" && d.acceleration.model != "both";
+        && d.acceleration.model != "gradient" && d.acceleration.model != "both" && !d.acceleration.spin.enabled;
     return prism;
 }
 double shapeVolume(const ShapeMesh &shape,const PrismProfile &host){

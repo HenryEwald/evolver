@@ -19,6 +19,7 @@
 #include "bodymoments.h"
 #include "zerovanegen.h"
 #include "orbit.h"
+#include "spin.h"
 #include "../authoring/programsource.h"
 #include "../authoring/generatedauthorids.h"
 #include "../actions.h"
@@ -265,9 +266,14 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     const double initialBond=bodyBond(complete?*complete:d,rho,rhoA,gravity,out.scales,sigma/out.scales.sigma0,value,out.errors);
     if(!out.errors.isEmpty())return out;
     const QString fluidName=name(fluid->name)+suffix,tension=identifier("tension_"+fluidName),bondName=identifier("bond_"+fluidName);
-    const bool gradient=d.acceleration.model=="gradient" || d.acceleration.model=="both";
+    const bool tides=d.acceleration.model=="gradient" || d.acceleration.model=="both";
+    // SE-FIT D3: steady spin is a second field with the same cubic flux as the
+    // tides, so both use the same facet, wall and fixed-face terms.
+    const auto spin=spinField(d);
+    if(!spin.error.isEmpty()){out.errors.append(spin.error);return out;}
+    const bool gradient=tides || spin.active;
     Vec3 ggAxis{},ggNormal{},ggCentre{}; double ggBond=0;
-    if(gradient) {
+    if(tides) {
         const auto &a=d.acceleration;
         ggAxis={value(a.axis.x),value(a.axis.y),value(a.axis.z)};
         ggNormal={value(a.normal.x),value(a.normal.y),value(a.normal.z)};
@@ -290,6 +296,18 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     }
     const auto &loadDesign=complete?*complete:d;
     const GradientField ggField{ggAxis,ggNormal,ggCentre,d.acceleration.coefficient=="published"?1.0:0.5,d.acceleration.tidal=="full"?1.0:0.0};
+    struct CubicField {
+        GradientField flux; QString name,bondName; double bond=0; bool spin=false;
+        QString text(const QString &t) const {return spin?spinText(t):t;}
+        FieldText text(FieldText t) const {for(auto &c:t.c)c=text(c);return t;}
+    };
+    QVector<CubicField> fields;
+    if(tides)fields.append({ggField,"ggrad",identifier("ggbond_"+fluidName),ggBond,false});
+    if(spin.active) {
+        const double load=(rho-rhoA)*spin.omega*spin.omega*std::pow(out.scales.L0,3)/out.scales.sigma0;
+        if(!std::isfinite(load)){out.errors.append("non-finite steady spin Bond parameter");return out;}
+        fields.append({spinFlux(spin.axis,spin.origin*(1/out.scales.L0)),"centrifugal",identifier("spinbond_"+fluidName),load,true});
+    }
     const bool loadProgram=!loadDesign.sweep.body.isEmpty()||std::any_of(loadDesign.features.cbegin(),loadDesign.features.cend(),[](const Feature &f){return !f.suppressed&&f.role==Role::Obstacle;});
     if(loadProgram) {
         double reference=0;
@@ -315,13 +333,20 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     for(const auto &p:d.parameters)if(p.runtime){parameter(p.name,num(value(p.expression)));out.runtimeParameters.insert(p.name);}
     parameter(tension,num(sigma/out.scales.sigma0));parameter(bondName,num(initialBond));
     parameter("gx",num(g.x));parameter("gy",num(g.y));parameter("gz",num(g.z));
-    const QString ggBondName=identifier("ggbond_"+fluidName);
-    if(gradient) {
+    if(tides) {
         parameter("gg_ax",num(ggAxis.x)); parameter("gg_ay",num(ggAxis.y)); parameter("gg_az",num(ggAxis.z));
         parameter("gg_nx",num(ggNormal.x)); parameter("gg_ny",num(ggNormal.y)); parameter("gg_nz",num(ggNormal.z));
         parameter("gg_cx",num(ggCentre.x)); parameter("gg_cy",num(ggCentre.y)); parameter("gg_cz",num(ggCentre.z));
         parameter("gg_k",d.acceleration.coefficient=="published"?"1":"0.5"); parameter("gg_t",d.acceleration.tidal=="full"?"1":"0");
-        parameter(ggBondName,num(ggBond));
+        parameter(fields[0].bondName,num(ggBond));
+    }
+    if(spin.active) {
+        const auto &f=fields.last();
+        for(const auto &p:d.parameters)if(p.runtime&&p.name.startsWith("spin_",Qt::CaseInsensitive)){out.errors.append("design parameter collides with a steady spin control: "+p.name);return out;}
+        parameter("spin_ux",num(f.flux.axis.x));parameter("spin_uy",num(f.flux.axis.y));parameter("spin_uz",num(f.flux.axis.z));
+        parameter("spin_vx",num(f.flux.normal.x));parameter("spin_vy",num(f.flux.normal.y));parameter("spin_vz",num(f.flux.normal.z));
+        parameter("spin_cx",num(f.flux.centre.x));parameter("spin_cy",num(f.flux.centre.y));parameter("spin_cz",num(f.flux.centre.z));
+        parameter(f.bondName,num(f.bond));
     }
     double size=std::cbrt(liquid->volume);const double tolerance=1e-9*size;QVector<Contact> contacts;
     std::optional<double> gapConstant, gapEvolve;
@@ -475,7 +500,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 }
                 out.warnings.append("No wall guard: the profile is not single-valued in s on " + wallFeature->name);
             }
-            auto wallField = [&](Density density, bool runtime = false) {
+            auto wallField = [&](Density density, bool runtime = false, const GradientField &ggField = {}) {
                 if (!out.errors.isEmpty())
                     return FieldText{};
                 if(c.prism)return prismField(density,*c.prism,1/out.scales.L0,g,runtime,ggField);
@@ -553,8 +578,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 for (int j = 0; j < 3; ++j)
                     contact.integrands.content.append("-(" + c.content.c[j] + ")");
             }
-            const auto boundaryGradient = gradient && !user && representation == "boundary" && !options.closeWettedFaces
-                ? wallField(Density::GravityGradient, true) : FieldText{};
+            QVector<FieldText> boundaryGradient;
+            if (!user && representation == "boundary" && !options.closeWettedFaces)
+                for (const auto &f : fields)
+                    boundaryGradient.append(f.text(wallField(Density::GravityGradient, true, f.flux)));
             if (representation == "boundary") {
                 const auto coordinates = profileParameterText(*c.profile, "p1");
                 const auto &r = c.revolution;
@@ -582,7 +609,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                             boundary.integrands.content.append(c.content.c[j]);
                             boundary.integrands.energy.append("(-" + tension + "*cos(" + c.theta + "*pi/180))*("
                                 + c.wet.c[j] + ")+" + bondName + "*(" + c.runtimeGravity.c[j] + ")");
-                            if (gradient)boundary.integrands.energy.last() += "+" + ggBondName + "*(" + boundaryGradient.c[j] + ")";
+                            for (int k = 0; k < fields.size(); ++k)
+                                boundary.integrands.energy.last() += "+" + fields[k].bondName + "*(" + boundaryGradient[k].c[j] + ")";
                         }
                     }
                     c.boundaries.append(boundary.authorId);
@@ -707,7 +735,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     }
     if(!out.errors.isEmpty())return out;
     struct Pin {int face;PlaneFrame frame;double radius;Id boundary;QVector<Vec3> points;QVector<Id> segments;};QVector<Pin> pins;
-    auto gradientWall = [&](const Contact &c, bool runtime) {
+    auto gradientWall = [&](const Contact &c, bool runtime, const GradientField &ggField) {
         if(c.prism)return prismField(Density::GravityGradient,*c.prism,1/out.scales.L0,g,runtime,ggField);
         if(!c.curved)return planeField(Density::GravityGradient,c.frame,g,ggField,runtime,c.offset,c.offsetDirection);
         if(c.revolution.type==SurfaceType::Revolved && c.profile)
@@ -783,9 +811,9 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                     }return sign*sum;
                 };
                 volconst+=integral(content);out.gravityConstants[bondName]+=integral(grav);
-                if(gradient) {
-                    const double fixed=integral(gradientWall(c,false));
-                    out.gradientConstants[ggBondName]+=fixed;out.energyConstant+=fixed*ggBond;
+                for(const auto &f:fields) {
+                    const double fixed=integral(gradientWall(c,false,f.flux));
+                    out.gradientConstants[f.bondName]+=fixed;out.energyConstant+=fixed*f.bond;
                 }
                 out.energyConstant+=-(sigma/out.scales.sigma0)*std::cos(theta*M_PI/180)*integral(wet);
                 // FIX-048: the same fixed-curve integral of the wetted-area field completes the
@@ -833,7 +861,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 pins.append(pin);if(!options.closeWettedFaces){volconst+=content;out.gravityConstants[bondName]+=gravityIntegral;out.energyConstant+=gravityIntegral*initialBond;for(auto &contact:contacts)if(contact.face==fi){double theta=90;for(const auto &p:out.model.parameters)if(p.name==contact.theta)theta=p.value.toDouble();out.energyConstant-=totalArea*std::cos(theta*M_PI/180);
                     // FIX-048: the pinned polygon is wetted but has no mesh contact line.
                     contact.fixedRegion=true;contact.fixedArea+=totalArea;for(int j=1;j+1<pin.points.size();++j){const auto a=pin.points[0],b=pin.points[j],q=pin.points[j+1];contact.fixedMoment=contact.fixedMoment+(a+b+q)*(norm(cross(b-a,q-a))/6);}}
-                    if(gradient){const auto w=planeField(Density::GravityGradient,pin.frame,g,ggField);double fixed=0;for(int j=0;j<pin.points.size();++j)fixed+=lineIntegral(w,pin.points[j],pin.points[(j+1)%pin.points.size()]);out.gradientConstants[ggBondName]+=fixed;out.energyConstant+=fixed*ggBond;}}
+                    for(const auto &f:fields){const auto w=planeField(Density::GravityGradient,pin.frame,g,f.flux);double fixed=0;for(int j=0;j<pin.points.size();++j)fixed+=lineIntegral(w,pin.points[j],pin.points[(j+1)%pin.points.size()]);out.gradientConstants[f.bondName]+=fixed;out.energyConstant+=fixed*f.bond;}}
                 continue;
             }
             Authoring::Boundary boundary;boundary.authorId=Authoring::newAuthorId();boundary.sourceLabel=QString::number(out.model.boundaries.size()+1);pin.boundary=boundary.authorId;
@@ -848,10 +876,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 const double integral=-area*gn/2*(gc*gc+pin.radius*pin.radius/4*(1-gn*gn));
                 out.gravityConstants[bondName]+=integral;
                 out.energyConstant+=integral*initialBond;
-                if(gradient) {
-                    auto disk=[&](Vec3 a){const double an=dot(a,pin.frame.n),s=dot(a,pin.frame.origin-ggCentre);return area*an*(s*s*s+3*s*pin.radius*pin.radius/4*(dot(a,a)-an*an));};
-                    const double fixed=-ggField.coefficient*disk(ggAxis)+ggField.tidal/6*disk(ggNormal);
-                    out.gradientConstants[ggBondName]+=fixed;out.energyConstant+=fixed*ggBond;
+                for(const auto &f:fields) {
+                    auto disk=[&](Vec3 a){const double an=dot(a,pin.frame.n),s=dot(a,pin.frame.origin-f.flux.centre);return area*an*(s*s*s+3*s*pin.radius*pin.radius/4*(dot(a,a)-an*an));};
+                    const double fixed=-f.flux.coefficient*disk(f.flux.axis)+f.flux.tidal/6*disk(f.flux.normal);
+                    out.gradientConstants[f.bondName]+=fixed;out.energyConstant+=fixed*f.bond;
                 }
             }
         }
@@ -931,16 +959,16 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     };
     const QString gx="(gx*x+gy*y+gz*z)^2/2";
     const Id grav=instance("gravity_"+fluidName,"facet_vector_integral",bondName,{"-"+gx+"*gx","-"+gx+"*gy","-"+gx+"*gz"});
-    Id grad;
-    if(gradient) {
+    QVector<Id> grads;
+    for(const auto &f:fields) {
         const QString S="(gg_ax*(x-gg_cx)+gg_ay*(y-gg_cy)+gg_az*(z-gg_cz))";
         const QString M="(gg_nx*(x-gg_cx)+gg_ny*(y-gg_cy)+gg_nz*(z-gg_cz))";
         QVector<QString> components;
         for(const auto &pair:QVector<QPair<QString,QString>>{{"gg_ax","gg_nx"},{"gg_ay","gg_ny"},{"gg_az","gg_nz"}})
-            components.append("-gg_k*"+S+"^3*"+pair.first+"+gg_t*"+M+"^3*"+pair.second+"/6");
-        grad=instance("ggrad_"+fluidName,"facet_vector_integral",ggBondName,components);
+            components.append(f.text("-gg_k*"+S+"^3*"+pair.first+"+gg_t*"+M+"^3*"+pair.second+"/6"));
+        grads.append(instance(f.name+"_"+fluidName,"facet_vector_integral",f.bondName,components));
     }
-    QMap<int,Id> referenceGradient;
+    QMap<int,QVector<Id>> referenceGradient;
     if(gradient&&options.closeWettedFaces)for(const auto &c:contacts) {
         if(!c.curved||c.user||!c.offset.isEmpty()||
            (c.revolution.type!=SurfaceType::Cylinder&&c.revolution.type!=SurfaceType::Sphere))continue;
@@ -963,9 +991,11 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         }
         S+=")";M+=")";An+=")";Nn+=")";
         const auto flux="(-gg_k*"+S+"^3*"+An+"+gg_t/6*"+M+"^3*"+Nn+")";
-        QVector<QString> components;
-        for(int j=0;j<3;++j)components.append(num(sphere?r.R*r.R:r.R)+"*"+u[j]+"*"+flux+"/("+radius2+(sphere?"^2)":"^1.5)"));
-        referenceGradient[c.face]=instance("ggrad_reference_"+fluidName+"_"+QString::number(c.face),"facet_vector_integral",ggBondName,components);
+        for(const auto &f:fields) {
+            QVector<QString> components;
+            for(int j=0;j<3;++j)components.append(f.text(num(sphere?r.R*r.R:r.R)+"*"+u[j]+"*"+flux+"/("+radius2+(sphere?"^2)":"^1.5)")));
+            referenceGradient[c.face].append(instance(f.name+"_reference_"+fluidName+"_"+QString::number(c.face),"facet_vector_integral",f.bondName,components));
+        }
         out.model.settings.integralOrder2D="20";
     }
     // D-144: implicit facet density is also a load-time scalar. Preserve
@@ -1002,9 +1032,9 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             c.instances = {instance("wetting_" + suffix, "edge_vector_integral", "-" + tension + "*cos(" + c.theta + "*pi/180)", wetText),
                 instance("gravity_wall_" + suffix, "edge_vector_integral", bondName, correction)};
         }
-        if(gradient && c.boundaries.isEmpty()) {
-            const auto field=gradientWall(c,true);
-            c.instances.append(instance("ggrad_wall_"+suffix,"edge_vector_integral",ggBondName,{field.c[0],field.c[1],field.c[2]}));
+        if(c.boundaries.isEmpty())for(const auto &f:fields) {
+            const auto field=f.text(gradientWall(c,true,f.flux));
+            c.instances.append(instance(f.name+"_wall_"+suffix,"edge_vector_integral",f.bondName,{field.c[0],field.c[1],field.c[2]}));
         }
         c.instances.append(instance("wetted_area_" + suffix, "edge_vector_integral", "1", wetText, "info_only"));
         c.instances.append(instance("contact_length_" + suffix, "edge_length", "1", {}, "info_only"));
@@ -1085,8 +1115,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     for(const auto &t:mesh.triangles)for(int j=0;j<3;++j){const int a=t.v[j],b=t.v[(j+1)%3];const auto key=qMakePair(qMin(a,b),qMax(a,b));adjacent[key].append(t.face);}
     for(const auto &t:mesh.triangles) {
         Authoring::Facet f;f.authorId=Authoring::newAuthorId();f.sourceLabel=QString::number(out.model.facets.size()+1);f.properties.quantities={grav,tensionUpdate};f.properties.quantities+=pinFacets;f.properties.density=tension;
-        if(!grad.isEmpty()) f.properties.quantities.append(referenceGradient.value(t.face,grad));
-        if(referenceDisks.contains(t.face)) {
+        f.properties.quantities+=referenceGradient.value(t.face,grads);
+        if(referenceDisks.contains(t.face))for(int k=0;k<fields.size();++k) {
             // A fan triangle maps to its circular sector by y -> lambda*y,
             // lambda=R*(sideNormal.y)/(sideDistance*|y|). Its planar
             // Jacobian is lambda^2. This integrates the disk, not its polygon.
@@ -1103,9 +1133,9 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 S+="+"+ga[j]+"*"+p;M+="+"+gn[j]+"*"+p;An+="+"+ga[j]+"*("+num(n[j])+")";Nn+="+"+gn[j]+"*("+num(n[j])+")";}
             S+=")";M+=")";An+=")";Nn+=")";
             const auto flux=scale+"^2*(-gg_k*"+S+"^3*"+An+"+gg_t/6*"+M+"^3*"+Nn+")";
-            QVector<QString> components;for(int j=0;j<3;++j)components.append("("+num(n[j])+")*"+flux);
-            f.properties.quantities.removeAll(grad);
-            f.properties.quantities.append(instance("ggrad_reference_disk_"+fluidName+"_"+f.sourceLabel,"facet_vector_integral",ggBondName,components));
+            QVector<QString> components;for(int j=0;j<3;++j)components.append(fields[k].text("("+num(n[j])+")*"+flux));
+            f.properties.quantities.removeAll(grads[k]);
+            f.properties.quantities.append(instance(fields[k].name+"_reference_disk_"+fluidName+"_"+f.sourceLabel,"facet_vector_integral",fields[k].bondName,components));
             out.model.settings.integralOrder2D="20";
         }
         for(const auto &c:contacts){if(options.closeWettedFaces&&t.face==c.face&&!c.user){f.properties.density="-"+tension+"*cos("+c.theta+"*pi/180)";f.properties.quantities.removeAll(tensionUpdate);}else if(!c.guard.isEmpty())f.properties.constraints.append(c.guard);}
@@ -1362,7 +1392,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     out.scales=designScales(d,sigma,rho,rhoA,gravity,total,value);
     if(!(sigma>0&&out.scales.L0>0)||!std::isfinite(out.scales.L0)){out.errors.append("invalid multiphase scales");return out;}
     out.model=Authoring::ModelDocument::linearSoapFilm();out.program=Authoring::ProgramDocument::empty();out.provenance="// evolver-fluid-design "+d.id+" sha256 "+d.sha256Hex();
-    InterfaceMeshCache cache;QMap<QString,Id> vertexIds,edgeIds,facetIds;QMap<Id,int> facetOwner;QMap<Id,Id> negated;QVector<Id> bodyGravity,bodyGradient;QVector<Authoring::ProgramDocument> programs;QVector<ShapeTarget> shapeTargets;
+    InterfaceMeshCache cache;QMap<QString,Id> vertexIds,edgeIds,facetIds;QMap<Id,int> facetOwner;QMap<Id,Id> negated;QVector<Id> bodyGravity;QVector<QVector<Id>> bodyGradient;QVector<Authoring::ProgramDocument> programs;QVector<ShapeTarget> shapeTargets;
     QVector<bool> supported(fluids.size(),false);QVector<QSet<int>> neighbours(fluids.size());
     QVector<Authoring::Statement> prismGapTail;
     bool prismOrders=false;int integralOrder1D=0;
@@ -1434,7 +1464,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
         for(const auto &p:s.model.parameters){bool exists=false;for(const auto &q:out.model.parameters)if(p.name==q.name){exists=true;if(p.name=="fluid_ambient_pressure"&&p.value!=q.value)out.errors.append("ideal-gas bodies must share the same ambient pressure");}if(!exists)out.model.parameters.append(p);}
         out.model.methodInstances+=s.model.methodInstances;out.model.quantities+=s.model.quantities;
         Id gravityId;for(const auto &i:s.model.methodInstances)if(i.name.startsWith("gravity_")&&i.method=="facet_vector_integral")gravityId=i.authorId;bodyGravity.append(gravityId);
-        Id gradientId;for(const auto &i:s.model.methodInstances)if(i.name.startsWith("ggrad_")&&!i.name.startsWith("ggrad_reference_")&&i.method=="facet_vector_integral")gradientId=i.authorId;bodyGradient.append(gradientId);
+        QVector<Id> gradientIds;for(const auto &i:s.model.methodInstances)for(const QString prefix:{"ggrad_","centrifugal_"})if(i.name.startsWith(prefix)&&!i.name.startsWith(prefix+"reference_")&&i.method=="facet_vector_integral")gradientIds.append(i.authorId);bodyGradient.append(gradientIds);
         if(bi==0) out.omega=s.omega;
         QMap<Id,Id> declarations;
         QMap<QString, QString> boundaryLabels;
@@ -1532,7 +1562,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     for(int inner=0;inner<fluids.size();++inner)if(parent[inner]>=0){const int outer=parent[inner];auto &body=out.model.bodies[outer];if(body.targetVolume)body.targetVolume=num(body.targetVolume->toDouble()-fluids[inner].volume/std::pow(out.scales.L0,3));
         neighbours[inner].insert(outer);neighbours[outer].insert(inner);
         body.volconst=num(body.volconst.toDouble()-out.model.bodies[inner].volconst.toDouble());
-        for(auto r:originalBodies[inner].boundary){r.reversed=!r.reversed;body.boundary.append(r);for(auto &f:out.model.facets)if(f.authorId==r.target){f.properties.quantities.append(r.reversed?twin(bodyGravity[outer]):bodyGravity[outer]);if(!bodyGradient[outer].isEmpty())f.properties.quantities.append(r.reversed?twin(bodyGradient[outer]):bodyGradient[outer]);setInterface(f,outer,inner);}}
+        for(auto r:originalBodies[inner].boundary){r.reversed=!r.reversed;body.boundary.append(r);for(auto &f:out.model.facets)if(f.authorId==r.target){f.properties.quantities.append(r.reversed?twin(bodyGravity[outer]):bodyGravity[outer]);for(const auto &id:bodyGradient[outer])f.properties.quantities.append(r.reversed?twin(id):id);setInterface(f,outer,inner);}}
     }
     out.program=programs[0];
     if(prismOrders)out.model.settings.integralOrder1D=QString::number(integralOrder1D);
@@ -1710,10 +1740,23 @@ GeneratedStudy generate(const FluidDesign &stored,const GenerateOptions &options
     if(gradient && std::any_of(design.features.cbegin(),design.features.cend(),[](const Feature &f) { return !f.suppressed && f.role==Role::Film; })) {
         GeneratedStudy refused; refused.errors.append("gravity gradient requires a volumetric fluid body"); return refused;
     }
+    const auto spin=spinField(stored);
+    if(stored.acceleration.spin.enabled) {
+        GeneratedStudy refused;
+        if(!spin.error.isEmpty())refused.errors.append(spin.error);
+        else if(spin.active&&!SpinQualified&&!options.unqualifiedSpin)refused.errors.append("Steady spin: "+spinNotice());
+        else if(spin.active&&zeroVaneDesign(design))refused.errors.append("Steady spin is not available for Zero (vane) studies");
+        else if(spin.active&&std::any_of(design.features.cbegin(),design.features.cend(),[](const Feature &f){return !f.suppressed&&f.role==Role::Film;}))
+            refused.errors.append("Steady spin requires a volumetric fluid body");
+        if(!refused.errors.isEmpty())return refused;
+    }
     auto study = generateEffective(design, options);
     for(const auto &warning:healthWarnings)if(!study.warnings.contains(warning))study.warnings<<warning;
     study.accelerationModel=model; study.coefficient=stored.acceleration.coefficient; study.tidal=stored.acceleration.tidal;
     study.provenance = "// evolver-fluid-design " + stored.id + " sha256 " + stored.sha256Hex();
+    if(spin.active)study.provenance+=QString("\n// steady spin: omega %1 rad/s about axis (%2, %3, %4) through (%5, %6, %7) m, energy density -(1/2)*rho*omega^2*r^2%8")
+        .arg(num(spin.omega),num(spin.axis.x),num(spin.axis.y),num(spin.axis.z),num(spin.origin.x),num(spin.origin.y),num(spin.origin.z))
+        .arg(SpinQualified?"":"\n// UNQUALIFIED: "+spinNotice());
     if (std::any_of(stored.features.cbegin(), stored.features.cend(), [](const Feature &feature) {
         return !feature.suppressed && !feature.dims.value("seed_mesh").isEmpty();
     }))

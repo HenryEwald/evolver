@@ -430,7 +430,7 @@ list(APPEND EVOLVER_MCP_SOURCES fluid/criticalfill.cpp)
 list(APPEND EVOLVER_MCP_SOURCES fluid/limitsearch.cpp fluid/bodyextent.cpp fluid/limitadapter.cpp)
 # SE-FIT C1: mesh resolution rule for the free surface.
 list(APPEND EVOLVER_MCP_SOURCES fluid/meshtarget.cpp fluid/meshdistribution.cpp fluid/meshcleanup.cpp mcp/meshcleanup.cpp fluid/meshloop.cpp mcp/meshloop.cpp mcp/tools_mesh.cpp mcp/pointclassify.cpp mcp/tools_classify.cpp)
-list(APPEND EVOLVER_MCP_SOURCES fluid/orbit.cpp)
+list(APPEND EVOLVER_MCP_SOURCES fluid/orbit.cpp fluid/spin.cpp)
 list(APPEND EVOLVER_MCP_SOURCES fluid/topology.cpp)
 list(APPEND EVOLVER_MCP_SOURCES fluid/clipmesh.cpp)
 list(APPEND EVOLVER_MCP_SOURCES fluid/designchecks.cpp)
@@ -753,3 +753,6 @@ target_sources(evolver-gui-unit PRIVATE fluid/tankfamily.cpp tests/test_tankfami
 # SE-FIT D2 planar cavity from an STL shell (Screen 10)
 target_sources(evolver-gui PRIVATE cad/planarcavity.cpp cad/planarcavitypanel.cpp verify_planarcavity.cpp)
 target_sources(evolver-gui-unit PRIVATE cad/planarcavity.cpp tests/test_planarcavity.cpp)
+
+# SE-FIT D3 steady spin (Screen 11)
+target_sources(evolver-gui-unit PRIVATE tests/test_spin.cpp)

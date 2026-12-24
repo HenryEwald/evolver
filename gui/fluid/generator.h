@@ -10,7 +10,10 @@
 #include <limits>
 #include "../authoring/programdocument.h"
 namespace Fluid {
-struct GenerateOptions { bool closeWettedFaces = false; };   // closed variant for the self-check only
+struct GenerateOptions {
+    bool closeWettedFaces = false;            // closed variant for the self-check only
+    bool unqualifiedSpin = false;             // SE-FIT D3: review files only, until SpinQualified
+};
 struct GeneratedStudy {
     struct SeamInfo {
         bool enabled = false;

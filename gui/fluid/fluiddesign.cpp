@@ -17,8 +17,12 @@ static QJsonObject vec(const Vec3Expr &v) { return {{"x",v.x},{"y",v.y},{"z",v.z
 static Vec3Expr readVec(const QJsonValue &v) {
     auto o=v.toObject(); return {o["x"].toString("0"),o["y"].toString("0"),o["z"].toString("0")};
 }
+bool SteadySpin::isDefault() const {
+    return !enabled && speed=="0" && unit=="rad/s" && axis.x=="0" && axis.y=="0" && axis.z=="1" &&
+      origin.x=="0" && origin.y=="0" && origin.z=="0";
+}
 bool Acceleration::isDefault() const {
-    return model.isEmpty() && body=="Earth" && mu.isEmpty() && bodyRadius.isEmpty() && altitude=="320e3" && omega.isEmpty() &&
+    return spin.isDefault() && model.isEmpty() && body=="Earth" && mu.isEmpty() && bodyRadius.isEmpty() && altitude=="320e3" && omega.isEmpty() &&
       axis.x=="0" && axis.y=="0" && axis.z=="1" && normal.x=="0" && normal.y=="1" && normal.z=="0" &&
       cm.x=="0" && cm.y=="0" && cm.z=="0" && coefficient=="hydrostatic" && tidal=="radial";
 }
@@ -244,6 +248,10 @@ QJsonObject FluidDesign::toJson() const {
         text("coefficient",acceleration.coefficient,defaults.coefficient); text("tidal",acceleration.tidal,defaults.tidal);
         const auto vector=[&](const QString &key,const Vec3Expr &value,const Vec3Expr &fallback) { if(vec(value)!=vec(fallback)) a[key]=vec(value); };
         vector("axis",acceleration.axis,defaults.axis); vector("normal",acceleration.normal,defaults.normal); vector("cm",acceleration.cm,defaults.cm);
+        if(!acceleration.spin.isDefault()) {
+            const auto &s=acceleration.spin;
+            a["spin"]=QJsonObject{{"enabled",s.enabled},{"speed",s.speed},{"unit",s.unit},{"axis",vec(s.axis)},{"origin",vec(s.origin)}};
+        }
         out["acceleration"]=a;
     }
     if(!regime.isDefault())out["regime"]=regime.toJson();
@@ -438,6 +446,13 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
             const auto v=a[entry.first].toObject();
             if(!a[entry.first].isObject() || v.size()!=3 || !v["x"].isString() || !v["y"].isString() || !v["z"].isString()) return fail("Malformed acceleration vector: "+entry.first);
             *entry.second=readVec(v);
+        }
+        if(a.contains("spin")) {
+            const auto s=a["spin"].toObject();
+            const auto vector=[](const QJsonValue &j){const auto v=j.toObject();return j.isObject()&&v.size()==3&&v["x"].isString()&&v["y"].isString()&&v["z"].isString();};
+            if(!a["spin"].isObject() || !s["enabled"].isBool() || !s["speed"].isString() || !QStringList{"rad/s","rpm","deg/s"}.contains(s["unit"].toString()) || !vector(s["axis"]) || !vector(s["origin"]))
+                return fail("Malformed acceleration spin: expected enabled, speed, unit (rad/s, rpm or deg/s), axis and origin");
+            out.spin={s["enabled"].toBool(),s["speed"].toString(),s["unit"].toString(),readVec(s["axis"]),readVec(s["origin"])};
         }
     }
     auto m=o["mesh"].toObject();d.mesh={m["target_length"].toString("0.25"),m["order"].toString("linear")};
