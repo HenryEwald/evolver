@@ -33,7 +33,7 @@ Feature body(FeatureKind kind, Role role, const QString &name, const QMap<QStrin
     f.dims = dims;
     return f;
 }
-// 0 box, 1 cylinder, 2 capsule; half full or a given fill.
+// 0 box, 1 cylinder, 2 domed, filled to `fill`.
 FluidDesign tankDesign(Unit &u, int kind, const QString &fill)
 {
     auto d = spinBase();
@@ -234,23 +234,33 @@ UNIT_SUITE(steadySpinStudy)
     d.features[1].origin.z = "30";
     d.mesh.targetLength = "3";
     save(u, "bubble-still", generate(d));
-    for (const auto &[name, speed] : {std::pair{"bubble-forward", "15"}, std::pair{"bubble-reverse", "-15"}}) {
+    for (const auto &[name, speed] : {std::pair{"bubble-forward", "30"}, std::pair{"bubble-reverse", "-30"}}) {
         auto x = d;
         spinAt(x, speed, z, {"3", "-2", "0"});
         save(u, name, generate(x, review));
     }
     // The same energy from the open mesh with wall terms and from a closed mesh.
-    const QStringList names{"box", "cylinder", "capsule"};
+    const QStringList names{"box", "cylinder", "sphere"};
     for (int kind = 0; kind < 3; ++kind) {
         auto x = tankDesign(u, kind, "0.5");
+        if (kind == 2) {                      // the lower half; tankFill would start an interior sphere
+            x.features[0].dims["length"] = "0";
+            auto cap = body(FeatureKind::SphericalCap, Role::Liquid, "Liquid", {{"base_radius", "10"}, {"height", "10"}});
+            cap.fluid = x.fluids[1].id;
+            cap.rotationAxis = {"1", "0", "0"};
+            cap.rotationDegrees = "180";
+            x.features[1] = cap;
+        }
+        if (kind == 1)
+            x.mesh.targetLength = "1.5";      // the closed reference needs short chords on a cylinder
         spinAt(x, "20", tilted, moved);
         save(u, names[kind] + "-open", generate(x, review));
         save(u, names[kind] + "-closed", generate(x, closedReview));
     }
-    // Liquid under gravity in a cylinder whose spin axis is off centre.
-    auto x = tankDesign(u, 1, "0.5");
+    // Liquid under gravity in a box whose spin axis is off centre.
+    auto x = tankDesign(u, 0, "0.5");
     x.gravity.enabled = true;
-    save(u, "liquid-still", generate(x));
+    x.mesh.targetLength = "2";
     spinAt(x, "20", z, {"4", "0", "0"});
     save(u, "liquid-forward", generate(x, review));
     x.acceleration.spin.speed = "-20";
