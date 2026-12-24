@@ -109,5 +109,15 @@ UNIT_SUITE(mcpCoreTools)
     r=call("elements_query",{{"type","vertex"},{"to_file",file}}); QFile exported(file); exported.open(QIODevice::ReadOnly);
     u.check(!r.isError && exported.readAll().contains("1.2345678901234567") && QFileInfo::exists(file+".json") && r.extraContent.size()==2,"full precision CSV plus JSON sidecar and links"); exported.close();
     r=call("elements_query",{{"type","vertex"},{"to_file",file}}); u.check(r.isError && r.structured["needs_confirmation"].toBool(),"existing export never overwritten");
+    // FIX-232: both files count against the disk budget before either is written.
+    const double unlimited=policy.budget.diskGb,gb=1024.*1024*1024; const auto page=QDir(tmp.path()).filePath("budget.csv");
+    const qint64 used=projectUsage(tmp.path()),csvBytes=QFileInfo(file).size(),jsonBytes=QFileInfo(file+".json").size();
+    policy.budget.diskGb=(used+csvBytes+jsonBytes/2)/gb;
+    r=call("elements_query",{{"type","vertex"},{"to_file",page}});
+    u.check(r.isError && r.structured["needs_confirmation"].toBool() && r.structured["kind"]==QJsonValue("over_budget") && !QFileInfo::exists(page) && !QFileInfo::exists(page+".json"),"FIX-232 page refused when only its CSV would fit");
+    policy.budget.diskGb=(used+csvBytes+jsonBytes+1)/gb;
+    r=call("elements_query",{{"type","vertex"},{"to_file",page}});
+    u.check(!r.isError && QFileInfo(page).size()==csvBytes && QFileInfo(page+".json").size()==jsonBytes,"FIX-232 page written when both files fit");
+    policy.budget.diskGb=unlimited;
     r=call("elements_query",{{"type","vertex"},{"limit",1000000000000.0}}); u.check(r.isError,"overflowing limit refused");
 }

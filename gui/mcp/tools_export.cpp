@@ -48,9 +48,15 @@ struct ExportExecution:std::enable_shared_from_this<ExportExecution> {
     bool live() const { return owner && manager; }
     void finish(ToolResult r={}) {
         if(!live()) return;
+        if(r.isError) {
+            // FIX-241: tables written before the failure stay, so name them.
+            if(!files.isEmpty()) { r.structured["files"]=files; r.structured["warnings"]=warnings; r.structured["artifacts"]=links; }
+            // Keep the confirmation request a budget stop put on the job.
+            if(h.budgetCancelled()) { r.structured.remove("needs_confirmation"); r.structured.remove("kind"); }
+        }
         auto self=shared_from_this(); auto publish=[self,r] {
             if(!self->live()) return;
-            if(!self->workId.isEmpty()) { auto status=self->store.readJson(self->workId,"status.json"); if(status) { (*status)["elapsed_s"]=self->h.elapsedSeconds(); (*status)["status"]=self->h.cancelled()?"cancelled":r.isError?"failed":"ok"; if(!self->store.writeArtifact(self->workId,"status.json",QJsonDocument(*status).toJson(),true)) { self->h.fail(self->store.error()); return; } } }
+            if(!self->workId.isEmpty()) { auto status=self->store.readJson(self->workId,"status.json"); if(status) { (*status)["elapsed_s"]=self->h.elapsedSeconds(); (*status)["status"]=self->h.cancelled()?"cancelled":r.isError?"failed":"ok"; if(!self->store.writeArtifact(self->workId,"status.json",QJsonDocument(*status).toJson(),true)) { self->h.fail(self->store.error(),{{"files",self->files},{"warnings",self->warnings},{"artifacts",self->links}}); return; } } }
             if(r.isError) self->h.fail(r.summary,r.structured);
             else self->h.finish({{"files",self->files},{"warnings",self->warnings},{"artifacts",self->links}});
         };
@@ -134,6 +140,7 @@ struct ExportExecution:std::enable_shared_from_this<ExportExecution> {
         if(h.cancelled() || !stable()) { finish(failure("Cancelled or session changed during export")); return; }
         auto self=shared_from_this(); w->queryElements({{"type",tables[index]=="vertices"?"vertex":"facet"},{"offset",QString::number(offset)},{"limit",QString::number(qMin(200,200000-scanned))}},[self](QJsonObject page,QString why) {
             if(!self->live()) return;
+            if(self->h.cancelled()) { self->finish(failure("Cancelled")); return; } // FIX-240: stopped while this page was outstanding
             if(!why.isEmpty() || !self->stable()) { self->finish(failure(why.isEmpty()?"Session changed during element page":why)); return; }
             const auto batch=page.value("elements").toArray(); if(batch.size()>200) { self->finish(failure("Oversized element page")); return; }
             self->scanned+=batch.size();
@@ -178,7 +185,18 @@ void registerExportTools(ToolRegistry &tools,SessionManager &sessions,EnginePool
             run->ctx.jobUsage=true;
             run->ctx.cancelled=[weak] { const auto r=weak.lock(); return !r || r->h.cancelled(); }; h.setCancelHandler([weak] { if(const auto r=weak.lock()) if(r->w && !r->ownedId.isEmpty()) r->w->cancel(); }); run->start();
         });
-        jobs.wait(id,15000,[reply](JobRecord r) { if(jobTerminal(r.state)) reply({r.result,"Export "+r.state,r.result.value("artifacts").toArray(),r.state=="failed"}); else reply({jobJson(r,true),"Export running; use job_wait",{},false}); });
+        jobs.wait(id,15000,[reply](JobRecord r) {
+            if(jobTerminal(r.state)) {
+                // FIX-242: a job that ends inside the first wait names its id and state too.
+                auto result=r.result; result["id"]=r.id; result["state"]=r.state;
+                if(r.state=="done") { reply({result,"Export done",result.value("artifacts").toArray(),false}); return; }
+                if(!result.contains("error")) result["error"]=r.message;
+                const int kept=result.value("files").toArray().size();
+                QString text="Export "+r.state+": "+result.value("error").toString();
+                if(kept) text+=QString("\n%1 table%2 already written; see files").arg(kept).arg(kept==1?"":"s");
+                reply({result,text,result.value("artifacts").toArray(),true});
+            } else reply({jobJson(r,true),"Export running; use job_wait",{},false});
+        });
     }; tools.add(t);
 }
 }

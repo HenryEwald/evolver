@@ -3,17 +3,18 @@
 #include "mcp/tools_actions.h"
 #include "mcp/sessions.h"
 #include "mcp/schema.h"
+#include <QDir>
 #include <QTemporaryDir>
 #include <QFile>
 namespace {
 class ActionWorkspace:public Mcp::Workspace {
 public:
     QString command; int submitted=0;
-    bool capturing=false,occupied=false;int captures=0,remembered=0;
+    bool capturing=false,occupied=false;int captures=0,remembered=0;QByteArray tail;
     void rememberCapturedView(const QJsonObject &) override { ++remembered; }
     Mcp::ViewCapture captureView(const QString &name,bool) override {
         if(!capturing)return Workspace::captureView(name,false);
-        ++captures;return {QByteArray::fromBase64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1kAAAAASUVORK5CYII="),{{"saved_view",name},{"display_only",true},{"width",1},{"height",1}}, {}};
+        ++captures;return {QByteArray::fromBase64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1kAAAAASUVORK5CYII=")+tail,{{"saved_view",name},{"display_only",true},{"width",1},{"height",1}}, {}};
     }
     QString id() const override { return "test"; }
     QString kind() const override { return "headless"; }
@@ -118,6 +119,18 @@ UNIT_SUITE(mcpActions)
     u.check(shot(args).structured["needs_confirmation"].toBool()&&workspace.captures==1,"existing output requires explicit overwrite before capture");
     args["overwrite"]=true;args["return_image"]=true;
     const auto imageReply=shot(args);u.check(!imageReply.isError&&imageReply.extraContent.last().toObject()["type"]==QJsonValue("image"),"explicit image request returns PNG image block");
+    // FIX-224: a failed replacement leaves the earlier image and its sidecar.
+    auto contents=[](const QString &file) { QFile f(file);return f.open(QIODevice::ReadOnly)?f.readAll():QByteArray("missing"); };
+    const QString image=tmp.path()+"/view.png",sidecar=image+".json";const auto oldImage=contents(image),oldMeta=contents(sidecar);
+    const auto oldFiles=QDir(tmp.path()).entryList(QDir::Files|QDir::Hidden,QDir::Name);const int views=workspace.remembered;workspace.tail="new";
+    for(const auto &blocked:{sidecar,image}) {
+        const auto usual=QFile::permissions(blocked);QFile::setPermissions(blocked,QFile::ReadOwner|QFile::ReadUser);
+        const auto failed=shot(args);QFile::setPermissions(blocked,usual);
+        u.check(failed.isError&&contents(image)==oldImage&&contents(sidecar)==oldMeta&&workspace.remembered==views&&QDir(tmp.path()).entryList(QDir::Files|QDir::Hidden,QDir::Name)==oldFiles,
+                "FIX-224 failed replacement keeps the earlier pair and saved view: "+QFileInfo(blocked).fileName());
+    }
+    u.check(!shot(args).isError&&contents(image)==oldImage+"new"&&contents(sidecar)!=oldMeta&&workspace.remembered==views+1&&QDir(tmp.path()).entryList(QDir::Files|QDir::Hidden,QDir::Name)==oldFiles,"FIX-224 replacement updates image, sidecar and saved view");
+    workspace.tail.clear();shot(args);
     policy.budget.diskGb=0;const int remembered=workspace.remembered;const auto over=shot(args);png.open(QIODevice::ReadOnly);
     u.check(over.isError&&over.structured["kind"]==QJsonValue("over_budget")&&png.readAll()==original&&workspace.remembered==remembered,"disk-budget refusal preserves existing PNG and saved views");
 }

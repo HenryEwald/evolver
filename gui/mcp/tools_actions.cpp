@@ -2,10 +2,10 @@
 #include "tools_core.h"
 #include "sessions.h"
 #include "schema.h"
+#include "tools_study.h"
 #include <QFileInfo>
 #include <QLocale>
 #include <QDirIterator>
-#include <QSaveFile>
 #include <QDateTime>
 #include <QJsonDocument>
 #include <QCryptographicHash>
@@ -145,20 +145,17 @@ void registerActionTools(ToolRegistry &tools,SessionManager &sessions)
         capture.metadata["captured_at"]=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
         capture.metadata["engine_build"]=w->engineBuild();
         capture.metadata["png_sha256"]=QString::fromLatin1(QCryptographicHash::hash(capture.png,QCryptographicHash::Sha256).toHex());
-        const auto metadata=QJsonDocument(capture.metadata).toJson();const qint64 used=projectUsage(sessions.project);
-        if(double(used)+capture.png.size()+metadata.size()-(overwrite?QFileInfo(path).size()+QFileInfo(sidecar).size():0)>sessions.policy.budget.diskGb*1024*1024*1024){
-            reply({{{"needs_confirmation",true},{"kind","over_budget"}},"Capture exceeds project disk budget",{},true});return;
-        }
-        auto write=[overwrite](const QString &file,const QByteArray &data) {
-            if(overwrite){QSaveFile f(file);return f.open(QIODevice::WriteOnly)&&f.write(data)==data.size()&&f.commit();}
-            QFile f(file);if(!f.open(QIODevice::WriteOnly|QIODevice::NewOnly))return false;
-            if(f.write(data)!=data.size()||!f.flush()){f.close();f.remove();return false;}return true;
-        };
+        const auto metadata=QJsonDocument(capture.metadata).toJson();
         if(ctx.cancelled() || (ctx.admission->current && !ctx.admission->current())) {
             reply(failure("Capture cancelled or workspace changed")); return;
         }
-        if(!write(path,capture.png)){reply(failure("Cannot write capture PNG"));return;}
-        if(!write(sidecar,metadata)){if(!overwrite)QFile::remove(path);reply(failure("Cannot write capture sidecar; capture is incomplete"));return;}
+        // FIX-224: the image and its sidecar are replaced together or not at all.
+        if(!writeStudyFiles(sessions,{{path,capture.png},{sidecar,metadata}},overwrite,&why)){
+            if(why=="over_budget")reply({{{"needs_confirmation",true},{"kind",why}},"Capture exceeds project disk budget",{},true});
+            else if(why=="overwrite")reply({{{"needs_confirmation",true},{"kind",why}},"Capture output requires overwrite approval",{},true});
+            else reply(failure("Cannot save the capture and its sidecar: "+why));
+            return;
+        }
         w->rememberCapturedView(capture.metadata);
         auto resource=[](const QString &p,const QString &mime){return QJsonObject{{"type","resource_link"},{"uri",QUrl::fromLocalFile(p).toString()},{"name",QFileInfo(p).fileName()},{"mimeType",mime}};};
         QJsonArray extra{resource(path,"image/png"),resource(sidecar,"application/json")};

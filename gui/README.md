@@ -2595,6 +2595,9 @@ object. Packed IDs and engine decimals stay strings; null values become empty
 CSV cells. Element scans page 200 at a time and warn at 200,000 scanned rows.
 Moment quantities retain their raw `engine_quantity` units. Missing or truncated
 physical tables are refused; use their linked full report CSV when oversized.
+A table and its sidecar are replaced together or not at all. Tables written
+before a failure or stop stay and are listed in `files`. Every reply carries the
+job `id` and `state`; a stopped export returns an error with state `cancelled`.
 
 Catalog 1.28 uses the engine's bounded numerical state profile for MCP state,
 study, moment, topology, sweep and export reads (D-234). Source-assistance

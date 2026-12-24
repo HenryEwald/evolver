@@ -6,6 +6,7 @@
 #include "jobs.h"
 #include "runstore.h"
 #include "../actions.h"
+#include "../atomicwrite.h"
 #include "../fluid/datafiledoc.h"
 #include "../fluid/results.h"
 #include <QCryptographicHash>
@@ -15,7 +16,6 @@
 #include <QSet>
 #include <QJsonDocument>
 #include <QRegularExpression>
-#include <QSaveFile>
 #include <QUuid>
 #include <QUrl>
 namespace Mcp {
@@ -28,9 +28,9 @@ QJsonObject link(const QString &path,const QString &mime)
 // group's net growth (new bytes minus the files they replace) is reserved as
 // a whole. Each replaced size is read again just before its write, so a file
 // that grew or appeared after the scan is charged at commit without a second
-// enumeration. Exclusive creation still refuses a file created meanwhile. If a
-// later write fails, files this group created are removed; a replaced file
-// keeps its new bytes, as a single overwrite always did.
+// enumeration. Exclusive creation still refuses a file created meanwhile. The
+// group is written together or not at all (AtomicWrite::replaceTogether), so a
+// failure also keeps the files it would have replaced (FIX-224, FIX-225).
 bool storeGroup(SessionManager &s,const QList<StudyWrite> &group,bool overwrite,QString *why,const QString &budgetRoot={})
 {
     QSet<QString> seen; qint64 growth=0; QHash<QString,qint64> replaced;
@@ -45,25 +45,19 @@ bool storeGroup(SessionManager &s,const QList<StudyWrite> &group,bool overwrite,
     const double limit=s.policy.budget.diskGb*1024*1024*1024;
     double used=double(projectUsage(budgetRoot.isEmpty()?s.project:budgetRoot));
     if(used+growth>limit) { *why="over_budget"; return false; }
-    QStringList created;
-    auto undo=[&created] { for(const auto &path:created) QFile::remove(path); };
+    QList<AtomicWrite::Part> parts;
     for(const auto &w:group) {
         const QString key=QFileInfo(w.path).absoluteFilePath(); const QFileInfo now(w.path);
         const bool existed=now.exists(); const qint64 current=existed?now.size():0;
-        if(current!=replaced[key]) { used+=current-replaced[key]; if(used+growth>limit) { undo(); *why="over_budget"; return false; } }
-        if(!QDir().mkpath(now.absolutePath())) { undo(); *why="Cannot create output directory"; return false; }
-        bool ok=false;
-        if(overwrite) { QSaveFile file(w.path); ok=file.open(QIODevice::WriteOnly) && file.write(w.bytes)==w.bytes.size() && file.commit(); if(ok && !existed) created.append(w.path); }
-        else {
-            QFile file(w.path);
-            if(file.open(QIODevice::WriteOnly|QIODevice::NewOnly)) {
-                ok=file.write(w.bytes)==w.bytes.size() && file.flush();
-                if(ok) created.append(w.path); else { file.close(); file.remove(); }
-            }
-        }
-        if(!ok) { undo(); *why="Cannot write output file"; return false; }
+        if(current!=replaced[key]) { used+=current-replaced[key]; if(used+growth>limit) { *why="over_budget"; return false; } }
+        if(!QDir().mkpath(now.absolutePath())) { *why="Cannot create output directory"; return false; }
+        parts.append({w.path,w.bytes});
     }
-    return true;
+    QString problem;
+    // One replaced file needs no group: the rename over it is already atomic.
+    const bool ok=parts.size()==1 && overwrite?AtomicWrite::replace(parts[0].path,parts[0].bytes,&problem):AtomicWrite::replaceTogether(parts,overwrite,&problem);
+    if(!ok) { const int kept=problem.indexOf("; the earlier version is kept at "); *why="Cannot write output file"+(kept<0?QString():problem.mid(kept)); }
+    return ok;
 }
 bool store(SessionManager &s,const QString &path,const QByteArray &bytes,bool overwrite,QString *why,const QString &budgetRoot={})
 { return storeGroup(s,{{path,bytes}},overwrite,why,budgetRoot); }

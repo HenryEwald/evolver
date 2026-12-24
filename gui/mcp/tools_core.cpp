@@ -2,6 +2,7 @@
 #include "interaction.h"
 #include "sessions.h"
 #include "schema.h"
+#include "tools_study.h"
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -130,7 +131,7 @@ static QString csvCell(const QJsonValue &value)
     else if(value.isBool()) text=value.toBool()?"true":"false";
     text.replace('"',"\"\""); return '"'+text+'"';
 }
-static ToolResult exportPage(const QJsonObject &page,const QString &path,const QString &session,qint64 revision)
+static ToolResult exportPage(SessionManager &sessions,const QJsonObject &page,const QString &path,const QString &session,qint64 revision)
 {
     QSet<QString> names; const auto elements=page.value("elements").toArray();
     for(const auto &v:elements) for(const auto &key:v.toObject().keys()) names.insert(key);
@@ -139,13 +140,14 @@ static ToolResult exportPage(const QJsonObject &page,const QString &path,const Q
     QStringList headings; for(const auto &c:columns) headings.append(csvCell(c+" ["+units.value(c).toString()+"]"));
     QByteArray csv=(headings.join(',')+'\n').toUtf8();
     for(const auto &v:elements) { QStringList cells; for(const auto &c:columns) cells.append(csvCell(v.toObject().value(c))); csv+=(cells.join(',')+'\n').toUtf8(); }
-    QFile file(path),sidecar(path+".json");
-    if(!file.open(QIODevice::WriteOnly|QIODevice::NewOnly)) return failure("Cannot create CSV (existing files require confirmation)");
-    if(!sidecar.open(QIODevice::WriteOnly|QIODevice::NewOnly)) { file.close(); file.remove(); return failure("Cannot create JSON sidecar"); }
     const QByteArray json=QJsonDocument(QJsonObject{{"session",session},{"revision",QString::number(revision)},{"units",units},{"page",page}}).toJson(QJsonDocument::Indented);
-    const bool ok=file.write(csv)==csv.size() && sidecar.write(json)==json.size() && file.flush() && sidecar.flush();
-    file.close(); sidecar.close();
-    if(!ok) { file.remove(); sidecar.remove(); return failure("Export write failed"); }
+    // FIX-232: the pair counts against the project disk budget as a whole.
+    QString why;
+    if(!writeStudyFiles(sessions,{{path,csv},{path+".json",json}},false,&why)) {
+        if(why=="overwrite") return {{{"needs_confirmation",true},{"kind",why}},"Existing export requires confirmation",{},true};
+        if(why=="over_budget") return {{{"needs_confirmation",true},{"kind",why}},"Export exceeds project disk budget",{},true};
+        return failure(why);
+    }
     return {{{"file",QUrl::fromLocalFile(path).toString()},{"sidecar",QUrl::fromLocalFile(path+".json").toString()},{"rows",elements.size()},{"units",units}},
         QString::number(elements.size())+" element rows exported",QJsonArray{link(path,"text/csv"),link(path+".json","application/json")},false};
 }
@@ -225,7 +227,7 @@ void registerCoreTools(ToolRegistry &tools,SessionManager &sessions)
                 }
                 QString why;
                 if(!owner || !owner->policy.canWrite(path,&why) || !owner->policy.canWrite(path+".json",&why)) { r(failure(why.isEmpty()?"Session closed":why)); return; }
-                r(exportPage(page,path,id,guard?guard->revision():-1));
+                r(exportPage(*owner,page,path,id,guard?guard->revision():-1));
             }
             else r({compactPage(page),QString::number(page.value("elements").toArray().size())+" elements",{},false});
         });
