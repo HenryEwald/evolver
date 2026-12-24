@@ -460,6 +460,11 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         for(auto scheme:{Theme::Scheme::Dark,Theme::Scheme::Light}) {
             Theme::setOverride(scheme);
             Theme::apply(*qApp);
+            // Redraw the Design scene and Browser as a real theme change does (FIX-182, FIX-183).
+            if(screen=="01"){
+                shell.renderDesign();
+                QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+            }
             QTest::qWait(250);
             auto name=screen+(scheme==Theme::Scheme::Dark?"-dark":"-light");
             if(screen.startsWith("03")){

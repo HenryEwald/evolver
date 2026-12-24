@@ -1,15 +1,17 @@
-// Route --verify-early-fixes: the original cases of FIX-001, 017, 018, 019, 020 and 028.
+// Route --verify-early-fixes: the original cases of FIX-001, 017, 018, 019, 020, 028, 182 and 183.
 // The routes that first covered them assert keyboard focus, so the runner runs them alone and in front.
 // This one needs no focus and no OS input and can run beside other routes.
 #include "assist/agentoverlay.h"
 #include "assist/chatqueue.h"
 #include "engine.h"
+#include "fluid/browseroverlay.h"
 #include "fluid/criticalfillpanel.h"
 #include "fluid/regimepanel.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
 #include "ide/findbar.h"
 #include "shell.h"
+#include "theme.h"
 #include "tutorial/card.h"
 #include "tutorial/coach.h"
 #include "tutorial/player.h"
@@ -23,6 +25,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QStandardPaths>
+#include <QStyleHints>
 #include <QTabWidget>
 #include <QTextBrowser>
 #include <QTextStream>
@@ -261,6 +264,100 @@ int verifyEarlyFixes(Shell &shell, Engine &engine, const QString &directory)
         // Only the two folders this route made; rmdir refuses one that is not empty.
         for (const auto &name : added) QDir(data.filePath("critical-fill")).rmdir(name);
         if (!mapRoot.isEmpty()) QDir().rmdir(mapRoot);
+    }
+
+    // ---- FIX-182 and FIX-183: Browser check boxes and tank wall, across system theme changes ----
+    {
+        using namespace Fluid;
+        auto d = FluidDesign::empty();
+        d.units.system = "dimensionless";
+        Feature tank, gas;
+        tank.id = "tank"; tank.name = "Tank"; tank.kind = FeatureKind::DomedTank; tank.role = Role::Wall;
+        tank.dims = {{"radius", "1"}, {"length", "0"}, {"low_aspect", "1"}, {"high_aspect", "1"}, {"wall", "0"}};
+        gas.id = "gas"; gas.name = "Gas"; gas.kind = FeatureKind::Sphere; gas.role = Role::Gas;
+        gas.fluid = d.fluids[1].id; gas.dims = {{"radius", "0.4"}};
+        d.features = {tank, gas};
+        shell.applyDesignEdit(d, "Tank and gas");
+        shell.runDesignAction("design.limit_search");
+        QTest::qWait(600);
+        auto *tree = shell.browser->tree();
+        QTreeWidgetItem *rows[2] = {};
+        auto findRows = [&] {
+            rows[0] = rows[1] = nullptr;
+            for (QTreeWidgetItemIterator it(tree); *it; ++it)
+                for (int i = 0; i < 2; ++i)
+                    if ((*it)->data(0, Qt::UserRole).toString() == d.features[i].id) rows[i] = *it;
+        };
+        auto luma = [](const QColor &c) { return 0.299 * c.red() + 0.587 * c.green() + 0.114 * c.blue(); };
+        const auto before = QGuiApplication::styleHints()->colorScheme();
+        for (const bool light : {false, true, false}) {
+            QGuiApplication::styleHints()->setColorScheme(light ? Qt::ColorScheme::Light : Qt::ColorScheme::Dark);
+            QTest::qWait(400);
+            const QString name = light ? "light" : "dark";
+            const auto &t = Theme::tokens(Theme::current());
+            check((Theme::current() == Theme::Scheme::Light) == light, "the system theme is " + name);
+            findRows();
+            // A checked box and an unchecked one, as the user sees them.
+            for (int state = 0; state < 2; ++state) {
+                if (!rows[1]) break;
+                rows[1]->setCheckState(0, state ? Qt::Unchecked : Qt::Checked);
+                QTest::qWait(100);
+                findRows();
+                if (!rows[1]) break;
+                const QImage image = shell.screen()->grabWindow(shell.winId()).toImage();
+                const double dpr = shell.devicePixelRatioF();
+                const QRect cell = tree->visualRect(tree->indexFromItem(rows[1]));
+                const QPoint corner = tree->viewport()->mapTo(&shell, cell.topLeft());
+                const int side = tree->style()->pixelMetric(QStyle::PM_IndicatorWidth, nullptr, tree);
+                // Inside the frame of the box, which Fusion insets by up to 3 px and centres in the row.
+                const QRect box(corner.x() + 5, corner.y() + (cell.height() - side) / 2 + 2, side - 5, side - 4);
+                int base = 0, mark = 0, all = 0;
+                for (int y = int(box.top() * dpr); y < int((box.bottom() + 1) * dpr); ++y)
+                    for (int x = int(box.left() * dpr); x < int((box.right() + 1) * dpr); ++x, ++all) {
+                        const double v = luma(image.pixelColor(x, y));
+                        base += qAbs(v - luma(t.panel)) < 30;
+                        mark += qAbs(v - luma(t.panel)) > 100;
+                    }
+                const QString seen = QString(" (%1 base, %2 mark of %3 px)").arg(base).arg(mark).arg(all);
+                if (state) check(base > all * 0.8, name + ": an unchecked Browser box has the panel's fill" + seen);
+                else check(base > all / 4 && mark > all / 20, name + ": a checked Browser box shows its mark on the panel's fill" + seen);
+            }
+            if (rows[1]) rows[1]->setCheckState(0, Qt::Checked);
+            QTest::qWait(200);
+            int upper = 0, lower = 0, solid = 0;
+            for (const auto &s : shell.viewport->designScene().triangles) {
+                if (s.feature != "tank") continue;
+                ++(s.p[0][2] + s.p[1][2] + s.p[2][2] > 0 ? upper : lower);
+                solid += s.rgba[3] > 0.5f;
+            }
+            check(upper > 0 && lower > 0 && !solid,
+                  name + QString(": both halves of the tank wall are translucent (%1 and %2 triangles, %3 opaque)")
+                             .arg(upper).arg(lower).arg(solid));
+            // A framebuffer that is not opaque lets the window behind it through, which overflows bright colours.
+            const QImage frame = shell.viewport->grabFramebuffer();
+            int through = 0;
+            for (int y = 0; y < frame.height(); y += 2)
+                for (int x = 0; x < frame.width(); x += 2) through += qAlpha(frame.pixel(x, y)) != 255;
+            // The wall must stand out from the bare viewport, sampled halfway between gas and rim, above the rim's circle.
+            QPointF top, bare(4, 4);
+            const double wall[3] = {0, 0, 0.75};
+            double difference = 0;
+            if (shell.viewport->projectPoint(wall, &top)) {
+                const double dpr = shell.viewport->devicePixelRatioF();
+                auto mean = [&](QPointF at) {
+                    double sum = 0;
+                    for (int y = -6; y <= 6; ++y)
+                        for (int x = -6; x <= 6; ++x) sum += luma(frame.pixelColor((at * dpr).toPoint() + QPoint(x, y)));
+                    return sum / 169;
+                };
+                difference = mean(top) - mean(bare * 3);
+            }
+            check(difference > 25, name + QString(": the wall stands out from the viewport (by %1 of 255)").arg(difference, 0, 'f', 1));
+            check(!frame.isNull() && !through, name + QString(": the window does not show through the translucent wall (%1 px)").arg(through));
+            check(Verify::captureWindow(&shell, out, "tank-" + name), name + ": window captured");
+        }
+        QGuiApplication::styleHints()->setColorScheme(before);
+        QTest::qWait(200);
     }
     return finish();
 }

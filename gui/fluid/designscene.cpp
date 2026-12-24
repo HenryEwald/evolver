@@ -236,12 +236,22 @@ DesignScene tessellateDesign(const FluidDesign &d, const Theme::Tokens &tokens, 
     for (const auto &f : d.features)   // SE-FIT D2: so is a closed planar cavity
         if (planarCavityWall(f))
             clear.insert(f.id);
+    // FIX-183: and so is a closed tank while a fluid inside it is shown.
+    const bool fluidShown = std::any_of(d.features.cbegin(), d.features.cend(), [&](const Feature &f) {
+        return (f.role == Role::Gas || f.role == Role::Liquid) && !f.suppressed && !hidden.contains(f.id);
+    });
+    for (const auto &f : d.features)
+        if (fluidShown && f.kind == FeatureKind::DomedTank && f.role == Role::Wall)
+            clear.insert(f.id);
+    // The Design viewport is dark in both themes, and the light theme's grey is lost
+    // on it. The dark theme's grey also reads on the light Limit search preview.
+    const QColor glass("#a3abb8");
     for (auto &t : scene.triangles)
         if (clear.contains(t.feature)) {
             if (t.feature != selected) {
-                t.rgba[0] = float(tokens.mutedText.redF());
-                t.rgba[1] = float(tokens.mutedText.greenF());
-                t.rgba[2] = float(tokens.mutedText.blueF());
+                t.rgba[0] = float(glass.redF());
+                t.rgba[1] = float(glass.greenF());
+                t.rgba[2] = float(glass.blueF());
             }
             t.rgba[3] = 0.25f;
         }

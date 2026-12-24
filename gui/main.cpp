@@ -1,3 +1,4 @@
+#include "ide/editorworkspace.h"
 #include "shell.h"
 #include "appsettings.h"
 #include "verificationroutes.h"
@@ -376,8 +377,14 @@ int main(int argc, char **argv)
     // pixel or timing assertion depends on an animation; --verify-motion
     // switches to Full inside its own route.
     if (verifying) Motion::lockForVerification(); else Motion::applyPreference();
-    QObject::connect(app.styleHints(),&QStyleHints::colorSchemeChanged,&app,[&app]{Theme::apply(app);});
     Shell shell;
+    // FIX-182, FIX-183: the Design scene, its icons and the Editor hold theme
+    // colours, so a system theme change redraws them as the Theme setting does.
+    QObject::connect(app.styleHints(),&QStyleHints::colorSchemeChanged,&shell,[&app,&shell]{
+        Theme::apply(app);
+        if(shell.browser)shell.renderDesign();
+        if(shell.editorWorkspace)shell.editorWorkspace->applyTheme(Theme::current());
+    });
     const bool preserveForeground=!testProfile.isEmpty() || qEnvironmentVariableIsSet("EVOLVER_VERIFY_NO_FOCUS");
     VerificationWindows verificationWindows(shell,preserveForeground,verifying || testWindowGeometry);
     if (verifying || testUnattended) app.installEventFilter(&verificationWindows);

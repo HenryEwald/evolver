@@ -513,7 +513,7 @@ void SceneRenderer::paint(const Camera &camera,const QMatrix4x4 &projection,cons
         draw(pointOffset+pointFloats,gridFloats,GL_LINES);
         if(transparent) {
             if(settings.backcull)glEnable(GL_CULL_FACE);
-            glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(GL_FALSE);
+            glEnable(GL_BLEND);blendOver();glDepthMask(GL_FALSE);
             drawing->setUniformValue("opacity",.3f);fills();drawing->setUniformValue("opacity",1.f);
             glDepthMask(GL_TRUE);glDisable(GL_BLEND);glDisable(GL_CULL_FACE);
         }
@@ -542,6 +542,12 @@ void SceneRenderer::paint(const Camera &camera,const QMatrix4x4 &projection,cons
         glLineWidth(1.f);glEnable(GL_DEPTH_TEST);hoverBuffer.release();
     }
     glDisable(GL_CULL_FACE);end();drawing=&legacyProgram;
+}
+// Keeps the framebuffer opaque. With one factor for colour and alpha, each
+// translucent layer lowers the alpha, and the window behind shows through (FIX-183).
+void SceneRenderer::blendOver()
+{
+    glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA);
 }
 void SceneRenderer::paintFixture(QOpenGLBuffer &buffer, const QMatrix4x4 &projection)
 {
@@ -590,7 +596,7 @@ void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &ca
         // applying the model's slope bias clips them into broken patches.
         if(offsetFill){glEnable(GL_POLYGON_OFFSET_FILL);glPolygonOffset(1,1);}
         else glDisable(GL_POLYGON_OFFSET_FILL);
-        glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        glEnable(GL_BLEND);blendOver();
         for(int i=0;i<ordered.size();) {
             int end=i+1;const float alpha=ordered[i]->rgba[3];while(end<ordered.size()&&ordered[end]->rgba[3]==alpha)++end;
             glDepthMask(alpha==1?GL_TRUE:GL_FALSE);drawing->setUniformValue("opacity",alpha);draw(i*30,(end-i)*30,GL_TRIANGLES);i=end;
@@ -622,7 +628,7 @@ void SceneRenderer::paintGuides(const QVector<float> &vertices,unsigned mode,flo
     glDisable(GL_CULL_FACE);
     if(translucent) {
         glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        blendOver();
         glDepthMask(GL_FALSE);
     }
     if(designBuffer.bind()) {
@@ -651,7 +657,7 @@ void SceneRenderer::paintSection(const SectionPlane &p,const double low[3],const
     for(int i:{0,1,2,0,2,3})vertices<<corners[i].x()<<corners[i].y()<<corners[i].z()<<0.f<<0.f<<0.f<<.2f<<.7f<<1.f<<0.f;
     drawing=legacyProgram.isLinked()?&legacyProgram:&studioProgram;begin();
     drawing->setUniformValue("projection",projection);drawing->setUniformValue("modelview",camera.modelView());drawing->setUniformValue("normals",QMatrix4x4());
-    drawing->setUniformValue("opacity",.16f);glDisable(GL_CULL_FACE);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(GL_FALSE);
+    drawing->setUniformValue("opacity",.16f);glDisable(GL_CULL_FACE);glEnable(GL_BLEND);blendOver();glDepthMask(GL_FALSE);
     designBuffer.bind();designBuffer.allocate(vertices.constData(),int(vertices.size()*sizeof(float)));draw(0,vertices.size(),GL_TRIANGLES);designBuffer.release();
     glDepthMask(GL_TRUE);glDisable(GL_BLEND);end();
 }

@@ -53,4 +53,22 @@ UNIT_SUITE(designScene) {
     d.sketches[0].entities.removeLast();
     scene = tessellateDesign(d, tokens, {}, {}, &errors);
     u.check(scene.triangles.isEmpty() && errors.join(';').contains("closed simple planar profile"), "open obstacle keeps shared refusal diagnostic");
+    // FIX-183: a closed tank is see-through in both halves while it shows the fluid inside it.
+    auto held = siDesignFixture();
+    Feature tank, gas;
+    tank.id = "tank"; tank.kind = FeatureKind::DomedTank; tank.role = Role::Wall;
+    tank.dims = {{"radius", "1"}, {"length", "0"}, {"low_aspect", "1"}, {"high_aspect", "1"}, {"wall", "0"}};
+    gas.id = "gas"; gas.kind = FeatureKind::Sphere; gas.role = Role::Gas; gas.dims = {{"radius", "0.4"}};
+    held.features = {tank, gas};
+    auto wallAlpha = [&](const QSet<Id> &hidden, const Id &selected) {
+        QSet<float> upper, lower;
+        for (const auto &t : tessellateDesign(held, tokens, hidden, selected, &errors).triangles)
+            if (t.feature == "tank") (t.p[0][2] + t.p[1][2] + t.p[2][2] > 0 ? upper : lower).insert(t.rgba[3]);
+        return upper.size() == 1 && upper == lower ? double(*upper.begin()) : -1.0;
+    };
+    u.near(wallAlpha({}, {}), 0.25, 1e-7, "both halves of a tank around gas are see-through");
+    u.near(wallAlpha({}, "tank"), 0.25, 1e-7, "a selected tank around gas is see-through");
+    u.near(wallAlpha({"gas"}, {}), 1, 0, "a tank whose gas is hidden is opaque");
+    held.features[1].suppressed = true;
+    u.near(wallAlpha({}, {}), 1, 0, "a tank whose gas is suppressed is opaque");
 }

@@ -72,6 +72,7 @@ public:
     // The provisional fixture shares the shader, never the engine scene.
     void paintFixture(QOpenGLBuffer &, const QMatrix4x4 &);
 private:
+    void blendOver();
     bool clipping=false,paintedClipping=false;
     SectionPlane clipPlane;
     static constexpr int kVertexFloats = 10;
