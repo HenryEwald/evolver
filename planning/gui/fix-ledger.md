@@ -2032,7 +2032,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 9
 - Card: N3 (exit route)
 - Triage: pre-existing on main (base-cp); the failing step varies between runs, so likely a panel refresh that misses the engine's idle transition. Not bisected further.
-- Status: open
+- Status: Fixed (fe945348, [Stability page checks](validation/fix-ledger/stability-busy/checks.txt))
 
 ### FIX-145: regression route `channel-physics`: the solid-free study Solve does not settle
 
@@ -3403,7 +3403,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Workaround: any later engine command refreshes the page.
 - Session: Claude Code, 2026-12-23 (relay C4)
 - Triage: Probably a race. Critical::engineFinished() renders at once and once more after a zero timer (gui/criticalpanel.cpp); a query the shell queues after that leaves the last rendering at "busy".
-- Status: Reproduced
+- Status: Fixed (fe945348, [Stability page checks](validation/fix-ledger/stability-busy/checks.txt))
 
 <!-- FIX-329 and FIX-330 were recorded on main as FIX-178 and FIX-179 (D-279, 2026-12-22) and
 renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
