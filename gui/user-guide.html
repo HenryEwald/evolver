@@ -1956,6 +1956,34 @@ source file by path and SHA-256 and keeps the read part in a cache,
 <code>&lt;design&gt;.refs/&lt;id&gt;.evref</code>, beside the saved design, so the
 design never needs the source file to save, apply or run.</p>
 
+<a name="planar-cavity"></a><h2 id="planar-cavity">Importing a planar cavity</h2>
+<p>DESIGN &gt; INSERT &gt; Import planar cavity reads an STL, OBJ or PLY shell
+as a tank with flat walls, such as a box or a prism. The shell must be closed
+and convex, and its surface is the inside of the tank. Use Import CAD for any
+other part.</p>
+<ol>
+<li>Choose the file. The Planar cavity form opens in Properties and the walls
+appear in the viewport as a preview. The design does not change yet.</li>
+<li>Check <b>Length unit</b> against the Size row. Mesh files do not record a
+unit, so the first value is a guess.</li>
+<li>Read the wall groups. Coplanar facets become one wall: the 12 triangles of a
+box make a floor, a lid and four sides. Inward direction points to the fluid.
+Select rows in the table to color those walls in the view.</li>
+<li>Choose whether to add the gas start, a sphere at the center of volume, and
+the gravity in Potential, which acts in the whole design.</li>
+<li>Press <b>Create cavity</b>. It is one Design Undo step. Cancel leaves the
+design as it was.</li>
+</ol>
+<p>The file is refused, with the reason and the place, when its size does not
+fit the unit, an edge is open or has more than two facets, some facets are
+turned against their neighbors, a wall folds inward, or a wall is not flat
+within <b>Group tolerance</b>. Nothing is repaired, so correct the shell in the
+program that made it.</p>
+<p>Each wall is a Wall feature with one constraint and its own contact angle,
+and remembers its group in the source file. The file is kept as a hidden
+reference in the Browser. In a design that uses no fluid yet, the gas start
+makes the liquid the surrounding fluid, and the form says so.</p>
+
 <a name="converting-faces"></a><h2 id="converting-faces">Converting faces</h2>
 <p>Select a reference in the Browser to open the Faces panel. Each recognised
 face is listed with its surface type, fit (in the file's units) and residual,

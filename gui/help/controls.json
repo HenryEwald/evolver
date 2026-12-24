@@ -40025,6 +40025,421 @@
         "design.configure_tank"
       ],
       "since": "SE-FIT D1"
+    },
+    {
+      "id": "design.import_cavity",
+      "object": "design.import_cavity",
+      "workspace": "design",
+      "title": "Import planar cavity",
+      "short": "Read a closed convex shell as a tank with flat walls.",
+      "what": "Reads an STL, OBJ or PLY shell, checks it, and groups its coplanar facets into walls that each keep the fluid on their inner side.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity",
+        "gui/actions.cpp:design.import_cavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "trigger",
+      "how": "Choose a file. The Planar cavity form opens in Properties and previews the walls. Nothing changes until Create cavity.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT D2"
+    },
+    {
+      "id": "design.ribbonImportCavity",
+      "object": "ribbon_design_import_cavity",
+      "workspace": "design",
+      "title": "Import planar cavity",
+      "short": "Read a closed convex shell as a tank with flat walls.",
+      "what": "Reads an STL, OBJ or PLY shell, checks it, and groups its coplanar facets into walls that each keep the fluid on their inner side.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity",
+        "gui/actions.cpp:design.import_cavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "trigger",
+      "how": "This ribbon button runs Import planar cavity. Choose a file. The Planar cavity form opens in Properties and previews the walls. Nothing changes until Create cavity.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cavity"
+      ],
+      "since": "SE-FIT D2"
+    },
+    {
+      "id": "design.cavitySource",
+      "object": "cavitySource",
+      "workspace": "design",
+      "title": "Source",
+      "short": "The file the shell was read from.",
+      "what": "Shows the file name. The tooltip gives the full path.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "select",
+      "how": "Read this row in the Planar cavity form. Its text can be selected and copied.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cavity"
+      ],
+      "since": "SE-FIT D2"
+    },
+    {
+      "id": "design.cavityUnit",
+      "object": "cavityUnit",
+      "workspace": "design",
+      "title": "Length unit",
+      "short": "Unit of the numbers in the file.",
+      "what": "STL files do not record a unit. The first value is a guess from the size; check it against the Size row.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "set",
+      "how": "Edit the row in the Planar cavity form, then press Create cavity.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cavity"
+      ],
+      "since": "SE-FIT D2"
+    },
+    {
+      "id": "design.cavityTolerance",
+      "object": "cavityTolerance",
+      "workspace": "design",
+      "title": "Group tolerance",
+      "short": "How far a facet may lie from a wall's plane.",
+      "what": "Facets whose corners lie within this distance of one plane form one wall.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "set",
+      "how": "Edit the row in the Planar cavity form, then press Create cavity.",
+      "inputs": [
+        {
+          "name": "tolerance",
+          "unit": "design length",
+          "range": "greater than 0",
+          "meaning": "Largest distance of a facet corner from the plane of its wall."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cavity"
+      ],
+      "since": "SE-FIT D2"
+    },
+    {
+      "id": "design.cavityInput",
+      "object": "cavityInput",
+      "workspace": "design",
+      "title": "Input",
+      "short": "Facets in the file and the planes they form.",
+      "what": "The number of triangles read and, when every check passes, the number of walls.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "select",
+      "how": "Read this row in the Planar cavity form. Its text can be selected and copied.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cavity"
+      ],
+      "since": "SE-FIT D2"
+    },
+    {
+      "id": "design.cavitySize",
+      "object": "cavitySize",
+      "workspace": "design",
+      "title": "Size",
+      "short": "Extent of the shell along X, Y and Z.",
+      "what": "The size in the design's length unit. A wrong Length unit shows here first.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "select",
+      "how": "Read this row in the Planar cavity form. Its text can be selected and copied.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cavity"
+      ],
+      "since": "SE-FIT D2"
+    },
+    {
+      "id": "design.cavityShape",
+      "object": "cavityShape",
+      "workspace": "design",
+      "title": "Closed / convex",
+      "short": "Whether the shell is closed, and whether it is convex.",
+      "what": "Both must be Yes. Not checked means an earlier check failed.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "select",
+      "how": "Read this row in the Planar cavity form. Its text can be selected and copied.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cavity"
+      ],
+      "since": "SE-FIT D2"
+    },
+    {
+      "id": "design.cavityNormals",
+      "object": "cavityNormals",
+      "workspace": "design",
+      "title": "Wall normals",
+      "short": "Whether the facets agree on the side the fluid is on.",
+      "what": "Inward means that every wall faces the fluid. Inconsistent means that some facets are turned against their neighbors.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "select",
+      "how": "Read this row in the Planar cavity form. Its text can be selected and copied.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cavity"
+      ],
+      "since": "SE-FIT D2"
+    },
+    {
+      "id": "design.cavityCapacity",
+      "object": "cavityCapacity",
+      "workspace": "design",
+      "title": "Capacity",
+      "short": "Volume inside the walls.",
+      "what": "The volume enclosed by the shell, in the design's length unit cubed.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "select",
+      "how": "Read this row in the Planar cavity form. Its text can be selected and copied.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cavity"
+      ],
+      "since": "SE-FIT D2"
+    },
+    {
+      "id": "design.cavityGroups",
+      "object": "cavityGroups",
+      "workspace": "design",
+      "title": "Wall groups",
+      "short": "The walls made from the facets, with their inward directions.",
+      "what": "Each group becomes one wall with one constraint. Sides opens to show each side wall.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "select",
+      "how": "Select rows to color those walls in the view. Hold Ctrl to select several.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cavity"
+      ],
+      "since": "SE-FIT D2"
+    },
+    {
+      "id": "design.cavitySeed",
+      "object": "cavitySeed",
+      "workspace": "design",
+      "title": "Preview gas seed",
+      "short": "Show the gas start and create it with the walls.",
+      "what": "When on, Create cavity adds a sphere of gas at the center of volume. When off, it makes the walls only.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "toggle",
+      "how": "Select or clear the box in the Planar cavity form.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cavity"
+      ],
+      "since": "SE-FIT D2"
+    },
+    {
+      "id": "design.cavityPotential",
+      "object": "cavityPotential",
+      "workspace": "design",
+      "title": "Potential",
+      "short": "Gravity acting in the whole design.",
+      "what": "Sets the design's acceleration when the cavity is created. A gravity gradient that the design already has can be kept.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "set",
+      "how": "Edit the row in the Planar cavity form, then press Create cavity.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cavity"
+      ],
+      "since": "SE-FIT D2"
+    },
+    {
+      "id": "design.cavityStatus",
+      "object": "cavityStatus",
+      "workspace": "design",
+      "title": "Import status",
+      "short": "What Create cavity will do, or why the file is refused.",
+      "what": "Gives the gas start and the direction gravity pushes it, or the first check that failed and where.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "select",
+      "how": "Read this row in the Planar cavity form. Its text can be selected and copied.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cavity"
+      ],
+      "since": "SE-FIT D2"
+    },
+    {
+      "id": "design.cavityNote",
+      "object": "cavityNote",
+      "workspace": "design",
+      "title": "Supported shells",
+      "short": "Which shells this form can read.",
+      "what": "Only closed, convex shells with planar walls are supported. Use Import CAD for other parts.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "select",
+      "how": "Read this row in the Planar cavity form. Its text can be selected and copied.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cavity"
+      ],
+      "since": "SE-FIT D2"
+    },
+    {
+      "id": "design.cavityCancel",
+      "object": "cavityCancel",
+      "workspace": "design",
+      "title": "Cancel",
+      "short": "Leave the form and keep the design as it is.",
+      "what": "Removes the preview. The design does not change.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "trigger",
+      "how": "Press Cancel in the Planar cavity form.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cavity"
+      ],
+      "since": "SE-FIT D2"
+    },
+    {
+      "id": "design.cavityCreate",
+      "object": "cavityCreate",
+      "workspace": "design",
+      "title": "Create cavity",
+      "short": "Add the walls and the gas start to the design.",
+      "what": "Adds one wall for each group, the gas start when it is on, and a hidden reference to the source file.",
+      "sources": [
+        "gui/user-guide.html#planar-cavity",
+        "gui/cad/planarcavitypanel.cpp:build",
+        "gui/cad/planarcavity.cpp:planarCavity"
+      ],
+      "manual": "../gui/user-guide.html#planar-cavity",
+      "act": "trigger",
+      "how": "Press Create cavity. It is available when every check passes.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "related": [
+        "design.import_cavity"
+      ],
+      "since": "SE-FIT D2"
     }
   ]
 }

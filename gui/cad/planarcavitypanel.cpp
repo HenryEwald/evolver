@@ -448,6 +448,7 @@ public:
         table->header()->setSectionResizeMode(2, QHeaderView::Stretch);
         table->setToolTip("Each group becomes one wall with one constraint that keeps the fluid on its inner side. Select groups here to see them in the view.");
         form->addRow(table);
+        sizeTable();                          // an empty table keeps one row
         connect(table, &QTreeWidget::itemSelectionChanged, this, [this] {
             picked.clear();
             for (auto item : table->selectedItems())

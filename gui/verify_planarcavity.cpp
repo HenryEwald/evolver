@@ -154,6 +154,32 @@ int verifyPlanarCavity(Shell &shell, Engine &engine, const QString &directory)
         }
     }
     check(inside == 8 && high - low > shell.viewport->height() / 3.0, QString("10 the box is in view, %1 px high").arg(high - low, 0, 'f', 0));
+    // The small windows: nothing is cut off sideways and Create can be reached.
+    for (const QSize &window : {QSize(1280, 800), QSize(1000, 768)}) {
+        shell.setFixedSize(window);
+        shell.renderDesign();
+        QTest::qWait(400);
+        const QString at = QString("%1 x %2").arg(window.width()).arg(window.height());
+        auto area = shell.propertiesScroll->viewport();
+        QStringList cut;
+        for (const char *name : {"cavitySource", "cavityUnit", "cavityTolerance", "cavityInput", "cavitySize", "cavityShape", "cavityNormals", "cavityCapacity",
+                                 "cavityGroups", "cavitySeed", "cavityPotential", "cavityStatus", "cavityNote", "cavityCancel", "cavityCreate"}) {
+            auto w = shell.findChild<QWidget *>(name);
+            if (!w) {
+                cut.append(QString(name) + " missing");
+                continue;
+            }
+            shell.propertiesScroll->ensureWidgetVisible(w, 0, 0);
+            const QRect r(w->mapTo(area, QPoint(0, 0)), w->size());
+            if (!w->isVisible() || !area->rect().contains(r) || w->width() < std::min(w->minimumSizeHint().width(), area->width()))
+                cut.append(name);
+        }
+        check(shell.size() == window && cut.isEmpty(), "10 every row fits at " + at + (cut.isEmpty() ? QString() : ": " + cut.join(", ")));
+        shot(QString("10-%1").arg(window.width()));
+    }
+    shell.setFixedSize(1440, 900);
+    shell.renderDesign();
+    QTest::qWait(400);
     // Selection comes from the table, not from picks in the view.
     auto highlighted = [&] {
         const auto &t = Theme::tokens(Theme::current());

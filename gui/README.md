@@ -2466,6 +2466,16 @@ with the Obstacle role (exact distance, `ringOpening`/`ringOuter` in
 `axial_offset` link them. A flat end is aspect 0. Window route:
 `--verify-tank-family DIR`; unit suites `tankFamilyRing` and `tankFamilyModel`.
 
+DESIGN > INSERT > Import planar cavity (`design.import_cavity`, SE-FIT D2) reads
+a closed convex shell as one plane Patch Wall per coplanar facet group. The model
+is `gui/cad/planarcavity.{h,cpp}` (no widgets; checks run in the order scale,
+manifold, closed, normals, convex, planes) and the form is
+`planarcavitypanel.cpp`. The dim `cavity` groups the walls, and each FeatureLink
+names the hidden reference, the group and its fingerprint. The generator writes one
+inward constraint per wall (`planes` in the containment). Window route:
+`--verify-planar-cavity DIR`; unit suites `planarCavityGroups`,
+`planarCavityRefusals` and `planarCavityStudy`.
+
 `sweep_run` accepts a full design JSON object or a session and expands named
 document parameters by `values`, `linspace: [a,b,n]`, or decimal-exponent
 `logspace: [a,b,n]`, using grid or equal-length zip. Warm sweeps require runtime

@@ -46,3 +46,46 @@ Neighbor routes, regressions.ps1 -Build build-gui.
 The runner's default build tree, build-21-gui, is from October: always pass -Build build-gui.
 bin/ evolver-gui, evolver-gui-unit and evolver-mcp updated, cmp OK; engine and CLI unchanged.
 Not run: the form in an attached agent session.
+
+SE-FIT D2 and Screen 10: Import planar cavity (2026-12-23)
+Built with Qt 6.8.3 and MinGW 13.1.0 in build-gui; engine and CLI unchanged.
+
+What it is: DESIGN > INSERT > Import planar cavity. A Properties form reads an STL, OBJ or PLY
+shell into a preview, checks it (scale, manifold, closed, normals, convex, planes) and groups its
+coplanar facets. Create cavity writes one Wall per group with one inward constraint, a gas start
+and a hidden reference that keeps the group identity, as one Design Undo entry.
+
+Unit suites, final build: planarCavityGroups 70, planarCavityRefusals 33, planarCavityStudy 24
+(3 of these only write the datafiles), all PASS.
+  groups     12 facets become 6 planes; planes, corners and capacity equal a native Box to
+             1e-15 m and 1e-18 m^3
+  refusals   leak, 0.01 mm gap, one inverted facet, fin and repeated facet (nonmanifold), notch,
+             step, recess, two shells, curved wall, wrong unit, too thin: each has its own reason
+             and leaves the design unchanged. A shell with every facet inward is accepted.
+CLI, check-planar-cavity.py on the exported datafiles: 12/12 PASS.
+  native     2 mm bubble at the lid, against a native flat DomedTank with the same floor and lid:
+             energy differs by 1e-14, pressure by 1e-10 (relative)
+  force      on the lid by virtual work 1.39690 against buoyancy 1.39692, upward, in both
+  six planes a weightless bubble pressed on four walls equals six hand-written planes to 3e-13
+  limit      the default 5 mm start (Bond 8.7) did not converge on its coarse mesh, in the native
+             file as well, so the gravity case uses 2 mm.
+Window route planar-cavity, DPR 1.5: 67/67, RESULT PASS. Refusals, preview, table selection,
+Create, Undo, save, Apply to the engine; every row fits at 1280 x 800 and 1000 x 768.
+Fixed after looking at the captures: a refused file left a tall empty table that made the form
+scroll at 1440 x 900.
+Screen 10 against the approved mockup, light and dark: pass with differences. Extra Size and
+Capacity rows and a status text; the tolerance unit is in its label; walls are grey with thin
+outlines, without dashes for hidden edges; the seed's color varies by feature and it is smaller
+than drawn; the buttons follow the form. The black Browser check boxes in light are FIX-182. Sign-off pending.
+Selection uses the table only, although FIX-069 is marked fixed.
+
+Full unit run: 469 suites, 15906 checks, all PASS.
+Neighbor routes, regressions.ps1 -Build build-gui: planar-cavity 61, tank-family 59,
+design-commands 316, design-layout 170, design-workspace 128, workspace-visual 231,
+cad-import 78, cad-convert 51, cad-reimport 45, fluid-core 102, fluid-physics 170,
+tank-reference 31, all PASS. control-help 57/58, only the known FIX-333.
+Both ran before the small-window checks were added to verify_planarcavity.cpp, the only source
+change after them; the three planarCavity suites, controlHelpLint and the route were repeated.
+bin/ evolver-gui, evolver-gui-unit and evolver-mcp updated, cmp OK; engine and CLI unchanged.
+Not run: fluid-vanes (30 min, 7 known failures, FIX-195), because every generator change since D1
+applies only to walls with the `cavity` dim, by reading the diff. Not available: an MCP tool for the import.
