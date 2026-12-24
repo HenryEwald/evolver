@@ -230,7 +230,8 @@ UNIT_SUITE(planarCavityStudy)
     const auto a = read(box(40, 30, 20));
     CavityOptions options;
     options.potential = "Uniform gravity";
-    const auto made = cavityDesign(cavityBase(false), a, options, "source", ids);
+    const auto base = cavityBase(false);
+    const auto made = cavityDesign(base, a, options, "source", ids);
     u.check(made.design && made.design->gravity.enabled && made.note.contains("ambient"), "gas start in water under gravity: " + made.why + made.note);
     if (!made.design)
         return;
@@ -263,23 +264,35 @@ UNIT_SUITE(planarCavityStudy)
     u.check(!study.warnings.join(" ").contains("does not touch"), "no wall is reported as left out: " + study.warnings.join("; "));
     for (const auto &check : designChecks(*made.design))
         u.check(check.severity != DesignCheck::Error, "no error in Checks: " + check.message);
-    save(u, "imported", study);
     save(u, "imported-still", generate(*still.design));
-    // The native tank with the same floor and lid; its side wall is out of reach.
-    auto native = *made.design;
-    const auto gas = native.features.last();
-    Feature tank;
-    tank.id = "tank";
-    tank.name = "Tank";
-    tank.kind = FeatureKind::DomedTank;
-    tank.role = Role::Wall;
-    tank.dims = {{"radius", "15"}, {"length", "20"}, {"low_aspect", "0"}, {"high_aspect", "0"}, {"wall", "1"}};
-    tank.origin.z = "10";
-    native.features = {tank, gas};
-    const auto nativeStudy = generate(native);
-    u.check(nativeStudy.errors.isEmpty(), "native tank generates: " + nativeStudy.errors.join("; "));
-    save(u, "native", nativeStudy);
-    // Same field by hand: six plain planes in the engine's own convention.
+    // Comparison cases for the CLI: a 2 mm bubble below the lid, in the imported
+    // box and in the native flat tank with the same floor and lid, whose side
+    // wall is out of reach. With both lids 1 mm higher, the energy difference
+    // is the force on the lid.
+    for (const double height : {20., 21.}) {
+        const QString suffix = height == 20 ? "" : "-raised";
+        auto imported = cavityDesign(base, read(box(40, 30, height)), options, "source", ids);
+        u.check(imported.design.has_value(), "comparison box: " + imported.why);
+        if (!imported.design)
+            return;
+        auto &gas = imported.design->features.last();
+        gas.origin.z = QString::number(height - 2.2);
+        gas.dims["radius"] = "2";
+        gas.meshLength = "0.4";
+        auto native = *imported.design;
+        Feature tank;
+        tank.id = "tank";
+        tank.name = "Tank";
+        tank.kind = FeatureKind::DomedTank;
+        tank.role = Role::Wall;
+        tank.dims = {{"radius", "15"}, {"length", QString::number(height)}, {"low_aspect", "0"}, {"high_aspect", "0"}, {"wall", "1"}};
+        tank.origin.z = QString::number(height / 2);
+        native.features = {tank, native.features.last()};
+        const auto nativeStudy = generate(native);
+        u.check(nativeStudy.errors.isEmpty(), "native tank generates: " + nativeStudy.errors.join("; "));
+        save(u, "native" + suffix, nativeStudy);
+        save(u, "imported" + suffix, generate(*imported.design));
+    }
     auto edit = *made.design;
     for (auto &f : edit.features)
         if (f.id == made.gas) {
