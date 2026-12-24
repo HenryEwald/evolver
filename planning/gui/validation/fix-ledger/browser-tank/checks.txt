@@ -1,0 +1,43 @@
+Browser check boxes and tank preview (FIX-182, FIX-183), 2026-12-24
+
+Base: 1d0c0aad. Candidate: c8598f2f on claude/fix-ledger. Windows 11, Qt 6.8.3, MinGW 13.1.
+sha256 (first 16)  candidate evolver-gui.exe e9f2a089d1fe956d
+
+CAUSES
+  FIX-182  The tree's transparent background is also the Base and Window colour of its rows. Fusion fills a check box
+           with Base without its alpha, which is black, and draws its frame in a shade of Window, which is invisible.
+           In dark the black box looked normal, but it had the same fault.
+  FIX-183  A domed tank was opaque unless it had its own baffle or gas start. The lower half showed the ground grid in
+           front of it, not a mesh of the wall. The wall also kept the dark theme's colour after a system theme change,
+           because only the Theme setting redrew the Design scene.
+           With the wall see-through, a third fault showed: each translucent layer lowered the framebuffer's alpha, so
+           the light window came through and overflowed into yellow or magenta patches.
+
+FIXES
+  c61cddf8  The row's Base is the panel colour. A domed tank is translucent (alpha 0.25) in both halves while a fluid in
+            the design is shown. It uses one grey in both themes, because the Design viewport is dark in both.
+            Translucent layers keep the framebuffer opaque. A system theme change redraws the scene, icons and Editor.
+  c8598f2f  The frame of the box is a shade of the muted text colour.
+
+METHOD
+  Route early-fixes builds a tank with gas, opens Limit search and changes the system theme dark, light, dark. It reads
+  the pixels of a checked and an unchecked box, the wall's triangles, the framebuffer's alpha and the wall's contrast.
+  Real window off the desktop, no focus. The limit-search capture 01 now redraws the scene as a real theme change does.
+
+RESULTS
+  early-fixes, before the fixes      27/36: all 9 checks of boxes and wall fail (light, unchecked: 210 of 210 px black)
+  early-fixes, framebuffer check     fails before its fix, 20262 px not opaque; passes after
+  early-fixes, frame check           fails in dark before its fix (contrast 3.6 of 255); passes after
+  early-fixes, candidate             45/45 at display scales 1.0, 1.5 and 2.0
+  unit designScene                   2 of 24 fail before, 24 pass after (hidden or suppressed gas leaves the tank opaque)
+  limit-search, setup mode 1         1186/1186 at scales 1.0 and 1.5
+  tank-family 59, design-start 17, settings 173, acceleration-ui 26, planar-cavity 67, steady-spin 56,
+  design-datafile 70, design-save-follow 51: all pass
+  Run at c61cddf8: section 64, stl-export 145 and sequence 125 (both at scale 1.0), all unit suites (481, 16387 checks)
+  NOT RUN: serial routes that take focus (visual-fixes, design-layout, design-booleans, tank-reference and others).
+
+CAPTURES
+  Viewed in light and dark at scales 1.0 and 1.5: limit-search 01 beside approved/01-light.png, and early-fixes tank and
+  box captures. The gas, the event plane and both halves of the wall read clearly. The boxes have a frame, a fill and a
+  mark of the theme. The wall is a grey shell; the approved picture is an illustration with a blue wall and outline.
+  Seen and recorded: the Tank and Gas icons are hard to see in light (FIX-437).

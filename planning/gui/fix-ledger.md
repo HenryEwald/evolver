@@ -2547,7 +2547,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: themed check indicators in light, matching the rest of the light palette.
 - Workaround: None. Cause unknown; may be limited to a runtime theme switch.
 - Evidence: [Session 34](validation/se-fit-1a/screens.md), fit34/k100 and fit33/setup 01-light.png.
-- Status: Reproduced
+- Status: Fixed (c61cddf8, c8598f2f, [browser and tank checks](validation/fix-ledger/browser-tank/checks.txt))
 
 ### FIX-183: Design preview draws the domed tank as an opaque dark upper hemisphere
 
@@ -2564,7 +2564,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: a translucent or wire tank wall in both halves, as in approved screen 01, so the gas and plane read clearly.
 - Workaround: None.
 - Evidence: [Session 34](validation/se-fit-1a/screens.md), fit34/k100 01-dark.png and 01-light.png.
-- Status: Reproduced
+- Status: Fixed (c61cddf8, [browser and tank checks](validation/fix-ledger/browser-tank/checks.txt))
 
 ### FIX-184: fluid_solve plain-gradient energy-change stop certifies a creeping tilted bubble as converged
 
@@ -5651,4 +5651,21 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: clear the highlight on the dock before the callout
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 38)
 - Triage: Seen in the route's capture. A highlighted target that contains the callout's own target should not block the tag.
+- Status: Reproduced
+
+### FIX-437: Coloured feature icons are hard to see in the light theme
+
+- Date: 2026-12-24
+- Build: c8598f2f, and the same in 678bab9c
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: route early-fixes: Design with a tank and gas, light theme.
+- Observed: The Tank and Gas icons in the Browser and the history bar are pale. The Tank icon almost vanishes on the Browser panel over the dark viewport.
+- Expected: The icons read as clearly as in the dark theme.
+- Evidence: gui/resources/icons/evolver/ev-wall.svg has the fixed stroke #b8c0cc and ev-bubble.svg #9fd0ff. 32 ev- icons have a fixed stroke colour, and Theme::icon() replaces only currentColor. [browser and tank checks](validation/fix-ledger/browser-tank/checks.txt)
+- Error text: none
+- Workaround: none
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 39)
+- Triage: Give each fixed colour a light variant in Theme::icon(), or theme tokens for the feature colours.
 - Status: Reproduced
