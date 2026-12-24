@@ -46,14 +46,14 @@
       }
     },
     "matlab": {
-      "command": "C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\task75\\matlab-mcp-server-windows-x64.exe",
+      "command": "C:\\Users\\Henry\\Documents\\Research\\evolver\\build-mcp-gui\\task-46-resume\\matlab-mcp-server-windows-x64.exe",
       "args": [
         "--matlab-root=C:\\Program Files\\MATLAB\\R2025b",
-        "--initial-working-folder=C:\\Users\\Henry\\Documents\\evolver\\research\\jaron-2008",
+        "--initial-working-folder=C:\\Users\\Henry\\Documents\\Research\\evolver\\research\\jaron-2008",
         "--matlab-display-mode=nodesktop",
         "--matlab-session-mode=new",
         "--disable-telemetry=true",
-        "--log-folder=C:\\Users\\Henry\\Documents\\evolver\\build-mcp-gui\\cc47-matlab-logs"
+        "--log-folder=C:\\Users\\Henry\\Documents\\Research\\evolver\\build-mcp-gui\\matlab-logs"
       ]
     }
   }
