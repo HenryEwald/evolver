@@ -1,0 +1,55 @@
+Solves that stop early or diverge (FIX-147, FIX-184, FIX-335), 2026-12-24
+
+Base: 8ed63127. Candidate: f29cb4bf on claude/fix-ledger. Decision D-282. Raw output: build-native-270/t32.
+Energies are engine energies. "CL" is the length of the contact line.
+
+FIX-184  Two dumps recorded in SE-FIT 51 (tilted dome, Bond 0.3125 and 0.5), and three settled dumps, continued
+  with conjugate gradients in blocks of 50 steps until a block changes the energy by at most 50 * 1e-7.
+                      recorded energy    blocks   after the blocks   long CG run of the ledger entry
+  0.3125 (creeping)   2.05805091735      29       2.05218860051      2.05214806640
+  0.5    (creeping)   2.0528515178       27       2.04548906341      2.04554219918
+  settled, untilted   2.06088722537      2        2.0608629639
+  settled, tilted -   2.0225972296       3        2.02248310415
+  settled, tilted +   2.02249348374      2        2.02247357229
+  limit_search_find on the same tank (gravity tilted 10 degrees), candidate MCP server, both end points:
+                      energy             converged
+  0.3125              2.0520529378868    true, at equilibrium (the base recorded 2.05805 as converged)
+  0.5                 2.0456054132413    true, at equilibrium
+  The search was stopped by hand during its third probe. An untilted search certified all three probes and ended
+  as failed, because its last midpoint lay within the plane tolerance (side indeterminate).
+  evolver-gui-unit mcpCriticalFill: one small plain step, a creeping block, another state's certificate, an
+  interrupted block and too many blocks do not certify.
+  Conjugate gradients after a solved fill wind the contact line of a cylinder without gap energy (CL 23.03 to
+  4e31, energy -3e24), as D-165 found. Those contacts are reported as unknown.
+
+FIX-335  Cylinder tank, radius R mm, fill height z, no gap energy, 90 degrees. G = Bond*z*s^2/R, with s the
+  longest contact edge of the seed. A contact line that stays round has CL 23.03 at R = 10.
+  R   mesh  fill    G      result
+  10  2     0.10    0.15   CL 23.025, bounded
+  3   1     0.5     0.20   CL 6.902, bounded
+  10  1     0.5     0.20   CL 23.032, bounded
+  10  2     0.25    0.39   CL 23.025, bounded
+  10  2     0.30    0.46   CL 23.025, bounded
+  10  2     0.35    0.54   "converged" with CL 25.59
+  10  2     0.40    0.62   "converged" with CL 26.37
+  10  2     0.5     0.77   energy -5e9 without refinement, "converged" with CL 48.29 after one refinement
+  30  3     0.5     1.8    energy -9e26, ERROR 1258
+  10  4     0.5     3.1    energy -5e5 to -3e7
+  The generator refuses G > 0.5 and names both remedies. With CONVEX the same unrefined 2 mm design reaches
+  680.250217; the exact flat surface (tension pi R^2 + Bond V z/2) is 680.62.
+
+FIX-147  Template 01-sessile-drop, dimensionless, contact angle 60, volume 4.
+  tension 1, Bond 9777      base: energy -2.7e184. Candidate: refused, "gravity would flatten Drop to 0.011 of its
+                            seed height (Bond number 9777)". Smaller step limits (0.1, 0.02, 0.004) also diverged.
+  tension 1, Bond 300 to 1500, mesh 0.25: bounded in 12 s runs. Bond 3000 diverged. Mesh 0.12, Bond 700 diverged.
+  The limit, a puddle below 1/20 of the seed height, corresponds to about Bond 500 for this drop at 90 degrees.
+  tension 72.75 (Bond 134.4) base: energy -2.0e180. Candidate, scale_limit 1/72.75: 3485.2542 = 72.75 * 47.907,
+                            still falling at the 2000-step cap. Independent axisymmetric profile (drop-profile.py
+                            134.39572357250859 4 60 6000): 47.3518, so the mesh result is 1.2 percent above it.
+
+Checks
+  evolver-gui-unit: 481 suites, 16376 passed, 0 failed. New suite generatorLoadLimits, 9 checks.
+  Routes: critical-fill 42/42, regime-map 53/53, mcp-capture 92/92, fluid-gg 109/109, fluid-sweep 50/50, agent 62/62.
+  limit-search 1666/1670 and channel-physics 371/372, with the same failures as the baseline (FIX-401, FIX-145).
+  Not run: serial routes that take focus (fluid-core, fluid-physics, fluid-walls, fluid-multiphase, fluid-vanes).
+  Read instead: their cylinder tank gate has gravity off, and the fluid-core loaded drop stays above the 1/20 limit.

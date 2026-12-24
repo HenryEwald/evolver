@@ -2071,7 +2071,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 12
 - Card: N2c (D-270 fixtures)
 - Triage: not traced. Check whether the gravity integrand or the plate constraint lets vertices cross the plate first; the dimensionless bond coefficient itself matches D-186 (sigma0 = 1).
-- Status: open
+- Status: Fixed (f29cb4bf, [solve stop checks](validation/fix-ledger/solve-stop/checks.txt))
 
 ### FIX-148: regression route `display`: the edge-visibility flip check reads a later dispatch
 
@@ -2582,7 +2582,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Workaround: study conjugate_gradient on (CG approach, plain certificate) for tilted families; check with a CG continuation of the solved dump.
 - Evidence: build-gui/fit51/cg.log, cg00.log, mz-p00.log, mz-p01.log, win-p00.log, win-p01.log.
 - Triage: reproduced
-- Status: open
+- Status: Fixed (f29cb4bf, [solve stop checks](validation/fix-ledger/solve-stop/checks.txt))
 
 ### FIX-185: Limit search setup fails three visible-reason checks
 
@@ -5070,7 +5070,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: refine first. `r` and then fluid_solve converged to 683.5456.
 - Session: Claude Code, 2026-12-23 (relay D3)
 - Triage: probably the gap between a chord and the round wall; not confirmed. A 4 mm mesh with spin ran away too, after one refinement.
-- Status: Reproduced
+- Status: Fixed (f29cb4bf, [solve stop checks](validation/fix-ledger/solve-stop/checks.txt))
 
 ### FIX-401: regression route `limit-search`: four preview, chooser and history checks fail at display scale 1.5
 
