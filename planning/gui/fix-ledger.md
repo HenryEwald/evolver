@@ -2844,8 +2844,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/eval_sec.c:975-990, src/eval_all.c:822-829, src/evaltree.c:1874-1888, src/yexparse.c:3417-3425
 - Workaround: For interior arguments use (log(1+x)-log(1-x))/2.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: atanh(0) was nan in the second-order evaluator, and the gradient evaluator accepted -1 and below. All paths now use the library function and report both ends of the domain, also for literals.
+- Status: Fixed (50c5e5c7, [inverse function checks](validation/fix-ledger/inverse-functions/checks.txt))
 
 ### FIX-201: tanh of a finite argument can become NaN only at runtime
 
@@ -2860,8 +2861,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/evaltree.c:1852-1855, src/yexparse.c:3402-3410, src/eval_all.c:798-804, src/eval_sec.c:933-942
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: nan from 400 in eval() and from 710 in the other paths. All paths now use the library tanh, with derivatives from 1/cosh.
+- Status: Fixed (50c5e5c7, [inverse function checks](validation/fix-ledger/inverse-functions/checks.txt))
 
 ### FIX-202: asinh loses large negative arguments through cancellation
 
@@ -2876,8 +2878,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/yexparse.c:3432-3440, src/evaltree.c:1857-1859, src/eval_all.c:806-811, src/eval_sec.c:945-954
 - Workaround: For this negative range evaluate -asinh(-x).
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: asinh(-1e10) was -inf and asinh(-1e5) had 7 correct digits, in all paths. real_asinh() now serves all four.
+- Status: Fixed (50c5e5c7, [inverse function checks](validation/fix-ledger/inverse-functions/checks.txt))
 
 ### FIX-203: asin at either endpoint divides by zero in the gradient evaluator
 
@@ -2892,8 +2895,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/eval_all.c:844-856, src/eval_sec.c:865-880
 - Workaround: Keep derivative evaluations strictly inside the domain.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: the gradient at 1 was infinite. It is now error 2579, as for acos and the Hessian. The clamped value outside [-1,1] is documented and stays.
+- Status: Fixed (50c5e5c7, [inverse function checks](validation/fix-ledger/inverse-functions/checks.txt))
 
 ### FIX-204: Constant idiv bypasses the converted-divisor check
 
