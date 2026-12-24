@@ -4382,8 +4382,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:168-176, src/method1.c:202-222, src/method1.c:235-269, src/method1.c:347-353
 - Workaround: Remove zero-length edges before differentiation.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: force and Hessian nan. A zero-length linear or Lagrange edge now gives zero force and stiffness, as the quadratic model did.
+- Status: Fixed (198efa5b, [arc checks](validation/fix-ledger/arcs/checks.txt))
 
 ### FIX-291: Quadratic circular arc length assumes two coordinates despite advertised arbitrary dimension
 
@@ -4398,8 +4399,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:909-923, src/method1.c:2470-2478, src/method1.c:2555-2558, src/method1.c:2767-2776, src/method1.c:2838-2864, src/method1.c:2874-2890
 - Workaround: Use this method only for 2D models.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: a half circle in the xz plane had length 2, a vertical edge 0. Value, gradient and Hessian now work in any dimension. An infinite arc stops force and Hessian with error 8764.
+- Status: Fixed (198efa5b, [arc checks](validation/fix-ledger/arcs/checks.txt))
 
 ### FIX-292: Circular arc area accepts dimensions incompatible with its derivative arrays
 
@@ -4414,8 +4416,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:2507-2514, src/method1.c:2555-2558, src/method1.c:3007-3013, src/method1.c:3022-3044, doc/quants.htm:929-941
 - Workaround: Use circular_arc_area in 2D only.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: accepted without a message. The quadratic model now needs dimension 2 (error 8765). The linear model still equals edge_area in any dimension.
+- Status: Fixed (198efa5b, [arc checks](validation/fix-ledger/arcs/checks.txt))
 
 ### FIX-293: Evaluating circular arc length can move a fixed midpoint
 
@@ -4430,8 +4433,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:3756-3763, src/method1.c:2774-2789, src/method1.c:2825-2831
 - Workaround: Center the control point before fixing it.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: printing the length moved a fixed midpoint to (0,1). Evaluating moves nothing now. After vertices move, center_arc_midpoints() centers free midpoints of edges whose arc length is in the energy or a constraint.
+- Status: Fixed (198efa5b, [arc checks](validation/fix-ledger/arcs/checks.txt))
 
 ### FIX-294: Spherical arc length value fallback can write into an absent gradient
 
@@ -4446,8 +4450,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:125-126, src/quantity.c:1076-1093, src/quantity.c:1479-1481, src/method1.c:3325-3330, src/method1.c:202-211, src/method1.c:338-340
 - Workaround: Keep this spherical method in the linear model.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: the value did call the gradient routine, so as the default length it left total_length 0. No null write was seen in these runs. It now calls the edge_length value.
+- Status: Fixed (198efa5b, [arc checks](validation/fix-ledger/arcs/checks.txt))
 
 ### FIX-295: Spherical edge area gradient scales incorrectly with sphere radius
 
@@ -5504,4 +5509,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Use a plane constraint for such vertices, or fix them.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 25)
 - Triage: Confirmed by running.
+- Status: Reported
+
+### FIX-429: Tangent of a circular arc edge has no third component
+
+- Date: 2026-12-24
+- Build: 198efa5b (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only. Follow vertex popping in a quadratic string model in three dimensions with circular_arc_draw on, which circular_arc_length switches on.
+- Observed: get_edge_tail_tangent() computes the arc from x and y and sets x[0] and x[1] only. The caller keeps whatever its vector held in x[2]. If two points coincide it returns a zero tangent, also when the edge has a chord.
+- Expected: The tangent of the arc in the plane of its three points.
+- Evidence: src/utility.c:1470-1491, src/verpopst.c:104, src/verpopst.c:324, src/verpopst.c:1030
+- Workaround: Turn circular_arc_draw off before popping vertices in three dimensions.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 27)
+- Triage: unconfirmed
 - Status: Reported

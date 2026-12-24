@@ -1,0 +1,40 @@
+Edge and circular arc lengths and areas (FIX-290 to FIX-294), 2026-12-24
+
+Base: cebb99aa (engine source of 56f35827). Candidate: 198efa5b, on claude/fix-ledger. Windows 11, TDM-GCC 10.3, -p1.
+sha256 (first 16)  base evolver.exe 22575e64236cb9a6   candidate f8d92d948f752832, evolver-engine.exe 61d39c93917b5ad6
+
+CHECK  py -3 scripts/arc-check.py <evolver>     (2 seconds)
+  Base: 41 of 104 pass. Candidate: 104 of 104.
+  One edge. The energy is compared with a 50-digit value, __force and the Hessian eigenvalues (ritz) with 50-digit
+  central differences. Bounds: 1e-13, 1e-9 and 1e-7. Arcs turn by 0.2 to 5.5 radians, with the midpoint at 0.5 or 0.3
+  of the arc, in 2, 3 and 4 dimensions. Many base cases with the midpoint at 0.3 fail only because loading moved it.
+
+RESULTS                                                      base                       candidate
+FIX-290  linear or Lagrange edge of length 0: Hessian        nan                        0
+         force                                               nan or infinite energy     0
+FIX-291  half circle in the xz plane: length                 2                          3.14159265358979
+         edge with constant x and y, length 2                0                          2
+FIX-292  circular_arc_area, quadratic, 3 dimensions          no message                 error 8765
+         linear model, 3 dimensions (same as edge_area)      -9                         -9
+FIX-293  fixed midpoint (0.6,0.8) between (-1,0) and (1,0), after printing the length:
+                                                             (0,1)                      (0.6,0.8)
+         free midpoint, after g with scale 0                 (0,1)                      (0,1)
+         midpoint on a constraint, or length only measured   (0,1)                      (0.6,0.8)
+FIX-294  spherical_arc_length as default length, quadratic and Lagrange, -p1 and -p2:
+         total_length                                        0                          the same as edge_length
+         It called the gradient routine for the value. No write through a null gradient was seen in these runs.
+Coincident points: midpoint on an endpoint, chord 5: length  0                          5
+         all three together, or closed ends                  0                          0, finite derivatives
+         midpoint beyond the ends on their line: length      the chord                  inf
+         force and Hessian there                             up to 1e32, or inf         error 8764
+
+WHOLE MODELS  (length_method_name circular_arc_length, area_method_name circular_arc_area, quadratic, g 180 with r,
+  then hessian_seek 3 times and hessian twice)
+  one cell of area 1:            3.54490770181103 in both, exact 2 sqrt(pi) = 3.54490770181103; also in a torus
+  two cells, areas 1 and 1.3:    6.8085491108425 in both
+  Before the Hessian steps the two-cell energies differ (6.80854911, 6.80855170), because loading no longer recenters.
+
+NEIGHBORS
+  cube, cat, mylarcube in the quadratic model: the final energy output is identical in both builds.
+  spring, curvature, content, iterate, orientation, simplex and settings checks: pass.
+  smoke, threaded-hessian, test_real_engine: pass. Unit: 477 suites, 16227 checks, 0 failed.
