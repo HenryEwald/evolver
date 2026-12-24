@@ -1189,6 +1189,7 @@ extern int one_sided_lagrange_attr;
 /* print_array modes */
 #define PRINT_PLAIN 1001
 #define PRINT_DUMP  1002
+#define PRINT_ATTR  1003  /* element attributes: strings plain, reals exact */
 
 /* vertex averaging modes */
 #define NOVOLKEEP 0

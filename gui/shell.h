@@ -971,11 +971,10 @@ public:
     // A checkpoint is *not* an Undo (D-010). It is a labelled, validated pair
     // of files: the engine's own `dump` of the live surface, and a manifest
     // that records what that dump was taken from and what it is worth. What a
-    // dump preserves was measured in phase 19 rather than assumed - structure,
-    // counts and settings identical, coordinates and everything derived from
-    // them equal to about 1e-15 relative, because `src/dump.c` writes a
-    // coordinate as `%17.15g` - so a restore is reported at that bound and
-    // never as an exact return to a previous instant.
+    // dump preserves is measured (scripts/dump-check.py): structure, counts,
+    // settings, coordinates and parameters identical, recomputed energies and
+    // volumes equal to about 1e-15 relative. A restore is reported at that
+    // bound and never as an exact return to a previous instant.
     struct Checkpoint
     {
         QString manifestPath,dumpPath,label,createdUtc,modelPath,originModel;

@@ -991,6 +991,7 @@ void kb_error(
         /* An exporter or snapshot capture unwound by this error still has
            its callbacks installed; put the screen device back. */
         graph_callbacks_unwind();
+        dump_unwind();
         if ( subshell_depth == 0 )
           temp_free_all();
         if ( exit_after_error ) my_exit(errnum);
@@ -1065,6 +1066,7 @@ bailout:
   }
   #endif
 
+  dump_unwind();  /* before closing outfd, which may be the dump file */
   if ( outfd != stdout )
   { if ( outfd != NULL )
     {

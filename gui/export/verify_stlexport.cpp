@@ -600,7 +600,7 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
         check(read && c->source().kind == "retained" && c->source().transforms.size() == 2 &&
                   StlExport::sameMatrix(c->source().transforms.value(1), StlExport::reflection(0)),
               "retained halfcat-r.dmp: the reader engine publishes the same 2 view transforms: " + c->status());
-        // The dump stores 15 significant digits, so compare topology exactly
+        // This retained dump stores 15 significant digits, so compare topology exactly
         // and bounds to 1e-13 rather than the triangles bit for bit.
         const bool chosen = operation("View transform 1");
         const auto &rd = c->plan().d;

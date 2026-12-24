@@ -6,9 +6,9 @@
 #include <cmath>
 
 namespace HistoryPolicy {
-// D-269: src/dump.c writes coordinates with %17.15g, so a reloaded dump and
-// every step replayed after it agree to about 1e-15 relative, not exactly
-// (planning/gui/validation/19-dump-reload/audit.txt). Structure must match.
+// D-269: a reloaded dump has the same coordinates, but the engine recomputes
+// energies and volumes and starts replay without its earlier optimizer state,
+// so numbers agree closely, not exactly. Structure must match.
 bool matches(const QJsonValue &a,const QJsonValue &b,QString key)
 {
     if(a==b) return true;

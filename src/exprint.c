@@ -2457,13 +2457,7 @@ void exprint_recur(
          return;
 
       case PUSHCONST_NODE:
-#ifdef FLOAT128
-         sprintf(pos,"%1.*Qg",DPREC,node->op1.real);
-#elif defined(LONGDOUBLE)
-         sprintf(pos,"%1.*Lg",DPREC,node->op1.real);
-#else
-         sprintf(pos,"%1.15g",node->op1.real);
-#endif 
+         strcpy(pos,exact_real(node->op1.real));
          pos += strlen(pos);
          return;
 

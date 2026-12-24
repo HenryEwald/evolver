@@ -32,11 +32,73 @@ char *color_names[] = {
      };
 #define COLORNAME(n) (((n)<-1)||((n)>WHITE)?"black":color_names[(n)+1])
 
+#if defined(_WIN32) && !defined(_WIN32_WINNT)
+#define _WIN32_WINNT 0x0600  /* GetFinalPathNameByHandle */
+#endif
 #include "include.h"
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <errno.h>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 #include "lex.h"
 #include "ytab.h"
 
 void list_forwards (void);
+
+/* Room for any datafile name, an MPI task suffix and ".dmp". */
+#define DUMPNAMESIZE (PATHSIZE+40)
+
+/**************************************************************************
+*
+* function: exact_real()
+*
+* purpose: Shortest decimal text that reads back as the same REAL, using the
+*          same atof() as the datafile scanner.
+* return:  Pointer to one of a few rotating static buffers, so several
+*          results can be used in one sprintf.
+*/
+
+char *exact_real(REAL value)
+{ static char bufs[8][64];
+  static int next;
+  char *buf = bufs[next];
+  int prec;
+
+  next = (next+1) % 8;
+  for ( prec = DPREC ; prec <= DPREC+5 ; prec++ )
+  { volatile REAL back; /* no extra register precision in the comparison */
+#ifdef FLOAT128
+    sprintf(buf,"%.*Qg",prec,value);
+#elif defined(LONGDOUBLE)
+    sprintf(buf,"%.*Lg",prec,value);
+#else
+    sprintf(buf,"%.*g",prec,(double)value);
+#endif
+    back = (REAL)atof(buf);
+    if ( back == value ) break;
+  }
+  return buf;
+} // end exact_real()
+
+/**************************************************************************
+*
+* function: default_dump_name()
+*
+* purpose: Datafile name plus ".dmp", in a buffer of DUMPNAMESIZE.
+*/
+
+static void default_dump_name(char *dest)
+{
+  strncpy(dest,datafilename,PATHSIZE-1);
+  dest[PATHSIZE-1] = 0;
+#ifdef MPI_EVOLVER
+  sprintf(dest+strlen(dest),".task%d",this_task);
+#endif
+  strcat(dest,".dmp");
+} // end default_dump_name()
 
 /********************************************************
 *
@@ -50,12 +112,10 @@ void list_forwards (void);
 
 void dump()
 {
-  char name[200];
-  char defaultname[200];
+  char name[DUMPNAMESIZE];
+  char defaultname[DUMPNAMESIZE];
 
-  /* construct default name */
-  strncpy(defaultname,datafilename,sizeof(defaultname)-5);
-  strcat(defaultname,".dmp");
+  default_dump_name(defaultname);
   sprintf(msg,"Enter name of dump file (%s): ",defaultname);
   prompt(msg,name,sizeof(name));
   if ( name[0] == 0 ) do_dump(defaultname);
@@ -82,6 +142,8 @@ void print_data_value(
 
     switch ( type )
     { case REAL_TYPE:
+          if ( mode == PRINT_DUMP || mode == PRINT_ATTR )
+          { strcpy(dest,exact_real(*(REAL *)src)); break; }
           sprintf(dest,
 #ifdef FLOAT128
               "%2.*Qg",DPREC,*(REAL *)src);
@@ -263,7 +325,7 @@ void print_array_attribute(
   size_t linelength;
 
   if ( ex->array_spec.dim == 0 ) /* scalar */
-  { print_data_value(msg,ex->type,spot,msgmax-5,PRINT_PLAIN);
+  { print_data_value(msg,ex->type,spot,msgmax-5,PRINT_ATTR);
     outstring(msg);
     return;
   }
@@ -278,7 +340,7 @@ void print_array_attribute(
     { outstring("{"); depth++; spots[depth] = 0; continue; }
     if ( depth == ex->array_spec.dim )
     { for ( k = 0 ; k < ex->array_spec.sizes[depth-1] ; k++ )
-      { print_data_value(msg+strlen(msg),ex->type,spot,msgmax-100,PRINT_PLAIN);
+      { print_data_value(msg+strlen(msg),ex->type,spot,msgmax-100,PRINT_ATTR);
         spot += ex->array_spec.itemsize;
         if ( k < ex->array_spec.sizes[depth-1] - 1 ) 
         { strcat(msg,",");
@@ -428,9 +490,9 @@ void top_dump(FILE *fd  /* destination file */)
 
   if ( web.motion_flag )  /* do scale before parameters, since scale is
                              parameter attribute */
-     { sprintf(msg,"SCALE: %2.15g     FIXED\n\n",(DOUBLE)web.scale); outstring(msg); }
+     { sprintf(msg,"SCALE: %s     FIXED\n\n",exact_real(web.scale)); outstring(msg); }
   else if ( web.scale != 0.1 )
-     { sprintf(msg,"SCALE: %2.15g\n\n",(DOUBLE)web.scale); outstring(msg); }
+     { sprintf(msg,"SCALE: %s\n\n",exact_real(web.scale)); outstring(msg); }
 
   list_top_procedures(LIST_PROTO); /* protos here, in case of on_assign_call */
 
@@ -461,39 +523,17 @@ void top_dump(FILE *fd  /* destination file */)
         else 
             sprintf(msg,"PARAMETER %s ",g->name); 
     outstring(msg); 
-#ifdef FLOAT128
-         sprintf(msg,"= %2.*Qg ",DPREC,g->value.real); 
-         outstring(msg); 
-#elif defined(LONGDOUBLE)
-         sprintf(msg,"= %2.*Lg ",DPREC,g->value.real); 
-         outstring(msg); 
-#else
-         sprintf(msg,"= %2.15g ",g->value.real); outstring(msg); 
-#endif 
+         sprintf(msg,"= %s ",exact_real(g->value.real)); outstring(msg);
          if ( g->attr.varstuff.delta != OPTPARAM_DELTA 
            && g->attr.varstuff.delta != 0.0 )
          {
-#ifdef FLOAT128
-            sprintf(msg,"pdelta = %2.*Qg ",DPREC,g->attr.varstuff.delta); 
+            sprintf(msg,"pdelta = %s ",exact_real(g->attr.varstuff.delta));
             outstring(msg); 
-#elif defined(LONGDOUBLE)
-            sprintf(msg,"pdelta = %2.*Lg ",DPREC,g->attr.varstuff.delta); 
-            outstring(msg); 
-#else
-            sprintf(msg,"pdelta = %2.15g ",g->attr.varstuff.delta); 
-            outstring(msg); 
-#endif 
          }
          if ( g->attr.varstuff.pscale != 1.0 
            && g->attr.varstuff.pscale != 0.0 )
          {
-#ifdef FLOAT128
-            sprintf(msg,"pscale = %2.*rg ",DPREC,g->attr.varstuff.pscale); 
-#elif defined(LONGDOUBLE)
-            sprintf(msg,"pscale = %2.*Lg ",DPREC,g->attr.varstuff.pscale); 
-#else
-            sprintf(msg,"pscale = %2.15g ",g->attr.varstuff.pscale); 
-#endif 
+            sprintf(msg,"pscale = %s ",exact_real(g->attr.varstuff.pscale));
             outstring(msg); 
          }
          if ( g->attr.varstuff.on_assign_call )
@@ -583,13 +623,7 @@ void top_dump(FILE *fd  /* destination file */)
        outstring("DISPLAY_ORIGIN\n");
        for ( i = 0 ; i < SDIM  ; i++ )
        {
-#ifdef FLOAT128
-           sprintf(msg," %*.*Qf ",DWIDTH,DPREC,web.display_origin[i]);
-#elif defined(LONGDOUBLE)
-           sprintf(msg," %*.*Lf ",DWIDTH,DPREC,web.display_origin[i]);
-#else
-           sprintf(msg," %18.15f ",web.display_origin[i]);
-#endif 
+           sprintf(msg," %18s ",exact_real(web.display_origin[i]));
            outstring(msg);
            outstring("\n");
        }
@@ -627,7 +661,7 @@ void top_dump(FILE *fd  /* destination file */)
       }
       for ( i = 0 ; i <= SDIM ;i++ )
       { for ( j = 0 ; j <= SDIM ; j++ )
-        { sprintf(msg,"%18.15g  ",(DOUBLE)view_transforms[k][i][j]); 
+        { sprintf(msg,"%18s  ",exact_real(view_transforms[k][i][j]));
           outstring(msg); 
         }
         outstring("\n"); 
@@ -636,27 +670,15 @@ void top_dump(FILE *fd  /* destination file */)
     }
   }
   if ( web.meritfactor != 0.0 )
-  { sprintf(msg,"MERIT_FACTOR: %2.15g\n\n",(DOUBLE)web.meritfactor); outstring(msg); }
+  { sprintf(msg,"MERIT_FACTOR: %s\n\n",exact_real(web.meritfactor)); outstring(msg); }
   if ( web.gravflag )
-#ifdef FLOAT128
-  { sprintf(msg,"GRAVITY_CONSTANT: %2.*Qg\n\n",DPREC,web.grav_const); outstring(msg); }
-#elif defined(LONGDOUBLE)
-  { sprintf(msg,"GRAVITY_CONSTANT: %2.*Lg\n\n",DPREC,web.grav_const); outstring(msg); }
-#else
-  { sprintf(msg,"GRAVITY_CONSTANT: %2.15g\n\n",web.grav_const); outstring(msg); }
-#endif 
+  { sprintf(msg,"GRAVITY_CONSTANT: %s\n\n",exact_real(web.grav_const)); outstring(msg); }
   if ( web.diffusion_const != 0.0 )
-#ifdef FLOAT128
-  { sprintf(msg,"DIFFUSION: %2.*Qg\n\n",DPREC,web.diffusion_const); outstring(msg); }
-#elif defined(LONGDOUBLE)
-  { sprintf(msg,"DIFFUSION: %2.*Lg\n\n",DPREC,web.diffusion_const); outstring(msg); }
-#else
-  { sprintf(msg,"DIFFUSION: %2.15g\n\n",web.diffusion_const); outstring(msg); }
-#endif 
+  { sprintf(msg,"DIFFUSION: %s\n\n",exact_real(web.diffusion_const)); outstring(msg); }
   if ( autochop_flag )
-  { sprintf(msg,"AUTOCHOP %2.15g\n\n",(DOUBLE)autochop_length); outstring(msg); }
+  { sprintf(msg,"AUTOCHOP %s\n\n",exact_real(autochop_length)); outstring(msg); }
   if ( web.homothety )
-  { sprintf(msg,"HOMOTHETY %2.15g\n\n",(DOUBLE)homothety_target); outstring(msg); }
+  { sprintf(msg,"HOMOTHETY %s\n\n",exact_real(homothety_target)); outstring(msg); }
   if ( match_id_flag ) outstring("KEEP_ORIGINALS\n\n");
   if ( autopop_flag )
      outstring("AUTOPOP\n\n");
@@ -671,40 +693,37 @@ void top_dump(FILE *fd  /* destination file */)
   if ( normal_curvature_flag )
      outstring("NORMAL_CURVATURE\n\n");
   if ( total_time > 0.0 )
-     { sprintf(msg,"TOTAL_TIME %g\n\n",(DOUBLE)total_time); outstring(msg); }
+     { sprintf(msg,"TOTAL_TIME %s\n\n",exact_real(total_time)); outstring(msg); }
   if ( runge_kutta_flag )
      outstring("RUNGE_KUTTA\n\n"); 
   if ( square_curvature_flag )
-     { sprintf(msg,"SQUARE_CURVATURE: %2.15g\n\n",
-            (DOUBLE)globals(square_curvature_param)->value.real); outstring(msg); }
+     { sprintf(msg,"SQUARE_CURVATURE: %s\n\n",exact_real(globals(square_curvature_param)->value.real)); outstring(msg); }
   if ( sqgauss_flag )
-     { sprintf(msg,"SQUARE_GAUSSIAN_CURVATURE: %2.15g\n\n",
-            (DOUBLE)globals(sqgauss_param)->value.real); outstring(msg); }
+     { sprintf(msg,"SQUARE_GAUSSIAN_CURVATURE: %s\n\n",exact_real(globals(sqgauss_param)->value.real)); outstring(msg); }
   if ( mean_curv_int_flag )
-     { sprintf(msg,"MEAN_CURVATURE_INTEGRAL: %2.15g\n\n",
-            (DOUBLE)globals(square_curvature_param)->value.real); outstring(msg); }
+     { sprintf(msg,"MEAN_CURVATURE_INTEGRAL: %s\n\n",exact_real(globals(square_curvature_param)->value.real)); outstring(msg); }
   if ( web.wulff_flag )
      { sprintf(msg,"WULFF:      \"%s\"\n\n",web.wulff_name); outstring(msg); }
   if ( phase_flag )
      { sprintf(msg,"PHASEFILE \"%s\"\n\n",phase_file_name); outstring(msg); }
   if ( web.spring_constant != 1.0 )
-     { sprintf(msg,"GAP_CONSTANT: %2.15g\n\n",(DOUBLE)web.spring_constant); outstring(msg); }
+     { sprintf(msg,"GAP_CONSTANT: %s\n\n",exact_real(web.spring_constant)); outstring(msg); }
   if ( web.area_norm_flag )
      { sprintf(msg,"AREA_NORMALIZATION \n\n"); outstring(msg); }
   if ( web.jiggle_flag )
      { sprintf(msg,"JIGGLE\n\n"); outstring(msg); }
   if ( web.temperature != 0.05 )
-     { sprintf(msg,"TEMPERATURE: %2.15g\n\n",(DOUBLE)web.temperature); outstring(msg); }
+     { sprintf(msg,"TEMPERATURE: %s\n\n",exact_real(web.temperature)); outstring(msg); }
   if ( web.pressure != 0.0 )
-     { sprintf(msg,"PRESSURE: %2.15g\n\n",(DOUBLE)web.pressure); outstring(msg); }
+     { sprintf(msg,"PRESSURE: %s\n\n",exact_real(web.pressure)); outstring(msg); }
   if ( web.maxscale != 1.0 )
-     { sprintf(msg,"SCALE_LIMIT: %2.15g\n\n",(DOUBLE)web.maxscale); outstring(msg); }
+     { sprintf(msg,"SCALE_LIMIT: %s\n\n",exact_real(web.maxscale)); outstring(msg); }
   if ( web.gauss1D_order != 3 )
      { sprintf(msg,"INTEGRAL_ORDER_1D: %d\n\n",web.gauss1D_order); outstring(msg); }
   if ( (web.dimension > 1) && (web.gauss2D_order != 6) )
      { sprintf(msg,"INTEGRAL_ORDER_2D: %d\n\n",web.gauss2D_order); outstring(msg); }
   if ( web.maxcon )
-     { sprintf(msg,"CONSTRAINT_TOLERANCE: %2.15g\n\n",(DOUBLE)web.tolerance); outstring(msg); }
+     { sprintf(msg,"CONSTRAINT_TOLERANCE: %s\n\n",exact_real(web.tolerance)); outstring(msg); }
   if ( web.symmetric_content )
      { sprintf(msg,"SYMMETRIC_CONTENT\n\n"); outstring(msg); }
 
@@ -764,7 +783,7 @@ void top_dump(FILE *fd  /* destination file */)
   outstring("VIEW_MATRIX \n");
   for ( i = 0 ; i <= SDIM ;i++ )
   { for ( j = 0 ; j <= SDIM ; j++ )
-    { sprintf(msg,"%18.15f  ", (DOUBLE)view[i][j]); 
+    { sprintf(msg,"%18s  ",exact_real(view[i][j]));
       outstring(msg); 
     }
     outstring("\n"); 
@@ -792,7 +811,7 @@ void top_dump(FILE *fd  /* destination file */)
         if ( i > 0 ) outstring(",{");
         else outstring("{");
         for ( j = 0 ; j <= SDIM ; j++ )
-        { sprintf(msg,"%8.5f",(DOUBLE)clip_coeff[i][j]);
+        { sprintf(msg,"%8s",exact_real(clip_coeff[i][j]));
           outstring(msg);
           if ( j < SDIM )
              outstring(",");
@@ -810,7 +829,7 @@ void top_dump(FILE *fd  /* destination file */)
        slice_coeff[2]==0.0 && slice_coeff[3]==0.0) )
   { outstring("slice_coeff = {");
     for ( j = 0 ; j <= SDIM ; j++ )
-    { sprintf(msg,"%8.5f",(DOUBLE)slice_coeff[j]);
+    { sprintf(msg,"%8s",exact_real(slice_coeff[j]));
       outstring(msg);
       if ( j < SDIM )
         outstring(",");
@@ -938,24 +957,12 @@ void dump_method_specs(int meth)
   }
   if ( mi->modulus != 1.0 )
      { 
-#ifdef FLOAT128
-        sprintf(msg," modulus %3.*Qg ",DPREC,mi->modulus);
-#elif defined(LONGDOUBLE)
-        sprintf(msg," modulus %3.*Lg ",DPREC,mi->modulus);
-#else
-        sprintf(msg," modulus %3.15g ",mi->modulus);
-#endif 
+        sprintf(msg," modulus %s ",exact_real(mi->modulus));
         outstring(msg);
      }
   if ( mi->flags & METH_PARAMETER_1 )
   { 
-#ifdef FLOAT128
-     sprintf(msg," parameter_1 %3.*Lg ",DPREC,mi->parameter_1);
-#elif defined(LONGDOUBLE)
-     sprintf(msg," parameter_1 %3.*Lg ",DPREC,mi->parameter_1);
-#else
-     sprintf(msg," parameter_1 %3.15g ",mi->parameter_1);
-#endif 
+     sprintf(msg," parameter_1 %s ",exact_real(mi->parameter_1));
      outstring(msg);
   }
   outstring("\n");
@@ -1021,37 +1028,19 @@ void vertex_dump(
 
     sprintf(msg,"%3s",ELNAME(v_id)); outstring(msg); 
     for ( i = 0 ; i < bdry->pcount ; i++ )
-#ifdef FLOAT128
-    { sprintf(msg,"  %*.*Qg",DWIDTH,DPREC,param[i]); outstring(msg); }
-#elif defined(LONGDOUBLE)
-    { sprintf(msg,"  %*.*Lg",DWIDTH,DPREC,param[i]); outstring(msg); }
-#else
-    { sprintf(msg,"  %17.15g",param[i]); outstring(msg); }
-#endif 
+    { sprintf(msg,"  %17s",exact_real(param[i])); outstring(msg); }
     sprintf(msg,"  boundary %s ",bdry->name); 
     outstring(msg); 
     sprintf(msg," /* ("); outstring(msg); 
     for ( i = 0; i < SDIM ; i++)
-#ifdef FLOAT128
-    { sprintf(msg," %*.*Qg",DWIDTH,DPREC,x[i]); outstring(msg); }
-#elif defined(LONGDOUBLE)
-    { sprintf(msg," %*.*Lg",DWIDTH,DPREC,x[i]); outstring(msg); }
-#else
-    { sprintf(msg," %17.15g",x[i]); outstring(msg); }
-#endif 
+    { sprintf(msg," %17s",exact_real(x[i])); outstring(msg); }
     sprintf(msg,") */"); outstring(msg); 
   } /* end BOUNDARY parameters */
   else
   { /* print regular coordinates */
     sprintf(msg,"%3s ",ELNAME(v_id)); outstring(msg); 
     for ( i = 0; i < SDIM ; i++)
-#ifdef FLOAT128
-      { sprintf(msg," %*.*Qg",DWIDTH,DPREC,x[i]); outstring(msg); }
-#elif defined(LONGDOUBLE)
-      { sprintf(msg," %*.*Lg",DWIDTH,DPREC,x[i]); outstring(msg); }
-#else
-      { sprintf(msg," %17.15g",x[i]); outstring(msg); }
-#endif 
+      { sprintf(msg," %17s",exact_real(x[i])); outstring(msg); }
   }
   if ( attr & CONSTRAINT )
   { conmap_t * conmap = get_v_constraint_map(v_id);
@@ -1194,13 +1183,7 @@ void edge_dump(
   }
   if ( (attr & DENSITY) || ((web.representation==STRING) &&
                     (get_edge_density(e_id) != 1.0)))
-#ifdef FLOAT128
-    { sprintf(msg,"  density %1.*Qg ",DPREC,get_edge_density(e_id)); outstring(msg); }
-#elif defined(LONGDOUBLE)
-    { sprintf(msg,"  density %1.*Lg ",DPREC,get_edge_density(e_id)); outstring(msg); }
-#else
-    { sprintf(msg,"  density %1.15g ",get_edge_density(e_id)); outstring(msg); }
-#endif 
+    { sprintf(msg,"  density %s ",exact_real(get_edge_density(e_id))); outstring(msg); }
   if ( attr & BOUNDARY )
      { struct boundary *bdry = get_edge_boundary(e_id);
        sprintf(msg,"  boundary %s ",bdry->name); 
@@ -1348,13 +1331,7 @@ void facet_dump(
       }
     if ( attr & NEGBOUNDARY ) outstring(" orientation -1 ");
     if ( attr & DENSITY )
-#ifdef FLOAT128
-    { sprintf(msg,"  density %1.*Qg ",DPREC,get_facet_density(f_id)); outstring(msg); }
-#elif defined(LONGDOUBLE)
-    { sprintf(msg,"  density %1.*Lg ",DPREC,get_facet_density(f_id)); outstring(msg); }
-#else
-    { sprintf(msg,"  density %1.15g ",get_facet_density(f_id)); outstring(msg); }
-#endif 
+    { sprintf(msg,"  density %s ",exact_real(get_facet_density(f_id))); outstring(msg); }
     if ( attr & FIXED )  outstring(" fixed " ); 
     if ( attr & NO_REFINE ) outstring(" no_refine ");
     if ( attr & NO_TRANSFORM ) outstring(" no_transform ");
@@ -1369,7 +1346,7 @@ void facet_dump(
      { sprintf(msg," backcolor %s ",COLORNAME(get_facet_backcolor(f_id))); 
        outstring(msg); }
     if ( opacity_attr )
-    { sprintf(msg," opacity %f ",*(REAL*)get_extra(f_id,opacity_attr));
+    { sprintf(msg," opacity %s ",exact_real(*(REAL*)get_extra(f_id,opacity_attr)));
       outstring(msg);
     }
     if ( elptr(f_id)->method_count )
@@ -1460,19 +1437,7 @@ void body_dump(
   bvol = get_body_volume(b_id);
   if ( get_battr(b_id) & FIXEDVOL )
     { sprintf(msg,
-#ifdef FLOAT128
-        "  volume %1.*Qg  /*actual: %1.*Qg*/ lagrange_multiplier %1.*Qg ",
-                     DPREC,get_body_fixvol(b_id), DPREC,
-                     bvol,DPREC,get_body_pressure(b_id));
-#elif defined(LONGDOUBLE)
-        "  volume %1.*Lg  /*actual: %1.*Lg*/ lagrange_multiplier %1.*Lg ",
-                     DPREC,get_body_fixvol(b_id), DPREC,
-                     bvol,DPREC,get_body_pressure(b_id));
-#else
-        "  volume %1.15g  /*actual: %1.15g*/ lagrange_multiplier %1.15g ",
-                    get_body_fixvol(b_id), 
-                    bvol,get_body_pressure(b_id));
-#endif 
+        "  volume %s  /*actual: %s*/ lagrange_multiplier %s ",exact_real(get_body_fixvol(b_id)),exact_real(bvol),exact_real(get_body_pressure(b_id)));
       outstring(msg); 
     }
 
@@ -1482,42 +1447,18 @@ void body_dump(
     }
 
     if ( (get_body_volconst(b_id) != 0.0) )
-#ifdef FLOAT128
-      { sprintf(msg, "  volconst %1.*Qg ",DPREC,get_body_volconst(b_id)); 
-#elif defined(LONGDOUBLE)
-      { sprintf(msg, "  volconst %1.*Lg ",DPREC,get_body_volconst(b_id)); 
-#else
-      { sprintf(msg, "  volconst %1.15g ",get_body_volconst(b_id)); 
-#endif 
+      { sprintf(msg, "  volconst %s ",exact_real(get_body_volconst(b_id)));
         outstring(msg); }
 
     if ( web.torus_flag && ((bvol > web.torusv) || (bvol < 0.0)) )
-#ifdef FLOAT128
-    { sprintf(msg, "  actual_volume %1.*Qg ",DPREC,bvol); 
-#elif defined(LONGDOUBLE)
-    { sprintf(msg, "  actual_volume %1.*Lg ",DPREC,bvol); 
-#else
-    { sprintf(msg, "  actual_volume %1.15g ",bvol); 
-#endif 
+    { sprintf(msg, "  actual_volume %s ",exact_real(bvol));
       outstring(msg); }
 
     if ( get_battr(b_id) & PRESSURE ) 
-#ifdef FLOAT128
-      { sprintf(msg,"  pressure %1.*Qg",DPREC, get_body_pressure(b_id)); outstring(msg); }
-#elif defined(LONGDOUBLE)
-      { sprintf(msg,"  pressure %1.*Lg",DPREC, get_body_pressure(b_id)); outstring(msg); }
-#else
-      { sprintf(msg,"  pressure %1.15g", get_body_pressure(b_id)); outstring(msg); }
-#endif 
+      { sprintf(msg,"  pressure %s",exact_real(get_body_pressure(b_id))); outstring(msg); }
     den = get_body_density(b_id);
     if ( den != 0.0 )
-#ifdef FLOAT128
-         { sprintf(msg,"  density %1.*Qg ",DPREC,den); outstring(msg); }
-#elif defined(LONGDOUBLE)
-         { sprintf(msg,"  density %1.*Lg ",DPREC,den); outstring(msg); }
-#else
-         { sprintf(msg,"  density %1.15g ",den); outstring(msg); }
-#endif 
+         { sprintf(msg,"  density %s ",exact_real(den)); outstring(msg); }
     if ( phase_flag && (web.representation == SOAPFILM) )
          { sprintf(msg," PHASE %d ",get_b_phase(b_id)); outstring(msg); }
     orig = get_original(b_id);
@@ -1554,7 +1495,214 @@ void body_dump(
 } /* end body_dump */
 
 static int readflag; /* whether READ section has been started */
+
+/* A dump goes to a temporary file beside the target, which replaces the
+   target only after every write, the flush and the close have succeeded. */
 static FILE *dumpfd;
+static char *dump_target; /* file to replace */
+static char *dump_temp;   /* being written; NULL if writing straight to a device */
+
+/**************************************************************************
+*
+* function: dump_unwind()
+*
+* purpose: Abandon an unfinished dump. Called by kb_error() and my_exit(), so
+*          that no error leaves output directed to the dump or a partial file.
+*/
+
+void dump_unwind(void)
+{
+  if ( dumpfd )
+  { if ( outfd == dumpfd ) outfd = stdout;
+    fclose(dumpfd);
+    dumpfd = NULL;
+  }
+  if ( dump_temp )
+  { remove(dump_temp);
+    free(dump_temp);
+    dump_temp = NULL;
+  }
+  if ( dump_target ) { free(dump_target); dump_target = NULL; }
+} // end dump_unwind()
+
+/**************************************************************************
+*
+* function: dump_fail()
+*
+* purpose: Report a write, flush or close error, using errno.
+*/
+
+static void dump_fail(char *name)
+{ int err = errno;
+  int replacing = (dump_temp != NULL);
+
+  dump_unwind();
+  sprintf(errmsg,"Error writing dump file %.1000s: %.200s.\n%s",name,
+     err ? strerror(err) : "write failed",
+     replacing ? "No dump was saved. Any earlier file of that name is unchanged.\n" : "");
+  kb_error(8746,errmsg,RECOVERABLE);
+} // end dump_fail()
+
+/**************************************************************************
+*
+* function: dump_open()
+*
+* purpose: Open dumpfd for writing a dump that will be called name.
+*/
+
+static void dump_open(char *name)
+{ char *base,*c;
+  int fd = -1;
+  int k;
+  int device = 0;  /* existing target that is not an ordinary file */
+  static int serial;
+#ifndef _WIN32
+  struct stat st;
+  int exists = (stat(name,&st) == 0);
+#endif
+
+  dump_unwind();
+  errno = 0;
+#ifdef _WIN32
+  { HANDLE h = CreateFileA(name,GENERIC_WRITE,
+         FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,NULL,
+         OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+    if ( h == INVALID_HANDLE_VALUE )
+    { DWORD err = GetLastError();
+      if ( err != ERROR_FILE_NOT_FOUND ) goto cannot_open;
+    }
+    else
+    { DWORD attr = GetFileAttributesA(name);
+      device = (GetFileType(h) != FILE_TYPE_DISK);
+      if ( !device && (attr != INVALID_FILE_ATTRIBUTES)
+             && (attr & FILE_ATTRIBUTE_REPARSE_POINT) )
+      { /* replace the file a link points to, not the link */
+        DWORD len = GetFinalPathNameByHandleA(h,NULL,0,0);
+        if ( len ) dump_target = (char*)calloc(len+1,1);
+        if ( dump_target && !GetFinalPathNameByHandleA(h,dump_target,len+1,0) )
+        { free(dump_target); dump_target = NULL; }
+        if ( !dump_target ) { CloseHandle(h); goto cannot_open; }
+      }
+      CloseHandle(h);
+    }
+  }
+#else
+  if ( exists )
+  { device = !S_ISREG(st.st_mode);
+    if ( !device )
+    { if ( access(name,W_OK) != 0 ) goto cannot_open;
+      /* replace the file a link points to, not the link */
+      dump_target = realpath(name,NULL);
+      if ( !dump_target ) goto cannot_open;
+    }
+  }
+#endif
+  if ( device )
+  { dumpfd = fopen(name,"w");
+    if ( dumpfd == NULL ) goto cannot_open;
+    return;
+  }
+
+  if ( !dump_target )
+  { dump_target = (char*)calloc(strlen(name)+1,1);
+    if ( !dump_target ) goto cannot_open;
+    strcpy(dump_target,name);
+  }
+  /* A short name in the same directory, so length limits that admit the
+     target admit this too, and the rename stays on one volume. */
+  dump_temp = (char*)calloc(strlen(dump_target)+32,1);
+  if ( !dump_temp ) goto cannot_open;
+  strcpy(dump_temp,dump_target);
+  for ( base = c = dump_temp ; *c ; c++ )
+    if ( *c == '/'
+#ifdef _WIN32
+         || *c == '\\' || *c == ':'
+#endif
+       ) base = c+1;
+  for ( k = 0 ; (k < 1000) && (fd < 0) ; k++ )
+  { sprintf(base,"ev%05x.tmp",
+       (unsigned int)(((unsigned int)getpid()*31u + (unsigned int)serial++) & 0xFFFFF));
+#ifdef _WIN32
+    fd = _open(dump_temp,_O_WRONLY|_O_CREAT|_O_EXCL|_O_TEXT,_S_IREAD|_S_IWRITE);
+#else
+    fd = open(dump_temp,O_WRONLY|O_CREAT|O_EXCL,0666);
+#endif
+    if ( (fd < 0) && (errno != EEXIST) ) break;
+  }
+  if ( fd < 0 )
+  { free(dump_temp); dump_temp = NULL; /* not ours to remove */
+    goto cannot_open;
+  }
+#ifdef _WIN32
+  dumpfd = _fdopen(fd,"w");
+  if ( dumpfd == NULL ) { _close(fd); goto cannot_open; }
+#else
+  if ( exists && fchmod(fd,st.st_mode & 07777) != 0 )
+    errno = 0;  /* the permissions are a nicety */
+  dumpfd = fdopen(fd,"w");
+  if ( dumpfd == NULL ) { close(fd); goto cannot_open; }
+#endif
+  return;
+
+cannot_open:
+  dump_unwind();
+  sprintf(errmsg,"Cannot open file %.1000s.\n",name);
+  kb_error(1006,errmsg,RECOVERABLE);
+} // end dump_open()
+
+/**************************************************************************
+*
+* function: dump_commit()
+*
+* purpose: Finish the file and put it in place of the target.
+*/
+
+static void dump_commit(char *name)
+{ FILE *fd = dumpfd;
+  int ok;
+
+  if ( ferror(dumpfd) ) dump_fail(name);
+  errno = 0;
+  if ( fflush(dumpfd) != 0 ) dump_fail(name);
+  if ( dump_temp )
+  { /* some file systems report a failed write only here or at close */
+#ifdef _WIN32
+    if ( _commit(_fileno(dumpfd)) != 0 ) dump_fail(name);
+#else
+    if ( fsync(fileno(dumpfd)) != 0 ) dump_fail(name);
+#endif
+  }
+  dumpfd = NULL;  /* closed even if fclose() reports an error */
+  if ( fclose(fd) != 0 ) dump_fail(name);
+
+  if ( dump_temp )
+  {
+#ifdef _WIN32
+    int tries;
+    /* a virus scanner or indexer can hold the file briefly */
+    for ( tries = 0 ; ; tries++ )
+    { DWORD err;
+      ok = MoveFileExA(dump_temp,dump_target,
+             MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);
+      if ( ok || (tries >= 20) ) break;
+      err = GetLastError();
+      if ( (err != ERROR_SHARING_VIOLATION) && (err != ERROR_ACCESS_DENIED) )
+        break;
+      Sleep(50);
+    }
+#else
+    ok = (rename(dump_temp,dump_target) == 0);
+#endif
+    if ( !ok )
+    { dump_unwind();
+      sprintf(errmsg,"Cannot replace dump file %.1000s; it may be open in another program.\n%s",
+         name,"No dump was saved. The earlier file is unchanged.\n");
+      kb_error(8747,errmsg,RECOVERABLE);
+    }
+    free(dump_temp); dump_temp = NULL; /* renamed, so nothing to remove */
+  }
+  dump_unwind();
+} // end dump_commit()
 
 /**************************************************************************
 *
@@ -1600,44 +1748,37 @@ void do_dump(char *name)
   edge_id e_id;
   facet_id f_id;
   body_id b_id;
-  char defaultname[100];
+  char defaultname[DUMPNAMESIZE];
   int old_quiet = quiet_flag;
 
   quiet_flag = 0;  /* so outstring actually produces output */
 
   if ( name == NULL )
-    { /* construct default name */
-      strncpy(defaultname,datafilename,sizeof(defaultname)-5);
-#ifdef MPI_EVOLVER
-      sprintf(defaultname+strlen(defaultname),".task%d",this_task);
-#endif
-      strcat(defaultname,".dmp");
+    { default_dump_name(defaultname);
       name = defaultname;
     }
 
-  sprintf(msg,"Dumping to %s.\n",name);
-  outstring(msg);
-  dumpfd = fopen(name,"w");
-
-  if ( dumpfd == NULL )
-    { sprintf(errmsg,"Cannot open file %s.\n",name);
-      kb_error(1006,errmsg,RECOVERABLE);
-    }
-
+  outstring("Dumping to "); outstring(name); outstring(".\n");
+  dump_open(name);
 
   fprintf(dumpfd,"// %s: Dump of structure.\n\n",name); 
 
   top_dump(dumpfd);
+  if ( ferror(dumpfd) ) dump_fail(name);
 
   /* vertex dump */
   fputs("\nvertices        /*  coordinates  */    \n",dumpfd);
   MFOR_ALL_VERTICES(v_id)
-     vertex_dump(v_id,dumpfd);
+  { vertex_dump(v_id,dumpfd);
+    if ( ferror(dumpfd) ) dump_fail(name);
+  }
      
   /* edge dump */
   fputs("\nedges  \n",dumpfd);
   MFOR_ALL_EDGES(e_id)
-     edge_dump(e_id,dumpfd);
+  { edge_dump(e_id,dumpfd);
+    if ( ferror(dumpfd) ) dump_fail(name);
+  }
 
   /* facet dump */
   if ( web.representation == SIMPLEX )
@@ -1645,7 +1786,9 @@ void do_dump(char *name)
   else
      fputs("\nfaces    /* edge loop */      \n",dumpfd);
   MFOR_ALL_FACETS(f_id)
-     facet_dump(f_id,dumpfd);
+  { facet_dump(f_id,dumpfd);
+    if ( ferror(dumpfd) ) dump_fail(name);
+  }
 
   /* body dump */
   #ifndef MPI_EVOLVER
@@ -1653,11 +1796,13 @@ void do_dump(char *name)
   #endif
   fputs("\nbodies  /* facets */\n",dumpfd);
   MFOR_ALL_BODIES(b_id)
-     body_dump(b_id,dumpfd);
+  { body_dump(b_id,dumpfd);
+    if ( ferror(dumpfd) ) dump_fail(name);
+  }
 
   bottom_dump(dumpfd);
 
-  fclose(dumpfd);
+  dump_commit(name);
   quiet_flag = old_quiet;
 } /* end do_dump() */
 
@@ -2032,36 +2177,18 @@ void bottom_dump(FILE *fd)
           !(g->flags & (INTERNAL_NAME|QUANTITY_TYPES)) )
       { sprintf(msg,"%s ",g->name); 
         outstring(msg); 
-#ifdef FLOAT128
-         sprintf(msg,":= %2.*Qg; ",DPREC,g->value.real); 
-#elif defined(LONGDOUBLE)
-         sprintf(msg,":= %2.*Lg; ",DPREC,g->value.real); 
-#else
-         sprintf(msg,":= %2.15g; ",g->value.real); 
-#endif 
+         sprintf(msg,":= %s; ",exact_real(g->value.real));
          outstring(msg); 
          if ( g->attr.varstuff.delta != OPTPARAM_DELTA 
            && g->attr.varstuff.delta != 0.0 )
          {
-#ifdef FLOAT128
-            sprintf(msg,"%s.pdelta = %2.*Qg; ",g->name,DPREC,g->attr.varstuff.delta); 
-#elif defined(LONGDOUBLE)
-            sprintf(msg,"%s.pdelta = %2.*Lg; ",g->name,DPREC,g->attr.varstuff.delta); 
-#else
-            sprintf(msg,"%s.pdelta = %2.15g; ",g->name,g->attr.varstuff.delta); 
-#endif 
+            sprintf(msg,"%s.pdelta = %s; ",g->name,exact_real(g->attr.varstuff.delta));
             outstring(msg); 
          }
          if ( g->attr.varstuff.pscale != 1.0 
            && g->attr.varstuff.pscale != 0.0 )
          {
-#ifdef FLOAT128
-            sprintf(msg,"%s.pscale = %2.*Qg ",g->name,DPREC,g->attr.varstuff.pscale); 
-#elif defined(LONGDOUBLE)
-            sprintf(msg,"%s.pscale = %2.*Lg ",g->name,DPREC,g->attr.varstuff.pscale); 
-#else
-            sprintf(msg,"%s.pscale = %2.15g ",g->name,g->attr.varstuff.pscale); 
-#endif 
+            sprintf(msg,"%s.pscale = %s ",g->name,exact_real(g->attr.varstuff.pscale));
             outstring(msg); 
          }
          outstring("\n"); 
@@ -2112,8 +2239,7 @@ void bottom_dump(FILE *fd)
     case TORUS_CONNECTED_MODE: outstring("connected\n"); break;
   }
   if ( window_aspect_ratio != 0.0 )
-  { sprintf(msg,"window_aspect_ratio := %18.15f\n",
-       (DOUBLE)window_aspect_ratio); 
+  { sprintf(msg,"window_aspect_ratio := %18s\n",exact_real(window_aspect_ratio));
     outstring(msg);
   }
   if ( clip_view_flag )
@@ -2122,8 +2248,7 @@ void bottom_dump(FILE *fd)
   if ( view_transforms_unique_point_flag )
   { toggle_save("view_transforms_use_unique_point");
     for ( i = 0 ; i < SDIM ; i++ )
-    { sprintf(msg,"  view_transforms_unique_point[%d] := %18.15f\n",i+1,
-        (DOUBLE)view_transforms_unique_point[i]);
+    { sprintf(msg,"  view_transforms_unique_point[%d] := %18s\n",i+1,exact_real(view_transforms_unique_point[i]));
       outstring(msg);
     }
   }
@@ -2137,9 +2262,9 @@ void bottom_dump(FILE *fd)
   if ( septum_flag > 0 ) toggle_save("septum_flag");
   if ( septum_flag == 0 ) toggle_save_off("septum_flag");
   if ( user_thickness_flag )
-  { sprintf(msg,"thickness := %g\n",(double)thickness); outstring(msg); }
+  { sprintf(msg,"thickness := %s\n",exact_real(thickness)); outstring(msg); }
   if ( hessian_slant_cutoff != 0.0 ) 
-  { sprintf(msg,"hessian_slant_cutoff := %g\n",(double)hessian_slant_cutoff); outstring(msg); }
+  { sprintf(msg,"hessian_slant_cutoff := %s\n",exact_real(hessian_slant_cutoff)); outstring(msg); }
   if ( everything_quantities_flag ) outstring("convert_to_quantities\n");
   if ( bezier_flag ) outstring("bezier_basis on\n");
   if ( conj_grad_flag ) toggle_save("conj_grad");
@@ -2218,13 +2343,7 @@ void bottom_dump(FILE *fd)
   if ( web.bodycount && !web.gravflag ) toggle_save_off("gravity");
   if ( hessian_linear_metric_flag )
   { toggle_save("linear_metric");
-#ifdef FLOAT128
-     sprintf(msg,"linear_metric_mix := %2.*Qg\n",DPREC,linear_metric_mix);
-#elif defined(LONGDOUBLE)
-     sprintf(msg,"linear_metric_mix := %2.*Lg\n",DPREC,linear_metric_mix);
-#else
-     sprintf(msg,"linear_metric_mix := %2.15g\n",(DOUBLE)linear_metric_mix);
-#endif 
+     sprintf(msg,"linear_metric_mix := %s\n",exact_real(linear_metric_mix));
      outstring(msg);
   }
 
@@ -2236,11 +2355,11 @@ void bottom_dump(FILE *fd)
   if ( !transforms_flag && (transform_count>1)) toggle_save_off("transforms");
   outstring("\n\n");
   if ( web.target_tolerance != DEFAULT_TARGET_TOLERANCE )
-  { sprintf(msg,"target_tolerance := %2.15g\n",(DOUBLE)web.target_tolerance);
+  { sprintf(msg,"target_tolerance := %s\n",exact_real(web.target_tolerance));
     outstring(msg);
   }
   if ( brightness != DEFAULT_BRIGHTNESS )
-  { sprintf(msg,"brightness := %2.15g\n",(DOUBLE)brightness);
+  { sprintf(msg,"brightness := %s\n",exact_real(brightness));
     outstring(msg);
   }
 
@@ -2483,29 +2602,13 @@ void list_quantity(int k  /* quantity number */)
       sprintf(msg,"QUANTITY %s INFO_ONLY ",q->name); outstring(msg); 
       break;
     case Q_CONSERVED:
-#ifdef FLOAT128
-        sprintf(msg,"QUANTITY %s CONSERVED  lagrange_multiplier %2.*Qg",
-                  q->name,DPREC,q->pressure); 
-#elif defined(LONGDOUBLE)
-        sprintf(msg,"QUANTITY %s CONSERVED  lagrange_multiplier %2.*Lg",
-                  q->name,DPREC,q->pressure); 
-#else
-        sprintf(msg,"QUANTITY %s CONSERVED  lagrange_multiplier %2.15g",
-                  q->name,q->pressure); 
-#endif 
+        sprintf(msg,"QUANTITY %s CONSERVED  lagrange_multiplier %s",
+                  q->name,exact_real(q->pressure));
         outstring(msg); 
         break;
     case Q_FIXED:
-#ifdef FLOAT128
-        sprintf(msg,"QUANTITY %s FIXED = %2.*Qg  lagrange_multiplier %2.*Qg",
-                q->name,DPREC,q->target,DPREC,q->pressure); 
-#elif defined(LONGDOUBLE)
-        sprintf(msg,"QUANTITY %s FIXED = %2.*Lg  lagrange_multiplier %2.*Lg",
-                q->name,DPREC,q->target,DPREC,q->pressure); 
-#else
-        sprintf(msg,"QUANTITY %s FIXED = %2.15g  lagrange_multiplier %2.15g",
-                  q->name,q->target,q->pressure); 
-#endif 
+        sprintf(msg,"QUANTITY %s FIXED = %s  lagrange_multiplier %s",
+                  q->name,exact_real(q->target),exact_real(q->pressure));
         outstring(msg); 
         break;
     case Q_ENERGY:
@@ -2513,29 +2616,11 @@ void list_quantity(int k  /* quantity number */)
         break;
    }
    if ( q->tolerance >= 0.0 ) 
-#ifdef FLOAT128
-   { sprintf(msg," tolerance %2.*Qg ",DPREC,q->tolerance); outstring(msg); }
-#elif defined(LONGDOUBLE)
-   { sprintf(msg," tolerance %2.*Lg ",DPREC,q->tolerance); outstring(msg); }
-#else
-   { sprintf(msg," tolerance %2.15g ",q->tolerance); outstring(msg); }
-#endif 
+   { sprintf(msg," tolerance %s ",exact_real(q->tolerance)); outstring(msg); }
    if ( q->modulus != 1.0 ) 
-#ifdef FLOAT128
-   { sprintf(msg," modulus %2.*Qg ",DPREC,q->modulus); outstring(msg); }
-#elif defined(LONGDOUBLE)
-   { sprintf(msg," modulus %2.*Lg ",DPREC,q->modulus); outstring(msg); }
-#else
-   { sprintf(msg," modulus %2.15g ",q->modulus); outstring(msg); }
-#endif 
+   { sprintf(msg," modulus %s ",exact_real(q->modulus)); outstring(msg); }
    if ( q->volconst != 0.0 ) 
-#ifdef FLOAT128
-   { sprintf(msg," volconst %2.*Qg ",DPREC,q->volconst); outstring(msg); }
-#elif defined(LONGDOUBLE)
-   { sprintf(msg," volconst %2.*Lg ",DPREC,q->volconst); outstring(msg); }
-#else
-   { sprintf(msg," volconst %2.15g ",q->volconst); outstring(msg); }
-#endif 
+   { sprintf(msg," volconst %s ",exact_real(q->volconst)); outstring(msg); }
    if ( q->flags & Q_COMPOUND )
    { outstring(" function ");
      outstring(print_express(&q->expr,'\0'));

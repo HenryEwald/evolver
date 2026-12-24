@@ -3343,6 +3343,7 @@ FILE *path_open(
       if ( found >= path ) found--; else break;
     } 
     strncpy(datafilename,found+1,PATHSIZE);
+    datafilename[PATHSIZE-1] = 0;
   }
 
   if ( fd )

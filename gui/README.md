@@ -942,9 +942,9 @@ engine option list in the header. Camera navigation is not in it: it sends
 no command (D-276).
 
 What `dump` and reload preserve is measured, not assumed: structure,
-counts and settings return identical; coordinates and everything derived from
-them return to about 1e-15 relative, because a dumped coordinate has 15
-significant digits and a double needs 17. Run the real-window gate with
+counts, settings, coordinates and parameters return identical; energies and
+volumes are recomputed and can differ in the last digits. Run
+`scripts/dump-check.py` for the engine and the real-window gate with
 `--verify-files <directory>`.
 
 ## STL export (SE-FIT E1)
@@ -1138,7 +1138,7 @@ reversed; the `random` stream is not restored (its Mersenne-Twister state
 lives in `src/utility.c`, is in no dump, and a load does not reset it); the
 conjugate-gradient direction is freed by `reset_conj_grad()` on every reload
 and no Hessian factorization is dumped; unsaved editor text is untouched; and
-coordinates return to about 1e-15 relative rather than bit for bit. Run the
+recomputed energies and volumes can differ in the last digits. Run the
 real-window gate with `--verify-checkpoints <directory>`.
 
 ## Editor workspace (D-238)

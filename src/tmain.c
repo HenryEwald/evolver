@@ -729,6 +729,7 @@ void affinity_mongering()
 
 void my_exit(int code)
 {
+  dump_unwind();
   bridge_close(code);
   if ( OOGL_flag ) End_OOGL();
 

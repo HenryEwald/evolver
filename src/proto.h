@@ -941,6 +941,8 @@ void calc_constr_content_v (vertex_id );
 void calc_constr_content_e (edge_id );
 void dump (void );
 void do_dump (char *);
+void dump_unwind (void);
+char *exact_real (REAL);
 REAL eval (struct expnode *,REAL *,element_id,struct eval_frame*);
 void eval_all (struct expnode *,REAL *,int,REAL *,REAL *,element_id);
 void eval_second (struct expnode *,REAL *,int,REAL *,REAL *,

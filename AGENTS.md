@@ -108,6 +108,10 @@ cmake -P scripts/smoke.cmake
 - For changes to threaded (`-p N`) code or the quantity Hessian, also run
   `cmake -P scripts/threaded-hessian.cmake`. It requires `-p1`, `-p2` and `-p4`
   to equal the serial run.
+- For changes to `dump.c` or number printing, run
+  `py -3 scripts/dump-check.py <evolver> --objects <evolver.dir> --cc <gcc>`.
+  `evolver.dir` is that build's CMake object folder; it enables the failed
+  write, flush, close and rename checks.
 - For a custom session: `printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe`.
   Send `q` twice: once leaves the surface and once exits the datafile prompt.
   Avoid graphics commands during unattended validation.

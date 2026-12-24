@@ -159,10 +159,9 @@ QStringList Shell::notRestoredNotes()
         "Unsaved editor text is untouched. It is this window's document "
         "(D-057): a checkpoint never copies it in and a restore never writes "
         "over it.",
-        "Coordinates come back to about 1e-15 relative, not bit for bit, "
-        "because `src/dump.c` writes a coordinate as `%17.15g` - 15 significant "
-        "digits where a double needs 17. Topology, counts and saved settings do "
-        "come back identical."};
+        "Numbers the engine recomputes, such as energies and body volumes, can "
+        "differ in the last digits. Coordinates, parameters, topology, counts "
+        "and saved settings are written so that they come back identical."};
 }
 
 // The datafile this line of work actually started from. A restore loads a
@@ -605,10 +604,9 @@ void Shell::pumpCheckpoint()
         if(capabilities.contains(key)) engineBlock.insert(key,capabilities.value(key));
     document.insert("engine",engineBlock);
     document.insert("fidelity",
-        "Structure, counts and saved settings restore identically; coordinates "
-        "and every number derived from them restore to about 1e-15 relative, "
-        "because src/dump.c writes a coordinate as %17.15g. Measured in "
-        "planning/gui/validation/19-dump-reload/audit.txt.");
+        "Structure, counts, saved settings, coordinates and parameters restore "
+        "identically; numbers the engine recomputes from them can differ in the "
+        "last digits. Measured by scripts/dump-check.py.");
     document.insert("not_restored",QJsonArray::fromStringList(notRestoredNotes()));
 
     QString problem;

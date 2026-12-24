@@ -69,7 +69,7 @@ struct CleanupVerdict { bool accepted = false; QString cause, reason; };
 CleanupVerdict judgeCleanup(const CleanMesh &before, const CleanMesh &after, const CleanMesh &first, const CleanupRule &);
 bool identicalMesh(const CleanMesh &, const CleanMesh &);
 // Compares a reloaded checkpoint with the listing taken when it was saved. A
-// reload renumbers elements but keeps their order; a dump keeps 15 digits.
+// reload renumbers elements but keeps their order; recomputed values can differ in the last digits.
 QString restoreProblem(const CleanMesh &saved, const CleanMesh &restored);
 QJsonObject cleanupMetricJson(const CleanMesh &, const CleanMesh &first, const CleanupRule &);
 }
