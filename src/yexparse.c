@@ -3714,16 +3714,26 @@ void more_makenode(
 
     case POW_NODE:
     case '^':
+      if ( is_constant(right) && is_constant(left) )
+      { REAL x = list[left].op1.real;
+        REAL p = list[right].op1.real;
+        if ( (x == 0.0) && (p < 0.0) )
+          kb_error(8753,"Negative power of zero.",COMMAND_ERROR);
+        if ( (x < 0.0) && (floor(p) != p) )
+          kb_error(8754,"Non-integer power of a negative number.",COMMAND_ERROR);
+      }
       if ( is_constant(right) )
       { REAL p = list[right].op1.real;
-        if ( floor(p) == p )
+        if ( (floor(p) == p) && (fabs(p) <= 2147483647.0) )
         { /* integer power */
           n = (int)p;
           if ( n == 0 )
           { kb_error(1432,"Exponent 0.  Did you mean this?\n",WARNING);
              listtop--;
-             list[listtop].type = REPLACECONST_NODE;
-             list[listtop].op1.real = 1.0;
+             list[listtop].left = left - listtop;
+             list[listtop].op1.intpow = 0;
+             list[listtop].type = INTPOW_NODE;
+             list[listtop].stack_delta = 0;
              break;
           }
           else if ( n == 1 )
@@ -3751,6 +3761,7 @@ void more_makenode(
           { listtop--;
             if ( is_constant(left) )
             { listtop--;
+              list[listtop].type = PUSHCONST_NODE;
               list[listtop].op1.real = 1./list[listtop].op1.real;
             }
             else
@@ -3784,6 +3795,7 @@ void more_makenode(
           list[listtop].left = left - listtop;
           list[listtop].op1.intpow = n;
           list[listtop].type = INTPOW_NODE;
+          list[listtop].stack_delta = 0;
           break;
         }
       }

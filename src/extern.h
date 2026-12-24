@@ -464,6 +464,9 @@ struct dstack { REAL value, deriv[2*MAXCOORD];
                 REAL second[2*MAXCOORD][2*MAXCOORD]; 
               };
 
+/* x^y and its partial derivatives, from power_partials() */
+struct power_partials { REAL value, x, y, xx, xy, yy; };
+
 // For printing stack trace in case of error. Acts as circular
 // buffer in case of overflow, so you have the most recent
 // calls in case of error.

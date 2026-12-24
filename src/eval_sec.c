@@ -690,7 +690,7 @@ void eval_second(
                }
                f1 = f2*x;
                stacktop->value = f1*x;
-               SECOND = node->op1.intpow*(node->op1.intpow-1)*f2
+               SECOND = (REAL)node->op1.intpow*((REAL)node->op1.intpow-1)*f2
                          *stacktop->deriv[i]*stacktop->deriv[j] +
                       node->op1.intpow*f1*stacktop->second[i][j];
                FIRST = node->op1.intpow*f1*stacktop->deriv[i];
@@ -698,41 +698,26 @@ void eval_second(
            break;
 
        case POW_NODE:
+        { struct power_partials d;
+          int i,j,xgrad = 0,ygrad = 0,yhess = 0;
           stacktop--;
-          x = stacktop[0].value;
-          y = stacktop[1].value;
-          if ( x == 0.0 )
-          { stacktop->value = 0.0;
-            if ( y > 2.0 )
-            { int i,j;  FIRST = 0.0; SECOND = 0.0; }
-            else if ( y < 2.0 )
-            { sprintf(errmsg,"Negative power (%f) of zero in second derivative.\n",
-                      (DOUBLE)(y-2));
-              sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
-                 file_names[node->file_no],node->line_no);
-              kb_error(2005,errmsg,RECOVERABLE);
-            }
+          for ( i = 0 ; i < pcount ; i++ )
+          { if ( stacktop[0].deriv[i] != 0.0 ) xgrad = 1;
+            if ( stacktop[1].deriv[i] != 0.0 ) ygrad = 1;
+            for ( j = 0 ; j < pcount ; j++ )
+              if ( stacktop[1].second[i][j] != 0.0 ) yhess = 1;
           }
-          else if ( (x < 0) && ( (REAL)(int)y != y ) )
-          { sprintf(errmsg,"Nonintegral power (%f) of negative number.\n",(double)y);
-            sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
-                 file_names[node->file_no],node->line_no);
-            kb_error(2006,errmsg,RECOVERABLE);
-          }
-          else
-          { int i,j;
-            stacktop->value = pow(x,y);
-            SECOND = ((log(fabs(x))*stacktop[1].deriv[i]+y/x*stacktop[0].deriv[i])
-                 *(log(fabs(x))*stacktop[1].deriv[j]+y/x*stacktop[0].deriv[j])
-                 +log(fabs(x))*stacktop->second[i][j] 
-                 + stacktop[0].deriv[i]* stacktop[1].deriv[j]/x
-                 + stacktop[0].deriv[j]* stacktop[1].deriv[i]/x
-                 + stacktop[0].deriv[i]* stacktop[0].deriv[j]*y/x/x
-                 + stacktop[0].second[i][j]*y/x)*stacktop->value;
-            FIRST = (log(fabs(x))*stacktop[1].deriv[i]
-                   + y/x*stacktop[0].deriv[i]) *stacktop->value;
-          }
+          power_partials(node,stacktop[0].value,stacktop[1].value,2,xgrad,ygrad,yhess,&d);
+          stacktop->value = d.value;
+          SECOND = d.xx*stacktop[0].deriv[i]*stacktop[0].deriv[j]
+                 + d.xy*(stacktop[0].deriv[i]*stacktop[1].deriv[j]
+                       + stacktop[0].deriv[j]*stacktop[1].deriv[i])
+                 + d.yy*stacktop[1].deriv[i]*stacktop[1].deriv[j]
+                 + d.x*stacktop[0].second[i][j]
+                 + d.y*stacktop[1].second[i][j];
+          FIRST = d.x*stacktop[0].deriv[i] + d.y*stacktop[1].deriv[i];
           break;
+        }
 
        /* This case causes a 2-min slowdown in VisualStudio.NET opt compile time*/
        case ATAN2_NODE:
@@ -1006,9 +991,9 @@ void eval_second(
                     file_names[node->file_no],node->line_no);
                  kb_error(2574,errmsg,RECOVERABLE);
                }
-             SECOND = (2*stacktop->deriv[i]*stacktop->deriv[i]/stacktop->value
+             SECOND = (2*stacktop->deriv[i]*stacktop->deriv[j]/stacktop->value
                  - stacktop->second[i][j])/stacktop->value/stacktop->value;
-             FIRST /= stacktop->value*stacktop->value;
+             FIRST = -stacktop->deriv[i]/stacktop->value/stacktop->value;
              stacktop->value = 1/stacktop->value;
              break;
            }

@@ -1723,7 +1723,11 @@ REAL eval (
         break;
 
       case INTPOW_NODE:
-         /* cases n = 0,1,2 taken care of in parsing */
+         /* cases n = -1,1,2 taken care of in parsing */
+         if ( node->op1.intpow == 0 )
+         { *stacktop = 1.0;
+           break;
+         }
          x = *stacktop;
          k = node->op1.intpow < 0 ? -node->op1.intpow : node->op1.intpow;
          for ( n = 1 ; n < k ; n++ )
@@ -1759,8 +1763,19 @@ REAL eval (
           kb_error(2060,errmsg,RECOVERABLE);
         }
         if ( stacktop[0] == 0.0 )
-        { if ( stacktop[1] >= 0.0 ) *stacktop = 0.0;
-          else *stacktop = 1e30;
+        { /* same convention as INTPOW_NODE and power_partials() */
+          if ( stacktop[1] < 0.0 )
+          { if ( valid_id(self_id) )
+              sprintf(errmsg,"Negative power (%g) of zero in %s, %s %s.\n",
+                (DOUBLE)stacktop[1],ex_current.name,
+                typenames[id_type(self_id)],ELNAME(self_id));
+            else sprintf(errmsg,"Negative power (%g) of zero in %s.\n",
+                (DOUBLE)stacktop[1],ex_current.name);
+            sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
+                 file_names[node->file_no],node->line_no);
+            kb_error(8752,errmsg,RECOVERABLE);
+          }
+          *stacktop = (stacktop[1] == 0.0) ? 1.0 : 0.0;
         }
         else  *stacktop = pow(stacktop[0],stacktop[1]);
         /* Note: pow recognizes integer powers, so OK for neg x */

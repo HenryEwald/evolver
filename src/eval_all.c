@@ -23,6 +23,94 @@
 
 /*****************************************************************
 *
+*  Function power_partials()
+*
+*  Purpose: Value and partial derivatives of x^y for eval_all() (order 1)
+*        and eval_second() (order 2), which must agree with eval().
+*
+*        xgrad and ygrad say whether base and exponent have a nonzero
+*        gradient, yhess whether the exponent has a nonzero Hessian. A
+*        partial that is infinite or undefined is an error only if the
+*        chain rule uses it.
+*
+*        At zero base, 0^0 is 1 and a negative power is an error. A negative
+*        base needs an integer exponent that does not vary.
+*/
+
+void power_partials(
+  struct treenode *node,  /* for the source line in error messages */
+  REAL x,
+  REAL y,
+  int order,
+  int xgrad,
+  int ygrad,
+  int yhess,
+  struct power_partials *d
+)
+{ int bad;
+  REAL logx;
+
+  d->x = d->y = d->xx = d->xy = d->yy = 0.0;
+
+  if ( x == 0.0 )
+  { d->value = (y == 0.0) ? 1.0 : 0.0;
+    if ( y == 0.0 )
+      bad = ygrad || yhess;
+    else if ( y < 1.0 )
+      bad = 1;
+    else if ( order < 2 )
+      bad = 0;
+    else if ( y == 1.0 )
+      bad = xgrad && ygrad;
+    else
+      bad = (y < 2.0) && xgrad;
+    if ( bad )
+    { if ( y < 0.0 )
+        sprintf(errmsg,"Negative power (%g) of zero.\n",(DOUBLE)y);
+      else
+        sprintf(errmsg,"Power %g of zero has no finite %s derivative.\n",
+          (DOUBLE)y,(order == 1) ? "first" : "second");
+      sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
+          file_names[node->file_no],node->line_no);
+      kb_error((order == 1) ? 1024 : 2005,errmsg,RECOVERABLE);
+    }
+    if ( y == 1.0 ) d->x = 1.0;
+    if ( y == 2.0 ) d->xx = 2.0;
+    return;
+  }
+
+  if ( x < 0.0 )
+  { if ( floor(y) != y )
+    { sprintf(errmsg,"Nonintegral power (%g) of negative number.\n",(DOUBLE)y);
+      sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
+          file_names[node->file_no],node->line_no);
+      kb_error((order == 1) ? 2003 : 2006,errmsg,RECOVERABLE);
+    }
+    if ( ygrad || yhess )
+    { sprintf(errmsg,
+        "Varying power (%g) of negative number has no derivative.\n",(DOUBLE)y);
+      sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
+          file_names[node->file_no],node->line_no);
+      kb_error(8751,errmsg,RECOVERABLE);
+    }
+  }
+
+  /* Lower powers directly, since dividing x^y by x fails when x^y underflows. */
+  d->value = pow(x,y);
+  if ( y != 0.0 )
+    d->x = y*pow(x,y-1);
+  if ( (order > 1) && (y != 0.0) && (y != 1.0) )
+    d->xx = y*(y-1)*pow(x,y-2);
+  if ( ygrad || yhess )
+  { logx = log(x);
+    d->y = d->value*logx;
+    d->xy = pow(x,y-1)*(1 + y*logx);
+    d->yy = d->y*logx;
+  }
+} /* end power_partials() */
+
+/*****************************************************************
+*
 *  Function eval_all()
 *
 *  Purpose: runtime tree_evaluation of expression and all of its
@@ -631,35 +719,19 @@ void eval_all(
            break;
 
       case POW_NODE:
+      { struct power_partials d;
+        int xgrad = 0, ygrad = 0;
         stacktop--;
-        x = stacktop[0].value;
-        y = stacktop[1].value;
-        if ( x == 0.0 )
-        { stacktop->value = 0.0;
-          if ( y == 1.0 ) 
-            for ( i = 0 ; i < pcount ; i++ )
-             stacktop->deriv[i] = stacktop[0].deriv[i];
-           else if ( y > 1.0 ) 
-            for ( i = 0 ; i < pcount ; i++ )
-             stacktop->deriv[i] = 0.;
-           else
-           { sprintf(errmsg,"Negative power (%f) of zero in derivative.\n",
-                    (DOUBLE)(y-1));
-             kb_error(1024,errmsg,RECOVERABLE);
-           }
+        for ( i = 0 ; i < pcount ; i++ )
+        { if ( stacktop[0].deriv[i] != 0.0 ) xgrad = 1;
+          if ( stacktop[1].deriv[i] != 0.0 ) ygrad = 1;
         }
-        else if ( (x < 0) && ( (REAL)(int)y != y ) )
-        { sprintf(errmsg,"Nonintegral power (%f) of negative number.\n",(double)y);
-          kb_error(2003,errmsg,RECOVERABLE);
-        }
-        else 
-        {
-          stacktop->value = pow(x,y);             
-          for ( i = 0 ; i < pcount ; i++ )
-             stacktop->deriv[i] = (log(fabs(x))*stacktop[1].deriv[i]
-                 + y/x*stacktop[0].deriv[i]) *stacktop->value;
-        }
+        power_partials(node,stacktop[0].value,stacktop[1].value,1,xgrad,ygrad,0,&d);
+        stacktop->value = d.value;
+        for ( i = 0 ; i < pcount ; i++ )
+          stacktop->deriv[i] = d.x*stacktop[0].deriv[i] + d.y*stacktop[1].deriv[i];
         break;
+      }
 
       case ATAN2_NODE:
         stacktop--;
@@ -886,7 +958,7 @@ void eval_all(
         if ( stacktop->value == 0.0 )
              kb_error(2495,"Division by zero.\n",RECOVERABLE);
         for ( i = 0 ; i < pcount ; i++ )
-             stacktop->deriv[i] /= stacktop->value*stacktop->value;
+             stacktop->deriv[i] = -stacktop->deriv[i]/stacktop->value/stacktop->value;
         stacktop->value = 1/stacktop->value;
         break;
 
