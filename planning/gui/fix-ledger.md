@@ -3433,7 +3433,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: File > Startup options, change `-p`, then "Restart engine with these options".
 - Session: agent (D-279)
 - Triage: reproduced
-- Status: open
+- Status: Fixed in commit 90a4ae3d. Restart engine applies the startup settings that wait (threads, command file, named quantities) and keeps the other options (D-283). Evidence: [checks](validation/fix-ledger/threads/checks.txt).
 
 ### FIX-331: `.mcp.json` starts the `evolver` server from a deleted build folder
 
@@ -5307,6 +5307,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Origin: introduced by 99c22b8c (FIX-262 to FIX-266)
 - Tried: Route `ide-port-integrands`; also its probe ep.fe (`e1: p1` on constraint 1) on the plain CLI with `g 5`.
 - Observed: 25 of 26 checks pass. The energy is -30.0626352878923; the route expects -3.82417137478448, the value with 4b51128f. The steps differ from the first one (scale 0.730622, was 0.560063).
+- Also: Route `startup` fails 1 of 181 for the same reason. On cube.fe, `g 5; r; g 5` gives 4.9074906180440649 since 35dfeea5; the route expects 4.9074902782689858 (gui/verify_startup.cpp), the value with 4b51128f.
 - Expected: Decide whether the new steps are right for this unbounded energy. If they are, the expected number needs a reason in the route; if not, fix iterate.c.
 - Evidence: gui/verify_ideport_integrands.cpp:302, src/iterate.c, [printed expression checks](validation/fix-ledger/printed-expressions/checks.txt)
 - Workaround: None needed; the route fails, not a user control.
