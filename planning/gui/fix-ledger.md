@@ -1078,7 +1078,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Triage: History handlers and the shared dispatcher guard input in the working tree.
   [I1 checks](validation/architecture-i1/checks.txt). Accepted rows and transport
   settlement verified in the working tree. Tutorial still fails on FIX-039.
-- Status: open
+- Status: Fixed (5c2e40e9, checks in 1822e043, [prompt and script checks](validation/fix-ledger/prompt-and-scripts/checks.txt))
 
 ### FIX-078: Editor can mark a failed script applied and continue to a procedure
 
@@ -1094,7 +1094,7 @@ main used the same numbers for stabilization entries. Before the merge on
   callback and Apply checks the load record or fresh session. The real engine
   rejected the broken read without a second procedure call. See
   [I2 checks](validation/architecture-i2/checks.txt).
-- Status: open
+- Status: Fixed (5c2e40e9, checks in 1822e043, [prompt and script checks](validation/fix-ledger/prompt-and-scripts/checks.txt))
 
 ### FIX-079: Interrupted Design Solve can leave ProgramRunner running across restart
 
