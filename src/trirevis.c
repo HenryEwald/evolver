@@ -1340,7 +1340,7 @@ int delete_edge(edge_id short_edge)
   }
 
   /* A triangle around a loop edge has the same edge on its other two sides.
-     Deleting that edge would merge it with the loop. Deleting the loop 
+     Deleting that edge would merge it with the loop. Deleting the loop
      removes the triangle and the edge. */
   if ( web.representation == SOAPFILM )
   { base_fe = first_fe = get_edge_fe(short_edge);

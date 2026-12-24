@@ -373,7 +373,7 @@ static int select_v_constr(
       REAL diff,size,rest,dist;
       REAL grad[MAXCOORD];
 
-      for ( k = 0 ; k < count ; k++ ) 
+      for ( k = 0 ; k < count ; k++ )
         if ( chosen[k] == j ) break;
       if ( k < count ) continue;
       eval_all(con->formula,x,SDIM,&diff,grad,v_id);
@@ -381,8 +381,8 @@ static int select_v_constr(
       size = sqrt(SDIM_dot(grad,grad));
       if ( !(size > 0.0) ) continue;
       dist = fabs(diff)/size;
-      if ( (two_sided < best_two_sided) || 
-             ((two_sided == best_two_sided) && !(dist > best_dist)) ) 
+      if ( (two_sided < best_two_sided) ||
+             ((two_sided == best_two_sided) && !(dist > best_dist)) )
         continue;
       for ( k = 0 ; k < count ; k++ )
       { REAL c = SDIM_dot(grad,basis[k]);
