@@ -1,0 +1,97 @@
+Fix ledger baseline, 2026-12-24. Later fixes compare against these results.
+
+Build: 678bab9c (program source unchanged since), worktree branch claude/fix-ledger
+  engine and CLI  build-native-270, TDM-GCC 10.3, 2.70a
+  GUI and units   build-gui, Qt 6.8.3, MinGW 13.1, no OCCT
+  sha256 (first 16)  evolver.exe 1872189df3e19d58  evolver-engine.exe af3fd0be782203cc
+    evolver-gui.exe 0ddfef4169009ea3  evolver-gui-unit.exe 61e1397a387b423f  evolver-mcp.exe a357c998519a1712
+Host: Windows 11, 20 threads, one display at scale 1.5. The desktop was in use.
+
+LEDGER WORDS (FIX-191)
+  before  consistency.ps1 stops at FIX-059 "qualified on branch ...". A read of every entry finds 13 with a word
+          outside WORKFLOW.md: FIX-059, 182, 183, 184, 192, 193, 194, 195, 196, 233, 284, 333, 334.
+          FIX-333 and FIX-334 were not in the task's list and have the same cause.
+  change  Status, Class and Origin now use the allowed words. The original words stay on "Recorded class" and
+          "Recorded origin" lines, and FIX-059 keeps its whole status text after "Blocked | ".
+          The allowed words in consistency.ps1 were not changed.
+  after   consistency.ps1: Checked 335 ledger entries and route mappings, 0 route errors
+          tools/regression/check.ps1 -Profile Static: completes. tools/regression/tests.ps1: no failure.
+
+CLI, ENGINE AND UNITS
+  PASS scripts/smoke.cmake
+  PASS scripts/threaded-hessian.cmake (serial against -p1, -p2 and -p4, 5 runs each)
+  PASS gui/protocol/test_real_engine.py
+  PASS unit tests: 472 suites, 15951 passed, 0 failed, one process per suite, 10 at a time
+  First attempt, everything at once (10 suites plus the engine check): 3 unit checks and the engine check failed.
+  Each passed alone, and in the full run above, where they do not compete with the other suites:
+    FAIL importJobOwnerWait: a second start holds the owner thread at most 0 ms, closing 3549 ms
+    FAIL manualindex: loading takes under 300 ms (795 ms)
+    FAIL manualindex: one step stays under 50 ms (107 ms)
+    test_real_engine.py line 897, Peer(): TimeoutError: timed out (5 s socket limit)
+  Read a failure of these under load as a time limit first, and rerun it alone.
+
+ROUTES NAMED IN OPEN ENTRIES
+Real windows off the desktop, planning/gui/validation/regressions.ps1, retry 0. One run each unless noted,
+so a PASS does not close an entry that reports an intermittent failure.
+Display scale 1.5, up to 8 at a time
+  channel-physics FAIL 371/372 349s             FIX-145
+      FAIL solid-free Solve ready
+  regime-map PASS 53/53 1309s                   FIX-152
+  ui-sweep PASS 2273/2273 917s                  FIX-173, 177
+  limit-search FAIL 1666/1670 1104s             FIX-182, 185
+      FAIL Study restores preview after review
+      FAIL two-search chooser in report header
+      FAIL edit marks unchanged report historical
+      FAIL undo restores current design
+  critical-fill PASS 42/42 535s                 FIX-152, 167
+  agent-attach PASS 92/92 137s                  FIX-086, 152
+  ide-binding-latency PASS 1/1 17s              FIX-007
+  files PASS 116/116 8s                         FIX-071
+  motion FAIL 46/47 29s                         FIX-097, 100, 176
+      FAIL busy line shows after 300 ms for a long command (at 4 ms)
+  critical-point PASS 69/69 8s                  FIX-144, 176, 233
+  display PASS 83/83 15s                        FIX-148
+  research-ui PASS 27/27 6s                     FIX-152
+  output-settings PASS 198/198 37s              FIX-163
+  model-history PASS 88/88 13s                  FIX-163, 169, 180
+  stl-export FAIL 139/145 25s                   FIX-193
+      FAIL screen12-dark-1440: client 2160x1350, Design, preview and chip shown, Save disabled
+      FAIL screen12-dark-1280: client 1920x1200, Design, preview and chip shown, Save disabled
+      FAIL screen12-dark-1000: client 1500x1152, Design, preview and chip shown, Save disabled
+      FAIL screen12-light-1440: client 2160x1350, Design, preview and chip shown, Save disabled
+      FAIL screen12-light-1280: client 1920x1200, Design, preview and chip shown, Save disabled
+      FAIL screen12-light-1000: client 1500x1152, Design, preview and chip shown, Save disabled
+  sequence FAIL 119/125 25s                     FIX-193
+      FAIL screen13-dark-1440: client 2160x1350, frame 2 chip, fixed legend, centroid marker, mass center unavailable
+      FAIL screen13-dark-1280: client 1920x1200, frame 2 chip, fixed legend, centroid marker, mass center unavailable
+      FAIL screen13-dark-1000: client 1500x1152, frame 2 chip, fixed legend, centroid marker, mass center unavailable
+      FAIL screen13-light-1440: client 2160x1350, frame 2 chip, fixed legend, centroid marker, mass center unavailable
+      FAIL screen13-light-1280: client 1920x1200, frame 2 chip, fixed legend, centroid marker, mass center unavailable
+      FAIL screen13-light-1000: client 1500x1152, frame 2 chip, fixed legend, centroid marker, mass center unavailable
+  ide-editor PASS 108/108 16s                   FIX-176
+  ide-math PASS 62/62 25s                       FIX-176
+  design-save-follow PASS 38/38 10s             FIX-086
+  ide-port-selectors PASS 29/29 12s             FIX-311
+  motion, second run: FAIL 46/47, the same check (at 3 ms)
+
+QT_SCALE_FACTOR=0.6666666667 (device pixel ratio 1)
+  stl-export PASS 145/145 26s                   FIX-193
+  sequence PASS 125/125 22s                     FIX-193
+  with EVOLVER_VERIFY_LIMIT_SETUP=1:
+  limit-search FAIL 1166/1170 154s              FIX-182, 185
+      FAIL volume search needs no uniform gravity
+      FAIL copied volume specification passes the shared MCP validation Missing required argument: design
+      FAIL blocked with visible reason Select an active gas body.
+      FAIL undo restores gas and valid setup
+
+The limit-search failures at scale 1.5 come from one run and are FIX-401. Three of the four setup failures are
+not in FIX-185 and are FIX-402. Neither was traced.
+
+NOT RUN
+These routes are serial in the runner: they need keyboard focus, or move the cursor through QTest::mouseMove.
+The user does not allow that without permission for the run, and nobody was there to ask. They have no result here.
+  qa-pairwise (FIX-015), cad-import, cad-convert, cad-body, cad-reimport (FIX-086; also need an OCCT build),
+  visual-styles (FIX-097), workspace-visual (FIX-106, 176), design-layout (FIX-140),
+  workspace-navigation (FIX-141, 176), fluid-multiphase (FIX-143), fluid-walls (FIX-146),
+  console, workflow, agent-chat, evolve-history (FIX-163), fluid-vanes (FIX-174, 195), usability, sketch (FIX-176),
+  control-help (FIX-333)
