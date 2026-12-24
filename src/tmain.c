@@ -1033,6 +1033,10 @@ if ( heapcheck() < 0 )
   if ( read_depth > 0 )
         cmdfile_stack[read_depth-1].line = line_no;
 
+  /* leave the read section unread: nothing after the element data runs */
+  if ( bridge_data_only() && !parse_errors )
+    while ( read_depth > (cmdfilename ? 2 : 1) ) pop_commandfd();
+
   if ( datafile_view_flag )
   { int i,j;
     REAL sum; 

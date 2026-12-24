@@ -212,6 +212,7 @@ void SequenceController::readNext()
         scratch = std::make_shared<QTemporaryDir>(QDir(QDir::tempPath()).filePath("evolver-sequence-XXXXXX"));
         if (!scratch->isValid()) { scratch.reset(); message = "Cannot create a scratch folder for the frame reader"; return; }
         policy = std::make_shared<Mcp::Policy>();
+        policy->dataOnly = true;   // E4: a frame is data; its read section never runs
         policy->addRoot(scratch->path(), true);
         policy->addRoot(dir, false);
         headless = new Mcp::HeadlessWorkspace(program, scratch->path(), *policy, this);
@@ -725,7 +726,7 @@ QWidget *SequenceController::buildView()
     connect(scaleBox, &QComboBox::activated, this, [this, scaleBox](int) { setFixedScale(scaleBox->currentData().toBool()); });
     connect(centroidBox, &QCheckBox::toggled, this, [this](bool on) { setShowCentroid(on); });
 
-    auto *trust = new QLabel("Frames are read by a separate sandboxed engine; a datafile's own commands run only there. "
+    auto *trust = new QLabel("Frames are read by a separate sandboxed engine; a datafile's own commands are not run. "
                              "Preview leaves the live session unchanged.");
     trust->setObjectName("sequence_trust"); trust->setWordWrap(true);
     outer->addWidget(trust);

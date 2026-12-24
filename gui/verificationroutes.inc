@@ -13,3 +13,4 @@
 {"section", verifySection, Parallel, Cube, Verify},
 {"stl-export", verifyStlExport, Parallel, Cube, Verify},
 {"sequence", verifySequence, Parallel, Cube, Verify},
+{"viewer", verifyViewer, Parallel, NoModel, Preference},

@@ -39640,7 +39640,7 @@
         "gui/export/readonlyviewer.cpp"
       ],
       "act": "trigger",
-      "how": "Copies the shown frame's preview (already read by the separate sandboxed reader engine) into a second viewport with its own camera. Nothing is read or run when the viewer opens. The window has no engine, no command input, no save and no History; rotating it never reaches the live engine. Later frame changes do not alter it; pressing the button again shows the current frame in the same window.",
+      "how": "Copies the shown frame's preview (already read by the separate sandboxed reader engine) into a second viewport with its own camera. Nothing is read or run when the viewer opens, and the reader never runs a file's own commands. The window has no engine, no command input, no save and no History; rotating it never reaches the live engine. Later frame changes do not alter it; pressing the button again shows the current frame in the same window.",
       "when": "Use it to look at one saved equilibrium from other angles while the main view keeps its own camera.",
       "effects": [
         "none"

@@ -33,7 +33,7 @@ This relay is closed. The notes below describe the original export worktree.
 - Final visual approval of Screens 12 and 13 (screens.md differences: Results ribbon Export/Review
   groups and sticky Cancel/Save footer are shared Codex areas; locked-camera sphere smaller than the
   mockup from the D-EXP-6 box fit; light theme Design viewport stays dark).
-- Whether to add a packaged/command-line read-only viewer entry (none added, D-EXP-9).
+- Whether to add a packaged/command-line read-only viewer entry (none added, D-EXP-9; checked again 2026-12-24).
 - Scientific review of E5 interpretations (D-EXP-8 sign convention, flat-per-facet mean of supported
   corners, centroid from closed facet surfaces only, mass center needs every closed body's density;
   the mound legend range includes the flat fixed table-top facet, H = 0 there).

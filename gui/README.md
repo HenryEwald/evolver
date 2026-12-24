@@ -1090,6 +1090,10 @@ shared renderer. It has no engine, document, History, command input or save;
 its camera is its own and never reaches the live engine. Changing frames
 does not alter it; pressing the button again shows the current frame in the
 same window. There is no command-line or packaged viewer entry point.
+Frames are data (D-EXP-10): the reader engine runs with `--data-only`, so a
+file's `read` section never runs and `load_library` is refused (5904). An engine
+without that option is refused before a frame loads. No model or saved design is
+needed. Route `--verify-viewer` covers the start with no project.
 Checks: route `--verify-sequence` section 9b (frame 4 of the bubble: triangle
 count, overlay, rotation repaints, snapshot kept, Close destroys it, live
 revision, History and main camera unchanged).

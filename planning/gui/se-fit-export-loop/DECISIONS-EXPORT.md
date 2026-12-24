@@ -122,3 +122,16 @@ GATES forbids colour-only distinctions.
 - The window is parentless with WA_QuitOnClose off (its viewport's action object names must
   not appear twice under the main window); the SequenceController deletes it on exit.
 - Reason: reuses the one renderer (no second rendering path) and the existing trust boundary.
+
+## D-EXP-10 (2026-12-24): frames never run their own commands
+- Finding: the reader engine ran each file's `read` section. `--sandbox` stops external
+  processes only, so a file in the chosen folder could write or overwrite any file, without a
+  prompt. It could also change the surface before it was shown. The E4 card disables implicit
+  script execution.
+- Change: engine option `--data-only` (bridge only), set through `Mcp::Policy::dataOnly` by the
+  Sequence reader. It closes the file before the `read` section and refuses `load_library`.
+  An engine without the option is refused before any frame loads.
+- Effect: a `.fe` whose `read` section refines or evolves now shows its written mesh. This
+  replaces the D-EXP-7 note that a datafile's commands run in the reader.
+- Not changed: the retained mesh of STL export and MCP sessions still run the file as before.
+- Entry point: still none packaged or on the command line (D-EXP-9); that is the user's choice.

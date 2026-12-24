@@ -14,6 +14,7 @@ public:
     QString resolve(const QString &path,const QString &base) const;
     bool requiresConfirmation(const QString &kind) const;
     Budget budget=defaultBudget(); bool sandbox=true;
+    bool dataOnly=false;   // a loaded file gives its surface only; its read section never runs (--data-only)
 private:
     struct Root { QString canonical; bool writable; };
     QVector<Root> roots;

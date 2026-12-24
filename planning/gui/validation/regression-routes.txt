@@ -185,3 +185,4 @@ startup-failure
 settings
 stl-export
 sequence
+viewer

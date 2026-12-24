@@ -48,7 +48,10 @@ HeadlessWorkspace::HeadlessWorkspace(const QString &path,const QString &work,Pol
     if(!p.canWrite(file,&failure) || !QDir().mkpath(QFileInfo(file).absolutePath())) { if(failure.isEmpty()) failure="Cannot create transcript directory"; return; }
     transcript.setFileName(file);
     if(!transcript.open(QIODevice::WriteOnly|QIODevice::NewOnly)) { failure=transcript.errorString(); return; }
-    if(p.sandbox) engine.setExtraArguments({"--sandbox"});
+    QStringList extra;
+    if(p.sandbox) extra<<"--sandbox";
+    if(p.dataOnly) extra<<"--data-only";
+    if(!extra.isEmpty()) engine.setExtraArguments(extra);
     engine.options={"-p1"}; launched=true; engine.launch(path,{},directory);
 }
 HeadlessWorkspace::~HeadlessWorkspace()
@@ -144,6 +147,10 @@ void HeadlessWorkspace::tick()
         return;
     }
     if(cancelPending && operation=="command") engine.cancel();
+    if(!pendingLoad.isEmpty() && ready() && policy && policy->dataOnly && capabilities().value("datafile_commands")!=QJsonValue(false)) {
+        // An older engine would run the file's commands: refuse before loading.
+        failure="This engine cannot load a file without running its commands"; pendingLoad.clear();
+    }
     if(!pendingLoad.isEmpty() && ready()) {
         const QString file=pendingLoad; pendingLoad.clear(); operation="load";
         capture=std::make_shared<CommandCapture>(); engine.capture=capture;

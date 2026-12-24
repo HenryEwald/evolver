@@ -16,6 +16,14 @@ it is true. This follows the existing flat capability map and reason convention.
 Absent keys mean unknown. The CLI has no sandbox option or changed behavior.
 This process restriction does not replace MCP allowed-root file policy.
 
+The bridge-only `--data-only` launch option (D-EXP-10) makes a loaded datafile
+contribute its surface only. The engine closes the file before its `read`
+section runs, also through `#include` and `load`, and refuses `load_library`
+with error 5904. Only in this mode the capability map has
+`datafile_commands: false` and `datafile_commands_reason: "--data-only"`.
+A client that needs the guarantee checks that key before it submits a file,
+because an older engine ignores the option. Commands submitted later still run.
+
 ## Boundary and implementation
 
 One Qt workspace launches one isolated native C process. The engine's one owner

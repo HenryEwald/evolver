@@ -253,3 +253,23 @@ Output release gate (SE-FIT-PLAN "Output release gate"):
 Final-tree regressions: --verify-sequence build-gui/s20/seq 125 PASS 0 FAIL, RESULT PASS;
 evolver-gui-unit (all suites) 453 suites, 15042 passed, 0 failed; git diff --check clean (working tree
 and branch diff vs merge base 59aeed97).
+
+E4 read-only viewer with no project (2026-12-24, D-EXP-10)
+Entry points checked first: no viewer entry in packaging/ or on the command line; none added, so
+  there is no packaged entry to check. The viewer opens from Results > Sequence.
+Route viewer (new, --verify-viewer, no model): 25 PASS 0 FAIL, at DPR 1 and 1.5.
+  start      NO_MODEL, no design file, empty History; the folder opens and the viewer paints
+  use        left drag rotates, wheel zooms (events sent to the widget, no global input); Delete,
+             Enter, Esc, Ctrl+S, Ctrl+Z change nothing; Close destroys the window
+  read-only  no editable field, no process, no edit handler connected, one workspace window
+  no writes  Design document, Undo, engine revision, History, checkpoint store and the opened
+             folder (bytes and times) unchanged
+Defect found and fixed: the reader ran a file's read section, which could write any file.
+  Protocol test: the same file writes its canary and refines to 96 facets in a normal engine;
+  with --data-only it stays at 24 facets and writes nothing, also through load and #include.
+  load_library is refused with 5904. With the previous engine the viewer route fails 5 checks and
+  every frame is refused before loading.
+Neighbors: sequence 125 PASS, stl-export 145 PASS at QT_SCALE_FACTOR 0.6667. At DPR 1.5 both fail
+  their fixed pixel-size captures; they are written for DPR 1. test_real_engine.py passes.
+  CLI cube.fe session output is identical before and after.
+Not covered: physical mouse drag; user sign-off of Screen 13.

@@ -679,6 +679,8 @@ void initialize()  /* initialize from data file */
              }
              break;
         case LOAD_LIBRARY_TOK: 
+             if ( bridge_data_only() )
+               kb_error(5904,"load_library is disabled in this engine (--data-only).\n",RECOVERABLE);
              tok = yylex();
              if ( tok == QUOTATION_TOK )
              {  load_library(yytext);

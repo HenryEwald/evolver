@@ -1148,6 +1148,8 @@ meshes (<code>.fe</code> and <code>.dmp</code>, one equilibrium per file) as
 read-only frames. <strong>Choose folder...</strong> lists the files; a
 separate, sandboxed engine reads each frame in turn and closes when it is
 done, so the open model, its revision, History and document never change.
+No model needs to be open. Commands in a file's <code>read</code> section do not
+run: a frame shows the surface as it is written in the file.
 <strong>Order</strong> by <em>Number in name</em> uses the last number in each
 file name: with at least three frames on a regular step, a skipped number
 shows as a <em>Missing</em> frame, and a file the engine cannot read is

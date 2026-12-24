@@ -16,11 +16,12 @@ import geometry_fixture
 engine=str(Path(sys.argv[1]).resolve())
 root=Path(__file__).resolve().parents[2]
 class Peer:
-    def __init__(self,model=True,source='fe/cube.fe',sandbox=False):
+    def __init__(self,model=True,source='fe/cube.fe',sandbox=False,data_only=False):
         self.listener=socket.socket(); self.listener.bind(('127.0.0.1',0)); self.listener.listen(1)
         self.listener.settimeout(5)
         args=[engine,'--bridge',str(self.listener.getsockname()[1]),SESSION,'-p1']
         if sandbox: args.append('--sandbox')
+        if data_only: args.append('--data-only')
         if model: args.append(str(root/source))
         if len(sys.argv)>2: args=[sys.argv[2],'-batch','-ex','run','-ex','bt','--args']+args
         env=os.environ.copy(); env['EVOLVERPATH']=str(root/'fe')+os.pathsep+str(root/'doc')
@@ -206,6 +207,30 @@ try:
         assert p.submit('print 1')['payload']['outcome']=='ok'
     p.shutdown()
     print('PASS sandbox refuses system, shell and pipe with recovery and capability reason')
+    # SE-FIT E4: --data-only loads the surface and never runs the read section.
+    with tempfile.TemporaryDirectory() as folder:
+        canary=Path(folder)/'canary.txt'; path=Path(folder)/'script.fe'; inner=Path(folder)/'inner.fe'
+        source=(root/'fe/cube.fe').read_text().split('\nread')[0]
+        tail='\nread printf "x" >>> "%s"\nr\nprintf "x" >>> "%s"\n'%(canary.as_posix(),canary.as_posix())
+        path.write_text(source+tail); inner.write_text('#include "script.fe"\n')
+        for data_only in (False,True):
+            p=Peer(source=str(path),data_only=data_only)
+            values=p.values(); caps=values['capabilities']
+            assert canary.exists() is not data_only
+            assert int(values['counts']['facets'])==(24 if data_only else 96),values['counts']
+            assert caps.get('datafile_commands')==(False if data_only else None)
+            assert p.submit('g 1')['payload']['outcome']=='ok'
+            if data_only:
+                for again in (path,inner):
+                    assert p.submit('load "%s"'%again.as_posix())['payload']['outcome']=='ok'
+                    assert int(p.values()['counts']['facets'])==24 and not canary.exists()
+            p.shutdown()
+            canary.unlink(missing_ok=True)
+        path.write_text('load_library "none.dll"\n'+source)
+        p=Peer(data_only=True); assert p.submit('load "%s"'%path.as_posix())['payload']['outcome']!='ok'
+        assert '5904' in str(p.seen),p.seen
+        p.shutdown()
+    print('PASS data-only loads the surface, skips read sections and refuses load_library')
     # D-197: display-only constraint sampling, with exact plane references.
     def constraint_config(numbers=(1,),clip=0,resolution=16):
         values=[1,resolution,-2,2,-2,2,-2,2,clip,0]

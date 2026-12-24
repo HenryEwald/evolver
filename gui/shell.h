@@ -1289,4 +1289,5 @@ int verifyFluidSweep(Shell &,Engine &,const QString &);
 int verifyFluidVanes(Shell &,Engine &,const QString &);
 int verifyStlExport(Shell &,Engine &,const QString &);   // SE-FIT-EXPORT E1
 int verifySequence(Shell &,Engine &,const QString &);   // SE-FIT-EXPORT E3
+int verifyViewer(Shell &,Engine &,const QString &);   // SE-FIT E4
 int verifyDesignDatafile(Shell &, Engine &, const QString &);

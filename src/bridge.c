@@ -305,6 +305,10 @@ static long bridge_boundary_count(void);
 static int system_result_known,system_result;
 static int bridge_sandbox_on;
 int bridge_sandboxed(void) { return bridge_sandbox_on; }
+/* --data-only: a datafile contributes its surface only. startup() closes the
+   file before its read section runs, and load_library is refused. */
+static int bridge_data_only_on;
+int bridge_data_only(void) { return bridge_data_only_on; }
 void bridge_system(const char *command_line)
 {
   char result[100];
@@ -411,6 +415,10 @@ static void add_capabilities(cJSON *values,int loaded)
   cJSON_AddBoolToObject(caps,"external_processes",!bridge_sandboxed());
   if(bridge_sandboxed())
     cJSON_AddStringToObject(caps,"external_processes_reason","--sandbox");
+  if(bridge_data_only())
+  { cJSON_AddBoolToObject(caps,"datafile_commands",0);
+    cJSON_AddStringToObject(caps,"datafile_commands_reason","--data-only");
+  }
   cJSON_AddBoolToObject(caps,"model_loaded",loaded?1:0);
   cJSON_AddBoolToObject(caps,"constraint_surfaces",loaded && convis_supported());
   cJSON_AddStringToObject(caps,"constraint_surfaces_reason",convis_reason());
@@ -2418,9 +2426,11 @@ int bridge_open(int *argc,char ***argv)
   memmove(*argv+1,*argv+4,(size_t)(*argc-3)*sizeof(char *)); *argc-=3;
   for(option_index=1;option_index<*argc;)
   {
-    if(!strcmp((*argv)[option_index],"--sandbox"))
+    int sandbox=!strcmp((*argv)[option_index],"--sandbox");
+    if(sandbox || !strcmp((*argv)[option_index],"--data-only"))
     {
-      bridge_sandbox_on=1;
+      if(sandbox) bridge_sandbox_on=1;
+      else bridge_data_only_on=1;
       memmove(*argv+option_index,*argv+option_index+1,
         (size_t)(*argc-option_index)*sizeof(char *));
       --*argc;

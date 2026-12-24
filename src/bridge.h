@@ -14,6 +14,7 @@ void bridge_repeat(int,const void *,long);
 void bridge_close(int);
 void bridge_system(const char *);
 int bridge_sandboxed(void);
+int bridge_data_only(void);
 #ifdef WIN32
 FILE *bridge_fopen(const char *,const char *);
 #define fopen bridge_fopen
@@ -36,5 +37,6 @@ int bridge_chdir(const char *);
 #define bridge_repeat(a,b,c) ((void)0)
 #define bridge_system(a) system(a)
 #define bridge_sandboxed() 0
+#define bridge_data_only() 0
 #endif
 #endif

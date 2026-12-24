@@ -38,6 +38,8 @@ E1–E5 are in the combined tree. Maintain them here. Use the
 work. Recheck the output gate after changes to mesh selection, transforms,
 sequence loading or review overlays. Retain the independent STL reader,
 read-only isolation and destination preservation checks.
+E4 was rechecked with no project on 2026-12-24 (route `viewer`, D-EXP-10):
+saved frames no longer run their own commands.
 
 ## Decisions still open
 
@@ -45,7 +47,7 @@ read-only isolation and destination preservation checks.
   [Screen 12–13 differences](validation/se-fit-export/screens.md).
 - FIX-184 solver policy and scientific review of overlays, particularly
   curvature sign, surface closure and density requirements.
-- Viewer packaging and installed entry point. Keep desktop-only checks,
+- Viewer packaging and installed entry point (none exists; optional). Keep desktop-only checks,
   including physical drag and outstanding display scaling, visible.
 
 Follow the [development workflow](../development/WORKFLOW.md). Keep raw
