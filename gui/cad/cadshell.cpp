@@ -161,10 +161,12 @@ bool replaceReferenceFace(Shell &shell, const Fluid::ReferenceBody &r, int face,
     return true;
 }
 
-bool commitImport(Shell &shell, const RefData &data, const Fluid::ReferenceBody &placed, QString *why)
+bool commitImport(Shell &shell, const RefData &data, const Fluid::ReferenceBody &placed, QString *why,
+                  const Fluid::FluidDesign *with, const QString &what)
 {
     Fluid::ReferenceBody r = placed;
-    r.id = Authoring::newAuthorId();
+    if (r.id.isEmpty())
+        r.id = Authoring::newAuthorId();
     r.source.path = sourcePathForDesign(shell, placed.source.path);
     const QString folder = cacheFolder(shell);
     const QString file = r.id + ".evref";
@@ -179,9 +181,9 @@ bool commitImport(Shell &shell, const RefData &data, const Fluid::ReferenceBody 
     if (!writeCache(folder + "/" + file, data, why))
         return false;
     loadedCaches().insert(QFileInfo(folder + "/" + file).absoluteFilePath(), std::make_shared<RefData>(data));
-    auto after = shell.design;
+    auto after = with ? *with : shell.design;
     after.references.append(r);
-    shell.applyDesignEdit(after, "Import " + QFileInfo(placed.source.path).fileName());
+    shell.applyDesignEdit(after, what.isEmpty() ? "Import " + QFileInfo(placed.source.path).fileName() : what);
     return true;
 }
 

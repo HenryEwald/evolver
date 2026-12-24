@@ -101,6 +101,7 @@ design-datafile
 sketch-tools
 design-commands
 tank-family
+planar-cavity
 cad-import
 cad-convert
 cad-section

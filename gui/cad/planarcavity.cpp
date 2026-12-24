@@ -84,6 +84,8 @@ CavityMesh planarCavity(const RefData &file, double metres, double tolerance, do
     if (m.t.isEmpty())
         return refuse("scale", "The file has no facets");
     out.facets = m.t.size();
+    if (out.facets > MaxCavityFacets)
+        return refuse("planes", QString("The file has %1 facets and at most %2 are supported; planar walls need only a few").arg(out.facets).arg(MaxCavityFacets));
     Vec3 low{INFINITY, INFINITY, INFINITY}, high = low * -1;
     for (auto &p : m.v) {
         p = p * metres;

@@ -26,7 +26,11 @@ ImportDialog *openImportDialog(Shell &, const QString &path);
 // memory). The cache is derived data, not the design: no Undo step.
 bool replaceReferenceFace(Shell &, const Fluid::ReferenceBody &, int face, const RefFace &, QString *why);
 // Adds the reference to the design in one Undo step and writes its cache.
-bool commitImport(Shell &, const RefData &, const Fluid::ReferenceBody &, QString *why);
+// With `with`, that design is committed with the reference in the same step
+// (SE-FIT D2: walls that link to it), under the Undo text `what`; the body's
+// id, when set, is kept.
+bool commitImport(Shell &, const RefData &, const Fluid::ReferenceBody &, QString *why,
+                  const Fluid::FluidDesign *with = nullptr, const QString &what = {});
 // The folder caches live in: <design>.refs beside a saved design, a
 // per-design temporary folder before the first save.
 QString cacheFolder(const Shell &);

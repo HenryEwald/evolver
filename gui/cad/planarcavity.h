@@ -27,7 +27,8 @@ struct CavityMesh {
     QVector<CavityGroup> groups;             // aligned with data.faces
     RefData data;                            // SI, outward facets, one planar face per group
 };
-constexpr int MaxCavityPlanes = 20;          // the engine's budget of global constraints
+constexpr int MaxCavityFacets = 100000;    // the form checks on the interface thread
+constexpr int MaxCavityPlanes = 20;           // the engine's budget of global constraints
 // file: as read, unhealed, with `metres` per coordinate unit. tolerance in m.
 // perUnit and unit only write positions in messages.
 CavityMesh planarCavity(const RefData &file, double metres, double tolerance, double perUnit, const QString &unit);

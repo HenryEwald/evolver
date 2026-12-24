@@ -751,4 +751,5 @@ target_sources(evolver-gui PRIVATE fluid/tankfamily.cpp fluid/tankfamilypanel.cp
 target_sources(evolver-gui-unit PRIVATE fluid/tankfamily.cpp tests/test_tankfamily.cpp)
 
 # SE-FIT D2 planar cavity from an STL shell (Screen 10)
+target_sources(evolver-gui PRIVATE cad/planarcavity.cpp cad/planarcavitypanel.cpp verify_planarcavity.cpp)
 target_sources(evolver-gui-unit PRIVATE cad/planarcavity.cpp tests/test_planarcavity.cpp)

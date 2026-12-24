@@ -12,6 +12,7 @@
 #include "placefluid.h"
 #include "tankfamily.h"
 #include "tankfamilypanel.h"
+#include "../cad/planarcavitypanel.h"
 #include "checkspanel.h"
 #include "checksmodel.h"
 #include "placefluidpanel.h"
@@ -402,7 +403,9 @@ void Shell::renderDesign()
     auto panel=new QWidget; auto form=new QFormLayout(panel); scroll->setWidget(panel);
     form->setProperty("compactNumericRows",true);
     // SE-FIT D1: an open tank draft takes the form; "tank-family" names no record, so no other rows follow.
-    const bool tankForm=buildTankFamilyForm(*this,form);
+    // SE-FIT D2: so does an open planar cavity draft.
+    const bool cavityForm=Cad::buildPlanarCavityForm(*this,form);
+    const bool tankForm=cavityForm||buildTankFamilyForm(*this,form);
     const auto selected=tankForm?Fluid::Id("tank-family"):sketchEditing.isEmpty()?designSelection:sketchEditing;
     if(!sketchEditing.isEmpty())for(const auto &sketch:design.sketches)if(sketch.id==sketchEditing) {
         auto heading=new QLabel("Editing "+sketch.name);
@@ -627,7 +630,9 @@ void Shell::renderDesign()
         viewport->setDesignScene(scene);
         if(commandDialog)
             commandDialog->refreshPreview();
-        if(tankForm)
+        if(cavityForm)
+            Cad::refreshPlanarCavityPreview(*this);
+        else if(tankForm)
             refreshTankFamilyPreview(*this);
         viewport->designSelected=sketchEditing.isEmpty()?designSelection:QString();
         viewport->designGizmoEnabled = sketchEditing.isEmpty() && design.feature(designSelection) && !placeFluidPanel;   // Task 37: clicks place fluid, not drag the host
@@ -733,6 +738,8 @@ bool Shell::runDesignAction(const QString &id)
         return showDatafileDock();
     if (id == "design.import_cad")
         return Cad::runImportAction(*this);
+    if (id == "design.import_cavity")
+        return Cad::runPlanarCavityAction(*this);
     if (id == "design.section_to_sketch") {
         // D-259 Task 15: sections the reference selected in the Browser.
         if (Cad::openSectionCommand(*this))
@@ -862,7 +869,7 @@ bool Shell::runDesignAction(const QString &id)
     if(operation=="topology")return showDesignPanel("Results");
     if(operation=="show_regime")return showRegimeMap(*this);
     if(operation=="place_fluid")return showPlaceFluid();
-    if(operation=="configure_tank")return openTankFamily(*this);
+    if(operation=="configure_tank"){Cad::closePlanarCavity(*this);return openTankFamily(*this);}
     if(operation=="checks")return showDesignChecks(*this);
     if (operation == "show_study")
         return showDesignPanel("Study");

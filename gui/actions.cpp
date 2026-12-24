@@ -2591,6 +2591,10 @@ void registerDesign(QList<ActionSpec> &list)
                  "Bring an STL, OBJ or PLY part (STEP and IGES with the CAD import component) into the design as a display-only reference body; no engine command.",
                  "cad import stl obj ply step iges mesh reference part", "../gui/user-guide.html", "importing-cad", "", "", "", {}, false);
     list.last().coverageRow = "design.cad_import";
+    list << make("design.import_cavity", "Import planar cavity...", "Design",
+                 "Check a closed convex shell with planar walls (STL, OBJ or PLY) in a preview, then create its walls, inward constraints and gas start; no engine command.",
+                 "cad import stl cavity box planar convex tank walls constraints", "../gui/user-guide.html", "planar-cavity", "", "", "", {}, false);
+    list.last().coverageRow = "design.cad_import";
     list << make("design.cad_convert_face", "Convert face...", "Design",
                  "Turn the selected reference faces into a Patch wall, constraint or pinned edge, a plate obstacle, or a construction plane or axis, in one Undo step; no engine command.",
                  "cad convert face wall patch reference plane axis plate", "../gui/user-guide.html", "converting-faces", "", "", "", {}, false);
@@ -2691,6 +2695,7 @@ void registerDesign(QList<ActionSpec> &list)
         {"design.cad_fit_face", "DESIGN", "INSERT", 2, "ev-classify", false},
         {"design.section_to_sketch", "DESIGN", "INSERT", 3, "ev-section", false},   // D-259 Task 15
         {"design.convert", "DESIGN", "INSERT", 4, "ev-revolve", false},   // D-259 Task 22
+        {"design.import_cavity", "DESIGN", "INSERT", 5, "ev-cavity", false},   // SE-FIT D2
         {"design.move", "DESIGN", "MODIFY", 0, "ev-move", false},
         {"design.rotate", "DESIGN", "MODIFY", 1, "ev-rotate", false},
         {"design.place", "DESIGN", "MODIFY", 2, "ev-place", false},

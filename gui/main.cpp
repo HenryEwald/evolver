@@ -510,6 +510,7 @@ int main(int argc, char **argv)
         QString verifyFluidVanesDir,verifyVaneProfilesDir;
         QString verifyDesignCommandsDir;
         QString verifyTankFamilyDir;
+        QString verifyPlanarCavityDir;
         QString verifyCadImportDir;
         QString verifyCadConvertDir;
         QString verifyCadSectionDir;
@@ -586,6 +587,7 @@ int main(int argc, char **argv)
             else if (option == "--verify-sketch-tools") verifySketchToolsDir = value;
             else if (option == "--verify-design-commands") verifyDesignCommandsDir = value;
             else if (option == "--verify-tank-family") verifyTankFamilyDir = value;
+            else if (option == "--verify-planar-cavity") verifyPlanarCavityDir = value;
             else if (option == "--verify-cad-import") verifyCadImportDir = value;
             else if (option == "--verify-cad-convert") verifyCadConvertDir = value;
             else if (option == "--verify-cad-section") verifyCadSectionDir = value;
@@ -834,6 +836,9 @@ int main(int argc, char **argv)
         });
         if (!verifyTankFamilyDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyTankFamilyDir] {
             app.exit(verifyTankFamily(shell, *engine, verifyTankFamilyDir));
+        });
+        if (!verifyPlanarCavityDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyPlanarCavityDir] {
+            app.exit(verifyPlanarCavity(shell, *engine, verifyPlanarCavityDir));
         });
         if (!verifyDesignCommandsDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyDesignCommandsDir] {
             app.exit(verifyDesignCommands(shell, *engine, verifyDesignCommandsDir));
