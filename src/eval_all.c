@@ -21,6 +21,24 @@
                     for ( j = 0 ; j < pcount ; j++ ) stacktop->second[i][j] 
 
 
+/*************************************************************************
+*
+*  function: real_asinh()
+*
+*  purpose: asinh(x) for all finite x. The library function of some MinGW
+*           versions squares x and returns NaN for large arguments.
+*/
+
+REAL real_asinh(
+  REAL x
+)
+{ if ( fabs(x) > 1e10 )  /* sqrt(x*x+1) is |x| to all digits */
+  { REAL y = log(fabs(x)) + log(2.0);
+    return x < 0 ? -y : y;
+  }
+  return asinh(x);
+}
+
 /*****************************************************************
 *
 *  Function power_partials()
@@ -868,18 +886,15 @@ void eval_all(
         break;
 
       case TANH_NODE:
-           y = exp(stacktop->value);
-           x = (y-1/y)/2;
-           y = (y+1/y)/2;
-           FIRST  /= y*y ;
-           stacktop->value = x/y;
+           y = 1/cosh(stacktop->value);
+           FIRST *= y*y;
+           stacktop->value = tanh(stacktop->value);
            break;
 
       case ASINH_NODE:
-           y = 1/sqrt(1+stacktop->value*stacktop->value);
+           y = 1/hypot(1.0,stacktop->value);
            FIRST *= y;
-           stacktop->value = log(stacktop->value + 
-                    sqrt(stacktop->value*stacktop->value + 1));
+           stacktop->value = real_asinh(stacktop->value);
            break;
 
       case ACOSH_NODE:
@@ -892,12 +907,15 @@ void eval_all(
            break;
 
       case ATANH_NODE:
-           if ( stacktop->value >= 1.0 )
-             kb_error(2491,"Acosh argument less than 1.\n",RECOVERABLE);
-           y = 1/(1 - stacktop->value*stacktop->value);
+           if ( fabs(stacktop->value) >= 1.0 )
+           { sprintf(errmsg,"Atanh argument magnitude not less than 1.\n");
+             sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
+                file_names[node->file_no],node->line_no);
+             kb_error(2491,errmsg,RECOVERABLE);
+           }
+           y = 1/((1 - stacktop->value)*(1 + stacktop->value));
            FIRST *= y;
-           stacktop->value = log(stacktop->value + 1)/2 -
-                 log(1 - stacktop->value)/2;
+           stacktop->value = atanh(stacktop->value);
            break;
 
       case LOG_NODE:
@@ -914,14 +932,15 @@ void eval_all(
         break;
 
       case ASIN_NODE:
-        if ( fabs(stacktop->value) > 1.0 )
-        { sprintf(errmsg,"Asin argument is %18.15f, magnitude greater than 1.\n",
+        if ( fabs(stacktop->value) >= 1.0 )
+        { sprintf(errmsg,
+            "Asin argument is %18.15f; derivative needs magnitude less than 1.\n",
               (DOUBLE)(stacktop->value));
           sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
                 file_names[node->file_no],node->line_no);
           kb_error(2579,errmsg, RECOVERABLE );
         }
-        x = sqrt(1 - stacktop->value*stacktop->value);
+        x = sqrt((1 - stacktop->value)*(1 + stacktop->value));
         for ( i = 0 ; i < pcount ; i++ )
              stacktop->deriv[i] /= x;
         stacktop->value = asin(stacktop->value);
@@ -929,13 +948,14 @@ void eval_all(
 
       case ACOS_NODE:
         if ( fabs(stacktop->value) >= 1.0 )
-        { sprintf(errmsg,"Acos argument is %18.15f, magnitude greater than 1.\n",
+        { sprintf(errmsg,
+            "Acos argument is %18.15f; derivative needs magnitude less than 1.\n",
               (DOUBLE)(stacktop->value));
           sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
                 file_names[node->file_no],node->line_no);
           kb_error(2583,errmsg, RECOVERABLE );
         }
-        x  = -sqrt(1 - stacktop->value*stacktop->value);
+        x  = -sqrt((1 - stacktop->value)*(1 + stacktop->value));
         for ( i = 0 ; i < pcount ; i++ )
              stacktop->deriv[i] /= x;
         stacktop->value = acos(stacktop->value);

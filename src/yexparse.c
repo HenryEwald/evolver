@@ -3403,11 +3403,9 @@ void more_makenode(
     case TANH_NODE:
          if ( is_constant(left) )
          { /* fold constants */
-           REAL x;
            listtop--;
-           x = exp(list[listtop].op1.real);
            list[listtop].type = PUSHCONST_NODE;
-           list[listtop].op1.real = (x-1/x)/(x+1/x);
+           list[listtop].op1.real = tanh(list[listtop].op1.real);
            break;
          }
          list[listtop].left = left - listtop;
@@ -3418,11 +3416,12 @@ void more_makenode(
     case ATANH_NODE:
          if ( is_constant(left) )
          { /* fold constants */
-           REAL x;
            listtop--;
-           x = list[listtop].op1.real;
            list[listtop].type = PUSHCONST_NODE;
-           list[listtop].op1.real = (log(x+1)-log(1-x))/2;
+           if ( fabs(list[listtop].op1.real) >= 1.0 )
+             kb_error(8755,"atanh argument magnitude not less than 1.\n",
+               COMMAND_ERROR );
+           list[listtop].op1.real = atanh(list[listtop].op1.real);
            break;
          }
          list[listtop].left = left - listtop;
@@ -3433,11 +3432,9 @@ void more_makenode(
     case ASINH_NODE:
          if ( is_constant(left) )
          { /* fold constants */
-           REAL x;
            listtop--;
-           x = list[listtop].op1.real;
            list[listtop].type = PUSHCONST_NODE;
-           list[listtop].op1.real = log(x + sqrt(x*x+1));
+           list[listtop].op1.real = real_asinh(list[listtop].op1.real);
            break;
          }
          list[listtop].left = left - listtop;

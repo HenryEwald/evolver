@@ -391,7 +391,8 @@ one argument in parentheses, except where noted.
 <dt><a name="acos"></a>
 <a name="asin"></a>
 <a name="atan"></a>
- acos(x),asin(x),atan(x)</dt><dd> Inverse trig functions (acos, asin arguments clamped to [-1,1]). </dd>
+ acos(x),asin(x),atan(x)</dt><dd> Inverse trig functions (acos, asin arguments clamped to [-1,1]).
+  The derivatives of acos and asin are infinite at -1 and 1, so an energy or constraint that needs them there gives an error. </dd>
 <!--EndName-->
 <dt><a name="atan2"></a>
  atan2(y,x)</dt><dd>          Inverse tangent, range -pi to pi. </dd>
@@ -408,7 +409,8 @@ one argument in parentheses, except where noted.
 <dt><a name="asinh"></a>
 <a name="acosh"></a>
 <a name="atanh"></a>
- asinh(x),acosh(x),atanh(x)</dt><dd>   Inverse hyperbolic functions.</dd>
+ asinh(x),acosh(x),atanh(x)</dt><dd>   Inverse hyperbolic functions.
+  acosh needs x &gt;= 1 and atanh needs -1 &lt; x &lt; 1; other arguments give an error.</dd>
 <!--EndName-->
 <dt><a name="pow"></a>
  pow(x,y)    </dt><dd>        Raise x to real power y; x may be negative if y is an integer.</dd>

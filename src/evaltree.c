@@ -1865,12 +1865,11 @@ REAL eval (
         break;
 
       case TANH_NODE:
-         y = exp(*stacktop);
-         *stacktop = (y*y-1)/(y*y+1) ;
+         *stacktop = tanh(*stacktop);
         break;
 
       case ASINH_NODE:
-         *stacktop = log(*stacktop + sqrt(*stacktop*(*stacktop) + 1));
+         *stacktop = real_asinh(*stacktop);
          break;
 
       case ACOSH_NODE:
@@ -1899,7 +1898,7 @@ REAL eval (
                  file_names[node->file_no],node->line_no);
            kb_error(2559,errmsg, RECOVERABLE);
          }
-         *stacktop = log(*stacktop+1)/2 - log(1-*stacktop)/2; 
+         *stacktop = atanh(*stacktop);
          break;
 
       case LOG_NODE:

@@ -953,6 +953,7 @@ void eval_all (struct expnode *,REAL *,int,REAL *,REAL *,element_id);
 void eval_second (struct expnode *,REAL *,int,REAL *,REAL *,
  REAL**,element_id);
 REAL tree_eval (struct treenode *,REAL *);
+REAL real_asinh (REAL);
 void power_partials (struct treenode *,REAL,REAL,int,int,int,int,struct power_partials *);
 REAL eval_deriv (struct expnode *,REAL *,int );
 REAL tree_eval_deriv (struct treenode *,REAL *,int );

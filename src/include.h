@@ -653,6 +653,7 @@ extern "C" {
 #define asinh asinhq
 #define acosh acoshq
 #define atanh atanhq
+#define hypot hypotq
 #define exp expq
 #define log logq
 #define pow powq
@@ -678,6 +679,7 @@ extern "C" {
 #define asinh asinhl
 #define acosh acoshl
 #define atanh atanhl
+#define hypot hypotl
 #define exp expl
 #define log logl
 #define pow powl

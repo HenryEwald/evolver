@@ -127,6 +127,8 @@ cmake -P scripts/smoke.cmake
 - For changes to powers in `yexparse.c`, `evaltree.c`, `eval_all.c` or `eval_sec.c`, run
   `py -3 scripts/power-check.py <evolver> --objects <evolver.dir> --cc <gcc>` (values, gradients and Hessians
   against differences and exact values, seconds).
+- For changes to `asinh`, `atanh`, `tanh`, `asin` or `acos` in the same files, run `scripts/inverse-check.py` with the
+  same arguments (seconds).
 - For a custom session: `printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe`.
   Send `q` twice: once leaves the surface and once exits the datafile prompt.
   Avoid graphics commands during unattended validation.

@@ -850,12 +850,12 @@ void eval_second(
        case ASIN_NODE:
            { int i,j;
              if ( fabs(stacktop->value) >= 1.0 )
-             { sprintf(errmsg,"Asin argument magnitude greater than 1.\n");
+             { sprintf(errmsg,"Asin derivative needs argument magnitude less than 1.\n");
                sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
                   file_names[node->file_no],node->line_no);
                kb_error(2570,errmsg,RECOVERABLE);
              }
-               x = 1 - stacktop->value*stacktop->value;
+               x = (1 - stacktop->value)*(1 + stacktop->value);
                y = sqrt(x);
                SECOND = stacktop->second[i][j]/y +
                   stacktop->deriv[i]*stacktop->deriv[j]*stacktop->value/x/y;
@@ -867,12 +867,12 @@ void eval_second(
        case ACOS_NODE:
            { int i,j;
              if ( fabs(stacktop->value) >= 1.0 )
-             { sprintf(errmsg,"Acos argument magnitude greater than 1.\n");
+             { sprintf(errmsg,"Acos derivative needs argument magnitude less than 1.\n");
                sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
                     file_names[node->file_no],node->line_no);
                kb_error(2571,errmsg,RECOVERABLE);
              }
-               x = 1 - stacktop->value*stacktop->value;
+               x = (1 - stacktop->value)*(1 + stacktop->value);
                y = sqrt(x);
                SECOND = -stacktop->second[i][j]/y -
                   stacktop->deriv[i]*stacktop->deriv[j]*stacktop->value/x/y;
@@ -917,25 +917,24 @@ void eval_second(
 
        case TANH_NODE:
            { int i,j;
-             y = exp(stacktop->value);
-             x = (y-1/y)/2;
-             y = (y+1/y)/2;
-             SECOND = -2*x/y/y/y*stacktop->deriv[i]*stacktop->deriv[j]
-                         + 1/y/y*stacktop->second[i][j];
-             FIRST  /= y*y ;
-             stacktop->value = x/y;
+             y = 1/cosh(stacktop->value);
+             y = y*y;
+             x = tanh(stacktop->value);
+             SECOND = -2*x*y*stacktop->deriv[i]*stacktop->deriv[j]
+                         + y*stacktop->second[i][j];
+             FIRST *= y;
+             stacktop->value = x;
              break;
            }
 
        case ASINH_NODE:
            { int i,j;
-             y = 1/sqrt(1+stacktop->value*stacktop->value);
+             y = 1/hypot(1.0,stacktop->value);
              x = -stacktop->value*y*y*y;
              SECOND = x*stacktop->deriv[i]*stacktop->deriv[j]
                          + y*stacktop->second[i][j];
              FIRST *= y;
-             stacktop->value = log(stacktop->value + 
-                      sqrt(stacktop->value*stacktop->value + 1));
+             stacktop->value = real_asinh(stacktop->value);
              break;
            }
 
@@ -960,18 +959,17 @@ void eval_second(
        case ATANH_NODE:
            { int i,j;
              if ( fabs(stacktop->value)  >= 1 )
-             { sprintf(errmsg,"Atanh argument magnitude greater than 1.\n");
+             { sprintf(errmsg,"Atanh argument magnitude not less than 1.\n");
                sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
                  file_names[node->file_no],node->line_no);
                kb_error(2573,errmsg,RECOVERABLE);
              }
-             y = 1/(1 - stacktop->value*stacktop->value);
+             y = 1/((1 - stacktop->value)*(1 + stacktop->value));
              x = 2*stacktop->value*y*y;
              SECOND = x*stacktop->deriv[i]*stacktop->deriv[j]
                          + y*stacktop->second[i][j];
              FIRST *= y;
-             stacktop->value = log(stacktop->value + 1)/2 -
-                   log(stacktop->value - 1)/2;
+             stacktop->value = atanh(stacktop->value);
              break;
            }
 
