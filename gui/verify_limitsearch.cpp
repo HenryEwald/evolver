@@ -2888,10 +2888,16 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
               &&summary->text().contains("Geometric crossing")&&event->text().contains("Model frame"),
               "viewport return shows outcome and event in the dock");
     }
+    // The route changes panels outside an event handler, so Qt keeps the replaced
+    // panel and report until the next wait ends. Delete them now, as after a click.
+    auto settle=[](int ms){
+        QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+        QTest::qWait(ms);
+    };
     // Results covers Study. Re-expose its model-frame preview before orbit.
     shell.showDesignPanel("Study");
-    QTest::qWait(600);
-    check(preview()==initialPreview,"Study restores preview after review");
+    settle(600);
+    check(QTest::qWaitFor([&]{return preview()==initialPreview;},5000),"Study restores preview after review");
     auto camera=shell.viewport->camera.view;
     shell.viewport->orbit(90,30);
     QTest::qWait(300);
@@ -2913,7 +2919,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
     check(repeat["qualified"].toBool()&&repeat["probes"].toArray().size()==2,"two-probe replay qualified");
     if(!check(button("limitReview")&&button("limitReview")->isVisible(),"replay review available"))return 1;
     button("limitReview")->click();
-    QTest::qWait(800);
+    settle(800);
     auto history=shell.findChild<QComboBox *>("limitHistory");
     auto status=shell.findChild<QLabel *>("limitVerification");
     auto heading=shell.findChild<QLabel *>("limitHeading");
@@ -2924,6 +2930,11 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
     {
         auto report=shell.findChild<QWidget *>("limitReport");
         check(report&&report->isVisible()&&report->isAncestorOf(history),"two-search chooser in report header");
+        // An overlay layout pass must not ask for another frame.
+        const int before=shell.viewport->frames;
+        QTest::qWait(1000);
+        const int drawn=shell.viewport->frames-before;
+        check(drawn<=10,QString("idle Results leaves the viewport still (%1 frames in 1 s)").arg(drawn));
     }
     // Change only private artifacts generated inside this verification directory.
     QDirIterator roots(directory,QStringList{"limit-search-*"},QDir::Dirs|QDir::NoDotAndDotDot);
@@ -2981,14 +2992,14 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
     auto changed=shell.design;
     changed.features[1].name="Renamed gas";
     shell.applyDesignEdit(changed,"History design label");
-    QTest::qWait(700);
+    settle(700);
     auto historical=[&]{
         auto label=shell.findChild<QLabel *>("limitHeading");
         return label&&label->isVisible()&&label->text().contains("Historical design");
     };
     check(historical()&&limitSearchEvidence(shell)==restored,"edit marks unchanged report historical");
     shell.designUndo.undo();
-    QTest::qWait(700);
+    settle(700);
     auto currentHeading=shell.findChild<QLabel *>("limitHeading");
     check(currentHeading&&currentHeading->isVisible()&&!historical()
           &&shell.design.sha256Hex()==d.sha256Hex(),"undo restores current design");

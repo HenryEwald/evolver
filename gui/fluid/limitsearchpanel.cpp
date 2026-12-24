@@ -359,6 +359,8 @@ public:
     }
 protected:
     void paintEvent(QPaintEvent *) override {
+        // The probe model belongs to the dock and can go before this report.
+        if(grid&&!grid->model())return;
         QPainter p(this);
         const auto &t=Theme::tokens(Theme::current());
         const int h=fontMetrics().height(),y=2*h+16,a=width()/4,b=width()-a;
@@ -2125,7 +2127,8 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
     report->setObjectName("limitReport");
     report->setAutoFillBackground(true);
     report->hide();
-    QObject::connect(panel,&QObject::destroyed,report,&QWidget::deleteLater);
+    // Hide first: the shared probe model is already gone when this runs.
+    QObject::connect(panel,&QObject::destroyed,report,[report]{report->hide();report->deleteLater();});
     auto reportLayout=new QVBoxLayout(report);
     reportLayout->setContentsMargins(24,20,24,20);
     auto heading=note();

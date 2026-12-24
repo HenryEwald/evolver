@@ -110,8 +110,11 @@ void paint(Shell &shell, QPainter &p)
 }
 void installSpinOverlay(Shell &shell)
 {
-    if (!shell.viewport->designOverlay)
-        shell.viewport->designOverlay = [&shell](QPainter &p) { paint(shell, p); };
+    // The overlay layout calls this after a frame when the viewport controls are
+    // narrowed, so an update on every call would redraw the viewport without end.
+    if (shell.viewport->designOverlay)
+        return;
+    shell.viewport->designOverlay = [&shell](QPainter &p) { paint(shell, p); };
     shell.viewport->update();
 }
 bool saveSpinReview(Shell &shell, const QString &path, QString *why)
