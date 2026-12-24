@@ -1,0 +1,56 @@
+Settings lost or changed on dump and reload (FIX-218, 267 to 271, 280 to 283), 2026-12-24
+
+Base: 35dfeea5. Candidate: bce93a7d, check script as in 05ad85cb, on claude/fix-ledger. Windows 11, TDM-GCC 10.3, -p1.
+sha256 (first 16)  base evolver.exe 1c68f309143d1bd7   candidate aee2c84ea31377f0, evolver-engine.exe 4e18521f2e86df44
+
+CHECK  py -3 scripts/settings-check.py <evolver>     (about 2 seconds)
+  Sets each value, dumps, reloads in a fresh process, compares the reported values and the mesh after 3 steps, dumps
+  again and compares the text. Settings must be equal; coordinates to 1e-12, because a reload renumbers the elements.
+  The leak part sets one of 43 toggles or 8 values and groups, loads a second model in the same process and compares
+  its toggles, values, dump and next steps with those from a fresh process.
+  Base: 46 of 224 fail (5 of them only because the base lacks the two new variables). Candidate: 224 of 224 pass.
+
+FIX-218  Invalid. The build it names (f88c3151, src/dump.c:2160) already writes "kraynikpopvertex off", as the base
+         does. Off and on both reload.
+FIX-267  1234567 and 1/3 already reloaded exactly (exact_real, bb63ef87). -5.25 came back as 0; now -5.25.
+FIX-268  scale_scale 0.5 and 0 came back as 1 and the next steps differed. Now kept.
+FIX-269  The limit given to the a command was lost: the reloaded model accepted steps that the first one undid. A dump
+         now holds normal_change_limit, a new variable. Turning area_normalization on or off still clears it.
+FIX-270  diffusion off came back on and moved the mesh. On with coefficient 0 came back off. Both are now kept.
+FIX-271  Moduli 3 and 7: dump and status report gave 7 for the mean one. Now 3.
+         Same mix-up in the evaluation, found by the reload check: calcforc.c tested, and sqcurve.c multiplied by, the
+         square modulus. With none declared that index is the first variable of the file, so the energy depended on
+         the order of declarations, and a dump changes that order (cube, modulus 3: 26.7846 before, 6 after reload).
+         Perturbed cube, energy and largest |force + dE/dx| by central differences at 5 vertices:
+           mean 1                      base 14.5226716464            candidate 14.5226716464   1.7e-9 of 3.57
+           mean 3                      base 31.6569586533            candidate 31.6569586533   5.1e-9 of 10.5
+           parameter qq = 2, mean 3    base 23.0898151498 (weight 2) candidate 31.6569586533   5.1e-9 of 10.5
+           square 3, with and without qq: 78.1571032044 in both builds, 3.4e-8 of 25
+FIX-280  deturck, pinning and div_normal_curvature reached the next model. Now reset on load, with the DeTurck weight.
+         No other toggle or value in the list leaked, in either build.
+FIX-281  The reload asked for the weight, took the next line of the dump (metric_conversion off) as the answer and
+         went on with weight 1. A dump now sets deturck_factor, a new variable that also turns deturck on. Weights 3.5
+         and 1, and off with weight 3.5, reload without a question. The toggle also printed the wrong on/off state.
+FIX-282  pscale 0 came back as 1 and the parameter moved (2 to 1.22 in 3 steps). Now 0 and it stays at 2.
+FIX-283  The name is now dumped and escaped, with the colormap on or off, also at 144 characters (the old buffer held
+         99 and cut longer names without a terminator). A name over 999 characters is refused (error 8750).
+         Drawing with a missing file repeated the same error for ever. It now asks for another file; an empty answer
+         draws without a colormap. Base: no end after 10 s. Candidate: both answers end.
+
+NEIGHBORS
+  dump-check 65 of 65, iterate-check 20 of 20, smoke, threaded-hessian and test_real_engine PASS.
+  Units: 477 suites, 16227 passed, 0 failed.
+  Routes (real windows off the desktop), checks passed:
+    flow-models PASS 269/269, display-text PASS 82/82, display PASS 83/83
+    evolution PASS 97/97, curvature-settings PASS 403/403, numeric-settings PASS 218/218
+    optimization PASS 232/232, energy-force PASS 167/167, checkpoints PASS 179/179
+    files 115/116 (below), session-files PASS 70/70
+    model-history PASS 91/91, ide-port-evolution-settings PASS 16/16, ide-port-internals PASS 18/18
+    ide-port-physical-settings PASS 28/28, ide-port-legacy-energies PASS 54/54, ide-port-lexical PASS 52/52
+    ide-port-variables PASS 11/11, ide-editor PASS 126/126, viewer PASS 25/25
+  files fails one check: the Seed Sweep command stops with "Vertex 7 hits more constraints than dimension of space".
+    4 of 4 runs with this candidate. Not from this change: the same GUI fails with the engine of 35dfeea5 and passes
+    116/116 with the engine of 4b51128f. Between those two only iterate.c and check.c differ (99c22b8c). FIX-412.
+  Not run: evolve-history and control-help are serial routes and need the user's permission.
+  The regenerated keyword catalogs also gain 40 names of the 2.70 merge that they lacked, and lose "tag".
+  Not verified: a real P menu with a colormap on a desktop display. postscript uses the same code.

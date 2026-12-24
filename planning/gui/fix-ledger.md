@@ -3131,8 +3131,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/lexinit.c:238, src/dump.c:1568-1588, src/dump.c:2160, src/evalmore.c:3505-3506
 - Workaround: Reapply kraynikpopvertex off after loading.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: Not reproduced by a run.
+- Status: Invalid. The named build already writes kraynikpopvertex off, and both states reload, [settings reload checks](validation/fix-ledger/settings-reload/checks.txt)
 
 ### FIX-219: Saved double coordinates and parameters can collapse to the same value
 
@@ -3977,8 +3977,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/dump.c:673-674, src/lexinit.c:1416-1421, src/evalmore.c:614
 - Workaround: Record total_time separately and reassign after loading.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: Confirmed by a run.
+- Status: Fixed in bce93a7d, [settings reload checks](validation/fix-ledger/settings-reload/checks.txt)
 
 ### FIX-268: A checkpoint loses the over-relaxation multiplier
 
@@ -3993,8 +3993,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evalmore.c:610-612, src/dump.c:429-435, src/dump.c:700-701, src/lexinit.c:352-354, src/iterate.c:194-200
 - Workaround: Reapply scale_scale after loading.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: Confirmed by a run.
+- Status: Fixed in bce93a7d, [settings reload checks](validation/fix-ledger/settings-reload/checks.txt)
 
 ### FIX-269: Restoring area normalization silently turns off the normal-change limit
 
@@ -4009,8 +4009,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/command.c:213-227, src/dump.c:692-693, src/dump.c:2171-2172, src/evalmore.c:3261-3273, src/iterate.c:234-244
 - Workaround: Toggle area normalization off and back on with the original ratio using the interactive command.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: Confirmed by a run.
+- Status: Fixed in bce93a7d, [settings reload checks](validation/fix-ledger/settings-reload/checks.txt)
 
 ### FIX-270: A checkpoint can turn diffusion back on
 
@@ -4025,8 +4025,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evalmore.c:4879-4885, src/dump.c:648-655, src/lexinit.c:1218-1225, src/iterate.c:48-51
 - Workaround: Issue diffusion off immediately after reloading.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: Confirmed by a run.
+- Status: Fixed in bce93a7d, [settings reload checks](validation/fix-ledger/settings-reload/checks.txt)
 
 ### FIX-271: Mean curvature integral can reload with the square curvature modulus
 
@@ -4041,8 +4041,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit.c:1298-1309, src/lexinit.c:1351-1363, src/dump.c:438-444, src/dump.c:677-685, src/command.c:1068-1075
 - Workaround: Check the named parameter directly and correct the saved declaration before loading.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: Confirmed by a run.
+- Status: Fixed in bce93a7d, [settings reload checks](validation/fix-ledger/settings-reload/checks.txt)
 
 ### FIX-272: Legacy mean curvature energy and forces depend on the square modulus
 
@@ -4185,8 +4185,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/tmain.c:1006-1016, src/lexinit.c:280-316, src/lexinit.c:394-403, src/variable.c:477-485, src/variable.c:548, src/calcforc.c:316-327, src/iterate.c:2142, src/sqcurve.c:477-479
 - Workaround: Use a fresh process when isolating these models.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: Confirmed by a run.
+- Status: Fixed in bce93a7d, [settings reload checks](validation/fix-ledger/settings-reload/checks.txt)
 
 ### FIX-281: Restoring DeTurck motion asks for a weight missing from the dump
 
@@ -4201,8 +4201,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/dump.c:1568-1573, src/dump.c:2151-2156, src/evalmore.c:2987-2998, src/variable.c:484-485, src/calcforc.c:316-327
 - Workaround: Keep the weight separately and supply it at the prompt.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: Confirmed by a run.
+- Status: Fixed in bce93a7d, [settings reload checks](validation/fix-ledger/settings-reload/checks.txt)
 
 ### FIX-282: A dumped zero optimization scale becomes one on reload
 
@@ -4217,8 +4217,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit2.c:158-161, src/lexinit2.c:250-257, src/dump.c:487-498, src/dump.c:2055-2066, src/iterate.c:573-581
 - Workaround: Reapply pscale = 0 after loading.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: Confirmed by a run.
+- Status: Fixed in bce93a7d, [settings reload checks](validation/fix-ledger/settings-reload/checks.txt)
 
 ### FIX-283: Colormap filename is formatted but never written to a dump
 
@@ -4233,8 +4233,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/dump.c:2180-2184, src/command.yac:1023, src/evalmore.c:5108-5110, src/graphgen.c:344-350
 - Workaround: Reassign colorfile after loading.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: Confirmed by a run.
+- Status: Fixed in bce93a7d, [settings reload checks](validation/fix-ledger/settings-reload/checks.txt)
 
 ### FIX-284: The K command's angle histogram reports wrong smallest angles
 
@@ -5149,4 +5149,52 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Set the target volumes again after a rejected step.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 14)
 - Triage: Confirmed by a run. save_coords() stores volume, pressure and volconst of each body, not its target.
+- Status: Reported
+
+### FIX-410: Square curvature energy is ignored when mean curvature is declared too
+
+- Date: 2026-12-24
+- Build: bce93a7d, also 35dfeea5
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: `cube.fe` with `mean_curvature_integral: 3` and `square_curvature: 7`, then `recalc` and `print total_energy`.
+- Observed: The energy is 26.7846096908, the same as with the mean term alone. The square term alone adds 84.
+- Expected: Both terms count, or the second declaration is refused.
+- Evidence: src/sqcurve.c (vertex_sq_mean_curvature() returns one of the two terms), [settings reload checks](validation/fix-ledger/settings-reload/checks.txt)
+- Workaround: Use the named quantities mean_curvature_integral and sq_mean_curvature.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 15)
+- Triage: Confirmed by a run.
+- Status: Reported
+
+### FIX-411: div_normal_curvature ignores the square curvature modulus
+
+- Date: 2026-12-24
+- Build: bce93a7d, also 35dfeea5
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: `cube.fe` with `square_curvature: 1`, then with 7: `div_normal_curvature on`, `recalc`, `print total_energy`.
+- Observed: Both give 14. The curvature part should be 7 times larger with modulus 7.
+- Expected: The energy is proportional to the modulus.
+- Evidence: src/sqcurve.c (the div_normal_curvature branch of sqcurve_energy_end() adds energy/4 without the modulus and returns before temp_free), [settings reload checks](validation/fix-ledger/settings-reload/checks.txt)
+- Workaround: None known.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 15)
+- Triage: Confirmed by a run.
+- Status: Reported
+
+### FIX-412: Seed Sweep stops because a vertex hits too many constraints
+
+- Date: 2026-12-24
+- Build: 99c22b8c and later, not 4b51128f
+- Kind: broken
+- Class: numerical
+- Origin: introduced by 99c22b8c (FIX-262 to FIX-266)
+- Tried: Route `files`, which runs a one-seed sweep (W2, bond 0.3, one iteration) with a private engine.
+- Observed: The sweep ends with "Vertex 7 hits more constraints than dimension of space" (error 5883) in every run.
+- Expected: The sweep finishes, as with the engine of 4b51128f.
+- Evidence: src/iterate.c, src/cnstrnt.c:365, gui/verify_files.cpp:249, [settings reload checks](validation/fix-ledger/settings-reload/checks.txt)
+- Workaround: None known.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 15)
+- Triage: Confirmed by engine swap: same GUI, 116/116 with 4b51128f, 115/116 with 35dfeea5. Cause in iterate.c not traced.
 - Status: Reported
