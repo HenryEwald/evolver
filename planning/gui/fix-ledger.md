@@ -841,7 +841,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: Rigid sliding modes on unbounded plates are reported as neutral, or the summary says the threshold is absolute.
 - Session: Claude Code, 2026-12-12 (evolver-e2)
 - Triage: reproduced on 05-plate-bridge at three mesh levels (pair 2.0e-3, 1.0e-5, 9.1e-7, crossing the absolute threshold at the finest mesh); see [N2 checks](validation/architecture-n2/checks.txt)
-- Status: qualified on branch architecture-review (N2b, 2026-12-16): the summary names the absolute threshold and flags a separated near-zero cluster (Results and MCP stability_check near_zero, catalog 1.55.0). The neutral and negative counts are unchanged until a physics ruling on rigid modes.
+- Status: Blocked | qualified on branch architecture-review (N2b, 2026-12-16): the summary names the absolute threshold and flags a separated near-zero cluster (Results and MCP stability_check near_zero, catalog 1.55.0). The neutral and negative counts are unchanged until a physics ruling on rigid modes.
 
 ### FIX-060: Applying a second design ends the engine with exit 3 (ghost study generated on the GUI thread during the load)
 
@@ -2535,7 +2535,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Date: 2026-12-19
 - Build: claude/admiring-dirac-vdqef6 18b76bd8 merged with main 59aeed97 plus SE-FIT 34 edits (also seen on 4531e6d6 plus session 33 edits)
 - Kind: broken
-- Class: visual
+- Class: application
+- Recorded class: visual
 - Origin: unknown
 - Session: SE-FIT 34
 - Card: SE-FIT screen 01
@@ -2551,7 +2552,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Date: 2026-12-19
 - Build: same as FIX-182
 - Kind: broken
-- Class: visual
+- Class: application
+- Recorded class: visual
 - Origin: unknown
 - Session: SE-FIT 34
 - Card: SE-FIT screen 01
@@ -2568,7 +2570,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Build: bin/evolver-mcp.exe and bin/evolver.exe (s50 MCP host, s35 CLI)
 - Kind: broken
 - Class: numerical
-- Origin: generator default schedule (evolve.converge single-step stop after plain gradient)
+- Origin: existing
+- Recorded origin: generator default schedule (evolve.converge single-step stop after plain gradient)
 - Session: SE-FIT 51
 - Card: SE-FIT A5 (limit_family_find real-engine smoke)
 - Tried: limit_family_find smoke (build-gui/fit50/family_smoke.py), domed tank radius 1 with gas sphere 0.4, gravity rotated 10 deg about y, plane 0.413, bracket probes Bo 0.3125 (p00) and 0.5 (p01). Continued each solved.dmp in the CLI with `U` and a 1e-10 per-step stop (build-gui/fit51/cg.cmd, mz.cmd).
@@ -2692,7 +2695,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Date: 2026-12-23
 - Build: bin/evolver-gui.exe of 2026-12-22 20:05 (before SE-FIT A2.1) and the A2.1 build, same failures
 - Kind: visual
-- Class: product
+- Class: application
+- Recorded class: product
 - Origin: existing
 - Tried: Ran --verify-limit-search at display scale 1.5 and 1, window 1600x960 off the desktop.
 - Observed: Large gaps separate the endpoint, solver and file rows, so the dock scrolls. Checks "03 ... details fit dock", "03-dark accessible limitReload" and "focus limitInput" at 1000 and 1280 fail.
@@ -2709,7 +2713,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Date: 2026-12-23
 - Build: build-gui evolver-gui.exe with and without the FIX-192 change, same failures
 - Kind: verification
-- Class: test
+- Class: harness
+- Recorded class: test
 - Origin: existing
 - Tried: regressions.ps1 -Routes stl-export,sequence at display scale 1.5.
 - Observed: Six checks fail in each route, screen12-* and screen13-* at 1440, 1280 and 1000, dark and light. All other checks pass (139/145, 119/125).
@@ -2725,7 +2730,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Date: 2026-12-23
 - Build: build-mcp-gui evolver-mcp.exe, catalog 1.61
 - Kind: tool
-- Class: product
+- Class: application
+- Recorded class: product
 - Origin: existing
 - Tried: Replaced a project folder with a junction to a folder outside the project, then checked a saved queue that reads it.
 - Observed: Policy::canRead accepted the path, because QFileInfo::canonicalFilePath keeps the junction path in Qt 6.8.3.
@@ -2741,7 +2747,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Date: 2026-12-23
 - Build: build-gui evolver-gui.exe at 7ddd0146
 - Kind: gui
-- Class: product
+- Class: application
+- Recorded class: product
 - Origin: existing
 - Tried: The fluid-vanes route in its child mode (EVOLVER_FLUID_VANES_CHILD=1, QT_SCALE_FACTOR=0.6666666667), three times.
 - Observed: "private progress retains the applied Report controls", "private completion retains the applied Report controls" and "first Report selection builds controls and retains values" fail each time. The timing line reads "designResultsDock 60 ms exposed 1", a full panel rebuild.
@@ -2758,7 +2765,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Date: 2026-12-23
 - Build: build-gui evolver-gui-unit.exe, relay C4
 - Kind: gui
-- Class: product
+- Class: application
+- Recorded class: product
 - Origin: existing
 - Tried: evolver-gui-unit chatQueue, 40 runs.
 - Observed: "the next message starts a new transcript" fails in 7 of 40 runs.
@@ -3350,7 +3358,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Date: 2026-12-23
 - Build: build-gui evolver-gui.exe at f88c3151, and a separate build of b086fd20 (before C4)
 - Kind: gui
-- Class: product
+- Class: application
+- Recorded class: product
 - Origin: existing
 - Tried: --verify-critical-point, off the desktop, once with each build.
 - Observed: After Show mode (f88c3151) or Restore surface (b086fd20) the page still says "The engine is running a command." while the engine is ready and idle. The route waits ten minutes and fails "Show mode 1" and "Restore surface". In the full run, Classify, Perturb and Load passed.
@@ -4226,7 +4235,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-23
 - Build: bin/evolver.exe (2.70a), relay C5
 - Kind: engine
-- Class: product
+- Class: numerical
+- Recorded class: product
 - Origin: existing
 - Tried: K, then h, on one triangle (0,0) (1,0) (1,0.1), whose smallest angle is 0.0997 rad.
 - Observed: The triangle is counted in 0.19635 - 0.392699.
@@ -4946,7 +4956,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-23
 - Build: build-gui evolver-gui.exe at 08357f35, and a build of 0c9d9016 (before SE-FIT D1)
 - Kind: gui
-- Class: product
+- Class: application
+- Recorded class: product
 - Origin: existing
 - Tried: regressions.ps1 -Routes control-help on both builds.
 - Observed: 57 of 58 on both. The child window at QT_SCALE_FACTOR 2 reports "8. the toolbar refineAction card shows 'r': no visible button".
@@ -4962,7 +4973,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-23
 - Build: bin/evolver.exe 2.70a, headless
 - Kind: broken
-- Class: product
+- Class: application
+- Recorded class: product
 - Origin: existing
 - Tried: `print 1+1+...` on standard input with a loaded datafile, at several lengths.
 - Observed: 185 characters work; 215, 245 and 285 answer "syntax error".
