@@ -1,0 +1,56 @@
+Legacy curvature energies: one formula for value and force (FIX-272 to FIX-279), 2026-12-24
+
+Base: e8998993. Candidate: ee5dad21, on claude/fix-ledger. Windows 11, TDM-GCC 10.3, -p1 unless stated.
+sha256 (first 16)  base evolver.exe af061275c5ba38b2   candidate 7d9f1b8506ea38bf, evolver-engine.exe d76f8ac936dea925
+
+CHECK  py -3 scripts/curvature-check.py <evolver>     (1 second)
+  Base: 19 of 50 pass. Candidate: 50 of 50.
+  Compares __force with a five-point difference of total_energy for every free coordinate. The surface is an irregular
+  closed octahedron, alone, with one fixed vertex, or behind a flat patch whose middle vertex comes first.
+  Moduli: mean 3, square 7. Bound: 1e-6 of the largest derivative. Worst difference in the candidate: about 1e-10.
+
+RESULTS                                        largest force   worst error, base   candidate
+FIX-272    both terms, moduli 3 and 7          4.108 (3.520 in the base, which drops the square term)
+           energy with both                    base 22.989 = mean alone; candidate 71.380 = 22.989 + 48.390
+           mean modulus 0                      base 0; candidate 48.390, the square term alone
+FIX-273    mean, flat vertex first             3.520           2.84                5.6e-12
+FIX-274    mean, normal_curvature              7.785           4.27                1.1e-11
+           the same with h_zero = 0.4          4.586           2.22                8.4e-12
+FIX-275    self_similar, scale 1               22.93           2.85 (of 36.9)      8.1e-11
+           scale 0.1                           141.2           40.3 (of 140)       6.9e-10
+           scale 10                            1316            5.8e7 (of 5.8e7)    5.6e-10
+           The same with -q (the named method): base wrong at all three scales, candidate as above.
+FIX-276    div_normal_curvature energy, moduli 7 and 1: base 6.934 for both, candidate in the ratio 7
+FIX-277    h_zero on edges or facets: error 8761; integer or real[2] on vertices: error 8760. The base says nothing.
+FIX-278    self_similar on, then i: the base crashes (access violation), the candidate prints "coefficient 1 (default)"
+FIX-279    Already fixed in bce93a7d: deturck on prints "Unit normal motion ON." and off prints "OFF. (was on)", with
+           sqgauss off. Both builds here contain that fix.
+
+CHANGED VALUES (intended)
+  With square and mean curvature both declared, the energy is their sum (FIX-410).
+  The legacy mean term ignores h_zero and self_similar unless normal_curvature is on. The base replaced it by a square.
+  self_similar subtracts self_sim_coeff*(x . unit normal). The base subtracted a term that grew with the vertex area.
+  kusner and conf_edge replace only the square term. The mean term stays.
+
+PROBES outside the script (differences of the energy, not committed)
+  Vertex on the plane z + 0.2x = 1.04, 16 settings: candidate relative error below 5e-8, for the constrained vertex
+    along the plane and for the others. The base fails 11 of 16, by up to 5 times the force.
+  Vertex on a sphere: the other vertices are right to 2e-7. The constrained vertex is wrong in both builds (FIX-428).
+  Torus twointor.fe with displaced vertices and free volumes, -p1 and -p2: error below 2e-4 of 8.4, 69 and 105.
+    With normal_curvature the energy is singular at its triple lines (0/0 normals), so no comparison is possible there.
+  Space dimension 4, both terms: 5e-8 of 4.0.
+  Named methods sq_, eff_area_ and normal_sq_mean_curvature with and without h_zero and self_similar, and four star_
+    methods with and without h_zero: 20 of 20. The base fails the 4 with self_similar in the first two methods.
+  -p2 gives the energies and forces of -p1. Settings without a fix here give the energy of the base.
+  knotty.fe, the one sample in fe/ with curvature words (g 5, r, g 5, with and without -q): output identical.
+
+NEIGHBORS
+  settings-check 224 of 224, iterate-check 20 of 20, expression-check 4642 of 4642, dump-check 65 of 65,
+  attribute-check 340 of 340, orientation-check 67 of 67, simplex-check 36 of 36, content-check 432 of 432.
+  smoke, threaded-hessian and test_real_engine PASS. Units: 477 suites, 16227 passed, 0 failed.
+  These, except smoke, hessian and engine, ran before an unused local array was removed from src/hidim.c. After it the
+  curvature check, the 4-D and named method probes and those three were run again on the final build.
+  Routes (real windows off the desktop), final build: curvature-settings PASS 403/403, ide-port-legacy-energies 54/54,
+    ide-port-physical-settings 28/28, energy-force 167/167, evolution 97/97, optimization 232/232,
+    ide-port-evolution-settings 16/16
+  sqcurve.c, sqcurve2.c, sqcurve3.c and calcforc.c pass gcc -fsyntax-only with -DLONGDOUBLE.

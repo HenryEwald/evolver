@@ -4080,8 +4080,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/calcforc.c:112-134, src/calcforc.c:294-314, src/sqcurve.c:308-312, src/sqcurve.c:347-355, src/sqcurve.c:462-468, src/sqcurve.c:531-535, src/sqcurve.c:614-616
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: with both terms declared, mean modulus 0 also removed the square term. Each term now has its own evaluation and modulus.
+- Status: Fixed (ee5dad21, [curvature checks](validation/fix-ledger/curvature/checks.txt))
 
 ### FIX-273: One flat vertex can truncate the mean curvature force pass
 
@@ -4096,8 +4097,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/skeleton.h:402-405, src/sqcurve.c:619-640, src/sqcurve.c:772-778, src/sqcurve.c:833-840
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: error 2.84 of 3.52 in the force. The force is now a sum over facets, and a flat vertex contributes nothing.
+- Status: Fixed (ee5dad21, [curvature checks](validation/fix-ledger/curvature/checks.txt))
 
 ### FIX-274: Normal and integral curvature together use different formulas for energy and force
 
@@ -4112,8 +4114,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/sqcurve.c:415-424, src/sqcurve.c:530-551, src/sqcurve.c:637-646, src/sqcurve.c:668-680
 - Workaround: Avoid this combination.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: error 4.27 of 7.79. Energy density and derivatives come from one function, vertex_curvature().
+- Status: Fixed (ee5dad21, [curvature checks](validation/fix-ledger/curvature/checks.txt))
 
 ### FIX-275: Self-similar curvature uses incompatible residuals in energy and force
 
@@ -4128,8 +4131,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/sqcurve.c:54-63, src/sqcurve.c:98-107, src/sqcurve.c:426-437, src/sqcurve.c:585-611
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced at three scales, also in the named methods. The residual is H - h_zero - self_sim_coeff*(x . unit normal) everywhere. This changes the self_similar energy.
+- Status: Fixed (ee5dad21, [curvature checks](validation/fix-ledger/curvature/checks.txt))
 
 ### FIX-276: Divergence curvature drops the energy modulus
 
@@ -4144,8 +4148,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/calcforc.c:114-118, src/calcforc.c:191-193, src/sqcurve.c:308-344, src/sqcurve.c:347-355, doc/toggle.htm:1145-1147
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: the energy was the same for moduli 1 and 7. It is now proportional to the modulus. The force is still refused.
+- Status: Fixed (ee5dad21, [curvature checks](validation/fix-ledger/curvature/checks.txt))
 
 ### FIX-277: Curvature can read a nonvertex h_zero as a vertex scalar
 
@@ -4160,8 +4165,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/skeleton.c:1632-1646, src/sqcurve.c:42-51, src/sqcurve.c:85-95, src/sqcurve.c:386-389, src/sqcurve3.c:70-76, src/sqcurve3.c:258-260
 - Workaround: Reserve h_zero for a scalar real vertex attribute or scalar parameter.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: the base accepted all four wrong declarations. find_h_zero() serves all curvature energies and reports errors 8760 and 8761.
+- Status: Fixed (ee5dad21, [curvature checks](validation/fix-ledger/curvature/checks.txt))
 
 ### FIX-278: Information command looks up a missing self-similar coefficient as a valid global
 
@@ -4176,8 +4182,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evalmore.c:2894-2900, src/command.c:1039-1043, src/symtable.c:490-503, src/extern.h:561-570, src/bridge.c:739-742, src/sqcurve.c:54-62
 - Workaround: Declare self_sim_coeff explicitly before enabling this mode.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: the i command crashed. It prints the default coefficient 1.
+- Status: Fixed (ee5dad21, [curvature checks](validation/fix-ledger/curvature/checks.txt))
 
 ### FIX-279: DeTurck feedback reports the squared Gaussian toggle instead of the motion state
 
@@ -4192,8 +4199,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evalmore.c:2987-3005, src/bridge.c:734-735
 - Workaround: Read the deturck toggle value directly.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: the message was corrected with FIX-280 and FIX-281. The run confirms it with sqgauss off.
+- Status: Fixed (bce93a7d, [curvature checks](validation/fix-ledger/curvature/checks.txt))
 
 ### FIX-280: Physics toggles can leak from one model into the next
 
@@ -5201,7 +5209,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Use the named quantities mean_curvature_integral and sq_mean_curvature.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 15)
 - Triage: Confirmed by a run.
-- Status: Reported
+- Resolution: the two terms are added, each with its modulus.
+- Status: Fixed (ee5dad21, [curvature checks](validation/fix-ledger/curvature/checks.txt))
 
 ### FIX-411: div_normal_curvature ignores the square curvature modulus
 
@@ -5217,7 +5226,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: None known.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 15)
 - Triage: Confirmed by a run.
-- Status: Reported
+- Resolution: same defect as FIX-276.
+- Status: Fixed (ee5dad21, [curvature checks](validation/fix-ledger/curvature/checks.txt))
 
 ### FIX-412: Seed Sweep stops because a vertex hits too many constraints
 
@@ -5472,5 +5482,21 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/userfunc.c: the series below 1e-4 has m^3/40 where m^2/40 is right, the slopes divide by m and m-1, and RD() has 3*ee2*ee4 where DLMF 19.36.2 has 3/20. [quadrature checks](validation/fix-ledger/elliptic-f/checks.txt)
 - Workaround: Keep m between 0.1 and 0.99, where the check found errors below 1e-10.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 24)
+- Triage: Confirmed by running.
+- Status: Reported
+
+### FIX-428: Curvature force on a vertex of a curved constraint ignores the turning tangent plane
+
+- Date: 2026-12-24
+- Build: ee5dad21, also e8998993
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: An octahedron with square_curvature 7 or mean_curvature_integral 3 and one vertex on the sphere x^2+y^2+z^2 = 1.05. Compared __force along the sphere with differences of total_energy.
+- Observed: The tangential force of that vertex is off by 0.6 to 3.6 times the largest derivative. The other vertices agree to 2e-7. On a plane constraint all vertices agree.
+- Expected: The derivative includes the change of the constraint normal with position, which needs the constraint Hessian.
+- Evidence: src/sqcurve.c, vertex_curvature() projects the area gradient to the tangent plane, and the partials keep that plane fixed. The older code did the same. [curvature checks](validation/fix-ledger/curvature/checks.txt)
+- Workaround: Use a plane constraint for such vertices, or fix them.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 25)
 - Triage: Confirmed by running.
 - Status: Reported
