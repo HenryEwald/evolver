@@ -1,0 +1,36 @@
+Curvature attributes, body sides and Boolean terms in derivatives (FIX-206, FIX-207, FIX-211), 2026-12-24
+
+Base: 66b3fd3c (source of b191dff9). Candidate: 39633cc0, on claude/fix-ledger. Windows 11, TDM-GCC 10.3, -p1.
+sha256 (first 16)  base evolver.exe 4666152a7affb05f   candidate 55495dd460483ad6, evolver-engine.exe 51f6f00a2ba81ed7
+
+CHECK  py -3 scripts/attribute-check.py <evolver> --objects <evolver.dir> --cc <gcc>     (seconds)
+  Base: 185 of 340 pass. Candidate: 340 of 340.
+  derivatives  eval_all() and eval_second() against eval() and its central differences in the coordinates (probe of power-check.py)
+  energy       __force against differences of the energy when the vertex itself moves
+  force/step   __force and one hessian step against the same model with the number in place of the attribute or Boolean
+
+RESULTS  force on vertex 1 (0.4, 0.3, 0.7) of a four-facet film
+           integrand                                base        candidate                              reference
+FIX-207    frontbody*x on facet 1, front body 1     0, 0, 0     0.2109839651, 0.6352616521, -0.6389384076   energy differences, to 1e-7
+FIX-206    x + mean_curvature on the vertex         0, 0, 0     -1, 0, 0                               slope of x is 1
+FIX-211    (1 && x^2) on the vertex                 -0.8, 0, 0  0, 0, 0                                the value stays 1
+
+REACH  FIX-206 and FIX-207 cannot come from a datafile: there the names are not keywords (error 2381). They do come from
+  a quantity defined at the prompt inside backquotes, which the check uses:
+    vv := `define quantity qq energy method facet_scalar_integral scalar_integrand: frontbody*x;`, 1
+  FIX-211 comes from any integrand. A dump of such a quantity does not load again: recorded as FIX-426.
+
+CONVENTION  An attribute is constant in derivatives, as length and the others already were. So x + mean_curvature has
+  the slope of x only, not the change of the curvature.
+
+COVERED  Facets and string edges with a body on both sides, in front only, behind only, on neither side, and without
+  bodies. mean_curvature in film and string, sqcurve in film. 16 Boolean terms with both short circuits, nested, negated
+  and compared, away from their transitions.
+
+NEIGHBORS
+  power-check 535 of 535, inverse-check 717 of 717, constant-check 1630 of 1630, expression-check 4642 of 4642,
+  dump-check 65 of 65, settings-check 224 of 224, iterate-check 20 of 20, content-check 432 of 432, simplex-check 36 of
+  36, orientation-check 67 of 67. smoke, threaded-hessian and test_real_engine pass. Unit suites: 477 suites, 16227
+  checks, 0 failed. The three sources pass gcc -fsyntax-only with -DLONGDOUBLE.
+  All 46 runs of samples that name a Boolean operator, curvature or body side (g 5, hessian, g 5, with and without -q):
+  output identical to the base.
