@@ -75,13 +75,15 @@ a simple Euler step.
 <a href="syntax.htm#constraint_tolerance">constraint_tolerance</a> variable. 
 <li> If <a href="toggle.htm#jiggle">jiggling</a> is on, the
 surface is randomly perturbed.
-<li> If <a href="toggle.htm#autopop">autopop</a> or 
-<a href="toggle.htm#autochop">autochop</a> are on, then the 
-appropriate edge deletion or division is done.
 <li> New energies, volumes, and quantities are calculated.
 <li> If <a href="toggle.htm#check_increase">check_increase</a> is
 on and the surface energy has increased, then the vertices are 
-restored to their old values.
+restored to their old values.  A rejected step does not add to the 
+total time and does not delete or divide any edges.
+<li> If <a href="toggle.htm#autopop">autopop</a> or 
+<a href="toggle.htm#autochop">autochop</a> are on, then the 
+appropriate edge deletion or division is done, and the energies, volumes, 
+and quantities are calculated again if anything changed.
 <li> If <a href="toggle.htm#estimate">estimating</a> is on, then
 a linear estimate of the energy change is printed.  This is calculated
 from the velocities, gradients, and scale factor.
@@ -116,7 +118,7 @@ command or the <a href="commands.htm#optimizing">optimizing</a> command.
 <p>
 For safety, there is an upper bound to the scale; it defaults to 1
 but may be changed with the <a href="commands.htm#optimizing">optimizing</a>
-command.  There is also a lower bound; if Evolver gets a scale
+command.  No trial motion goes beyond it. There is also a lower bound; if Evolver gets a scale
 below 1e-12 of the scale bound when attempting to find a minimum,
 it gives up and just uses scale 0.  Scale 0 is not a null operation
 since it still projects to constraints, if they are not exactly

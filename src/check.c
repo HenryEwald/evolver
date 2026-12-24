@@ -1122,7 +1122,6 @@ REAL normal_change_check()
   REAL old_normal[MAXCOORD];
   REAL new_normal[MAXCOORD];
   REAL x[3][MAXCOORD];
-  int ord_v;
   REAL diff;
   struct boundary *bdry;
   int i,n;
@@ -1138,16 +1137,15 @@ REAL normal_change_check()
     for ( ii = 0 ; ii < FACET_EDGES ; ii++, fe = get_next_edge(fe) )
     {
       v_id = get_fe_tailv(fe);
-      ord_v = loc_ordinal(v_id);
       if ( get_vattr(v_id) & BOUNDARY )     
       { bdry = get_boundary(v_id);
         for ( i = 0 ; i < SDIM ; i++ )
-          x[ii][i] = eval(bdry->coordf[i],saved.coord[ord_v],v_id,NULL);
+          x[ii][i] = eval(bdry->coordf[i],get_oldcoord(v_id),v_id,NULL);
       }
       else
       {    
         for ( i = 0 ; i < SDIM ; i++ )
-           x[ii][i] = saved.coord[ord_v][i];
+           x[ii][i] = get_oldcoord(v_id)[i];
       }
     }
     for ( i = 0 ; i < SDIM ; i++ )

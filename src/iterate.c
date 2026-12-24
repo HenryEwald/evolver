@@ -16,6 +16,139 @@ int volgrads_changed_flag; /* whether volgrads recalced during move */
 
 /*************************************************************
 *
+*  Function: trial_energy()
+*
+*  Purpose:  Energy after a test move by the given scale. Puts the
+*            saved coordinates back. Not finite counts as MAXDOUBLE,
+*            except at scale 0, where the caller has to know.
+*/
+
+static REAL trial_energy(REAL scale)
+{ REAL energy;
+
+  web.scale = scale;
+  move_vertices(TEST_MOVE,web.scale);
+  energy = web.total_energy;
+  if ( itdebug )
+  { printf("trial move: scale %g energy %20.15g \n",
+        (DOUBLE)scale,(DOUBLE)energy);
+    if ( web.skel[BODY].count < 10  ) show_volumes();
+    printf("\n");
+  }
+  if ( !is_finite(energy) && (scale != 0.0) ) energy = MAXDOUBLE;
+
+  restore_coords(&saved,SAVE_IN_ATTR);
+  if ( volgrads_changed_flag )
+  { calc_all_grads(CALC_VOLGRADS);
+    calc_leftside();
+    volgrads_changed_flag = 0;
+  }
+  return energy;
+} /* end trial_energy() */
+
+/*************************************************************
+*
+*  Function: seek_scale()
+*
+*  Purpose:  Line search along the velocity. Sets web.scale to the
+*            estimated best scale and *fallback to the trial scale
+*            with the least energy (0 if no trial lowered it).
+*            Neither they nor any trial exceed web.maxscale.
+*
+*  Input:    web.scale is the first scale to try.
+*  Output:   *energy0 is the energy at scale 0.
+*  Return:   0 if the energy at scale 0 is not finite, else 1.
+*/
+
+static int seek_scale(REAL *energy0, REAL *fallback)
+{
+  REAL limit = web.maxscale;
+  REAL e0,energy1,energy2;    /* scale 0 and two trials */
+  REAL scale1,scale2;         /* scale1 < scale2 */
+  REAL denom;                 /* of interpolation expression */
+  int at_limit = 0;           /* whether scale2 is an improving limit */
+  int seekcount = 0;          /* to prevent infinite loop */
+
+  *fallback = 0.0;
+  scale1 = web.scale > limit ? limit : web.scale;
+  if ( scale1 <= 0.0 ) scale1 = limit*1e-6;
+  energy1 = trial_energy(scale1);
+  *energy0 = e0 = trial_energy((REAL)0.0); /* to do restoring force */
+  if ( !is_finite(e0) ) return 0;
+
+  if ( energy1 < e0 )
+  { 
+    while ( scale1 < 0.75*limit )
+    { scale2 = 2*scale1 < limit ? 2*scale1 : limit;
+      energy2 = trial_energy(scale2);
+      if ( energy2 >= MAXDOUBLE )
+      { web.scale = *fallback = scale1; return 1; } /* use finite motion */
+      if ( energy2 > energy1 ) goto bracketed;
+      if ( scale2 >= limit ) { at_limit = 1; goto bracketed; }
+      scale1 = scale2; energy1 = energy2;
+    }
+    /* Too close to the limit for another doubling. Interpolate with the
+       limit and half of it, which are well apart. */
+    *fallback = scale1;
+    scale2 = limit;
+    energy2 = scale1 < limit ? trial_energy(scale2) : energy1;
+    if ( energy2 >= MAXDOUBLE ) { web.scale = scale1; return 1; }
+    if ( energy2 <= energy1 ) { *fallback = scale2; energy1 = energy2; }
+    { REAL half_energy = trial_energy(limit/2);
+      if ( half_energy < energy1 ) *fallback = limit/2;
+      scale1 = limit/2; energy1 = half_energy;
+    }
+    at_limit = 1;
+  }
+  else /* have to come down in scale */
+  {
+    do
+    { energy2 = energy1; scale2 = scale1;
+      scale1 /= 2;
+      if ( (++seekcount > 20) || (scale1 < 1e-12*limit) )
+      { web.scale = 0.0; return 1; } /* looks like energy won't decrease */
+      energy1 = trial_energy(scale1);
+    }
+    while ( energy1 > e0 );
+  }
+
+bracketed:
+  if ( !at_limit ) *fallback = scale1;
+  else if ( *fallback == 0.0 ) *fallback = scale2;
+
+  /* now quadratic interpolation for minimum energy, with scale 0 as third
+     point. The denominator is negative if the parabola has a minimum. */
+  denom = e0*(scale1-scale2) + energy1*scale2 - energy2*scale1;
+  if ( at_limit && !(denom < 0.0) ) web.scale = *fallback;
+  else if ( denom == 0.0 ) web.scale = 0.0;
+  else
+    web.scale = ((e0-energy2)*scale1*scale1
+                    + (energy1-e0)*scale2*scale2)/2/denom;
+  if ( !is_finite(web.scale) ) web.scale = *fallback;
+  if ( web.scale > limit ) web.scale = limit;
+  if ( at_limit && !(web.scale > 0.0) ) web.scale = *fallback;
+  return 1;
+} /* end seek_scale() */
+
+/*************************************************************
+*
+*  Function: recalc_energy()
+*
+*  Purpose:  Energy, volumes and pressures after something other than
+*            move_vertices() has changed the surface.
+*/
+
+static void recalc_energy()
+{
+  global_timestamp++;
+  if ( fixed_constraint_flag ) calc_content(Q_FIXED);
+  if ( fixed_constraint_flag || web.pressure_flag || web.pressflag ) 
+     calc_pressure();
+  calc_energy();
+} /* end recalc_energy() */
+
+/*************************************************************
+*
 *  Function: iterate()
 *
 *  Purpose:  calculate and make one move of vertices
@@ -23,10 +156,8 @@ int volgrads_changed_flag; /* whether volgrads recalced during move */
 
 void iterate()
 {
-  REAL energy0,energy1,energy2=0.0;
-  int seekcount = 0;  /* to prevent infinite loop */
-  REAL denom;  /* denominator of interpolation expression */
-  REAL scale0,scale1=0.0,scale2=0.0;  /* for interpolation */
+  REAL energy0;
+  REAL fallback = 0.0; /* scale known to decrease energy */
   int old_flag = iterate_flag;
   REAL old_energy = web.total_energy; /* for estimate */
 
@@ -63,127 +194,9 @@ void iterate()
   ENTER_GRAPH_MUTEX;
 
   if ( !web.motion_flag )  /* want to seek minimum energy along gradient */
-  { REAL tempscale;
-     
-    if ( web.scale > web.maxscale ) web.scale = web.maxscale;
-    tempscale = web.scale <= 0.0 ? web.maxscale*1e-6 : web.scale;
-
-    if ( tempscale <= 0.0  ) web.scale = web.maxscale*1e-6;
-    else web.scale = tempscale;
-    if ( itdebug ) printf("First move, scale %g\n",(double)web.scale);
-    move_vertices(TEST_MOVE,web.scale);  /* moving by current scale */
-    energy1 = web.total_energy;
-    if ( !is_finite(energy1) ) energy1 = MAXDOUBLE;
-    scale1 = web.scale;
-    if ( itdebug )
-    { printf("first move:\nscale1 %g energy1 %20.15g \n",
-          (DOUBLE)scale1,(DOUBLE)energy1);
-      if ( web.skel[BODY].count < 10  ) show_volumes();
-      printf("\n");
-    }
-
-    restore_coords(&saved,SAVE_IN_ATTR);
-    if ( volgrads_changed_flag )
-    {  calc_all_grads(CALC_VOLGRADS);
-       calc_leftside();
-       volgrads_changed_flag = 0;
-    }
-    web.scale = 0.0; /* to do restoring force */
-    move_vertices(TEST_MOVE,web.scale);  /* moving by current scale */
-    energy0 = web.total_energy;
-    if ( itdebug )
-    { printf("0th move:\nscale1 %g energy1 %20.15g \n",0.0,(DOUBLE)energy0);
-      if ( web.skel[BODY].count < 10 )
-        show_volumes();
-      printf("\n");
-    }
-
-    if ( !is_finite(energy0) )
-      { kb_error(1863,"Infinite energy. Restoring coordinates.\n",WARNING);
-        goto iterate_error_exit;
-      }
-    scale0 = 0.0;
-    restore_coords(&saved,SAVE_IN_ATTR); 
-    if ( volgrads_changed_flag )
-    {  calc_all_grads(CALC_VOLGRADS);
-       calc_leftside();
-       volgrads_changed_flag = 0;
-    }
-
-    web.scale = tempscale;
- 
-    if ( energy1 < energy0 )
-    { do
-      {
-        web.scale *= 2;
-        if ( itdebug ) printf("Doubling scale, scale %g\n",(double)web.scale);
-        move_vertices(TEST_MOVE,web.scale);
-        energy2 = web.total_energy;
-        scale2 = web.scale;
-        if ( itdebug )
-        { printf("scale2 %g energy2 %20.15g \n",(DOUBLE)scale2,(DOUBLE)energy2);
-          if ( web.skel[BODY].count < 10 ) show_volumes();
-          printf("\n");
-        }
-        restore_coords(&saved,SAVE_IN_ATTR);
-        if ( volgrads_changed_flag )
-        {  calc_all_grads(CALC_VOLGRADS);
-           calc_leftside();
-           volgrads_changed_flag = 0;
-        }
-        if ( !is_finite(energy2) ) 
-           { web.scale /= 2; goto have_scale;} /* use finite motion */ 
-        if ( energy2 > energy1 ) 
-           { web.scale = web.scale/2; break; }
-        energy1 = energy2;  scale1 = scale2;
-      }
-      while ( (web.scale < web.maxscale)  /* || conj_grad_flag */ );
-    }
-    else /* have to come down in scale */
-    {
-      do
-      { 
-         seekcount++;
-         if ( seekcount > 20 ) /* looks like energy won't decrease */
-            { web.scale = 0.0; break; }
-         energy2 = energy1; scale2 = scale1;
-         web.scale /= 2;
-         if ( itdebug ) printf("Halving scale, scale %g\n",(double)web.scale);
-         if  ( web.scale < 1e-12*web.maxscale ) { web.scale = 0.0; break; }
-         move_vertices(TEST_MOVE,web.scale);
-         energy1 = web.total_energy;
-         if ( !is_finite(energy1) ) energy1 = MAXDOUBLE;
-         scale1 = web.scale;
-         if ( itdebug ) 
-         { printf("scale1 %g energy1 %20.15g \n",(DOUBLE)scale1,(DOUBLE)energy1);
-           if ( web.skel[BODY].count < 10 ) show_volumes();
-           printf("\n");
-         }
-         restore_coords(&saved,SAVE_IN_ATTR);
-         if ( volgrads_changed_flag )
-         { calc_all_grads(CALC_VOLGRADS);
-           calc_leftside();
-           volgrads_changed_flag = 0;
-         }
-      }
-      while ( energy1 > energy0 );
-      web.scale *= 2;
-    }
-
-    if ( web.scale > web.maxscale ) 
-      web.scale = web.maxscale;
-    else if ( web.scale > 0.0 )
-    {
-      /* now quadratic interpolation for minimum energy */
-      denom = energy0*(scale1-scale2)+energy1*(scale2-scale0)
-                     + energy2*(scale0 - scale1);
-      if ( denom == 0.0 ) web.scale = 0.0;
-      else
-      { web.scale = ((energy0-energy2)*scale1*scale1
-                +(energy1-energy0)*scale2*scale2
-                +(energy2-energy1)*scale0*scale0)/2/denom;
-      }
-      /* else leave scale as is */
+  { if ( !seek_scale(&energy0,&fallback) )
+    { kb_error(1863,"Infinite energy. Restoring coordinates.\n",WARNING);
+      goto iterate_error_exit;
     }
   }
   else if ( runge_kutta_flag )
@@ -191,28 +204,26 @@ void iterate()
     runge_kutta(); 
   }
 
-have_scale:
-  if ( !web.motion_flag )
-    if ( web.scale > web.maxscale ) 
-      web.scale = web.maxscale; /* max on movement */
-
   if ( itdebug ) printf("Final scale: %g\n",(double)web.scale);
   move_vertices(ACTUAL_MOVE,web.scale_scale*web.scale);
 
-
-  if ( web.jiggle_flag )  jiggle(); 
-  if( autopop_flag || autochop_flag ) 
-  { 
-    autopop_detect(web.scale);
-    if ( autopop_count || autochop_count )
-    { autopop_pop();
-      autochop_chop();
-    }
-    autopop_cleanup();   
+  if ( !web.motion_flag && !check_increase_flag && 
+         is_finite(web.total_energy) && (web.total_energy > energy0) )
+  { /* go back and use best trial scale */
+    restore_coords(&saved,SAVE_IN_ATTR);
+    web.scale = fallback;
+    move_vertices(ACTUAL_MOVE,web.scale);
+    if ( cg_hvector ) /* restart conjugate gradient */
+       cg_restart();
   }
 
-  if ( fixed_constraint_flag ) calc_content(Q_FIXED);
+  if ( web.jiggle_flag && is_finite(web.total_energy) )
+  { jiggle(); 
+    recalc_energy();
+  }
 
+  /* Accept or reject the step. Topology changes and time come after this,
+     since restoring coordinates cannot undo them. */
   if ( !is_finite(web.total_energy ))
   { kb_error(1864,
      "Motion would cause infinite energy. Restoring coordinates.\n",WARNING);
@@ -223,15 +234,6 @@ have_scale:
      "Motion would have increased energy. Restoring coordinates.\n",WARNING);
         goto iterate_error_exit;
   }
-  if ( !web.motion_flag && (web.total_energy > energy0) )
-  { /* go back and use scale1 */
-    restore_coords(&saved,SAVE_IN_ATTR);
-    web.scale = scale1; /* known to decrease energy */
-    move_vertices(ACTUAL_MOVE,web.scale);
-    if ( cg_hvector ) /* restart conjugate gradient */
-       cg_restart();
-  }
-  total_time += web.scale;
   if ( web.area_norm_flag && web.norm_check_flag &&
                (web.representation==SOAPFILM) )
   { REAL delta = normal_change_check();
@@ -242,7 +244,27 @@ have_scale:
       goto iterate_error_exit;
     }
   }
-     
+  total_time += web.scale;
+
+  if( autopop_flag || autochop_flag ) 
+  { int edges = web.skel[EDGE].count;   /* immediate autopop changes these */
+    int facets = web.skel[FACET].count;
+    int changed;
+
+    autopop_detect(web.scale);
+    changed = autopop_count || autochop_count;
+    if ( changed )
+    { autopop_pop();
+      autochop_chop();
+    }
+    autopop_cleanup();   
+    if ( changed || (edges != web.skel[EDGE].count) ||
+             (facets != web.skel[FACET].count) )
+      recalc_energy();
+  }
+
+  if ( fixed_constraint_flag ) calc_content(Q_FIXED);
+
 /* if chop here, then instabilities have a chance to get out of control */
 /*  if ( autopop_flag ) autopop_pop();
   if ( autochop_flag ) autochop_chop();

@@ -1,0 +1,205 @@
+"""Check the step choice and the rollback of the g command.
+
+py -3 scripts/iterate-check.py <evolver CLI>
+
+One free vertex starts at x = 0 with energy (x - m)^2/(2m). Its velocity is 1, so a step of scale s ends at x = s
+and the best scale is m. The rollback checks compare a rejected step with the surface before it.
+"""
+from concurrent.futures import ThreadPoolExecutor
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+exe = str(Path(sys.argv[1]).resolve())
+env = dict(os.environ, EVOLVERPATH=os.pathsep.join([str(root/'fe'), str(root/'doc')]))
+work = Path(tempfile.mkdtemp(prefix='eviter'))
+number = r'(-?(?:\d[\d.]*(?:e[-+]?\d+)?|inf|nan))'
+
+PARABOLA = '''string
+space_dimension 2
+parameter mm = 1
+quantity well energy method vertex_scalar_integral
+scalar_integrand: (x-mm)^2/(2*mm)
+vertices
+1 0 0 well
+2 5 0 fixed
+3 6 0 fixed
+edges
+1 2 3 tension 0
+'''
+# A bent string, and a straight one at rest whose edges are shorter than the critical length of autopop.
+STRING = '''string
+space_dimension 2
+vertices
+1 0 0 fixed
+2 1 1
+3 2 0 fixed
+4 0 10 fixed
+5 1 10
+6 2 10
+7 3 10 fixed
+edges
+1 1 2
+2 2 3
+3 4 5
+4 5 6
+5 6 7
+'''
+# A bent string with a short middle edge.
+SHORT = '''string
+space_dimension 2
+vertices
+1 0 0 fixed
+2 1 .3
+3 1.05 .3
+4 2 0 fixed
+edges
+1 1 2
+2 2 3
+3 3 4
+'''
+# Four facets that meet at a raised vertex.
+SHEET = '''vertices
+1 0 0 0 fixed
+2 1 0 0 fixed
+3 1 1 0 fixed
+4 0 1 0 fixed
+5 .5 .5 .5
+edges
+1 1 2 fixed
+2 2 3 fixed
+3 3 4 fixed
+4 4 1 fixed
+5 1 5
+6 2 5
+7 3 5
+8 4 5
+faces
+1 1 6 -5
+2 2 7 -6
+3 3 8 -7
+4 4 5 -8
+'''
+# One command per line, because the CLI splits long input lines.
+STATE = "\n".join([r'printf "@{0}.t=%.17g\n",total_time', r'printf "@{0}.e=%.17g\n",total_energy',
+                   r'printf "@{0}.v=%d\n",vertex_count', r'printf "@{0}.n=%d\n",edge_count',
+                   r'printf "@{0}.f=%d\n",facet_count', r'printf "@{0}.scale=%.17g\n",scale',
+                   r'foreach vertex vv do { printf "@{0}.x%d=%.17g\n",vv.id,vv.x }',
+                   r'foreach vertex vv do { printf "@{0}.y%d=%.17g\n",vv.id,vv.y }',
+                   r'foreach vertex vv do { printf "@{0}.z%d=%.17g\n",vv.id,{1} }'])
+
+
+def state(name, sheet=False):
+    return STATE.replace('{0}', name).replace('{1}', 'vv.z' if sheet else '0')
+
+
+def run(name, model, commands):
+    path = work/(name + '.fe')
+    path.write_text(model)
+    p = subprocess.run([exe, '-p1', str(path)], input=commands + '\nq\nq\n', text=True, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, cwd=work, env=env, timeout=60, errors='replace')
+    found = {}
+    for key, value in re.findall(r'@([\w.]+)=' + number + r'\s', p.stdout):
+        group, item = key.split('.')
+        found.setdefault(group, {})[item] = float(value)
+    return p.returncode, found, p.stdout
+
+
+def same(a, b, skip=('scale',)):
+    return a and b and {k: v for k, v in a.items() if k not in skip} == {k: v for k, v in b.items() if k not in skip}
+
+
+def best(m, scale, limit, expected, more='', tolerance=1e-12):
+    def check():
+        code, s, text = run(f'best-{m}-{scale}-{limit}-{len(more)}', PARABOLA.replace('mm = 1', f'mm = {m}'),
+                            f'optimize {limit}\nscale := {scale}\n{more}\ng\n' + state('a'))
+        a = s.get('a', {})
+        ok = code == 0 and abs(a.get('x1', 9) - expected) < tolerance and a['scale'] <= limit \
+            and abs(a['e'] - (a['x1'] - m)**2/(2*m)) < 1e-14 and a['t'] == a['scale']
+        return ok, f"x {a.get('x1')} scale {a.get('scale')} energy {a.get('e')}, expected x {expected}"
+    return check
+
+
+def normal_change():
+    # The apex flattens, so every facet normal changes by more than 0.1 percent.
+    code, s, text = run('normal', SHEET, 'm 0.05\na\n0.001\n' + state('a', True) + '\ng\n' + state('b', True) +
+                        '\na\na\n1000\ng\n' + state('c', True))
+    a, b, c = (s.get(k, {}) for k in 'abc')
+    ok = code == 0 and 'Max normal change' in text and same(a, b) and c.get('t') == 0.05 and c['z5'] != a['z5']
+    return ok, (code, a, b, c)
+
+
+def topology(command, sheet, name, pushed):
+    def check():
+        # "pushed" makes the fixed step overshoot, so check_increase rejects it after an edge was marked.
+        model = SHEET if sheet else STRING
+        code, s, text = run(name, model, f'm {pushed}\n{command}\ncheck_increase on\n' + state('a', sheet) + '\ng\n' +
+                            state('b', sheet) + '\ncheck_increase off\ng\n' + state('c', sheet))
+        a, b, c = (s.get(k, {}) for k in 'abc')
+        # The accepted step then does change the mesh, which shows that the rejected one had work to undo.
+        ok = code == 0 and 'would have increased' in text and same(a, b) and c.get('n', a['n']) != a['n']
+        return ok, (code, a, b, c, text[-300:])
+    return check
+
+
+def after_topology():
+    code, s, text = run('after', SHORT, 'm 0.1\nautopop on\ng\n' + state('a') +
+                        '\nrecalc\n' + state('b'))
+    a, b = s.get('a', {}), s.get('b', {})
+    ok = code == 0 and 'Autopopped' in text and a.get('n', 3) < 3 and abs(a['e'] - b['e']) < 1e-14
+    return ok, (code, a, b, text[-300:])
+
+
+def jiggle(kind):
+    def check():
+        # At the minimum of the well any jiggle raises the energy.
+        model = PARABOLA.replace('1 0 0 well', '1 1 0 well')
+        code, s, text = run('jiggle-' + kind, model, 'jiggle_temperature := 0.05\n'
+                            + ('m 0.01\n' if kind != 'optimizing' else '')
+                            + ('check_increase on\n' if kind == 'rejected' else '')
+                            + 'jiggle on\n' + state('a') + '\ng\n' + state('b') + '\nrecalc\n' + state('c'))
+        a, b, c = (s.get(k, {}) for k in 'abc')
+        if not (a and b and c) or code:
+            return False, (code, text[-300:])
+        if kind == 'rejected':
+            ok = 'would have increased' in text and same(a, b)
+        else:  # the jiggle stays, and the reported energy belongs to the jiggled vertex
+            ok = b['x1'] != a['x1'] and b['e'] > 0 and b['e'] == c['e']
+        return ok, (a, b, c)
+    return check
+
+
+CHECKS = {
+    'the best step at the limit is kept (FIX-262)': best(1, .5, 1, 1),
+    'the same with a limit of 0.25': best(.25, .125, .25, .25),
+    'a best step below the limit is found from below': best(.9, .5, 1, .9),
+    'a best step below the limit is found from the limit': best(.6, 1, 1, .6),
+    'a best step below the limit is found from just under it': best(.6, .999999, 1, .6),
+    'a far smaller best step is found from the limit': best(.03, 1, 1, .03),
+    'an ordinary bracket is unchanged': best(.3, .1, 1, .3),
+    'a best step beyond the limit stops at the limit': best(1.5, .3, 1, 1),
+    'the same when the search starts at the limit': best(1.5, 1, 1, 1),
+    'the step after over-relaxation keeps the limit (FIX-263)': best(1.5, .75, 1, 1, 'scale_scale := 4'),
+    'the same when the best step is at the limit': best(1, .5, 1, 1, 'scale_scale := 4'),
+    'a rejected normal change restores time and shape (FIX-264)': normal_change,
+    'a rejected step undoes a chop, string (FIX-265)': topology('autochop := 1; autochop on', False, 'chop', 3),
+    'a rejected step undoes a chop, film (FIX-265)': topology('autochop := .8; autochop on', True, 'chopfilm', 3),
+    'a rejected step undoes a pop, string (FIX-265)': topology('autopop on', False, 'pop', 3),
+    'a rejected step undoes an immediate pop (FIX-265)':
+        topology('autopop on; immediate_autopop on', False, 'popnow', 3),
+    'the energy after a pop belongs to the new mesh': after_topology,
+    'check_increase sees the jiggled energy (FIX-266)': jiggle('rejected'),
+    'a fixed step reports the jiggled energy (FIX-266)': jiggle('fixed'),
+    'an optimizing step keeps its jiggle': jiggle('optimizing'),
+}
+with ThreadPoolExecutor(8) as pool:
+    results = list(pool.map(lambda c: c(), CHECKS.values()))
+for name, (ok, detail) in zip(CHECKS, results):
+    print(('ok   ' if ok else 'FAIL ') + name + ('' if ok else f': {str(detail)[-700:]}'))
+failed = sum(not ok for ok, _ in results)
+print(f'{len(results)} checks, {failed} failed')
+sys.exit(bool(failed))
