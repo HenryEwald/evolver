@@ -116,7 +116,8 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
         const bool previewed=wait([&]{return !shell.studyValidation;},120000)&&shell.studyStatus.contains("accepted");
         if(!check(previewed,name+" Preview: "+shell.studyStatus))return result;
         if(!button("designStudy_apply"))return result;
-        const bool applied=wait([&]{return !shell.studyValidation;},120000)&&settle();
+        // The finest load case is a 27 MB datafile: 18 s to load on an idle computer.
+        const bool applied=wait([&]{return !shell.studyValidation;},120000)&&settle(120000);
         if(!check(applied,name+" Apply: "+shell.studyStatus+QString(" ready%1 busy%2 context%3").arg(active.ready).arg(active.busy()).arg(active.inputContext()))) {
             save(name+".apply.stdout.txt",active.stdoutBytes);save(name+".apply.stderr.txt",active.stderrBytes);return result;
         }
