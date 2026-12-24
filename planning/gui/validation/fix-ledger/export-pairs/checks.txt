@@ -1,0 +1,39 @@
+Export pairs, cancellation and disk budget (FIX-224, 225, 232, 240, 241, 242), 2026-12-24
+
+Base: 756b7ff4 plus the new checks. Candidate: a4dd7946, on claude/fix-ledger.
+Unit checks use real files. The export session is a scripted workspace, so a stop lands on a known page.
+Raw output stays in build-gui/relay-checks and build-gui/relay-routes.
+
+NEW CHECKS                                                                                    base    candidate
+  mcpActions    FIX-224 read-only sidecar: earlier image, sidecar and saved view stay         FAIL    PASS
+  mcpActions    FIX-224 read-only image: the same                                             FAIL*   PASS
+  mcpActions    FIX-224 a replacement updates all three and leaves no other file              PASS    PASS
+  mcpExport     FIX-225 read-only sidecar: earlier table and sidecar stay                     FAIL    PASS
+  mcpExport     FIX-225 sidecar open in another program: the same                             FAIL    PASS
+  mcpExport     FIX-225 read-only table, and table open in another program                    FAIL*   PASS
+  mcpExport     FIX-225 no new table beside an old sidecar                                    PASS    PASS
+  mcpExport     FIX-225 a replaced table matches the SHA-256 in its sidecar                   PASS    PASS
+  mcpCoreTools  FIX-232 over_budget, and no file, when only the CSV would fit                 FAIL    PASS
+  mcpCoreTools  FIX-232 written when both files fit                                           FAIL*   PASS
+  mcpExport     FIX-240 stop during the only page publishes nothing                           FAIL    PASS
+  mcpExport     FIX-240 stop during a non-final page publishes nothing                        PASS    PASS
+  mcpExport     FIX-240 stop during the last page keeps and lists only the earlier table      FAIL    PASS
+  mcpExport     FIX-241 a failed second table lists the first table's two files               FAIL    PASS
+  mcpExport     FIX-241 the summary gives the reason and the number of written tables         FAIL    PASS
+  mcpExport     FIX-241 a failure before any table lists none                                 PASS    PASS
+  mcpExport     FIX-242 job id and state cancelled: stop on page, in queue, by hour budget    FAIL    PASS
+  mcpExport     FIX-242 a budget stop still asks for confirmation (over_budget)               FAIL    PASS
+  mcpExport     FIX-242 a finished export carries its id and state                            FAIL    PASS
+  * Follows from the failure above it: the files had already changed or been written.
+Totals on the candidate: mcpExport 44/44 (base 29/44), mcpActions 574/574 (572/574), mcpCoreTools 40/40 (38/40).
+
+NEIGHBORS (candidate, all pass)
+  All 475 unit suites, 47994 checks, 0 failed (mcpStudyTools 56/56 covers the shared group writer).
+  Routes in real windows off the desktop, no retry: agent 62/62, agent-attach 92/92, mcp-capture 92/92, files 116/116.
+  gui/mcp/python/test_mcp.py with bin/evolver-mcp.exe: 11 groups pass; cube energy 4.9046537626620408 in engine and CLI.
+
+BEHAVIOR NOW
+  All new bytes are stored beside their targets, the earlier files move aside, then the new files take the names.
+  Any failure moves the earlier files back. If that also fails, the error names where the earlier version is kept.
+  If the program is killed between those renames, the earlier files remain under *.earlier-<id> names. That
+  window was not tested.

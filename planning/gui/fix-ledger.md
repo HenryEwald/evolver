@@ -3226,8 +3226,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: gui/mcp/tools_actions.cpp:136-163
 - Workaround: Use a fresh capture name and retain the previous pair.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `mcpActions` unit suite on the unfixed build
+- Status: Fixed (a4dd7946, [export pair checks](validation/fix-ledger/export-pairs/checks.txt))
 
 ### FIX-225: A failed table replacement can pair new data with old provenance
 
@@ -3242,8 +3242,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: gui/mcp/tools_export.cpp:27-38, gui/mcp/tools_study.cpp:26-66, gui/mcp/tools_study.cpp:215-216
 - Workaround: Export to a distinct name, then validate both outputs together.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `mcpExport` unit suite on the unfixed build
+- Status: Fixed (a4dd7946, [export pair checks](validation/fix-ledger/export-pairs/checks.txt))
 
 ### FIX-226: Explicit element queries can report a partial ID list as complete
 
@@ -3354,8 +3354,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: gui/mcp/tools_core.cpp:133-150, gui/mcp/tools_core.cpp:212-230, gui/mcp/policy.cpp:66-67, gui/mcp/tools_study.cpp:34-47
 - Workaround: Use inline queries when space is tight.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `mcpCoreTools` unit suite on the unfixed build
+- Status: Fixed (a4dd7946, [export pair checks](validation/fix-ledger/export-pairs/checks.txt))
 
 ### FIX-233: Stability page keeps its buttons disabled after a command ends
 
@@ -3543,8 +3543,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/mcp/tools_export.cpp:132-157, gui/mcp/tools_export.cpp:176-181, gui/mcp/jobs.cpp:171-179
 - Workaround: Check output paths even if the job reports cancellation.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `mcpExport` unit suite on the unfixed build
+- Status: Fixed (a4dd7946, [export pair checks](validation/fix-ledger/export-pairs/checks.txt))
 
 ### FIX-241: A failed later export table hides files that already committed
 
@@ -3559,8 +3559,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/mcp/tools_export.cpp:49-56, gui/mcp/tools_export.cpp:109-115, gui/mcp/tools_export.cpp:153-158, gui/tests/test_mcpexport.cpp:79-85
 - Workaround: Use separate names or requests per table.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `mcpExport` unit suite on the unfixed build
+- Status: Fixed (a4dd7946, [export pair checks](validation/fix-ledger/export-pairs/checks.txt))
 
 ### FIX-242: An immediately cancelled export can return a successful tool response without a job state
 
@@ -3575,8 +3575,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/mcp/tools_export.cpp:176-181, gui/mcp/jobs.cpp:19, gui/mcp/jobs.cpp:96-107, gui/jobstate.h:12-22
 - Workaround: Inspect the textual summary before using the output.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in the `mcpExport` unit suite on the unfixed build
+- Status: Fixed (a4dd7946, [export pair checks](validation/fix-ledger/export-pairs/checks.txt))
 
 ### FIX-243: Stability restore can permanently drop a one-sided vertex constraint
 
@@ -5035,4 +5035,36 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 2)
 - Triage: not traced; one run. See [baseline checks](validation/fix-ledger/baseline/checks.txt).
+- Status: Reported
+
+### FIX-403: An immediately cancelled replay can return a successful tool response without a job state
+
+- Date: 2026-12-24
+- Build: a4dd7946 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static trace only. Same reply code as FIX-242, in the replay tool.
+- Observed: The terminal branch returns r.result without the job id or state and sets isError only for failed, so a replay cancelled in the first 15 seconds can look successful.
+- Expected: Name the job id and state, and return an error for a cancelled replay, as export_data does since a4dd7946.
+- Evidence: gui/mcp/tools_replay.cpp:193
+- Workaround: Read the job with job_status.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 7)
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-404: Replacing a figure in the Figures panel can leave the old sidecar beside a new image
+
+- Date: 2026-12-24
+- Build: a4dd7946 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only. Same pattern as FIX-224, in the Figures panel. Replace a figure and let the sidecar write fail.
+- Observed: The image is saved first. If the sidecar then cannot be written, the panel reports a failure but the new image stays beside the old sidecar.
+- Expected: Replace both files together or neither, for example with AtomicWrite::replaceTogether.
+- Evidence: gui/figurespanel.cpp:121
+- Workaround: Capture under a new name.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 7)
+- Triage: unconfirmed
 - Status: Reported
