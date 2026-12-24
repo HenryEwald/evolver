@@ -3,11 +3,13 @@
 // Import CAD action and drop target, the cache beside the design, the
 // Browser rows (italic, Show/Hide, Remove) and the reference display.
 // Every document change goes through Shell::applyDesignEdit (one Undo step).
+#include "refcache.h"
 #include "../fluid/designscene.h"
 #include <QByteArray>
 #include <QPoint>
 #include <QStringList>
 #include <QVector>
+#include <memory>
 class Shell;
 class QTreeWidget;
 class QTreeWidgetItem;
@@ -15,7 +17,6 @@ class QWidget;
 class QDialog;
 namespace Cad {
 class ImportDialog;
-struct RefData;
 struct RefFace;
 // Design > Insert > Import CAD: a file dialog, then the Import dialog.
 bool runImportAction(Shell &);
@@ -37,17 +38,20 @@ QString cacheFolder(const Shell &);
 // The cache file of a reference, or "" when none is found.
 QString resolveCache(const Shell &, const Fluid::ReferenceBody &);
 // The loaded cache of a reference (kept in memory by cache path).
+// Only the caches the open design uses stay loaded: loading another drops the
+// rest. Use the pointer at once; hold loadedReference to keep the data.
 const RefData *referenceData(const Shell &, const Fluid::ReferenceBody &);
+std::shared_ptr<const RefData> loadedReference(const Shell &, const Fluid::ReferenceBody &);
+// Drops the loaded data of caches a Save replaced, so they are read again.
+void forgetReplacedCaches(const QVector<ReferenceCopy> &);
 // F4 (FIX-086): the reference caches a Save or Save As copies into
 // <newPath>.refs. prepareReferenceCaches resolves each cache from the design
 // as it is now (its own file, never a same-named cache of another document),
-// reads and checks it; call it before shell.designPath changes. Nothing is
+// reads and checks it; call it before shell.designPath changes. Refuses a
+// target cache that a design with the other suffix (x.fe beside x.evfd) uses
+// with different bytes. Nothing is
 // written. `notes` lists references that have no cache (they stay missing).
-struct ReferenceCopy { QString name, from, to; QByteArray bytes; };
 bool prepareReferenceCaches(const Shell &, const QString &newPath, QVector<ReferenceCopy> *, QStringList *notes, QString *why);
-// Replaces each destination atomically and reads it back; a failure keeps the
-// destination's previous file. `why` names every cache not written.
-bool commitReferenceCaches(const QVector<ReferenceCopy> &, QString *why);
 // Browser rows under "References" (only when the design has references).
 void addBrowserRows(Shell &, QTreeWidget *);
 // Browser check box and context menu; true when the item was a reference.

@@ -35,7 +35,7 @@ const QColor Metal("#9aa3ad");
 // View state of the Faces panel, owned by the shell; never in the Undo stack.
 struct FaceState : QObject {
     Fluid::Id reference;
-    const RefData *data = nullptr;
+    std::shared_ptr<const RefData> data;     // kept while shown, even after the cache is dropped
     QSet<int> selected;
     double hatch = 1;
     bool updating = false;
@@ -276,10 +276,10 @@ void syncFacesPanel(Shell &shell)
 {
     auto &st = state(shell);
     Fluid::Id want;
-    const RefData *data = nullptr;
+    std::shared_ptr<const RefData> data;
     for (const auto &r : shell.design.references)
         if (r.id == shell.designSelection && !r.hidden) {
-            data = referenceData(shell, r);
+            data = loadedReference(shell, r);
             if (data && !data->faces.isEmpty())
                 want = r.id;
             else

@@ -7,6 +7,8 @@
 #include "commandhistory.h"
 #include "shell.h"
 #include "engine.h"
+#include "cad/cadshell.h"
+#include "cad/refcache.h"
 #include "verifycapture.h"
 #include <QApplication>
 #include <QComboBox>
@@ -18,12 +20,19 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QStatusBar>
+#include <QTemporaryDir>
 #include <QTextStream>
 #include <QTimer>
 #include <QToolButton>
 #include <QMenu>
 #include <QAction>
 #include <QtTest/QTest>
+#ifdef Q_OS_WIN
+#include <fcntl.h>
+#include <io.h>
+#include <share.h>
+#include <sys/stat.h>
+#endif
 
 namespace {
 Fluid::FluidDesign looseDrop()
@@ -295,6 +304,92 @@ int verifyDesignSaveFollow(Shell &shell, Engine &engine, const QString &director
         const bool againSaved = shell.runDesignAction("design.save");
         check(againSaved && asked == 2, "F1 a file Design wrote is saved again without a question");
         shell.confirmReplaceFile = nullptr;
+    }
+
+    // 10. FIX-081: Apply of a .evfd never replaces a datafile it did not write.
+    // FIX-156: its check runs none of the design's own commands.
+    {
+        const auto design = out.filePath("sibling.evfd"), generated = out.filePath("sibling.generated.fe");
+        const auto canary = QDir(engine.workingDirectory()).filePath("design-check-canary.txt");
+        QFile::remove(design);
+        QFile::remove(canary);
+        const QByteArray foreign = "// another author's datafile\nvertices\n1 0 0 0\n2 1 0 0\nedges\n1 1 2\n";
+        {
+            QFile f(generated);
+            check(f.open(QIODevice::WriteOnly) && f.write(foreign) == foreign.size(), "an unowned .generated.fe is in the way");
+        }
+        auto next = shell.design;
+        next.userText = "\nread\nprintf \"ran\\n\" >>> \"design-check-canary.txt\"\n";
+        shell.applyDesignEdit(next, "Commands");
+        QString saveWhy;
+        check(shell.saveDesign(design, &saveWhy), "the design saves as .evfd " + saveWhy);
+        int asked = 0;
+        shell.confirmReplaceFile = [&](const QString &) { ++asked; return false; };
+        const int before = int(shell.historyRecords.size());
+        check(shell.previewDesignStudy(true) && wait([&] { return shell.studyValidation.isNull(); }, 60000), "Apply validates");
+        log << "sibling Apply: " << shell.studyStatus << '\n';
+        check(asked == 1 && shell.studyStatus.startsWith("Not applied") && bytesOf(generated) == foreign &&
+                  int(shell.historyRecords.size()) == before,
+              "FIX-081 a declined Apply keeps the unowned datafile and loads nothing");
+        check(!QFile::exists(canary), "FIX-156 the check before Apply runs no command of the design");
+        QFile::remove(canary);
+        shell.confirmReplaceFile = nullptr;
+    }
+
+    // 11. FIX-086: Save As with a CAD reference.
+    {
+        QTemporaryDir folder;
+        QDir work(folder.path());
+        work.mkpath("a");
+        work.mkpath("b");
+        Cad::RefData data;
+        data.units = "m";
+        data.format = "stl";
+        data.mesh.v = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+        data.mesh.t = {{0, 2, 1}, {0, 1, 3}, {0, 3, 2}, {1, 2, 3}};
+        Fluid::ReferenceBody body;
+        body.name = "part.stl";
+        body.source.path = work.filePath("part.stl");
+        QString cadWhy;
+        const auto first = work.filePath("a/part.evfd"), second = work.filePath("b/part.evfd");
+        check(shell.saveDesign(first, &cadWhy) && Cad::commitImport(shell, data, body, &cadWhy) && shell.saveDesign(first, &cadWhy),
+              "a design with one reference saved as a/part.evfd " + cadWhy);
+        const auto firstCache = Cad::resolveCache(shell, shell.design.references.first());
+        const auto cacheName = QFileInfo(firstCache).fileName();
+        const auto secondCache = work.filePath("b/part.refs/" + cacheName);
+        const auto x = [&] { const auto *d = Cad::referenceData(shell, shell.design.references.first()); return d ? d->mesh.v.value(0).x : -1; };
+        // Equal basenames: b/part.evfd is a copy whose reference sits at x = 5.
+        auto moved = data;
+        for (auto &v : moved.mesh.v)
+            v.x += 5;
+        check(QFile::copy(first, second) && Cad::writeCache(secondCache, moved, &cadWhy) && shell.openDesign(second, &cadWhy, true) && x() == 5,
+              "b/part.evfd shows its own reference " + cadWhy);
+        const auto designBytes = bytesOf(second), cacheBytes = bytesOf(secondCache);
+        check(shell.openDesign(first, &cadWhy, true) && x() == 0, "a/part.evfd shows its own reference " + cadWhy);
+#ifdef Q_OS_WIN
+        // The design file cannot be replaced: its caches go back as they were.
+        int held = -1;
+        _wsopen_s(&held, reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(second).utf16()), _O_RDONLY | _O_BINARY, _SH_DENYWR, _S_IREAD);
+        const bool refused = held >= 0 && !shell.saveDesign(second, &cadWhy);
+        if (held >= 0)
+            _close(held);
+        check(refused && bytesOf(second) == designBytes && bytesOf(secondCache) == cacheBytes && QFileInfo(shell.designPath) == QFileInfo(first),
+              "FIX-086 a failed Save As leaves the destination's design and cache as they were: " + cadWhy);
+#endif
+        cadWhy.clear();
+        check(shell.saveDesign(second, &cadWhy) && bytesOf(secondCache) == bytesOf(firstCache) && x() == 0,
+              QString("FIX-086 Save As onto an equal basename shows this design's reference, not the replaced one (x %1) ").arg(x()) + cadWhy);
+        // c/part.fe and c/part.evfd would share c/part.refs.
+        work.mkpath("c");
+        const auto sibling = work.filePath("c/part.fe"), siblingCache = work.filePath("c/part.refs/" + cacheName);
+        check(shell.saveDesign(sibling, &cadWhy) && Cad::writeCache(siblingCache, moved, &cadWhy) && shell.openDesign(first, &cadWhy, true),
+              "c/part.fe has its own reference " + cadWhy);
+        const auto siblingBytes = bytesOf(siblingCache);
+        cadWhy.clear();
+        const bool shared = shell.saveDesign(work.filePath("c/part.evfd"), &cadWhy);
+        check(!shared && cadWhy.contains("part.fe") && bytesOf(siblingCache) == siblingBytes && !QFile::exists(work.filePath("c/part.evfd")),
+              "FIX-086 Save As beside a design that owns the same .refs folder is refused: " + cadWhy);
+        check(shell.openDesign(restingPath, &cadWhy, true), "back to the resting drop " + cadWhy);
     }
     mode->setCurrentIndex(0);
     log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';

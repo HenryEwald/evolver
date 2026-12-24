@@ -1,4 +1,5 @@
 #include "refcache.h"
+#include "../atomicwrite.h"
 #include <QCborArray>
 #include <QCborMap>
 #include <QCborStreamReader>
@@ -107,6 +108,65 @@ QString resolveCachePath(const QString &designPath, const QString &designId, con
         if (QFileInfo(c).isFile())
             return QFileInfo(c).absoluteFilePath();
     return {};
+}
+
+bool commitReferenceCaches(QVector<ReferenceCopy> &copies, QString *why)
+{
+    QStringList failed;
+    for (auto &c : copies) {
+        c.written = c.existed = false;
+        c.previous.clear();
+        QDir().mkpath(QFileInfo(c.to).absolutePath());
+        if (QFileInfo::exists(c.to)) {
+            QFile existing(c.to);
+            if (!existing.open(QIODevice::ReadOnly)) {
+                failed << c.name + ": " + QDir::toNativeSeparators(c.to) + " cannot be read (" + existing.errorString() + ")";
+                break;
+            }
+            c.previous = existing.readAll();
+            c.existed = true;
+            if (c.previous == c.bytes)
+                continue;
+        }
+        // Written beside the destination and renamed over it: a failure keeps
+        // the previous file (the old code removed it before copying).
+        QString problem;
+        if (!AtomicWrite::replace(c.to, c.bytes, &problem)) {
+            failed << c.name + ": " + problem;
+            break;
+        }
+        c.written = true;
+        QFile back(c.to);
+        if (!back.open(QIODevice::ReadOnly) || back.readAll() != c.bytes) {
+            failed << c.name + ": " + QDir::toNativeSeparators(c.to) + " does not hold the bytes written";
+            break;
+        }
+    }
+    if (failed.isEmpty())
+        return true;
+    QString undo;
+    if (!rollbackReferenceCaches(copies, &undo))
+        failed << "these could not be put back: " + undo;
+    if (why)
+        *why = failed.join("; ");
+    return false;
+}
+
+bool rollbackReferenceCaches(QVector<ReferenceCopy> &copies, QString *why)
+{
+    QStringList failed;
+    for (auto &c : copies) {
+        if (!c.written)
+            continue;
+        QString problem = c.to + ": cannot be removed";
+        if (c.existed ? AtomicWrite::replace(c.to, c.previous, &problem) : QFile::remove(c.to))
+            c.written = false;
+        else
+            failed << c.name + ": " + problem;
+    }
+    if (why)
+        *why = failed.join("; ");
+    return failed.isEmpty();
 }
 
 double metresPerUnit(const QString &units)

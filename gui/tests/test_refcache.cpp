@@ -5,6 +5,7 @@
 #include "cad/meshreaders.h"
 #include <QCborMap>
 #include <QCborValue>
+#include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
@@ -121,6 +122,26 @@ UNIT_SUITE(refCacheErrors)
     u.check(!decodeCache(QCborValue(root).toCbor(), &error) && error.contains("names vertex 99"), "a triangle naming a missing vertex is refused: " + error);
     u.check(!readCache("/nonexistent/x.evref", &error) && error.contains("x.evref"), "a missing file names the file: " + error);
     u.check(metresPerUnit("mm") == 0.001 && metresPerUnit("in") == 0.0254 && metresPerUnit("furlong") == 0, "unit table");
+}
+
+// FIX-086: a Save that cannot write every cache leaves the ones it already
+// replaced as they were, and removes the ones it created.
+UNIT_SUITE(refCacheCommitAllOrNothing)
+{
+    QTemporaryDir dir;
+    const auto bytesOf = [](const QString &p) { QFile f(p); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray(); };
+    const auto put = [](const QString &p, const QByteArray &b) { QFile f(p); return f.open(QIODevice::WriteOnly) && f.write(b) == b.size(); };
+    const QString old = dir.filePath("d.refs/old.evref"), fresh = dir.filePath("d.refs/new.evref"), blocked = dir.filePath("d.refs/blocked.evref");
+    u.check(QDir(dir.path()).mkpath("d.refs/blocked.evref") && put(old, "previous"), "a previous cache and a folder in the way of another");
+    QVector<ReferenceCopy> copies{{"A", {}, old, "replacement"}, {"B", {}, fresh, "created"}, {"C", {}, blocked, "never"}};
+    QString why;
+    u.check(!commitReferenceCaches(copies, &why) && why.contains("C: "), "a blocked cache fails the save by name: " + why);
+    u.check(bytesOf(old) == "previous", "the cache replaced before the failure is restored");
+    u.check(!QFile::exists(fresh), "the cache created before the failure is removed");
+    copies.removeLast();
+    why.clear();
+    u.check(commitReferenceCaches(copies, &why) && bytesOf(old) == "replacement" && bytesOf(fresh) == "created", "the retry writes both caches " + why);
+    u.check(rollbackReferenceCaches(copies, &why) && bytesOf(old) == "previous" && !QFile::exists(fresh), "a rollback undoes a completed commit " + why);
 }
 
 UNIT_SUITE(refCacheImportJob)

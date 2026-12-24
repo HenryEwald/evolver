@@ -69,6 +69,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QSaveFile>
+#include "../atomicwrite.h"
 #include <QJsonDocument>
 #include <QFile>
 #include <QTimer>
@@ -1075,7 +1076,7 @@ bool Shell::saveDesign(const QString &path,QString *why)
                 return false;
             }
             if(exists) {
-                external=full+".external-"+QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss");
+                external=AtomicWrite::externalCopyPath(full);
                 QString problem;
                 if(!writeDesignBytes(external,seen,&problem)) {
                     if(why)*why="Not saved: the other version of "+name+" could not be kept. "+problem;
@@ -1086,9 +1087,9 @@ bool Shell::saveDesign(const QString &path,QString *why)
     }
     // F4 (FIX-086): the reference caches are resolved from the design's
     // current file, checked, and written to <design>.refs before the design
-    // itself. A failure writes no design and leaves designPath alone, so Save
-    // retries from the same sources; each cache already there is replaced
-    // atomically or kept.
+    // itself. A failure at either step puts the replaced caches back, writes no
+    // design and leaves designPath and the dirty state alone, so Save retries
+    // from the same sources.
     QVector<Cad::ReferenceCopy> referenceCopies;QStringList referenceNotes;
     if(!Cad::prepareReferenceCaches(*this,path,&referenceCopies,&referenceNotes,why))return false;
     QString referenceProblem;
@@ -1097,7 +1098,14 @@ bool Shell::saveDesign(const QString &path,QString *why)
                     referenceProblem+". The design file was not written; Save again to retry.";
         return false;
     }
-    if(!writeDesignBytes(path,bytes,why))return false;
+    if(!writeDesignBytes(path,bytes,why)) {
+        // FIX-086: the destination keeps its design, so it keeps its caches.
+        QString undo;
+        if(!Cad::rollbackReferenceCaches(referenceCopies,&undo)&&why)
+            *why+=" These reference caches could not be put back: "+undo+".";
+        return false;
+    }
+    Cad::forgetReplacedCaches(referenceCopies);
     designPath=full;designDiskPath=full;designDiskSha256=bytesDigest(bytes);designUndo.setClean();
     // The Design document now has its own file. A shared-datafile sync still
     // pending from an earlier load (queued while the Design workspace did not
@@ -1302,7 +1310,7 @@ bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
             if(!errors.isEmpty())
                 studyStatus+="\n"+errors.join("\n")+"\nCheck the reported source. Use Study > Detach to inspect the generated datafile in Editor.";
         }
-        else if(!apply)studyStatus="Preview accepted. Active simulation unchanged.";
+        else if(!apply)studyStatus="Preview accepted. Active simulation unchanged. Commands in the read section were not run.";
         else if(!activeEngine || engine!=activeEngine.data() || modelLoadRecord!=loadBefore)
             studyStatus="The engine session or live model changed during validation. Click Apply again to load into the current session.";
         else {

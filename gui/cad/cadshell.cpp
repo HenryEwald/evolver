@@ -60,6 +60,17 @@ QHash<QString, std::shared_ptr<RefData>> &loadedCaches()
     static QHash<QString, std::shared_ptr<RefData>> caches;
     return caches;
 }
+// Keeps a loaded cache and drops those the open design does not use, so
+// memory follows the design and not the session (FIX-086).
+std::shared_ptr<RefData> keepLoaded(const Shell &shell, const QString &path, RefData data)
+{
+    QSet<QString> used{path};
+    for (const auto &r : shell.design.references)
+        used.insert(resolveCache(shell, r));
+    auto &caches = loadedCaches();
+    caches.removeIf([&](const auto &it) { return !used.contains(it.key()); });
+    return caches.insert(path, std::make_shared<RefData>(std::move(data))).value();
+}
 double designLengthSI(const Fluid::FluidDesign &d)
 {
     const double s = Fluid::toSI(Fluid::Quantity::Length, Fluid::effectiveUnits(d.units).length, 1);
@@ -130,17 +141,29 @@ QString resolveCache(const Shell &shell, const Fluid::ReferenceBody &r)
 
 const RefData *referenceData(const Shell &shell, const Fluid::ReferenceBody &r)
 {
+    return loadedReference(shell, r).get();
+}
+
+void forgetReplacedCaches(const QVector<ReferenceCopy> &copies)
+{
+    for (const auto &c : copies)
+        if (c.written)
+            loadedCaches().remove(c.to);
+}
+
+std::shared_ptr<const RefData> loadedReference(const Shell &shell, const Fluid::ReferenceBody &r)
+{
     const QString path = resolveCache(shell, r);
     if (path.isEmpty())
         return nullptr;
     auto &caches = loadedCaches();
     if (auto it = caches.constFind(path); it != caches.cend())
-        return it.value().get();
+        return it.value();
     QString why;
     auto data = readCache(path, &why);
     if (!data)
         return nullptr;
-    return caches.insert(path, std::make_shared<RefData>(std::move(*data))).value().get();
+    return keepLoaded(shell, path, std::move(*data));
 }
 
 bool replaceReferenceFace(Shell &shell, const Fluid::ReferenceBody &r, int face, const RefFace &fitted, QString *why)
@@ -180,7 +203,7 @@ bool commitImport(Shell &shell, const RefData &data, const Fluid::ReferenceBody 
     // The cache is written first: a failed write changes nothing.
     if (!writeCache(folder + "/" + file, data, why))
         return false;
-    loadedCaches().insert(QFileInfo(folder + "/" + file).absoluteFilePath(), std::make_shared<RefData>(data));
+    keepLoaded(shell, QFileInfo(folder + "/" + file).absoluteFilePath(), data);
     auto after = with ? *with : shell.design;
     after.references.append(r);
     shell.applyDesignEdit(after, what.isEmpty() ? "Import " + QFileInfo(placed.source.path).fileName() : what);
@@ -255,34 +278,20 @@ bool prepareReferenceCaches(const Shell &shell, const QString &newPath, QVector<
                 *why = "Not saved: the reference cache of " + r.name + " is not a valid cache (" + bad + "). Nothing was written.";
             return false;
         }
+        // x.fe and x.evfd in one folder share x.refs. The other design's copy
+        // of this reference is not this Save's to replace.
+        const QString other = info.absolutePath() + "/" + info.completeBaseName() + (info.suffix().toLower() == "fe" ? ".evfd" : ".fe");
+        QFile present(to), sibling(other);
+        if (present.open(QIODevice::ReadOnly) && present.readAll() != bytes && sibling.open(QIODevice::ReadOnly)
+            && sibling.readAll().contains(r.id.toUtf8())) {
+            if (why)
+                *why = "Not saved: " + QFileInfo(other).fileName() + " in the same folder uses a different version of the reference " + r.name +
+                       ". Choose another file name with Save As.";
+            return false;
+        }
         copies->append({r.name, from, to, bytes});
     }
     return true;
-}
-
-bool commitReferenceCaches(const QVector<ReferenceCopy> &copies, QString *why)
-{
-    QStringList failed;
-    for (const auto &c : copies) {
-        QDir().mkpath(QFileInfo(c.to).absolutePath());
-        QFile existing(c.to);
-        if (existing.open(QIODevice::ReadOnly) && existing.readAll() == c.bytes)
-            continue;
-        existing.close();
-        // Written beside the destination and renamed over it: a failure keeps
-        // the previous file (the old code removed it before copying).
-        QString problem;
-        if (!AtomicWrite::replace(c.to, c.bytes, &problem)) {
-            failed << c.name + ": " + problem;
-            continue;
-        }
-        QFile back(c.to);
-        if (!back.open(QIODevice::ReadOnly) || back.readAll() != c.bytes)
-            failed << c.name + ": " + QDir::toNativeSeparators(c.to) + " does not hold the bytes written";
-    }
-    if (!failed.isEmpty() && why)
-        *why = failed.join("; ");
-    return failed.isEmpty();
 }
 
 void addBrowserRows(Shell &shell, QTreeWidget *tree)
@@ -803,7 +812,7 @@ QDialog *openReimportReview(Shell &shell, const Fluid::Id &id)
             shell.notify("Re-import failed: " + why);
             return;
         }
-        loadedCaches().insert(QFileInfo(folder + "/" + file).absoluteFilePath(), std::make_shared<RefData>(*fresh));
+        keepLoaded(shell, QFileInfo(folder + "/" + file).absoluteFilePath(), *fresh);
         const QString cache = shell.designPath.isEmpty() ? file : QFileInfo(folder).fileName() + "/" + file;
         const QString name = QFileInfo(r->source.path).fileName();
         shell.applyDesignEdit(applyReimport(shell.design, id, *review, accept, fresh->sha256, cache), "Re-import " + name);

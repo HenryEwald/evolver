@@ -314,7 +314,10 @@ a missing vertex, a face loop that does not close, a body face used twice.
 The Problems list shows them with quick fixes (<kbd>Ctrl+.</kbd>). Validate
 (<kbd>Ctrl+Shift+V</kbd>, and 1.2 s after you stop typing) loads the bytes
 in a throwaway preview engine, never the session, and lists what the engine
-reports. The engine has the last word: a warning the engine only warns about
+reports. It reads the surface only: commands after <code>read</code> are not
+run, so a check never writes a file or starts a long calculation, and the
+engine reports an error in them only when you apply the file. For the rest
+the engine has the last word: a warning the engine only warns about
 is a warning here too.</li>
 <li><strong>Apply and Run.</strong> <kbd>F5</kbd> saves the file and loads it
 into the session. Then run iterations from the ribbon or type
@@ -707,7 +710,9 @@ generation has problems; resolve them first.</p>
 <p>Save the .fe document before choosing <strong>Apply</strong> on STUDY. Apply
 validates the composed source with a disposable engine and explicitly loads the
 saved design document into the simulation. Editing or saving alone does not reload
-the simulation. Preview uses a disposable engine; Solve runs the Program document.</p>
+the simulation. Preview uses a disposable engine; Solve runs the Program document.
+Neither Preview nor the check before Apply runs the commands after
+<code>read</code>; they run once, when Apply loads the file.</p>
 <h2 id="navigate">Navigating and presenting the model</h2>
 <p>Every view change you finish (a drag, a wheel step, a key, a cube click or
 a standard view) is sent to the engine once as its view matrix and appears in
@@ -1956,7 +1961,12 @@ or applied. Its check box shows or hides it and its context menu removes it;
 import, show, hide and remove are Design Undo steps. The design links the
 source file by path and SHA-256 and keeps the read part in a cache,
 <code>&lt;design&gt;.refs/&lt;id&gt;.evref</code>, beside the saved design, so the
-design never needs the source file to save, apply or run.</p>
+design never needs the source file to save, apply or run. Save As copies the
+caches first. If a cache or the design file cannot be written, the destination
+keeps its earlier files, the design stays unsaved and Save tries again. A
+<code>.fe</code> and an <code>.evfd</code> design of the same name in one folder
+share the folder of caches; Save As refuses a name that would replace a
+reference the other one uses.</p>
 
 <a name="planar-cavity"></a><h2 id="planar-cavity">Importing a planar cavity</h2>
 <p>DESIGN &gt; INSERT &gt; Import planar cavity reads an STL, OBJ or PLY shell

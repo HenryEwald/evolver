@@ -38,6 +38,19 @@ std::optional<RefData> readCache(const QString &path, QString *error);
 QStringList cacheCandidates(const QString &designPath, const QString &designId, const QString &cache);
 // The first candidate that exists, absolute; empty when none does.
 QString resolveCachePath(const QString &designPath, const QString &designId, const QString &cache);
+// One cache a Save copies into <design>.refs (prepareReferenceCaches).
+// commitReferenceCaches records what it replaced for the rollback.
+struct ReferenceCopy {
+    QString name, from, to;
+    QByteArray bytes, previous = {};
+    bool existed = false, written = false;
+};
+// Replaces each destination atomically and reads it back. All or nothing: the
+// first failure stops, puts back what was replaced, removes what was created
+// and names the cache in `why`.
+bool commitReferenceCaches(QVector<ReferenceCopy> &, QString *why);
+// Undoes a completed commit, for a Save whose design file could not be written.
+bool rollbackReferenceCaches(QVector<ReferenceCopy> &, QString *why);
 // Metres per unit for m, cm, mm, um, in and ft; 0 when unknown.
 double metresPerUnit(const QString &units);
 }
