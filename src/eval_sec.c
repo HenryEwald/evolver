@@ -549,6 +549,7 @@ void eval_second(
          *stacktop = stacktop[1];
          if ( stacktop->value != 0.0 ) 
              stacktop->value = 1.0;
+         zero_seconds(pcount,stacktop);  /* 0 or 1, so locally constant */
          break;
 
        case OR_NODE:  /* short-circuit */
@@ -1058,7 +1059,7 @@ void eval_second(
              if ( node->op1.localnum ) 
                 id = *(element_id*)get_localp(node->op1.localnum);
              else id = q_id;
-             stacktop->value = vertex_sq_mean_curvature(id);
+             (++stacktop)->value = vertex_sq_mean_curvature(id);
              zero_seconds(pcount,stacktop);
              break;
 
@@ -1066,7 +1067,7 @@ void eval_second(
              if ( node->op1.localnum ) 
                 id = *(element_id*)get_localp(node->op1.localnum);
              else id = q_id;
-             stacktop->value = vertex_mean_curvature(id);
+             (++stacktop)->value = vertex_mean_curvature(id);
              zero_seconds(pcount,stacktop);
              break;
 
@@ -1321,11 +1322,7 @@ void eval_second(
                 id = *(element_id*)get_localp(node->op1.localnum);
              else id = q_id;
              ++stacktop;
-             switch ( id_type(id) )
-              { case BODY:  stacktop->value = 
-                   (REAL)ordinal(get_facet_body(id))+1; break;
-                default: stacktop->value = 0.0;
-              }
+             stacktop->value = side_body_number(id,1);
              zero_seconds(pcount,stacktop);
              break;
 
@@ -1334,12 +1331,7 @@ void eval_second(
                 id = *(element_id*)get_localp(node->op1.localnum);
              else id = q_id;
              ++stacktop;
-             switch ( id_type(id) )
-              { case BODY:  stacktop->value = 
-                     (REAL)ordinal(get_facet_body(inverse_id(id)))+ 1;
-                     break;
-                 default: stacktop->value = 0.0;
-              }
+             stacktop->value = side_body_number(id,0);
              zero_seconds(pcount,stacktop);
              break;
 

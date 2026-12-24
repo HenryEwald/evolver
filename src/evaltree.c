@@ -2375,40 +2375,14 @@ REAL eval (
         if ( node->op1.localnum ) 
            id = *(element_id*)get_localp(node->op1.localnum);
         else id = q_id;
-        switch ( id_type(id) )
-         { case EDGE: 
-             fe = get_edge_fe(id);
-             if ( !valid_id(fe) ) {*++stacktop = 0.0; break;}
-             f_id = get_fe_facet(fe);
-             if ( inverted(f_id) ) f_id = get_fe_facet(get_next_facet(fe));
-             if ( inverted(f_id) ) { *++stacktop = 0.0; break;}
-             *++stacktop = (REAL)ordinal(get_facet_body(f_id))+1; 
-             break;
-           case FACET:  
-              *++stacktop = (REAL)ordinal(get_facet_body(id))+1; 
-              break;
-            default: *++stacktop = 0.0;
-         }
+        *++stacktop = side_body_number(id,1);
         break;
 
       case GET_BACKBODY_NODE:
     if ( node->op1.localnum ) 
        id = *(element_id*)get_localp(node->op1.localnum);
         else id = q_id;
-        switch ( id_type(id) )
-         { case FACET:  *++stacktop =
-              (REAL)ordinal(get_facet_body(inverse_id(id)))+1;
-            break;
-           case EDGE: 
-             fe = get_edge_fe(id);
-             if ( !valid_id(fe) ) {*++stacktop = 0.0; break;}
-             f_id = get_fe_facet(fe);
-             if ( !inverted(f_id) ) f_id = get_fe_facet(get_next_facet(fe));
-             if ( !inverted(f_id) ) { *++stacktop = 0.0; break;}
-             *++stacktop = (REAL)ordinal(get_facet_body(inverse_id(f_id)))+1; 
-             break;
-            default: *++stacktop = 0.0;
-         }
+        *++stacktop = side_body_number(id,0);
         break;
 
       case GET_BARE_NODE:
@@ -6909,3 +6883,37 @@ element_id get_indexed_subtype(struct treenode *node,
           return next_id;
 
        } // end get_indexed_subtype()
+
+/*****************************************************************************
+*
+*  Function: side_body_number()
+*
+*  Purpose:  Value of the frontbody (front = 1) or backbody (front = 0)
+*            attribute: the number of the body on that side of a facet or
+*            of a string edge, 0 if there is none. Used by eval(),
+*            eval_all() and eval_second(), so that they always agree.
+*/
+
+REAL side_body_number(
+  element_id id,
+  int front
+)
+{ facetedge_id fe;
+  facet_id f_id;
+
+  switch ( id_type(id) )
+  { case FACET:
+      f_id = id;
+      break;
+    case EDGE:
+      fe = get_edge_fe(id);
+      if ( !valid_id(fe) ) return 0.0;
+      f_id = get_fe_facet(fe);
+      if ( !inverted(f_id) != front ) f_id = get_fe_facet(get_next_facet(fe));
+      if ( !inverted(f_id) != front ) return 0.0;
+      break;
+    default: return 0.0;
+  }
+  if ( !front ) invert(f_id);
+  return (REAL)ordinal(get_facet_body(f_id)) + 1;
+} // end side_body_number()

@@ -613,6 +613,7 @@ void eval_all(
        *stacktop = stacktop[1];
            if ( stacktop->value != 0.0 ) 
              stacktop->value = 1.0;
+       FIRST = 0.0;  /* 0 or 1, so locally constant */
        break;
 
       case OR_NODE:
@@ -987,7 +988,7 @@ void eval_all(
            if ( node->op1.localnum ) 
               id = *(element_id*)get_localp(node->op1.localnum);
            else id = q_id;
-           stacktop->value = vertex_sq_mean_curvature(id);
+           (++stacktop)->value = vertex_sq_mean_curvature(id);
            FIRST = 0.0;
            break;
 
@@ -995,7 +996,7 @@ void eval_all(
            if ( node->op1.localnum ) 
               id = *(element_id*)get_localp(node->op1.localnum);
            else id = q_id;
-           stacktop->value = vertex_mean_curvature(id);
+           (++stacktop)->value = vertex_mean_curvature(id);
            FIRST = 0.0;
            break;
 
@@ -1215,11 +1216,7 @@ void eval_all(
               id = *(element_id*)get_localp(node->op1.localnum);
            else id = q_id;
            ++stacktop;
-           switch ( id_type(id) )
-            { case BODY:  stacktop->value = 
-                 (REAL)ordinal(get_facet_body(id))+1; break;
-              default: stacktop->value = 0.0;
-            }
+           stacktop->value = side_body_number(id,1);
            FIRST = 0.0;
            break;
 
@@ -1228,12 +1225,7 @@ void eval_all(
               id = *(element_id*)get_localp(node->op1.localnum);
            else id = q_id;
            ++stacktop;
-           switch ( id_type(id) )
-            { case BODY:  stacktop->value = 
-                   (REAL)ordinal(get_facet_body(inverse_id(id)))+ 1;
-                   break;
-              default: stacktop->value = 0.0;
-            }
+           stacktop->value = side_body_number(id,0);
            FIRST = 0.0;
            break;
 
