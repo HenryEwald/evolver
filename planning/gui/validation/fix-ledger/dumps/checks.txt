@@ -1,0 +1,43 @@
+Failed or truncated dumps (FIX-216, FIX-217, FIX-219), 2026-12-24
+
+Base: 01d36577 (program source of 678bab9c). Candidate: bb63ef87 and fb957f98 on claude/fix-ledger.
+sha256 (first 16)  evolver.exe 270b1eba10304b53  evolver-engine.exe 23fff0b0dc11d174
+  evolver-gui.exe 071823d09da9dd99  evolver-gui-unit.exe cd371c332c3675c6
+
+CHECK  scripts/dump-check.py <evolver> --objects <evolver.dir> --cc <gcc>
+  Faults come from scripts/dump-fault.c, linked into a second CLI with ld --wrap: the descriptor closed under
+  the stream at piece 1, 3 and 60, then a failed flush, sync, close and rename.
+                                     base                        candidate
+  Windows, TDM-GCC 10.3              14 of 30 fail (no faults)   65 checks, 0 failed
+  Linux (WSL Ubuntu), gcc, headless  38 of 68 fail               68 checks, 0 failed
+
+FIX-216
+  base       every injected fault, /dev/full and a real file size limit (ulimit -f) return normally, exit 0
+             under -x. The old file is lost or left partial.
+  candidate  each reports error 8746 or 8747. The old file is byte for byte unchanged, no temporary file stays,
+             the session goes on, a second dump succeeds and -x exits with an error.
+             Read-only target, missing folder, folder as target, null device, link and permissions: checked.
+  change     On Windows a target that another program holds open without delete sharing can no longer be
+             overwritten in place: error 8747, old file kept.
+FIX-217
+  base       names from 96 characters on: 96 gives "....f.dmp", 100 and longer lose the suffix and the rest.
+             `d` cuts the name at 195.
+  candidate  94, 95, 96, 100, 150 and 190 characters (240, and 811 with folders, on Linux), `dump` and `d`.
+FIX-219
+  base       336 of 370 numbers in a test model change on reload: 1.0000000000000002 returns as 1.
+             Samples change by up to 6.4e-15 in most coordinates.
+  candidate  all 370 reload exactly: parameters, coordinates, boundary parameters, attributes, arrays, density,
+             modulus, gravity, pscale and an expression constant. A dump of the reloaded dump has the same text.
+             Coordinates of the 9 evolved samples (cube, mound, quad, twointor, cat, knotty, simplex3, tankex,
+             phelanc) are identical. The solver did not change, so energies were not compared.
+
+NEIGHBORS (candidate fb957f98)
+  smoke, threaded-hessian, test_real_engine PASS. Units: 472 suites, 15951 passed, 0 failed.
+  Routes at QT_SCALE_FACTOR=0.6666666667: files 116/116, checkpoints 179/179, external-io 52/52,
+  model-history 88/88, stl-export 145/145, sequence 125/125.
+  First attempt on bb63ef87: files 115/116, "the non-ASCII dump is a real engine dump". The new file calls used
+  the ANSI code page, but the engine takes UTF-8 names. Fixed in fb957f98.
+
+NOT RUN
+  evolve-history: serial route that takes focus, needs the user's permission.
+  Long double and __float128 builds: not configured here.

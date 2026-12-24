@@ -3095,8 +3095,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/dump.c:1618-1661, src/userio.c:28-47, doc/commands.htm:1072-1081
 - Workaround: Dump to a fresh name and verify reload before retiring the previous copy.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced with injected faults and a real file size limit. A dump is written to a temporary file beside the target and replaces it only after every write, the flush, the sync and the close succeed. Failures report error 8746 or 8747 and leave the old file unchanged.
+- Status: Fixed (bb63ef87, fb957f98, [dump checks](validation/fix-ledger/dumps/checks.txt))
 
 ### FIX-217: Default dump filename can lose its suffix or termination on long paths
 
@@ -3111,8 +3112,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/extern.h:23, src/variable.c:321, src/dump.c:1603-1616, doc/commands.htm:1079-1081
 - Workaround: Specify a short explicit dump name.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced from 96 characters on. `dump` and `d` now build the default name in a buffer that holds any datafile name and the suffixes.
+- Status: Fixed (bb63ef87, [dump checks](validation/fix-ledger/dumps/checks.txt))
 
 ### FIX-218: Dump re-enables a disabled Kraynik vertex pop setting
 
@@ -3143,8 +3145,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/dump.c:464-472, src/dump.c:1023-1054, src/exprint.c:2459-2467
 - Workaround: Retain the original high-precision input.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: 336 of 370 test numbers changed on reload. Reals in dumps and listed expressions now use the fewest digits that read back as the same number, and all 370 reload exactly.
+- Status: Fixed (bb63ef87, [dump checks](validation/fix-ledger/dumps/checks.txt))
 
 ### FIX-220: Expression printing regroups a power in the exponent
 
