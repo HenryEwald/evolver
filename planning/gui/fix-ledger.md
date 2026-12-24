@@ -2357,7 +2357,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: architecture review relay session 36, B2 slice 1 routes
 - Triage: not traced. Candidates: the asynchronous History undo anchor (as FIX-168) or toolbar relayout after the engine is replaced. The migrated route resolves the same engine object as before (no "engine replaced" warning in stderr).
 - Phase 2 (relay session 45, 2026-12-17): no narrow reproduction. model-history passed in the R3 full matrix and in session 44 (77/77). Kept open as intermittent; trace only when a run misses again.
-- Status: open (intermittent, not reproduced)
+- Cause: the same as FIX-180. Reproduced on the old code, 1 of 9 runs under load.
+- Status: Fixed in 70264eb0, [undo after refine checks](validation/fix-ledger/undo-after-refine/checks.txt)
 
 ### FIX-170: section route fails eleven plane-dispatch checks
 
@@ -2511,7 +2512,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: Return to Step at 24 facets with Redo enabled.
 - Workaround: None verified.
 - Evidence: [Session 25](validation/se-fit-1a/checks.txt). Candidate routes/model-history/checks.txt line 85. Prior fit24 GUI at the same HEAD with earlier local edits passes 88/88 in isolation with templates. Concurrency differs. Cause unknown.
-- Status: Reproduced
+- Cause: the automatic `autodisplay on` started while the Restore question was open, and History then dropped the accepted restore without a message.
+- Status: Fixed in 70264eb0, [undo after refine checks](validation/fix-ledger/undo-after-refine/checks.txt)
 
 ### FIX-181: Cold sweep replacement exceeds remaining worker time
 
@@ -5115,4 +5117,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Try session_open again after a moment.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 10)
 - Triage: Likely cause, not confirmed: the pool counts closing engines, and session_close replies before the engine process has ended.
+- Status: Reported
+
+### FIX-408: section route fails intermittently under parallel load
+
+- Date: 2026-12-24
+- Build: bdd34526 product code, also 70264eb0
+- Kind: flaky (route or product, not traced)
+- Class: intermittent
+- Origin: existing
+- Tried: `section` 21 times with the old product code beside `model-history`, 10 windows at a time.
+- Observed: 4 of 21 runs failed: two at 61/64 and 62/64 after 8 s, two at 43/64 and 44/64 after 38 s. First failures include "clear engine default plane 1 for unused-plane fixture" and "fixed FRONT camera". With 70264eb0, 1 of 13 runs failed (62/64, those two checks).
+- Expected: 64/64 every run.
+- Evidence: gui/verify_section.cpp:32, gui/verify_section.cpp:47, [undo after refine checks](validation/fix-ledger/undo-after-refine/checks.txt)
+- Workaround: Run the route again with fewer windows.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 12)
+- Triage: Likely cause, not confirmed: the route samples readiness once, 100 ms after a command, and History's own dump can still be running then.
 - Status: Reported
