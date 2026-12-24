@@ -2793,8 +2793,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/yexparse.c:3749-3759, src/eval_all.c:885-891, src/eval_sec.c:1001-1013
 - Workaround: Use explicit division by the expression.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: the gradient of u^(-1) had the wrong sign and each mixed partial used one component twice. Both evaluators now follow the quotient rule.
+- Status: Fixed (8f6d0169, [power checks](validation/fix-ledger/power-derivatives/checks.txt))
 
 ### FIX-198: General powers give the wrong curvature even for a positive base
 
@@ -2809,8 +2810,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/yexparse.c:3714-3796, src/eval_sec.c:700-734
 - Workaround: Use sqrt(x) for the square root and check other powers independently.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: x^0.5 at 1 had curvature 0.75, and 2^(x^2) at 0 had none. Both evaluators now take their partial derivatives from power_partials().
+- Status: Fixed (8f6d0169, [power checks](validation/fix-ledger/power-derivatives/checks.txt))
 
 ### FIX-199: A parameterized square at zero retains the base derivatives
 
@@ -2825,8 +2827,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/eval_sec.c:704-715, src/eval_all.c:637-650, src/yexparse.c:3734-3747
 - Workaround: Use a literal square or x*x when p is fixed at 2.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced: the base derivatives stayed for exponent 2, and exponent 1 gave error 2005. A zero base now gives the exact derivatives, or an error where they are infinite.
+- Status: Fixed (8f6d0169, [power checks](validation/fix-ledger/power-derivatives/checks.txt))
 
 ### FIX-200: atanh yields a non-real value in second-order evaluation
 
@@ -3065,8 +3068,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/yexparse.c:3721-3726, src/yexparse.c:3749-3779, src/evaltree.c:1725-1765, src/eval_all.c:637-650
 - Workaround: Exclude zero bases for nonpositive powers.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced. 0^0 is 1 and a negative power of zero is an error, for literal and runtime exponents in all evaluators.
+- Status: Fixed (8f6d0169, [power checks](validation/fix-ledger/power-derivatives/checks.txt))
 
 ### FIX-215: Integer-power Hessian coefficient overflows before conversion to REAL
 
@@ -3081,8 +3085,9 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: src/yexparse.c:3782-3786, src/eval_sec.c:677-696
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed
+- Resolution: reproduced. The coefficient is computed in REAL, and x^50000 at 1 has second derivative 2499950000.
+- Status: Fixed (8f6d0169, [power checks](validation/fix-ledger/power-derivatives/checks.txt))
 
 ### FIX-216: A failed dump can silently replace a good file with partial output
 

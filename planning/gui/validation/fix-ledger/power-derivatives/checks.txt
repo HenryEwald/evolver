@@ -1,0 +1,45 @@
+Values and derivatives of powers (FIX-197, FIX-198, FIX-199, FIX-214, FIX-215), 2026-12-24
+
+Base: ab0057d3. Candidate: 8f6d0169, on claude/fix-ledger. Windows 11, TDM-GCC 10.3, -p1.
+sha256 (first 16)  base evolver.exe e49e6bfa4ed4cd07   candidate 6ae3273b7fe2c6cf, evolver-engine.exe 1c87b1462c56516f
+
+CHECK  py -3 scripts/power-check.py <evolver> --objects <evolver.dir> --cc <gcc>     (about 3 seconds)
+  Base: 423 of 535 pass. Candidate: 535 of 535. Relative tolerance 2e-13, absolute below 1.
+  It links a probe with the CLI objects and reads eval(), eval_all() and eval_second() directly, with all four Hessian
+  entries, so a wrong mixed partial cannot be hidden by symmetric storage. Reference: central differences with 80
+  digits, or exact values at a zero base and for exponents over 40000.
+  Bases: positive, zero and negative, linear and curved, with zero and nonzero gradient. Exponents: -3 to 5, whole and
+  fractional, each as a literal and as a parameter set at run time, and exponents that depend on x and y.
+  Also: literals folded by the parser against the same power at run time, dump and reload of x^0, and Newton steps
+  (hessian) to a known minimum, error below 1e-12.
+
+           case                                         base                         candidate and exact
+FIX-197    1/u as u^(-1), gradient sign                 (+u', evaluators 1 and 2)    -u'/u^2
+           mixed partials of u^(-1)                     each used u_i twice          equal, 2 u_i u_j/u^3 - u_ij/u^2
+FIX-198    x^0.5 at x = 1, second derivative            0.75                         -0.25
+           2^(x^2) at x = 0, second derivative          0                            1.386294361119890 (2 log 2)
+FIX-199    u^pw, pw = 2, at u = 0, u' = (1,2)           gradient (1,2), no u'u' term gradient 0, Hessian 2, 4, 4, 8
+           u^pw, pw = 1, at u = 0                       error 2005                   gradient u', Hessian u''
+FIX-214    0^pw, pw = 0 (literal 0^0 is 1)              0                            1
+           0^pw, pw = -2                                1e+30                        error 8752
+           0^(-2) as a literal                          inf                          error 8753
+FIX-215    x^50000 at x = 1, second derivative          -1795017296 (overflow)       2499950000
+           x^46000 at x = 1 (control)                   2115954000                   2115954000
+
+CONVENTION  At a zero base, 0^0 is 1, a negative power is an error, and a derivative that is infinite or undefined is an
+  error only if the chain rule uses it. A zero base with an exponent between 0 and 1 stays an error for derivatives.
+  A negative base with an exponent that varies is now an error (8751): the base returned numbers made with log|x|,
+  although the function has no derivative there.
+
+ALSO WRONG IN THE BASE, FIXED HERE
+  pi^(-1) gave pi. A fractional power of a negative literal gave nan, now error 8754. x^0 was dumped as "(unknown)", which
+  does not load. A literal exponent above 2147483647 was cut to a 32-bit integer. x^pw with x = 1e-200 and pw = 2 gave
+  second derivative nan and first derivative 0.
+
+SAMPLES  The 16 files in fe/ with a power, with and without -q: g 5, hessian, g 5. 30 of 32 outputs are identical. In
+  tankex.fe ((x^2+z^2)**1.5) the last digit changes, total energy 1.4833301192344215 and 1.4833301192344241.
+
+NEIGHBORS
+  expression-check 4642 of 4642, dump-check 65 of 65, settings-check 224 of 224, iterate-check 20 of 20, simplex-check 36
+  of 36, orientation-check 67 of 67, content-check 432 of 432. smoke, threaded-hessian and test_real_engine pass. Unit
+  suites: 477 suites, 16227 checks, 0 failed. GUI route ide-port-integrands: 25 of 26, the failure is FIX-415, as before.
