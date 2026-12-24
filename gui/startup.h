@@ -27,6 +27,7 @@ class QLabel;
 class QLineEdit;
 class QPushButton;
 class QSpinBox;
+class SettingsStore;
 class Shell;
 
 struct StartupProfile
@@ -58,6 +59,13 @@ struct StartupFlag
 };
 const QList<StartupFlag> &startupFlags();
 const StartupFlag *startupFlag(const QString &id);
+
+// The options Restart engine uses: the running engine's, with the Engine
+// startup settings that wait for a restart in place of their old values
+// (FIX-330). `why` is set when a waiting command file does not exist.
+QStringList pendingStartupOptions(const Shell &shell,QString *why=nullptr);
+// Stores the values an engine was started with, so none of them waits.
+void syncStartupSettings(SettingsStore *store,const QStringList &options);
 
 class StartupDialog : public QDialog
 {

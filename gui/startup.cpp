@@ -34,6 +34,22 @@
 #include <QUrl>
 
 static QVariantMap startupValues(const StartupProfile &profile);
+
+// The engine is given an absolute path, so its working directory cannot
+// change which file runs. Empty, with `why` set, when the file is missing.
+static QString commandFilePath(const Shell &shell,const QString &file,QString *why)
+{
+    const QDir base(shell.engine && !shell.engine->workingDirectory().isEmpty()?
+                    shell.engine->workingDirectory():QDir::currentPath());
+    const QFileInfo resolved(QFileInfo(file).isAbsolute()?file:base.filePath(file));
+    if(!resolved.isFile()) {
+        if(why) *why="The command file "+QDir::toNativeSeparators(resolved.absoluteFilePath())+
+                     " does not exist.";
+        return QString();
+    }
+    return QDir::fromNativeSeparators(resolved.absoluteFilePath());
+}
+
 #include <QVBoxLayout>
 
 StartupProfile StartupProfile::parse(const QStringList &options)
@@ -371,17 +387,8 @@ QStringList StartupDialog::composed(QString *why) const
     StartupProfile profile;
     const auto file=commandFile->text().trimmed();
     if(!file.isEmpty()) {
-        const QDir base(shell->engine && !shell->engine->workingDirectory().isEmpty()?
-                        shell->engine->workingDirectory():QDir::currentPath());
-        const QFileInfo resolved(QFileInfo(file).isAbsolute()?file:base.filePath(file));
-        if(!resolved.isFile()) {
-            if(why) *why="The command file "+QDir::toNativeSeparators(resolved.absoluteFilePath())+
-                         " does not exist.";
-            return {};
-        }
-        // The engine is given an absolute path, so its working directory
-        // cannot change which file runs.
-        profile.commandFile=QDir::fromNativeSeparators(resolved.absoluteFilePath());
+        profile.commandFile=commandFilePath(*shell,file,why);
+        if(profile.commandFile.isEmpty()) return {};
     }
     profile.exitOnWarning=exitOnWarning->isChecked();
     profile.exitOnError=exitOnError->isChecked() || profile.exitOnWarning;
@@ -446,10 +453,7 @@ bool StartupDialog::restart()
     shell->workspaceNote="Engine restarted from Startup options with "+
         (options.isEmpty()?QString("no options"):options.join(' '))+".";
     // The engine now runs these values, so none waits for a restart.
-    if(shell->settingsStore) {
-        const auto values=startupValues(StartupProfile::parse(options));
-        for(auto it=values.cbegin();it!=values.cend();++it) shell->settingsStore->sync(it.key(),it.value());
-    }
+    syncStartupSettings(shell->settingsStore,options);
     shell->renderFiles();
     refresh();
     // The new process id is known once the process has started; -Z users
@@ -480,16 +484,48 @@ QVariantMap Shell::startupRunningValues() const
     return startupValues(StartupProfile::parse(engine?engine->options:QStringList()));
 }
 
+// The running engine's profile with only the waiting settings replaced.
+static StartupProfile pendingProfile(const Shell &shell,const QStringList &keys)
+{
+    auto profile=StartupProfile::parse(shell.engine?shell.engine->options:QStringList());
+    const auto *store=shell.settingsStore;
+    if(keys.contains("engineStartup/commandFile"))
+        profile.commandFile=store->value("engineStartup/commandFile").toString();
+    if(keys.contains("engineStartup/quantities")) {
+        const auto quantities=store->value("engineStartup/quantities").toString();
+        profile.quantities=quantities=="default"?QString():quantities;
+    }
+    if(keys.contains("engineStartup/threads"))
+        profile.threads=store->value("engineStartup/threads").toInt();
+    return profile;
+}
+
+QStringList pendingStartupOptions(const Shell &shell,QString *why)
+{
+    const auto running=shell.engine?shell.engine->options:QStringList();
+    const auto keys=SettingsWindow::pendingRestartKeys(shell.settingsStore,shell.startupRunningValues());
+    if(keys.isEmpty()) return running;
+    auto profile=pendingProfile(shell,keys);
+    if(keys.contains("engineStartup/commandFile") && !profile.commandFile.isEmpty()) {
+        profile.commandFile=commandFilePath(shell,profile.commandFile,why);
+        if(profile.commandFile.isEmpty()) return running;
+    }
+    return profile.options();
+}
+
+void syncStartupSettings(SettingsStore *store,const QStringList &options)
+{
+    if(!store) return;
+    const auto values=startupValues(StartupProfile::parse(options));
+    for(auto it=values.cbegin();it!=values.cend();++it) store->sync(it.key(),it.value());
+}
+
 void Shell::showPendingStartupOptions()
 {
     showStartupOptions();
     if(!settingsStore) return;
-    auto profile=StartupProfile::parse(engine?engine->options:QStringList());
-    profile.commandFile=settingsStore->value("engineStartup/commandFile").toString();
-    const auto quantities=settingsStore->value("engineStartup/quantities").toString();
-    profile.quantities=quantities=="default"?QString():quantities;
-    profile.threads=settingsStore->value("engineStartup/threads").toInt();
-    startupDialog->load(profile.options());
+    startupDialog->load(pendingProfile(*this,
+        SettingsWindow::pendingRestartKeys(settingsStore,startupRunningValues())).options());
 }
 
 void Shell::refreshRestartPending()

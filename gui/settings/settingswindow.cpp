@@ -852,6 +852,8 @@ QStringList SettingsWindow::pendingRestartKeys(const SettingsStore *store,const 
         const bool same=spec->type==Type::Path?
             QDir::cleanPath(QDir::fromNativeSeparators(stored.toString())).compare(
                 QDir::cleanPath(QDir::fromNativeSeparators(now.toString())),Qt::CaseInsensitive)==0:
+            // No -p option (0) runs one thread, like -p1.
+            spec->key==QLatin1String("engineStartup/threads")?qMax(1,stored.toInt())==qMax(1,now.toInt()):
             stored.toString()==now.toString();
         if(!same) keys<<spec->key;
     }

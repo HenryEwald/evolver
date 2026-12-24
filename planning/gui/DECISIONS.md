@@ -6648,3 +6648,18 @@ FIX-147, FIX-184 and FIX-335. Evidence and the measured limits are in
   exceeds 0.5, and a drop on one plate that would flatten below 1/20 of its seed
   height. A pressed drop with a tension above 1 also emits
   `scale_limit` = 1/tension, as the manual advises.
+
+## D-283 - Restart engine applies the waiting startup settings (2026-12-24)
+
+FIX-330. This replaces the 21ad rule that Restart engine reuses the running option
+list. Evidence is in `validation/fix-ledger/threads/checks.txt`.
+
+- Engine startup settings that wait for a restart (command file, named quantities,
+  threads) replace their old values. All other running options stay. With nothing
+  waiting, the option list is unchanged.
+- The Settings button and the toolbar action share one handler, so both do this.
+- A waiting command file that does not exist keeps the engine and opens Startup
+  options with the reason.
+- No `-p` option and `-p1` are the same thread count, so a new window has nothing
+  waiting. A workspace's launch profile updates the stored values, so a later
+  restart keeps it.

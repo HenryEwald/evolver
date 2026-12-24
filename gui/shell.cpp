@@ -50,6 +50,7 @@
 #include "settings/viewportsettings.h"
 #include "settings/enginesettings.h"
 #include "settings/settingswindow.h"
+#include "startup.h"
 #include "settings/pagepopover.h"
 #include "settings/profilemenu.h"
 #include "settings/settingssearch.h"
@@ -1626,16 +1627,26 @@ void Shell::attachEngine(Engine *controller)
         restart->setShortcut(QKeySequence(Qt::CTRL|Qt::SHIFT|Qt::Key_N));
         connect(restart,&QAction::triggered,this,[this] {
             if(!relaunchRequested && !restartRequested) { transcript->appendPlainText("[This window cannot start an engine]"); return; }
+            // Startup settings waiting for a restart apply now (FIX-330).
+            QString why;
+            const auto options=pendingStartupOptions(*this,&why);
+            if(!why.isEmpty()) {
+                transcript->appendPlainText("[The engine was not restarted. "+why+"]");
+                showPendingStartupOptions();
+                return;
+            }
             // A live engine is replaced like Startup options does; its
             // in-memory surface is lost, so ask first.
             if(!engine->failed && !engine->finished && QMessageBox::question(this,"Restart engine",
                    "The engine is running. Restart it? The current surface and any unsaved engine state are lost.",
                    QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
-            // Restart reloads the model open before it, with the same options.
+            // Restart reloads the model open before it.
             if(relaunchRequested) {
                 transcript->appendPlainText("[Restarting the engine with "+
                     (loadedModelPath.isEmpty()?QString("no model"):QFileInfo(loadedModelPath).fileName())+"]");
-                relaunchRequested(engine->options,loadedModelPath);
+                const auto *previous=engine;
+                relaunchRequested(options,loadedModelPath);
+                if(engine!=previous) syncStartupSettings(settingsStore,options);
             } else {
                 transcript->appendPlainText("[Restarting the engine]");
                 restartRequested();

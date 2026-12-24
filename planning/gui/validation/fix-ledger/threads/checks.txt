@@ -50,3 +50,22 @@ RESULT PASS
 
 scripts/threaded-hessian.cmake: -p1, -p2, -p4 equal serial, 5 runs each, on Windows and Linux.
 Smoke and test_real_engine pass (Windows).
+
+Restart engine with waiting settings (FIX-330). Windows, Qt 6.8.3, real windows, route startup.
+
+Before the fix (new checks, old code):
+FAIL a new window with a -p1 engine and default settings has no change waiting for a restart (engineStartup/threads)
+FAIL the loaded profile is not a change waiting for a restart (engineStartup/commandFile, engineStartup/quantities)
+FAIL Settings > Restart engine starts an ended engine with -p2 and its other options (it got -p1 -x -f error.cmd)
+FAIL then no change waits and the banner is hidden
+FAIL Settings > Restart engine asks, then replaces a running engine with -p2 (it got -p1)
+FAIL and that engine reports 2 threads
+FAIL a missing command file keeps the engine and opens Startup options with the reason
+FAIL the toolbar's Restart engine applies the waiting thread count and command file (it got -p1)
+After the fix: all of these pass, startup 180 of 181. settings 173 of 173, startup-failure 1 of 1.
+The nine settings unit suites, smoke, threaded-hessian and thread-error-check pass.
+
+Still failing, not caused by this change:
+startup, baseline energy after "g 5; r; g 5" on cube.fe: 4.9074906180440649, expected 4.9074902782689858.
+  The plain CLI gives the new value from 35dfeea5 on and the expected one at 4b51128f (FIX-415).
+files 115 of 116: Seed Sweep, vertex hits too many constraints (FIX-412).

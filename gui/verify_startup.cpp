@@ -8,10 +8,13 @@
 // the dialog shows it, and the same script gives the same transcript.
 #include "engine.h"
 #include "shell.h"
+#include "settings/settingsstore.h"
+#include "settings/settingswindow.h"
 #include "startup.h"
 #include "verify_historyoutput.h"
 
 #include <QAction>
+#include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
@@ -21,6 +24,7 @@
 #include <QFileInfo>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QProcess>
 #include <QPushButton>
@@ -28,6 +32,7 @@
 #include <QSpinBox>
 #include <QStatusBar>
 #include <QTextStream>
+#include <QTimer>
 #include <QUrl>
 #include <QtTest/QTest>
 
@@ -106,6 +111,11 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
     check(!evolve.isEmpty() && !error.isEmpty() && !warning.isEmpty(),
           "command files evolve.cmd, error.cmd (ERROR 1200 on line 2) and warning.cmd "
           "(WARNING 2042 on line 2) written");
+
+    auto waiting=[&] { return SettingsWindow::pendingRestartKeys(shell.settingsStore,shell.startupRunningValues()); };
+    check(engine().options==QStringList{"-p1"} && waiting().isEmpty(),
+          "a new window with a -p1 engine and default settings has no change waiting for a restart ("+
+          waiting().join(", ")+")");
 
     // ---- the dialog: reached from the toolbar and the Files dock ------------
     auto action=shell.findChild<QAction *>("startupOptionsAction");
@@ -412,6 +422,7 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
     check(shell.loadWorkspace(workspace),"the workspace loads");
     check(wait([&] { return shell.engine!=before; },5000) && engine().options==profileOptions,
           "loading it restarts the engine with the recorded profile "+engine().options.join(' '));
+    check(waiting().isEmpty(),"the loaded profile is not a change waiting for a restart ("+waiting().join(", ")+")");
     wait([&] { return engine().ready && engine().haveGeometry; });
     wait([&] { return shell.pendingWorkspace.isEmpty(); });
     ready();
@@ -445,6 +456,68 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
           engine().options==QStringList({"-p1","-x","-f",error}),
           "Restart engine after -x ended the engine starts it again with the same profile");
     wait([&] { return engine().finished; },20000);
+
+    // FIX-330: Restart engine applies the values that wait in Settings.
+    const QString threadsKey="engineStartup/threads",fileKey="engineStartup/commandFile";
+    auto store=shell.settingsStore;
+    shell.showSettingsWindow("startup");
+    auto settings=shell.settingsWindow;
+    settings->move(shell.pos()+QPoint(40,40));    // stays off the user's desktop
+    auto restartNow=settings->findChild<QPushButton *>("settingsRestartNow");
+    check(restartNow!=nullptr,"Settings has a Restart engine button");
+    // Answers the question about a running engine and returns whether it came.
+    auto restartWith=[&](auto press) {
+        bool asked=false;
+        QTimer answer; answer.setInterval(50);
+        QObject::connect(&answer,&QTimer::timeout,[&] {
+            for(auto *top : QApplication::topLevelWidgets())
+                if(auto *box=qobject_cast<QMessageBox *>(top); box && box->isVisible() && box->button(QMessageBox::Yes)) {
+                    asked=true; box->button(QMessageBox::Yes)->click();
+                }
+        });
+        answer.start();
+        before=shell.engine;
+        press();
+        wait([&] { return shell.engine!=before; },2000);
+        return asked;
+    };
+    store->setValue(threadsKey,2);
+    check(settings->restartBannerShown() && waiting()==QStringList{threadsKey},"2 threads wait for a restart");
+    bool asked=restartWith([&] { if(restartNow) restartNow->click(); });
+    check(!asked && shell.engine!=before && engine().options==QStringList({"-p2","-x","-f",error}),
+          "Settings > Restart engine starts an ended engine with -p2 and its other options ("+
+          engine().options.join(' ')+")");
+    check(waiting().isEmpty() && !settings->restartBannerShown(),"then no change waits and the banner is hidden");
+    wait([&] { return engine().finished; },20000);
+
+    dialog->load({"-p1"});
+    QTest::mouseClick(dialog->restartButton,Qt::LeftButton);
+    wait([&] { return engine().options==QStringList{"-p1"}; },5000);
+    ready();
+    auto threadCount=[&] {
+        wait([&] { return engine().ready && engine().haveState; },20000);
+        return engine().stateValues.value("capabilities").toObject().value("thread_count").toVariant().toInt();
+    };
+    check(threadCount()==1,"the -p1 engine reports 1 thread");
+    store->setValue(threadsKey,2);
+    asked=restartWith([&] { if(restartNow) restartNow->click(); });
+    check(asked && shell.engine!=before && engine().options==QStringList{"-p2"},
+          "Settings > Restart engine asks, then replaces a running engine with -p2 ("+engine().options.join(' ')+")");
+    ready();
+    check(threadCount()==2,"and that engine reports 2 threads ("+QString::number(threadCount())+")");
+    store->setValue(fileKey,"no such file.cmd");
+    asked=restartWith([&] { if(restart) restart->trigger(); });
+    check(!asked && shell.engine==before && dialog->isVisible() && dialog->status->text().contains("does not exist"),
+          "a missing command file keeps the engine and opens Startup options with the reason ("+dialog->status->text()+")");
+    dialog->hide();
+    store->setValue(fileKey,QDir::toNativeSeparators(evolve));
+    store->setValue(threadsKey,1);
+    asked=restartWith([&] { if(restart) restart->trigger(); });
+    check(asked && shell.engine!=before && engine().options==QStringList({"-p1","-f",evolve}) && waiting().isEmpty(),
+          "the toolbar's Restart engine applies the waiting thread count and command file ("+
+          engine().options.join(' ')+")");
+    ready();
+    settings->hide();
 
     dialog->load({"-p1"});
     before=shell.engine;

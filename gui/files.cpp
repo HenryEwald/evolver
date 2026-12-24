@@ -17,6 +17,7 @@
 #include "theme.h"
 #include "commandhistory.h"
 #include "shell.h"
+#include "startup.h"
 #include "historyscript.h"
 #include "modelhistory.h"
 #include "refreshprobe.h"
@@ -722,7 +723,10 @@ bool Shell::loadWorkspace(const QString &path)
             options.join(' ')+".";
         transcript->appendPlainText("["+workspaceNote+"]");
         pendingWorkspace.insert("relaunched",true);
+        const auto *previous=engine;
         relaunchRequested(options,model);
+        // The recorded profile runs now, so a later restart keeps it (FIX-330).
+        if(engine!=previous) syncStartupSettings(settingsStore,options);
     } else {
         workspaceNote="Workspace loaded. The model and camera are applied at the "
                       "engine's next ready boundary.";
