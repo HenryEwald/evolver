@@ -1,0 +1,51 @@
+Mesh loop commands and snapshot size (FIX-252, FIX-253, FIX-261), 2026-12-24
+
+Base: a469149e plus the new checks. Candidate: 947a58bb (FIX-261), 9b55961c (FIX-253), eca8d0d0 and 72538b85 (FIX-252),
+on claude/fix-ledger. Raw output: build-gui/t31, build-native-270/t31.
+
+FIX-252  g :::= { printf "T31 g" }, r :::= { 'r'; 'r' }, against the same run without them.
+  evolver-gui-unit builtInLetters runs six commands on the CLI, on a cube with 96 facets:
+                              base with g redefined                                 candidate
+  Run to convergence          no real step, energy 6, ends as converged             same steps, 4.9025733793232344
+  mesh target, mesh loop      the same                                              the same
+  monitored relaxation        the same                                              the same
+  Classify with a residual    residual 0 0 0, then ERROR 1606                       same output as without it
+  Perturb after Classify      stops in Classify                                     same output as without it
+  se-fit-2/check-mesh-loop.py, case redefined (MCP mesh_loop, max_free_edge 0.3, facet_cap 5000):
+                              cycles (facets, steps)                  energy                 outcome
+  standard letters            (24, 4) (96, 88) (384, 276)             4.8521528905580418     complete
+  redefined, base             (24, 1) (384, 1)                        6                      complete, false
+  redefined, candidate        (24, 4) (96, 88) (384, 276)             4.8521528905580418     complete
+  Also quoted: the trial step of Classify point and the gap-off probe of stability_check.
+  The body stays a plain 'g' without a count, so Stop still reaches the loop: route evolution checks a cancelled run.
+  Generated datafiles keep their text (generatorGradient: 17 template hashes unchanged). Loading a datafile clears
+  every redefinition, and a later one does not reach a command that is already defined (doc/single.htm).
+
+FIX-253  evolver-gui-unit meshCleanup: one flattened cell with a poor diagonal.
+                                                                      base       candidate
+  all four corners free: the diagonal is a candidate                  PASS       PASS
+  one corner fixed, for each of the four                              4 FAIL     PASS
+  one corner resting on a one-sided wall, for each of the four        4 FAIL     PASS
+
+FIX-261  A cube with one quantity of n methods, or n procedures. Limit: 2048 tokens. Tokens in the snapshot:
+                              base                              candidate
+  50 methods, ordinary        1984                              1984
+  56 methods, ordinary        refused, the session closes       905, detail_truncated
+  62 methods, numerical       1990                              1990
+  65 methods, numerical       refused                           659, detail_truncated
+  60 procedures               1805                              1805
+  80 to 140 procedures        refused                           2002, detail_truncated, other names kept in one string
+  A procedure cost 15 tokens and was estimated at 14. A constraint or boundary could also cost more than its
+  estimate (by reading). Every body, parameter, symbol, quantity, constraint and boundary entry is now measured
+  before it is added. gui/protocol/test_real_engine.py has the new cases: the base engine fails, the candidate passes.
+
+NEIGHBORS (candidate)
+  smoke, threaded-hessian and test_real_engine pass.
+  All 480 unit suites, 16355 checks, 0 failed.
+  se-fit-2 on the real engine: check-mesh-loop 24 passed, check-mesh-cleanup 54 passed, check-mesh-target 14 passed,
+  check-classify 18 passed with its case "stopped" failing. That case polls for a file that exists for milliseconds.
+  Alone it then passed 10 of 10 runs on the candidate and 8 of 10 on the base; the two misses are time limits. An
+  earlier set of 4 runs each, without exit codes, showed 1 pass on the candidate and 3 on the base.
+  gui/mcp/python/test_mcp.py: 11 groups pass.
+  Routes, all passed: evolution 97, state 37, actions 71, quantity-tools 161, second-order 344, agent 62, mcp-capture 92.
+  Not run, serial routes that need the user's permission: fluid-results, fluid-templates, fluid-core, console, bridge.

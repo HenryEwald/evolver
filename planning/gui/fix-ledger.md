@@ -3766,8 +3766,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/actions.cpp:814-825, gui/fluid/meshtarget.cpp:56-60, gui/fluid/meshloop.cpp:50-56, gui/mcp/meshloop.cpp:115-118, gui/criticalpoint.cpp:497, src/datafile.lex:1650-1663, src/command.yac:545-553, doc/single.htm:72-88
 - Workaround: Clear the redefinitions in a separate working copy before using these tools.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in `builtInLetters` and the case redefined of se-fit-2/check-mesh-loop.py on the unfixed build
+- Status: Fixed (eca8d0d0 and 72538b85, [mesh command checks](validation/fix-ledger/mesh-commands/checks.txt))
 
 ### FIX-253: Swap candidates can include an endpoint marked as protected
 
@@ -3782,8 +3782,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/fluid/meshcleanup.h:12-15, gui/fluid/meshcleanup.cpp:189-218, gui/tests/test_meshcleanup.cpp:27-32, planning/gui/SE-FIT-PLAN.md:98
 - Workaround: Approve collapse alone when that avoids the affected swap.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by failing checks in `meshCleanup` on the unfixed build
+- Status: Fixed (9b55961c, [mesh command checks](validation/fix-ledger/mesh-commands/checks.txt))
 
 ### FIX-254: Checkpoint comparison misses lost wall hits and boundary membership
 
@@ -3910,8 +3910,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/bridge.c:215-224, src/bridge.c:1490-1551, src/bridge.c:1910-1930, gui/protocol/protocol.c:129-138
 - Workaround: Limit method detail in the inspected model when feasible.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed 2026-12-24 by the client refusing the snapshots of the unfixed engine
+- Status: Fixed (947a58bb, [mesh command checks](validation/fix-ledger/mesh-commands/checks.txt))
 
 ### FIX-262: Optimizing descent can discard the best step exactly at the scale limit
 
