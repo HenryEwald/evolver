@@ -912,6 +912,8 @@ void engineFinished(Shell &s, const QString &outcome)
 
 void engineStateChanged(Shell &s) { if (auto p = panel(s)) p->stateChanged(); }
 
+void engineIdle(Shell &s) { if (auto p = panel(s)) p->render(); }
+
 void engineOutput(Shell &s, const QString &text) { monitor(s).feed("Engine", text); }
 
 void childOutput(Shell &s, const QString &source, const QString &text) { monitor(s).feed(source, text); }

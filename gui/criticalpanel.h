@@ -24,6 +24,7 @@ bool runAction(Shell &, const QString &id);
 // except the monitor's feed, which always keeps the applied engine's traces.
 void engineFinished(Shell &, const QString &outcome);   // a command ended ("ok", "error", "engine replaced", ...)
 void engineStateChanged(Shell &);                        // a published boundary
+void engineIdle(Shell &);                                // the shell's own display command ended
 void engineOutput(Shell &, const QString &text);         // the applied engine's printed text
 void childOutput(Shell &, const QString &source, const QString &text);   // a private engine's printed text
 

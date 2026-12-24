@@ -54,6 +54,20 @@ int verifyCriticalPoint(Shell &shell, Engine &initialEngine, const QString &dire
     auto capture = [&](const char *dock, const QString &name) {
         if (auto w = shell.findChild<QDockWidget *>(QString::fromLatin1(dock))) w->grab().save(out.filePath(name + ".png"));
     };
+    // FIX-144, FIX-233: the panel follows the engine back to idle. Ten seconds
+    // of an idle engine beside a busy panel is a failure, not a slow command.
+    auto back = [&](int limit) {
+        QElapsedTimer idle; bool enabled = false;
+        wait([&] {
+            auto c = button("stabilityClassify");
+            const bool resting = engine->ready && !engine->busy();
+            enabled = resting && c && c->isEnabled();
+            if (!resting) idle.invalidate(); else if (!idle.isValid()) idle.start();
+            return enabled || engine->failed || engine->finished || (idle.isValid() && idle.elapsed() > 10000);
+        }, limit);
+        if (!enabled) note("last engine events: " + shell.lifecycleTrace.mid(qMax<qsizetype>(0, shell.lifecycleTrace.size() - 12)).join("; "));
+        return enabled;
+    };
     // A press finishes when the engine is back at a boundary and the panel's
     // Classify button is enabled again (it is disabled while a check runs).
     auto press = [&](const char *name, int limit = 600000) {
@@ -64,7 +78,7 @@ int verifyCriticalPoint(Shell &shell, Engine &initialEngine, const QString &dire
         }
         b->click();
         QTest::qWait(50);
-        const bool done = wait([&] { auto c = button("stabilityClassify"); return engine->ready && !engine->busy() && c && c->isEnabled(); }, limit);
+        const bool done = back(limit);
         if (!done) note(QString("%1 did not come back: panel says \"%2\", engine ready %3, busy %4, input \"%5\"")
                             .arg(name, label("stabilityReady"), engine->ready ? "yes" : "no", engine->busy() ? "yes" : "no", engine->inputContext()));
         return done;
@@ -101,7 +115,7 @@ int verifyCriticalPoint(Shell &shell, Engine &initialEngine, const QString &dire
         const double e0 = energy(); const long long n0 = vertices();
         check(Critical::runAction(shell, "stability.classify"), "RESULTS > STABILITY > Classify point handled");
         QTest::qWait(50);
-        check(wait([&] { auto c = button("stabilityClassify"); return engine->ready && !engine->busy() && c && c->isEnabled(); }, 600000), "Classify finishes and the panel is ready again");
+        check(back(600000), "Classify finishes and the panel is ready again");
         note("verdict: " + label("stabilityVerdict") + " | " + label("stabilityCertificate"));
         note("status: " + label("stabilityClassifyStatus"));
         check(label("stabilityVerdict").startsWith("Minimum"), "catbody classifies as Minimum");
@@ -110,6 +124,16 @@ int verifyCriticalPoint(Shell &shell, Engine &initialEngine, const QString &dire
         auto results = shell.findChild<QTableWidget *>("stabilityResults");
         check(results && results->rowCount() >= 4, "Classify fills the results table");
         capture("stabilityDock", "classify-minimum");
+        // FIX-144, FIX-233: the shell's own display command follows a check at
+        // once. A page drawn while it runs must come back when it ends.
+        check(settle(), "engine idle before the display command");
+        shell.displayRequested = false;
+        shell.requestDisplay();
+        auto pages = shell.findChild<QTabWidget *>("stabilityTabs");
+        if (pages) { pages->setCurrentIndex(1); pages->setCurrentIndex(0); }
+        auto again = button("stabilityClassify");
+        check(shell.displayRequested && !engine->ready && again && !again->isEnabled(), "the page waits while the display command runs");
+        check(back(30000), "the page is ready again after the display command");
 
         // λ_min: one sample, then a refined mesh adds a second.
         if (auto tabs = shell.findChild<QTabWidget *>("stabilityTabs")) tabs->setCurrentIndex(3);

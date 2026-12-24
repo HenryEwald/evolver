@@ -1404,6 +1404,10 @@ void Shell::attachEngine(Engine *controller)
             pumpElementQueries();refreshConstraintView(*this);
         };
         if(display) {
+            // FIX-144, FIX-233: it settles nobody's request, but pages drawn
+            // while it held the engine still say so.
+            Critical::engineIdle(*this);
+            meshTargetStateChanged(*this);
             QTimer::singleShot(0,this,pump);
             return;
         }
