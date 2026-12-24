@@ -1,0 +1,49 @@
+Vertices on too many constraints, and edge deletion beside loop edges
+(FIX-173, FIX-174, FIX-412), 2026-12-24
+
+Base: 589d5b2f. Fixes: 5eafdf54 (projection), c3aad917 (deletion), then a commit that only strips spaces.
+Windows 11, TDM-GCC 10.3, -p1. sha256 (first 16)
+base       evolver.exe 4d240d426ca63895, evolver-engine.exe 22842c9922ab1568
+candidate  evolver.exe e634ec3eaf5a1a0d, evolver-engine.exe 54066eedec24a746 (rebuilt after the strip;
+           the two scripts below ran on it, the other checks on the build before the strip)
+
+CHECKS
+  py -3 scripts/corner-check.py <evolver>        base 0 of 20, candidate 20 of 20     (1 second)
+  py -3 scripts/edge-delete-check.py <evolver>   base 61 of 80, candidate 80 of 80    (5 seconds)
+  smoke, threaded-hessian, test_real_engine.py   pass
+  evolver-gui-unit, all suites                   481 suites, 16376 checks, 0 failed
+  route files                                    116 of 116 (115 of 116 since 99c22b8c)
+  route delete-dissolve                          156 of 156
+  iterate, simplex, orientation, curvature, arc, content, element, settings, thread-error checks: pass
+
+FIX-173, cause
+  Deleting one of two parallel edges turns the other into a loop. A triangle around a loop has the same edge
+  on its two other sides (e, loop, -e). delete_edge() on e merged e with the loop, so the caller found e already
+  freed (warning 1919) and the facet chain of the loop never closed (error 2480). No earlier command is needed:
+  plain "delete edges" on template 05-plate-bridge.fe or 06-rod-bridge.fe shows both messages.
+  Now the deletion is refused (with verbose on it says why), and deleting the loop removes the triangle. If the
+  triangle appears during a deletion, it is dropped. Error 1344 counted the two ends of a loop against the number
+  of edges; a deleted loop left its vertex without edges. Both are fixed too.
+  900 random command sequences: 505 ran without an internal message on the base, 438 of them print the same with
+  the fix. Of the other 67, four were examined: three first differ at a refused deletion of such an edge, one
+  (twointor.fe) only after its second "delete edges", cause not traced.
+
+FIX-174, part 2, and FIX-412, cause
+  Both stop in a trial move of project_v_constr(). Constraints of the vertex at the error:
+  W4 ring, vertex 3   thrown to z = 4.97 by a long trial step: tank, window and height limits all violated,
+                      together with the vane plane
+  W2, vertex 7        at the point (0, 1, -0.6), where tank wall, window edge and height limit meet on the plane
+  In 3 dimensions four constraints are never independent. The projection now takes two-sided constraints first,
+  then the most violated independent one-sided ones. It changes nothing for 3 or fewer.
+  FIX-412 is the same defect: the step choice of 99c22b8c only reaches that corner.
+  Saved seeds of route fluid-vanes, command fluid_sweep() on the CLI:
+                      base          candidate
+  W4 ring, 1 step     error 5883    ends, audit reports 4 failures (the coarse mesh cannot hold the shape)
+  W2, 1 step          error 5883    ends, converged, audit 0 failures
+  The warnings 1055 and 1792 of the W2 seed are the same as before the fix.
+
+FIX-174, part 1 (route comparison)
+  Five saved runs of route fluid-vanes of 2026-12-23, after the route change d46142ba, pass all 4 isolation checks
+  each (20 of 20). Their failure "finalized partial rows retained; no next seed after Stop" goes with error 5883.
+NOT RUN
+  Route fluid-vanes with this build: it is a serial route that takes the focus and needs the user's permission.

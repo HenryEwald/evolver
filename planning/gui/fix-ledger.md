@@ -2412,7 +2412,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: architecture review relay session 41, R3 matrix
 - Triage: not reproduced alone; engine source is the base's, so pre-existing. Depends on the mesh state the sweep leaves; reproduce with the sweep's fluid prefix before changing `src/`.
 - Phase 2 (relay session 45, 2026-12-17): skipped. Not reproduced alone, and a fix belongs in `src/` (edge deletion), which this branch leaves at the base 75933a6e; main carries the stabilization S01-S13 engine work. Reproduce on main with the ui-sweep fluid prefix.
-- Status: open (skipped on this branch, pre-existing)
+- Status: Fixed in commit c3aad917. An edge that a triangle around a loop edge has on two sides is no longer merged with the loop. Reproduced with plain `delete edges` on 05-plate-bridge.fe. Evidence: [corner and deletion checks](validation/fix-ledger/corners-and-deletion/checks.txt).
 
 ### FIX-174: fluid-vanes ZV3 isolation compares read-dependent snapshot fields; W4 ring lifecycle seed hits ERROR 5883
 
@@ -2425,7 +2425,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: R3 continuation, 2026-12-17
 - Triage: (1) fixed in the route: wait for pending element reads before the capture and compare the state without `element_page`, `symbols`, `symbols_listed`, `extra_symbol_names` and `detail_truncated`. Product note left open: a same-revision element reply replaces the published symbol listing with a shorter one. (2) open; the zero-vane window, plane and height constraints leave four constraints on a corner vertex of the coarse ring mesh. Check one-sided hits in `fluid_rampbond` before changing the generator.
 - Phase 2 (relay session 45, 2026-12-17): (2) skipped on this branch. The fix is a generator or seed change for the coarse W4 ring lifecycle mesh, and each check costs a 42-minute fluid-vanes run; the base build fails the same two checks.
-- Status: partly fixed (route part fixed; W4 ring seed skipped, pre-existing)
+- Status: Fixed in commit 5eafdf54 (error 5883: a vertex on more constraints than dimensions is projected on independent ones) and d46142ba (route comparison, 20 of 20 isolation checks in five later runs). The whole fluid-vanes route was not run again, because it takes the focus. Evidence: [corner and deletion checks](validation/fix-ledger/corners-and-deletion/checks.txt).
 
 ### FIX-175: package self-test sends cube.fe as a command and the file-name prompt refuses it
 
@@ -5264,7 +5264,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: None known.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 15)
 - Triage: Confirmed by engine swap: same GUI, 116/116 with 4b51128f, 115/116 with 35dfeea5. Cause in iterate.c not traced.
-- Status: Reported
+- Status: Fixed in commit 5eafdf54, same cause as FIX-174. Route files passes 116 of 116. Evidence: [corner and deletion checks](validation/fix-ledger/corners-and-deletion/checks.txt).
 
 ### FIX-413: Listing or dumping a command that uses eprint never ends
 
@@ -5569,4 +5569,52 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Ask for no more eigenvalues than the model has free coordinates.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 30)
 - Triage: engine error confirmed by running, the state left behind by reading only
+- Status: Reported
+
+### FIX-432: Deleting edges with star_finagling on stops with internal error 3982
+
+- Date: 2026-12-24
+- Build: c3aad917, and the same in 589d5b2f
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: `star_finagling on; delete edges` on gui/fluid/templates/08-solder-column.fe.
+- Observed: "ERROR 3982: Internal error: star_finagle() edge 178: head_valence 0 != tail_valence 1". A few random sequences with star_finagling on also ran past 4 seconds.
+- Expected: The edge is deleted or refused.
+- Evidence: src/modify.c, star_finagle(), [corner and deletion checks](validation/fix-ledger/corners-and-deletion/checks.txt)
+- Workaround: Leave star_finagling off (the default).
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 34)
+- Triage: Confirmed by running both builds. Cause not traced.
+- Status: Reported
+
+### FIX-433: A boundary error during an edge deletion leaves a quadratic mesh broken
+
+- Date: 2026-12-24
+- Build: c3aad917, and the same in 589d5b2f
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: `quadratic; delete edges; C` on gui/fluid/templates/08-solder-column.fe.
+- Observed: "ERROR 9000: Extrapolate does not converge in 10 steps" stops the deletion half way. C then reports bad facetedge chains, and later deletions end in error 2480.
+- Expected: The deletion finishes or is undone before the error.
+- Evidence: src/boundary.c:176, src/trirevis.c delete_edge(), [corner and deletion checks](validation/fix-ledger/corners-and-deletion/checks.txt)
+- Workaround: Delete edges in the linear model.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 34)
+- Triage: Confirmed by running both builds. Cause not traced.
+- Status: Reported
+
+### FIX-434: Error 2198 stops an edge deletion half way
+
+- Date: 2026-12-24
+- Build: c3aad917, and the same in 589d5b2f
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: `random_seed := 9; unset vertices constraint 1; delete edges; C` on gui/fluid/templates/06-rod-bridge.fe.
+- Observed: "ERROR 2198: Edge amenity failed second time through on edge 1175". C then reports facetedges that disagree with their neighbors.
+- Expected: The deletion is refused before the mesh changes.
+- Evidence: src/trirevis.c delete_edge(), error 2198, [corner and deletion checks](validation/fix-ledger/corners-and-deletion/checks.txt)
+- Workaround: Take the constraint off the edges as well as the vertices first (not tried).
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 34)
+- Triage: Confirmed by running both builds. Cause not traced.
 - Status: Reported
