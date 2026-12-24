@@ -14,3 +14,4 @@
 {"stl-export", verifyStlExport, Parallel, Cube, Verify},
 {"sequence", verifySequence, Parallel, Cube, Verify},
 {"viewer", verifyViewer, Parallel, NoModel, Preference},
+{"early-fixes", verifyEarlyFixes, Parallel, Cube, Verify},

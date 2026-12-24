@@ -516,6 +516,8 @@ target_sources(evolver-gui-unit PRIVATE tests/test_chatqueue.cpp)
 target_sources(evolver-gui PRIVATE assist/chatpanel.cpp)
 # D-258 Task 16: route --verify-agent-chat (session_summary is in tools_issues.cpp).
 target_sources(evolver-gui PRIVATE verify_agentchat.cpp)
+# Route --verify-early-fixes: FIX-001, 017 to 020 and 028 without keyboard focus.
+target_sources(evolver-gui PRIVATE verify_earlyfixes.cpp)
 # D-258 Task 18: Editor help (editor_get, editor_outline, editor_mark, editor_reveal).
 target_sources(evolver-gui PRIVATE assist/editorassist.cpp)
 # D-258 Task 19: Explain selection, Explain error, editor_propose, route --verify-editor-assist.
