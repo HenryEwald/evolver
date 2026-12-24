@@ -1,0 +1,36 @@
+Long commands and MCP start-up (FIX-331, FIX-332, FIX-334), 2026-12-24
+
+Base: bd4c8360. Fixes: 300e7981 (commands), 1382fc83 (evolver-mcp), d79737f9 (.mcp.json).
+Windows 11, TDM-GCC 10.3 (CLI, engine), Qt 6.8.3 with MinGW 13.1 (MCP). sha256 (first 16)
+base       evolver.exe e634ec3eaf5a1a0d, evolver-engine.exe 54066eedec24a746, evolver-mcp.exe 9856457f48ef3dd7
+candidate  evolver.exe dc366a06ab473ee8, evolver-engine.exe 3d77a92b2754a963, evolver-mcp.exe f56079373273245b
+
+CHECKS
+  py -3 scripts/long-line-check.py <evolver>          base 7 of 27, candidate 27 of 27   (1 second)
+  py -3 gui/mcp/python/check_location.py <server>     base 2 of 7, candidate 7 of 7      (4 seconds)
+  smoke, threaded-hessian, test_real_engine.py        pass
+  evolver-gui-unit, all suites                        481 suites, 16376 checks, 0 failed
+  test_mcp.py                                         11 of 11 groups
+  routes agent, agent-attach, mcp-capture             62 of 62, 92 of 92, 92 of 92
+  settings, expression, iterate, orientation, simplex, content, edge-delete, thread-error, dump checks: pass
+  The unit suites, test_mcp.py and the last line ran on the build before trailing spaces were stripped from the
+  new C code. The other checks ran on the build after it.
+
+FIX-334, cause
+  prompt() read a typed line into 200 bytes and did not mark that more was waiting. The rest of the line became the
+  next command. Lines from command files were marked, but the mark replaced the final NUL of the buffer.
+  Commands of 150 to 40,000 characters now run from the keyboard, -f, read and continuation lines, with LF, CR LF
+  and CR, and at every length near the 200 and 1000 byte parts. One of 120,000 characters runs too, but the
+  history keeps at most 100,000 (warning 1585).
+  The readline variant (USE_READLINE) was compiled for syntax only, against stub headers. It was not run.
+
+FIX-332
+  The repository is the folder above the server that holds doc/commands.htm. Without --engine and --cli the
+  programs beside the server are used, then bin/, then build-native/bin/.
+
+FIX-331
+  Started with the command and arguments of .mcp.json from the repository root:
+    evolver  67 tools (--mode headless instead of auto, so that it did not attach to an open window)
+    matlab   5 tools (v0.15.0, tools/list only; MATLAB itself was not started)
+  The MATLAB server exits with "socket path is too long" if its log folder has a long path: 85 characters failed,
+  76 worked. The configured one has 67.

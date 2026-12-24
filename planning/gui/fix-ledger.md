@@ -3448,7 +3448,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: agent (D-280)
 - Triage: reproduced
 - Resolution: `evolver` now starts `bin/evolver-mcp.exe` with explicit engine, CLI and read-only folders. A Node start with the same settings lists 67 tools at catalog 1.68. `matlab` is unchanged and still broken.
-- Status: Partial
+- Status: Fixed in commit d79737f9. The `matlab` paths point to this checkout. The server starts and lists 5 tools. Evidence: [checks](validation/fix-ledger/long-commands-and-mcp/checks.txt).
 
 ### FIX-332: evolver-mcp run from `bin/` looks for the repository in the wrong place
 
@@ -3463,7 +3463,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: pass `--engine`, `--cli` and `--root` as `.mcp.json` does. Read the manual pages from `doc/` as files.
 - Session: agent (D-280)
 - Triage: reproduced
-- Status: open
+- Status: Fixed in commit 1382fc83. The server finds its repository, engine and CLI from `bin/` and from a build tree. Evidence: [checks](validation/fix-ledger/long-commands-and-mcp/checks.txt).
 
 ### FIX-234: Replace all can operate on the entire file while In selection is checked
 
@@ -5054,7 +5054,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: split the command into shorter lines.
 - Session: Claude Code, 2026-12-23 (relay D3)
 - Triage: not traced. The GUI console was not tried.
-- Status: Reproduced
+- Status: Fixed in commit 300e7981. Lines of any length are read whole. Evidence: [checks](validation/fix-ledger/long-commands-and-mcp/checks.txt).
 
 ### FIX-335: fluid_solve runs away on an unrefined cylinder tank fill under gravity
 
