@@ -46,3 +46,21 @@ Stage 1:
   runs round a dry area (signed area on the base negative).
 - Event volume within 1% of the exact value on the finest mesh, with the error falling on each refinement.
 - Control: the same surgery on a film 0.3 thick must close up again under relaxation and be rolled back.
+  (Changed after the first run: the limits above already refuse this surgery, so the control alone uses
+  10% and 90 degrees. Otherwise the relaxation would not be tested.)
+
+Stage 2, declared after stage 1 was run and before stage 2 was:
+- Trial when the four contact points on the vertical edges are 0.005 above the base on average.
+- Each corner is a transaction of its own. There must be exactly one contact point on its vertical edge.
+- Each split changes the volume by at most 0.5% of V and turns no kept triangle by more than 45 degrees.
+- Expected after each split: one contact loop, Euler number 2, one more contact arc on the base.
+- Event volume: as in stage 1.
+- Control: the same splits with the points 0.3 above the base must refill the corners under relaxation
+  and be rolled back. The control uses 10% and 90 degrees.
+
+Stage 3, declared at the same time:
+- Trial when the wetted part of a base edge is shorter than h/2 and both its ends are contact points.
+  A base edge with two such parts is refused.
+- Each merge is a transaction of its own, with the volume and turning limits of stage 2.
+- Expected after each merge: one more contact loop, Euler number still 2.
+- Control: a merge tried on the state right after stage 2, where the wetted part is long, is refused.

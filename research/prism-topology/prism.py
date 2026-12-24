@@ -31,7 +31,7 @@ class State:
         self.tris = [tuple(t) for t in tris]
         self.contact = dict(contact)          # (a, b) along the wetted wall area -> wall
         self.wet = [tuple(w) for w in wet]
-        self.volume, self.theta = volume, theta     # target volume, degrees
+        self.volume, self.theta = float(volume), theta     # target volume, degrees
 
     def text(self):
         return json.dumps(dict(
@@ -118,6 +118,12 @@ def neck(s):
     return min((float(np.linalg.norm(p - q)) for p in low for q in high), default=float("inf"))
 
 
+def touching(s):
+    """Number of vertices that rest on a wall without belonging to its contact line."""
+    return sum(any(g > -1e-9 and w not in s.walls[v] for w, g in enumerate(NORMAL @ p - OFFSET))
+               for v, p in s.xyz.items())
+
+
 def verify(s, loops=None, euler=None, volume_tol=None):
     """Independent test of a state; returns its numbers or raises Refused."""
     used = {v for t in s.tris for v in t} | {v for w in s.wet for v in w[:2]}
@@ -153,22 +159,23 @@ def verify(s, loops=None, euler=None, volume_tol=None):
     parts = len({find(i) for i in range(len(closed))})
     if parts != 1:
         raise Refused(f"{parts} liquid components")
-    # A fan point may carry several fans (a wall wetted in two places); each counts as one vertex.
-    corners = defaultdict(set)
-    for a, b in owner:
-        corners[a].add(b)
-    vertices = 0
-    for v, near in corners.items():
-        step = {t[(i + 1) % 3]: t[(i + 2) % 3] for t in closed for i in range(3) if t[i] == v} if v < 0 else None
-        if step is None:
-            vertices += 1
-            continue
+    # Euler number: the free surface, plus 1 for each piece of wetted wall, less 1 for each hole in one.
+    edges = {frozenset(e) for e in owner if min(e) >= 0}
+    chi = len(s.xyz) - len(edges) + len(s.tris)
+    for wall, rim in s.boundary().items():
+        step = dict(rim)
+        if len(step) != len(rim):
+            raise Refused(f"the wetted area of wall {wall} touches itself")
         while step:
-            u = next(iter(step))
-            while u in step:
-                u = step.pop(u)
-            vertices += 1
-    chi = vertices - len(owner) // 2 + len(closed)
+            first = a = next(iter(step))
+            area = 0.0
+            while a in step:
+                b = step.pop(a)
+                area += NORMAL[wall] @ np.cross(s.xyz[a], s.xyz[b]) / 2
+                a = b
+            if a != first:
+                raise Refused(f"open boundary on wall {wall}")
+            chi += 1 if area > 0 else -1
     if euler is not None and chi != euler:
         raise Refused(f"Euler number {chi}, expected {euler}")
     found = s.loops()
@@ -191,7 +198,7 @@ def verify(s, loops=None, euler=None, volume_tol=None):
     if volume_tol is not None and abs(volume / s.volume - 1) > volume_tol:
         raise Refused(f"volume {volume}, target {s.volume}")
     return dict(volume=volume, second=second, energy=s.energy(), loops=len(found), euler=chi,
-                facets=len(s.tris), wetted=wet)
+                facets=len(s.tris), wetted=wet, touching=touching(s))
 
 
 def pool(h, theta, height):
@@ -262,19 +269,21 @@ def write_fe(s, path):
     index = {v: i for i, v in enumerate(s.xyz, 1)}
     formula = ["z", "x-1", "y-1", "x+1", "y+1"]
     walls = "\n".join(f"constraint {w+1}\nformula: {f}" for w, f in enumerate(formula))
+    walls += "".join(f"\nconstraint {w+6} {'nonpositive' if f[1:2] == '-' else 'nonnegative'}\nformula: {f}"
+                     for w, f in enumerate(formula))           # no other vertex may pass a wall
     modulus = -cos(s.theta * pi / 180) / 2
     # area = 1/2 integral of (n x r) . dr round the wetted part
     field = [("y", "-x", "0"), ("0", "-z", "y"), ("z", "0", "-x"), ("0", "z", "-y"), ("-z", "0", "x")]
     quantities = "\n".join(
         f"quantity wet{w} energy modulus {modulus!r} method edge_vector_integral\nvector_integrand:\n"
         + "\n".join(f"q{i+1}: {c}" for i, c in enumerate(f)) for w, f in enumerate(field))
-    on = lambda ws: "constraints " + " ".join(str(w + 1) for w in sorted(ws)) if ws else ""
+    on = lambda ws: "constraints " + " ".join(str(w + 1 if w in ws else w + 6) for w in range(5))
     vertices = [f"{index[v]} {p[0]:.17g} {p[1]:.17g} {p[2]:.17g} {on(s.walls[v])}"
                 + (" fixed" if len(s.walls[v]) == 3 else "") for v, p in s.xyz.items()]
     edges, number = [], {}
     for (a, b), wall in s.contact.items():
         number[a, b] = len(edges) + 1
-        edges.append(f"{len(edges)+1} {index[a]} {index[b]} constraint {wall+1} wet{wall}")
+        edges.append(f"{len(edges)+1} {index[a]} {index[b]} {on({wall})} wet{wall}")
     faces = []
     for t in s.tris:
         row = []
@@ -282,12 +291,12 @@ def write_fe(s, path):
             e = t[i], t[(i + 1) % 3]
             if e not in number and e[::-1] not in number:
                 number[e] = len(edges) + 1
-                edges.append(f"{len(edges)+1} {index[e[0]]} {index[e[1]]}")
+                edges.append(f"{len(edges)+1} {index[e[0]]} {index[e[1]]} {on(())}")
             row.append(number[e] if e in number else -number[e[::-1]])
-        faces.append(f"{len(faces)+1} " + " ".join(map(str, row)))
+        faces.append(f"{len(faces)+1} " + " ".join(map(str, row)) + " " + on(()))
     for a, b, wall, other in s.wet:
-        edges.append(f"{len(edges)+1} {index[a]} {index[b]} wet{wall} no_refine")
-        edges.append(f"{len(edges)+1} {index[b]} {index[a]} wet{other} no_refine")
+        edges.append(f"{len(edges)+1} {index[a]} {index[b]} wet{wall} no_refine bare")
+        edges.append(f"{len(edges)+1} {index[b]} {index[a]} wet{other} no_refine bare")
     count = "\n".join(f"  set vertex vv nwall vv.nwall+1 where on_constraint {w+1};" for w in range(5))
     path.write_text(FE.format(constraints=walls, quantities=quantities, vertices="\n".join(vertices),
                               edges="\n".join(edges), faces="\n".join(faces), count=count,
@@ -342,8 +351,19 @@ def evolve(exe, s, folder, name, commands):
     return out
 
 
-def relax(exe, s, folder, name, h, steps=20):
-    return evolve(exe, s, folder, name, f"tidy({h}); g {steps};\n")
+def relax(exe, s, folder, name, h, steps, newton=False):
+    """Clean the mesh and iterate; the steps of size zero at the end only restore the volume."""
+    return evolve(exe, s, folder, name, f"tidy({h}); g {steps}; " + (
+        "hessian_seek; hessian_seek; hessian_seek; " if newton else "") + "m 0; g 4;\n")
+
+
+def modes(exe, s, folder):
+    """Number of (negative, zero) modes of the energy at fixed volume, on the mesh as it is."""
+    write_fe(s, folder / "modes.fe")
+    run = subprocess.run([exe, "modes.fe"], cwd=folder, capture_output=True, text=True, timeout=600,
+                         input="g 1\nhessian\neigenprobe 0\nq\nq\n")
+    found = re.search(r"Eigencounts:\s*(\d+) <,\s*(\d+) ==", run.stdout)
+    return (int(found[1]), int(found[2])) if found else None
 
 
 def settle(exe, s, folder, name, h):
