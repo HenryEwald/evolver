@@ -301,9 +301,11 @@ CavityDesign cavityDesign(const FluidDesign &before, const CavityMesh &mesh, con
     if (options.potential == "Uniform gravity") {
         d.gravity.enabled = true;
         d.acceleration = {};
+        d.acceleration.spin = before.acceleration.spin;
     } else if (options.potential == "Zero gravity") {
         d.gravity.enabled = false;
         d.acceleration = {};
+        d.acceleration.spin = before.acceleration.spin;
     } else if (!options.potential.isEmpty() && !cavityPotentials(before).contains(options.potential))
         return refuse("Choose a potential");
     const double perUnit = toSI(Quantity::Length, effectiveUnits(d.units).length, 1);

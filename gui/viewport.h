@@ -81,6 +81,7 @@ public:
     std::function<bool()> designPickFacesOnly;
     std::function<bool(int)> designDragStarted;
     std::function<void(int,double,double,bool)> designDragged;
+    std::function<void(QPainter &)> designOverlay;   // display-only Design drawing above the scene
     QVector<std::array<float, 6>> designAxisHighlights;
     QVector<Fluid::CommandHandle> commandHandles;
     // Task 37: anchor markers (design coordinates), the hover pick that moves

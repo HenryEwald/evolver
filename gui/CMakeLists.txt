@@ -755,4 +755,5 @@ target_sources(evolver-gui PRIVATE cad/planarcavity.cpp cad/planarcavitypanel.cp
 target_sources(evolver-gui-unit PRIVATE cad/planarcavity.cpp tests/test_planarcavity.cpp)
 
 # SE-FIT D3 steady spin (Screen 11)
+target_sources(evolver-gui PRIVATE fluid/spinpanel.cpp verify_spin.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_spin.cpp)

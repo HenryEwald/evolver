@@ -337,7 +337,7 @@ void Viewport::paintGL()
         ++frames;
     }
     QPainter painter(this);
-    if(cameraMode==CameraMode::Local&&exportPreview.triangles.isEmpty()){paintDesignOrigin(painter);paintDesignSketches(painter);paintDesignGizmo(painter);paintSketch(painter);paintCommandHandles(painter);}
+    if(cameraMode==CameraMode::Local&&exportPreview.triangles.isEmpty()){paintDesignOrigin(painter);paintDesignSketches(painter);if(designOverlay)designOverlay(painter);paintDesignGizmo(painter);paintSketch(painter);paintCommandHandles(painter);}
     else if(!exportPreview.triangles.isEmpty())paintExportPreviewChip(painter);
     else if(sectionEnabled)paintSection(painter);
     if(cameraMode==CameraMode::Local&&exportPreview.triangles.isEmpty()&&property("limitPreview").isValid())paintLimitPreview(*this,painter);

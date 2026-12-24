@@ -23,6 +23,7 @@
 #include "startcard.h"
 #include "tankfamilypanel.h"
 #include "../cad/planarcavitypanel.h"
+#include "spinpanel.h"
 #include "../viewporthud.h"
 #include "units.h"
 #include "vecmath.h"
@@ -904,6 +905,7 @@ void Shell::layoutDesignOverlays()
     if(!designMode||!browser||layingOutDesignOverlays)return;
     QScopedValueRollback<bool> guard(layingOutDesignOverlays,true);
     auto field=Fluid::fieldArrowOverlay(*this);
+    Fluid::installSpinOverlay(*this);
     auto hud=viewport->hud;
     auto hint=findChild<QLabel *>("sketchHint");
     auto status=findChild<QLabel *>("sketchStatusChip");

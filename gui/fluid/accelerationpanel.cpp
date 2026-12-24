@@ -3,6 +3,7 @@
 #include "../theme.h"
 #include "orbit.h"
 #include "fieldlabels.h"
+#include "spinpanel.h"
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
@@ -35,6 +36,7 @@ void buildAccelerationPanel(Shell &shell,QFormLayout *outer)
         auto button=new QRadioButton(labels[i]); button->setObjectName("accelerationModel_"+ids[i]); button->setChecked(model==ids[i]); group->addButton(button); form->addRow(button);
         QObject::connect(button,&QRadioButton::clicked,&shell,[&shell,key=ids[i]] { auto after=shell.design; after.acceleration.model=key; after.gravity.enabled=key=="uniform" || key=="both"; shell.applyDesignEdit(after,"Set acceleration model"); });
     }
+    buildSpinSection(shell,form);
     title("Uniform settings");
     auto enabled=new QCheckBox("Uniform gravity enabled"); enabled->setObjectName("designGravity"); enabled->setChecked(d.gravity.enabled); form->addRow(enabled);
     QObject::connect(enabled,&QCheckBox::toggled,&shell,[&shell](bool on) { auto after=shell.design; after.gravity.enabled=on;

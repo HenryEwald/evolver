@@ -4956,3 +4956,35 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-23 (relay D1)
 - Triage: the change that introduced it was not looked for.
 - Status: Reproduced
+
+### FIX-334: The CLI rejects a typed command longer than about 200 characters
+
+- Date: 2026-12-23
+- Build: bin/evolver.exe 2.70a, headless
+- Kind: broken
+- Class: product
+- Origin: existing
+- Tried: `print 1+1+...` on standard input with a loaded datafile, at several lengths.
+- Observed: 185 characters work; 215, 245 and 285 answer "syntax error".
+- Expected: The command runs, or the message names the length limit.
+- Error text: syntax error
+- Workaround: split the command into shorter lines.
+- Session: Claude Code, 2026-12-23 (relay D3)
+- Triage: not traced. The GUI console was not tried.
+- Status: Reproduced
+
+### FIX-335: fluid_solve runs away on an unrefined cylinder tank fill under gravity
+
+- Date: 2026-12-23
+- Build: evolver-gui-unit from build-gui at 74cbbf04, bin/evolver.exe 2.70a
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: CylinderTank radius 10 mm, height 30 mm, water, half full, 90 degrees, uniform gravity, no spin, mesh target 2 mm, study refinements 0; then fluid_solve in the CLI.
+- Observed: The energy falls without limit (-6.5e21, then -1.4e55) and ERROR 1258 follows.
+- Expected: A flat surface, or a refusal of the coarse start.
+- Error text: ERROR 1258: Division by zero in constraint 3 content component 1, edge 5.
+- Workaround: refine first. `r` and then fluid_solve converged to 683.5456.
+- Session: Claude Code, 2026-12-23 (relay D3)
+- Triage: probably the gap between a chord and the round wall; not confirmed. A 4 mm mesh with spin ran away too, after one refinement.
+- Status: Reproduced

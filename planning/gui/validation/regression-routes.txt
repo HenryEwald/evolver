@@ -102,6 +102,7 @@ sketch-tools
 design-commands
 tank-family
 planar-cavity
+steady-spin
 cad-import
 cad-convert
 cad-section

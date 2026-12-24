@@ -511,6 +511,7 @@ int main(int argc, char **argv)
         QString verifyDesignCommandsDir;
         QString verifyTankFamilyDir;
         QString verifyPlanarCavityDir;
+        QString verifySteadySpinDir;
         QString verifyCadImportDir;
         QString verifyCadConvertDir;
         QString verifyCadSectionDir;
@@ -588,6 +589,7 @@ int main(int argc, char **argv)
             else if (option == "--verify-design-commands") verifyDesignCommandsDir = value;
             else if (option == "--verify-tank-family") verifyTankFamilyDir = value;
             else if (option == "--verify-planar-cavity") verifyPlanarCavityDir = value;
+            else if (option == "--verify-steady-spin") verifySteadySpinDir = value;
             else if (option == "--verify-cad-import") verifyCadImportDir = value;
             else if (option == "--verify-cad-convert") verifyCadConvertDir = value;
             else if (option == "--verify-cad-section") verifyCadSectionDir = value;
@@ -836,6 +838,9 @@ int main(int argc, char **argv)
         });
         if (!verifyTankFamilyDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyTankFamilyDir] {
             app.exit(verifyTankFamily(shell, *engine, verifyTankFamilyDir));
+        });
+        if (!verifySteadySpinDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifySteadySpinDir] {
+            app.exit(verifySteadySpin(shell, *engine, verifySteadySpinDir));
         });
         if (!verifyPlanarCavityDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyPlanarCavityDir] {
             app.exit(verifyPlanarCavity(shell, *engine, verifyPlanarCavityDir));
