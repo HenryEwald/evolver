@@ -507,9 +507,18 @@ REAL ellipticKdmdm(REAL m)
      ((4*m-2)*ellipticE(m) + (2-5*m+3*m*m)*ellipticK(m))/4/m/m/(1-m)/(1-m);
 }
 
+// 1 - m*sin(phi)^2 for the derivatives of incompleteEllipticF, which are infinite at 0
+static REAL ellipticFdelta2(REAL phi,REAL m)
+{ REAL d2 = cos(phi)*cos(phi) + (1-m)*sin(phi)*sin(phi);
+  if ( !(d2 > 0.0) )
+     kb_error(8759,"incompleteEllipticF has no derivative where m*sin(phi)^2 is 1.\n",
+        RECOVERABLE);
+  return d2;
+}
+
 // derivative of incompleteEllipticF with respect to phi
 REAL incompleteEllipticFdphi(REAL phi,REAL m)
-{ return 1/sqrt(1 - m*sin(phi)*sin(phi));
+{ return 1/sqrt(ellipticFdelta2(phi,m));
 }
 
 
@@ -563,9 +572,16 @@ REAL incompleteEllipticF(REAL phi, REAL m)
   if ( m == 0 ) return phi;
   if ( m < 0 ) return (incompleteEllipticF(M_PI/2+phi,-m/(1-m))
                           - ellipticK(-m/(1-m)))/sqrt(1-m);
-  if ( sqrt(m)*sin(phi) > 1.0 )
+  // For m > 1 the integral is real only up to asin(1/sqrt(m)), and for m = 1 it is infinite at pi/2.
+  if ( (sqrt(m)*fabs(sin(phi)) > 1.0) || (m > 1.0 && fabs(phi) > M_PI/2) )
      kb_error(2425,"incompleteEllipticF domain violation, m*sin(phi)^2 > 1.\n",
         RECOVERABLE);
+  if ( m == 1.0 )
+  { if ( fabs(phi) >= M_PI/2 )
+       kb_error(2425,"incompleteEllipticF domain violation, infinite from pi/2 on when m is 1.\n",
+          RECOVERABLE);
+    return real_asinh(tan(phi));
+  }
   if ( m > 1.0 )
      return incompleteEllipticF(asin(sqrt(m)*sin(phi)),1/m)/sqrt(m);
 
@@ -609,14 +625,43 @@ REAL incompleteEllipticEdm(REAL phi,REAL m)
   return (incompleteEllipticE(phi,m)-incompleteEllipticF(phi,m))/2/m;
 }
 
+// (1/2)Integrate[sin(t)^2/(1-m*sin(t)^2)^(3/2)] up to an angle in [0,pi/2] with sine s, where c2 = cos^2 
+// and d2 = 1-m*s^2. This is s*dRF(c2,d2,1)/dm, so nothing cancels at m = 0 or m = 1.
+static REAL ellipticFdm(REAL s,REAL c2,REAL d2)
+{ REAL scale = 1/(c2 + 1 + d2); // get in nice range
+  return s*s*s/6*scale*sqrt(scale)*RD(c2*scale,scale,d2*scale);
+}
+
 // m derivative of incompleteEllipticF
 REAL incompleteEllipticFdm(REAL phi,REAL m)
-{ if ( m == 0 )
-     return (2*phi-sin(2*phi))/8;
-  return incompleteEllipticE(phi,m)/2/(m-1)/m
-          - incompleteEllipticF(phi,m)/2/m
-              + sin(2*phi)/4/(m-1)/sqrt(1-m*sin(phi)*sin(phi));
+{ REAL s = sin(phi), c = cos(phi);
+  REAL period = floor( (phi+M_PI/2)/M_PI );
+  REAL value = ellipticFdm(fabs(s),c*c,ellipticFdelta2(phi,m));
+
+  if ( sin(phi - period*M_PI) < 0.0 )
+    value = -value;
+  return value + (period ? 2*period*ellipticFdm(1.0,0.0,1-m) : 0.0);
 } // end incompleteEllipticFdm()
+
+// second m derivative of incompleteEllipticF, given its value F and m derivative Fm
+static REAL ellipticFdmdm(REAL phi,REAL m,REAL F,REAL Fm)
+{ REAL s2 = sin(2*phi), t = tan(phi);
+  REAL d2 = ellipticFdelta2(phi,m);
+  REAL T2,T4,T6;
+
+  // The equation below divides by m*(1-m). Close to its zeros use two terms of the Taylor series.
+  if ( fabs(m) < 3e-6 )
+    return 3./128*(12*phi-8*s2+sin(4*phi))
+        + m*5./512*(60*phi-45*s2+9*sin(4*phi)-sin(6*phi));
+  if ( fabs(1-m)*(1+t*t) < 3e-6 )
+  { REAL sec = sqrt(1+t*t);
+    T2 = (t*sec - real_asinh(t))/2;     // integrals of tan(t)^k/cos(t)
+    T4 = (t*t*t*sec - 3*T2)/4;
+    T6 = (t*t*t*t*t*sec - 5*T4)/6;
+    return 3./4*T4 + (m-1)*15./8*T6;
+  }
+  return (F/4 - (1-2*m)*Fm - s2/8/d2/sqrt(d2))/m/(1-m);
+}
 
 // value, all first, and all second derivatives of incompleteEllipticE
 REAL incompleteEllipticEseconds(
@@ -649,24 +694,12 @@ REAL incompleteEllipticFseconds(
   REAL phi, REAL m, /* input */
   REAL *dphi,REAL *dm,REAL *ddphi,REAL *ddm,REAL *dphidm  /* output */
   )
-{ REAL E,F;
+{ REAL F = incompleteEllipticF(phi,m); // first, for its domain check
   REAL s = sin(phi);
-  REAL s2 = sin(2*phi);
-  REAL d = sqrt(1-m*sin(phi)*sin(phi));
-  E = incompleteEllipticE(phi,m);
-  F = incompleteEllipticF(phi,m);
+  REAL d = sqrt(ellipticFdelta2(phi,m));
   *dphi = 1/d;
-  if ( m == 0 )
-  { *dm = (2*phi-s2)/8;
-    *ddm = 3./128*(12*phi-8*s2+sin(2*phi));
-  }
-  else
-  { *dm   = -E/2/(m-1)/m - F/2/m + s2/4/(m-1)/d;
-    *ddm = E/2/(m-1)/m/m + E/2/(m-1)/(m-1)/m
-          - (E-F)/4/(m-1)/m/m + F/2/m/m + s*s*s2/8/(m-1)/d/d/d
-          - s2/4/(m-1)/(m-1)/d + E/4/(m-1)/m/m
-          + F/4/m/m - s2/8/m/(m-1)/d;
-  }
+  *dm = incompleteEllipticFdm(phi,m);
+  *ddm = ellipticFdmdm(phi,m,F,*dm);
   *ddphi = m*cos(phi)*s/d/d/d;
   *dphidm = s*s/2/d/d/d;
   return F;

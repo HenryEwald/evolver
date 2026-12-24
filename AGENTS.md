@@ -133,6 +133,8 @@ cmake -P scripts/smoke.cmake
   `scripts/constant-check.py` with the same arguments (literals against run-time values, seconds).
 - For changes to element attributes or to `&&`, `||` and `not` in the same files, run `scripts/attribute-check.py` with
   the same arguments (derivatives, forces and Newton steps, seconds).
+- For changes to elliptic integrals in `userfunc.c` or the same files, run `scripts/elliptic-check.py` with the same
+  arguments (values, gradients and Hessians against quadrature, seconds).
 - For a custom session: `printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe`.
   Send `q` twice: once leaves the surface and once exits the datafile prompt.
   Avoid graphics commands during unattended validation.
