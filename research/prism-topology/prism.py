@@ -354,7 +354,7 @@ def evolve(exe, s, folder, name, commands):
 def relax(exe, s, folder, name, h, steps, newton=False):
     """Clean the mesh and iterate; the steps of size zero at the end only restore the volume."""
     return evolve(exe, s, folder, name, f"tidy({h}); g {steps}; " + (
-        "hessian_seek; hessian_seek; hessian_seek; " if newton else "") + "m 0; g 4;\n")
+        "hessian; hessian; hessian; " if newton else "") + "m 0; g 4;\n")
 
 
 def modes(exe, s, folder):

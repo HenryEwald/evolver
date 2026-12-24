@@ -64,3 +64,6 @@ Stage 3, declared at the same time:
 - Each merge is a transaction of its own, with the volume and turning limits of stage 2.
 - Expected after each merge: one more contact loop, Euler number still 2.
 - Control: a merge tried on the state right after stage 2, where the wetted part is long, is refused.
+- Start (added after stage 2 and before stage 3 was run): stage 2 ends at a saddle that is symmetric in x
+  and y. To take the same way down on every mesh, the liquid is first made 2% thinner along y. This picks
+  the walls y = 1 and y = -1; nothing in the physics prefers them.

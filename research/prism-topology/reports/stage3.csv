@@ -1,0 +1,4 @@
+h,merges,walls,control,energy_start,surgery,outcome,blocks,loops,energy_end,volume_error,wet0,wet1,wet2,wet3,wet4,modes,seconds
+0.2,0,,"refused: the wetted part is 1.9 long, over 0.1",6.5356495,none,settled,17,1,6.5356948,1.3322676e-15,2.3432172,0.10802854,0.10795206,0.10802854,0.10795206,"(3, 0)",4
+0.1,0,,"refused: the wetted part is 1.95 long, over 0.05",6.579574,none,settled,7,1,6.5796269,1.9984014e-15,2.3626372,0.13252545,0.13122145,0.13245968,0.13116574,"(3, 0)",4
+0.05,0,,"refused: the wetted part is 1.98 long, over 0.025",6.5768426,none,settled,7,1,6.5768631,3.5527137e-15,2.3575209,0.13368383,0.13392099,0.13363215,0.13394805,"(3, 0)",6
