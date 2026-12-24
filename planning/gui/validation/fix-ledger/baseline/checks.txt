@@ -6,6 +6,8 @@ Build: 678bab9c (program source unchanged since), worktree branch claude/fix-led
   sha256 (first 16)  evolver.exe 1872189df3e19d58  evolver-engine.exe af3fd0be782203cc
     evolver-gui.exe 0ddfef4169009ea3  evolver-gui-unit.exe 61e1397a387b423f  evolver-mcp.exe a357c998519a1712
 Host: Windows 11, 20 threads, one display at scale 1.5. The desktop was in use.
+From 01:23 another session ran three GUI routes from the main checkout at the same time. That overlaps the
+end of ui-sweep, limit-search and regime-map, the FIX-182 setup run and the second motion run.
 
 LEDGER WORDS (FIX-191)
   before  consistency.ps1 stops at FIX-059 "qualified on branch ...". A read of every entry finds 13 with a word
