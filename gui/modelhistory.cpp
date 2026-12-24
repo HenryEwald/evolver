@@ -132,6 +132,7 @@ QString ModelHistory::storeRoot() const
 
 void ModelHistory::reset()
 {
+    if(waiting>=0) { waiting=-1; notRestored(); }
     resumeUpdates();
     retire(0);
     states.clear();
@@ -216,7 +217,10 @@ void ModelHistory::refresh()
 {
     if(anchorPending && dumpRecord<0 && idle() && !loggingCommands(*shell.engine))
         QTimer::singleShot(0,this,[this,id=epoch] { if(epoch==id) startDump(); });
-    const bool available=ready();
+    if(waiting>=0 && !shell.engine->busy() &&
+       (shell.engine->ready || shell.engine->failed || shell.engine->finished))
+        QTimer::singleShot(0,this,[this] { resumeWaiting(); });
+    const bool available=ready() && waiting<0;
     undo->setEnabled(available && cursor>0 && baseFor(cursor-1)>=0);
     all->setEnabled(available && cursor>0);
     redo->setEnabled(available && !blocked && cursor+1<states.size() && baseFor(cursor+1)>=0);
@@ -504,7 +508,23 @@ void ModelHistory::evict()
     }
 }
 
-void ModelHistory::restore(int position)
+void ModelHistory::notRestored()
+{
+    shell.notify("History did not restore the state because the engine or the model changed. Try again.",8000);
+}
+
+// One attempt, when the display command has ended. Commands are refused until
+// then, so the accepted state is still the one that was asked about.
+void ModelHistory::resumeWaiting()
+{
+    if(waiting<0 || !shell.engine || shell.engine->busy()) return;
+    const int position=waiting;
+    waiting=-1;
+    if(ready()) restore(position,true);
+    else { notRestored(); refresh(); }
+}
+
+void ModelHistory::restore(int position,bool confirmed)
 {
     if(!ready() || position<0 || position>=states.size() || position==cursor) return;
     const int from=baseFor(position);
@@ -516,7 +536,7 @@ void ModelHistory::restore(int position)
             return;
         }
     }
-    if(!approved.contains(input) || blocked) {
+    if(!confirmed && (!approved.contains(input) || blocked)) {
         const auto id=epoch;
         QMessageBox box(QMessageBox::Question,"Restore model state",
             "Return to "+states.at(position).label+"?",QMessageBox::Ok|QMessageBox::Cancel,&shell);
@@ -531,7 +551,19 @@ void ModelHistory::restore(int position)
             "External effects cannot be undone. If replay fails, the model stays at the last result."+
             (blocked?QString("\n\nAll changes after the last listed state will be lost and cannot be redone."):QString()));
         box.setDefaultButton(QMessageBox::Cancel);
-        if(box.exec()!=QMessageBox::Ok || epoch!=id || !ready()) return;
+        if(box.exec()!=QMessageBox::Ok) return;
+        if(epoch!=id) { notRestored(); return; }
+        if(!ready()) {
+            // FIX-180: the question runs an event loop, so the automatic display
+            // command can start while it is open. It changes no model value.
+            const auto &records=shell.historyRecords;
+            if(!records.isEmpty() && records.last().outcome=="sent" &&
+               records.last().kind==CommandHistory::Kind::Display) {
+                waiting=position;
+                refresh();
+            } else notRestored();
+            return;
+        }
     }
     if(from==0) {
         QFile file(source);

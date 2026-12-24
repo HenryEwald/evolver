@@ -1208,9 +1208,11 @@ public:
     QString pictureStaleReason() const;
     // Label both views historical when the model moved past their picture.
     void reviewPicture();
-private:
-    bool displayRequested=false,contextReported=false;
+    // The one-time automatic "autodisplay on" of this engine session.
+    bool displayRequested=false;
     void requestDisplay();
+private:
+    bool contextReported=false;
 };
 int verifyShell(Shell &shell, const QString &directory);
 

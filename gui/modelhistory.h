@@ -31,7 +31,7 @@ public:
     void completed(int index,bool single);
     void refresh();
     void addRestore(QMenu *,QListWidgetItem *);
-    bool locked() const { return target>=0 && !sending; }
+    bool locked() const { return (target>=0 || waiting>=0) && !sending; }
     bool holdingFrame() const { return target>=0 && !finishing; }
     void resumeUpdates();
     // A state that cannot be replayed is still waiting for its saved state.
@@ -71,6 +71,8 @@ private:
     bool pressureNoted=false;
     QByteArray bytes;
     quint64 generation=0,epoch=0;
+    // An accepted restore that waits for the automatic display command.
+    int waiting=-1;
     int cursor=0,target=-1,next=0,base=0,dumpRecord=-1,folded=0,serial=0;
     QSet<QString> approved;
     int expectedRecord=-1;
@@ -84,7 +86,9 @@ private:
     int baseFor(int) const;
     QVector<int> bases() const;        // T3: baseFor of every state in one forward pass
     void populate();
-    void restore(int);
+    void restore(int,bool confirmed=false);
+    void resumeWaiting();
+    void notRestored();
     void advance();
     void fail(const QString &);
     QString ensureFolder(QString *why);

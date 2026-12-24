@@ -1,0 +1,37 @@
+FIX-169 AND FIX-180 / Undo after a typed refine / 2026-12-24 / D-269
+Windows 11, Qt 6.8.3, MinGW 13.1, build-gui, engine 2.70 from build-native-270. Real windows off the desktop.
+
+CAUSE (one for both entries)
+  The engine publishes its state before command_finished makes it ready. Shell queued the one-time "autodisplay on"
+  after the state only. When the two messages are read separately, as happens under load, the engine is not ready
+  yet and the request is skipped until a later state. It could then start while the Restore question was open.
+  ModelHistory::restore checked ready() after the answer and returned without a message, so the accepted Undo was
+  dropped: 96 facets, Undo on, Redo off, and only "System autodisplay on ok" after the trigger.
+
+FIX
+  Shell also requests the display when the command ends, which is the first ready boundary.
+  An accepted restore waits for a running display command, and other commands are refused meanwhile. If anything
+  else changed or occupies the engine, History says that the state was not restored.
+
+model-history, new checks (the overlap is forced)      old product code   candidate
+  display command follows the first ready boundary     FAIL               PASS
+  accepted Undo waits for the display command          FAIL               PASS
+
+REPEATED RUNS
+  Old product code, 9 model-history beside 21 section runs, 10 at a time: the original check "typed Step
+  reconstructed" failed by itself in 1 of 9 (51/52), with exactly the reported record. The new checks failed in
+  the others.
+  Candidate alone: 91/91.
+  Candidate, 18 runs beside 12 section runs, 10 at a time: 18 pass, 91/91 each.
+  Candidate, 30 runs, 10 at a time: 30 pass, 91/91 each.
+  An earlier version of the first new check cleared the request flag after every state, so extra display commands
+  were sent and 9 of 12 runs under load failed. It now does so for one state. The product code did not change.
+  Candidate GUI SHA256 5f14ce20f22486f4d9e1307e70cacc8f4c54ea0088a45ea0d6e780b2a6b69b81
+
+NEIGHBORS (candidate product code, 6 at a time beside 4 model-history runs)
+  evolution 97, checkpoints 179, session 95, files 116, startup 170, ide-session 71, settings 173, display 83,
+  agent 62, agent-attach 92, output-settings 198, actions 71, camera-commands 180, external-io 52, mesh 101,
+  element-reports 187: all pass. Unit: 477 suites, 16200 checks pass.
+  section failed 62/64 once in 13 runs. The old product code also fails it under load, 4 of 21 runs, including the
+  same two checks (FIX-408).
+  Not run: serial routes, which take focus or move the cursor.

@@ -1397,6 +1397,9 @@ void Shell::attachEngine(Engine *controller)
             QTimer::singleShot(0,this,[this] { if(settingsWindow) settingsWindow->refresh(); });
         auto pump=[this,session] {
             if(!currentEngineSession(session)) return;
+            // The state came before the engine was ready, so the request made
+            // for it can have been refused (FIX-180).
+            requestDisplay();
             pumpElementQueries();refreshConstraintView(*this);
         };
         if(display) {

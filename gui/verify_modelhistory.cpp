@@ -300,6 +300,47 @@ int verifyModelHistory(Shell &shell,Engine &engine,const QString &directory)
         }
         return 1;
     }
+    // FIX-169, FIX-180: under load the automatic display command could start
+    // while the Restore question was open, and the accepted restore was dropped.
+    auto displays=[&] {
+        int n=0;
+        for(const auto &row:shell.historyRecords) n+=row.kind==CommandHistory::Kind::Display;
+        return n;
+    };
+    // The state arrives before the engine is ready. Skip the request made for
+    // that one state, as when the two messages are read separately.
+    shell.displayRequested=false;
+    int shown=displays();
+    const auto published=shell.engine->stateChanged;
+    bool skipped=false;
+    shell.engine->stateChanged=[&] {
+        const bool first=!skipped;
+        skipped=true;
+        if(first) shell.displayRequested=true;
+        published();
+        if(first) QTimer::singleShot(0,&shell,[&shell] { shell.displayRequested=false; });
+    };
+    const bool sentRefine=shell.dispatch("r","Console") && wait();
+    shell.engine->stateChanged=published;
+    check(sentRefine && wait() && state()==refined && displays()==shown+1,
+          "display command follows the first ready boundary");
+    if(!check(shell.openModel(copy) && wait() && shell.dispatch("g 1","Console") && wait() &&
+              shell.dispatch("r","Console") && wait() && state()==refined,"fresh typed go and refine")) return 1;
+    bool overlapped=false;
+    shown=displays();
+    QTimer::singleShot(50,&shell,[&] {
+        auto box=qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        if(!box) return;
+        shell.displayRequested=false;
+        shell.requestDisplay();
+        overlapped=!shell.engine->ready || shell.engine->busy();
+        box->button(QMessageBox::Ok)->click();
+    });
+    undo->trigger();
+    const bool settled=wait();
+    log<<"settled "<<settled<<" overlapped "<<overlapped<<" display commands "<<displays()-shown<<Qt::endl;
+    if(!check(settled && overlapped && displays()==shown+1 && state()==step && redo->isEnabled(),
+              "accepted Undo waits for the display command")) return 1;
     QFile changed(copy);
     if(!changed.open(QIODevice::Append) || changed.write("\n// external change\n")<0) return 1;
     changed.close();
