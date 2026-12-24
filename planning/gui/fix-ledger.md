@@ -2688,7 +2688,8 @@ main used the same numbers for stabilization entries. Before the merge on
 - Workaround: Run layout.ps1 and git diff --check directly.
 - Session: Claude Code, 2026-12-22 (repository layout cleanup)
 - Triage: FIX-059 needs its owner to choose a status. Later entries may fail the same check.
-- Status: Reproduced
+- Resolution: thirteen entries used a word outside WORKFLOW.md (FIX-059, 182-184, 192-196, 233, 284, 333, 334). They now use the allowed words and keep the original on a "Recorded" line. The allowed words did not change, and consistency.ps1 completes. See [baseline checks](validation/fix-ledger/baseline/checks.txt).
+- Status: Fixed (c4ea8ca1, [baseline checks](validation/fix-ledger/baseline/checks.txt))
 
 ### FIX-192: Limit search Results dock evidence spreads apart and overflows
 
@@ -5000,3 +5001,35 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-23 (relay D3)
 - Triage: probably the gap between a chord and the round wall; not confirmed. A 4 mm mesh with spin ran away too, after one refinement.
 - Status: Reproduced
+
+### FIX-401: regression route `limit-search`: four preview, chooser and history checks fail at display scale 1.5
+
+- Date: 2026-12-24
+- Build: build-gui evolver-gui.exe at 678bab9c
+- Kind: broken
+- Class: application
+- Origin: unknown
+- Tried: routes.sh limit-search (regressions.ps1, off the desktop, display scale 1.5, with five other routes).
+- Observed: 1666/1670. "Study restores preview after review", "two-search chooser in report header", "edit marks unchanged report historical" and "undo restores current design" fail.
+- Expected: The route passes, as FIX-192 recorded (1639/1639).
+- Error text: none
+- Workaround: none
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 2)
+- Triage: not traced; one run. See [baseline checks](validation/fix-ledger/baseline/checks.txt).
+- Status: Reported
+
+### FIX-402: regression route `limit-search` in setup mode: volume search checks fail
+
+- Date: 2026-12-24
+- Build: build-gui evolver-gui.exe at 678bab9c
+- Kind: broken
+- Class: application
+- Origin: unknown
+- Tried: limit-search with EVOLVER_VERIFY_LIMIT_SETUP=1 and QT_SCALE_FACTOR=0.6666666667, off the desktop.
+- Observed: 1166/1170. "volume search needs no uniform gravity", "copied volume specification passes the shared MCP validation Missing required argument: design" and "undo restores gas and valid setup" fail. The fourth, "blocked with visible reason Select an active gas body.", is the kind of check in FIX-185.
+- Expected: The setup checks pass, and a copied volume specification is accepted by MCP validation.
+- Error text: none
+- Workaround: none
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 2)
+- Triage: not traced; one run. See [baseline checks](validation/fix-ledger/baseline/checks.txt).
+- Status: Reported
