@@ -1070,6 +1070,7 @@ void vertex_dump(
       }
     }
   }
+  if ( attr & NEGBOUNDARY ) outstring(" orientation -1 ");
   if ( attr & FIXED ) { sprintf(msg, " fixed "); outstring(msg); }
   if ( attr & HIT_PARTNER ) outstring(" hit_partner ");
   if ( attr & AXIAL_POINT ) 

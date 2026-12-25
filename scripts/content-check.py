@@ -320,7 +320,7 @@ for order in ('M 1', 'M 2'):
                     cases[name] = step(name, model, target, [order])
 
 # The end of an open chain slides on wall 1. Wall 2 is one-sided and not hit, so it changes nothing: the result must be
-# the one without it, also with -q. A negative number turns the integral, which only the classic calculation supports.
+# the one without it, also with -q. A negative number turns the integral.
 LOOSE = """string
 space_dimension 2
 constraint 1 content_rank RANK1
@@ -354,7 +354,7 @@ for ranks in ((1, 2), (2, 1), (1, 1)):
             text = text.replace('WALL', str(wall)).replace('TARGET', str(target))
             alone = text.replace(f'constraint {wall} constraint 2', f'constraint {wall}')
             name = f'step, string, ranks {ranks}, side {side}, constraint {wall}'
-            cases[name] = step(name, text, target, others=[(alone, ()), *([(alone, Q)] if wall > 0 else [])])
+            cases[name] = step(name, text, target, others=[(alone, ()), (alone, Q), (text, Q)])
 
 
 def declared(rank, value, boundary=False):

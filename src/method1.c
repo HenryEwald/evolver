@@ -63,6 +63,74 @@ void vertex_scalar_integral_init(
 
 /*********************************************************************
 *
+* function: vertex_constraint_weight()
+*
+* purpose:  Factor for the integral at a string model vertex. It is 1, except
+*           for the instances made from level-set constraints. Those take
+*           the orientation of the vertex. For content they also count the
+*           facets that use this constraint, by the same rules as
+*           calc_constr_content_v(). The hits can change in any step, so this
+*           is found at each evaluation.
+*
+* input:    area: integral to subtract from the facet areas, or NULL
+*/
+
+static int vertex_constraint_weight(
+  struct method_instance *mi,
+  vertex_id v_id,
+  REAL *area
+)
+{ int sign,j;
+  int weight = 0;
+  int min_rank,max_rank,rank;
+  conmap_t *conmap;
+  body_id b_id;
+  edge_id e_id,start_e;
+
+  if ( !mi->connum || (web.representation != STRING) ) return 1;
+  sign = (get_vattr(v_id) & NEGBOUNDARY) ? -1 : 1;
+  if ( !(mi->flags & BODY_INSTANCE) ) return sign;
+
+  conmap = get_v_constraint_map(v_id);
+  for ( j = 1 ; j <= (int)conmap[0] ; j++ )
+    if ( (conmap[j] & CONMASK) == (conmap_t)mi->connum ) break;
+  if ( (j > (int)conmap[0]) || !(conmap[j] & CON_HIT_BIT) ) return 0;
+  content_rank_range(conmap,1,&min_rank,&max_rank);
+  rank = get_constraint(mi->connum)->content_rank;
+
+  b_id = GEN_QUANT(mi->quants[0])->b_id;
+  e_id = start_e = get_vertex_edge(v_id);
+  if ( valid_id(e_id) )
+  do
+  { facetedge_id fe,start_fe;
+
+    fe = start_fe = get_edge_fe(e_id);
+    if ( valid_id(fe) && !(get_eattr(e_id) & NONCONTENT) )
+    do
+    { facet_id f_id = get_fe_facet(fe);
+      int inside = valid_id(get_prev_edge(fe)) && (min_rank == max_rank);
+
+      fe = get_next_facet(fe);
+      if ( inside || !valid_id(f_id) ) continue; /* the two edges cancel */
+      if ( inverted(f_id) ? (rank > min_rank) : (rank < max_rank) ) continue;
+      if ( equal_id(b_id,get_facet_body(f_id)) )
+      { weight--;
+        if ( area ) add_facet_area(f_id,-sign*(*area));
+      }
+      if ( equal_id(b_id,get_facet_body(inverse_id(f_id))) )
+      { weight++;
+        if ( area && !valid_id(get_facet_body(f_id)) ) /* once a facet */
+          add_facet_area(f_id,-sign*(*area));
+      }
+    } while ( valid_id(fe) && !equal_id(fe,start_fe) );
+    e_id = get_next_tail_edge(e_id);
+  } while ( valid_id(e_id) && !equal_id(e_id,start_e) );
+
+  return sign*weight;
+} // end vertex_constraint_weight()
+
+/*********************************************************************
+*
 * function: vertex_scalar_integral()
 *
 * purpose:  method value
@@ -74,6 +142,9 @@ REAL vertex_scalar_integral(struct qinfo *v_info)
   struct method_instance *mi = METH_INSTANCE(v_info->method);
   
   area = eval(mi->expr[0],v_info->x[0],v_info->id, NULL);
+
+  if ( mi->connum )
+    return area*vertex_constraint_weight(mi,v_info->id,&area);
 
   if ( mi->flags & DEFAULT_INSTANCE )
   { /* add to facet area */
@@ -117,6 +188,14 @@ REAL vertex_scalar_integral_grad(struct qinfo *v_info)
   eval_all(mi->expr[0],v_info->x[0],SDIM,&value,
      v_info->grad[0],v_info->id);
 
+  if ( mi->connum )
+  { int i;
+    int weight = vertex_constraint_weight(mi,v_info->id,NULL);
+    value *= weight;
+    for ( i = 0 ; i < SDIM ; i++ )
+      v_info->grad[0][i] *= weight;
+  }
+
   return value;
 } // end vertex_scalar_integral_grad()
 
@@ -135,6 +214,17 @@ REAL vertex_scalar_integral_hess(struct qinfo *v_info)
 
   eval_second(mi->expr[0],v_info->x[0],SDIM,&value,
         v_info->grad[0], v_info->hess[0][0],v_info->id);
+
+  if ( mi->connum )
+  { int i,j;
+    int weight = vertex_constraint_weight(mi,v_info->id,NULL);
+    value *= weight;
+    for ( i = 0 ; i < SDIM ; i++ )
+    { v_info->grad[0][i] *= weight;
+      for ( j = 0 ; j < SDIM ; j++ )
+        v_info->hess[0][0][i][j] *= weight;
+    }
+  }
   return value;
 } // end vertex_scalar_integral_hess()
 

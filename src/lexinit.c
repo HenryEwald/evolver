@@ -2414,6 +2414,17 @@ void read_vertices()
             /* projection later, after all vertex info read in */
             break;
 
+            case ORIENTATION_TOK:
+              tok = gettok(INTEGER_TOK);
+              if ( tok != INTEGER_TOK )
+              { kb_error(8772,"ORIENTATION value missing.\n",DATAFILE_ERROR);
+                break;
+              }
+              if ( yylval.i < 0 ) set_attr(vlist[k],NEGBOUNDARY);
+              else unset_attr(vlist[k],NEGBOUNDARY);
+              tok = yylex();
+              break;
+
             case EDGES_TOK: case FACES_TOK: case BODIES_TOK: case READ_TOK: 
             case LEAD_INTEGER_TOK: case LEAD_INTEGER_AT_TOK: case NO_TOKEN:
                 more_attr = 0 ; break;  /* error recovery */

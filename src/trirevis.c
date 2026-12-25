@@ -2819,7 +2819,6 @@ void apply_vertex_content_meths(vertex_id v_id)
 { struct boundary *bdry;
   edge_id e_id,first_e;
   facetedge_id fe,first_fe;
-  int min_rank,max_rank;
   int k,concount,sides;
   
   if ( web.representation != STRING )
@@ -2831,15 +2830,14 @@ void apply_vertex_content_meths(vertex_id v_id)
 
   remove_body_methods(v_id);
 
-  content_rank_range(get_v_constraint_map(v_id),1,&min_rank,&max_rank);
+  /* Every body at the vertex gets the integral of every constraint. The method
+     finds sign, hits and ranks, see vertex_constraint_weight(). */
   concount = (int)get_v_constraint_map(v_id)[0];
   for ( k = 1 ; k <= concount ; k++ )
   { /* map might have moved, so get it anew */
     int connum = get_v_constraint_map(v_id)[k] & CONMASK;
-    struct constraint *con = get_constraint(connum);
-    int rank = con->content_rank;
 
-    if ( !(con->attr & CON_CONTENT) ) continue;
+    if ( !(get_constraint(connum)->attr & CON_CONTENT) ) continue;
     e_id = first_e;
     do
     { first_fe = fe = get_edge_fe(e_id);
@@ -2848,13 +2846,12 @@ void apply_vertex_content_meths(vertex_id v_id)
       { facet_id f_id = get_fe_facet(fe);
         fe = get_next_facet(fe);
         if ( !valid_id(f_id) ) continue;
-        if ( inverted(f_id) ? (rank > min_rank) : (rank < max_rank) ) continue;
         for ( sides = 0 ; sides < 2 ; sides++ )
         { body_id b_id = get_facet_body(sides ? inverse_id(f_id) : f_id);
           if ( valid_id(b_id) )
           { int methnum = create_body_constraint_content_method(b_id,connum);
             attach_method_num(get_body_volquant(b_id),methnum);
-            apply_method_num(sides ? v_id : inverse_id(v_id),methnum);
+            apply_method_num(v_id,methnum);
           }
         }
       } while ( valid_id(fe) && !equal_id(fe,first_fe) );
