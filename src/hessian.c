@@ -1791,7 +1791,8 @@ void hessian_init(
 
   vproj_base = (REAL**)mycalloc(vproj_count*SDIM,sizeof(REAL*));
   vproj_space = (REAL*)mycalloc(total_proj*SDIM,sizeof(REAL));;
-  conhess_base = dmatrix3(total_conhess,SDIM-1,SDIM);
+  /* a boundary can have as many parameters as dimensions */
+  conhess_base = dmatrix3(total_conhess,SDIM,SDIM);
   vproj_spot = vproj_alloc = conhess_alloc = 0;
 
   /* populate vertex list vproj and conhess */
