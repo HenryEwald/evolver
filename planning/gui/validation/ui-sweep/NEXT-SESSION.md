@@ -96,6 +96,7 @@ Next steps:
   (`planning/gui/validation/button-roles/baseline/windows/`). Ask the user
   whether to add a 150% baseline from a pre-change build or run that check
   at QT_SCALE_FACTOR 1/2 only. Do not generate a baseline from the current build.
+  Done 2026-12-24: the user approved captures of the current ribbon (FIX-097).
 - critical-fill 5: run attended (window must hold the Windows foreground).
 - channel-physics runs 4.75 h (3256 checks). Find why, or split it; run it
   with `-TimeoutMinutes 0`.

@@ -26,9 +26,9 @@ FIX-097  visual-styles, check (d), 150 failures at 150 % and at 200 %: program f
 FIX-097  "98304 facet model prepared / displayed", "6144 displayed": test fault. History dumps the state after a command, so
   the engine was ready and then busy again, and the next command was refused. The route now uses Verify::settled.
   Failed in 1 of 2 runs before. Passed in all 5 runs after.
-FIX-097  check (e), Design ribbon against design-ribbon-*.png: stale capture, NOT FIXED. The captures are of 5 December
+FIX-097  check (e), Design ribbon against design-ribbon-*.png: stale capture, replaced (see CAPTURES). The captures are of 5 December
   (2e3d8750) and D-259 then added the Insert and SHAPE groups. Now 1592x124 against 1268x135 at ratio 1, 2548x248 against
-  2456x270 at ratio 2, and no capture at 1.5. A new capture needs the user's approval.
+  2456x270 at ratio 2, and no capture at 1.5.
 FIX-106, FIX-141  The routes asked Windows for the foreground. They now set Qt's active window (WorkspaceEvidence::activate),
   which needs no foreground and leaves the user's keyboard alone.
 FIX-140  Repaired by af993436 before this branch: the route follows the fold order of D-259, the start card rule of QA-009
@@ -41,9 +41,16 @@ AFTER
 Minimized: motion 48/48, ide-editor 126/126, ide-math 62/62, critical-point 72/72, workspace-navigation 181/181.
 Foreground held by another program: workspace-navigation 181/181, workspace-visual 231/231.
 Neither: motion 48/48, workspace-navigation 181/181, workspace-visual 231/231, design-layout 170/170, layout 13/13,
-  ide-port-chrome 187/187. visual-styles 233/235, only check (e).
+  ide-port-chrome 187/187. visual-styles 233/235, only check (e), before the new captures.
 Unit suites: 482 suites, 16400 passed, 0 failed.
 startup 180/181: the energy of FIX-415, open before this task.
 early-fixes 40/48: the 8 Browser box checks use a screen grab, which is white on a private desktop.
 visual-styles at ratio 2 also fails "Legacy matches every VP1 baseline probe", with the old icon size too: the viewport is
   1276 px high and the capture is of a lower one. All 224 probes match.
+
+CAPTURES (check (e), after the user's approval of 2026-12-24)
+design-ribbon-{dark,light}@{1,1.5,2}.png come from the runs of build 3a035e58 above (QT_SCALE_FACTOR 0.6666666667, 1,
+1.3333333333 on this 150 % screen). Dark shows the DESIGN tab and light the STUDY tab, as the old captures did.
+Three new runs of the same build, side by side on private desktops, against them: 0 pixels differ in all six images.
+visual-styles at ratio 1 235/235, at 1.5 235/235, at 2 234/235 (only the VP1 probe check described above).
+The message of check (e) still says "pre-change capture"; it means the capture in the baseline folder.

@@ -5785,7 +5785,9 @@ grouped under small uppercase captions. A surface has one filled action, and a
   - (e) the Design ribbon pixel-identical to a capture from the pre-change
     build, outside the alias button's ink. Baselines are per platform and scale
     in `validation/button-roles/baseline/<platform>/`; a platform without one
-    fails.
+    fails. Since 2026-12-24 the Windows captures show the ribbon after D-259, at
+    100, 150 and 200 % (FIX-097). The user allows replacing a capture that an
+    accepted change made stale.
 
 ## D-254 - Evolve toolbar row in button roles (2026-12-05)
 

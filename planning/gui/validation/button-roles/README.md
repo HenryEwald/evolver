@@ -64,8 +64,10 @@ sideways before the change.
 the pre-change build's Design ribbon captures; they are identical to the
 `before/` ribbon images. Check (e) compares against
 `baseline/<platform>/`. The Windows captures in `baseline/windows/` were
-recorded at 100% and 200% from pre-merge `main` (`4a4837f3`) with the same
-capture routine and a private settings store.
+replaced on 2026-12-24 with the user's approval (FIX-097): D-259 had added the
+Insert and SHAPE groups. They show the ribbon of build `3a035e58` at 100%, 150%
+and 200%, taken with the same capture routine. The earlier ones, from pre-merge
+`main` (`4a4837f3`), are in git at `2e3d8750`.
 
 ## The check
 
