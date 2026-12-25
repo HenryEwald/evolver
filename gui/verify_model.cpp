@@ -23,6 +23,7 @@
 #include "commandhistory.h"
 #include "shell.h"
 #include "verifyhistory.h"
+#include "verify_workspacecommon.h"
 #include "actions.h"
 #include "selection.h"
 #include "viewport.h"
@@ -278,12 +279,15 @@ int verifyModel(Shell &shell, Engine &engine, const QString &directory)
           "once published, the edit is applied rather than still pending");
     {
         // A value being typed survives the rebuild a published snapshot makes.
+        // FIX-406: hasFocus() needs an active window, and Windows may refuse one.
+        WorkspaceEvidence::activate(shell);
         QPointer<QLineEdit> typing = field("modelParameter_angle");
         if (typing) { typing->setFocus(); typing->selectAll(); QTest::keyClicks(typing, "45"); }
         const int records = shell.historyRecords.size();
         check(typing && typing->isModified() && shell.dispatch("print 2+2", "Review") && ready(),
               "an unrelated command runs while a parameter value is being typed");
         settle();
+        WorkspaceEvidence::activate(shell);
         auto rebuilt = field("modelParameter_angle");
         check(rebuilt && !typing && rebuilt->text() == "45" && rebuilt->hasFocus() &&
               Verify::commandsSince(shell.historyRecords,records).size() == 1 &&

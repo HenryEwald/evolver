@@ -9,6 +9,7 @@
 #include "stlexportpanel.h"
 #include "../shell.h"
 #include "../engine.h"
+#include "../verifysettle.h"
 #include "../viewport.h"
 #include "../theme.h"
 #include "../fluid/browseroverlay.h"
@@ -234,7 +235,8 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
         QFile::remove(dmp);
         check(shell.dispatch("dump \"" + QDir::fromNativeSeparators(dmp) + "\"", "Console") && idle() &&
               waitFor([&] { return QFileInfo(dmp).size() > 0; }, 10000), "dumped the refined cube to cube-r.dmp");
-        QTest::qWait(100);
+        // FIX-457: History's own dump of the state follows, and can advance the revision.
+        check(Verify::settled(shell, *shell.engine), "the engine settles before the live revision is read");
         Engine *const liveEngine = shell.engine;
         const quint64 liveGeneration = liveEngine->stateGeneration, liveRevision = liveEngine->stateRevision;
         const QString liveModel = shell.loadedModelPath;
@@ -592,7 +594,7 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
         QFile::remove(dmp);
         check(shell.dispatch("dump \"" + QDir::fromNativeSeparators(dmp) + "\"", "Console") && idle() &&
               waitFor([&] { return QFileInfo(dmp).size() > 0; }, 10000), "dumped the refined halfcat to halfcat-r.dmp");
-        QTest::qWait(100);
+        check(Verify::settled(shell, *shell.engine), "the engine settles after the halfcat dump");
         const quint64 dumpedRevision = shell.engine->stateRevision;
         note(QString("revision %1 before the dump, %2 after").arg(halfRevision).arg(dumpedRevision));
         c->chooseMesh = [dmp] { return dmp; };

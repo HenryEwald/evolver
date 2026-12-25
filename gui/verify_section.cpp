@@ -1,5 +1,6 @@
 ﻿#include "shell.h"
 #include "verifyhistory.h"
+#include "verifysettle.h"
 #include "engine.h"
 #include "commandhistory.h"
 #include <QAction>
@@ -29,7 +30,8 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
     QTextStream log(&file);bool passed=true;
     auto check=[&](bool ok,const QString &name){log<<(ok?"PASS ":"FAIL ")<<name<<'\n';log.flush();passed&=ok;};
     auto wait=[&](auto condition){QElapsedTimer t;t.start();while(!condition()&&t.elapsed()<30000)QTest::qWait(20);return condition();};
-    auto ready=[&](Engine &e){return wait([&]{return e.ready&&!e.busy()&&e.inputContext().isEmpty();})&&(QTest::qWait(100),e.ready&&!e.busy());};
+    // FIX-408: one sample 100 ms after a command can land in History's own dump.
+    auto ready=[&](Engine &e){return Verify::settled(shell,e);};
     auto typed=[&](Engine &e,const QString &text){return e.submit(text)&&ready(e);};
     auto &v=*shell.viewport;
     check(ready(engine)&&wait([&]{return v.hasSnapshot();}),"cube snapshot arrives at READY_MAIN");
