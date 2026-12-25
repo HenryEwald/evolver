@@ -209,7 +209,7 @@ void sqcurve_method_init(
          { REAL sum = 0.0;
            for ( i = 0 ; i < oncount ; i++ )
              for ( j = 0 ; j < SDIM ; j++ )
-             { sum += af[i]*seconds[i][k][j]*gaf[j];
+             { sum -= af[i]*seconds[i][k][j]*gaf[j]; /* tangential part of force */
                sum += vc->force[j]*seconds[i][k][j]*af[i];
              }
            vc->fpgradf[k] = -2*sum;

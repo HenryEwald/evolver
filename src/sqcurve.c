@@ -185,6 +185,49 @@ struct curve_partials { REAL force[MAXCOORD];  /* by area gradient */
                         REAL area;             /* by star area */
                       };
 
+/* Adds the derivative by position of P force . vec to grad, where P is the
+   projection to the tangent space of the constraints, which turns with the
+   position. With Q = 1-P = G M^-1 G^T for the constraint gradients G, the
+   change is -(P vec).dG M^-1 G^T force - (P force).dG M^-1 G^T vec. */
+static void turning_partials(
+  vertex_id v_id,
+  int concount,
+  struct constraint **con,
+  REAL *force,  /* before projection */
+  REAL *vec,    /* before projection */
+  REAL *grad
+)
+{ REAL *x = get_coord(v_id);
+  REAL g[MAXCONHIT][MAXCOORD];
+  REAL fc[MAXCONHIT],vc[MAXCONHIT];        /* M^-1 G^T force, M^-1 G^T vec */
+  REAL fperp[MAXCOORD],vperp[MAXCOORD];
+  REAL value;
+  MAT2D(m,MAXCONHIT,MAXCONHIT);
+  MAT2D(hess,MAXCOORD,MAXCOORD);
+  int i,j,k;
+
+  constr_proj(TANGPROJ,concount,con,x,force,fperp,NULL,NO_DETECT,v_id);
+  constr_proj(TANGPROJ,concount,con,x,vec,vperp,NULL,NO_DETECT,v_id);
+  for ( k = 0 ; k < 2 ; k++ )
+  { REAL *c = k ? vc : fc;
+    for ( i = 0 ; i < concount ; i++ )
+      eval_all(con[i]->formula,x,SDIM,&value,g[i],v_id);
+    for ( i = 0 ; i < concount ; i++ )
+    { c[i] = SDIM_dot(g[i],(k ? vec : force));
+      for ( j = 0 ; j < concount ; j++ )
+        m[i][j] = SDIM_dot(g[i],g[j]);
+    }
+    mat_approx_solve(m,concount,c);
+  }
+  for ( i = 0 ; i < concount ; i++ )
+  { eval_second(con[i]->formula,x,SDIM,&value,g[i],hess,v_id);
+    for ( j = 0 ; j < SDIM ; j++ )
+      for ( k = 0 ; k < SDIM ; k++ )
+        grad[j] -= hess[j][k]*(fc[i]*(vec[k]-vperp[k])
+                                + vc[i]*(force[k]-fperp[k]));
+  }
+} // end turning_partials()
+
 static REAL vertex_curvature(
   vertex_id v_id,
   int kind,  /* CURV_SQUARE or CURV_MEAN */
@@ -300,7 +343,10 @@ static REAL vertex_curvature(
       p->normal[i] += df*force[i] + dn*normal[i];
     }
     if ( oncount )
-    { /* the projection is symmetric, so apply it to the partials */
+    { turning_partials(v_id,oncount,con,vc->force,p->force,p->x);
+      if ( project_normal )
+        turning_partials(v_id,oncount,con,vc->normal,p->normal,p->x);
+      /* the projection is symmetric, so apply it to the partials */
       constr_proj(TANGPROJ,oncount,con,get_coord(v_id),
                             p->force,perp,NULL,NO_DETECT,v_id);
       for ( j = 0 ; j < SDIM ; j++ )

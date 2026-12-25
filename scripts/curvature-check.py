@@ -22,7 +22,7 @@ FLAT = [(5, 0, 0), (6, 0, 0), (5, 1, 0), (4, 0, 0), (5, -1, 0)]
 FLAT_F = [(1, 2, 3), (1, 3, 4), (1, 4, 5), (1, 5, 2)]
 
 
-def model(head, flat=False, scale=1.0, vertex='', fixed=0):
+def model(head, flat=False, scale=1.0, vertex='', fixed=0, on=None):
     points, faces = list(OCTA), list(OCTA_F)
     if flat:
         points = FLAT + points
@@ -38,7 +38,7 @@ def model(head, flat=False, scale=1.0, vertex='', fixed=0):
         rows.append(row)
     text = head + '\nvertices\n'
     for i, p in enumerate(points, 1):
-        text += f"{i} {' '.join(repr(scale*c) for c in p)}{' fixed' if flat and 1 < i < 6 or i == fixed else ''} {vertex}\n"
+        text += f"{i} {' '.join(repr(scale*c) for c in p)}{' fixed' if flat and 1 < i < 6 or i == fixed else ''} {vertex}{(on or {}).get(i, '')}\n"
     text += 'edges\n' + ''.join(f'{n} {a} {b}\n' for (a, b), n in edges.items())
     return text + 'faces\n' + ''.join(f"{n} {' '.join(map(str, r))}\n" for n, r in enumerate(rows, 1))
 
@@ -101,6 +101,56 @@ for scale in (1.0, .1, 10.0):
         cases[f"self_similar scale {scale:g} {' '.join(options)}"] = gradient(
             f'g-self-{scale}-{len(options)}', 'parameter self_sim_coeff = 0.3\n' + SQ, ['self_similar'], options,
             scale=scale)
+
+
+# FIX-428: the tangent plane of a vertex on a curved constraint turns when the vertex moves along the constraint.
+WALLS = '''constraint 1
+formula: x^2 + y^2 + z^2 = 1.05
+constraint 2
+formula: x*y + z + 0.2*x^3 = 1.02
+constraint 3
+formula: x + 2*y = 0.4
+'''
+ONE, TWO, FLATWALL = ' constraint 1', ' constraint 1 constraint 2', ' constraint 3'
+
+
+def tangential(name, head, on, toggles=(), options=(), h=1e-3):
+    """Vertex 5 is on the constraints. Compare its force with the energy along one or two curves in them, found by moving
+    the vertex and projecting it back. The other vertices keep their places."""
+    def check():
+        loop = ['define vertex attribute kf real[3]', *(f'set vertex kf[{i}] __force[{i}]' for i in (1, 2, 3)),
+                *(f'{c}0 := vertex[5].{c}' for c in 'xyz'), 'autorecalc off']
+        for axis in 'xyz':
+            for k in (-2, -1, 1, 2):
+                loop += [f'set vertex[5] {c} {c}0{f" + ({k*h!r})" if c == axis else ""}' for c in 'xyz']
+                loop += ['recalc', 'printf "@v=%.15g @v=%.15g @v=%.15g @v=%.15g\\n",vertex[5].x,vertex[5].y,vertex[5].z,total_energy']
+        loop += ['printf "@v=%.15g @v=%.15g @v=%.15g\\n",vertex[5].kf[1],vertex[5].kf[2],vertex[5].kf[3]']
+        setup = ['set facet tension 0', *(t + ' on' for t in toggles), 'recalc', 'm 0', 'g 1']
+        code, text = run(name, WALLS + head + '\n' + model('', on={5: on}), setup + loop, options)
+        v = values(text)
+        if code or 'ERROR' in text or len(v) != 51:
+            return False, text[-700:]
+        force, worst, size = v[48:], 0, 0
+        for a in range(3):
+            row = [v[16*a + 4*k:16*a + 4*k + 4] for k in range(4)]
+            d = [(row[0][i] - 8*row[1][i] + 8*row[2][i] - row[3][i])/12/h for i in range(4)]
+            size = max(size, abs(d[3]))
+            worst = max(worst, abs(d[3] + sum(f*x for f, x in zip(force, d))))
+        return size > 1e-2 and worst < 1e-6*size, f'largest {size:.6g}, worst difference {worst:.3g}'
+    return check
+
+
+for label, head in (('mean', MEAN), ('square', SQ), ('both', BOTH)):
+    for place, on in (('sphere', ONE), ('two constraints', TWO), ('plane', FLATWALL)):
+        for toggles in ((), ('normal_curvature',), ('effective_area',)):
+            cases[f"{label} on {place} {' '.join(toggles)}"] = tangential(f't-{label}-{place}-{toggles}', head, on, toggles)
+        cases[f'{label} on {place} h0'] = tangential(f't-{label}-{place}-h0', 'parameter h_zero = 0.4\n' + head, on)
+        cases[f'{label} on {place} normal h0'] = tangential(f't-{label}-{place}-nh0', 'parameter h_zero = 0.4\n' + head, on,
+                                                            ['normal_curvature'])
+for place, on in (('sphere', ONE), ('two constraints', TWO)):
+    cases[f'square on {place} self_similar'] = tangential(f't-self-{place}', 'parameter self_sim_coeff = 0.3\n' + SQ, on,
+                                                          ['self_similar'])
+    cases[f'square on {place} -q'] = tangential(f't-q-{place}', SQ, on, options=('-q',))
 
 
 def energies(name, wanted):
