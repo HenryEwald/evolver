@@ -1,0 +1,46 @@
+Regression routes and foreground (FIX-401, 406, 408, 435, 438, 457), 2026-12-25
+
+Base: a94193d0 (GUI sources of e203d22c). Candidate: 99498cf4 on claude/fix-ledger. Windows 11, Qt 6.8.3, MinGW 13.1,
+display scale 1.5. sha256 (first 16) candidate evolver-gui.exe 045306cdd8e187df, evolver-gui-unit.exe 8e57ccba09614a85.
+
+CAUSES AND FIXES
+  FIX-435  Application fault, not the route. The two traces run one after the other. A worker lost while a probe was
+           being loaded or measured was not recorded as a worker exit, so "Retry once" never retried it. Only a loss
+           during the solve or the dump was. The route's first loss fell in the measure stage, and its second then
+           hit the reverse trace. Every stage now uses one test for a lost worker. (e794b5fd, gui/mcp)
+  FIX-438  WA_ShowWithoutActivating covers only the first show of a window. Dialogs, menus and activateWindow() came
+           to the front later. With EVOLVER_VERIFY_NO_FOCUS a CBT hook now refuses each activation of a window of the
+           GUI thread. (f25a24b2)
+  FIX-406  The check needs hasFocus(), and Windows refuses to activate a window behind the user's program. The route
+           now sets Qt's active window, before the typing and before the check. (ca6b5df4)
+  FIX-408  The route sampled readiness once, 100 ms after a command, and could meet History's own dump. It now waits
+           with Verify::settled. (ca6b5df4)
+  FIX-457  Same cause. Measured after "dump" in 16 of 16 runs: History's save was still pending, and it advanced the
+           revision once, 173 to 359 ms after the command. The route read the revision after about 100 ms. It now
+           waits with Verify::settled. (ca6b5df4)
+  FIX-401  The route found the replaced report, which Qt keeps until a wait ends, and its deletion cleared the preview.
+           The Steady spin overlay also redrew the viewport without end. Fixed in 29307701 on main (FIX-343, FIX-344,
+           FIX-345 there), cherry-picked unchanged as 99498cf4.
+
+RESULTS                                                base                       candidate
+  limit-search, setup 4 (FIX-435)                      9/10, retry never ran      23/23 in 2 of 2 runs
+  limit-search, no setup number, private desktop       1666/1670, 917 s           1671/1671, 774 s
+  section, 3 rounds of 8 side by side                  13 of 24 runs pass         24 of 24
+  model, 8 side by side, off the desktop               1 of 8                     8 of 8
+  stl-export, rounds of 8 side by side                 16 of 16 (did not fail)    24 of 24
+  Foreground, sampled every 0.2 s on the user's desktop while model, section, stl-export, early-fixes and
+  design-start ran with EVOLVER_VERIFY_NO_FOCUS=1:
+    base       evolver-gui in front in 36 of 47 samples
+    candidate  0 of 49; all five routes pass
+  fluid-vanes child with EVOLVER_VERIFY_NO_FOCUS=1, private desktop: 158/158 (10 activations refused)
+
+NEIGHBORS (candidate)
+  limit-search setups 1, 2, 3, 5, 6: 1186/1186, 11/11, 10/10, 41/41, 42/42
+  model-history 91/91, early-fixes 59/59, layout 13/13, sequence 125/125, files 116/116
+  Before 99498cf4: settings 173/173, critical-point 72/72
+  483 unit suites, 16449 checks, 0 failed. MCP conformance: 11 groups pass.
+  Not run: the serial routes, except the fluid-vanes child above.
+
+LIMITS
+  The base did not repeat the FIX-457 failure here; two earlier runs of 9 did (task 48.5). The proof is the measured
+  delay. The FIX-435 route loses a worker during measurement. The load stage uses the same test and was not run.

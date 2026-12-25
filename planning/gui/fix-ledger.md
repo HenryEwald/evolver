@@ -5089,7 +5089,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 2)
 - Triage: not traced; one run. See [baseline checks](validation/fix-ledger/baseline/checks.txt).
-- Status: Reported
+- Status: Fixed | 99498cf4, the route used replaced panels; also stops the idle redraw (29307701 on main), [route and focus checks](validation/fix-ledger/routes-focus/checks.txt)
 
 ### FIX-402: regression route `limit-search` in setup mode: volume search checks fail
 
@@ -5169,7 +5169,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Compare with a base run on the same host.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 8)
 - Triage: Cause not confirmed. The check needs hasFocus(), and the window is not the active one. FIX-149 lists the same check among six failures, but its History-row fix does not cover this one.
-- Status: Reported
+- Status: Fixed | ca6b5df4, the route sets the active window itself, [route and focus checks](validation/fix-ledger/routes-focus/checks.txt)
 
 ### FIX-407: session_open right after session_close can be refused with "budget: engines"
 
@@ -5201,7 +5201,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Run the route again with fewer windows.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 12)
 - Triage: Likely cause, not confirmed: the route samples readiness once, 100 ms after a command, and History's own dump can still be running then.
-- Status: Reported
+- Status: Fixed | ca6b5df4, the route waits for the settled engine; the triage was right, [route and focus checks](validation/fix-ledger/routes-focus/checks.txt)
 
 ### FIX-409: A rejected step keeps the volume that diffusion moved
 
@@ -5639,7 +5639,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 37)
 - Triage: Fails in every run, before and after task 37. Cause not traced. The rows suggest that the two traces run at the same time, so the route ends one worker of each.
-- Status: Reproduced
+- Status: Fixed | e794b5fd, application fault: a worker lost while measuring was never retried, [route and focus checks](validation/fix-ledger/routes-focus/checks.txt)
 
 ### FIX-436: agent overlay: a callout on a control inside a highlighted dock shows only its number
 
@@ -5689,7 +5689,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: run the route on a separate Windows desktop (0 of 83 samples). Screen grabs are white there, so early-fixes loses 8 checks.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 40)
 - Triage: find which window activates. VerificationWindows in gui/main.cpp sets WA_ShowWithoutActivating on Polish only.
-- Status: open
+- Status: Fixed | f25a24b2, every activation is refused, not only the first show, [route and focus checks](validation/fix-ledger/routes-focus/checks.txt)
 
 ### FIX-439: Opening Results during a sweep takes about 100 ms at a pixel ratio of 3
 
@@ -5989,4 +5989,4 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: run the route again.
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.5)
 - Triage: the engine probably advances the revision when History dumps the state after a refine. Verify::settled in gui/verifysettle.h is the wait for that. Not confirmed.
-- Status: Reproduced | 1 of 9 runs
+- Status: Fixed | ca6b5df4, the route waits for History to save; the triage was right, [route and focus checks](validation/fix-ledger/routes-focus/checks.txt)
