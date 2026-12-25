@@ -1,0 +1,39 @@
+Final builds and checks (task 49), 2026-12-25. NOT COMPLETE: see OPEN and NOT RUN.
+
+Source: 02f7f56e. Later commits change only planning/. Every executable was rebuilt and copied to bin/ with cmp:
+engine and CLI TDM-GCC 10.3, GUI, units and MCP server Qt 6.8.3 with MinGW 13.1. Baseline: ../baseline/checks.txt.
+
+                                        baseline 678bab9c      02f7f56e
+  scripts/smoke.cmake                   PASS                   PASS
+  scripts/threaded-hessian.cmake        PASS                   PASS
+  gui/protocol/test_real_engine.py      PASS                   PASS
+  unit suites                           472, 15951 checks      483, 16454 checks, 0 failed
+  gui/mcp/python/test_mcp.py            not in the baseline    PASS, 11 groups
+  consistency.ps1                       stopped at FIX-059     completes, 0 route errors
+  routes (no retry, off the desktop)    22 named               124 of 124 PASS, channel-physics apart
+
+ROUTES THAT FAILED IN THE BASELINE, all now PASS
+  limit-search 1666/1670 -> 1671/1671    motion 46/47 -> 48/48    stl-export 139/145, sequence 119/125 -> PASS
+  First full run, on 8d847975: 119 of 123. The four new failures are fixed (FIX-459, FIX-460, new-failures.txt).
+
+channel-physics, by group
+  PASS  solid-free 535, solid-vessel 519, shape-drop 1956, shape-plug 2508, shape-sleeve 4532, shape-bridge 3840,
+        shape-blob 808, drop-flat-30 and -60 10618 each, circle-drop-rim 1928, loads 341, bridge-oracle 11858,
+        split 29565, stability-sleeve2 7901
+  FAIL  gap-plug and gap-sleeve, check "G-CC9 gap reduces error" (FIX-461). Not new: the base CLI gives the same order.
+          plug h 0.1   gap 0: base 0.364867781, now 0.364953124    gap 1: base 0.365135254, now 0.365167874
+          plug h 0.2   gap 0: base 0.369746542, now 0.369690760    gap 1: base 0.369412578, now 0.369338762
+          oracle 0.362344295. Both groups then reached the 60 min limit.
+  FAIL  gap-sleeve, "engine event evidence archived", twice (FIX-462).
+  CUT OFF without a failed check: circle-20-add1 and sleeve-oracle at 60 min; the other circle groups were stopped.
+  Same models in the CLI, base against now:
+    circle-t20-add1 1561 steps, circle-t60-add1 1488 steps: every printed line equal, same speed
+    sleeve-t10-v3: differs from step 4; after 402 steps  base -2.754812877, now -2.754845920 (oracle -2.755508881)
+    gap-sleeve-h0.2-g0: differs from step 4; after 1031 steps base -2.754277898, now -2.754322153 (same oracle)
+  The present build is nearer the oracle in both. WHICH commit changes the sleeve path was not traced.
+
+OPEN  FIX-461, FIX-462.
+NOT RUN
+  channel-physics groups with no result: stability-plug, ellipse-30, ellipse-60, migrate, stability-sleeve5, limit-*.
+  Serial routes (57) and qa-forms, qa-inventory: the user has not allowed them. fluid-vanes was started once by mistake,
+  see ../sweep-stl-clipboard/checks.txt.

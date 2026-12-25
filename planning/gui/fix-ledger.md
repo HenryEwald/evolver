@@ -6038,3 +6038,35 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 49)
 - Triage: two are timing faults in the route, one expected the error number from before FIX-156.
 - Status: Fixed | 02f7f56e, the routes wait for load text and History, and expect error 5904 from the preview, [checks](validation/fix-ledger/final/new-failures.txt)
+
+### FIX-461: Gate G-CC9 of channel-physics expects the gap energy to reduce the error at every mesh
+
+- Date: 2026-12-25
+- Build: 02f7f56e
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: groups gap-plug and gap-sleeve; the plug also in the CLI of the base commit.
+- Observed: at mesh 0.1 the plug error is 0.0077 with the gap energy and 0.0071 without it; the sleeve fails at mesh 0.2 in the same way. The base CLI gives the same order.
+- Expected: a gate that follows from the model.
+- Evidence: gui/verify_channelphysics.cpp, "gap reduces error"; known as F-30A since the channel work, [checks](validation/fix-ledger/final/checks.txt)
+- Workaround: none
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 49)
+- Triage: if the gap energy is never negative, the minimum with it cannot lie below the minimum without it. While both lie above the exact value, a fully converged solve then has the larger error with the gap energy. This reasoning was not tested. The gate is part of the approved plan, so the user has to choose its replacement.
+- Status: Reproduced
+
+### FIX-462: Route channel-physics loses engine events during a long solve and then fails
+
+- Date: 2026-12-25
+- Build: 02f7f56e
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: group gap-sleeve.
+- Observed: "engine event evidence archived" fails after gap-sleeve-h0.2-g0 and gap-sleeve-h0.1-g1. Task 48.7 saw it once in shape-sleeve.
+- Expected: the route archives the events before the bounded journal drops them.
+- Evidence: gui/verify_channelphysics.cpp, drain; Engine::traceComplete() in gui/engine.h, [checks](validation/fix-ledger/final/checks.txt)
+- Workaround: none
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 49)
+- Triage: the route drains the journal only between vertex pages, not while it waits for the solve. Draining inside that wait should do. Not tried.
+- Status: Reproduced
