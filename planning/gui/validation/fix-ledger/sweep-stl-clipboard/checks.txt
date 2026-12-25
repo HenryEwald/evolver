@@ -1,0 +1,23 @@
+STL pair, clipboard reads, sweep texts and the unstable collar (FIX-453 to 456, 458), 2026-12-25
+
+Base: 9881a033. Fixes: 69d57db2, d3a7b5b5, c16e7f67, 8d847975. Windows 11, display scale 1.5, Qt 6.8.3, MinGW 13.1.
+
+FIX-453  Unit suite stlExportSaveGuards 14/14, atomicWriteBusy 22/22; route stl-export 147/147.
+  New checks: a short sidecar write and a read-only sidecar both keep the earlier STL and sidecar byte for byte and
+  leave no other file. They were not run on the old code, whose fault is plain in the source (the STL was replaced first).
+FIX-454  The about, console and control-help routes read the copy with Verify::copiedText. They compile. They were NOT
+  RUN: they are serial in the runner and the user has not allowed serial routes.
+FIX-455  Route early-fixes, three panel widths.   old sweeppanel.cpp            new
+  260 px panel                                    FAIL, 80 of 96 px shown       PASS
+  320 px panel                                    FAIL, 80 of 96 px shown       PASS
+  420 px panel                                    PASS                          PASS
+FIX-456  Route early-fixes: the two texts stand apart at 140, 240, 320 and 700 px (67/67 in all). The captures at 140
+  and 320 px were looked at. The old code has no text positions to read, so its evidence is the capture in the entry.
+FIX-458  Route channel-physics, group stability-sleeve2, RESULT PASS:
+  volume 3.5, theta 20   0 negative modes, lowest 0.000209, energy -2.4237605544, fresh CLI replay relative 0
+  volume 2, theta 50     2 negative modes, lowest -0.00131, energy 2.1696956254, fresh CLI replay relative 0
+  The second solve uses 100 steps per stage, because a long one leaves the unstable collar. Mesh 0.2 (was 0.1).
+
+ALSO RUN  fluid-vanes in child mode, once, on a private desktop. It is a serial route and the user had not allowed it,
+  so this run should not have been made. It gave 159/160: the live status check of FIX-455 passed, and the one failure was
+  a first version of the FIX-456 check, which now sits in early-fixes. It was not run again.

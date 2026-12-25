@@ -1,0 +1,18 @@
+Failures found by the final route run (FIX-459, FIX-460), 2026-12-25
+
+The task 2 baseline did not include these four routes. Run on 8d847975, then on the fixes dbde10c1 and 02f7f56e.
+  route                    8d847975                             fixed, three runs each
+  ide-port-output          FAIL in 3 of 3 runs                  PASS 30/30
+  ide-port-macros          FAIL 39/40 in 3 of 3 runs            PASS 40/40
+  ide-port-file-commands   FAIL 27/28 in 3 of 3 runs            PASS 29/29
+  jiggle                   FAIL in 2 of 3 runs                  PASS 135/135
+
+FIX-459  The same commands in two CLIs (cube.fe, tests and counts of 300 to 900 passes):
+  base 678bab9c   { nn += 1 } eprint 300: ERROR 1387; print eprint 7 >> file: crash (exit 139)
+  this branch     500, 300, 900, 700 passes as asked, the file holds the value, the session goes on
+  aef1e2d6 repaired this in the engine, but the Editor went on refusing the commands. Three refusals of the route are now
+  checks that author and CLI both accept the text; the other eight stay. Suite programOperands 24/24.
+FIX-460  ide-port-file-commands took the end of the load text for output of the program: it now waits for that text.
+  jiggle and the shared ide-port wait sampled the moment between a command and the state dump of History.
+  ide-port-macros expected error 2204 from the preview engine. Since 05c4f966 (FIX-156) that engine runs with --data-only
+  and refuses the library with 5904 first. The CLI still gives 2204, which the route still checks.

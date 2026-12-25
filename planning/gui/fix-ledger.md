@@ -5925,7 +5925,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: export again, or under a new name.
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.4)
 - Triage: static report
-- Status: Reported | static report, not run
+- Status: Fixed | 69d57db2, both files are replaced or neither, [checks](validation/fix-ledger/sweep-stl-clipboard/checks.txt)
 
 ### FIX-454: The about, console and control-help routes read the clipboard once
 
@@ -5941,7 +5941,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: run the route again.
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.4)
 - Triage: static report. All three are serial routes, so they were left unchanged rather than changed without a run.
-- Status: Reported | static report, not run
+- Status: Fixed | c16e7f67, the three routes copy again while another program owns the clipboard. They compile but were not run: they are serial and need the user's permission, [checks](validation/fix-ledger/sweep-stl-clipboard/checks.txt)
 
 ### FIX-455: Results, Sweep: the first and last lines of the running status are cut off
 
@@ -5957,7 +5957,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none needed: the text is complete a moment later or in History.
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.5)
 - Triage: the label probably keeps the height of the shorter text that it was built with. Not checked at other widths.
-- Status: Reproduced
+- Status: Fixed | d3a7b5b5, the label keeps the height of its whole wrapped text, [checks](validation/fix-ledger/sweep-stl-clipboard/checks.txt)
 
 ### FIX-456: Results, Sweep: two texts of the empty plot overlap in a narrow panel
 
@@ -5973,7 +5973,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: widen the panel.
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.5)
 - Triage: place the second text below the wrapped height of the first.
-- Status: Reproduced
+- Status: Fixed | d3a7b5b5, the second text starts below the wrapped first one, [checks](validation/fix-ledger/sweep-stl-clipboard/checks.txt)
 
 ### FIX-457: Route stl-export now and then reads the live revision before it settles
 
@@ -6005,4 +6005,36 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.7)
 - Triage: same cause as FIX-441, a target outside the stable range. Volume 3.5 at theta 20 has no negative eigenvalue. Either expect 2 negative modes here or move the group to a stable state.
-- Status: Reproduced
+- Status: Fixed | 8d847975, the group now expects two unstable modes at volume 2 and none at a new stable collar (volume 3.5, theta 20), [checks](validation/fix-ledger/sweep-stl-clipboard/checks.txt)
+
+### FIX-459: The Editor refuses eprint in loop tests, repeat counts and redirected prints, which the engine now runs
+
+- Date: 2026-12-25
+- Build: 8d847975
+- Kind: broken
+- Class: application
+- Origin: correction
+- Tried: route ide-port-output, and the same commands in the CLI.
+- Observed: the author reports eprint_test or redirect_eprint; the CLI runs all three without an error.
+- Expected: the Editor accepts what the engine runs.
+- Evidence: gui/authoring/programdocument.cpp
+- Workaround: run the commands from the console.
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 49)
+- Triage: aef1e2d6 (FIX-413) repaired the engine and left the refusals behind.
+- Status: Fixed | dbde10c1, the two refusals are gone, [checks](validation/fix-ledger/final/new-failures.txt)
+
+### FIX-460: Routes jiggle, ide-port-file-commands and ide-port-macros fail without a program fault
+
+- Date: 2026-12-25
+- Build: 8d847975
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: the final route run, then two more runs of each.
+- Observed: jiggle fails in 2 of 3 runs, the other two in all runs.
+- Expected: a pass.
+- Evidence: gui/verify_jiggle.cpp, gui/verify_ideport.cpp, gui/verify_ideport_filecommands.cpp, gui/verify_ideport_macros.cpp
+- Workaround: none
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 49)
+- Triage: two are timing faults in the route, one expected the error number from before FIX-156.
+- Status: Fixed | 02f7f56e, the routes wait for load text and History, and expect error 5904 from the preview, [checks](validation/fix-ledger/final/new-failures.txt)
