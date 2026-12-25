@@ -299,7 +299,10 @@ int verifyIdePortIntegrands(Shell &shell,Engine &active,const QString &engineExe
           "an energy of 1, 4 or 7 components in R^3 is ignored with warning 1139 by the engine (energy equals the no-integrand "
           "energy), which is why the author document refuses it");
 
-    check(probeEnergy.value("ep")=="-3.8241713747844761" && probeEnergy.value("bep")=="12.069554830506631" &&
+    // This energy has no lower bound, so ep records the path of the step search. The search tries the scale limit
+    // itself (FIX-262): the first step has scale 0.730622 and energy 0.6090, where the former one had 0.560063 and
+    // 0.7303. Steps of fixed scale show the minimum near 0.9.
+    check(probeEnergy.value("ep")=="-30.062635287892292" && probeEnergy.value("bep")=="12.069554830506631" &&
           probeEnergy.value("column")=="11.755395565147671" && probeEnergy.value("be6")==probeEnergy.value("column"),
           "p1 reads a vertex parameter in an edge integrand and changes both energies (column control e1 = 0)");
 

@@ -1795,9 +1795,11 @@ QList<Diagnostic> ModelDocument::validate() const
             continue;
         }
         // A string model's facet is an area bounded by one or more edges and
-        // need not close (src/lexinit.c errors 1158/1159 are soapfilm only).
+        // need not close (src/lexinit.c errors 1158/1159 are soapfilm only). A
+        // facet that lost all its edges loads with warning 8770, but it bounds
+        // nothing, so it is refused here.
         if(stringModel && facet.boundary.isEmpty()) issue(result,"invalid_incidence",
-            "Facet "+facet.sourceLabel+" needs at least one oriented edge (engine error 1158)",
+            "Facet "+facet.sourceLabel+" needs at least one oriented edge (engine warning 8770)",
             facet.authorId,"boundary");
         if(!stringModel && facet.boundary.size()<3) issue(result,"invalid_incidence",
             "Facet "+facet.sourceLabel+" needs at least three oriented edges",

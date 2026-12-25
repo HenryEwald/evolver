@@ -297,7 +297,9 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
 
     auto base=runCase("no options beyond -p1",[] {},{"-p1"},evolveInput,false);
     const auto baseEnergy=energy(base,"STARTUP");
-    check(baseEnergy=="STARTUP 4.9074902782689858",
+    // The step search tries the scale limit itself (FIX-262), so the fourth step after r ends at scale 0.400695,
+    // nearer the minimum at 0.398 than the former 0.400918, and at a lower energy. The last step differs with it.
+    check(baseEnergy=="STARTUP 4.9074906180440649",
           "baseline: g 5; r; g 5 gives "+baseEnergy);
 
     auto fromFile=runCase("-f command file",[&] { dialog->commandFile->setText(evolve); },
