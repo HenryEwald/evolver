@@ -342,11 +342,13 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
     for(double theta:{30.,60.})if(includes(QString("drop-flat-%1").arg(theta))){const auto oracle=sphericalCap(0.05,theta);const auto d=startingFixture("drop","slot",0.04,0.05,theta);
         if(!run(QString("flat-drop-t%1").arg(theta),d,true,oracle.energy,true,0.05,oracle.footprint).ok)return 1;}
     for(const auto &kind:QStringList{"drop","plug","sleeve","bridge","blob"})if(includes("shape-"+kind)){
-        const QString profile=kind=="drop"||kind=="plug"?"ellipse":kind=="bridge"?"slot":"circle";const double volume=kind=="plug"?4:kind=="sleeve"?1:kind=="bridge"?0.1:0.05;const double h=kind=="drop"?0.03:kind=="bridge"?0.06:kind=="blob"?0.05:kind=="sleeve"?0.1:0.2;
-        auto fixtureDesign=startingFixture(kind,profile,volume,h);if(kind=="sleeve"){fixtureDesign.study.iterations=4000;fixtureDesign.study.tolerance="1e-7";fixtureDesign.features[1].dims["thickness"]="0.29";}
+        const QString profile=kind=="drop"||kind=="plug"?"ellipse":kind=="bridge"?"slot":"circle";const double volume=kind=="plug"?4:kind=="sleeve"?3.5:kind=="bridge"?0.1:0.05;const double h=kind=="drop"?0.03:kind=="bridge"?0.06:kind=="blob"?0.05:0.2;
+        // FIX-441: a collar must be stable to survive a long Solve. V 1 has two unstable
+        // sideways modes at theta 30 to 50 and four at 60; V 3.5 at theta 20 has none.
+        auto fixtureDesign=startingFixture(kind,profile,volume,h,kind=="sleeve"?20:60);if(kind=="sleeve"){fixtureDesign.study.iterations=1000;fixtureDesign.study.tolerance="1e-7";fixtureDesign.features[1].dims["thickness"]="0.38";}
         const auto shapeResult=run("starting-"+kind,fixtureDesign,true,NAN,true);if(!shapeResult.ok)return 1;
-        // Connected collar, R1, V1, theta60: first-integral quadrature, advisory until the Task25 oracle.
-        if(kind=="sleeve"){const double collar=2.9026609881121965;log<<"starting-sleeve collar_reference "<<num(collar)<<" relative "<<num(relative(shapeResult.energy,collar))<<'\n';check(relative(shapeResult.energy,collar)<=1e-2,"starting-sleeve collar energy1e-2");}
+        // Connected collar, R1, V3.5, theta20: the Task25 meniscus oracle has one root.
+        if(kind=="sleeve"){const auto roots=tubeSleeve(1,volume,20);if(!check(roots.size()==1,"starting-sleeve oracle root"))return 1;const double collar=roots[0].energy;log<<"starting-sleeve collar_reference "<<num(collar)<<" relative "<<num(relative(shapeResult.energy,collar))<<'\n';check(relative(shapeResult.energy,collar)<=1e-2,"starting-sleeve collar energy1e-2");}
     }
     // Task 30. Tolerances fixed at this first run from plan section 6.
     log<<"Task30 tolerances: G-CC4 0.05 absolute, self_proximity threshold 0.1 h (fixed at the first event run: caps closer than 0.5 h are still valid plugs);G-CC5, G-CC6 2e-3 relative; G-CC8 exact counts; G-CC9 gap1 error below gap0 at every mesh; G-CC10 1e-3 relative; G-CC11 centroid move 0.5 b.\n";log.flush();
