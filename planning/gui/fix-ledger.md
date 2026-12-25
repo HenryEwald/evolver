@@ -6068,5 +6068,37 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/verify_channelphysics.cpp, drain; Engine::traceComplete() in gui/engine.h, [checks](validation/fix-ledger/final/checks.txt)
 - Workaround: none
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 49)
-- Triage: the route drains the journal only between vertex pages, not while it waits for the solve. Draining inside that wait should do. Not tried.
-- Status: Reproduced
+- Triage: the route drained the journal only between vertex pages. It now also archives while it waits for the solve.
+- Status: Fixed in 86eb528d, [checks](validation/fix-ledger/final/checks.txt)
+
+### FIX-463: The searches of route channel-physics never start
+
+- Date: 2026-12-25
+- Build: 86eb528d
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: groups limit-20, limit-60, limit-80 and stability-sleeve5.
+- Observed: after "Existence search queued" the engine and the GUI use no processor time. The search asks for build-native/bin/evolver-engine.exe, which this worktree does not have.
+- Expected: the searches use the engine the route was started with.
+- Evidence: gui/verify_channelphysics.cpp, EnginePool pool; [checks](validation/fix-ledger/final/checks.txt)
+- Workaround: none
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 49)
+- Triage: a fixed path. Earlier notes that these groups ran out of time meant this stop.
+- Status: Fixed in 7abb801c, [checks](validation/fix-ledger/final/checks.txt)
+
+### FIX-464: A worker whose engine cannot start never closes, so its job never ends
+
+- Date: 2026-12-25
+- Build: 86eb528d
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: an engine pool with a missing engine file, and with a file that is no program.
+- Observed: the worker reports the failure, but closing it waits for an exit that never comes. The engine slot stays taken and an existence search stays "queued" for ever.
+- Expected: the worker closes at once, the slot is free and the job ends with the error.
+- Evidence: gui/mcp/headlessworkspace.cpp, shutdown() and tick(); unit suite mcpPoolLaunchFailure, 2 of 7 checks failed before the fix
+- Workaround: restart the MCP server with a valid engine
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 49)
+- Triage: a process that never started sends no exit. The worker now also counts as closed when the engine failed and has no process.
+- Status: Fixed in 7abb801c, [checks](validation/fix-ledger/final/checks.txt)

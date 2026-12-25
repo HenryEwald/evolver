@@ -30,10 +30,25 @@ channel-physics, by group
     circle-t20-add1 1561 steps, circle-t60-add1 1488 steps: every printed line equal, same speed
     sleeve-t10-v3: differs from step 4; after 402 steps  base -2.754812877, now -2.754845920 (oracle -2.755508881)
     gap-sleeve-h0.2-g0: differs from step 4; after 1031 steps base -2.754277898, now -2.754322153 (same oracle)
-  The present build is nearer the oracle in both. WHICH commit changes the sleeve path was not traced.
+  The present build is nearer the oracle in both.
+  CAUSE: 99c22b8c (FIX-262 to 266), a wanted fix. Its parent 015ebe29 prints the base path, 99c22b8c the present one.
+  The old line search tried a step of 2 although the scale limit is 1 and fitted its parabola through that point. The
+  new one never goes beyond the limit and uses 0.5 and 1. sleeve-t10-v3, third step, the same surface moved by fixed scales
+  (old CLI):   0.5 -1.212830542   0.752285 (new choice) -1.228178568   0.817607 (old choice) -1.226990306   1 -1.213397315
+  The new choice has the lowest energy of the four.
 
-OPEN  FIX-461, FIX-462.
+SECOND RUN, 2026-12-25, source 7abb801c (GUI, units and MCP server rebuilt; engine and CLI unchanged)
+  FIX-462: the route now archives the events while it waits for a solve.
+  FIX-463: limit-* and stability-sleeve5 never started their search, because the route named an engine file that this
+           worktree does not have. They were idle, not slow.
+  FIX-464: found behind it. A worker whose engine cannot start never closed. Suite mcpPoolLaunchFailure: 5 passed and
+           2 failed before the fix, 7 passed after it.
+  smoke, threaded-hessian, test_real_engine PASS. Units 484 suites, 16461 passed, 0 failed. MCP conformance 11 groups PASS.
+  Routes agent 62/62, agent-attach 92/92, mcp-capture 92/92, limit-search setup 1 1186/1186.
+  channel-physics migrate PASS, 4603 checks in 712 s.
+  Still running when this was written: ellipse-30, ellipse-60, gap-sleeve, shape-sleeve, limit-20, -60, -80, stability-sleeve5.
+
+OPEN  FIX-461.
 NOT RUN
-  channel-physics groups with no result: ellipse-30, ellipse-60, migrate, stability-sleeve5, limit-*.
   Serial routes (57) and qa-forms, qa-inventory: the user has not allowed them. fluid-vanes was started once by mistake,
   see ../sweep-stl-clipboard/checks.txt.
