@@ -512,6 +512,10 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
             check(busySeen && busy->shownCount > shown, "busy line shows during g 100");
         check(fps >= 50, QString("viewport holds 50 fps during g 100 (%1 fps)").arg(fps, 0, 'f', 1));
         settle();
+        // The line of g 100 stays for its minimum time (400 ms). On a fast host
+        // g 1000 would start inside it and keep that line instead of showing
+        // its own after the delay (FIX-097), so let it hide first.
+        check(wait([&] { return !busy->isVisible(); }, BusyLine::MinimumVisible + 1000), "busy line of g 100 hides before the next command");
         // A command long enough to pass the 300 ms delay on any host.
         const int before2 = finished, shown2 = busy->shownCount;
         QElapsedTimer longRun;

@@ -718,6 +718,11 @@ void Theme::setToolbarRole(QToolButton *tool, const QString &role, const QString
     tool->setIconSize(QSize(16, 16));
     tool->setProperty("themeIcon", iconName);
     refreshRoleIcon(tool);
+    // Qt draws a tool bar's own buttons at the bar's icon size and ignores the
+    // button's, so without this the 16 px role icons were drawn at 24 px and
+    // sat off centre (FIX-097). The width holds the label-side pad.
+    if (auto bar = qobject_cast<QToolBar *>(tool->parentWidget()))
+        bar->setIconSize(QSize(16 + labelPad(tool), 16));
     // QToolButton copies its default action's icon back on every change of the
     // action (enabled while the engine is busy, a theme switch); the role icon
     // is put back after Qt has done so.

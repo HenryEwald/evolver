@@ -27,6 +27,7 @@
 #include "criticalpanel.h"
 #include "ribbon.h"
 #include "theme.h"
+#include "verifysettle.h"
 #include "workspacechrome.h"
 #include "ide/editorworkspace.h"
 #include "tutorial/player.h"
@@ -354,7 +355,9 @@ int verifyVisualStyles(Shell &shell, Engine &engine, const QString &directory)
     QTextStream log(&file);bool passed=true;
     auto check=[&](bool ok,const QString &text){log<<(ok?"PASS ":"FAIL ")<<text<<'\n';log.flush();passed &=ok;};
     auto wait=[&](auto condition){QElapsedTimer t;t.start();while(!condition()&&!engine.failed&&t.elapsed()<120000)QTest::qWait(10);return condition()&&!engine.failed;};
-    auto ready=[&]{return wait([&]{return engine.ready&&!engine.busy();})&&(QTest::qWait(80),engine.ready);};
+    // History saves the state after a command, so the engine is ready and then
+    // busy again: a command sent in that gap was refused (FIX-097).
+    auto ready=[&]{return Verify::settled(shell,engine,120000);};
     auto run=[&](const QString &cmd){return shell.dispatch(cmd,"Visual styles verification")&&ready();};
     auto &v=*shell.viewport;
     auto load=[&](const QString &path){const auto generation=engine.stateGeneration;return shell.openModel(QFileInfo(path).absoluteFilePath())&&ready()&&wait([&]{return engine.stateGeneration>generation;})&&run("showq");};
