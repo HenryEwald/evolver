@@ -44,7 +44,8 @@ AFTER, channel-physics on ac953a8e, one group per run
   shape-sleeve       stopped after 40 min: the sleeve collapses (energy 2.06, collar reference 2.90, zero-area
                      facets). It collapses on each of 10 CLI builds, among them the old engine 2.30c, so no
                      engine change did it. FIX-441. These groups come after solid-free in the route, which never got there.
-  circle-*, ellipse-*, limit-*, *-oracle, stability-*, gap-*, split, migrate: no result yet. They need up to hours.
+  circle-*, ellipse-*, limit-*, *-oracle, stability-*, gap-*, split, migrate: no result. They were stopped after 40 min
+  or less, while still working or, for limit-*, while still queued for a worker.
   So the whole channel-physics route has not passed: FIX-441 fails in it.
 
 NOT RUN
