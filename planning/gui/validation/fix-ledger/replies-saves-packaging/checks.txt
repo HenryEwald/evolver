@@ -1,0 +1,52 @@
+Replies, saves and packaging (FIX-403, 404, 407, 431, 442, 443), 2026-12-25
+
+Base: d5f4cdf9. Candidate: 5775e34e (packaging), c463aae0 (replies, saves, Classify), f9bd028a (viewport-image route).
+Raw output stays in build-gui/relay-checks, build-gui/relay-routes, build-package-check and build-native-270/t484.
+For "base" the unit program was built with the fix taken out of the source files, and the new checks kept.
+
+NEW CHECKS                                                                                   base   candidate
+  mcpReplay         FIX-403 cancelled: error with job id, state and reason                   (1)    PASS
+  mcpReplay         FIX-403 failed, done and running replies                                 (1)    PASS
+  research-ui       FIX-404 record held open: earlier image and record stay, no other file   (1)    PASS
+  research-ui       FIX-404 the same replacement writes both once the record is free         (1)    PASS
+  mcpSessionSlot    FIX-407 session_close answers when the slot is free                      FAIL   PASS
+  mcpSessionSlot    FIX-407 session_open right after it (budget of one engine)               FAIL   PASS
+  mcpSessionSlot    FIX-407 session_open waits for a worker that a job closed                FAIL   PASS
+  mcpSessionSlot    FIX-407 a budget in real use is still refused at once                    PASS   PASS
+  criticalRestore   FIX-431 string with 1 mode (normal motion) and 2 modes, 5 asked:         FAIL   PASS
+                    classified, and the surface is put back
+  criticalRestore   FIX-431 the fluid stability check on the same model                      FAIL   PASS
+  atomicWriteBusy   FIX-442 a run file waits for a reader of 150 ms                          FAIL   PASS
+  atomicWriteBusy   FIX-442 a pair waits; a pair with a file held 1.5 s stays as it was      (1)    PASS
+  safety-check      FIX-443 PATH and folder kept after a failed staging                      FAIL   PASS
+  safety-check      FIX-443 engine build without a compiler on record: refused, unstaged     FAIL   PASS
+  (1) No base run. By reading: the replay reply had no id or state, the image was committed before the record,
+      and a pair gave up at the first refused rename.
+
+FIX-403  Replay replies are checked on job records; no replay was cancelled on a real CLI.
+FIX-407  test_mcp.py (11 groups, --engines 2) passes beside all unit suites, the load under which it failed.
+FIX-431  ritz(-1e-3,5) on a string with one free vertex gives eigenvalues 1 entry; reading entry 2 is error 3023.
+         sizeof(eigenvalues) is the number found, 0 for a model without free coordinates. On base Classify stopped
+         there and did not restore the surface, so the second half of the report is confirmed too. The same loop in
+         the fluid stability check, plain and with pins or a gap, had the fault and has the fix.
+FIX-442  Changed to AtomicWrite::replace: design save (GUI and MCP), run store, live run status, viewport image, fix
+         ledger, CAD cache, limit search CSV, results CSV, sweep CSV, spin review, Editor program files, tutorial copies.
+         Left as they are, because each writes a new file under a private or unique name: test-mode inventory and
+         captures, the validation datafile and the seed datafile.
+         viewport-image, private desktop: 0 of 4 runs passed before (two checks each), 5 of 5 after. A clipboard
+         listener on the user's desktop holds the clipboard until the route's event loop has delivered the image.
+FIX-443  Real package from build-gui and build-native-270, started in C:/WINDOWS: compiler C:/TDM-GCC-64/bin/gcc.exe
+         recorded, folder and PATH kept, 214 files staged.
+
+NEIGHBORS (candidate)
+  smoke, threaded-hessian, test_real_engine PASS; all 483 unit suites, 16440 checks PASS
+  test_mcp.py 11 groups PASS
+  safety-check stage 17, selftest 9, lifecycle 13 PASS
+  research-ui 30/30, files 116/116, settings 173/173, critical-point 72/72, limit-search setup 1 1186/1186
+  viewport-image 21/21 five times (private desktop)
+  visual-fixes 511/511 (private desktop)
+
+NOT RUN
+  about, console and control-help: serial routes that FIX-442 does not name. They still read the clipboard once
+  (FIX-454). limit-search without a setup number and ui-sweep: long. ui-sweep reads the clipboard only to put the
+  user's copy back, never for a check, so it needed no change.

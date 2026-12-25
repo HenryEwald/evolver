@@ -5120,8 +5120,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/mcp/tools_replay.cpp:193
 - Workaround: Read the job with job_status.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 7)
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed by reading; the reply is now checked on job records.
+- Status: Fixed | c463aae0, [reply, save and packaging checks](validation/fix-ledger/replies-saves-packaging/checks.txt)
 
 ### FIX-404: Replacing a figure in the Figures panel can leave the old sidecar beside a new image
 
@@ -5136,8 +5136,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/figurespanel.cpp:121
 - Workaround: Capture under a new name.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 7)
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed by reading; the replacement is now checked with a record that another program holds.
+- Status: Fixed | c463aae0, [reply, save and packaging checks](validation/fix-ledger/replies-saves-packaging/checks.txt)
 
 ### FIX-405: hessian crashes the engine on a boundary with three parameters
 
@@ -5184,8 +5184,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/mcp/enginepool.cpp:26, gui/mcp/sessions.cpp:25-32, gui/mcp/python/test_mcp.py:191, [cleanup recovery checks](validation/fix-ledger/cleanup-recovery/checks.txt)
 - Workaround: Try session_open again after a moment.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 10)
-- Triage: Likely cause, not confirmed: the pool counts closing engines, and session_close replies before the engine process has ended.
-- Status: Reported
+- Triage: confirmed by running: session_close answered before the engine had ended.
+- Status: Fixed | c463aae0, [reply, save and packaging checks](validation/fix-ledger/replies-saves-packaging/checks.txt)
 
 ### FIX-408: section route fails intermittently under parallel load
 
@@ -5574,7 +5574,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Ask for no more eigenvalues than the model has free coordinates.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 30)
 - Triage: engine error confirmed by running, the state left behind by reading only
-- Status: Reported
+- Status: Fixed | c463aae0, [reply, save and packaging checks](validation/fix-ledger/replies-saves-packaging/checks.txt)
 
 ### FIX-432: Deleting edges with star_finagling on stops with internal error 3982
 
@@ -5753,7 +5753,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: save again.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 43)
 - Triage: static report. The mechanism is shown in [checks](validation/fix-ledger/intermittent-routes/checks.txt). Writers with a plain byte array can call AtomicWrite::replace.
-- Status: open
+- Status: Fixed | c463aae0, f9bd028a, [reply, save and packaging checks](validation/fix-ledger/replies-saves-packaging/checks.txt)
 
 ### FIX-443: stage.ps1 changes the caller's PATH and folder, and its record can lack the engine compiler
 
@@ -5768,7 +5768,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: start the script in a PowerShell process of its own, and read the compiler from CMakeCache.txt.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 46)
 - Triage: the empty line was seen in a real run, the environment part is a static report.
-- Status: open
+- Status: Fixed | 5775e34e, [reply, save and packaging checks](validation/fix-ledger/replies-saves-packaging/checks.txt)
 
 ### FIX-444: check.ps1 cannot start: the route inventory and six ledger entries stop consistency.ps1
 
@@ -5909,3 +5909,35 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.2)
 - Triage: confirmed 2026-12-25 by a run: edges made by new_edge reach it.
 - Status: Fixed | a3e2714f, [deletion and thread checks](validation/fix-ledger/deletion-and-threads/checks.txt)
+
+### FIX-453: Export STL can leave a new STL beside the sidecar of the earlier one
+
+- Date: 2026-12-25
+- Build: c463aae0 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static trace only, while fixing FIX-404. Replace an STL while its .json cannot be replaced.
+- Observed: save() replaces the STL first and the sidecar after it. If the second fails, it reports that, but the new STL stays beside the earlier sidecar.
+- Expected: both files are replaced, or neither, as AtomicWrite::replaceTogether does.
+- Evidence: gui/export/stlexport.cpp, save(). The injected writer of its tests has to be kept.
+- Workaround: export again, or under a new name.
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.4)
+- Triage: static report
+- Status: Reported | static report, not run
+
+### FIX-454: The about, console and control-help routes read the clipboard once
+
+- Date: 2026-12-25
+- Build: c463aae0 (source only)
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: static search for clipboard()->text() while fixing FIX-442.
+- Observed: each route clicks Copy and reads the clipboard without checking that it still owns it, so a copy made by another program at that moment fails the check.
+- Expected: Verify::copiedText, as in the other routes.
+- Evidence: gui/verify_about.cpp, gui/verify_console.cpp, gui/verify_controlhelp.cpp
+- Workaround: run the route again.
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.4)
+- Triage: static report. All three are serial routes, so they were left unchanged rather than changed without a run.
+- Status: Reported | static report, not run
