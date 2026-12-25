@@ -529,6 +529,17 @@ for r in (.5, 1, 2):
         polygon(n, r, 1.2*r*r, (3, 1, .5), 'spherical_arc_area_n')
         polygon(n, r, 1.2*r*r, (3, 1, .5), 'spherical_arc_area_s')
 
+# Edges made by new_edge have no facetedges, so poponest() splits their vertex (FIX-452).
+# The two closest edges, to 4 and 5, go to the new vertex, 1e-6 along the sum of their directions.
+wires = 'string\nspace_dimension 3\nvertices\n1 0 0 0\n2 1 .2 0 fixed\n3 2 -.4 0 fixed\n' \
+        '4 -2 .4 .3 fixed\n5 -3 -.5 .2 fixed\n6 0 5 0 fixed\n7 1 5 0 fixed\nedges\n1 6 7\n'
+one, two = unit((D(-2), D('.4'), D('.3'))), unit((D(-3), D('-.5'), D('.2')))
+says('pop bare wires', wires,
+     [f'ee := new_edge(1,{k}); set edge[ee] density {d}' for k, d in ((2, 1), (3, 2), (4, 3), (5, 5))]
+     + ['pop vertex[1]', 'foreach edge ff where id > 5 do printf "@e=%.17g @e=%.17g @e=%.17g @e=%.17g\\n",'
+        'ff.density,1e6*ff.vertex[2].x,1e6*ff.vertex[2].y,1e6*ff.vertex[2].z'],
+     (4, *(float(a + b) for a, b in zip(one, two))), bound=1e-12)
+
 with ThreadPoolExecutor(12) as pool:
     results = {n: pool.submit(c) for n, c in cases.items()}
 failed = 0

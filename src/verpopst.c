@@ -72,6 +72,10 @@ int pop_string_vertex(vertex_id v_id)
 *  function: poponest()
 *
 *  purpose: pop vertex with more that 3 edges
+*           Works itself only on edges without facetedges, which the
+*           new_edge command makes. new_popverst() does the others.
+*
+*  return: 1 if popped, 0 if not
 */
 
 int poponest(
@@ -86,6 +90,7 @@ int poponest(
   REAL cosine,maxcos;
   REAL *x;
   int si=0,sj=0;
+  int popped = 0;
   struct side_x { edge_id e_id;    /* which edge */
                 REAL vec[MAXCOORD];  /* side vector, from vertex */
                 REAL norm;     /* length of side              */
@@ -107,7 +112,9 @@ int poponest(
   }
 
   while ( edges > 3 )
-  {
+  { REAL density;
+
+    popped = 1;
     /* find closest pair of edges */
     maxcos = -2.0;
     for ( i = 0 ; i < edges ; i++ )
@@ -186,12 +193,14 @@ loopbottom:
     /* adjust edge list for another round, if necessary */
     /* direction of new edge is average of old two */
     /* Also move new vertex a little ways away to avoid zero edge */
+    density = (get_edge_density(side[si].e_id)
+                 + get_edge_density(side[sj].e_id))/2;
     edges --;
     x = get_coord(new_v);
     for ( i = 0 ; i < SDIM ; i++ )
     {
       side[si].vec[i] = side[si].vec[i]/side[si].norm 
-                                    + side[sj].vec[i]/side[si].norm;
+                                    + side[sj].vec[i]/side[sj].norm;
       x[i] += 0.000001 * side[si].vec[i];
     }
     side[si].norm = sqrt(SDIM_dot(side[si].vec,side[si].vec)); 
@@ -202,11 +211,10 @@ loopbottom:
     if ( phase_flag && (web.representation == STRING) )
        set_e_phase_density(new_e);
     else          
-       set_edge_density(new_e,(get_edge_density(side[si].e_id)
-           + get_edge_density(side[sj].e_id))/2);
+       set_edge_density(new_e,density);
   }
   temp_free((char *)side);
-  return 1;
+  return popped;
 } // end poponest()
 
 
