@@ -83,7 +83,8 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
     auto check=[&](bool ok,const QString &what){log<<(ok?"PASS ":"FAIL ")<<what<<'\n';log.flush();passed&=ok;return ok;};
     // As in verify_fluidgg, archive consumed evidence before releasing the
     // bounded desktop journal; exhaustive vertex paging can exceed its 4 MiB.
-    auto drain=[&]{const auto bytes=active.records.join('\n').toUtf8()+"\n";const bool ok=active.traceComplete()&&records.write(bytes)==bytes.size()&&records.flush();if(ok)active.releaseEventRecords();return check(ok,"engine event evidence archived");};
+    auto archive=[&]{if(active.records.isEmpty())return active.traceComplete();const auto bytes=active.records.join('\n').toUtf8()+"\n";const bool ok=active.traceComplete()&&records.write(bytes)==bytes.size()&&records.flush();if(ok)active.releaseEventRecords();return ok;};
+    auto drain=[&]{return check(archive(),"engine event evidence archived");};
     auto save=[&](const QString &path,const QByteArray &bytes){QFile f(out.filePath(path));return f.open(QIODevice::WriteOnly)&&f.write(bytes)==bytes.size();};
     auto wait=[](auto condition,int limit=30000){QElapsedTimer t;t.start();while(!condition()&&t.elapsed()<limit)QTest::qWait(20);return condition();};
     auto settle=[&](int limit=30000){return Verify::settled(shell,active,limit);};
@@ -149,7 +150,9 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
             const auto begin=active.stdoutBytes.size();
             if(!button("designStudy_solve")||!check(shell.studyStatus.startsWith("Solve submitted"),name+" Solve: "+shell.studyStatus))return result;
             QElapsedTimer progress;progress.start();
-            const bool solved=wait([&]{if(progress.elapsed()>5000){save(name+".solve-progress.txt",active.stdoutBytes.mid(begin));progress.restart();}return active.ready&&!active.busy()&&active.inputContext().isEmpty();},runTimeout);
+            // A long solve sends more events than the journal holds (FIX-462).
+            // A failed archive stays failed, so drain() reports it later.
+            const bool solved=wait([&]{archive();if(progress.elapsed()>5000){save(name+".solve-progress.txt",active.stdoutBytes.mid(begin));progress.restart();}return active.ready&&!active.busy()&&active.inputContext().isEmpty();},runTimeout);
             save(name+".solve-progress.txt",active.stdoutBytes.mid(begin));
             if(!check(solved&&settle(),name+" Solve ready"))return result;
         }
