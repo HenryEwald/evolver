@@ -1,0 +1,37 @@
+Engine entries added during the relay (FIX-409, 413 to 415, 418 to 421, 425), 2026-12-25
+
+Base: 7be90552 (build-native-270/t48/base.exe). Candidate: f3bb3a1e. Windows 11, TDM-GCC 10.3, -p1.
+Each new check fails on the base and passes on the candidate, except where noted.
+
+FIX-409  scripts/iterate-check.py       base 2 of 22 fail, candidate 22 of 22
+         Diffusion with a rejected step, classic model and named quantities: the target stays 1. An accepted step
+         keeps the moved volume.
+         On the base the rejected step leaves the target at 1.871.
+FIX-413  scripts/expression-check.py    six eprint forms: base gives no answer in 10 s
+FIX-414  same script                    seven constraint and boundary tests change value or fail on the base
+         Also: value_of_constraint NAME was printed as "constraint NAME value", which does not load, and
+         value_of_constraint of an undefined number crashed (now error 8769).
+         Base 17 of 4664 fail, candidate 0.
+FIX-418  scripts/orientation-check.py   base 63 of 67, candidate 67 of 67. The reader accepts a string facet without
+         edges with warning 8770, and the volumes agree with the known ones.
+FIX-419  scripts/simplex-check.py       base 32 of 40, candidate 40 of 40. Edges that are triangles load as written in the
+FIX-420  same script                    linear model and orders 2 to 4. simplex_vector_integral: 5/24 on the tetrahedron (divergence
+FIX-421  same script                    theorem); force and Hessian agree with differences for 3 and 4 dimensions. The old
+         Hessian divided by the determinant and gave nan. In four dimensions the corner rule is exact for
+         linear integrands only (now in doc/quants.htm). A huge vertex number gives error 1162.
+FIX-425  scripts/constant-check.py      1679 checks, 0 fail. New: operands up to 1e18 and -2147483648 idiv -1, as literals and
+         variables, in all three evaluators. The base was not run (it hangs on that pair).
+
+Found by reading, not covered by a check: the derivative evaluators compared the node type of hit_constraint with
+on_constraint, so its number stayed on the stack. Corrected in aef1e2d6.
+
+FIX-415  The new steps are right. From the same surface, steps of fixed scale:
+         cube.fe, g 5, r, g 3, then one step   0.398 4.90835970644   0.400695 (new) 4.90835976135   0.400918 (old) 4.90835976994
+         ep.fe, first step                     0.56 (old) 0.73035    0.73 (new) 0.60931             0.9 0.56628, 1 0.93103
+         Both new steps are nearer the minimum and lower in energy. The energy of ep.fe has no lower bound, so its value
+         after five steps records the path only. The two routes expect the new values, with this reason beside them.
+
+NEIGHBORS  smoke, threaded-hessian, test_real_engine PASS. settings, content, edge-delete, curvature, spring, element, arc,
+  corner, thread-error, long-line, dump, power, attribute, inverse and elliptic checks: 0 failures.
+  Units: 482 suites, 16400 passed, 0 failed. Routes: ide-port-integrands 26/26 (was 25), startup 181/181 (was 180),
+  files 116/116, evolution 97/97.

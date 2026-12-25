@@ -5217,7 +5217,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Set the target volumes again after a rejected step.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 14)
 - Triage: Confirmed by a run. save_coords() stores volume, pressure and volconst of each body, not its target.
-- Status: Reported
+- Status: Fixed | 36b38a83, [engine checks](validation/fix-ledger/engine-leftovers/checks.txt)
 
 ### FIX-410: Square curvature energy is ignored when mean curvature is declared too
 
@@ -5284,7 +5284,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Use eprint only in commands that are not stored.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 16)
 - Triage: Confirmed by a run. The cause is read from the source.
-- Status: Reported
+- Status: Fixed | aef1e2d6, [engine checks](validation/fix-ledger/engine-leftovers/checks.txt)
 
 ### FIX-414: Arithmetic after on_constraint N moves into the constraint number on reload
 
@@ -5300,7 +5300,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Store the test in a variable first, or put it last: 7*(vertex[1].on_constraint 1).
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 16)
 - Triage: Confirmed by a run.
-- Status: Reported
+- Status: Fixed | aef1e2d6, [engine checks](validation/fix-ledger/engine-leftovers/checks.txt)
 
 ### FIX-415: The integrands route gets another energy after five steps since the new step choice
 
@@ -5318,7 +5318,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: None needed; the route fails, not a user control.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 16)
 - Triage: Confirmed by running four CLI builds. Look at it together with FIX-412.
-- Status: Reported
+- Status: Fixed | f239dded, [engine checks](validation/fix-ledger/engine-leftovers/checks.txt)
 
 ### FIX-416: Reversing facets changes the body volume of a Lagrange torus model
 
@@ -5366,7 +5366,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Dissolve the empty facet before saving.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 17)
 - Triage: Confirmed by running.
-- Status: Reported
+- Status: Fixed | f3bb3a1e, [engine checks](validation/fix-ledger/engine-leftovers/checks.txt)
 
 ### FIX-419: The reader overwrites a corner of simplex edges that are triangles
 
@@ -5382,7 +5382,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: None for surface dimension 3 or more. Leave out edge elements where they are not needed.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 18)
 - Triage: Confirmed by running.
-- Status: Reported
+- Status: Fixed | f3bb3a1e, [engine checks](validation/fix-ledger/engine-leftovers/checks.txt)
 
 ### FIX-420: simplex_vector_integral is 0 in the linear simplex model
 
@@ -5398,7 +5398,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Use the Lagrange model with facet_vector_integral for surface dimension 2.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 18)
 - Triage: Confirmed by running.
-- Status: Reported
+- Status: Fixed | f3bb3a1e, [engine checks](validation/fix-ledger/engine-leftovers/checks.txt)
 
 ### FIX-421: An undefined vertex number in a Lagrange facet list can crash the reader
 
@@ -5414,7 +5414,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Correct the vertex number in the datafile.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 18)
 - Triage: Confirmed by running.
-- Status: Reported
+- Status: Fixed | f3bb3a1e, [engine checks](validation/fix-ledger/engine-leftovers/checks.txt)
 
 ### FIX-422: A boundary content integral has the opposite sign of a constraint content integral
 
@@ -5478,7 +5478,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Keep both operands below 2^31 in size.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 22)
 - Triage: Confirmed by running.
-- Status: Reported
+- Status: Fixed | aef1e2d6, [engine checks](validation/fix-ledger/engine-leftovers/checks.txt)
 
 ### FIX-426: A dump with a command-only attribute in an integrand does not load
 
