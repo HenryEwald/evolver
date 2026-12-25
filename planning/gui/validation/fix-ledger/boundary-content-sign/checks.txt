@@ -1,0 +1,30 @@
+Sign of boundary content (FIX-422), 2026-12-25
+
+The user chose to keep the sign in the engine and state the difference in the manual. No source file changes, so bin/
+stays as it is and no existing volume changes. bin/evolver.exe is the build of a3e2714f.
+
+ENGINE, MEASURED  The same integral once on a constraint and once on a parametric boundary, classic start and -q the same.
+  Soap film: triangle at z = 1 with own volume 0.5, edge 1 from (0,0,1) to (1,0,1), c1: 3, integral 3.
+  String: open chain (0,0) (1,1) (2,0) with own area -1, c1: 3 at its tail or its head.
+
+    model, place         body    constraint   boundary
+    soap film edge       front       3.5        -2.5
+    soap film edge       back       -3.5         2.5
+    string, tail         front      -4           2
+    string, head         front       2          -4
+    string, tail         back        4          -2
+    string, head         back       -2           4
+
+  The same integrand as ENERGY gives the same total energy on both: 3.5 in the soap film, 5.82842712474619 in the string
+  model at either end. So only content differs, and the manual says so.
+
+MANUAL
+  doc/datafile.htm, "Parameterized boundary declaration": states the opposite sign, for both models. It said only "the
+  same syntax".
+  doc/constrnt.htm: links to that text.
+  doc/column.htm: its listing had c2: -ZH*x and a body on the back of the facets, which gives body volume
+  -0.000519615242270663 at load. With c2: ZH*x it is 0.000519615242270663, as in the shipped fe/column.fe, and that is
+  the exact volume of the hexagonal prism, 3*sqrt(3)/2*0.05^2*0.08.
+
+GUARD  scripts/content-check.py already expects -2.5 and 2.5 for the boundary, so a change of sign in the soap film model
+  fails it.

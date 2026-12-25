@@ -296,6 +296,21 @@ See the <a href="catenoid.htm">catenoid example</a>.
                 content integrals for boundaries are implemented, with 
 		the same syntax as for <a href="#constraint decl">
 		level set constraints</a>.
+<p>
+<a name="boundary content sign"></a>
+  The sign of a content integral is <b>opposite</b> to that of a level set
+  constraint.  The integral is evaluated along the positive direction of the
+  edge.  If the edge is positively oriented on a facet, and the facet is
+  positively oriented on a body, then the integral is subtracted from the
+  body, where the integral of a constraint would be added.
+  In the <a href="model.htm#string model">string model</a>, if an edge is
+  positively oriented on a facet and the facet is positively oriented on a
+  body, a boundary integrand is added at the tail of the edge and subtracted
+  at its head, and a constraint integrand the other way around.
+  So negate the content integrand when you change a constraint to a boundary
+  or back.  Energy integrals need no such change.
+  Always check the volumes of a new datafile when you load it.
+  See the <a href="column.htm">column example</a>.
 
 
 <hr><h2><a name="named quantity decl">Named quantities</a></h2>
