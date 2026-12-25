@@ -5153,7 +5153,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Use a free vertex or a level-set constraint instead of a boundary with as many parameters as dimensions.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 8)
 - Triage: confirmed 2026-12-24 by a run
-- Status: Reported
+- Status: Fixed | 7f03c02b, [deletion and thread checks](validation/fix-ledger/deletion-and-threads/checks.txt)
 
 ### FIX-406: regression route `model`: the typed value and focus check fails when the window is off the desktop
 
@@ -5590,7 +5590,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Leave star_finagling off (the default).
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 34)
 - Triage: Confirmed by running both builds. Cause not traced.
-- Status: Reported
+- Status: Fixed | a4beef8b, [deletion and thread checks](validation/fix-ledger/deletion-and-threads/checks.txt)
 
 ### FIX-433: A boundary error during an edge deletion leaves a quadratic mesh broken
 
@@ -5606,7 +5606,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Delete edges in the linear model.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 34)
 - Triage: Confirmed by running both builds. Cause not traced.
-- Status: Reported
+- Status: Fixed | a4beef8b, [deletion and thread checks](validation/fix-ledger/deletion-and-threads/checks.txt)
 
 ### FIX-434: Error 2198 stops an edge deletion half way
 
@@ -5622,7 +5622,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Take the constraint off the edges as well as the vertices first (not tried).
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 34)
 - Triage: Confirmed by running both builds. Cause not traced.
-- Status: Reported
+- Status: Fixed | a4beef8b, [deletion and thread checks](validation/fix-ledger/deletion-and-threads/checks.txt)
 
 ### FIX-435: regression route `limit-search` in family gap mode: the second lost worker belongs to another case
 
@@ -5843,8 +5843,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Expected: no crash.
 - Workaround: -p1.
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.1)
-- Triage: Confirmed by running, cause unknown. The case "load" fails too, so look first at the start of the worker threads. Whether the newer build fails more often is open: 8 of its 11 failures came in one of three sets.
-- Status: Reported
+- Triage: Confirmed by running. Cause: the first use of thread storage in several workers at once. The case "load" fails too, so look first at the start of the worker threads. Whether the newer build fails more often is open: 8 of its 11 failures came in one of three sets.
+- Status: Fixed | a7e7b5de, [deletion and thread checks](validation/fix-ledger/deletion-and-threads/checks.txt)
 
 ### FIX-449: Curvature methods of named quantities ignore the turning tangent plane on a constraint
 
@@ -5907,5 +5907,5 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/verpopst.c, poponest(), after "adjust edge list for another round"
 - Workaround: none needed so far.
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.2)
-- Triage: unconfirmed. First find a model that reaches it, or remove the path.
-- Status: Reported
+- Triage: confirmed 2026-12-25 by a run: edges made by new_edge reach it.
+- Status: Fixed | a3e2714f, [deletion and thread checks](validation/fix-ledger/deletion-and-threads/checks.txt)

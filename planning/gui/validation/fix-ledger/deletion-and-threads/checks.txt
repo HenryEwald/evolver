@@ -1,0 +1,62 @@
+Hessian on a boundary, edge deletion, thread start and bare wires
+(FIX-405, 432, 433, 434, 448, 452), 2026-12-25
+
+Base: 7be90552 for the checks, 60877620 for the FIX-448 count. Candidate: a3e2714f, on claude/fix-ledger.
+Windows 11, TDM-GCC 10.3, -p1 unless stated.
+sha256 (first 16)  base evolver.exe dc366a06ab473ee8
+                   candidate evolver.exe 23195eceed1654c0, evolver-engine.exe 51b18357c0a74bbd
+
+CHECK, py -3 -X utf8 scripts/<name>.py    base             candidate
+  edge-delete-check  FIX-405, 432 to 434  122 of 141 pass  141 of 141 pass
+  arc-check          FIX-452              305 of 321 pass  321 of 321 pass   one of the 16 is FIX-452, the others are FIX-429 and 430
+  thread-error-check --repeat 20          not run          all of 240 runs agree with the serial run
+
+FIX-405, cause
+  hessian_init() gave each boundary vertex SDIM-1 columns for second derivatives, but writes one for each parameter. A string
+  vertex on a curved boundary with three parameters in space: the base ends with an access violation. Now three steps from length
+  1.00046 give 1.00000005, then 1 within 1e-10 (exact 1).
+
+FIX-432, cause
+  star_finagle() paired edges with the same ends first and removed the edges next to the deleted one after that. With several edges
+  between the same two vertices it paired one from a removed facet with one from elsewhere, so the counts differed. Now the
+  removal comes first. Unmatched edges need no refinement: their double exists already.
+
+FIX-433, cause
+  Averaging a vertex on a boundary stored the new parameter but not the new coordinates. The next average started from a point and a
+  parameter that disagree, which cannot converge (error 9000), and the error left delete_edge() half way. Coordinates and parameter
+  now change together, also in "V". If a projection still fails, the vertex stays and warning 8773 is given. delete_edge() no longer
+  moves a kept boundary vertex off its boundary: before, the next recalculation put it back.
+
+FIX-434, cause
+  The constraints of the merging edges were checked before stars were removed. That gives the facets other sides. The check now runs
+  again after it, and also covers two facets that share a side. The edge is refused before it is touched. A star removed by then
+  stays removed; the mesh is consistent.
+
+RANDOM DELETIONS, 300 sequences on 4 samples and the fluid templates, same seeds
+                              base   candidate
+  error 3982                    77           0
+  error 9000                     9           0
+  error 2480                     4           0
+  bad chains, facetedge counts   9           0
+  warning 1311                   2           0
+  warnings 8744, 8473, 1792, 1903, 1345 (refusals, double edges, constraints) stay. More sequences reach them, since fewer stop.
+  No run passed its limit of 8 s.
+
+FIX-448, cause
+  A handler for access violations, linked to the CLI for this test only, gave the place: __emutls_get_address, pthread_once,
+  __shmem3_winpthreads_tdm_init_local_region, from the first line of run_task(). All workers used a __thread variable for the first
+  time at once, and the start-up code of TDM-GCC's thread storage is not safe against that. main() now uses one before other
+  threads exist. The output looked empty because a crash loses the buffered text; the banner had been written.
+  The cases of thread-error-check for 40 and 45 s, 12 processes at a time, -p2 and -p4:
+    before  164 access violations in 14713 runs
+    after     0 in 16820 runs
+  Linux does not use this code.
+
+FIX-452
+  Reached by edges of the new_edge command, which have no facetedges. Wires of density 1, 2, 3, 5: the new edge had density 1 and a
+  wrong direction. Now it has 4, the mean of the two it replaces, and the sum of their unit vectors (1e-12). A constrained vertex
+  with two or three such edges is no longer counted as popped, because nothing happens to it.
+
+NEIGHBORS  iterate, simplex, orientation, curvature, corner, content, element, settings, expression, spring, smoke, threaded-hessian and
+           test_real_engine pass. evolver-gui-unit: 482 suites, 16402 checks, 0 failed.
+NOT RUN    GUI routes: no GUI source changed. Linux build.
