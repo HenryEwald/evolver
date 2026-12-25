@@ -269,6 +269,16 @@ static void add_count(cJSON *o,const char *key,long n)
   snprintf(text,sizeof(text),"%ld",n<0?0L:n);
   cJSON_AddStringToObject(o,key,text);
 }
+/* content_rank has only digits in protocol v1 and stays 0 for a negative rank,
+   which content_rank_signed then gives as declared. */
+static void add_content_rank(cJSON *o,int rank)
+{
+  char text[32];
+  add_count(o,"content_rank",(long)rank);
+  if(rank>=0) return;
+  snprintf(text,sizeof(text),"%d",rank);
+  cJSON_AddStringToObject(o,"content_rank_signed",text);
+}
 static void add_id(cJSON *o,const char *key,element_id id)
 {
   char text[32];
@@ -1552,7 +1562,7 @@ static void add_constraints(cJSON *values,struct bridge_budget *budget)
     cJSON_AddBoolToObject(entry,"content",(con->attr & CON_CONTENT)?1:0);
     cJSON_AddBoolToObject(entry,"quantity_energy",
         (con->attr & USURPED_BY_QUANTITY)?1:0);
-    add_count(entry,"content_rank",(long)con->content_rank);
+    add_content_rank(entry,con->content_rank);
     add_formula(entry,"formula",con->formula,'X');
     if(!bridge_add_entry(list,entry,budget)) break;
     listed++;
@@ -1579,7 +1589,7 @@ static void add_boundaries(cJSON *values,struct bridge_budget *budget)
         (bdry->attr & PARTNER_HITTING)?1:0);
     cJSON_AddBoolToObject(entry,"energy",(bdry->attr & CON_ENERGY)?1:0);
     cJSON_AddBoolToObject(entry,"content",(bdry->attr & CON_CONTENT)?1:0);
-    add_count(entry,"content_rank",(long)bdry->content_rank);
+    add_content_rank(entry,bdry->content_rank);
     coords=cJSON_AddArrayToObject(entry,"coordinates");
     for(j=0;j<web.sdim;j++) {
       cJSON *c=cJSON_CreateObject();

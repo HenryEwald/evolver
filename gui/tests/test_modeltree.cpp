@@ -57,6 +57,11 @@ UNIT_SUITE(modelTree)
     u.check(find("views/Home") && find("views/Side"), "views listed");
     u.check(!find("procedures/x"), "nothing invented");
 
+    // A negative content rank comes in its own field (FIX-423).
+    auto rank = [](const char *text) { return ModelTree::contentRank(QJsonDocument::fromJson(text).object()); };
+    u.check(rank(R"({"content_rank":"2"})") == "2" && rank(R"({"content_rank":"0"})") == "0", "published content rank");
+    u.check(rank(R"({"content_rank":"0","content_rank_signed":"-3"})") == "-3", "negative content rank as declared");
+
     // Absent optional lists are unknown, never empty.
     auto sparse = state; sparse.remove("constraints"); sparse.remove("symbols");
     const auto partial = ModelTree::build(sparse, {}, {});

@@ -474,10 +474,11 @@ skips it.
 | `constraints[].number`, `.name` | the constraint's index, `con->name` | its number, and its name when it was declared with one |
 | `constraints[].global`, `.nonnegative`, `.nonpositive`, `.convex`, `.nonwall` | `con->attr` | the declaration's attribute words |
 | `constraints[].energy`, `.content`, `.quantity_energy` | `CON_ENERGY`, `CON_CONTENT`, `USURPED_BY_QUANTITY` | whether the declaration carries an energy or content integrand, and whether a named quantity has taken the energy over |
-| `constraints[].content_rank` | `con->content_rank` | the declared content rank |
+| `constraints[].content_rank` | `con->content_rank` | the declared content rank, or 0 when it is negative |
 | `constraints[].formula` | `print_express(con->formula,'X')` | the level-set function, as source text |
 | `boundaries[].number`, `.name`, `.parameters` | `bdry->num`, `bdry->name`, `bdry->pcount` | the boundary's identity and how many parameters it takes |
 | `boundaries[].convex`, `.nonwall`, `.partner_hitting`, `.energy`, `.content`, `.content_rank` | `bdry->attr`, `bdry->content_rank` | the declaration's attribute words |
+| `constraints[].content_rank_signed`, `boundaries[].content_rank_signed` | the same | optional: the declared rank when it is negative (FIX-423). Prefer it to `content_rank` when it is present |
 | `boundaries[].coordinates[]` | `print_express(bdry->coordf[i],'P')` | one entry per space dimension: `index` (1-based) and `formula`, as source text |
 
 A formula is **source text, not a value**: nothing is evaluated at a coordinate

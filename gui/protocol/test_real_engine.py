@@ -1434,6 +1434,20 @@ try:
           "them, body volume and pressure follow the engine's own rule, and "
           'reading a declaration is not an operation')
 
+    # content_rank holds only digits in v1, so a negative rank has its own field.
+    with tempfile.TemporaryDirectory() as directory:
+        fixture=Path(directory)/'rank.fe'
+        ranks=(-7,0,3,-2000000000)
+        fixture.write_text(''.join(f'constraint {n} content_rank {r}\nformula: z = {n}\n' for n,r in enumerate(ranks,1))+
+            'boundary 1 parameters 1 content_rank -2\nx1: p1\nx2: 0\nx3: 0\n'
+            'vertices\n1 0 0 1 constraint 1\n2 1 0 1\nedges\n1 1 2\n')
+        p=Peer(source=str(fixture))
+        v=p.values()
+        got=[(c['content_rank'],c.get('content_rank_signed')) for c in v['constraints']+v['boundaries']]
+        assert got==[('0','-7'),('0',None),('3',None),('0','-2000000000'),('0','-2')],got
+        p.shutdown()
+    print('PASS a negative content rank is published as declared')
+
     # Parametric boundaries, their coordinate functions, and the boundary
     # parameters a vertex on one is actually stored as.
     p=Peer(source='fe/cat.fe')

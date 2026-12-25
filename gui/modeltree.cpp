@@ -159,3 +159,9 @@ QVector<TreeNode> ModelTree::build(const QJsonObject &state,const QVector<NamedV
     tree << viewGroup;
     return tree;
 }
+
+QString ModelTree::contentRank(const QJsonObject &declaration)
+{
+    const auto negative=declaration.value("content_rank_signed").toString();
+    return negative.isEmpty()?declaration.value("content_rank").toString():negative;
+}

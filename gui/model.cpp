@@ -27,6 +27,7 @@
 #include "theme.h"
 #include "shell.h"
 #include "responsive.h"
+#include "modeltree.h"
 #include "actions.h"
 #include "engine.h"
 #include <QComboBox>
@@ -660,7 +661,7 @@ void Shell::renderModel()
                     (current.value("formula_truncated").toBool()?
                      "  [truncated; `list constraint` prints it in full]":"");
             lines << "attributes: "+constraintWords(current);
-            lines << "content rank: "+current.value("content_rank").toString();
+            lines << "content rank: "+ModelTree::contentRank(current);
             text("modelConstraintDetail",lines.join('\n'));
         }
     }

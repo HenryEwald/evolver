@@ -15,4 +15,7 @@ namespace ModelTree {
 // loaded, and an empty one leaves the model node unnamed.
 QVector<TreeNode> build(const QJsonObject &state, const QVector<NamedView> &views,
                         const QString &datafile = QString());
+// The declared content rank of a published constraint or boundary. A negative
+// one is in content_rank_signed, because content_rank holds only digits.
+QString contentRank(const QJsonObject &declaration);
 }
