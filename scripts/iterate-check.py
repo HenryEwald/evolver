@@ -154,6 +154,24 @@ def after_topology():
     return ok, (code, a, b, text[-300:])
 
 
+def diffusion(how):
+    """Diffusion moves the target volumes. A rejected step gives them back, an accepted one keeps them.
+
+    A negative coefficient blows the body up, so the area grows and check_increase rejects the step."""
+    def check():
+        model = (root/'fe/cube.fe').read_text()
+        show = r'printf "@{0}.target=%.17g\n",body[1].target' + '\n' + r'printf "@{0}.volume=%.17g\n",body[1].volume'
+        code, s, text = run('diffusion' + how, model, '\n'.join([
+            'convert_to_quantities' if how else '', 'g 5', 'diffusion_coeff := -0.05', 'diffusion on', 'm 1', 'check_increase on',
+            show.replace('{0}', 'a'), 'g', show.replace('{0}', 'b'), 'check_increase off', 'm 0.01', 'g',
+            show.replace('{0}', 'c')]))
+        a, b, c = (s.get(k, {}) for k in 'abc')
+        ok = code == 0 and 'would have increased' in text and a.get('target') == b.get('target') == 1 \
+            and abs(a['volume'] - b['volume']) < 1e-12 and 1 < c['target'] < 1.1
+        return ok, (code, a, b, c)
+    return check
+
+
 def jiggle(kind):
     def check():
         # At the minimum of the well any jiggle raises the energy.
@@ -191,6 +209,8 @@ CHECKS = {
     'a rejected step undoes a pop, string (FIX-265)': topology('autopop on', False, 'pop', 3),
     'a rejected step undoes an immediate pop (FIX-265)':
         topology('autopop on; immediate_autopop on', False, 'popnow', 3),
+    'a rejected step gives back diffused volume (FIX-409)': diffusion(''),
+    'the same with named quantities': diffusion('quantities'),
     'the energy after a pop belongs to the new mesh': after_topology,
     'check_increase sees the jiggled energy (FIX-266)': jiggle('rejected'),
     'a fixed step reports the jiggled energy (FIX-266)': jiggle('fixed'),

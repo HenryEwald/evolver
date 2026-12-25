@@ -160,6 +160,8 @@ void iterate()
   REAL fallback = 0.0; /* scale known to decrease energy */
   int old_flag = iterate_flag;
   REAL old_energy = web.total_energy; /* for estimate */
+  REAL *old_fixvol = NULL; /* body targets before diffusion */
+  body_id b_id;
 
 #ifdef EVOLVER_BRIDGE
   { int level = bridge_cancel_point();
@@ -177,7 +179,12 @@ void iterate()
   iterate_flag = 1;  /* for interrupt handler */
 
   if ( web.diffusion_flag ) 
-     diffuse();
+  { /* save_coords() comes later and does not keep the targets */
+    old_fixvol = (REAL*)temp_calloc(web.skel[BODY].max_ord+1,sizeof(REAL));
+    FOR_ALL_BODIES(b_id)
+      old_fixvol[loc_ordinal(b_id)] = get_body_fixvol(b_id);
+    diffuse();
+  }
   
   energy0 = web.total_energy;
   if ( check_pinning_flag ) check_pinning();
@@ -325,6 +332,10 @@ iterate_error_exit:
   vgrad_end();
 
   restore_coords(&saved,SAVE_IN_ATTR);
+  if ( old_fixvol )
+  { FOR_ALL_BODIES(b_id)
+      set_body_fixvol(b_id,old_fixvol[loc_ordinal(b_id)]);
+  }
   if ( count_fixed_vol() || web.pressure_flag ) calc_content(Q_FIXED);
   calc_pressure();
   calc_energy();  /* energy after motion */
@@ -334,6 +345,7 @@ iterate_error_exit:
   breakflag = BREAKREPEAT; /* break repeat loop */
 
 iterate_exit:
+  if ( old_fixvol ) temp_free((char*)old_fixvol);
   LEAVE_GRAPH_MUTEX;
 }  /* end iterate() */
 
