@@ -14,6 +14,7 @@
 #include "lifecycle.h"
 #include "../testwritepolicy.h"
 #include "../mcp/jobs.h"
+#include <QEvent>
 #include <QStatusBar>
 #include <QComboBox>
 #include <QDockWidget>
@@ -60,6 +61,16 @@ QString auditTip(const Fluid::SweepRow &r)
         <<"Energy: "+n(r.energy)+" [model energy]";
     return lines.join('\n');
 }
+// FIX-455: keeps the height of its whole wrapped text, also when a run adds lines.
+class StatusLabel : public QLabel {
+public:
+    using QLabel::QLabel;
+    void fitHeight() { const int h=heightForWidth(width());if(h>0&&(minimumHeight()!=h||maximumHeight()!=h))setFixedHeight(h); }
+    void show(const QString &text) { setText(text);fitHeight(); }
+protected:
+    void resizeEvent(QResizeEvent *e) override { QLabel::resizeEvent(e);fitHeight(); }
+    void changeEvent(QEvent *e) override { QLabel::changeEvent(e);if(e->type()==QEvent::FontChange||e->type()==QEvent::StyleChange)fitHeight(); }
+};
 QString sweepProgress(const Shell &shell,bool seam)
 {
     const bool historical=shell.property("fluidSeedSweepHistorical").toBool()||(!shell.fluidSweepHash.isEmpty()&&(shell.fluidSweepHash!=shell.design.sha256Hex()||!shell.engine||shell.fluidSweepSession!=shell.engine->session||shell.fluidSweepGeneration!=shell.engine->stateGeneration));
@@ -92,14 +103,14 @@ bool refreshPrivateSweep(Shell &shell)
     // Rows are finalized before publication and append-only within one private
     // run. A phase/status change therefore needs only a label update, retaining
     // the table, plot, selection and their layout until another row arrives.
-    auto status=old->findChild<QLabel *>("fluidSweepStatus");
+    auto status=dynamic_cast<StatusLabel *>(old->findChild<QLabel *>("fluidSweepStatus"));
     if(!shell.fluidSweepToken.isEmpty()&&old->property("privateSweepToken").toString()==shell.fluidSweepToken&&
        old->property("privateSweepRowCount").toInt()==shell.fluidSweepRows.size()&&
        old->property("privateSweepTheme").toInt()==int(Theme::current())&&status&&status->property("sweepProgress").isValid()) {
         const auto previous=status->property("sweepProgress").toString();
         if(status->text().startsWith(previous)) {
             const auto progress=sweepProgress(shell,true);
-            status->setText(progress+status->text().mid(previous.size()));
+            status->show(progress+status->text().mid(previous.size()));
             status->setProperty("sweepProgress",progress);
             return true;
         }
@@ -137,7 +148,7 @@ QWidget *Shell::buildSweepPanel()
     panel->setProperty("privateSweepTheme",int(Theme::current()));
     const QString progress=sweepProgress(*this,seam);
     const auto records=seedSweepRunner?seedSweepRunner->records():QVector<Fluid::SeedSweepRecord>{};
-    auto status=new QLabel(progress);status->setObjectName("fluidSweepStatus");status->setTextFormat(Qt::PlainText);status->setWordWrap(true);status->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Maximum);layout->addWidget(status);
+    auto status=new StatusLabel(progress);status->setObjectName("fluidSweepStatus");status->setTextFormat(Qt::PlainText);status->setWordWrap(true);status->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Maximum);layout->addWidget(status);
     status->setProperty("sweepProgress",progress);
     auto warning=new QLabel;warning->setObjectName("fluidSweepWarning");warning->setWordWrap(true);warning->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
     warning->setTextFormat(Qt::PlainText);
@@ -196,7 +207,7 @@ QWidget *Shell::buildSweepPanel()
         summary->setText(count?QString("f=%1: liquid z %2 .. %3 [model length]; %4 valid post-push states").arg(fill,n(low),n(high)).arg(count):
             "f="+fill+": unresolved; no valid post-push states");
         summary->setToolTip("Bond "+n(selected.bond)+"; only the selected fill/Bond's valid audited post-push states contribute.");
-        status->setText(progress+(best?"\nExpected state at f="+fill+", Bond="+n(selected.bond)+": "+best->seed+" / "+best->start+"; lowest valid post-push energy "+n(best->energy):
+        status->show(progress+(best?"\nExpected state at f="+fill+", Bond="+n(selected.bond)+": "+best->seed+" / "+best->start+"; lowest valid post-push energy "+n(best->energy):
             "\nExpected state at f="+fill+", Bond="+n(selected.bond)+": unresolved."));
     };
     int selectedRow=fluidSweepRows.size()-1;

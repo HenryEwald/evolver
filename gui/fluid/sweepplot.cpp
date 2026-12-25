@@ -23,6 +23,7 @@ QPointF marker(QPainter &p,QPointF centre,int index,QColor color,bool hollow,boo
     return hollow?(polygon[0]+polygon[1])*0.5:centre;
 }
 }
+static const QString rangeCaption=QStringLiteral("Valid post-push ranges; hollow = failed; amber = incomplete");
 SweepPlot::SweepPlot(QWidget *parent):QWidget(parent)
 {
     setObjectName("fluidSweepPlot");setAccessibleName("Fluid sweep plot");
@@ -43,10 +44,13 @@ QString SweepPlot::ordinateLabel() const {
     const QStringList names{"Liquid centroid x","Liquid centroid y","Liquid centroid z","Gas centroid x","Gas centroid y","Gas centroid z","Energy"};
     return names.value(column)+" ["+(column==6?QString("model energy"):lengthUnit)+"]";
 }
+int SweepPlot::captionHeight() const {
+    return qMax(32,fontMetrics().boundingRect(QRect(0,0,qMax(1,width()-16),10000),Qt::TextWordWrap,rangeCaption).height());
+}
 void SweepPlot::legendSize() {
     legendHeight=0;
     for(const auto &label:labels)legendHeight+=qMax(18,fontMetrics().boundingRect(QRect(0,0,qMax(80,width()-42),10000),Qt::TextWordWrap,label).height()+4);
-    const int needed=labels.isEmpty()?(seamPresentation?300:180):qMax(300,254+legendHeight);
+    const int needed=labels.isEmpty()?(seamPresentation?300:180):qMax(300,222+captionHeight()+legendHeight);
     if(minimumHeight()!=needed)setMinimumHeight(needed);
 }
 void SweepPlot::resizeEvent(QResizeEvent *event) { QWidget::resizeEvent(event);legendSize(); }
@@ -55,7 +59,9 @@ void SweepPlot::paintSeam(QPainter &p)
     const auto &t=Theme::tokens(Theme::current());
     markers.clear();drawnLabels.clear();setProperty("ordinateLabel",ordinateLabel());
     p.setPen(t.text);p.drawText(8,18,ordinateLabel());
-    p.drawText(QRectF(8,24,width()-16,32),Qt::TextWordWrap,"Valid post-push ranges; hollow = failed; amber = incomplete");
+    // FIX-456: what follows starts below the wrapped height of this text.
+    const QRectF caption(8,24,qMax(1,width()-16),captionHeight());p.drawText(caption,Qt::TextWordWrap,rangeCaption);
+    setProperty("captionRect",caption);setProperty("emptyRect",QVariant());
     double xmin=INFINITY,xmax=-INFINITY,ymin=INFINITY,ymax=-INFINITY;
     auto value=[&](const SweepRow &r) {
         const double v[]={r.liquidCentroid.x,r.liquidCentroid.y,r.liquidCentroid.z,r.gasCentroid.x,r.gasCentroid.y,r.gasCentroid.z,r.energy};
@@ -64,11 +70,14 @@ void SweepPlot::paintSeam(QPainter &p)
     for(const auto &r:samples)if(r.seam&&std::isfinite(r.value)&&std::isfinite(value(r))) {
         xmin=qMin(xmin,r.value);xmax=qMax(xmax,r.value);ymin=qMin(ymin,value(r));ymax=qMax(ymax,value(r));
     }
-    if(!std::isfinite(xmin)){p.drawText(8,62,"Run a seed sweep to collect samples");return;}
+    if(!std::isfinite(xmin)){
+        const QRectF empty(8,caption.bottom()+6,caption.width(),qMax(1.,height()-caption.bottom()-6));
+        QRectF drawn;p.drawText(empty,Qt::TextWordWrap,"Run a seed sweep to collect samples",&drawn);setProperty("emptyRect",drawn);return;
+    }
     const double xlow=xmin,xhigh=xmax,ylow=ymin,yhigh=ymax;
     if(xmin==xmax){xmin-=.05;xmax+=.05;}else {const auto pad=.06*(xmax-xmin);xmin-=pad;xmax+=pad;}
     if(ymin==ymax){ymin-=.5;ymax+=.5;}else {const auto pad=.12*(ymax-ymin);ymin-=pad;ymax+=pad;}
-    const QRectF area=QRectF(rect()).adjusted(58,66,-12,-48-legendHeight);
+    const QRectF area=QRectF(rect()).adjusted(58,34+captionHeight(),-12,-48-legendHeight);
     auto point=[&](double x,double y){return QPointF(area.left()+area.width()*(x-xmin)/(xmax-xmin),area.bottom()-area.height()*(y-ymin)/(ymax-ymin));};
     p.setBrush(Qt::NoBrush);p.setPen(t.border);p.drawRect(area);
     for(int begin=0;begin<model.bands.size();) {

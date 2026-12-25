@@ -16,6 +16,7 @@
 #include "tutorial/coach.h"
 #include "tutorial/player.h"
 #include "verifycapture.h"
+#include "fluid/sweepplot.h"
 #include <QAction>
 #include <QDir>
 #include <QDockWidget>
@@ -24,6 +25,7 @@
 #include <QFileInfo>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QLabel>
 #include <QStandardPaths>
 #include <QStyleHints>
 #include <QTabWidget>
@@ -432,5 +434,36 @@ int verifyEarlyFixes(Shell &shell, Engine &engine, const QString &directory)
         QGuiApplication::styleHints()->setColorScheme(before);
         QTest::qWait(200);
     }
+    // FIX-456: the two texts of an empty sweep plot stand apart at any width.
+    for (int width : {140, 240, 320, 700}) {
+        Fluid::SweepPlot empty;
+        empty.setLengthUnitLabel("RD");
+        empty.setRows({}, 2);
+        empty.resize(width, qMax(300, empty.minimumHeight()));
+        empty.grab().save(out.filePath(QString("sweep-empty-%1.png").arg(width)));
+        const QRectF a = empty.property("captionRect").toRectF(), b = empty.property("emptyRect").toRectF();
+        const int text = empty.fontMetrics().boundingRect(QRect(0, 0, width - 16, 10000), Qt::TextWordWrap,
+                                                          "Valid post-push ranges; hollow = failed; amber = incomplete").height();
+        check(b.isValid() && b.top() >= a.top() + text && b.bottom() <= empty.height(),
+              QString("FIX-456 empty sweep plot %1 px wide: caption to %2, next text %3 to %4 of %5")
+                  .arg(width).arg(a.top() + text).arg(b.top()).arg(b.bottom()).arg(empty.height()));
+    }
+    // FIX-455: the sweep status shows its whole wrapped text in a narrow panel.
+    shell.fluidSweepStatus = "Starting shape 1/2: W4 ring — running\nPrivate seed sweep running; Stop cancels only its owned child.\n"
+                             "Stage: solving\nElapsed: 4 s\nLast progress: 0 s ago";
+    shell.fluidResultsTab = 1;
+    shell.showDesignPanel("Results");
+    shell.renderDesignPanels();
+    shell.designResultsDock->show();
+    shell.designResultsDock->raise();
+    for (int width : {260, 320, 420}) {
+        shell.resizeDocks({shell.designResultsDock}, {width}, Qt::Horizontal);
+        QTest::qWait(150);
+        const auto label = shell.findChild<QLabel *>("fluidSweepStatus");
+        check(label && label->isVisible() && label->height() >= label->heightForWidth(label->width()),
+              QString("FIX-455 the sweep status is whole in a %1 px panel: %2 of %3 px").arg(shell.designResultsDock->width())
+                  .arg(label ? label->height() : 0).arg(label ? label->heightForWidth(label->width()) : 0));
+    }
+    check(Verify::captureWindow(&shell, out, "sweep-status"), "sweep status captured");
     return finish();
 }

@@ -30,6 +30,7 @@ protected:
     void resizeEvent(QResizeEvent *) override;
 private:
     void paintSeam(QPainter &);
+    int captionHeight() const;
     void legendSize();
     SweepPlotModel model,drawn;
     QVector<SweepRow> samples;
