@@ -126,18 +126,20 @@ bool HeadlessWorkspace::replaceDesign(const Fluid::FluidDesign &after,const QStr
     if(transcript.isOpen()) transcript.write(("\n# Design: "+what+"\n").toUtf8());
     return true;
 }
+bool HeadlessWorkspace::gone() const
+{ return !launched || engine.hasExited() || (engine.failed && engine.childProcessId()==0); }
 void HeadlessWorkspace::shutdown(std::function<void()> done)
 {
     closing=true; closeDone=std::move(done); pendingLoad.clear();
     finishCommand("cancelled","Session closed");
     if(queryDone) { auto cb=std::move(queryDone); queryDone=nullptr; operation.clear(); cb({},"Session closed"); }
-    if(!launched || engine.hasExited()) { auto cb=std::move(closeDone); closeDone=nullptr; if(cb) cb(); return; }
+    if(gone()) { auto cb=std::move(closeDone); closeDone=nullptr; if(cb) cb(); return; }
     closingClock.start(); engine.cancel(); engine.stop();
 }
 void HeadlessWorkspace::tick()
 {
     if(closing) {
-        if(engine.hasExited() || !launched) { timer.stop(); auto cb=std::move(closeDone); closeDone=nullptr; if(cb) cb(); }
+        if(gone()) { timer.stop(); auto cb=std::move(closeDone); closeDone=nullptr; if(cb) cb(); }
         else if(closingClock.elapsed()>5000) engine.terminateOwnedProcess("MCP shutdown deadline");
         return;
     }

@@ -377,7 +377,7 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
     auto sleeveDesign=[&](double theta,double volume,double h,int gap,int refinements,double neck=0.85){auto d=startingFixture("sleeve","circle",volume,h,theta);d.features[1].dims["thickness"]=num(1-neck);d.features[0].dims["gap_constant"]=QString::number(gap);d.study.refinements=refinements;d.study.iterations=4000;d.study.tolerance="1e-7";return d;};
     auto closestMeniscus=[](const QVector<ChannelMeniscus> &all,double rho){ChannelMeniscus best;double gap=INFINITY;for(const auto &m:all)if(std::abs(m.rho0-rho)<gap){gap=std::abs(m.rho0-rho);best=m;}return best;};
     Mcp::Policy policy;policy.addRoot(QDir::currentPath(),true);policy.addRoot(out.absolutePath(),true);policy.budget.jobHours=24;policy.budget.diskGb=40;
-    Mcp::EnginePool pool(QFileInfo("build-native/bin/evolver-engine.exe").absoluteFilePath(),out.absolutePath(),policy);Mcp::SessionManager sessions(pool,policy,out.absolutePath());Mcp::JobManager jobs;jobs.hourBudget=48;Mcp::ToolRegistry tools;
+    Mcp::EnginePool pool(active.executablePath(),out.absolutePath(),policy);Mcp::SessionManager sessions(pool,policy,out.absolutePath());Mcp::JobManager jobs;jobs.hourBudget=48;Mcp::ToolRegistry tools;
     Mcp::registerDesignTools(tools,sessions);Mcp::registerStudyTools(tools,sessions,pool,jobs);Mcp::registerJobTools(tools,jobs);
     auto existence=[&](const QString &name,const FluidDesign &d,const QString &family,QJsonObject args)->QJsonObject {
         args["design"]=d.toJson();args["family"]=family;Mcp::ToolResult queued;bool replied=false;

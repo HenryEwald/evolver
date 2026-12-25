@@ -27,6 +27,8 @@ public:
     QString transcriptPath() const override { return transcript.fileName(); }
     QString error() const override { return failure; }
     bool ready() const;
+    // No engine process is left. One that never started sends no exit (FIX-464).
+    bool gone() const;
     void shutdown(std::function<void()> done);
     void expireShutdown() {
         if(closing && launched && !engine.hasExited()) engine.terminateOwnedProcess("Sweep shutdown budget");

@@ -26,6 +26,27 @@ UNIT_SUITE(mcpPool)
     u.check(released.isNull(),"pool destruction owns released objects awaiting deferred deletion");
 }
 
+// FIX-464: an engine that never started has no exit to wait for.
+UNIT_SUITE(mcpPoolLaunchFailure)
+{
+    QTemporaryDir tmp; Mcp::Policy policy; policy.addRoot(tmp.path(),true); policy.budget.engines=1;
+    const auto closes=[&](const QString &engine,const QString &what) {
+        Mcp::EnginePool pool(engine,tmp.path(),policy); QString why; auto *worker=pool.acquire(&why);
+        u.check(worker,what+": the worker is created: "+why); if(!worker) return;
+        const auto until=[](auto condition) {
+            QElapsedTimer clock; clock.start();
+            while(!condition() && clock.elapsed()<8000) QCoreApplication::processEvents(QEventLoop::AllEvents,5);
+            return condition();
+        };
+        u.check(until([&] { return !worker->error().isEmpty(); }),what+": the worker reports the failure");
+        bool closed=false; pool.release(worker,[&] { closed=true; });
+        u.check(until([&] { return closed; }) && pool.inUse()==0 && !pool.settling(),what+": the worker closes and frees its slot");
+    };
+    closes(tmp.filePath("missing-engine.exe"),"missing engine");
+    QFile broken(tmp.filePath("broken-engine.exe")); u.check(broken.open(QIODevice::WriteOnly) && broken.write("not a program")>0,"unstartable engine written"); broken.close();
+    closes(broken.fileName(),"unstartable engine");
+}
+
 // FIX-407: the slot of a closed session, on the real engine with a budget of one.
 UNIT_SUITE(mcpSessionSlot)
 {
