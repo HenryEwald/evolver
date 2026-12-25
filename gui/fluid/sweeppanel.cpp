@@ -107,7 +107,8 @@ bool refreshPrivateSweep(Shell &shell)
     QElapsedTimer refreshClock;refreshClock.start();
     auto scroll=static_cast<QScrollArea *>(dock->widget());
     const auto view=Responsive::saveView(scroll);
-    const bool updates=scroll->updatesEnabled();scroll->setUpdatesEnabled(false);
+    const bool updates=!scroll->testAttribute(Qt::WA_ForceUpdatesDisabled);   // see renderDesignPanels
+    scroll->setUpdatesEnabled(false);
     const QSignalBlocker blocked(tabs);
     const int current=tabs->currentIndex();
     for(auto child:old->findChildren<QObject *>()) {

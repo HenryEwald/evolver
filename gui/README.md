@@ -142,7 +142,9 @@ Solve, the iteration count, Run and Stop. Every button is an `ActionSpec` in
 Groups that do not fit collapse to a dropdown from the right. Offset plane,
 Axis and Measure open command dialogs (R5); ASSIGN also holds the Film, Boundary
 curve and Constraint surface roles (R6).
-Icons are the `resources/icons/evolver/ev-*.svg` set (RD-19). Explore/Evolve
+Icons are the `resources/icons/evolver/ev-*.svg` set (RD-19). Choose their fixed
+colours for a dark panel: `Theme::icon` darkens them, with the same hue, when it
+draws in a dark ink. Give each new tool bar `Theme::setOverflow`. Explore/Evolve
 keeps its toolbars.
 
 Design Apply accepts the engine's startup file-name prompt and its idle

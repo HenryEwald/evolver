@@ -157,7 +157,10 @@ void Shell::renderDesignPanels()
         // Replacing a visible form otherwise queues separate repaints for its
         // removed controls, new controls and layout. Paint the completed form
         // together; re-enable immediately so normal event-loop timing includes it.
-        const bool updates=scroll->updatesEnabled();
+        // The panel's own setting: updatesEnabled() is also false while the
+        // window is held (showDesignPanel, a History step), and restoring that
+        // would leave the panel frozen.
+        const bool updates=!scroll->testAttribute(Qt::WA_ForceUpdatesDisabled);
         scroll->setUpdatesEnabled(false);
         // A rebuild replaces every control; keep the reader's place and focus.
         const auto view = Responsive::saveView(scroll);
