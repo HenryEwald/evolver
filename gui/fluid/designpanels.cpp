@@ -108,6 +108,21 @@ bool Shell::showDesignPanel(const QString &name)
     dock = designResearchDock;
     if (!dock)
     return false;
+    // FIX-439: tables lay themselves out in zero timers, which Qt runs after a
+    // repaint. The whole window was painted, laid out again and painted again
+    // in one turn of the event loop. Hold the first paint until they have run:
+    // the first round starts them, the second runs them, and the third is ours.
+    if (isVisible() && updatesEnabled()) {
+        setUpdatesEnabled(false);
+        auto settle = new QTimer(this);
+        connect(settle, &QTimer::timeout, this, [this, settle, rounds = 0]() mutable {
+            if (++rounds < 3) return;
+            settle->stop();
+            settle->deleteLater();
+            setUpdatesEnabled(true);
+        });
+        settle->start(0);
+    }
     dock->show();
     dock->raise();
     refreshDesignPanels();
