@@ -3,12 +3,12 @@
 #include "researchpanel.h"
 #include "ribbon.h"
 #include "mcp/version.h"
+#include "verifyclipboard.h"
 #include <QCryptographicHash>
 #include <QDialog>
 #include <QImage>
 #include <QPainter>
 #include <QApplication>
-#include <QClipboard>
 #include <QComboBox>
 #include <QDir>
 #include <QDockWidget>
@@ -41,7 +41,7 @@ int verifyResearchUi(Shell &shell,Engine &,const QString &directory)
     project=Research::loadProject(root,&why);project->targets[0].gate.kind="review";bool prepared=Research::saveProject(*project,&why);for(int attempt=0;!prepared&&attempt<20;++attempt){QTest::qWait(100);prepared=Research::saveProject(*project,&why);}check(prepared,"prepare explicit human review fixture: "+why);timer.restart();while(timer.elapsed()<2000&&panel->project&&panel->project->targets[0].gate.kind!="review")QTest::qWait(20);table->selectRow(0);
     if(auto approve=panel->findChild<QPushButton *>("researchApprove"))approve->click();project=Research::loadProject(root,&why);
     check(project&&!project->targets[0].review.isEmpty()&&project->targets[0].status=="discrepancy","review approval writes identity and time without fabricating numerical status: "+panel->findChild<QLabel *>("researchMessage")->text());
-    if(auto run=panel->findChild<QPushButton *>("researchRun"))run->click();auto prompt=shell.findChild<QLabel *>("agentResearchPrompt");check(prompt&&prompt->text()==QApplication::clipboard()->text()&&prompt->text().contains(project->targets[0].id)&&prompt->text().contains(root),"selected agent prompt copied and shown with target and project");
+    QString copied;if(auto run=panel->findChild<QPushButton *>("researchRun"))copied=Verify::copiedText([&]{run->click();});auto prompt=shell.findChild<QLabel *>("agentResearchPrompt");check(prompt&&prompt->text()==copied&&prompt->text().contains(project->targets[0].id)&&prompt->text().contains(root),"selected agent prompt copied and shown with target and project");
     auto discrepancies=panel->findChild<QTableWidget *>("researchDiscrepancies");if(discrepancies&&discrepancies->rowCount()){discrepancies->setCurrentCell(0,2);discrepancies->item(0,2)->setText("under_review");panel->findChild<QPushButton *>("researchSaveDiscrepancy")->click();project=Research::loadProject(root,&why);check(project->discrepancies[0].toObject()["status"]==QJsonValue("under_review"),"discrepancy edit persists through shared serializer: "+panel->findChild<QLabel *>("researchMessage")->text());}
     shell.runRibbonAction("research.report");check(QFile::exists(root+"/reports/replication.md"),"Build report uses registered research tool");
     shell.findChild<QDockWidget *>("agentDock")->hide();shell.runRibbonAction("research.workspace");shell.resize(1400,900);shell.resizeDocks({shell.designResearchDock},{650},Qt::Horizontal);QTest::qWait(200);shell.grab().save(directory+"/window.png");panel->grab().save(directory+"/scoreboard.png");
@@ -63,7 +63,7 @@ int verifyResearchUi(Shell &shell,Engine &,const QString &directory)
     figureDialog->findChild<QPushButton *>("figureCapture")->click();timer.restart();while(timer.elapsed()<6000&&!QFile::exists(figures+"/replication.png.json"))QTest::qWait(20);QFile provenance(figures+"/replication.png.json");QJsonObject record;if(provenance.open(QIODevice::ReadOnly))record=QJsonDocument::fromJson(provenance.readAll()).object();
     check(QFile::exists(figures+"/replication.png")&&record["saved_view"]==QJsonValue("Verification saved view")&&record["display_only"].toBool(),"saved-view capture writes image and explicit display provenance");figureDialog->grab().save(directory+"/figures.png");figureDialog->reject();QTest::qWait(100);
     shell.runRibbonAction("help.connect_agent");QTest::qWait(100);auto connection=shell.findChild<QDialog *>("connectAgentDialog");check(connection!=nullptr,"production Connect dialog opens");if(!connection)return 1;
-    connection->findChild<QPushButton *>("connectCopyConfig")->click();const auto config=QJsonDocument::fromJson(QApplication::clipboard()->text().toUtf8()).object()["mcpServers"].toObject()["evolver"].toObject();check(QFileInfo::exists(config["command"].toString())&&config["args"].toArray().contains(root),"Claude config copies actual executable and project paths");
+    const auto configText=Verify::copiedText([&]{connection->findChild<QPushButton *>("connectCopyConfig")->click();});const auto config=QJsonDocument::fromJson(configText.toUtf8()).object()["mcpServers"].toObject()["evolver"].toObject();check(QFileInfo::exists(config["command"].toString())&&config["args"].toArray().contains(root),"Claude config copies actual executable and project paths");
     connection->findChild<QPushButton *>("connectTest")->click();timer.restart();auto status=connection->findChild<QLabel *>("connectStatus");while(timer.elapsed()<6000&&!status->text().contains("catalog"))QTest::qWait(20);check(status->text().startsWith("Connected executable: evolver-mcp")&&status->text().contains("catalog "+Mcp::catalogVersion()),"Test connection runs current evolver-mcp --version asynchronously");connection->grab().save(directory+"/connect.png");connection->reject();
     log<<"RESULT "<<(pass?"PASS":"FAIL")<<'\n';return pass?0:1;
 }

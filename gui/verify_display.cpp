@@ -6,6 +6,7 @@
 // performed a second time here, and that a displayed copy of an element still
 // selects that element.
 #include "actions.h"
+#include "verifysettle.h"
 #include "engine.h"
 #include "shell.h"
 #include <QCheckBox>
@@ -72,6 +73,9 @@ int verifyDisplay(Shell &shell,Engine &engine,const QString &directory)
         << "gl version " << shell.viewport->version << '\n';
 
     // ---- 1. the engine publishes its display state -------------------------
+    // Under load the window is up before the engine has read its startup model,
+    // and Open refuses until then (FIX-148).
+    log << "startup settled " << Verify::settled(shell,engine) << '\n';
     check(open("fe/cube.fe"),"soapfilm fixture loads"); settle();
     const auto block=display();
     const QStringList required={"clip_view","slice_view","clip_coeff","slice_coeff",

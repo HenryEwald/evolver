@@ -5,9 +5,9 @@
 #include "engine.h"
 #include "fluid/criticalfillpanel.h"
 #include "mcp/runstore.h"
+#include "verifyclipboard.h"
 #include <QSet>
 #include <QApplication>
-#include <QClipboard>
 #include <QComboBox>
 #include <QCheckBox>
 #include <QFocusEvent>
@@ -189,7 +189,7 @@ int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
     if(!expectedDpr.isEmpty()&&dpr!=expectedDpr.toDouble()){check(false,"requested actual Study capture DPR "+expectedDpr+" differs from "+QString::number(dpr));return 1;}
     auto mode=shell.findChild<QComboBox *>("designSweepMode");check(mode&&mode->currentText()=="Critical fill","Study mode opens production critical panel");
     auto tolerance=shell.findChild<QLineEdit *>("critical_tolerance");if(tolerance){tolerance->setText("0.05");QMetaObject::invokeMethod(tolerance,"editingFinished",Qt::DirectConnection);}
-    auto copy=shell.findChild<QPushButton *>("criticalCopy");if(copy)copy->click();auto spec=QJsonDocument::fromJson(QApplication::clipboard()->text().toUtf8()).object();check(spec["design"].toObject()==d.toJson()&&spec["gas"]==QJsonValue("gas")&&spec["tolerance"].toDouble()==.05,"Copy as JSON preserves exact shared job spec");
+    auto copy=shell.findChild<QPushButton *>("criticalCopy");const auto copied=copy?Verify::copiedText([&]{copy->click();}):QString();auto spec=QJsonDocument::fromJson(copied.toUtf8()).object();check(spec["design"].toObject()==d.toJson()&&spec["gas"]==QJsonValue("gas")&&spec["tolerance"].toDouble()==.05,"Copy as JSON preserves exact shared job spec");
     QTest::qWait(500);
     const auto pid=engine.childProcessId();const auto generation=engine.stateGeneration,revision=engine.stateRevision;const auto state=engine.stateValues;
     userRequests=0;controls.write("{\"marker\":\"isolation baseline\"}\n");controls.flush();
