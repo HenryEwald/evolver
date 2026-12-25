@@ -618,19 +618,19 @@ void film_constr_grad()
   REAL tgrad[MAXCOORD];  
   REAL hgrad[MAXCOORD];  
   REAL grad;  
-  int i,j,k,m,sign,bodysign=0;
+  int i,j,k,m,sign;
   REAL green[MAXCOORD];
   REAL green_deriv[MAXCOORD][MAXCOORD];
   REAL midpt[MAXCOORD];
   REAL *tcoord,*hcoord;
   struct constraint *constr;
   vertex_id headv,tailv;
-  facetedge_id fe,first_fe;
+  int min_rank,max_rank;
 
   FOR_ALL_EDGES(e_id)
   {
-    struct volgrad *vgptri;
-    facet_id f_id;
+    vertex_id v[2];
+    REAL grads[2][MAXCOORD];
     ATTR attr = get_eattr(e_id);
     conmap_t *conmap = get_e_constraint_map(e_id); /* only hit constraints */
 
@@ -657,14 +657,16 @@ void film_constr_grad()
     else sign = 1;
     if ( inverted(e_id) ) sign = -sign;
 
-    for ( i = 0 ; i < SDIM ; i++ )
-      tgrad[i] = hgrad[i] = 0.0;
+    content_rank_range(conmap,0,&min_rank,&max_rank);
+    v[0] = tailv; v[1] = headv;
 
     for ( j = 1 ; j <= (int)conmap[0] ; j++ )
     {
       constr = get_constraint(conmap[j]);
       if ( constr->compcount != SDIM ) continue;
       if ( !(constr->attr & CON_CONTENT) ) continue;
+      for ( i = 0 ; i < SDIM ; i++ )
+        tgrad[i] = hgrad[i] = 0.0;
       for ( m = 0 ; m <  gauss1D_num ; m++ )
       {
         for ( i = 0 ; i < SDIM ; i++ )
@@ -680,40 +682,14 @@ void film_constr_grad()
           hgrad[i] += sign*gauss1Dwt[m]*(gauss1Dpt[m]*grad + green[i]);
         }
       }
+      for ( i = 0 ; i < SDIM ; i++ )
+      { grads[0][i] = tgrad[i];
+        grads[1][i] = hgrad[i];
+      }
+      add_content_grad(e_id,v,grads,2,constr->content_rank >= max_rank,
+          constr->content_rank <= min_rank);
     }
 
-    fe = first_fe = get_edge_fe(e_id);
-    if ( valid_id(fe) ) do
-    { f_id = get_fe_facet(fe);
-      vgptri = get_vertex_vgrad(tailv);
-      for  ( ; vgptri ; vgptri = vgptri->chain )
-      {
-        if ( !valid_id(vgptri->bb_id) ) continue; /* skip quantities */
-        if ( !equal_id(get_facet_body(f_id),vgptri->bb_id) ) 
-        { if ( !equal_id(get_facet_body(inverse_id(f_id)),vgptri->bb_id) )
-            continue;
-          else  bodysign = -sign;
-        }
-        else bodysign = sign;
-        for ( i = 0 ; i < SDIM ; i++ )
-        vgptri->grad[i] += bodysign*tgrad[i];  
-      }
-
-      vgptri = get_vertex_vgrad(headv);
-      for  ( ; vgptri ; vgptri = vgptri->chain )
-      {
-        if ( !valid_id(vgptri->bb_id) ) continue; /* skip quantities */
-        if ( !equal_id(get_facet_body(f_id),vgptri->bb_id) ) 
-        { if ( !equal_id(get_facet_body(inverse_id(f_id)),vgptri->bb_id) )
-             continue;
-          else  bodysign = -sign;
-        }
-        else bodysign = sign;
-        for ( i = 0 ; i < SDIM ; i++ )
-        vgptri->grad[i] += bodysign*hgrad[i];  
-      }
-      fe = get_next_facet(fe);
-    } while ( valid_id(fe) && !equal_id(fe,first_fe) );
   }
 }  /* end film_constr_grad() */
 

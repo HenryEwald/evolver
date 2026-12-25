@@ -459,7 +459,7 @@ void string_bdry_grad()
 void string_constr_grad()
 {
   vertex_id v_id;
-  edge_id e_id, next_e, start_e;
+  edge_id e_id, start_e;
 
   FOR_ALL_VERTICES(v_id)
   {
@@ -467,6 +467,8 @@ void string_constr_grad()
     struct constraint *constr;
     facetedge_id fe_id,fe_id0;
     ATTR attr = get_vattr(v_id);
+    conmap_t *conmap;
+    int i,j,sides,min_rank,max_rank;
 
     if ( attr & FIXED ) continue;
     if ( !(attr & CONSTRAINT) ) continue;
@@ -474,52 +476,48 @@ void string_constr_grad()
 
     start_e = get_vertex_edge(v_id);
     if ( !valid_id(start_e) ) continue;
-    e_id = next_e = start_e; 
+    if ( !get_vertex_vgrad(v_id) ) continue;
 
-    do
-    { e_id = next_e;
-      fe_id0 = get_edge_fe(e_id);
-      next_e = get_next_tail_edge(e_id);
-      if ( !valid_id(fe_id0) ) continue;
-      if ( get_eattr(e_id) & NONCONTENT ) continue;
+    int_val = ordinal(get_original(v_id))+1;  /* for eval  of file parameters */
+    conmap = get_v_constraint_map(v_id); /* only hit constraints */
+    content_rank_range(conmap,1,&min_rank,&max_rank);
 
-      vgptri = get_vertex_vgrad(v_id);
-      while ( vgptri )
-      {
-        int sign=0,i,j;
-        conmap_t * conmap = get_v_constraint_map(v_id);
-        facet_id f_id;
-        body_id bf;
+    /* same rules as in calc_constr_content_v() */
+    for ( j = 1 ; j <= (int)conmap[0] ; j++ )
+    { REAL val,derivs[MAXCOORD];
 
-        fe_id = fe_id0;
+      if ( !(conmap[j] & CON_HIT_BIT) ) continue;
+      constr = get_constraint(conmap[j]);
+      if ( !(constr->attr & CON_CONTENT) ) continue;
+      if ( constr->compcount != 1 ) continue;
+      eval_all(constr->convect[0],get_coord(v_id),SDIM,&val,derivs,v_id);
+      if ( attr & NEGBOUNDARY )
+        for ( i = 0 ; i < SDIM ; i++ )
+          derivs[i] = -derivs[i];
+
+      e_id = start_e;
+      do
+      { fe_id = fe_id0 = get_edge_fe(e_id);
+        if ( valid_id(fe_id0) && !(get_eattr(e_id) & NONCONTENT) )
         do
-        { f_id = get_fe_facet(fe_id);
-          bf = get_facet_body(f_id);
-          if ( equal_id(bf,vgptri->bb_id) )
-          { sign = 1; break; }
-          else
-          { facetedge_id fe_ida = inverse_id(fe_id);
-            f_id = get_fe_facet(fe_ida);
-            bf = get_facet_body(f_id);
-            if ( equal_id(bf,vgptri->bb_id) )
-             { sign = -1; break; }
-          }
+        { facet_id f_id = get_fe_facet(fe_id);
           fe_id = get_next_facet(fe_id);  
-        }
-        while ( fe_id != fe_id0 );
-        if ( sign ) 
-          for ( j = 1 ; j <= (int)conmap[0] ; j++ )
-          { REAL val,derivs[MAXCOORD];
-            constr = get_constraint(conmap[j]);
-            if ( !(constr->attr & CON_CONTENT) ) continue;
-            eval_all(constr->convect[0],get_coord(v_id),SDIM,&val,derivs,v_id);
-            for ( i = 0 ; i < SDIM ; i++ )
-              vgptri->grad[i] -= sign*derivs[i];  
+          if ( !valid_id(f_id) ) continue;
+          if ( inverted(f_id) ? (constr->content_rank > min_rank)
+                              : (constr->content_rank < max_rank) ) continue;
+          for ( sides = 0 ; sides < 2 ; sides++ )
+          { body_id b_id = get_facet_body(sides ? inverse_id(f_id) : f_id);
+            if ( !valid_id(b_id) ) continue;
+            for ( vgptri = get_vertex_vgrad(v_id) ; vgptri ; 
+                                                 vgptri = vgptri->chain )
+              if ( equal_id(b_id,vgptri->bb_id) )
+                for ( i = 0 ; i < SDIM ; i++ )
+                  vgptri->grad[i] += sides ? derivs[i] : -derivs[i];
           }
-        vgptri = vgptri->chain;
-      }
+        } while ( valid_id(fe_id) && !equal_id(fe_id,fe_id0) );
+        e_id = get_next_tail_edge(e_id);
+      } while ( valid_id(e_id) && !equal_id(e_id,start_e) );
     }
-    while ( !equal_id(next_e,start_e) );
   }
 } // end string_constr_grad()
 

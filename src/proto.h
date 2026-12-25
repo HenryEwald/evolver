@@ -829,6 +829,7 @@ void zoom_vertex (vertex_id,REAL);
 REAL distance (vertex_id,vertex_id);
 void merge_collapsed_facets(void);
 void constr_vol_grad_q (edge_id);
+void add_content_grad(edge_id,vertex_id*,REAL (*)[MAXCOORD],int,int,int);
 void homothety(void);
 void ex_fold (struct treenode *);
 void fold_recur (struct treenode *, int *);

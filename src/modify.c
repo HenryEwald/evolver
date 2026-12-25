@@ -3415,7 +3415,29 @@ void reverse_orientation_edge(edge_id e_id)
 
   /* reverse symmetry wraps */
   if ( web.symmetry_flag )
-    set_edge_wrap(e_id,(*sym_inverse)(get_edge_wrap(e_id)));
+  { WRAPTYPE wrap = (*sym_inverse)(get_edge_wrap(e_id));
+    set_edge_wrap(e_id,wrap);
+    /* interior points are stored in the cell of the tail, which is now the
+       old head */
+    if ( wrap && (web.representation != SIMPLEX) )
+    { REAL newx[MAXCOORD];
+      REAL *x;
+      int j;
+      if ( web.modeltype == QUADRATIC )
+      { x = get_coord(get_edge_midv(e_id));
+        (*sym_wrap)(x,newx,wrap);
+        for ( j = 0 ; j < SDIM ; j++ ) x[j] = newx[j];
+      }
+      else if ( web.modeltype == LAGRANGE )
+      { v = get_edge_vertices(e_id);
+        for ( i = 1 ; i < web.lagrange_order ; i++ )
+        { x = get_coord(v[i]);
+          (*sym_wrap)(x,newx,wrap);
+          for ( j = 0 ; j < SDIM ; j++ ) x[j] = newx[j];
+        }
+      }
+    }
+  }
     
    
   /* reverse "orientation" for methods and constraint integrals */

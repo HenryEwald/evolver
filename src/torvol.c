@@ -1009,7 +1009,6 @@ REAL q_facet_torus_volume_lagr(struct qinfo *f_info)
   facetedge_id fe;
   MAT2D(mat,MAXCOORD,MAXCOORD);
   int dim = web.dimension;
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
   struct gauss_lag *gl = &gauss_lagrange[dim][web.gauss2D_order];
   REAL ***uu = f_info->uu;  /* side vertex coords */
   int order = web.lagrange_order;
@@ -1035,7 +1034,7 @@ REAL q_facet_torus_volume_lagr(struct qinfo *f_info)
     for ( z = 0.0, i = 0 ; i < ctrl ; i++ ) z += gl->gpoly[m][i]*u[i][dim];
     vol += gl->gausswt[m]*det_adjoint(mat,dim)*z;
   }
-  vol *= sign/factorial[dim];
+  vol /= factorial[dim];
 
 
   /* add corrections due to wraps */
@@ -1111,7 +1110,6 @@ REAL q_facet_torus_volume_lagr_grad(struct qinfo *f_info)
   REAL ***uu = f_info->uu;  /* side vertex coords */
   REAL ***uugrad = f_info->uugrad;  /* side vertex coords */
   REAL **u = f_info->u;
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
   int order = web.lagrange_order;
   int m;
   int dim = web.dimension;
@@ -1143,7 +1141,7 @@ REAL q_facet_torus_volume_lagr_grad(struct qinfo *f_info)
   /* volume, integral of z dx dy */
   vol = 0.0;
   for ( m = 0 ; m < gl->gnumpts ; m++ )
-  { REAL weight = sign* gl->gausswt[m]/factorial[dim];
+  { REAL weight = gl->gausswt[m]/factorial[dim];
     REAL det;
     mat_mult(gl->gpolypart[m],u,mat,dim,ctrl,SDIM);
     for ( z = 0.0, i = 0 ; i < ctrl ; i++ ) z += gl->gpoly[m][i]*u[i][dim];
@@ -1250,7 +1248,6 @@ REAL q_facet_torus_volume_lagr_hess(struct qinfo *f_info)
   int dim = web.dimension;
   struct gauss_lag *gl = &gauss_lagrange[dim][web.gauss2D_order];
   MAT4D(dethess,MAXCOORD,MAXCOORD,MAXCOORD,MAXCOORD);
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
 
   x = f_info->x;
 
@@ -1290,7 +1287,7 @@ REAL q_facet_torus_volume_lagr_hess(struct qinfo *f_info)
   for ( m = 0, vol = 0.0 ; m < gl->gnumpts ; m++ )
   { REAL det;
     REAL z,sum;
-    REAL weight = sign*gl->gausswt[m]/factorial[dim];
+    REAL weight = gl->gausswt[m]/factorial[dim];
 
     mat_mult(gl->gpolypart[m],u,mat,dim,ctrl,SDIM);
     det_hess(mat,dethess,dim);

@@ -177,6 +177,14 @@ class Run:
             return {k: sorted(v.split()) for k, v in found.items()} if section == 'bodies' else found
         return bool(self.dump(a)) and all(rows(a, s) == rows(b, s) for s in ('vertices', 'edges', 'faces', 'bodies'))
 
+    def alike(self, a, b):
+        """same(), but a coordinate may have moved by a period and back, which rounds its last digits."""
+        x, y = self.rows(a, 'vertices'), self.rows(b, 'vertices')
+        return self.dump(a) != '' and list(x) == list(y) and all(
+            near([float(v) for v in x[i].split()[:3]], [float(v) for v in y[i].split()[:3]], 3) and
+            x[i].split()[3:] == y[i].split()[3:] for i in x) and all(
+            self.rows(a, s) == self.rows(b, s) for s in ('edges', 'faces', 'bodies'))
+
     def clean(self, *names):
         """The C command reports nothing more than it did for the first dump."""
         first = self.links.get('a', 'missing')
@@ -237,13 +245,16 @@ def surface(name, setup, element, order=1, options=()):
 
 def periodic(order, element):
     def check():
-        # Control points inside a facet lie in the cell of its first vertex. Volumes are left out: see FIX-416.
-        items = ['total_area', 'max(facet,area)', 'min(facet,area)']
+        # Control points inside an edge lie in the cell of its tail, and those inside a facet in the cell of its first
+        # vertex. Each of the two bodies fills half of the unit cell.
+        items = ['total_area', 'max(facet,area)', 'min(facet,area)', 'body[1].volume', 'body[2].volume']
         r = Run(f'periodic-{order}-{element}', (root/'fe/twointor.fe').read_text(),
-                ['g 3', f'lagrange {order}', 'g 2', *show('a', items), '@a', f'reverse_orientation {element}',
+                ['g 3', 'M 2' if order == 'quadratic' else f'lagrange {order}', 'g 2', *show('a', items), '@a', f'reverse_orientation {element}',
                  *show('b', items), '@b', f'reverse_orientation {element}', *show('c', items), '@c'])
         a, b, c = (r.live(k) for k in 'abc')
-        good = [r.clean('b', 'c'), r.same('a', 'c'), near(a, b, 3), near(a, c, 3)]
+        same = r.alike if element == 'edges' and order != 1 else r.same
+        good = [r.clean('b', 'c'), same('a', 'c'), near(a, b, 5), near(a, c, 5),
+                near(b, r.values('b', items), 5), near([.5, .5], b[3:], 2)]
         return all(good), (good, a, b, c)
     return check
 
@@ -349,8 +360,9 @@ cases['bare edge without links'] = string('reverse_orientation edge[4]', 1, [1, 
 for order in (2, 3, 4, 5, 6):
     for element in ('facets', 'edges'):
         cases[f'order {order} sheet, {element}'] = surface(f'order{order}', [f'lagrange {order}'], element, order)
-for order in (3, 4):
-    cases[f'order {order} periodic, facets'] = periodic(order, 'facets')
+for order in (1, 'quadratic', 2, 3, 4):
+    for element in ('facets', 'edges'):
+        cases[f'order {order} periodic, {element}'] = periodic(order, element)
 
 
 def attempt(name):

@@ -810,64 +810,39 @@ void check_edge_vol_methods(edge_id e_id)
   int meth_offset; 
   struct edge *e_ptr;
   facetedge_id start_fe,fe;
-  int should_be[2];
+  int *should_be = NULL;
   int should_count = 0;
-  facet_id f_id,ff_id;
-  body_id b_id,bb_id;
-  int i,j;
+  int i,j,sides;
 
   e_id = positive_id(e_id); /* method list has signs for the positive edge */
   start_fe = get_edge_fe(e_id);
-  if ( !valid_id(start_fe) )
-    should_count = 0;
-  else
-  { fe = get_next_facet(start_fe);
-    if ( equal_id(fe,start_fe) )
-    { // valence 1
-      f_id = get_fe_facet(start_fe);
-      b_id = get_facet_body(f_id);
-      if ( valid_id(b_id) )
-      { should_be[0] = get_body_volmeth(b_id);
-        should_count = 1;
-      }
-      b_id = get_facet_body(inverse_id(f_id));
-      if ( valid_id(b_id) )
-      { should_be[0] = -get_body_volmeth(b_id);
-        should_count = 1;
-      }
-    }
-    else // valence 2
-    { int sign1 = 1, sign2 = 1;
-      f_id = get_fe_facet(start_fe);
-      b_id = get_facet_body(f_id);
-      if ( !valid_id(b_id) )
-      { b_id = get_facet_body(inverse_id(f_id));
-        sign1 = -1;
-      }
-      ff_id = get_fe_facet(fe);
-      bb_id = get_facet_body(ff_id);
-      if ( !valid_id(bb_id) )
-      { bb_id = get_facet_body(inverse_id(ff_id));
-        sign2 = -1;
-      }
-      if ( valid_id(b_id) && valid_id(bb_id) )
-      { if ( !equal_id(b_id,bb_id) )
-        { should_be[0] = sign1*get_body_volmeth(b_id);
-          should_be[1] = sign2*get_body_volmeth(bb_id);
-          should_count = 2;
+  if ( valid_id(start_fe) && !(get_eattr(e_id) & NONCONTENT) )
+  { int valence = 0;
+    fe = start_fe;
+    do { valence++; fe = get_next_facet(fe); }
+    while ( valid_id(fe) && !equal_id(fe,start_fe) );
+    should_be = (int*)temp_calloc(2*valence,sizeof(int));
+
+    /* every facet can have a body in front and one behind; a body on both
+       sides of the edge cancels */
+    do
+    { facet_id f_id = get_fe_facet(fe);
+      for ( sides = 0 ; valid_id(f_id) && sides < 2 ; sides++ )
+      { body_id b_id = get_facet_body(sides ? inverse_id(f_id) : f_id);
+        int meth;
+        if ( !valid_id(b_id) ) continue;
+        meth = sides ? -get_body_volmeth(b_id) : get_body_volmeth(b_id);
+        for ( j = 0 ; j < should_count ; j++ )
+          if ( abs(should_be[j]) == abs(meth) ) break;
+        if ( j == should_count )
+          should_be[should_count++] = meth;
+        else if ( should_be[j] == -meth )
+        { for ( should_count-- ; j < should_count ; j++ )
+            should_be[j] = should_be[j+1];
         }
       }
-      else if ( valid_id(b_id) )
-      {  should_be[0] = sign1*get_body_volmeth(b_id);
-         should_count = 1;
-      }
-      else if ( valid_id(bb_id) )
-      { should_be[0] = sign2*get_body_volmeth(bb_id);
-        should_count = 1;
-      }
-      else
-        should_count = 0;
-    }
+      fe = get_next_facet(fe);
+    } while ( valid_id(fe) && !equal_id(fe,start_fe) );
   }
 
   meth_offset = get_meth_offset(EDGE); 
@@ -896,6 +871,7 @@ void check_edge_vol_methods(edge_id e_id)
   for ( j = 0 ; j < should_count ; j++ )
     apply_method_num(e_id,should_be[j]);
 
+  if ( should_be ) temp_free((char*)should_be);
 } // end check_edge_vol_methods()
 
 /**************************************************************************

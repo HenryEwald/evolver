@@ -2,7 +2,8 @@
 
 py -3 scripts/content-check.py <evolver CLI>
 
-Every surface case compares the live volumes with exact values and with a fresh load of the dump.
+Every surface case compares the live volumes with exact values and with a fresh load of the dump. The step cases move
+a body with fixed volume, and compare the classic calculation with named quantities (-q) and the volume with its target.
 """
 from concurrent.futures import ThreadPoolExecutor
 import os
@@ -32,8 +33,8 @@ def volumes(text):
     return [float(x) for x in re.findall(r'@v=(\S+)', text)]
 
 
-def near(a, b, count):
-    return len(a) == len(b) == count and all(abs(x - y) < 1e-12*max(1, abs(x)) for x, y in zip(a, b))
+def near(a, b, count, tolerance=1e-12):
+    return len(a) == len(b) == count and all(abs(x - y) < tolerance*max(1, abs(x)) for x, y in zip(a, b))
 
 
 def compare(name, model, commands, wanted, options, fresh_options=None):
@@ -229,7 +230,7 @@ for how, options in (('', ()), (', -q', Q)):
             for ranks in ((1, 2), (2, 1), (1, 1), (-1, -2), (-1, -1)):
                 name = f'string {label}, ranks {ranks}, {edit}{how}'
                 text = model.replace('RANK1', str(ranks[0])).replace('RANK2', str(ranks[1]))
-                cases[name] = compare(name, text, commands, None, options)
+                cases[name] = compare(name, text, commands, None, options, [(), Q])
         name = f'string boundary, {edit}{how}'
         cases[name] = compare(name, STRING_BOUNDARY, commands, None, options)
     name = f'named constraints{how}'
@@ -266,6 +267,94 @@ for label, setup in (('quadratic', ['M 2']), ('Lagrange 3', ['lagrange 3'])):
         cases[name] = compare(name, film(RANKS[ranks]), [*setup, MOVE, BACK], expect(2, 3, sides(RANKS[ranks])), Q)
     name = f'{label} boundary'
     cases[name] = compare(name, BOUNDARY, [*setup, MOVE, BACK], expect(2, 3, (-2.5, 2.5)), Q)
+
+
+def step(name, model, target, setup=(), others=None):
+    """Move with a fixed body volume. The gradients of the content integrals decide where the vertices go, so the first
+    step must agree with the others, pairs of model and options, and four steps must reach the target. The small
+    tolerance makes both modes project until they converge, because they count the default one differently."""
+    def check():
+        folder = work/f"{list(cases).index(name)}-{re.sub(r'[^A-Za-z0-9]+', '-', name)}"
+        folder.mkdir()
+        first, ends, texts = [], [], []
+        for n, (text, options) in enumerate([(model, ()), *([(model, Q)] if others is None else others)]):
+            (folder/f'm{n}.fe').write_text(text)
+            code, out = run(folder, f'm{n}.fe', [
+                *setup, 'target_tolerance := 1e-12', 'recalc', 'printf "@s=%.15g\\n",body[1].volume', 'm .01', 'g', 'recalc',
+                'printf "@v=%.15g\\n",body[1].volume', 'printf "@v=%.15g\\n",body[1].pressure',
+                'foreach vertex vv do printf "@v=%.15g\\n@v=%.15g\\n",vv.x,vv.y', 'g', 'g', 'g', 'recalc',
+                'printf "@e=%.15g\\n",body[1].volume'], options)
+            first.append(volumes(out))
+            ends += [[float(x) for x in re.findall(f'@{mark}=(\\S+)', out)] for mark in 'se']
+            texts.append((code, re.findall(r'^.*(?:WARNING|ERROR).*$', out, re.M)))
+        good = [all(len(x) > 4 and near(x, first[0], len(x), 1e-10) for x in first),
+                all(len(x) == 1 for x in ends) and all(abs(x[0] - target) > 1e-3 for x in ends[::2]) and
+                all(abs(x[0] - target) < 1e-6 for x in ends[1::2]), all(t == (0, []) for t in texts)]
+        return all(good), (good, target, ends, texts, first)
+    return check
+
+
+def loose(ranks, reverse=False, attribute='', back=False, change=lambda text: text):
+    """The triangle of film() with free vertices, so that its edge slides along the line, and a fixed volume."""
+    values = sides(ranks, reverse)
+    target = (0 if attribute == 'noncontent' else values[1] if back else values[0]) + (0 if attribute else 0.05)
+    text = film(ranks, reverse, attribute, bodies=f'1 {-1 if back else 1} volume {target}')
+    text = re.sub(r'(?m)^([12] .*) fixed$', lambda m: m.group(1) + ' ' + ' '.join(f'constraint {n}' for n in ranks), text)
+    return change(text), target
+
+
+for order in ('M 1', 'M 2'):
+    for label in ('different', 'descending', 'equal', 'negative', 'one negative', 'mixed'):
+        for reverse in (False, True):
+            for back in (False, True):
+                for negative in (False, True):
+                    name = f'step, {order}, {label} ranks{", reversed edge" if reverse else ""}' \
+                           f'{", back body" if back else ""}{", orientation -1" if negative else ""}'
+                    turn = (lambda text: re.sub(r'(?m)^(1 (?:1 2|2 1) .*)$', r'\1 orientation -1', text)) if negative \
+                        else (lambda text: text)
+                    model, target = loose(RANKS[label], reverse, back=back, change=turn)
+                    if negative:  # the integrals change sign, the volume of the facet does not
+                        plain = -0.5 if back else 0.5
+                        old, target = target, 2*plain - (target - 0.05) + 0.05
+                        model = model.replace(f'volume {old}', f'volume {target}')
+                    cases[name] = step(name, model, target, [order])
+
+# The end of an open chain slides on wall 1. Wall 2 is one-sided and not hit, so it changes nothing: the result must be
+# the one without it, also with -q. A negative number turns the integral, which only the classic calculation supports.
+LOOSE = """string
+space_dimension 2
+constraint 1 content_rank RANK1
+formula: y = 0
+content
+c1: 2*x+x^2
+constraint 2 content_rank RANK2 nonnegative
+formula: x = 0
+content
+c1: 5*y+7+x
+vertices
+1 .5 0 constraint WALL constraint 2
+2 2 1 fixed
+3 1 3 fixed
+4 -1 2 fixed
+edges
+1 1 2
+2 2 3
+3 3 4
+faces
+1 1 2 3
+bodies
+1 SIDE1 volume TARGET
+"""
+for ranks in ((1, 2), (2, 1), (1, 1)):
+    for side in (1, -1):
+        for wall in (1, -1):
+            # The integral of -y dx along the chain is 6.25, and the one at its end 1.25.
+            target = side*(6.25 - wall*1.25) + .05
+            text = LOOSE.replace('RANK1', str(ranks[0])).replace('RANK2', str(ranks[1])).replace('SIDE1', str(side))
+            text = text.replace('WALL', str(wall)).replace('TARGET', str(target))
+            alone = text.replace(f'constraint {wall} constraint 2', f'constraint {wall}')
+            name = f'step, string, ranks {ranks}, side {side}, constraint {wall}'
+            cases[name] = step(name, text, target, others=[(alone, ()), *([(alone, Q)] if wall > 0 else [])])
 
 
 def declared(rank, value, boundary=False):

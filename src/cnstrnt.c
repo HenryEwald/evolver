@@ -741,7 +741,7 @@ void calc_constr_content_v(vertex_id v_id)
     else
       e = eval(constr->convect[0],get_coord(v_id),v_id,NULL);  
   
-    next_e = e_id;
+    next_e = start_e;
     do
     { facetedge_id start_fe;
       
@@ -755,7 +755,9 @@ void calc_constr_content_v(vertex_id v_id)
       
       do 
       {
-        if ( !valid_id(get_prev_edge(fe_id)) )
+        /* Inside a chain the two edges at the vertex cancel, except when
+           different ranks give each side of the facet its own integrals. */
+        if ( !valid_id(get_prev_edge(fe_id)) || (min_rank < max_rank) )
         { 
           f_id = get_fe_facet(fe_id);
           if ( valid_id(f_id) && 
@@ -1272,8 +1274,9 @@ void constr_edge_content_q(edge_id e_id)
   REAL gpt[MAXCOORD];
   body_id b_id;
   facet_id f_id;
-  facetedge_id fe_id = get_edge_fe(e_id);
+  facetedge_id fe_id;
   facetedge_id first_fe;
+  int n,min_rank,max_rank;
           
   int_val = ordinal(get_original(e_id))+1;  /* for eval  of file parameters */
   conmap = get_e_constraint_map(e_id);
@@ -1292,51 +1295,95 @@ void constr_edge_content_q(edge_id e_id)
         x[i][j] = pt[i][j];
              
      
-  /* calculate tangents at integration points and accumulate */
-  for ( i = 0 ; i < EDGE_INTERP ; i++ )
-  { for ( j = 0 ; j < SDIM ; j ++ )
-    { etang[j] = 0.0;
-      gpt[j] = 0.0;
-      for ( k = 0 ; k < EDGE_CTRL ; k++ )
-      { etang[j] += sdip[k][i]*x[k][j];
-        gpt[j] += gcombo[k][i]*x[k][j];
+  content_rank_range(conmap,0,&min_rank,&max_rank);
+
+  for ( j = 1 ; j <= (int)conmap[0] ; j++ )
+  { constr = get_constraint(conmap[j]);
+    if ( !(constr->attr & CON_CONTENT) ) continue;
+    if ( constr->compcount != SDIM ) continue;
+
+    /* calculate tangents at integration points and accumulate */
+    content = 0.0;
+    for ( i = 0 ; i < EDGE_INTERP ; i++ )
+    { for ( n = 0 ; n < SDIM ; n++ )
+      { etang[n] = 0.0;
+        gpt[n] = 0.0;
+        for ( k = 0 ; k < EDGE_CTRL ; k++ )
+        { etang[n] += sdip[k][i]*x[k][n];
+          gpt[n] += gcombo[k][i]*x[k][n];
+        }
       }
-    }
-    for ( j = 1 ; j <= (int)conmap[0] ; j++ )
-    { constr = get_constraint(conmap[j]);
-      if ( !(constr->attr & CON_CONTENT) ) continue;
-      if ( constr->compcount != SDIM ) continue;
-        for ( k = 0 ; k < SDIM ; k++ )
-          green[k] = eval(constr->convect[k],gpt,e_id,NULL);
+      for ( k = 0 ; k < SDIM ; k++ )
+        green[k] = eval(constr->convect[k],gpt,e_id,NULL);
       content += sign*gauss2wt[i]*SDIM_dot(etang,green);
     }
-  }
      
-  fe_id = first_fe = get_edge_fe(e_id);
-  if ( valid_id(fe_id) ) do
-  { /* cell on plus side of edge */
-    f_id = get_fe_facet(fe_id);
-    if ( valid_id(f_id) && !(get_fattr(f_id) & NONCONTENT) ) 
-    {
-      b_id = get_facet_body(f_id);
-      if ( valid_id(b_id) )
-        add_body_volume(b_id,content);
-    }
+    /* the rank rules of calc_constr_content_e() */
+    fe_id = first_fe = get_edge_fe(e_id);
+    if ( valid_id(fe_id) ) do
+    { /* cell on plus side of edge */
+      f_id = get_fe_facet(fe_id);
+      if ( valid_id(f_id) && !(get_fattr(f_id) & NONCONTENT)
+        && (constr->content_rank >= max_rank) ) 
+      {
+        b_id = get_facet_body(f_id);
+        if ( valid_id(b_id) )
+          add_body_volume(b_id,content);
+      }
 
-    /* cell on other side of edge */
-    f_id = get_fe_facet(inverse_id(fe_id));
-    if ( valid_id(f_id) && !(get_fattr(f_id) & NONCONTENT) ) 
-    {
-      b_id = get_facet_body(f_id);
-      if ( valid_id(b_id) )
-        add_body_volume(b_id,-content);
-    }
-    fe_id = get_next_facet(fe_id);
-  } while ( valid_id(fe_id) && !equal_id(fe_id,first_fe) );
-
-  return;
+      /* cell on other side of edge */
+      f_id = get_fe_facet(inverse_id(fe_id));
+      if ( valid_id(f_id) && !(get_fattr(f_id) & NONCONTENT)
+        && (constr->content_rank <= min_rank) ) 
+      {
+        b_id = get_facet_body(f_id);
+        if ( valid_id(b_id) )
+          add_body_volume(b_id,-content);
+      }
+      fe_id = get_next_facet(fe_id);
+    } while ( valid_id(fe_id) && !equal_id(fe_id,first_fe) );
+  }
 
 } // end constr_edge_content_q()
+
+
+/************************************************************************
+*
+*  Function: add_content_grad()
+*
+*  Purpose:  Add the gradient of one content integral on an edge to the
+*            volume gradients of the bodies next to the edge, as 
+*            calc_constr_content_e() adds the integral to their volumes.
+*/
+
+void add_content_grad(
+  edge_id e_id,
+  vertex_id *v,             /* control points of the edge */
+  REAL (*grad)[MAXCOORD],   /* gradient at each, with the sign of the edge */
+  int count,                /* number of control points */
+  int front,                /* whether front bodies get the integral */
+  int back                  /* whether back bodies do */
+)
+{ facetedge_id fe,start_fe;
+  struct volgrad *vgptri;
+  int k,m,sides;
+
+  fe = start_fe = get_edge_fe(e_id);
+  if ( valid_id(fe) ) do
+  { facet_id f_id = get_fe_facet(fe);
+    fe = get_next_facet(fe);
+    if ( !valid_id(f_id) || (get_fattr(f_id) & NONCONTENT) ) continue;
+    for ( sides = 0 ; sides < 2 ; sides++ )
+    { body_id b_id = get_facet_body(sides ? inverse_id(f_id) : f_id);
+      if ( !valid_id(b_id) || !(sides ? back : front) ) continue;
+      for ( m = 0 ; m < count ; m++ )
+        for ( vgptri = get_vertex_vgrad(v[m]) ; vgptri ; vgptri = vgptri->chain )
+          if ( equal_id(b_id,vgptri->bb_id) )
+            for ( k = 0 ; k < SDIM ; k++ )
+              vgptri->grad[k] += sides ? -grad[m][k] : grad[m][k];
+    }
+  } while ( valid_id(fe) && !equal_id(fe,start_fe) );
+} // end add_content_grad()
 
 
 /************************************************************************
@@ -1361,11 +1408,9 @@ void constr_vol_grad_q(edge_id e_id)
   int m,n;
   REAL grad[EDGE_CTRL][MAXCOORD];
   conmap_t * conmap;
-  int sign,bodysign=1;
+  int sign;
   REAL gpt[MAXCOORD];
-  struct volgrad *vgptri;
-  facet_id f_id;
-  facetedge_id fe,start_fe;
+  int min_rank,max_rank;
 
   int_val = ordinal(get_original(e_id))+1;  /* for eval  of file parameters */
   /* get basic edge data */          
@@ -1382,27 +1427,29 @@ void constr_vol_grad_q(edge_id e_id)
      for ( j = 0 ; j < SDIM ; j++ )
         x[i][j] = pt[i][j];
              
-  memset((char *)grad,0,sizeof(grad));
+  content_rank_range(conmap,0,&min_rank,&max_rank);
 
-  /* find content integral gradients */     
-  for ( i = 0 ; i < EDGE_INTERP ; i++ )
-  { /* calculate coords and tangents at integration point */
-    for ( j = 0 ; j < SDIM ; j ++ )
-    { etang[j] = 0.0;
-      gpt[j] = 0.0;
-      for ( k = 0 ; k < EDGE_CTRL ; k++ )
-      { etang[j] += sdip[k][i]*x[k][j];
-        gpt[j] += gcombo[k][i]*x[k][j];
-      }
-    }
- 
-    /* accumulate gradients due to this integration point */
-    for ( j = 1 ; j <= (int)conmap[0] ; j++ )
+  /* find content integral gradients, one constraint at a time */
+  for ( j = 1 ; j <= (int)conmap[0] ; j++ )
+  { constr = get_constraint(conmap[j]);
+    if ( !(constr->attr & CON_CONTENT) ) continue;
+    if ( constr->compcount != SDIM ) continue;
+
+    memset((char *)grad,0,sizeof(grad));
+    for ( i = 0 ; i < EDGE_INTERP ; i++ )
     { REAL tangdot[MAXCOORD];
 
-      constr = get_constraint(conmap[j]);
-      if ( !(constr->attr & CON_CONTENT) ) continue;
-      if ( constr->compcount != SDIM ) continue;
+      /* calculate coords and tangents at integration point */
+      for ( n = 0 ; n < SDIM ; n++ )
+      { etang[n] = 0.0;
+        gpt[n] = 0.0;
+        for ( k = 0 ; k < EDGE_CTRL ; k++ )
+        { etang[n] += sdip[k][i]*x[k][n];
+          gpt[n] += gcombo[k][i]*x[k][n];
+        }
+      }
+ 
+      /* accumulate gradients due to this integration point */
       for ( m = 0 ; m < SDIM ; m++ )
         eval_all(constr->convect[m],gpt,SDIM,&green[m],green_deriv[m],e_id); 
       for ( n = 0 ; n < SDIM ; n++ )
@@ -1415,33 +1462,9 @@ void constr_vol_grad_q(edge_id e_id)
           grad[k][n] += sign*gauss2wt[i]*gcombo[k][i]*tangdot[n];
       }              
     }
+    add_content_grad(e_id,v,grad,EDGE_CTRL,constr->content_rank >= max_rank,
+        constr->content_rank <= min_rank);
   }
-
-  /* now add gradients to proper bodies */
-  fe = start_fe = get_edge_fe(e_id);
-  if ( valid_id(start_fe) )
-    do
-    { f_id = get_fe_facet(fe);
-      fe = get_next_facet(fe);
-      if ( get_fattr(f_id) & NONCONTENT ) continue;
-      
-      for ( m = 0 ; m < EDGE_CTRL ; m++ )
-      { vgptri = get_vertex_vgrad(v[m]);
-        for  ( ; vgptri ; vgptri = vgptri->chain )
-        { 
-          if ( !valid_id(vgptri->bb_id) ) continue; /* skip quantities */
-          if ( !equal_id(get_facet_body(f_id),vgptri->bb_id) ) 
-          { if ( !equal_id(get_facet_body(inverse_id(f_id)),vgptri->bb_id) )
-                continue; 
-            else  bodysign = -sign;
-          }
-          else bodysign = sign;
-          
-          for ( k = 0 ; k < SDIM ; k++ )
-            vgptri->grad[k] += bodysign*grad[m][k];
-        }
-      }
-    } while ( !equal_id(fe,start_fe));
 
 } // constr_vol_grad_q()
 
