@@ -693,6 +693,8 @@ int next_err_token = 0;  /* token in file for which to generate error */
 int token_count; /* resets on file initialization */
 int err_tok_gen_flag;  /* whether -E option in effect */
 
+static int in_parser_flag;  /* set while the expression parser asks for a token */
+
 /***********************************************************************
 * function: kb_yylex()
 * purpose: to be called to get next token.
@@ -724,6 +726,7 @@ int kb_yylex(YYSTYPE *lvalp  /* for pure parser destination for yylval */)
       }
       token_count++;
     }
+    in_parser_flag = (lvalp != NULL);
     tok = kblex();
   }
 
@@ -3489,6 +3492,31 @@ int minus_type(int c /* '+' or '-' */)
   return result; 
 } // end minus_type()
 
+/******************************************************************
+*
+*  function: expression_attribute()
+*
+*  purpose: tell which command keywords are element attributes that a
+*           datafile expression can also read, since a dump may have
+*           them in an integrand. They are not datafile keywords, so
+*           they remain possible names there.
+*
+*  return:  token, or 0.
+*/
+
+static int expression_attribute(int token)
+{ switch ( token )
+  { case MEAN_CURVATURE_TOK: case SQ_MEAN_CURV_TOK: case LENGTH_TOK:
+    case AREA_TOK: case VALENCE_TOK: case DIHEDRAL_TOK: case ID_TOK:
+    case OID_TOK: case FRONTBODY_TOK: case BACKBODY_TOK: case FIXEDVOL_TOK:
+    case NO_HESSIAN_NORMAL_TOK: case TRIPLE_POINT_TOK: case TETRA_POINT_TOK:
+    case MIDV_TOK: case MID_EDGE_TOK: case MID_FACET_TOK:
+    case MPI_TASK_ATTR_TOK:
+      return token;
+  }
+  return 0;
+} /* end expression_attribute() */
+
 /****************************************************************************
 *
 *  function identcase()
@@ -3508,6 +3536,7 @@ int identcase(char *lexeme)
    struct ckey key;  /* for bsearch key */
    char *c,*p;
    dll_func_type h;
+   int attr_tok = 0;  /* attribute that is no datafile keyword */
 
    yylval.i = 0; 
 
@@ -3662,7 +3691,9 @@ int identcase(char *lexeme)
     { keyptr = BSEARCH(datafile_keywords);
       if ( keyptr ) {  return tok = keyptr->token;}
       keyptr = BSEARCH(command_keywords);
-      if ( keyptr ) 
+      if ( keyptr && in_parser_flag && !const_expr_flag )
+        attr_tok = expression_attribute(keyptr->token);
+      if ( keyptr && !attr_tok ) 
       { sprintf(errmsg,
          "Use of the keyword '%s' as an identifier is very ill-advised!\n",
            lexeme);
@@ -3880,6 +3911,9 @@ int identcase(char *lexeme)
       globals(yylval.i)->value.funcptr = h;
       return ( tok = DYNAMIC_LOAD_FUNC_TOK);
     }
+
+    /* attribute in a datafile expression, unless the name is in use above */
+    if ( attr_tok ) { yylval.i = attr_tok; return tok = attr_tok; }
 
     /* if here, then not keyword */
     strncpy(idname,lexeme,sizeof(idname)); /* save text */
