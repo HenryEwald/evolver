@@ -39,6 +39,7 @@
 #include "tutorial/lesson.h"
 #include "tutorial/player.h"
 #include "testwritepolicy.h"
+#include "verify_foreground.h"
 #include "verify_inputguard.h"
 
 static QString prepareTestProfile(const QString &path)
@@ -394,6 +395,8 @@ int main(int argc, char **argv)
     const bool preserveForeground=!testProfile.isEmpty() || qEnvironmentVariableIsSet("EVOLVER_VERIFY_NO_FOCUS");
     VerificationWindows verificationWindows(shell,preserveForeground,verifying || testWindowGeometry);
     if (verifying || testUnattended) app.installEventFilter(&verificationWindows);
+    VerifyInput::ForegroundGuard foregroundGuard;
+    if (verifying && preserveForeground) foregroundGuard.install();
     VerifyInput::Guard inputGuard;
     if (verifying) app.installNativeEventFilter(&inputGuard);
     const auto available = shell.screen()->availableGeometry();
