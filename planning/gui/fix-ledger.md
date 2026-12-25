@@ -5494,7 +5494,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Define the quantity again after loading a dump without it.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 23)
 - Triage: Confirmed on the candidate CLI.
-- Status: Reported
+- Status: Fixed | 95f1c4b1, [method checks](validation/fix-ledger/expressions-methods/checks.txt)
 
 ### FIX-427: Incomplete elliptic E loses accuracy or fails at the ends of its parameter range
 
@@ -5510,7 +5510,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Keep m between 0.1 and 0.99, where the check found errors below 1e-10.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 24)
 - Triage: Confirmed by running.
-- Status: Reported
+- Status: Fixed | 667a0854, [method checks](validation/fix-ledger/expressions-methods/checks.txt)
 
 ### FIX-428: Curvature force on a vertex of a curved constraint ignores the turning tangent plane
 
@@ -5526,7 +5526,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Use a plane constraint for such vertices, or fix them.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 25)
 - Triage: Confirmed by running.
-- Status: Reported
+- Status: Fixed | 613db58c, [method checks](validation/fix-ledger/expressions-methods/checks.txt)
 
 ### FIX-429: Tangent of a circular arc edge has no third component
 
@@ -5541,8 +5541,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/utility.c:1470-1491, src/verpopst.c:104, src/verpopst.c:324, src/verpopst.c:1030
 - Workaround: Turn circular_arc_draw off before popping vertices in three dimensions.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 27)
-- Triage: unconfirmed
-- Status: Reported
+- Triage: Confirmed by running: popped vertices in 3 and 4 dimensions.
+- Status: Fixed | 3e810e2a, [method checks](validation/fix-ledger/expressions-methods/checks.txt)
 
 ### FIX-430: Facet method spherical_area gives nan for a facet with coincident vertices
 
@@ -5558,7 +5558,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Remove facets with zero-length edges first.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 28)
 - Triage: Confirmed by running.
-- Status: Reported
+- Status: Fixed | f2a79bc4, [method checks](validation/fix-ledger/expressions-methods/checks.txt)
 
 ### FIX-431: Classify stops with error 3023 on a model with fewer modes than it asks for
 
@@ -5813,7 +5813,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: classic mode, or take the vertex off the constraint.
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.1)
 - Triage: Confirmed by running. Hits change during a step, also in worker threads, so a test when the methods are applied is not enough. The energy of such a constraint counts in both modes.
-- Status: Reported
+- Status: Fixed | ab87bc6a, [method checks](validation/fix-ledger/expressions-methods/checks.txt)
 
 ### FIX-447: The sign of a vertex on a constraint is lost by -q and by a dump
 
@@ -5829,7 +5829,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: change the sign in the integrand.
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.1)
 - Triage: Confirmed by running. The manual gives an orientation to edges and facets only.
-- Status: Reported
+- Status: Fixed | ab87bc6a, manual 5d38d3d7, [method checks](validation/fix-ledger/expressions-methods/checks.txt)
 
 ### FIX-448: The CLI crashes now and then with -p2 or -p4, sometimes before it prints anything
 
@@ -5844,4 +5844,68 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: -p1.
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.1)
 - Triage: Confirmed by running, cause unknown. The case "load" fails too, so look first at the start of the worker threads. Whether the newer build fails more often is open: 8 of its 11 failures came in one of three sets.
+- Status: Reported
+
+### FIX-449: Curvature methods of named quantities ignore the turning tangent plane on a constraint
+
+- Date: 2026-12-25
+- Build: 44f67293
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: sq_mean_curvature with h_zero, eff_area_sq_mean_curvature and normal_sq_mean_curvature on an octahedron with one vertex on a sphere.
+- Observed: the force along the sphere is off by up to twice the largest derivative. On a plane it is right.
+- Expected: the derivative of the energy, as in FIX-428.
+- Evidence: src/sqcurve2.c, sqcurve_method_grad()
+- Workaround: use a plane constraint, or fix the vertex.
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.2)
+- Triage: Confirmed by running.
+- Status: Fixed | 8b61761f, [method checks](validation/fix-ledger/expressions-methods/checks.txt)
+
+### FIX-450: normal_sq_mean_curvature takes h_zero from the wrong end of an edge
+
+- Date: 2026-12-25
+- Build: 44f67293
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: the same model with a vertex attribute h_zero that differs between vertices.
+- Observed: the force is off by 0.388 at a largest derivative of 1.91.
+- Expected: the derivative of the energy.
+- Evidence: src/sqcurve2.c, sqcurve_method_grad(): the tail uses the value of the head, and the reverse.
+- Workaround: one value of h_zero for all vertices.
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.2)
+- Triage: Confirmed by running.
+- Status: Fixed | 8b61761f, [method checks](validation/fix-ledger/expressions-methods/checks.txt)
+
+### FIX-451: A boundary energy at a string vertex without a facet crashes the CLI
+
+- Date: 2026-12-25
+- Build: 44f67293
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: one string edge with an end on a boundary with energy e1: x^2+1, then print total_energy.
+- Observed: access violation, exit code 139. With a constraint it crashes only with -q.
+- Expected: energy 3.0528.
+- Evidence: src/method1.c, vertex_scalar_integral() handled an energy like a content integral.
+- Workaround: add a facet.
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.2)
+- Triage: Confirmed by running.
+- Status: Fixed | c7e073b6, [method checks](validation/fix-ledger/expressions-methods/checks.txt)
+
+### FIX-452: Popping a vertex without facetedges mixes the norms and densities of its two edges
+
+- Date: 2026-12-25
+- Build: 44f67293
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static trace only, while testing FIX-429. The popped wire models all took the other path.
+- Observed: poponest() divides both side vectors by the norm of the first, and reads the density of the new edge and of a side that may be replaced already.
+- Expected: each side vector has its own norm, and the density is the mean of the two edges.
+- Evidence: src/verpopst.c, poponest(), after "adjust edge list for another round"
+- Workaround: none needed so far.
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.2)
+- Triage: unconfirmed. First find a model that reaches it, or remove the path.
 - Status: Reported

@@ -1,0 +1,36 @@
+Expressions, curvature, arcs and string content (FIX-426 to 430, 446, 447, 449 to 451), 2026-12-25
+
+Base: 44f67293. Candidate: c7e073b6, on claude/fix-ledger. Windows 11, TDM-GCC 10.3, -p1 unless stated.
+sha256 (first 16)  base evolver.exe 1bc0aa0f510d97e3, evolver-engine.exe 20ab5a0cc6baf479
+                   candidate evolver.exe ad84550b34ab5a6a, evolver-engine.exe 190a09dc26c69219
+
+CHECK, py -3 -X utf8 scripts/<name>.py             base             candidate
+  elliptic-check    FIX-427                        431 of 4092 fail 0 fail     values, slopes and Hessian against quadrature
+  curvature-check   FIX-428, 449, 450              96 of 159 pass   159 pass   force against five-point energy differences
+  arc-check         FIX-429, 430                   305 of 320 pass  320 pass   directions 1e-12, forces 1e-9, against 50-digit values
+  attribute-check   FIX-426                        352 of 391 pass  391 pass   value and force of a model, its dump and the dump of that
+  content-check     FIX-446, 447, 451              536 of 591 pass  591 pass   exact volumes, classic and -q, and reloads in both
+
+RESULTS
+  FIX-426  frontbody, backbody, area, length, valence, dihedral, id, oid, mean_curvature and sqcurve in an integrand reload with the
+           same value and force (39 cases; the base refuses its own dump). A parameter or attribute of that name still wins, 12 cases.
+  FIX-428  vertex on a sphere, mean_curvature_integral 3: largest force 1.70, error 3.17 in the base, now below 1e-6 of the largest.
+  FIX-429  "pop vertex" pulls out the two edges with the closest tangents. In 2, 3 and 4 dimensions the new vertex moves along the sum
+           of their directions. The base is wrong in 3 and 4 dimensions, and pops nothing when a midpoint lies on an end.
+  FIX-430  two or three coincident vertices: area 0 and no force. The base gives nan. Other facets agree with the exact area
+           and its derivative. On a great circle the area has a fold: only its value (1e-7) and finite numbers are checked.
+  FIX-446, FIX-447  an unhit wall adds nothing, also with -q. A sliding end that meets the wall in a run adds its integral from
+           then on, equally in both modes, 12 cases. The dump writes "orientation -1" and reloads equal in both modes.
+  FIX-449  methods sq_mean_curvature with h_zero or self_similar, eff_area_sq_mean_curvature and normal_sq_mean_curvature on a sphere
+           or on two constraints: base errors up to 10.9 at a largest force of 5.5. On a plane and without a constraint: no error.
+  FIX-450  normal_sq_mean_curvature with an h_zero attribute that differs between vertices: error 0.388 at 1.91, now below 1e-6.
+  FIX-451  string edge with an end on a boundary or constraint with energy, no facet: the base crashes (exit 139), for a constraint only
+           with -q. Now the energy and force are exact.
+
+NEIGHBORS  settings, iterate, expression, orientation, simplex, spring, corner, element, edge-delete, long-line, dump, power, inverse and
+  constant checks: 0 failures. smoke, threaded-hessian and test_real_engine PASS. GCC -DLONGDOUBLE syntax check of 11 sources passes.
+  Units: 482 suites, 16402 passed, 0 failed (on 5d38d3d7; criticalRestore and boundaryParameterBounds again on c7e073b6).
+  Routes (real windows off the desktop): model-order 329/329, element-orientation 306/306, ide-port-integrands 26/26.
+  Samples: g 5, hessian, g 5 on 14 files with content, a torus or strings, with and without -q: same output in both builds, 28 of 28.
+  Linux (WSL Ubuntu, GCC): content 591 of 591, curvature 159 of 159, arc 320 of 320, dump 68 checks, 0 failed.
+  thread-error-check fails now and then in both builds (candidate in 3 of 4 runs, base in 2 of 3): FIX-448, open.
