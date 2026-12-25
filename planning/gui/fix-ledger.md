@@ -1362,7 +1362,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: Both routes pass, or their checks follow the current Undo button layout and busy-line timing.
 - Session: settings-overhaul relay session 6
 - Triage: reproduced on base and candidate
-- Status: open
+- Status: open. Partly fixed in 6d171255: Evolve toolbar icons are drawn at 16 px and centred, and both routes wait for the engine and the busy line. motion passes 48/48. visual-styles passes 233/235: its two Design ribbon checks compare with captures from before the Insert and SHAPE groups (D-259). New captures need the user's approval. [checks](validation/fix-ledger/motion-focus-layout/checks.txt)
 
 ### FIX-098: regression route `ide-editor`: ribbon folding checks fail at 1600 px
 
@@ -1405,7 +1405,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: every check passes (`gui/verify_motion.cpp`)
 - Workaround: none; compare the failure list against this entry
 - Session: D-275 Task 22 (relay session 22)
-- Status: open
+- Status: Fixed in 3a035e58. The ten failures come from a minimized window, which neither paints nor animates. The runner now always starts this route off the desktop. The busy-line failure was a test fault, fixed in 6d171255. [checks](validation/fix-ledger/motion-focus-layout/checks.txt)
 
 ### FIX-101: regression route `settings`: page popover checks are timing-sensitive when the route window is not minimized
 
@@ -1497,7 +1497,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Card: Architecture R2
 - Evidence: [S08 workspace run](validation/stabilization-s08-s09/checks.txt)
 - 2026-12-16 [S13 replay](validation/stabilization-s13/checks.txt) 231/231 including native Apply focus and all three scale children. S08 remains unexplained. Keep under R2.
-- Status: Reported
+- Status: Fixed in 3a035e58. Another program had the foreground, so Windows refused to activate the route window. The route now sets Qt's active window itself. [checks](validation/fix-ledger/motion-focus-layout/checks.txt)
 
 ### FIX-107: Evolve History completion check intermittently fails after rebuilding the list
 
@@ -1980,7 +1980,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Card: Architecture R2
 - Evidence: [S12 attempts](validation/stabilization-s12/checks.txt)
 - 2026-12-16 [S13 replay](validation/stabilization-s13/checks.txt) 163/170 again. The same five ribbon, card and tree assertions failed in all three windows. XZ sketch creation passed.
-- Status: Reproduced
+- Status: Fixed in af993436, before this branch: the route followed older rules for the ribbon, start card and Browser tree. 170/170 in this task. [checks](validation/fix-ledger/motion-focus-layout/checks.txt)
 
 ### FIX-141: regression route `workspace-navigation`: rail keyboard check fails on architecture-review builds
 
@@ -1993,7 +1993,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Workaround: none
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 4
 - Progress: 2026-12-15 session 5: the F1 slice 2 build passed 181/181 in a parallel-2 batch (build-arch/f1-s5-d), so the failure is intermittent, not a steady branch regression
-- Status: open
+- Status: Fixed in 3a035e58. A minimized window has no keyboard focus. The route now sets Qt's active window itself and passes minimized. [checks](validation/fix-ledger/motion-focus-layout/checks.txt)
 
 ### FIX-142: replay_cli cancels a replay that outlasts its first reply
 
@@ -2449,7 +2449,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: route results that depend only on the executable, or a recorded host precondition (idle desktop, monitor layout) in the runner.
 - Session: relay 46, 2026-12-18
 - Triage: not a candidate regression (the unchanged candidate 1 binary reproduces every failure). Cause in the host state not found; rerun these routes on an idle desktop with the 2026-12-17 monitor layout before release.
-- Status: open
+- Status: Fixed in 3a035e58. Host condition: minimized windows (motion, ide-math, workspace-navigation). The runner starts routes that need painting off the desktop and records it. ide-editor was fixed in 09770005 and critical-point in fe945348. [checks](validation/fix-ledger/motion-focus-layout/checks.txt)
 
 ### FIX-177: Editor Run sel. sends a datafile line such as `constraint 1` to the command prompt, which refuses it with ERROR 3988
 
