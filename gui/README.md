@@ -1799,16 +1799,23 @@ EVOLVERPATH and only Windows on PATH: open `cube.fe` by name, `g 5`, help,
 save a snapshot under a non-ASCII name, reload it, and File > Exit. It also
 runs the CLI, uninstalls, and checks what is removed and what is kept. Each
 run writes a new `gui`, `gui-2`, ... directory, and `-RemoveTestFiles` removes
-only a snapshot in a private directory made during that run. Its
-first line says whether the run was a clean-machine gate or a developer
-pre-check.
+only a snapshot in a private directory made during that run. The CLI cannot run
+from a path outside the ANSI code page, so for such a path the script installs
+a second time, into `-CliInstallDir`, for the CLI checks. Both directories must
+not exist before the run. Nothing installed is started after a failed
+installation. Every run ends with a RESULT line in `checks.txt`: PASS, FAIL, or
+PARTIAL when the CLI was not checked. The first line says whether the run was a
+clean-machine gate, an incomplete run or a developer pre-check.
 
 After changing `stage.ps1`, `selftest.ps1` or `gui/verify_package.cpp`, run
 `packaging/windows/safety-check.ps1 -Gui bin`. It uses sentinel files and
 stand-in tools in `build-package-check/` to check that nothing foreign is
-removed or overwritten. It installs nothing. `stage.ps1` replaces only the
+removed or overwritten, and how both scripts end when a part of them fails. It
+installs nothing. The parts `-Part stage`, `selftest`, `lifecycle` and `gui`
+can run side by side, in under a minute. `stage.ps1` replaces only the
 staging directory it made itself. After an upgrade from an older version,
-choose a new `-Out`.
+choose a new `-Out`. It stops when an import scan fails, and when OCCT holds
+another version of a DLL that the main package already has.
 
 ## Fluid modeler core (FM1)
 

@@ -47,6 +47,8 @@ $cli=Join-Path $repo "$EngineBuild\bin\evolver.exe"
 $deploy=Join-Path $Qt 'bin\windeployqt.exe'
 Need $gui 'GUI'; Need $engine 'engine'; Need $cli 'command-line program'
 Need $mcp 'MCP server (build with EVOLVER_BUILD_MCP=ON)'
+$objdump=Join-Path $MinGW 'bin\objdump.exe'
+Need $objdump 'objdump'
 Need $deploy 'windeployqt'; Need $Iscc 'Inno Setup compiler'
 # ISCC.exe carries no version resource; evolver.iss enforces the pin with
 # ISPP's Ver, and the installed version is read back here for the record.
@@ -178,11 +180,25 @@ foreach($name in $notices.Keys) {
     Copy-Item -LiteralPath $notices[$name] -Destination (Join-Path $licenses $name)
 }
 
+# FIX-306: the DLL names a binary imports. Every Windows binary imports some,
+# so a scan that fails or names none is an error, not an empty list.
+function Get-Imports($binary) {
+    # Under Stop, Windows PowerShell turns redirected native stderr into an exception.
+    $ErrorActionPreference='Continue'
+    $global:LASTEXITCODE=-1
+    $text=@(& $objdump -p $binary 2>&1 | ForEach-Object { "$_" })
+    $code=$LASTEXITCODE
+    $dlls=@($text | Select-String 'DLL Name: (.+)$' | ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() })
+    if($code -ne 0 -or $dlls.Count -eq 0) {
+        $said=@($text | Where-Object { $_.Trim() } | Select-Object -Last 5) -join '; '
+        throw "import scan failed for ${binary}: objdump exit $code, $($dlls.Count) DLL names: $said"
+    }
+    $dlls
+}
+
 # Every staged file must be found here: nothing may come from PATH at run time.
 foreach($exe in 'evolver-gui.exe','evolver-mcp.exe','evolver-engine.exe','evolver.exe') {
-    $objdump="$MinGW\bin\objdump.exe"
-    $dlls=& $objdump -p (Join-Path $stage $exe) | Select-String 'DLL Name: (.+)$' |
-          ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() }
+    $dlls=Get-Imports (Join-Path $stage $exe)
     foreach($dll in $dlls) {
         $system=Test-Path -LiteralPath (Join-Path "$env:WINDIR\System32" $dll)
         if(-not $system -and -not (Test-Path -LiteralPath (Join-Path $stage $dll))) {
@@ -211,18 +227,29 @@ if($withCad) {
     Copy-Item -LiteralPath $cadHelper -Destination $cadStage
     $pending=New-Object System.Collections.Queue
     $pending.Enqueue((Join-Path $cadStage 'evolver-cadimport.exe'))
+    $scanned=@{}
     while($pending.Count -gt 0) {
         $binary=$pending.Dequeue()
-        $dlls=& "$MinGW\bin\objdump.exe" -p $binary | Select-String 'DLL Name: (.+)$' |
-              ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() }
-        foreach($dll in $dlls) {
+        if($scanned[$binary]) { continue }
+        $scanned[$binary]=$true
+        foreach($dll in (Get-Imports $binary)) {
             $source=Join-Path $occtBin $dll
             $target=Join-Path $cadStage $dll
-            if((Test-Path -LiteralPath $source) -and -not (Test-Path -LiteralPath $target)) {
-                Copy-Item -LiteralPath $source -Destination $target
+            $main=Join-Path $stage $dll
+            $fromOcct=Test-Path -LiteralPath $source
+            if(Test-Path -LiteralPath $main) {
+                # FIX-307: both components install into one directory, so the
+                # main stage's copy serves both, if OCCT has no other one.
+                if($fromOcct) {
+                    if((Get-FileHash -Algorithm SHA256 -LiteralPath $source).Hash -ne (Get-FileHash -Algorithm SHA256 -LiteralPath $main).Hash) {
+                        throw "$binary imports $dll, and the copy in $occtBin differs from the one in the main stage: both would install to the same path"
+                    }
+                    $pending.Enqueue($main)
+                }
+            } elseif($fromOcct) {
+                if(-not (Test-Path -LiteralPath $target)) { Copy-Item -LiteralPath $source -Destination $target }
                 $pending.Enqueue($target)
-            } elseif(-not (Test-Path -LiteralPath $source) -and -not (Test-Path -LiteralPath $target) -and
-                     -not (Test-Path -LiteralPath (Join-Path $stage $dll)) -and
+            } elseif(-not (Test-Path -LiteralPath $target) -and
                      -not (Test-Path -LiteralPath (Join-Path "$env:WINDIR\System32" $dll))) {
                 throw "$binary imports $dll, which is neither OCCT, staged nor a Windows system DLL"
             }
@@ -236,6 +263,10 @@ if($withCad) {
         $rel=$_.FullName.Substring($cadStage.Length+1)
         '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower(),$rel
     }
+    # FIX-307: no path may be in both components.
+    $mainPaths=@($lines | ForEach-Object { ($_ -split '  ',2)[1] })
+    $shared=@($cadLines | ForEach-Object { ($_ -split '  ',2)[1] } | Where-Object { $mainPaths -contains $_ })
+    if($shared) { throw "both components hold $($shared -join ', ')" }
     [IO.File]::WriteAllLines((Join-Path $cadStage 'MANIFEST-cad.sha256'),[string[]]$cadLines,$utf8)
 }
 
