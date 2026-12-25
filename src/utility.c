@@ -1468,26 +1468,32 @@ void get_edge_tail_tangent(
       }
     }
     if ( circular_arc_flag )
-    { REAL dx1 = xx[1][0] - xx[0][0];
-      REAL dx2 = xx[2][0] - xx[1][0];
-      REAL dy1 = xx[1][1] - xx[0][1];
-      REAL dy2 = xx[2][1] - xx[1][1];
-      REAL denom1 = sqrt(dx1*dx1+dy1*dy1);
-      REAL denom2 = sqrt(dx2*dx2+dy2*dy2);
-      REAL chord,sinth,costh,angle,length;
-      if (denom1*denom2 == 0.0) {x[0] = x[1] = 0.0; return ;}
-      chord = sqrt((dx1+dx2)*(dx1+dx2)+(dy1+dy2)*(dy1+dy2));
-      sinth = (dx1*dy2 - dy1*dx2)/denom1/denom2;
-      costh = (dx1*dx2 + dy1*dy2)/denom1/denom2;
-      angle = atan2(sinth,costh);
-      if ( sinth == 0.0 )
-      { for ( i = 0 ; i < SDIM ; i++ )
-          x[i] = xx[2][i] - xx[0][i];
+    { /* arc through three points, in the plane they span */
+      REAL a[MAXCOORD],b[MAXCOORD],c[MAXCOORD];
+      REAL aa,bb,ab,ac,cc,ww = 0.0,sinth,costh,ratio;
+      for ( i = 0 ; i < SDIM ; i++ )
+      { a[i] = xx[1][i] - xx[0][i];
+        b[i] = xx[2][i] - xx[1][i];
+        c[i] = xx[2][i] - xx[0][i];
+      }
+      aa = SDIM_dot(a,a); bb = SDIM_dot(b,b); ab = SDIM_dot(a,b);
+      for ( i = 0 ; i < SDIM && aa > 0.0 ; i++ )
+      { REAL perp = b[i] - ab/aa*a[i];
+        ww += perp*perp;
+      }
+      if ( aa*bb == 0.0 || ww == 0.0 )
+      { /* no arc, so use chord */
+        for ( i = 0 ; i < SDIM ; i++ )
+          x[i] = c[i];
         return;
       }
-      length = chord*angle/sinth;
-      x[0] = length*(costh*(dx1+dx2) + sinth*(dy1+dy2))/chord;
-      x[1] = length*(costh*(dy1+dy2) - sinth*(dx1+dx2))/chord;
+      /* The angle between a and b is also the angle between tangent and chord. */
+      sinth = sqrt(ww/bb);
+      costh = ab/sqrt(aa*bb);
+      ratio = atan2(sinth,costh)/sinth;  /* arc length over chord */
+      ac = SDIM_dot(a,c); cc = SDIM_dot(c,c);
+      for ( i = 0 ; i < SDIM ; i++ )
+        x[i] = ratio*(costh*c[i] + (cc*a[i] - ac*c[i])/sqrt(aa*bb));
       return; 
     }
     else 
