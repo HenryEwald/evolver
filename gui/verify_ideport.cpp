@@ -2,6 +2,7 @@
 #include "verify_workspacecommon.h"
 #include "verify_ideport.h"
 #include "engine.h"
+#include "modelhistory.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
@@ -33,11 +34,18 @@ void leave(Shell &shell)
 
 bool idle(Shell &shell,int ms)
 {
-    QElapsedTimer t; t.start();
+    // Idle for 100 ms, also after the state dump that History sends behind a command (as Verify::settled).
+    QElapsedTimer t,quiet; t.start();
     QTest::qWait(50);
-    while(!(shell.engine && shell.engine->ready && !shell.engine->busy()) && t.elapsed()<ms) QTest::qWait(20);
-    QTest::qWait(100);
-    return shell.engine && shell.engine->ready && !shell.engine->busy();
+    for(;;) {
+        const bool ready=shell.engine && shell.engine->ready && !shell.engine->busy() &&
+            !(shell.modelHistory && shell.modelHistory->settling());
+        if(!ready) quiet.invalidate();
+        else if(!quiet.isValid()) quiet.start();
+        else if(quiet.elapsed()>=100) return true;
+        if(t.elapsed()>=ms+100) return false;
+        QTest::qWait(20);
+    }
 }
 
 int open(Shell &shell,const QString &path,QString *why)

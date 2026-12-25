@@ -3,6 +3,7 @@
 #include "engine.h"
 #include "shell.h"
 #include "viewport.h"
+#include "verifysettle.h"
 #include <QDir>
 #include <QDockWidget>
 #include <QElapsedTimer>
@@ -41,8 +42,7 @@ int verifyJiggle(Shell &shell,Engine &active,const QString &executable,const QSt
         return condition();
     };
     auto settle=[&](Engine &e) {
-        return wait([&] { return e.ready && !e.busy() && e.inputContext().isEmpty(); }) &&
-               (QTest::qWait(120),e.ready && !e.busy());
+        return Verify::settled(shell,e);   // History dumps the state after a command
     };
     auto typed=[&](Engine &e,const QString &text) { return e.submit(text) && settle(e); };
     check(settle(active),"real engine ready");

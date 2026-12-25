@@ -14,6 +14,7 @@
 #include "engine.h"
 #include "verify_historyoutput.h"
 #include "verify_ideport.h"
+#include "verify_sync.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
 #include "shell.h"
@@ -343,6 +344,7 @@ int verifyIdePortFileCommands(Shell &shell,Engine &active,const QString &engineE
     probe.launch(engineExecutable,root.filePath("fe/cube.fe"),root.absolutePath());
     check(wait([&] { return (probe.ready && probe.haveState) || probe.failed || probe.finished; }) && probe.ready,
           "a separate real engine loads fe/cube.fe");
+    check(verifyOutputBarrier(probe),"the text of the load has arrived before the output is measured");
     auto probeOut=probe.stdoutBytes.size(),probeErr=probe.stderrBytes.size();
     check(probe.submit("read \""+handPath+"\"") &&
           wait([&] { return probe.busy() || (probe.ready && probe.stdoutBytes.size()>probeOut); },10000) &&

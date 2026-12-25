@@ -21,7 +21,7 @@
 //      CLI: keep_originals keeps vertex 11 as the datafile's, keep_macros
 //      keeps a macro for commands); deleting either line is one edit;
 //   5. load_library is a setting whose file is named and resolved; the
-//      Editor's preview engine refuses it (error 2204), this engine reporting
+//      Editor's preview engine refuses it (error 5904), this engine reporting
 //      no dynamic_libraries capability; parameter_file resolves its file or
 //      names why not (CLI: loads, or error 1356), and the preview engine,
 //      run in the document's folder, accepts or refuses it the same way;
@@ -468,9 +468,9 @@ int verifyIdePortMacros(Shell &shell,Engine &active,const QString &engineExecuta
         const int doc=IdePort::open(shell,file,&why);
         const auto outcome=doc>=0?previewOf(doc):Ide::PreviewOutcome{};
         log<<"load_library: Editor preview accepted "<<outcome.accepted<<" ("<<codes(outcome)<<")\n";
-        check(!refusal.isEmpty() && outcome.ran && !outcome.accepted && codes(outcome).contains("2204"),
+        check(!refusal.isEmpty() && outcome.ran && !outcome.accepted && codes(outcome).contains("5904"),
               "load_library: the session engine reports no dynamic_libraries capability ("+refusal+"), and the "
-              "Editor's preview engine refuses the file with error 2204 before the session sees it");
+              "Editor's preview engine refuses the file with error 5904 (--data-only loads no library) before the session sees it");
         auto expected=library; expected.replace(lines("load_library \"nolib.dll\"\n"),"");
         check(IdePort::patch(shell,doc,"load_library \"nolib.dll\"\n",QString()) && IdePort::bytes(shell,doc)==expected &&
               SourceDocument::importRoot(expected,file).document().settings.loadLibraries.isEmpty(),
