@@ -2,7 +2,7 @@
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
-#include <QSaveFile>
+#include "atomicwrite.h"
 #include "testwritepolicy.h"
 #include <QSet>
 #include <cmath>
@@ -128,8 +128,8 @@ bool saveProject(const Project &p,QString *error) {
     if(TestWritePolicy::writeRefused(path,error)) return false;
     QFile current(path);
     if((!current.exists() && !p.originalBytes.isEmpty()) || (current.exists() && (!current.open(QIODevice::ReadOnly) || current.size()>16*1024*1024 || current.readAll()!=p.originalBytes))) { *error="research.json changed on disk; reload before saving"; return false; }
-    current.close(); const auto bytes=projectBytes(p); if(!p.originalBytes.isEmpty() && bytes==p.originalBytes) return true; QSaveFile file(path);
-    if(!file.open(QIODevice::WriteOnly) || file.write(bytes)!=bytes.size() || !file.commit()) { *error="Cannot save research.json: "+file.errorString(); return false; } return true;
+    current.close(); const auto bytes=projectBytes(p); if(!p.originalBytes.isEmpty() && bytes==p.originalBytes) return true;
+    QString why; if(!AtomicWrite::replace(path,bytes,&why)) { *error="Cannot save research.json: "+why; return false; } return true;
 }
 Evaluation evaluateTarget(const Target &target,const QJsonObject &resultFile) {
     auto gate=target.gate.original; gate["kind"]=target.gate.kind;

@@ -10,6 +10,7 @@
 #include <QClipboard>
 #include <QComboBox>
 #include <QCheckBox>
+#include <QFocusEvent>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -26,6 +27,22 @@
 #include <QScrollArea>
 #include <QtTest/QTest>
 #include <cmath>
+namespace {
+// FIX-167: when another window takes the focus, Qt ends the edit of the
+// focused field, and the draft cap 7 of the check below became the design's
+// cap. Every later check then saw the wrong design. The desktop decides when
+// that happens, so the route holds this one event back from its draft field.
+class HoldDraft : public QObject {
+public:
+    HoldDraft() { qApp->installEventFilter(this); }
+protected:
+    bool eventFilter(QObject *object,QEvent *event) override
+    {
+        return event->type()==QEvent::FocusOut && object->objectName()=="design_studyConvergenceIterations" &&
+            static_cast<QFocusEvent *>(event)->reason()==Qt::ActiveWindowFocusReason;
+    }
+};
+}
 int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
 {
     using namespace Fluid;QDir().mkpath(directory);QFile file(directory+"/checks.txt");if(!file.open(QIODevice::WriteOnly|QIODevice::Text))return 2;QTextStream log(&file);bool pass=true;
@@ -62,8 +79,11 @@ int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
         if(shell.designStudyDock){shell.designStudyDock->show();shell.designStudyDock->raise();}
         {QElapsedTimer t;t.start();while(t.elapsed()<5000&&!(shell.designStudyDock&&shell.designStudyDock->property("designPanelExposed").toBool()))QTest::qWait(20);}
         shell.renderDesignPanels();QTest::qWait(50);
+        HoldDraft focus;
         QPointer<QLineEdit> typing=shell.findChild<QLineEdit *>("design_studyConvergenceIterations");
         if(typing){typing->setFocus();typing->selectAll();QTest::keyClicks(typing,"7");}
+        // What the field gets when another window is activated.
+        if(typing){QFocusEvent away(QEvent::FocusOut,Qt::ActiveWindowFocusReason);QApplication::sendEvent(typing,&away);}
         const auto revision=shell.designStudyDock?shell.designStudyDock->property("designPanelRenderRevision").toULongLong():0;
         const bool sent=typing&&typing->isModified()&&shell.dispatch("print 3+3","Review");
         QElapsedTimer t;t.start();while(t.elapsed()<20000&&!(engine.ready&&!engine.busy()&&engine.inputContext().isEmpty()))QTest::qWait(20);

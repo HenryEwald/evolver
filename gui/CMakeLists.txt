@@ -542,7 +542,7 @@ target_sources(evolver-gui-unit PRIVATE automationhost.cpp tests/test_mcpautomat
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpinteraction.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdiscovery.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpresearch.cpp)
-target_sources(evolver-gui-unit PRIVATE tests/test_research.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_research.cpp tests/test_atomicwrite.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpcriticalfill.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpchannel.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_placefluid.cpp tests/test_checksmodel.cpp)

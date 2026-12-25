@@ -1,3 +1,4 @@
+#include "verify_inputguard.h"
 #include "verify_workspacecommon.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
@@ -237,6 +238,21 @@ int verifyIdeBindingLatency(Shell &shell,Engine &engine,const QString &directory
         },20000);
         log<<refreshCounts(QString("one typed command in Evolve, g 5, %1").arg(finished?"finished":"did not finish"),span.elapsed(),tips)<<Qt::endl;
     }
+    // FIX-007: keys that Windows delivers to the route window run nothing.
+    int foreign=0;
+    {
+        QElapsedTimer span;
+        span.start();
+        RefreshProbe::reset();
+        tips.reset();
+        VerifyInput::postF10(shell);
+        wait([] { return false; },500);
+        VerifyInput::postF10(shell);
+        wait([] { return false; },500);
+        foreign=RefreshProbe::counts().value("Shell::dispatch").calls;
+        log<<refreshCounts("two F10 keys from Windows",span.elapsed(),tips)<<Qt::endl;
+    }
+    log<<(foreign==0?"PASS ":"FAIL ")<<"keys from the desktop run no command in the route"<<Qt::endl;
     qApp->removeEventFilter(&tips);
     const auto &binding=shell.authorBinding;
     const bool success=completed && binding.state==Binding::Bound &&
@@ -245,7 +261,7 @@ int verifyIdeBindingLatency(Shell &shell,Engine &engine,const QString &directory
         binding.edgesChecked==3608 && binding.edgesAgree==3608 &&
         binding.facetsChecked==2320 && binding.facetsAgree==2320 && pages>0 && states<=3;
     log<<(success?"PASS ":"FAIL ")<<"Project 5 source counts, topology and dedicated page delivery"<<Qt::endl;
-    return success?0:1;
+    return success && foreign==0?0:1;
 }
 
 int verifyIdePreview(Shell &shell,Engine &engine,const QString &directory)

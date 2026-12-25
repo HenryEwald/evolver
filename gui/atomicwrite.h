@@ -1,17 +1,25 @@
 #pragma once
 
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QList>
 #include <QSaveFile>
+#include <QThread>
 #include <QUuid>
 
 namespace AtomicWrite {
-// A writer parameter lets the file gate exercise short writes on a real
-// temporary file, including the cancellation path.
+// Empty when there is no such file.
+inline QString fileVersion(const QString &path)
+{
+    const QFileInfo info(path);
+    return info.isFile()?QString("%1 %2").arg(info.size()).arg(info.lastModified().toMSecsSinceEpoch()):QString();
+}
+
+// One try. `version` is the file it may replace, as fileVersion() gave it.
 template<class Writer>
-bool replace(const QString &path,const QByteArray &bytes,QString *problem,Writer write)
+bool replaceOnce(const QString &path,const QByteArray &bytes,QString *problem,Writer write,const QString &version,bool *renameRefused)
 {
     QSaveFile file(path);
     file.setDirectWriteFallback(false);
@@ -24,11 +32,43 @@ bool replace(const QString &path,const QByteArray &bytes,QString *problem,Writer
         file.cancelWriting();
         return false;
     }
+    if(fileVersion(path)!=version) {
+        *problem=path+": another program changed the file during the save";
+        file.cancelWriting();
+        return false;
+    }
     if(!file.commit()) {
+        *renameRefused=true;
         *problem=path+": commit (rename over the file) failed ("+file.errorString()+")";
         return false;
     }
     return true;
+}
+
+// A writer parameter lets the file gate exercise short writes on a real
+// temporary file, including the cancellation path.
+// FIX-071, FIX-152: Windows refuses to rename over a file that another program
+// (virus scanner, search indexer, backup) has open, and such a program opens a
+// file just after it was written. It lets go within milliseconds, so a refused
+// rename is tried again for up to a second, unless that program changed the
+// file: the caller checked the version it replaces. A failed commit removes
+// the temporary file, so each try writes it again. Nothing else is retried.
+constexpr int commitPatienceMs=1000;
+template<class Writer>
+bool replace(const QString &path,const QByteArray &bytes,QString *problem,Writer write)
+{
+    const QString version=fileVersion(path);
+    QElapsedTimer patience;
+    patience.start();
+    for(;;) {
+        bool renameRefused=false;
+        QString why;
+        if(replaceOnce(path,bytes,&why,write,version,&renameRefused)) return true;
+        *problem=why;
+        if(!renameRefused || version.isEmpty() || patience.elapsed()>=commitPatienceMs) return false;
+        QThread::msleep(20);
+        problem->clear();
+    }
 }
 
 inline bool replace(const QString &path,const QByteArray &bytes,QString *problem)
