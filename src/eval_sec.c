@@ -653,14 +653,14 @@ void eval_second(
 
        case IDIV_NODE:
              stacktop--;
-             if ( (int)stacktop[1].value == 0 ) 
+             if ( fabs(stacktop[1].value) < 1.0 ) 
                { sprintf(errmsg,"Division by zero.\n");
                  sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
                     file_names[node->file_no],node->line_no);
                  kb_error(1014,errmsg,RECOVERABLE);
                }
              stacktop[0].value = 
-                 (REAL)((int)(stacktop[0].value)/(int)(stacktop[1].value));
+                 real_idiv(stacktop[0].value,stacktop[1].value);
              zero_seconds(pcount,stacktop);
              break;
 
@@ -1493,7 +1493,7 @@ void eval_second(
        case HIT_CONSTRAINT_NODE:
        case HIT_CONSTRAINT_NAME_NODE:
            { 
-             int testcon = (node->type == ON_CONSTRAINT_NODE) ? (int)((stacktop--)->value)
+             int testcon = (node->type == HIT_CONSTRAINT_NODE) ? (int)((stacktop--)->value)
                             : node->op3.connum;
              if ( node->op1.localnum ) 
                 id = *(element_id*)get_localp(node->op1.localnum);
@@ -1527,7 +1527,7 @@ void eval_second(
           kb_error(4273,errmsg,RECOVERABLE);
         }
         ++stacktop;
-        stacktop->value = eval(get_constraint(connum)->formula ,get_coord(id), id, NULL);
+        stacktop->value = constraint_value(connum,id);
         zero_seconds(pcount,stacktop);
       }
       break;

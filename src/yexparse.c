@@ -3120,6 +3120,7 @@ void more_makenode(
 
     case EPRINT_NODE:
          list[listtop].type = type;
+         list[listtop].left = left - listtop;
          break;
 
       case COND_TEST_NODE:
@@ -4029,13 +4030,13 @@ void more_makenode(
           if ( (left != listtop) || (right != listtop+1) )
              kb_error(1445,"Internal error: Constant folding not working.",
                COMMAND_ERROR);
-          if ( (int)(list[right].op1.real) == 0 )
+          if ( fabs(list[right].op1.real) < 1.0 )
           { kb_error(8758,"Division by zero.",COMMAND_ERROR);
             list[listtop].op1.real = 0.0; /* kb_error returns in a datafile */
           }
           else
             list[listtop].op1.real = 
-              (int)(list[left].op1.real)/(int)(list[right].op1.real);
+              real_idiv(list[left].op1.real,list[right].op1.real);
           list[listtop].type = PUSHCONST_NODE;
           list[listtop].stack_delta = 1;
         }

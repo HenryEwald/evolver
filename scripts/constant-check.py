@@ -58,7 +58,10 @@ def run(program, name, text, commands, **extra):
 def exact(op, a, b):
     """The value, or None where the expression is an error."""
     if op == 'idiv':
-        return None if int(b) == 0 else math.trunc(int(a)/int(b))
+        if int(b) == 0:
+            return None
+        q = abs(int(a))//abs(int(b))
+        return q if (a < 0) == (b < 0) else -q
     if op == 'imod':
         return None if math.floor(b) == 0 else math.floor(a) - math.floor(math.floor(a)/math.floor(b))*math.floor(b)
     if op == '%':
@@ -73,6 +76,9 @@ def near(a, b):
 OPS = ('idiv', 'imod', '%', '/')
 LEFT = ['7', '-7', '3.5', '-3.5', '3', '0', '0.5']
 RIGHT = ['0', '0.5', '-0.5', '0.999', '1', '-1', '1.5', '-1.5', '2', '2.1', '-2', '-3']
+# Outside the range of int, and the pair whose int division stops the processor (FIX-425).
+LARGE = [('3e9', '2'), ('-2147483648', '-1'), ('7e15', '3e9'), ('-1e15', '7'), ('9007199254740991', '9007199254740990'), ('5', '-3e9'),
+         ('1e18', '1e9')]
 ERRORS = r'ERROR (1258|1259|1260|1261|1263|1264|2560|1425|1441|1442|1019|1020|1021|1022|2495|2577|4263|1011|1012|1013|1014|2497|2567|2574|8756|8757|8758)\b'
 
 
@@ -87,6 +93,8 @@ def forms():
     for a in ('0', '-1', '-1e-30', '1e-300', '0.5', '1', '20', '1-1', '2-3'):
         x = eval(a)
         jobs += [(f'log({p})', a, '1', math.log(x) if x > 0 else None) for p in (a, 'aa')]
+    for a, b in LARGE:
+        jobs += [(f'({p}) idiv ({q})', a, b, exact('idiv', float(a), float(b))) for p in (a, 'aa') for q in (b, 'bb')]
     parts = [jobs[i::8] for i in range(8)]
 
     def part(k):
@@ -129,6 +137,7 @@ for op in ('idiv', 'imod', '%'):
         slopes = lambda y: (0, 0) if op != '%' else (1, -math.floor(a/b) if y else 0)
         cases.append((f'x {op} y', a, b, None if value is None else (value, *slopes(True))))
         cases.append((f'x {op} ({b})', a, 1, None if value is None else (value, *slopes(False))))
+cases += [('x idiv y', float(a), float(b), (exact('idiv', float(a), float(b)), 0, 0)) for a, b in LARGE]
 # A literal zero must not remove an operand that can fail, and gives zero where it does not fail.
 ZERO = (0, 0, 0)
 for text, bad, good in (('0/y', 0, 2), ('0/(x*y)', 0, 2), ('0/(y-1)', 1, 2), ('0*(1/y)', 0, 2), ('(x/y)*0', 0, 2), ('0*log(y)', 0, 2),

@@ -1710,7 +1710,7 @@ REAL eval (
 
       case IDIV_NODE:
         stacktop--;
-        if ( (int)stacktop[1] == 0 ) 
+        if ( fabs(stacktop[1]) < 1.0 ) 
         { if ( valid_id(self_id) )
             sprintf(errmsg,"Division by zero in %s, %s %s.\n",ex_current.name,
              typenames[id_type(self_id)],ELNAME(self_id));
@@ -1719,7 +1719,7 @@ REAL eval (
                  file_names[node->file_no],node->line_no);
           kb_error(1261,errmsg,RECOVERABLE);
         }
-        stacktop[0] = (REAL)((int)(stacktop[0])/(int)(stacktop[1]));
+        stacktop[0] = real_idiv(stacktop[0],stacktop[1]);
         break;
 
       case INTPOW_NODE:
@@ -2704,7 +2704,7 @@ REAL eval (
           kb_error(4272,errmsg,RECOVERABLE);
         }
         PUSH_TRACE;
-        *++stacktop = eval(get_constraint(connum)->formula ,get_coord(id), id, NULL);
+        *++stacktop = constraint_value(connum,id);
         POP_TRACE;
       }
       break;

@@ -49,9 +49,9 @@ def check(ok, name, detail=''):
         print(('ok   ' if ok else 'FAIL ') + name + ('' if ok else ': ' + str(detail)[-400:]), flush=True)
 
 
-def run(model, commands, cwd):
+def run(model, commands, cwd, limit=120):
     p = subprocess.run([exe, '-p1', model], input=commands + '\nq\nq\n', text=True, stdout=subprocess.PIPE,
-                       stderr=subprocess.STDOUT, cwd=cwd, env=env, timeout=120, errors='replace')
+                       stderr=subprocess.STDOUT, cwd=cwd, env=env, timeout=limit, errors='replace')
     return p.stdout
 
 
@@ -153,6 +153,75 @@ def session(name, trees):
           [x for x in zip(*lines) if x[0] != x[1]][:2])
 
 
+# ---- constraint tests and eprint: the reader takes more than one token after them ---
+MARKED = [
+    ('FIX-414 (on_constraint 1)*7', '(vertex[1].on_constraint 1)*7', 7),
+    ('FIX-414 7*(on_constraint 1)', '7*(vertex[1].on_constraint 1)', 7),
+    ('FIX-414 (hit_constraint 1)+5', '(vertex[1].hit_constraint 1)+5', 6),
+    ('FIX-414 (value_of_constraint 1)-3', '(vertex[2].value_of_constraint 1)-3', 6),
+    ('FIX-414 (on_boundary 1)*4', '(vertex[3].on_boundary 1)*4', 4),
+    ('FIX-414 -(on_boundary 1)', '-(vertex[3].on_boundary 1)', -1),
+    ('FIX-414 (on_constraint 1)^2', '((vertex[1].on_constraint 1)+1)^2', 4),
+    ('FIX-414 (on_constraint 2-1) > 0', '(vertex[1].on_constraint (2-1)) > 0', 1),
+    ('FIX-414 not on_constraint 1', 'not (vertex[2].on_constraint 1)', 1),
+    ('FIX-414 on_constraint in an aggregate', 'sum(vertex vv where (on_constraint 1)*7 > 5, vv.id)', 1),
+    ('FIX-414 aggregate of a sum', 'sum(vertex vv, (vv.on_constraint 1)+5)', 16),
+    ('named constraint times', '(vertex[1].on_constraint wall)*7', 7),
+    ('named constraint value', '(vertex[2].value_of_constraint wall)+2', 10),
+    ('FIX-413 (eprint x)+y', '(eprint xx)+yy', 5), ('FIX-413 eprint (x+y)', 'eprint (xx+yy)', 5),
+    ('FIX-413 (eprint x)^2', '(eprint xx)^2', 4), ('FIX-413 eprint (x^2)', 'eprint (xx^2)', 4),
+    ('FIX-413 eprint -x', 'eprint (-xx)', -2), ('FIX-413 y-(eprint x)', 'yy-(eprint xx)', 1),
+]
+MARKED_MODEL = '''parameter xx = 2
+parameter yy = 3
+constraint 1
+formula: z = 0
+constraint wall
+formula: y = 0
+boundary 1 parameters 1
+x1: p1
+x2: 5
+x3: 0
+vertices
+1 0 0 0 constraint 1 wall
+2 1 8 9
+3 4 boundary 1
+edges
+1 1 2
+2 2 3
+3 3 1
+faces
+1 1 2 3
+'''
+
+
+def marked(i):
+    """One process each, since an old build does not come back from some of these."""
+    name, source, want = MARKED[i]
+    d = work/('marked%d' % i)
+    d.mkdir()
+    (d/'m.fe').write_text(MARKED_MODEL)
+    try:
+        # the assignment is one line, so the text eprint writes is not taken for the result
+        first = run('m.fe', 'mm := { printf "@v=%%.17g@\\n",%s }\nmm\ndump "a.dmp"' % source, d, 10)
+        again = run('a.dmp', 'mm\ndump "b.dmp"', d, 10)
+    except subprocess.TimeoutExpired:
+        return check(False, name, 'no answer after 10 s')
+    a, b = marks(first).get('v'), marks(again).get('v')
+    check(a and close(float(a), want) and a == b and body(d/'a.dmp') == body(d/'b.dmp'), name,
+          (want, a, b, re.findall(r'\nmm := (\{ .*)', body(d/'a.dmp'))[-1:]))
+
+
+def undefined():
+    """The value of a constraint that does not exist is an error, not a crash."""
+    d = work/'undefined'
+    d.mkdir()
+    (d/'m.fe').write_text(MARKED_MODEL)
+    for n in ('9', '-2', '0'):
+        out = run('m.fe', 'print vertex[1].value_of_constraint %s\nprintf "@v=%%d@\\n",7' % n, d, 10)
+        check('ERROR 8769' in out and marks(out).get('v') == '7', 'value_of_constraint %s' % n, out[-200:])
+
+
 def usable(t):
     """at least one set of values gives a number"""
     for at in VALUES:
@@ -246,6 +315,8 @@ def formulas():
 try:
     with ThreadPoolExecutor(8) as pool:
         jobs = [pool.submit(reported), pool.submit(formulas)]
+        jobs.append(pool.submit(undefined))
+        jobs += [pool.submit(marked, i) for i in range(len(MARKED))]
         parts = table()
         jobs += [pool.submit(session, 'table%d' % i, trees) for i, trees in enumerate(parts)]
         for j in jobs:

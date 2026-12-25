@@ -988,9 +988,13 @@ void exprint_recur(
 
       case STRPRINT_NODE: 
       case PRINT_NODE: 
-      case EPRINT_NODE:
          sprintf(pos,"print "); pos += strlen(pos);
          exprint_recur(node+node->left,PREC_ARG);
+         return;
+    
+      case EPRINT_NODE: /* binds tighter than any operator */
+         sprintf(pos,"eprint "); pos += strlen(pos);
+         exprint_recur(node+node->left,PREC_INDEX);
          return;
     
       case PRINT_LETTER_NODE: 
@@ -3045,9 +3049,13 @@ void exprint_recur(
          pos += strlen(pos);
          return;
 
+      /* The number after these is read as far as a comparison, so what follows
+         the test must not run on into it. */
       case ON_CONSTRAINT_NODE:
+         if ( prec_parent > PREC_COMP ) { strcat(pos,"("); pos++; }
          print_attr(node,"on_constraint ");
          exprint_recur(node+node->left,PREC_INDEX);
+         if ( prec_parent > PREC_COMP ) { strcat(pos,")"); pos++; }
          return;
 
       case ON_CONSTRAINT_NAME_NODE:
@@ -3057,8 +3065,10 @@ void exprint_recur(
          return;
 
       case HIT_CONSTRAINT_NODE:
+         if ( prec_parent > PREC_COMP ) { strcat(pos,"("); pos++; }
          print_attr(node,"hit_constraint ");
          exprint_recur(node+node->left,PREC_INDEX);
+         if ( prec_parent > PREC_COMP ) { strcat(pos,")"); pos++; }
          return;
 
       case HIT_CONSTRAINT_NAME_NODE:
@@ -3068,21 +3078,24 @@ void exprint_recur(
          return;
 
       case CONSTRAINT_VALUE_NODE:
+         if ( prec_parent > PREC_COMP ) { strcat(pos,"("); pos++; }
          print_attr(node,"value_of_constraint ");
          exprint_recur(node+node->left,PREC_INDEX);
+         if ( prec_parent > PREC_COMP ) { strcat(pos,")"); pos++; }
          return;
 
       case CONSTRAINT_NAME_VALUE_NODE:
-         print_attr(node,"constraint ");
+         print_attr(node,"value_of_constraint ");
          strcat(pos,get_constraint(node->op3.connum)->name);
-         strcat(pos," value");
          pos += strlen(pos);
          return;
       
 
       case ON_BOUNDARY_NODE:
+         if ( prec_parent > PREC_COMP ) { strcat(pos,"("); pos++; }
          print_attr(node,"on_boundary ");
          exprint_recur(node+node->left,PREC_INDEX);
+         if ( prec_parent > PREC_COMP ) { strcat(pos,")"); pos++; }
          return;
 
       case ON_BOUNDARY_NAME_NODE:
@@ -3092,10 +3105,17 @@ void exprint_recur(
          return;
 
       case QUALIFIED_ATTRIBUTE_NODE:
+       { int type = node[node->right].type;
+         int paren = (prec_parent > PREC_COMP) && ( (type == ON_CONSTRAINT_NODE)
+            || (type == HIT_CONSTRAINT_NODE) || (type == CONSTRAINT_VALUE_NODE)
+            || (type == ON_BOUNDARY_NODE) );
+         if ( paren ) { strcat(pos,"("); pos++; }
          exprint_recur(node+node->left,prec_parent);
          strcat(pos,"."); pos++;
-         exprint_recur(node+node->right,prec_parent);
+         exprint_recur(node+node->right,paren ? PREC_ARG : prec_parent);
+         if ( paren ) { strcat(pos,")"); pos++; }
          return;
+       }
 
       case GET_MIDV_NODE:
          print_attr(node,"midv");

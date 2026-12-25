@@ -23,6 +23,47 @@
 
 /*************************************************************************
 *
+*  function: real_idiv()
+*
+*  purpose: The idiv operator: both operands are truncated to integers, and
+*           so is the quotient. Not limited to the range of int. The caller
+*           has to refuse a divisor that truncates to 0.
+*/
+
+REAL real_idiv(
+  REAL a,
+  REAL b
+)
+{ REAL q;
+  modf(a,&a);
+  modf(b,&b);
+  modf((a - fmod(a,b))/b,&q);
+  return q + 0.0;  /* no negative zero */
+}
+
+/*************************************************************************
+*
+*  function: constraint_value()
+*
+*  purpose: The formula of a level-set constraint at a vertex.
+*/
+
+REAL constraint_value(
+  int connum,
+  vertex_id v_id
+)
+{ 
+  if ( (connum < 0) || (connum >= web.maxcon) ||
+         !(get_constraint(connum)->attr & IN_USE) )
+  { sprintf(errmsg,"value_of_constraint: constraint %d is not defined.\n",
+       connum);
+    kb_error(8769,errmsg,RECOVERABLE);
+  }
+  return eval(get_constraint(connum)->formula,get_coord(v_id),v_id,NULL);
+}
+
+/*************************************************************************
+*
 *  function: real_asinh()
 *
 *  purpose: asinh(x) for all finite x. The library function of some MinGW
@@ -699,10 +740,10 @@ void eval_all(
 
       case IDIV_NODE:
            stacktop--;
-           if ( (int)stacktop[1].value == 0 ) 
+           if ( fabs(stacktop[1].value) < 1.0 ) 
              kb_error(1022,"Division by zero.\n",RECOVERABLE);
            stacktop[0].value = 
-               (REAL)((int)(stacktop[0].value)/(int)(stacktop[1].value));
+               real_idiv(stacktop[0].value,stacktop[1].value);
            for ( i = 0 ; i < pcount ; i++ )
              stacktop[0].deriv[i] = 0.0; 
            break;
@@ -1396,7 +1437,7 @@ void eval_all(
           kb_error(4274,errmsg,RECOVERABLE);
         }
         ++stacktop;
-        stacktop->value = eval(get_constraint(connum)->formula ,get_coord(id), id, NULL);
+        stacktop->value = constraint_value(connum,id);
         FIRST = 0.0;
       }
       break;
@@ -1405,7 +1446,7 @@ void eval_all(
       case HIT_CONSTRAINT_NODE:
       case HIT_CONSTRAINT_NAME_NODE:
          { 
-           int testcon = (node->type == ON_CONSTRAINT_NODE) ? (int)((stacktop--)->value)
+           int testcon = (node->type == HIT_CONSTRAINT_NODE) ? (int)((stacktop--)->value)
                             : node->op3.connum;
            if ( node->op1.localnum ) 
               id = *(element_id*)get_localp(node->op1.localnum);
