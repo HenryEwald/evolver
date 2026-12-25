@@ -2440,34 +2440,6 @@ struct Checker {
         const auto parsed=Expressions::parse(text,context);
         return parsed.expr?Expressions::typeOf(*parsed.expr):Expressions::ValueType::Unknown;
     }
-    // Whether an expression holds an eprint.
-    bool eprintIn(const QString &text) {
-        if(!text.contains("eprint",Qt::CaseInsensitive)) return false;
-        Expressions::Context context;
-        context.where=Expressions::Context::Command;
-        context.allowUnknownSymbols=true;
-        for(const auto &name: strings) context.strings<<name;
-        context.elements=elementContext();
-        const auto parsed=Expressions::parse(text,context);
-        if(!parsed.expr) return false;
-        std::function<bool(const Expressions::Expr &)> has=[&](const Expressions::Expr &e) {
-            if(e.kind==Expressions::Kind::Unary && e.text=="eprint") return true;
-            return std::any_of(e.children.begin(),e.children.end(),has);
-        };
-        return has(*parsed.expr);
-    }
-    // Measured: an eprint in a loop test or a repeat count corrupts the
-    // engine's evaluation stack (while: ERROR 5243 or 1298 after printing
-    // stale numbers; repeat count: ERROR 1387).  A where predicate that is
-    // one eprint works.
-    void eprintInTests(const Statement &s) {
-        const bool tested=s.kind==Statement::Kind::While || s.kind==Statement::Kind::DoWhile ||
-                          s.kind==Statement::Kind::For || s.kind==Statement::Kind::Block;
-        if(tested && eprintIn(s.condition))
-            issue(out,"eprint_test",QString("An eprint in a %1 corrupts the engine's evaluation stack (measured: "
-                  "ERROR 5243 or 1298 in a while test, ERROR 1387 in a repeat count); print the value in the body "
-                  "instead").arg(s.kind==Statement::Kind::Block?"repeat count":"loop test"),s.authorId,"condition");
-    }
     // Output redirection and the output channel of a print or printf block.
     void output(const Statement &s) {
         const bool binary=s.kind==Statement::Kind::Printf && s.verb=="binary_printf";
@@ -2497,10 +2469,6 @@ struct Checker {
             issue(out,"redirect_stderr","errprintf writes to standard error, not to the redirection: the engine "
                   "creates or empties the file and it stays empty (measured)",s.authorId,"redirect",
                   Diagnostic::Warning);
-        if(s.kind==Statement::Kind::Print && eprintIn(s.expression))
-            issue(out,"redirect_eprint","print of an eprint value with a redirection ends the engine with an "
-                  "access violation (measured); use printf, or print the value without eprint",
-                  s.authorId,"expression");
         if(s.redirect=="|")
             issue(out,"redirect_pipe","A pipe runs the command in the system shell (cmd.exe on Windows) with the "
                   "output as its input, with every side effect of that command",s.authorId,"target",
@@ -2553,7 +2521,6 @@ struct Checker {
     }
 
     void statement(const Statement &s) {
-        eprintInTests(s);   // 21z
         switch(s.kind) {
         case Statement::Kind::Action: {
             const auto *spec=Actions::find(s.actionId);

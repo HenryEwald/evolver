@@ -13,6 +13,7 @@
 #include "engine.h"
 #include "verify_historyoutput.h"
 #include "verify_ideport.h"
+#include "verify_sync.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
 #include "ide/manualindex.h"
@@ -330,6 +331,7 @@ int verifyIdePortOutput(Shell &shell,Engine &active,const QString &engineExecuta
     probe.launch(engineExecutable,root.filePath("fe/cube.fe"),root.absolutePath());
     check(wait([&] { return (probe.ready && probe.haveState) || probe.failed || probe.finished; }) && probe.ready,
           "a separate real engine loads fe/cube.fe");
+    check(verifyOutputBarrier(probe),"the text of the load has arrived before the output is measured");
     auto probeOut=probe.stdoutBytes.size(),probeErr=probe.stderrBytes.size();
     check(probe.submit("read \""+handPath+"\"") &&
           wait([&] { return probe.busy() || (probe.ready && probe.stdoutBytes.size()>probeOut); },10000) &&
@@ -469,9 +471,6 @@ int verifyIdePortOutput(Shell &shell,Engine &active,const QString &engineExecuta
         {"printf \"%s %d\\n\", sprintf \"a%d\", 1, 2\n","sprintf_arity","1926: sprintf has 1 formats, but there are 2 arguments."},
         {"printf \"%d\", 1, 2\n","format_arity","1933: printf has 1 formats, but there are 2 arguments."},
         {"errprintf \"%d %d\\n\", 1\n","format_arity","1934: errprintf has 2 formats, but there are 1 arguments."},
-        {"ii_21z := 0\nwhile eprint (ii_21z < 2) do ii_21z += 1\n","eprint_test","1298"},
-        {"{ print 1 } eprint 2\n","eprint_test","1387"},
-        {"print eprint 7 >> \"DIR/crash.txt\"\n","redirect_eprint","crash"},
     };
     int refused=0;
     for(const auto &r: refusals) {
@@ -482,7 +481,7 @@ int verifyIdePortOutput(Shell &shell,Engine &active,const QString &engineExecuta
         { QFile f(path); f.open(QIODevice::WriteOnly|QIODevice::Truncate); f.write(text); }
         int code=0;
         const auto cliOut=runCli(path,"print \"21z alive\"\n",&code);
-        const bool engine=r.engine=="crash"?code!=0:cliOut.contains(("ERROR "+r.engine).toUtf8());
+        const bool engine=cliOut.contains(("ERROR "+r.engine).toUtf8());
         bool matchesCode=!r.engine.contains(':');
         for(const auto &d: diagnostics)
             if(d.severity==Diagnostic::Error && d.code==r.code &&
@@ -494,8 +493,8 @@ int verifyIdePortOutput(Shell &shell,Engine &active,const QString &engineExecuta
            <<" (exit "<<code<<")\n";
     }
     check(refused==refusals.size(),QString("the author refuses all %1 measured engine failures (2331, 2332, "
-                                           "2330, 3212, 5624, 1926, 1933, 1934, 1298, 1387 and the access violation of a "
-                                           "redirected print eprint) as typed blocks").arg(refusals.size()));
+                                           "2330, 3212, 5624, 1926, 1933, 1934) "
+                                           "as typed blocks").arg(refusals.size()));
 
     // eprint where the CLI keeps it (engine-rules.txt): the author accepts it.
     const QList<QByteArray> accepted={
@@ -505,7 +504,11 @@ int verifyIdePortOutput(Shell &shell,Engine &active,const QString &engineExecuta
         "set vertex[1] x eprint 0.5\n","foreach vertex vv where eprint (id < 2) do print vv.id\n",
         "function real ff_21z(real bb) { return eprint bb }\nprint ff_21z(2)\n",
         "procedure pp_21z(real aa) { print aa }\npp_21z(eprint 6)\n",
-        "printf \"%g\\n\", eprint 4 >> \"DIR/kept.txt\"\n"};
+        "printf \"%g\\n\", eprint 4 >> \"DIR/kept.txt\"\n",
+        // Refused until the engine kept its stack here (aef1e2d6, FIX-413).
+        "ii_21z := 0\nwhile eprint (ii_21z < 2) do ii_21z += 1\nif ii_21z != 2 then abort\n",
+        "nn_21z := 0\n{ nn_21z += 1 } eprint 2\nif nn_21z != 2 then abort\n",
+        "print eprint 7 >> \"DIR/kept.txt\"\n"};
     int kept=0;
     for(const auto &text: accepted) {
         const auto typed=importProgramText(withDir(text));

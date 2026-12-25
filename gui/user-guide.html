@@ -409,8 +409,7 @@ the text or replacing the session during the load cancels the procedure call.</l
 Debug prompt use Continue, Step or Abort.</li>
 </ol>
 <p><code>print eprint 4 + 1</code> prints 4 and then 5. Use
-<code>print eprint (4 + 1)</code> to trace the sum. Avoid redirecting a
-<code>print</code> that contains <code>eprint</code>. It can crash the engine.
+<code>print eprint (4 + 1)</code> to trace the sum.
 Match each format conversion to one argument. A nested <code>sprintf</code>
 consumes the remaining arguments. For example, <code>print sprintf "[%s]", sprintf "%d", 5</code>
 prints <code>[5]</code>. To save a copy of the current warnings, use

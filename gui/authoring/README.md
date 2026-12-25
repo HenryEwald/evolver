@@ -872,7 +872,7 @@ text, Discard text edits, Format, Reload from disk and Compare with disk
   same with `.fe`; `load_library()`: the name, then EVOLVERPATH) or says why
   not.  Preview/Apply refuse a model with a `load_library` unless the engine
   reports a `dynamic_libraries` capability (this build does not; CLI error
-  2204), and a `parameter_file` the engine would not find (CLI error 1356).
+  2204, preview engine error 5904 because it runs with `--data-only`), and a `parameter_file` the engine would not find (CLI error 1356).
   JSON adds optional `keep_macros`, `keep_originals`, `load_libraries` and
   a parameter's `value_file`; `format_version` stays 1.
 
@@ -1315,8 +1315,8 @@ other command is typed by 21aa; a second redirection stays kept text on
 
 `eprint` is a unary Expression node that binds tighter than every operator.
 It prints and passes on its numeric operand. The checker keeps it out of
-datafile expressions and refuses it in a loop test or
-repeat count (1298, 5243, 1387) and in a redirected print (the CLI crashes).
+datafile expressions. Loop tests, repeat counts and redirected prints take it
+since the engine keeps its stack there (FIX-413).
 
 `abort` and `quit` (spelled quit, exit or bye) are flow blocks. The dock states
 the measured effect: abort ends the whole run with ERROR 3234, mapped to the

@@ -16,7 +16,7 @@ UNIT_SUITE(programOperands)
     };
     verify("num21 := 0\nnum21 := sprintf \"%d\", 4\n","string_into_number");
     verify("vv_21z := eprint 4 + 1\nprint sqrt(eprint 4)\nprint -eprint 3\nprint eprint 2^3\n");
-    verify("print eprint 7 >> \"bad.txt\"\n","redirect_eprint");
+    verify("print eprint 7 >> \"kept.txt\"\nwhile eprint (1 < 0) do print 3\n{ print 1 } eprint 2\n");
     verify("printf \"%d\", 1, 2\n","format_arity");
     verify("binary_printf \"%d%d\", 65\n","binary_arity");
     verify("w21 := warning_messages\nprintf \"%s\", warning_messages\nerrprintf \"%s\", transform_expr\n");
