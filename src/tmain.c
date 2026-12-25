@@ -112,6 +112,11 @@ void m_set_idlist()
 int main(int argc,char *argv[]) 
 { int pause_flag=0;  /* whether to pause after banner message */
 
+  /* Use a THREAD_LOCAL variable before there are other threads. The first
+     use sets up the emulated thread storage of TDM-GCC, and that crashes
+     now and then if several worker threads do it at the same time. */
+  eval_stack_trace_spot = 0;
+
   bridge_open(&argc,&argv);
 
   msgmax = 2000; 
