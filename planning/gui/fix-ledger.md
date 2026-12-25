@@ -5656,7 +5656,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: clear the highlight on the dock before the callout
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 38)
 - Triage: Seen in the route's capture. A highlighted target that contains the callout's own target should not block the tag.
-- Status: Reproduced
+- Status: Fixed | 994a7cc6, [icon, overlay and Results checks](validation/fix-ledger/icons-overlay-results/checks.txt)
 
 ### FIX-437: Coloured feature icons are hard to see in the light theme
 
@@ -5673,7 +5673,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 39)
 - Triage: Give each fixed colour a light variant in Theme::icon(), or theme tokens for the feature colours.
-- Status: Reproduced
+- Status: Fixed | 994a7cc6, [icon, overlay and Results checks](validation/fix-ledger/icons-overlay-results/checks.txt)
 
 ### FIX-438: A verification route comes to the foreground with EVOLVER_VERIFY_NO_FOCUS set
 
@@ -5705,7 +5705,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none needed
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 40)
 - Triage: the window is painted twice in one event-loop turn, about 40 ms each, and the panel is built in 25 ms. The limit search panel (limitSearchResults) is built with the Report page while the Sweep tab is shown, and its layout runs between the two paints. Building it when first shown is untested. Settling the layouts in showDesignPanel, or skipping the second pass of Responsive::restoreView, did not help.
-- Status: Reproduced
+- Cause: The cause was the double paint, not the limit search view: tables lay themselves out after the first repaint.
+- Status: Fixed | 7fd95c1b, e203d22c, [icon, overlay and Results checks](validation/fix-ledger/icons-overlay-results/checks.txt)
 
 ### FIX-440: The overflow arrow of the toolbar and menu bar is almost invisible in the dark theme
 
@@ -5721,7 +5722,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: widen the window, or use the menus and Ctrl+R.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 41)
 - Triage: qt_toolbar_ext_button and qt_menubar_ext_button probably draw Fusion's own arrow, not a themed icon. Not checked in the light theme.
-- Status: open
+- Status: Fixed | 994a7cc6, [icon, overlay and Results checks](validation/fix-ledger/icons-overlay-results/checks.txt)
 
 ### FIX-441: The sleeve starting shape collapses during Solve
 
@@ -5941,3 +5942,51 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.4)
 - Triage: static report. All three are serial routes, so they were left unchanged rather than changed without a run.
 - Status: Reported | static report, not run
+
+### FIX-455: Results, Sweep: the first and last lines of the running status are cut off
+
+- Date: 2026-12-25
+- Build: 9aa5d471, and the same in e203d22c
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: route fluid-vanes in child mode, QT_SCALE_FACTOR=2, capture zv3-live-progress.
+- Observed: "Starting shape 1/2: W4 ring" and "Last progress: 0 s ago" show only half of their height.
+- Expected: the whole status text.
+- Evidence: gui/fluid/sweeppanel.cpp, the label fluidSweepStatus
+- Workaround: none needed: the text is complete a moment later or in History.
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.5)
+- Triage: the label probably keeps the height of the shorter text that it was built with. Not checked at other widths.
+- Status: Reproduced
+
+### FIX-456: Results, Sweep: two texts of the empty plot overlap in a narrow panel
+
+- Date: 2026-12-25
+- Build: 9aa5d471, and the same in e203d22c
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: the same capture as FIX-455.
+- Observed: "Run a seed sweep to collect samples" is drawn over the second line of "Valid post-push ranges; hollow = failed; amber = incomplete".
+- Expected: the texts stand apart.
+- Evidence: gui/fluid/sweepplot.cpp:58 and :67 use fixed positions, and the first text wraps.
+- Workaround: widen the panel.
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.5)
+- Triage: place the second text below the wrapped height of the first.
+- Status: Reproduced
+
+### FIX-457: Route stl-export now and then reads the live revision before it settles
+
+- Date: 2026-12-25
+- Build: 9aa5d471, and the same in e203d22c
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: route stl-export, 9 runs of each build, six at a time.
+- Observed: one run of each failed on an unchanged-revision check (new build: 3 checks, old build: 1).
+- Expected: the route passes each time.
+- Evidence: gui/export/verify_stlexport.cpp:262 and :613
+- Workaround: run the route again.
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.5)
+- Triage: the engine probably advances the revision when History dumps the state after a refine. Verify::settled in gui/verifysettle.h is the wait for that. Not confirmed.
+- Status: Reproduced | 1 of 9 runs

@@ -1,0 +1,44 @@
+Callouts, icon colours, overflow arrows and opening Results (FIX-436, 437, 439, 440), 2026-12-25
+
+Base: 9aa5d471. Candidate: e203d22c on claude/fix-ledger. Windows 11, Qt 6.8.3, MinGW 13.1.
+sha256 (first 16)  candidate evolver-gui.exe 6ad471071c2f1107, evolver-gui-unit.exe cfe66a7f0d177331
+
+CAUSES AND FIXES
+  FIX-436  A tag may not touch a highlighted target, and the highlighted dock surrounds the command field. When no side
+           is clear, a tag may now lie in a highlight that surrounds its own target. It still covers no other highlight,
+           not its target, and not the Lesson panel. (994a7cc6)
+  FIX-437  The feature icons have fixed colours made for a dark panel. Drawn in a dark ink, each fixed colour now keeps
+           its hue and darkens to its dark-theme contrast, at most 6:1 on the panel. (994a7cc6)
+  FIX-440  Fusion draws its own near-black arrow. An icon set on that 12 px button is shrunk to 6 px (contrast 3.4 in
+           light), so the arrow is painted over the button at 16 px in the text colour. (994a7cc6)
+  FIX-439  Tables lay themselves out in zero timers. Qt gives those a lower priority than a repaint, so the window was
+           painted, laid out and painted again in one turn of the event loop, about 42 ms each. showDesignPanel now
+           holds the first paint until the layouts have run. (7fd95c1b, e203d22c)
+           Building the limit search view when first shown, the entry's suggestion, did not help: 94, 100 and 113 ms.
+  e203d22c 7fd95c1b alone left the Results panel frozen: a rebuild restored the update setting that it inherited from
+           the held window. fluid-sweep found it. A rebuild during a History step had the same fault before.
+
+ROUTE early-fixes, real window off the desktop, no focus
+  base       54/59: arrows 1.2:1 in dark, callout has no text, Tank icon 1.0:1 and Gas icon 1.1:1 on the light Browser
+  candidate  59/59: arrows 13.6 to 16.1:1, callout 183x46 px above the field, both icons 3.3:1 (dark: 8.7 and 9.8)
+  Captures viewed: overlay, light tank window, arrows in both themes.
+
+LONGEST EVENT-LOOP GAP, route fluid-vanes in child mode, private desktop, one run at a time. Limit 100 ms, unchanged.
+                       base        7fd95c1b (panel frozen, not valid)   candidate
+  QT_SCALE_FACTOR=2    95, 96      45, 40, 44                           48, 49, 51 ms
+  1.5                  70 (T40)    34                                   34 ms
+  1                    60 (T40)    28                                   29 ms
+  158/158 checks in each candidate run.
+
+OTHER CHECKS (candidate)
+  evolver-gui-unit, all suites    483 suites, 16449 checks, 0 failed. New: icon contrast and hue, tags inside a dock.
+  fluid-vanes, full               264/264 in 1773 s; gap 58 ms in the full sweep, 29, 59 and 49 ms in its three children
+  fluid-sweep 50/50, sequence 125/125, section 64/64, model-history 91/91, critical-fill 42/42, regime-map 53/53
+  limit-search setups 1, 2, 3, 5, 6: 1186/1186, 11/11, 10/10, 41/41, 42/42
+  limit-search setup 4            9/10 with 7fd95c1b, not repeated with e203d22c: the known failure FIX-435
+  stl-export                      8 of 9 runs 145/145, 1 of 9 142/145. Base: 8 of 9, 1 of 9 144/145. Existing: FIX-457.
+
+LIMITS
+  Not run, because they are serial and take focus: presentation, visual-overhaul, visual-styles, agent-overlay, the
+  tutorial routes and design-layout. Not run: limit-search without a setup number (18 min).
+  The arrow of a tool bar that is moved to a side of the window (chevrons-down) was not looked at.
