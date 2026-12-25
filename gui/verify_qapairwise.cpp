@@ -17,12 +17,15 @@
 //   - a Qt warning appears, the window changes size, or a popup, dialog
 //     or form stays open after Esc,
 //   - the engine does not come back to a prompt after the case.
-// The route needs keyboard focus: run it serially.
+// The route needs keyboard focus inside Qt: run it serially, or give each run
+// its own Windows desktop. It sets Qt's active window itself, never moves the
+// cursor and does not ask Windows for the foreground.
 //
 // Environment: QA_PAIRWISE_FAMILIES ("file,view") and QA_PAIRWISE_CASES
 // ("PW-file-001,...") restrict the cases; QA_PAIRWISE_LIMIT caps the count.
 #include "verify_workspacecommon.h"
 #include "verify_input.h"
+#include "verifysettle.h"
 #include "actions.h"
 #include "engine.h"
 #include "presentation.h"
@@ -60,6 +63,7 @@
 #include <QTreeView>
 #include <QWindow>
 #include <QtTest/QTest>
+#include <Qsci/qsciscintillabase.h>
 
 namespace {
 
@@ -208,6 +212,11 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
     // block it; the watcher records them and closes them the way a person
     // would cancel (Esc), so the case can go on.
     QStringList shown; bool closeMenus=false; int escapeFailures=0;
+    // A status message can be replaced before the case ends, so keep each one.
+    QStringList statusShown;
+    QObject::connect(shell.statusBar(),&QStatusBar::messageChanged,&shell,[&](const QString &text) {
+        if(!text.isEmpty()) statusShown << text;
+    });
     QTimer watcher; watcher.setInterval(250);
     QHash<QWidget *,int> seenFor;
     QObject::connect(&watcher,&QTimer::timeout,&shell,[&] {
@@ -306,7 +315,8 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         }
         if(c.state=="after-reload") {
             if(c.model=="none" || c.model=="fluid") { stateNote="reload of the model path: model "+c.model; return true; }
-            return loadModel(c.model);
+            // A person acts on the loaded model, not on the reads that follow the load.
+            return loadModel(c.model) && Verify::settled(shell,eng());
         }
         if(c.state=="engine-exited") {
             if(eng().inputContext()!="file_name") shell.runAction("session.quit",{},"QA pairwise");
@@ -334,7 +344,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         if(keyboard) {
             const int at=top->text().indexOf('&');
             if(at<0) { pathNote="menu "+plain(top->text())+" has no mnemonic"; return nullptr; }
-            shell.activateWindow();
+            WorkspaceEvidence::activate(shell);
             QTest::keyClick(&shell,top->text().at(at+1).toLower().toLatin1(),Qt::AltModifier);
         } else {
             const QRect r=shell.menuBar()->actionGeometry(top);
@@ -367,7 +377,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
                     while(QApplication::activePopupWidget()) { QTest::keyClick(QApplication::activePopupWidget(),Qt::Key_Escape); QTest::qWait(20); }
                     return false;
                 }
-                if(item->menu()) { VerifyInput::mouseMove(menu,r.center()); QTest::mouseClick(menu,Qt::LeftButton,{},r.center()); }
+                if(item->menu()) { VerifyInput::hover(menu,r.center()); QTest::mouseClick(menu,Qt::LeftButton,{},r.center()); }
                 else QTest::mouseClick(menu,Qt::LeftButton,{},r.center());
             }
             if(item->menu()) {
@@ -393,7 +403,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             for(auto s : shell.findChildren<QShortcut *>(a->objectName()+"Shortcut"))
                 if(auto w=qobject_cast<QWidget *>(s->parent()); w && s->isEnabled() && w->isVisible() && !w->visibleRegion().isEmpty()) {
                     pathNote=s->key().toString()+" (QShortcut on "+w->metaObject()->className()+")";
-                    shell.activateWindow(); w->setFocus(Qt::ShortcutFocusReason); QTest::qWait(30);
+                    WorkspaceEvidence::activate(shell); w->setFocus(Qt::ShortcutFocusReason); QTest::qWait(30);
                     auto inside=[w] { auto f=QApplication::focusWidget(); return f && (f==w || w->isAncestorOf(f)); };
                     if(!inside()) for(auto k : w->findChildren<QWidget *>())
                         if(k->isVisible() && (k->focusPolicy()&Qt::TabFocus)) { k->setFocus(Qt::ShortcutFocusReason); QTest::qWait(30); if(inside()) break; }
@@ -407,13 +417,13 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         QWidget *target=&shell;
         if(a->shortcutContext()==Qt::WidgetShortcut || a->shortcutContext()==Qt::WidgetWithChildrenShortcut)
             for(auto w : a->associatedObjects()) if(auto widget=qobject_cast<QWidget *>(w); widget && widget->isVisible()) { target=widget; break; }
-        shell.activateWindow(); target->setFocus(Qt::ShortcutFocusReason); QTest::qWait(30);
+        WorkspaceEvidence::activate(shell); target->setFocus(Qt::ShortcutFocusReason); QTest::qWait(30);
         QTest::keySequence(target,a->shortcut());
         return true;
     };
     auto bySearch=[&](const QString &text) {
         pathNote="search \""+text+"\"";
-        shell.activateWindow();
+        WorkspaceEvidence::activate(shell);
         QTest::keyClick(&shell,Qt::Key_A,Qt::ControlModifier|Qt::ShiftModifier);
         QDialog *search=nullptr;
         wait([&] { search=shell.findChild<QDialog *>("actionSearch"); return search && search->isVisible(); },2000);
@@ -425,7 +435,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
     };
     auto byConsole=[&](const QString &line) {
         pathNote="typed \""+line+"\"";
-        shell.activateWindow();
+        WorkspaceEvidence::activate(shell);
         QTest::keyClick(&shell,Qt::Key_L,Qt::ControlModifier); QTest::qWait(80);
         auto input=qobject_cast<QLineEdit *>(QApplication::focusWidget());
         if(!input) { pathNote+=" (Ctrl+L did not focus a line editor)"; return false; }
@@ -523,7 +533,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             else action("Window > Selection",in);
         } else if(f=="console") {
             if(in=="shortcut") {
-                op.control="Ctrl+L focus console"; shell.activateWindow();
+                op.control="Ctrl+L focus console"; WorkspaceEvidence::activate(shell);
                 shell.viewport->setFocus(Qt::OtherFocusReason); focusBefore=QApplication::focusWidget();
                 QTest::keyClick(&shell,Qt::Key_L,Qt::ControlModifier); op.ran=true; pathNote="Ctrl+L";
             } else if(in=="console") { op.control="console print"; op.engineCommand=true; op.ran=byConsole("print 1+1"); }
@@ -566,7 +576,17 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
                 op.control="editor Ctrl+End";
                 QWidget *text=nullptr;
                 for(auto w : shell.findChildren<QAbstractScrollArea *>()) if(w->inherits("QsciScintillaBase") && w->isVisible() && !w->visibleRegion().isEmpty()) { text=w; break; }
-                if(text) { text->setFocus(Qt::TabFocusReason); QTest::keyClick(text->focusProxy()?text->focusProxy():text,Qt::Key_End,Qt::ControlModifier); op.ran=true; pathNote="Ctrl+End in the editor"; }
+                if(auto edit=qobject_cast<QsciScintillaBase *>(text)) {
+                    // From the top, so that the key has somewhere to go: an earlier
+                    // case can leave the caret at the end (FIX-015).
+                    text->setFocus(Qt::TabFocusReason);
+                    QWidget *keys=text->focusProxy()?text->focusProxy():text;
+                    QTest::keyClick(keys,Qt::Key_Home,Qt::ControlModifier);
+                    const long top=edit->SendScintilla(QsciScintillaBase::SCI_GETCURRENTPOS);
+                    QTest::keyClick(keys,Qt::Key_End,Qt::ControlModifier);
+                    if(edit->SendScintilla(QsciScintillaBase::SCI_GETCURRENTPOS)!=top) shown << "caret";
+                    op.ran=true; pathNote="Ctrl+End in the editor";
+                }
                 else { pathNote="no visible editor text (no document open)"; op.enabled=false; }
             }
         } else if(f=="design") {
@@ -618,7 +638,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
                     if(bar) pathNote="right click toolbar "+bar->objectName(); else pathNote="no visible dock or toolbar";
                 }
             } else if(in=="shortcut") {
-                op.control="Ctrl+L focus console"; shell.activateWindow();
+                op.control="Ctrl+L focus console"; WorkspaceEvidence::activate(shell);
                 shell.viewport->setFocus(Qt::OtherFocusReason); focusBefore=QApplication::focusWidget();
                 QTest::keyClick(&shell,Qt::Key_L,Qt::ControlModifier); op.ran=true; pathNote="Ctrl+L";
             } else action("Window > History",in);
@@ -677,12 +697,19 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         const auto camera=shell.viewport->camera.view;
         focusBefore=QApplication::focusWidget();
         QSet<QWidget *> visibleBefore; for(auto w : QApplication::topLevelWidgets()) if(w->isVisible()) visibleBefore.insert(w);
-        // In-window panels (the Design command dialog) count as opened windows.
-        auto panels=[&] { QList<QWidget *> list; for(auto w : shell.findChildren<QFrame *>("commandDialog")) if(w->isVisible()) list << w; return list; };
+        // In-window panels (the Design command dialog, the Editor's Find bar)
+        // count as opened windows. A Find bar left open made the next Find case
+        // do nothing visible (FIX-015).
+        auto panels=[&] {
+            QList<QWidget *> list; for(auto w : shell.findChildren<QFrame *>("commandDialog")) if(w->isVisible()) list << w;
+            if(auto find=shell.findChild<QWidget *>("ideFindBar"); find && find->isVisible()) list << find;
+            return list;
+        };
         for(auto w : panels()) visibleBefore.insert(w);
         QMap<QString,bool> docksBefore; for(auto d : shell.findChildren<QDockWidget *>()) docksBefore[d->objectName()]=d->isVisible();
         const QString paletteBefore=qApp->palette().color(QPalette::Window).name();
-        const QString statusBefore=shell.statusBar()->currentMessage();
+        // The same message twice within its 5 s would show no change.
+        shell.statusBar()->clearMessage(); statusShown.clear();
         watcher.start();
         const Op op=operate(c);
         QTest::qWait(600);
@@ -715,6 +742,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             if(panel && panel->isVisible()) {
                 leftOpen << QString("%1 (Esc at %2)").arg(panel->objectName(),where);
                 if(auto cancel=panel->findChild<QPushButton *>("commandDialogCancel")) cancel->click();
+                else if(panel->objectName()=="ideFindBar") panel->hide();
             }
         }
         watcher.stop();
@@ -732,7 +760,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         else if(shell.viewport->frames>frames) seen << "repaint";
         if(QApplication::focusWidget()!=focusBefore) seen << "focus";
         if(qApp->palette().color(QPalette::Window).name()!=paletteBefore) seen << "palette";
-        if(shell.statusBar()->currentMessage()!=statusBefore && !shell.statusBar()->currentMessage().isEmpty()) seen << "status";
+        if(!statusShown.isEmpty()) seen << "status";
         if(!appended.isEmpty() && !sent && !refused) seen << "transcript";
         const bool dialogCancelled=!shown.isEmpty() && shown.first().startsWith("modal");
         QStringList fails, notes;
@@ -784,6 +812,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         for(auto d : shell.findChildren<QDockWidget *>()) if(docksBefore.value(d->objectName()) && !d->isVisible() && docksChanged.contains(d->objectName())) d->show();
         const QString outcome=!op.enabled?QString("disabled"):seen.join('+');
         outcomes[op.enabled?(seen.isEmpty()?QString("nothing"):seen.first().section(' ',0,0)):QString("disabled")]++;
+        log<<"seen "<<c.id<<" status ["<<statusShown.join(" | ")<<"] transcript ["<<appended.simplified().left(160)<<"]\n";
         const bool ok=fails.isEmpty();
         ++ranCases; if(!ok) ++failedCases;
         QString detail=pathNote; if(!stateNote.isEmpty()) detail+=" | "+stateNote; if(!fails.isEmpty()) detail+=" | FAIL "+fails.join("; ");
