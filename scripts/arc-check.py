@@ -214,7 +214,7 @@ def finite(name, text, commands, values, threads=1):
     """Values, no error and no nan anywhere, also in the Hessian."""
     def check():
         out = run(name, text, commands + RITZ, threads)
-        return near(got('e', out), list(values), 1e-13) and not re.search(r'(?i)\bnan\b|\binf\b|ERROR|2548', out), out[-900:]
+        return near(got('e', out), list(values), 1e-13) and not re.search(r'(?i)\bnan\b|\binf\b|ERROR|\b2548\b', out), out[-900:]
     cases[name] = check
 
 
