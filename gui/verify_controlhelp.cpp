@@ -24,6 +24,7 @@
 #include "help/helpfilter.h"
 #include "motion.h"
 #include "verifycapture.h"
+#include "verifyclipboard.h"
 #include <QAbstractButton>
 #include <QAbstractSpinBox>
 #include <QApplication>
@@ -383,8 +384,8 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
           "Copy command is enabled only when the entry has a command");
     const Help::Entry *refine = Help::find("evolve.ribbon.refine");
     if (refine) card->showFor(*refine, control, false);
-    if (button("helpCardCopy")) button("helpCardCopy")->click();
-    check(refine && !refine->command.isEmpty() && clipboard->text() == refine->command,
+    const QString copiedCommand = Verify::copiedText([&] { if (button("helpCardCopy")) button("helpCardCopy")->click(); });
+    check(refine && !refine->command.isEmpty() && copiedCommand == refine->command,
           "Copy command puts " + (refine ? refine->command : QString()) + " on the clipboard");
     clipboard->setText(savedClipboard);
     filter->showHelp(control, true);
