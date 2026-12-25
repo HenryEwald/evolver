@@ -1161,6 +1161,76 @@ void edge_histogram()
 
 /*******************************************************************
 *
+*  Function: can_merge_edges()
+*
+*  Purpose: See if one of two sides of a facet can replace the other
+*           when the facet is deleted.
+*/
+
+static int can_merge_edges(edge_id ea, edge_id eb, facet_id f_id)
+{ int acomp,bcomp;
+
+  if ( compare_edge_attr(ea,eb) != INCOMPARABLE ) return 1;
+  acomp = compare_edge_facet_attr(ea,f_id);
+  bcomp = compare_edge_facet_attr(eb,f_id);
+  return acomp==A_SUB_B || acomp==A_EQ_B || bcomp==A_SUB_B || bcomp==A_EQ_B;
+}
+
+/*******************************************************************
+*
+*  Function: merges_allowed()
+*
+*  Purpose: Check the edges that merge when an edge is deleted in the
+*           soapfilm model. Two facets around the edge can share another
+*           side. Then the edge kept from one is merged again.
+*
+*  Return:  1 if all can merge, 0 if not.
+*/
+
+static int merges_allowed(edge_id short_edge)
+{ facetedge_id base_fe = get_edge_fe(short_edge);
+  facetedge_id fe = base_fe;
+
+  if ( !valid_id(base_fe) ) return 1;
+  do
+  { facet_id f_id = get_fe_facet(fe);
+    if ( valid_id(f_id) )
+    { edge_id side[2],other[2];
+      facetedge_id ffe;
+      int i,j,ok;
+
+      side[0] = get_fe_edge(get_prev_edge(fe));
+      side[1] = get_fe_edge(get_next_edge(fe));
+      other[0] = side[0]; other[1] = side[1];
+      ok = can_merge_edges(side[0],side[1],f_id);
+      for ( ffe = get_next_facet(fe) ; ok && !equal_id(ffe,fe) ;
+                                                 ffe = get_next_facet(ffe) )
+      { if ( !valid_id(get_fe_facet(ffe)) ) continue;
+        other[0] = get_fe_edge(get_prev_edge(ffe));
+        other[1] = get_fe_edge(get_next_edge(ffe));
+        for ( i = 0 ; ok && i < 2 ; i++ )
+          for ( j = 0 ; ok && j < 2 ; j++ )
+            if ( equal_element(side[i],other[j]) )
+            { ok = can_merge_edges(side[1-i],other[1-j],f_id);
+              if ( !ok ) { side[0] = side[1-i]; side[1] = other[1-j]; }
+            }
+      }
+      if ( !ok )
+      { if ( verbose_flag )
+        { sprintf(msg,
+           "Can't delete edge %s due to constraints or methods on edges %s and %s.\n",ELNAME(short_edge),ELNAME1(side[0]),ELNAME2(side[1]));
+          outstring(msg);
+        }
+        return 0;
+      }
+    }
+    fe = get_next_facet(fe);
+  } while ( !equal_id(fe,base_fe) );
+  return 1;
+}
+
+/*******************************************************************
+*
 *  Function: delete_edge()
 *
 *  Purpose: delete an edge and adjacent facets (if triangles in STRING);
@@ -1254,34 +1324,8 @@ int delete_edge(edge_id short_edge)
   }
 
   /* check edges that would be merged */
-  if ( web.representation == SOAPFILM )
-  { facetedge_id fe;
-    base_fe = get_edge_fe(short_edge);
-    fe = base_fe;
-    if ( valid_id(base_fe) )
-    for (;;)
-    { facetedge_id fe_a = get_prev_edge(fe);
-      facetedge_id fe_b = get_next_edge(fe);
-      if ( valid_id(get_fe_facet(fe)) )
-      { int abcomp = compare_edge_attr(get_fe_edge(fe_a),get_fe_edge(fe_b));
-        if ( abcomp == INCOMPARABLE)
-        { facet_id f_id = get_fe_facet(fe);
-          int acomp = compare_edge_facet_attr(get_fe_edge(fe_a),f_id);
-          int bcomp = compare_edge_facet_attr(get_fe_edge(fe_b),f_id);
-          if ( !(acomp==A_SUB_B || acomp==A_EQ_B || bcomp==A_SUB_B || bcomp==A_EQ_B) )
-          { if ( verbose_flag )
-            { sprintf(msg,
-             "Can't delete edge %s due to constraints or methods on edges %s and %s.\n",ELNAME(short_edge),ELNAME1(get_fe_edge(fe_a)),ELNAME2(get_fe_edge(fe_b)));
-               outstring(msg);
-            }
-            return 0; 
-          }
-        }
-      }
-      fe = get_next_facet(fe);
-      if ( equal_id(fe,base_fe) ) break;
-    }
-  }
+  if ( (web.representation == SOAPFILM) && !merges_allowed(short_edge) )
+    return 0;
 
   elim_v = get_edge_headv(short_edge);
   keep_v = get_edge_tailv(short_edge);
@@ -1337,6 +1381,9 @@ int delete_edge(edge_id short_edge)
       } 
       else return 0;
     }
+
+    /* facets that lost a star have other sides now */
+    if ( !merges_allowed(short_edge) ) return 0;
   }
 
   /* A triangle around a loop edge has the same edge on its other two sides.
@@ -1402,7 +1449,9 @@ int delete_edge(edge_id short_edge)
           }
         }
       }
-      if ( edge_tail_same == edge_head_same )
+      /* a boundary vertex has its place from its parameters */
+      if ( (edge_tail_same == edge_head_same) &&
+            !(get_vattr(keep_v) & BOUNDARY) )
       { REAL *tailx = get_coord(keep_v);
         REAL *headx = get_coord(elim_v); /* since unwrapped */
         int i;

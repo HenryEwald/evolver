@@ -97,14 +97,17 @@ void b_proj(
 
 /**********************************************************************
 *
-*  Function: b_extrapolate()
+*  Function: b_try_extrapolate()
 *
 *  Purpose:  Find projection of point on boundary, starting at
 *                given boundary location and projecting several
 *                times on tangent.
+*
+*  Return:   1 if done, 0 if the steps do not converge. Then new_x and
+*                new_param are as before the call.
 */
 
-void b_extrapolate(
+int b_try_extrapolate(
   struct boundary *bdry,    /* boundary involved (in) */
   REAL *base_x,      /* coordinates of base point (in) */
   REAL *point_x,     /* coordinates of point to project (in) */
@@ -118,12 +121,13 @@ void b_extrapolate(
   REAL co[MAXCOORD];
   int i,k;
   REAL x[MAXCOORD],s[MAXCOORD];
+  REAL param[MAXCOORD]; /* new_param and base_param can be the same */
   MAT2D(a,MAXPARAM,MAXCOORD);
 
   pcount = bdry->pcount;
   for ( k = 0 ; k < SDIM ; k++ )
   { x[k] = base_x[k];              /* start at base point */
-    new_param[k] = base_param[k];
+    param[k] = base_param[k];
   }
 
 #ifdef OLDWAY
@@ -132,12 +136,12 @@ void b_extrapolate(
   {
     for ( k = 0 ; k < SDIM ; k++ )
       s[k] = point_x[k] - x[k];
-    b_proj(bdry,new_param,a,PARAMPROJ,v_id);
+    b_proj(bdry,param,a,PARAMPROJ,v_id);
     matvec_mul(a,s,co,pcount,SDIM);
     for ( k = 0 ; k < pcount ; k++ )
-      new_param[k] += co[k];
+      param[k] += co[k];
     for ( k = 0 ; k < SDIM ; k++ )
-      x[k] = eval(bdry->coordf[k],new_param,NULLID,NULL);
+      x[k] = eval(bdry->coordf[k],param,NULLID,NULL);
   }
 #else
   /* from Laszlo Csirmaz, being much more careful */
@@ -148,13 +152,13 @@ void b_extrapolate(
     for(k=0;k<SDIM;k++){ s[k]=point_x[k]-x[k]; oldsq += s[k]*s[k]; }
     if( oldsq > 1e-10 )
     {
-      b_proj(bdry,new_param,a,PARAMPROJ,v_id);
+      b_proj(bdry,param,a,PARAMPROJ,v_id);
       matvec_mul(a,s,co,pcount,SDIM); /* the correcting vector is in co */
       for(iter=0;iter<10;iter++)
       {
         // the goal is  x + lambda*(point_x - x)
         // the distance is lambda*sqrt(oldsq);
-        for( k=0;k<pcount;k++){ pp[k]= new_param[k]+lambda*co[k]; }
+        for( k=0;k<pcount;k++){ pp[k]= param[k]+lambda*co[k]; }
         // let's see how close we get
         newsq=0.0; newx=0.0;
         for(k=0;k<SDIM;k++)
@@ -170,19 +174,43 @@ void b_extrapolate(
         lambda *= 0.5;
         oldsq  *= 0.25;
       }
-      if(iter== 10 )
-      {
-         sprintf(errmsg,"Extrapolate does not converge in 10 steps:  \n  boundary %s is not smooth enough at vertex %s. \n", bdry->name, ELNAME(v_id));
-         kb_error(9000, errmsg, RECOVERABLE);
-      }
+      if ( iter == 10 ) return 0;
       for(k=0;k<SDIM;k++) x[k]=s[k];
-      for(k=0;k<pcount;k++) new_param[k]=pp[k];
+      for(k=0;k<pcount;k++) param[k]=pp[k];
     }
   }
 #endif
 
-  for ( i = 0 ; i < SDIM ; i++ ) new_x[i] = x[i];
+  for ( i = 0 ; i < SDIM ; i++ )
+  { new_x[i] = x[i];
+    new_param[i] = param[i];
+  }
+  return 1;
 
+} /* end b_try_extrapolate() */
+
+/*******************************************************************
+*
+*  Function: b_extrapolate()
+*
+*  Purpose:  Same as b_try_extrapolate(), but an error if the steps
+*                do not converge.
+*/
+
+void b_extrapolate(
+  struct boundary *bdry,    /* boundary involved (in) */
+  REAL *base_x,      /* coordinates of base point (in) */
+  REAL *point_x,     /* coordinates of point to project (in) */
+  REAL *new_x,       /* projected coordinates (out) */
+  REAL *base_param,  /* base point parameters (in) */
+  REAL *new_param,   /* projected parameters (out) */
+  vertex_id v_id    /* so can use vertex attributes */
+)
+{
+  if ( !b_try_extrapolate(bdry,base_x,point_x,new_x,base_param,new_param,v_id) )
+  { sprintf(errmsg,"Extrapolate does not converge in 10 steps:  \n  boundary %s is not smooth enough at vertex %s. \n", bdry->name, ELNAME(v_id));
+    kb_error(9000, errmsg, RECOVERABLE);
+  }
 } /* end b_extrapolate() */
 
 /****************************************************************

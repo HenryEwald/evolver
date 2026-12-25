@@ -413,12 +413,17 @@ int simple_unstar(facetedge_id base_fe)
 
 struct finagle { edge_id e_id; vertex_id v_id; };
 
-int finagle_comp(a,b)
-struct finagle *a,*b;
-{ if ( a->v_id < b->v_id ) return -1;
-  if ( a->v_id > b->v_id ) return  1;
-  if ( a->e_id < b->e_id ) return -1;
-  if ( a->e_id > b->e_id ) return  1;
+/* whether an edge is a side of a facet around e_id */
+static int beside_edge(edge_id e_id, edge_id side)
+{ facetedge_id start_fe = get_edge_fe(e_id);
+  facetedge_id fe_id = start_fe;
+
+  if ( valid_id(start_fe) ) do
+  { if ( equal_element(get_fe_edge(get_prev_edge(fe_id)),side) ||
+         equal_element(get_fe_edge(get_next_edge(fe_id)),side) )
+      return 1;
+    fe_id = get_next_facet(fe_id);
+  } while ( !equal_id(fe_id,start_fe) );
   return 0;
 }
 
@@ -434,11 +439,16 @@ int star_finagle(edge_id e_id)
   REAL side1[MAXCOORD],side2[MAXCOORD],side3[MAXCOORD];
   REAL aa,bb,cc,ab,ac,bc;
 
-  /* get edge lists from the two vertices */
+  if ( equal_id(get_edge_tailv(e_id),get_edge_headv(e_id)) )
+    return 0; /* loop edge, joins no other endpoints */
+
+  /* get edge lists from the two vertices, without the edges that merge
+     when the facets around e_id go. Take those out before the pairing:
+     several edges can run between the same two vertices. */
   ee_id = e_id;
   do
   { ee_id = get_next_tail_edge(ee_id); 
-    if ( !equal_id(e_id,ee_id) && tail_valence < 99 )
+    if ( !equal_id(e_id,ee_id) && tail_valence < 99 && !beside_edge(e_id,ee_id) )
     { tail_edges[tail_valence].e_id = ee_id;
       tail_edges[tail_valence++].v_id = get_edge_headv(ee_id);
     }
@@ -447,68 +457,34 @@ int star_finagle(edge_id e_id)
   ee_id = e_id;
   do
   { ee_id = get_next_head_edge(ee_id); 
-    if ( !equal_id(e_id,ee_id) && head_valence < 99 )
+    if ( !equal_id(e_id,ee_id) && head_valence < 99 && !beside_edge(e_id,ee_id) )
     { head_edges[head_valence].e_id = ee_id;
       head_edges[head_valence++].v_id = get_edge_tailv(ee_id);
     }
   } while ( !equal_id(e_id,ee_id) );
 
-  /* sort by other endpoint */
-  qsort(tail_edges,tail_valence,sizeof(struct finagle),FCAST finagle_comp);
-  qsort(head_edges,head_valence,sizeof(struct finagle),FCAST finagle_comp);
-
-  /* keep only pairs of edges with same endpoints */
-  for ( i = j = keeps = 0 ; i < tail_valence && j < head_valence ;  )
-  { if ( tail_edges[i].v_id < head_edges[j].v_id )
-      while ( tail_edges[i].v_id < head_edges[j].v_id ) i++;
-    else
-      while ( tail_edges[i].v_id > head_edges[j].v_id ) j++;
-    if ( (i >= tail_valence) || (j >= head_valence) )
-      break;
-    if ( tail_edges[i].v_id == head_edges[j].v_id ) 
-    { /* skip if nonzero wrap */
+  /* keep only pairs of edges with same endpoints and no net wrap */
+  for ( i = keeps = 0 ; i < tail_valence ; i++ )
+    for ( j = keeps ; j < head_valence ; j++ )
+    { struct finagle temp;
+      if ( !equal_id(tail_edges[i].v_id,head_edges[j].v_id) ) continue;
       if ( web.symmetry_flag )
       { WRAPTYPE w1 = get_edge_wrap(inverse_id(tail_edges[i].e_id));
         WRAPTYPE w2 = get_edge_wrap(e_id);
         WRAPTYPE w3 = get_edge_wrap(head_edges[j].e_id);
-        WRAPTYPE netwrap = (sym_compose)(w1,w2);
+        WRAPTYPE netwrap = (*sym_compose)(w1,w2);
         netwrap = (*sym_compose)(netwrap,w3);
-        if ( netwrap != 0 )
-        { i++; j++;  continue;
-        }
+        if ( netwrap != 0 ) continue;
       }
-      tail_edges[keeps] = tail_edges[i]; i++;
-      head_edges[keeps] = head_edges[j]; j++;
+      tail_edges[keeps] = tail_edges[i];
+      temp = head_edges[keeps];
+      head_edges[keeps] = head_edges[j];
+      head_edges[j] = temp;
       keeps++;
+      break;
     }
-  }
   tail_valence = head_valence = keeps;
 
-  /* remove edges that are facet-adjacent to elim edge */
-  start_fe = fe_id = get_edge_fe(e_id);
-  do
-  { edge_id e_a = get_fe_edge(get_prev_edge(fe_id));
-    edge_id e_b = get_fe_edge(get_next_edge(fe_id));
-    for ( i = 0 ; i < tail_valence ; i++ )
-    { if ( equal_element(e_a,tail_edges[i].e_id) )
-      { tail_edges[i] = tail_edges[--tail_valence];
-        break;
-      }
-    }
-    for ( i = 0 ; i < head_valence ; i++ )
-    { if ( equal_element(e_b,head_edges[i].e_id) )
-      { head_edges[i] = head_edges[--head_valence];
-        break;
-      }
-    }
-    fe_id = get_next_facet(fe_id);
-  } while ( !equal_id(fe_id,start_fe) );
-
-  if ( head_valence != tail_valence )
-  { sprintf(errmsg,"Internal error: star_finagle() edge %s: head_valence %d != tail_valence %d\n",
-       ELNAME(e_id),head_valence,tail_valence);
-    kb_error(3982,errmsg,RECOVERABLE);
-  }
   /* Remove edges that have facets at large angle from */
   /*  triangle plane, indicating neck pinch */
   get_edge_side(e_id,side1);
@@ -522,7 +498,7 @@ int star_finagle(edge_id e_id)
     start_fe = fe_id = get_edge_fe(tail_edges[i].e_id);
     for ( j = 0 ; j < 2 ; j++ ) /* check both head and tail edges */
     {
-      do
+      if ( valid_id(start_fe) ) do
       { REAL numer,denom;
         facetedge_id ffe = inverse_id(get_prev_edge(fe_id));
         edge_id ee_id = get_fe_edge(ffe);

@@ -923,6 +923,8 @@ void local_unsave_coords (struct oldcoord *,int);
 void enforce_constraints(void);
 void kb_strupr (char *);
 void b_proj (struct boundary *,REAL *,REAL * *,int, vertex_id );
+int b_try_extrapolate (struct boundary *,REAL *,REAL *,REAL *,REAL *,
+   REAL *,vertex_id);
 void b_extrapolate (struct boundary *,REAL *,REAL *,REAL *,REAL *,
    REAL *,vertex_id);
 void bdry_force (edge_id );

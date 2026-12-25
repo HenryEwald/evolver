@@ -64,6 +64,7 @@ int mode     /* VOLKEEP to keep volumes on both sides same */
      if (attr & BOUNDARY )
      { /* update boundary parameter to agree with coordinates */
         b_extrapolate(get_boundary(v_id),x,newx,newx,get_param(v_id),get_param(v_id),v_id);
+        for ( i = 0 ; i < SDIM ; i++ ) x[i] = newx[i];
      }
      else
      {
@@ -526,6 +527,8 @@ void simplex_facet_average(
 *
 * return: 0 if vertex not moved,
 *            1 if vertex moved.
+*         A boundary vertex with no projection stays where it is, since
+*         some callers are in the middle of a change of the mesh.
 */
 
 int new_vertex_average(
@@ -545,8 +548,14 @@ int new_vertex_average(
   x = get_coord(v_id);
   if (attr & BOUNDARY )
   { /* update boundary parameter to agree with coordinates */
-    b_extrapolate(get_boundary(v_id),x,newx,newx,get_param(v_id),
-     get_param(v_id),v_id);
+    if ( !b_try_extrapolate(get_boundary(v_id),x,newx,newx,get_param(v_id),
+             get_param(v_id),v_id) )
+    { sprintf(errmsg,"Not averaging vertex %s, since its projection to boundary %s does not converge.\n",
+         ELNAME(v_id),get_boundary(v_id)->name);
+      kb_error(8773,errmsg,WARNING);
+      return 0;
+    }
+    for ( i = 0 ; i < SDIM ; i++ ) x[i] = newx[i];
   }
   else
   { for ( i = 0 ; i < SDIM ; i++ ) x[i] = newx[i];
