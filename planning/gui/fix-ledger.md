@@ -142,7 +142,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: agent (latency section 3)
 - R2 disposition (2026-12-12, build-r): ide-binding-latency passed; both five-second idle windows counted no refresh or dispatch. Not reproduced in one run; keep open.
 - R2 (2026-12-16, session 25): four more runs counted no refresh or dispatch in either idle window. Not reproduced in nine runs since the origin tally; the tally names any sender if it recurs. [Evidence](validation/architecture-r2/checks.txt).
-- Status: open (not reproduced)
+- Status: Fixed in 9758022f. Keys or clicks from the desktop reached the route window: two posted F10 keys (Step) give the recorded counts and the recorded failure. Verification runs now drop key and button messages from Windows, and the route posts the two keys itself. The input of 9 December was not recorded, so its part is inferred from that match. [checks](validation/fix-ledger/intermittent-routes/checks.txt)
 
 ### FIX-008: generator (Cylindrical tank): rotation round-off written into constraint formulas
 
@@ -999,7 +999,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: architecture R1-R2, planning/gui/validation/architecture-r/checks.txt
 - Triage: intermittent, 1 of 4 runs
 - Progress: 2026-12-15 F1 slice 2 instrumented the stage: AtomicWrite::replace names open, incomplete write (n of m bytes) or commit; Shell::lastWorkspaceFailure records overwrite-policy and History refusals; the route logs stage, path and sizes ([F1 checks](validation/architecture-f1/checks.txt)). Committed in a parallel-2 batch with 6 other routes (build-arch/f1-s5-d); not yet reproduced with the reason logged.
-- Status: open
+- Status: Fixed in 9758022f. Windows refuses to rename over a file that another program has open. AtomicWrite::replace now tries again for up to a second and stops if that program changed the file. Which program held the file in the recorded run is not known. [checks](validation/fix-ledger/intermittent-routes/checks.txt)
 
 ### FIX-072: regression route `channel-authoring`: blob placement, Solve and Update report fail; the route was outside the matrix
 
@@ -2084,7 +2084,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 17
 - Card: T4 (found while running its routes; not caused by T4)
 - Triage: not traced. Likely a follow-up display request or query overwrites lastDispatched during settle(); check History's last record instead.
-- Status: open
+- Status: Fixed in 09770005 and 7c05d48e. The check read lastDispatched after the dump that History sends. 09770005 records what the control submits. 7c05d48e waits for the engine before the first Open, which failed in 1 of 9 loaded runs. [checks](validation/fix-ledger/intermittent-routes/checks.txt)
 
 ### FIX-149: regression route `model`: six History and panel-command checks fail
 
@@ -2138,7 +2138,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: architecture review relay session 28, T5 exit routes
 - Triage: reproduced 1 of 2. Suspect a transient project save failure under parallel load, like the fixture saves retried in ea791622. Next: log `figureMessage` text on that check and rerun under `-Parallel 4`.
 - Triage (relay session 44, 2026-12-17): not reproduced; it passed in the R3 matrix. The Reject check now appends the Figures message and any project load error, so the next miss names the failed save. Kept open as intermittent.
-- Status: open (diagnostic added)
+- Status: Fixed in 9758022f and 7c05d48e. The project save now waits for a program that has research.json open, as in FIX-071. A second race on the shared clipboard failed 3 of 9 loaded runs and is fixed too. [checks](validation/fix-ledger/intermittent-routes/checks.txt)
 
 ### FIX-153: design-interaction face-click sketch and end-on extrusion arrow checks fail
 
@@ -2282,7 +2282,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: architecture review relay session 33, S1 exit routes
 - Triage: not traced; likely the route's timing (it may see `engine.ready` before the print reaches the engine).
 - Phase 2 (relay session 45, 2026-12-17): evolve-history passed in the R3 full matrix (`-Parallel 2`). No narrow reproduction; kept open as intermittent.
-- Status: open (intermittent, not reproduced)
+- Status: Fixed in 09770005. The check compared the row with the newest execution of the engine, which a History dump advances. It now follows the request of its own print. 19 of 19 runs pass, 16 of them 8 at a time. Same failure as FIX-107. [checks](validation/fix-ledger/intermittent-routes/checks.txt)
 
 ### FIX-164: action_run writes a number parameter as 17 significant digits, unlike the form
 
@@ -2332,7 +2332,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: architecture review relay session 34, S4 step 1 exit routes
 - Triage: not a code change after ad307c82, since that commit now fails the same way. Likely the desktop state during the run: focus leaving the route window (a draft committed on focus-out) and clipboard access (Copy as JSON). The later checks may follow from the changed cap. Rerun on a quiet desktop before tracing further.
 - Phase 2 (relay session 45, 2026-12-17): critical-fill passed in the R3 full matrix on a quiet desktop, which supports the desktop-state cause (focus and clipboard). No narrow reproduction; kept open as environment-dependent.
-- Status: open (environment-dependent, not reproduced)
+- Status: Fixed in 9758022f. Another window took the focus, and Qt then committed the draft cap 7. Sending that focus loss gives exactly the seven recorded failures. The route now holds it back and passes 42/42. [checks](validation/fix-ledger/intermittent-routes/checks.txt)
 
 ### FIX-168: evolution route counts History's asynchronous undo-anchor rows
 
@@ -5736,3 +5736,19 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 42)
 - Triage: 10 CLI builds collapse on the same datafile, among them the old engine 2.30c and the builds before and after task 14. So look at the datafile and its program, not at the engine: compare the seed, the axis pin and the 4000 steps before the first refinement with the November design. The energy plateau near 2.91 suggests a saddle that the long conjugate gradient run leaves. Hidden until now by FIX-145.
 - Status: Reproduced
+
+### FIX-442: Other saves and clipboard checks still lack the wait of FIX-071 and FIX-152
+
+- Date: 2026-12-24
+- Build: 7c05d48e
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: static search for QSaveFile and for clipboard()->text() after the fixes of task 43.
+- Observed: saveDesign (gui/fluid/designpanel.cpp:1019), RunStore::write (gui/mcp/runstore.cpp:188), saveViewportImage (gui/files.cpp:385), the design save tool (gui/mcp/tools_design.cpp:152) and about ten more writers commit a QSaveFile once. A program that has the file open for some milliseconds makes them fail with "Access is denied". The routes limit-search, settings, visual-fixes, ui-sweep and viewport-image read the clipboard without checking that they still own it.
+- Expected: the writers wait as AtomicWrite::replace does, and the routes use Verify::copiedText.
+- Error text: Access is denied.
+- Workaround: save again.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 43)
+- Triage: static report. The mechanism is shown in [checks](validation/fix-ledger/intermittent-routes/checks.txt). Writers with a plain byte array can call AtomicWrite::replace.
+- Status: open

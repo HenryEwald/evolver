@@ -1,0 +1,59 @@
+FIX-007, FIX-071, FIX-148, FIX-152, FIX-163, FIX-167 / Intermittent routes / 2026-12-24
+Windows 11, Qt 6.8.3, MinGW 13.1, build-gui, engine and CLI of build-native-270. Real windows off the desktop.
+Fixes: 9758022f and 7c05d48e. FIX-148 and FIX-163 were mostly repaired by 09770005, before this branch.
+
+CAUSES
+FIX-007  Keys from the desktop. The route window had the focus while someone used the computer.
+  Test: Windows posts two F10 keys (F10 is Step) to the route window.
+    Before: Shell::dispatch 2, commandFinished 2, executionStarted 2, geometryChanged 2, stateChanged 2, engine
+      status 4, sessionChanged 4, renderCheckpoints 8, updateWorkflow 10. Then "FAIL Project 5 source counts,
+      topology and dedicated page delivery".
+    Recorded on 9 December (build-gui-main/latency-section3-a-r4): the same nine counts and the same failure. Tool tips
+      564 then, 616 now (the window has more controls). No "consoleInput" tip in either, and a typed command has one.
+      The failure came from the limit of 3 state callbacks (1 + 2 + 1), not from a changed generation.
+    That the 9 December input was a key or a click is an inference from this match. Nothing recorded the input itself.
+    After: 0 dispatches, route 2/2.
+  Fix: gui/verify_inputguard.h. A verification run drops key, button and wheel messages that come from Windows.
+  Routes send their own input through QTest, which does not use these messages. The route now posts the two keys itself.
+FIX-071, FIX-152  Windows refuses to rename over a file that another program has open ("Access is denied").
+  Virus scanners and indexers open a file just after it was written. FIX-152 saw this text in October (ea791622).
+  Test: replace-probe.cpp, the file held open for 100 ms by a reader that does not share deletion.
+    Before 5 of 5 saves refused, slowest 3 ms. After 0 of 10 refused, slowest 133 ms.
+    Without a reader: 0 of 27000 saves refused (3000 alone, 24000 in 12 processes), so nothing on this computer held
+    these files. The program that did so in the two recorded runs is not known.
+  Fix: AtomicWrite::replace tries a refused rename again for up to 1 s. It stops if the file changed meanwhile, because the
+  caller checked the version it replaces. A research project now saves through it. Unit suite atomicWriteBusy, 13 checks.
+FIX-152, second race  The clipboard is shared by all windows. With 3 research-ui at once, "Claude config copies actual
+  executable and project paths" failed in 3 of 9 runs. A trace of 8 at once shows one window that did not own the clipboard
+  right after its own copy. Fix: Verify::copiedText (gui/verifyclipboard.h) copies again only while another
+  program owns the clipboard. critical-fill uses it too.
+FIX-148  The check read shell.lastDispatched after History had sent its own dump. 09770005 records what the Edges control
+  submits during its own action. New here: 1 of 9 loaded runs failed "soapfilm fixture loads", because Open came before
+  the engine was ready. The route now waits for the engine first.
+FIX-163  The old check waited for engine.ready and compared the row with engine.executionId(), the newest execution of the
+  whole engine. A History dump after the print advances that number. 2a81d194 reproduced this with a second command
+  (validation/stabilization-finish/checks.txt), and 09770005 has the check that matches both callbacks to the request of the
+  print. FIX-107 is the same failure.
+FIX-167  Another window took the focus. Qt then ends the edit of the focused field, so the draft 7 became the design's cap.
+  Test: send the field that focus loss.
+    Before 35/42. The seven failures are the seven recorded ones, with the same text "modified 0 cap 7". A cap of 7 steps
+      also explains the bracket, the probes and the copied JSON.
+    After 42/42 with the same focus loss.
+  Fix: the route holds this event back from its draft field. The application still commits a field that loses focus.
+
+REPEATS
+  route                before the fixes      after, alone    after, 12 or 16 windows at once
+  files                13 of 13              3 of 3          12 of 12
+  display              12 of 13              3 of 3          12 of 12
+  research-ui          10 of 13              3 of 3          12 of 12
+  ide-binding-latency  13 of 13              3 of 3          12 of 12
+  evolve-history       10 of 10              1 of 1          8 of 8      (separate Windows desktop, no focus or cursor)
+  critical-fill        1 of 1 (baseline)     -               3 of 3 (beside other routes)
+  "Before" for the first four is 4 runs on ac953a8e and 9 on 9758022f, which has the save and input fixes but not those of
+  7c05d48e.
+
+NEIGHBORS
+  All 482 unit suites, 16400 checks, 0 failed. MCP conformance: 11 groups pass.
+  session 95/95, checkpoints 179/179, ide-session 79/79, early-fixes 48/48, viewport 69/69, sequence 125/125.
+  model 101/102: its focus check, which failed before these fixes too (FIX-406, open).
+  selection was not run: it is serial and needs the user's permission.
