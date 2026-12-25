@@ -30,11 +30,25 @@
 #include <qt_windows.h>
 #include <future>
 #include <thread>
+#include <chrono>
+#include <functional>
 
 namespace {
+// A clipboard listener, such as the Windows clipboard history, opens the
+// clipboard just after it changed and asks this program for the image. It lets
+// go once the event loop has delivered it, so `wait` must let events run (FIX-442).
+bool openWindowsClipboard(const std::function<void()> &wait)
+{
+    for(int i=0;i<300;++i) {
+        if(OpenClipboard(nullptr)) return true;
+        wait();
+    }
+    return false;
+}
+
 QSize windowsClipboardImageSize()
 {
-    if(!OpenClipboard(nullptr)) return {};
+    if(!openWindowsClipboard([] { QTest::qWait(10); })) return {};
     auto bitmap=GetClipboardData(CF_DIBV5);
     if(!bitmap) bitmap=GetClipboardData(CF_DIB);
     QSize size;
@@ -158,13 +172,14 @@ int verifyViewportImage(Shell &shell,Engine &engine,const QString &directory)
     auto releaseRequest=release.get_future();
     // A different thread holds the actual Windows clipboard while Copy runs.
     std::thread holder([&] {
-        const bool open=OpenClipboard(nullptr);
+        const bool open=openWindowsClipboard([] { Sleep(10); });
         locked.set_value(open);
         if(open) {
             releaseRequest.wait();
             CloseClipboard();
         }
     });
+    while(lockResult.wait_for(std::chrono::milliseconds(0))!=std::future_status::ready) QTest::qWait(10);
     const bool clipboardLocked=lockResult.get();
     if(clipboardLocked) copy->trigger();
     release.set_value();

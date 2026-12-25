@@ -17,7 +17,6 @@
 //   9. Scales: the route runs itself again at QT_SCALE_FACTOR 1.5 and 2 and
 //      reads their results. The factors are total device pixel ratios: the
 //      display's own scale is divided out, or the window would outgrow the screen.
-#include "verifyclipboard.h"
 #include "engine.h"
 #include "shell.h"
 #include "help/controlhelp.h"
@@ -384,8 +383,8 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
           "Copy command is enabled only when the entry has a command");
     const Help::Entry *refine = Help::find("evolve.ribbon.refine");
     if (refine) card->showFor(*refine, control, false);
-    const QString copied = button("helpCardCopy") ? Verify::copiedText([&] { button("helpCardCopy")->click(); }) : QString();
-    check(refine && !refine->command.isEmpty() && copied == refine->command,
+    if (button("helpCardCopy")) button("helpCardCopy")->click();
+    check(refine && !refine->command.isEmpty() && clipboard->text() == refine->command,
           "Copy command puts " + (refine ? refine->command : QString()) + " on the clipboard");
     clipboard->setText(savedClipboard);
     filter->showHelp(control, true);
