@@ -5334,7 +5334,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Reverse facets before changing to the Lagrange model.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 17)
 - Triage: Confirmed by running. Likely cause: the Lagrange torus volume multiplies by the NEGBOUNDARY sign, which the linear and quadratic versions do not, and the body method already changes sign.
-- Status: Reported
+- Status: Fixed | 44f67293, [volume checks](validation/fix-ledger/content-volumes/checks.txt)
 
 ### FIX-417: Reversing a curved edge that crosses a period moves its interior points
 
@@ -5350,7 +5350,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Reverse edges in the linear model.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 17)
 - Triage: Confirmed by running, for the quadratic and Lagrange models. Edges without a wrap are right.
-- Status: Reported
+- Status: Fixed | 44f67293, [volume checks](validation/fix-ledger/content-volumes/checks.txt)
 
 ### FIX-418: A dump with a string facet that has no edges cannot be loaded
 
@@ -5446,7 +5446,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Read the rank in the datafile or with list constraint.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 19)
 - Triage: unconfirmed
-- Status: Reported
+- Status: Fixed | ba9e2000, [volume checks](validation/fix-ledger/content-volumes/checks.txt)
 
 ### FIX-424: Classic mode ignores content ranks in quadratic volumes and in all volume gradients
 
@@ -5462,7 +5462,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Use convert_to_quantities or -q.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 19)
 - Triage: Confirmed by running.
-- Status: Reported
+- Status: Fixed | 44f67293, [volume checks](validation/fix-ledger/content-volumes/checks.txt)
 
 ### FIX-425: idiv overflows a 32-bit integer and can hang the engine
 
@@ -5783,3 +5783,65 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 47)
 - Triage: reproduced
 - Status: Fixed | af63f977, [regression evidence checks](validation/fix-ledger/regression-evidence/checks.txt)
+
+### FIX-445: With named quantities, a string facet with a front and a back body gives the front body no volume
+
+- Date: 2026-12-25
+- Build: cd781ec1, and the same in 7be90552
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: a closed string cell of area 4, bodies "1 1" and "3 -1", loaded with -q, then recalc.
+- Observed: volumes 0 and -4. Classic mode gives 4 and -4.
+- Expected: the same volumes in both modes.
+- Workaround: classic mode, or only one body on each facet.
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.1)
+- Triage: Confirmed by running. check_edge_vol_methods() kept only one body for each facet, and only two facets on an edge.
+- Status: Fixed | 44f67293, [volume checks](validation/fix-ledger/content-volumes/checks.txt)
+
+### FIX-446: With named quantities, a one-sided constraint that a string vertex does not hit still adds its content
+
+- Date: 2026-12-25
+- Build: 44f67293, and the same in 7be90552
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: a string chain that ends at x = 0.5 on "constraint 1" and on "constraint 2 nonnegative" (x = 0) with a content integral, loaded with -q.
+- Observed: body volume -2.5, then warnings 1055 and 1792 and error 3005 after g. Classic mode leaves out the constraint that is not hit: volume 5.
+- Expected: the same volumes in both modes.
+- Evidence: src/trirevis.c (apply_vertex_content_meths tests only the ranks), src/cnstrnt.c (calc_constr_content_v tests CON_HIT_BIT), [volume checks](validation/fix-ledger/content-volumes/checks.txt)
+- Workaround: classic mode, or take the vertex off the constraint.
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.1)
+- Triage: Confirmed by running. Hits change during a step, also in worker threads, so a test when the methods are applied is not enough. The energy of such a constraint counts in both modes.
+- Status: Reported
+
+### FIX-447: The sign of a vertex on a constraint is lost by -q and by a dump
+
+- Date: 2026-12-25
+- Build: 44f67293
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: a string chain with its end on "constraint -1" (or set vertex[1] orientation -1), with a content integral.
+- Observed: classic volume 21.5 instead of 19.5, as the sign asks. With -q it is 19.5. The dump writes "constraints 1", so its reload gives 19.5.
+- Expected: both modes and the reload agree, or the sign is refused.
+- Evidence: src/lexinit.c (negative constraint number of a vertex sets NEGBOUNDARY), src/method1.c (vertex_scalar_integral ignores it), src/dump.c (written for edges only)
+- Workaround: change the sign in the integrand.
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.1)
+- Triage: Confirmed by running. The manual gives an orientation to edges and facets only.
+- Status: Reported
+
+### FIX-448: The CLI crashes now and then with -p2 or -p4, sometimes before it prints anything
+
+- Date: 2026-12-25
+- Build: 44f67293, and the same in 7be90552
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: scripts/thread-error-check.py with --repeat 30, six programs at a time.
+- Observed: exit code 3221225477 (access violation) in 11 of 900 runs of 44f67293 and 3 of 900 of 7be90552, in every kind of case. The output that was looked at was empty.
+- Expected: no crash.
+- Workaround: -p1.
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.1)
+- Triage: Confirmed by running, cause unknown. The case "load" fails too, so look first at the start of the worker threads. Whether the newer build fails more often is open: 8 of its 11 failures came in one of three sets.
+- Status: Reported
