@@ -1362,7 +1362,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: Both routes pass, or their checks follow the current Undo button layout and busy-line timing.
 - Session: settings-overhaul relay session 6
 - Triage: reproduced on base and candidate
-- Status: open. Partly fixed in 6d171255: Evolve toolbar icons are drawn at 16 px and centred, and both routes wait for the engine and the busy line. motion passes 48/48. visual-styles passes 233/235: its two Design ribbon checks compare with captures from before the Insert and SHAPE groups (D-259). New captures need the user's approval. [checks](validation/fix-ledger/motion-focus-layout/checks.txt)
+- Status: Fixed | 6d171255: Evolve toolbar icons are drawn at 16 px and centred, and both routes wait for the engine and the busy line. 5342d733: the Design ribbon captures show the ribbon after D-259 and exist for 150 % too (approved by the user). motion passes 48/48, visual-styles 235/235 at 100 and 150 %. [checks](validation/fix-ledger/motion-focus-layout/checks.txt)
 
 ### FIX-098: regression route `ide-editor`: ribbon folding checks fail at 1600 px
 
