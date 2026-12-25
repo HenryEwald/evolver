@@ -413,10 +413,16 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
         const double v=plugMinimum(30,1).volume+1;const auto r=run("stability-plug-t30",fixture(false,30,v,0.2,1),true);if(!r.ok)return 1;
         check(stability("stability-plug-t30").negative==0,"circular plug G-CC8 stable");
     }
-    // R-58: the connected collar peaks at V 3.31 for theta 50, so V 2 is the stable case and V 5 the missing one.
+    // R-58: the connected collar peaks at V 3.31 for theta 50, so V 5 is the missing one. FIX-458: V 2 at
+    // theta 50 has two unstable sideways modes, as G-CC8 first said; V 3.5 at theta 20 is the stable case.
     if(includes("stability-sleeve2")){
-        const auto r=run("stability-sleeve-t50-v2",sleeveDesign(50,2,0.1,1,0,0.6),true,NAN,true);if(!r.ok)return 1;
-        check(stability("stability-sleeve-t50-v2").negative==0,"sleeve V2 G-CC8 stable");
+        auto stable=sleeveDesign(20,3.5,0.2,1,1,0.62);stable.study.iterations=1000;
+        const auto s=run("stability-sleeve-t20-v3.5",stable,true,NAN,true);if(!s.ok)return 1;
+        check(stability("stability-sleeve-t20-v3.5").negative==0,"sleeve V3.5 theta20 G-CC8 stable");
+        // A short approach, because a long one leaves the unstable collar.
+        auto unstable=sleeveDesign(50,2,0.2,1,1,0.6);unstable.study.iterations=100;
+        const auto r=run("stability-sleeve-t50-v2",unstable,true,NAN,true);if(!r.ok)return 1;
+        check(stability("stability-sleeve-t50-v2").negative==2,"sleeve V2 theta50 G-CC8 unstable in two modes");
     }
     if(includes("stability-sleeve5")){
         const auto d=sleeveDesign(50,5,0.2,1,0);const auto result=existence("stability-sleeve-t50-v5",d,d.features[1].id,{{"theta",50.},{"v0",QJsonArray{5.}},{"v_min",4.5},{"v_max",5.5},{"step",0.5},{"directions","up"}});
