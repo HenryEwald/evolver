@@ -815,15 +815,22 @@ void eval_all(
         break;
 
       case INCOMPLETE_ELLIPTICE_NODE:
+      { REAL dphi,dm = 0.0;
         stacktop--;
         x = stacktop[0].value;
         y = stacktop[1].value;
         stacktop->value = incompleteEllipticE(x,y);
+        dphi = incompleteEllipticEdphi(x,y);
         for ( i = 0 ; i < pcount ; i++ )
-             stacktop->deriv[i] = 
-                incompleteEllipticEdphi(x,y)*stacktop[0].deriv[i]
-              + incompleteEllipticEdm(x,y)*stacktop[1].deriv[i];
+          if ( stacktop[1].deriv[i] != 0.0 )
+          { dm = incompleteEllipticEdm(x,y); /* can be infinite, so only if m varies */
+            break;
+          }
+        for ( i = 0 ; i < pcount ; i++ )
+             stacktop->deriv[i] = dphi*stacktop[0].deriv[i]
+              + dm*stacktop[1].deriv[i];
         break;
+      }
 
       case ELLIPTICK_NODE:
         x = stacktop[0].value;

@@ -1038,11 +1038,16 @@ void eval_second(
  
        case INCOMPLETE_ELLIPTICE_NODE:
             { REAL phi,m,val,dm,dphi,ddm,ddphi,dmdphi;
-              int i,j;
+              int i,j,needm = 0;
               stacktop--;
               phi = stacktop[0].value;
               m = stacktop[1].value;
-              val = incompleteEllipticEseconds(phi,m,
+              for ( i = 0 ; i < pcount ; i++ )
+              { if ( stacktop[1].deriv[i] != 0.0 ) needm = 1;
+                for ( j = 0 ; j < pcount ; j++ )
+                  if ( stacktop[1].second[i][j] != 0.0 ) needm = 1;
+              }
+              val = incompleteEllipticEseconds(phi,m,needm,
                                    &dphi,&dm,&ddphi,&ddm,&dmdphi);
               stacktop->value = val;
               SECOND = ddphi*stacktop[0].deriv[i]*stacktop[0].deriv[j]

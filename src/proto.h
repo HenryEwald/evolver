@@ -265,7 +265,7 @@ REAL incompleteEllipticFseconds (REAL,REAL,REAL*,REAL*,REAL*,REAL*,REAL*);
 REAL incompleteEllipticE (REAL,REAL);
 REAL incompleteEllipticEdphi (REAL,REAL);
 REAL incompleteEllipticEdm (REAL,REAL);
-REAL incompleteEllipticEseconds (REAL,REAL,REAL*,REAL*,REAL*,REAL*,REAL*);
+REAL incompleteEllipticEseconds (REAL,REAL,int,REAL*,REAL*,REAL*,REAL*,REAL*);
 int INDEX_TO_RGBA(int);
 void multi_calc_quants(int);
 void m_fix_grads(void);

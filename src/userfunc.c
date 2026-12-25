@@ -370,7 +370,7 @@ REAL RD(REAL x, REAL y, REAL z)
     ee5 = z1*z2*z3*z4*z5;
     /*return*/
     return  (1 - 3*ee2/14 + ee3/6 + 9*ee2*ee2/88 - 3*ee4/22 - 9*ee2*ee3/52
-             + 3*ee5/26 - ee2*ee2*ee2/16 + 3*ee3*ee3/40 + 3*ee2*ee4 
+             + 3*ee5/26 - ee2*ee2*ee2/16 + 3*ee3*ee3/40 + 3*ee2*ee4/20 
              + 45*ee2*ee2*ee3/272 - 9*(ee3*ee4 + ee2*ee5)/68)/a/sqrt(a);
   }
 
@@ -394,43 +394,43 @@ REAL RG(REAL x, REAL y, REAL z)
   return (z*RF(x,y,z) - 1/3.*(x - z)*(y - z)*RD(x,y,z) + sqrt(x*y/z))/2;
 }
 
-// From 19.25.7 and 19.21.10, combined and reduced
-REAL incompleteEllipticE(REAL phi,REAL m)
-{ REAL c,reduced_phi,period,value,lambda;
+// Integrate[Sqrt[1-m*sin(t)^2]] up to an angle in [0,pi/2] with sine s, where c2 = cos^2 and d2 = 1-m*s^2.
+// Formula 19.25.10 has only positive terms for 0 < m <= 1, and 19.25.9 only positive terms for m < 0.
+static REAL ellipticEbase(REAL s,REAL c2,REAL d2,REAL m)
+{ REAL scale = 1/(c2 + 1 + d2); // get in nice range
+  if ( m == 1.0 ) return s;
+  if ( m > 0.0 && m < 1.0 )
+    return (1-m)*s*sqrt(scale)*(RF(c2*scale,d2*scale,scale) 
+                          + m/3*s*s*scale*RD(c2*scale,scale,d2*scale))
+             + m*s*sqrt(c2/d2);
+  return s*sqrt(scale)*(RF(c2*scale,d2*scale,scale) 
+                          - m/3*s*s*scale*RD(c2*scale,d2*scale,scale));
+}
 
-  if ( m == 0 ) return phi;
-  if ( m < 0 ) return (incompleteEllipticE(M_PI/2+phi,-m/(1-m))
-                          - ellipticE(-m/(1-m)))*sqrt(1-m);
-  if ( m >= 1 && fabs(phi) > M_PI )
+REAL incompleteEllipticE(REAL phi,REAL m)
+{ REAL s = sin(phi), c = cos(phi);
+  REAL d2 = c*c + (1-m)*s*s;
+  REAL period = floor( (phi+M_PI/2)/M_PI );
+  REAL value;
+
+  // For m > 1 the integrand is real only up to asin(1/sqrt(m)).
+  if ( m > 1.0 && fabs(phi) > M_PI/2 )
   { sprintf(errmsg,"incompleteEllipticE: phi %f too large for given m %f.\n",
-        phi,m);
+        (DOUBLE)phi,(DOUBLE)m);
     kb_error(2663,errmsg,RECOVERABLE);
   }
-
-  // figure period
-  period = floor( (phi+M_PI/2)/M_PI );
-  reduced_phi = phi - period*M_PI;
- 
-  if ( fabs(reduced_phi) < 1e-4 )
-    value = reduced_phi - m/6*reduced_phi*reduced_phi*reduced_phi
-        +(m/30 - m*m*m/40)*reduced_phi*reduced_phi*reduced_phi*reduced_phi*reduced_phi;
-  else
-  {
-    c = 1/sin(reduced_phi);
-    c *= c;
-    if ( c-m < 0.0 )
-    { sprintf(errmsg,"incompleteEllipticE: phi %f too large for given m %f.\n",
-         phi,m);
-      kb_error(3039,errmsg,RECOVERABLE);
-    }
-    lambda = 1/(fabs(c-1)+fabs(c-m)+fabs(c)); // get in nice range
-    value = sqrt(lambda)*RF((c-1)*lambda,(c-m)*lambda,c*lambda) 
-             - lambda*sqrt(lambda)*m/3*RD((c-1)*lambda,(c-m)*lambda,c*lambda);
-    if ( reduced_phi < 0.0 )
-      value = -value;
+  if ( d2 < 0.0 )
+  { sprintf(errmsg,"incompleteEllipticE: phi %f too large for given m %f.\n",
+        (DOUBLE)phi,(DOUBLE)m);
+    kb_error(3039,errmsg,RECOVERABLE);
   }
-  return value + (period ? period*2*ellipticE(m) : 0.0);
-}
+  if ( m == 0 ) return phi;
+
+  value = ellipticEbase(fabs(s),c*c,d2,m);
+  if ( sin(phi - period*M_PI) < 0.0 )
+    value = -value;
+  return value + (period ? 2*period*ellipticEbase(1.0,0.0,1-m,m) : 0.0);
+} // end incompleteEllipticE()
 
 /****************************************************************************
                      E L L I P T I C   F U N C T I O N S
@@ -507,11 +507,11 @@ REAL ellipticKdmdm(REAL m)
      ((4*m-2)*ellipticE(m) + (2-5*m+3*m*m)*ellipticK(m))/4/m/m/(1-m)/(1-m);
 }
 
-// 1 - m*sin(phi)^2 for the derivatives of incompleteEllipticF, which are infinite at 0
+// 1 - m*sin(phi)^2 for the derivatives that are infinite at 0
 static REAL ellipticFdelta2(REAL phi,REAL m)
 { REAL d2 = cos(phi)*cos(phi) + (1-m)*sin(phi)*sin(phi);
   if ( !(d2 > 0.0) )
-     kb_error(8759,"incompleteEllipticF has no derivative where m*sin(phi)^2 is 1.\n",
+     kb_error(8759,"incomplete elliptic integral has no derivative where m*sin(phi)^2 is 1.\n",
         RECOVERABLE);
   return d2;
 }
@@ -615,15 +615,34 @@ REAL incompleteEllipticF(REAL phi, REAL m)
 
 // phi derivative of incompleteEllipticE
 REAL incompleteEllipticEdphi(REAL phi, REAL m)
-{ return sqrt(1 - m*sin(phi)*sin(phi));
+{ return sqrt(cos(phi)*cos(phi) + (1-m)*sin(phi)*sin(phi));
+}
+
+// For m = 1 the m derivatives of both integrals are infinite from pi/2 on.
+static void ellipticOneCheck(REAL phi,REAL m)
+{ if ( m == 1.0 && fabs(phi) >= M_PI/2 )
+     kb_error(8771,"incomplete elliptic integral has no m derivative from pi/2 on when m is 1.\n",
+        RECOVERABLE);
+}
+
+// (1/2)Integrate[sin(t)^2/Sqrt[1-m*sin(t)^2]] up to an angle in [0,pi/2], arguments as for ellipticEbase
+static REAL ellipticEdmbase(REAL s,REAL c2,REAL d2)
+{ REAL scale = 1/(c2 + 1 + d2); // get in nice range
+  return s*s*s/6*scale*sqrt(scale)*RD(c2*scale,d2*scale,scale);
 }
 
 // m derivative of incompleteEllipticE
 REAL incompleteEllipticEdm(REAL phi,REAL m)
-{ if ( m == 0 )
-     return -(2*phi-sin(2*phi))/8;
-  return (incompleteEllipticE(phi,m)-incompleteEllipticF(phi,m))/2/m;
-}
+{ REAL s = sin(phi), c = cos(phi);
+  REAL period = floor( (phi+M_PI/2)/M_PI );
+  REAL value;
+
+  ellipticOneCheck(phi,m);
+  value = -ellipticEdmbase(fabs(s),c*c,c*c + (1-m)*s*s);
+  if ( sin(phi - period*M_PI) < 0.0 )
+    value = -value;
+  return value - (period ? 2*period*ellipticEdmbase(1.0,0.0,1-m) : 0.0);
+} // end incompleteEllipticEdm()
 
 // (1/2)Integrate[sin(t)^2/(1-m*sin(t)^2)^(3/2)] up to an angle in [0,pi/2] with sine s, where c2 = cos^2 
 // and d2 = 1-m*s^2. This is s*dRF(c2,d2,1)/dm, so nothing cancels at m = 0 or m = 1.
@@ -663,29 +682,29 @@ static REAL ellipticFdmdm(REAL phi,REAL m,REAL F,REAL Fm)
   return (F/4 - (1-2*m)*Fm - s2/8/d2/sqrt(d2))/m/(1-m);
 }
 
-// value, all first, and all second derivatives of incompleteEllipticE
+// value, and all first and second derivatives of incompleteEllipticE.
+// The m derivatives are 0 unless needm is set, because they can be infinite where the others are not.
 REAL incompleteEllipticEseconds(
   REAL phi, REAL m, /* input */
+  int needm, /* input, whether m varies */
   REAL *dphi, REAL *dm,REAL *ddphi,REAL *ddm,REAL *dphidm  /* output */
     )
-{ REAL E,F;
+{ REAL E = incompleteEllipticE(phi,m); // first, for its domain check
   REAL s = sin(phi);
   REAL s2 = sin(2*phi);
-  REAL d = sqrt(1-m*sin(phi)*sin(phi));
-  E = incompleteEllipticE(phi,m);
-  F = incompleteEllipticF(phi,m);
+  REAL d = sqrt(ellipticFdelta2(phi,m));
   *dphi = d;
-  if ( m == 0 )
-  { *dm = -(2*phi-s2)/8;
-    *ddm = -1./128*(12*phi-8*s2+sin(4*phi));
-  }
-  else
-  { *dm   = (E - F)/2/m;
-    *ddm =  -1./8/(m-1)/m/m*(2*(m-2)*E - 4*(m-1)*F + m*s2/d);
-          
-  }
   *ddphi = -m*cos(phi)*s/d;
   *dphidm = -s*s/2/d;
+  *dm = *ddm = 0.0;
+  if ( needm )
+  { *dm = incompleteEllipticEdm(phi,m);
+    if ( fabs(m) < 3e-6 ) // two terms of the Taylor series, since the difference below cancels
+      *ddm = -1./128*(12*phi-8*s2+sin(4*phi))
+               - m/512*(60*phi-45*s2+9*sin(4*phi)-sin(6*phi));
+    else
+      *ddm = -(*dm + incompleteEllipticFdm(phi,m))/2/m;
+  }
   return E;
 } // end incompleteEllipticEseconds()
 
