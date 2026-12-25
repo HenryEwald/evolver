@@ -1258,63 +1258,45 @@ REAL facet_vector_integral_q_hess(struct qinfo *f_info)
 /***********************************************************************
     Named Method spherical_area
     Assumes vertices of a facet are on a unit sphere (in any dimension).
-    Value is the area of the spherical triangle.
+    Value is the area E of the spherical triangle, from
+      tan(E/2) = S/D,  S = |det(a,b,c)|,  D = 1 + a.b + b.c + c.a
+    which stays accurate for small, thin and degenerate triangles.
+    S and D are written in terms of the sides. grad may be NULL.
 ***********************************************************************/
 
+static REAL spherical_area_all(struct qinfo *f_info,REAL **grad)
+{ REAL *u = f_info->sides[0][0], *w = f_info->sides[0][1];
+  REAL uu = SDIM_dot(u,u), ww = SDIM_dot(w,w), uw = SDIM_dot(u,w);
+  REAL vv = uu + ww - 2*uw;  /* square of third side */
+  REAL sine2 = uu*ww - uw*uw - uu*vv*ww/4;
+  REAL cosine = 4 - (uu+vv+ww)/2;
+  REAL sine,denom;
+  int j;
+
+  if ( sine2 <= 0.0 ) /* degenerate, where the area has its minimum */
+    return (cosine < 0.0) ? 2*M_PI : 0.0;
+  sine = sqrt(sine2);
+  if ( grad )
+  { denom = sine2 + cosine*cosine;
+    for ( j = 0 ; j < SDIM ; j++ )
+    { REAL v = u[j] - w[j];
+      REAL dSu = (ww*u[j] - uw*w[j] - (vv*ww*u[j] + uu*ww*v)/4)/sine;
+      REAL dSw = (uu*w[j] - uw*u[j] - (uu*vv*w[j] - uu*ww*v)/4)/sine;
+      REAL gu = 2*(cosine*dSu + sine*(2*u[j]-w[j]))/denom;
+      REAL gw = 2*(cosine*dSw + sine*(2*w[j]-u[j]))/denom;
+      grad[0][j] -= gu + gw;
+      grad[1][j] += gu;
+      grad[2][j] += gw;
+    }
+  }
+  return 2*atan2(sine,cosine);
+} // end spherical_area_all()
 
 REAL spherical_area_value(struct qinfo *f_info)
-{ int i;
-  REAL area;
-  REAL a[FACET_EDGES+2];  /* squares of side lengths */
-  REAL *b;
- 
-  /* Value done by angle excess */
-  a[0] = SDIM_dot(f_info->sides[0][0],f_info->sides[0][0]);
-  a[2] = SDIM_dot(f_info->sides[0][1],f_info->sides[0][1]);
-  a[1] = a[0] + a[2] - 2*SDIM_dot(f_info->sides[0][0],f_info->sides[0][1]);
-  a[FACET_EDGES] = a[0];
-  a[FACET_EDGES+1] = a[1];
-  for ( area = -M_PI, i = 0, b = a ; i < FACET_VERTS ; i++,b++ )
-  { REAL v = sqrt(b[1]*b[2]*(1-b[1]/4)*(1-b[2]/4));
-     REAL w = (b[1]+b[2]-b[0]-b[1]*b[2]/2);
-     REAL u = w/2/v;
-     area += acos(u);
-  }
-  return area;
+{ return spherical_area_all(f_info,NULL);
 } // end spherical_area_value()
 
-
 REAL spherical_area_grad(struct qinfo *f_info)
-{ int i,j;
-  REAL area;
-  REAL a[FACET_EDGES+2];  /* squares of side lengths */
-  REAL *b;
-  REAL *x[FACET_VERTS+2];
- 
-  /* Value done by angle excess */
-  a[0] = SDIM_dot(f_info->sides[0][0],f_info->sides[0][0]);
-  a[2] = SDIM_dot(f_info->sides[0][1],f_info->sides[0][1]);
-  a[1] = a[0] + a[2] - 2*SDIM_dot(f_info->sides[0][0],f_info->sides[0][1]);
-  a[FACET_EDGES] = a[0];
-  a[FACET_EDGES+1] = a[1];
-  for ( i = 0 ; i < FACET_VERTS ; i++ ) x[i] = f_info->x[i];
-  x[FACET_VERTS] = x[0];
-  x[FACET_VERTS+1] = x[1];
-  for ( area = -M_PI, i = 0, b = a ; i < FACET_VERTS ; i++,b++ )
-  { REAL v = sqrt(b[1]*b[2]*(1-b[1]/4)*(1-b[2]/4));
-    REAL w = (b[1]+b[2]-b[0]-b[1]*b[2]/2);
-    REAL u = w/2/v;
-    REAL dudb0 = -1/2./v;
-    REAL dudb1 = (1-b[2]/2)/2./v - w/4/v/v/v*(b[2]*(1-b[1]/4)*(1-b[2]/4)-b[1]*b[2]*(1./4)*(1-b[2]/4));
-    REAL dudb2 = (1-b[1]/2)/2./v - w/4/v/v/v*(b[1]*(1-b[1]/4)*(1-b[2]/4)-b[1]*b[2]*(1./4)*(1-b[1]/4));
-    area += acos(u);
-    for ( j = 0 ; j < SDIM ; j++ )
-     { f_info->grad[i][j] += -1/sqrt(1-u*u)*2*(dudb2*(x[i][j]-x[i+2][j])+dudb0*(x[i][j]-x[i+1][j]));
-       f_info->grad[(i+1)%3][j] += -1/sqrt(1-u*u)*2*(dudb1*(x[i+1][j]-x[i+2][j])+dudb0*(x[i+1][j]-x[i][j]));
-       f_info->grad[(i+2)%3][j] += -1/sqrt(1-u*u)*2*(dudb1*(x[i+2][j]-x[i+1][j])+dudb2*(x[i+2][j]-x[i][j]));
-     }
-  }
-
-  return area;
+{ return spherical_area_all(f_info,f_info->grad);
 } // end spherical_area_grad()
 
