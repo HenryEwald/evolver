@@ -62,7 +62,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: Show target raises the Editor side panel on Project (or the bottom drawer on Problems), as `Player` already does for docks and `editor.line:N` (gui/tutorial/player.cpp, parameterised-target reveal). gui/tutorials/README.md lists both as catalog targets.
 - Workaround: Removed both stops from research/aae518-project5/project5-lesson.json.
 - Session: agent (Project 5 course authoring)
-- Status: Verified (c3464bdc, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
+- Status: Verified | (c3464bdc, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
 
 
 ### FIX-002: regression routes `ide-editor`, `ide-math`, `ide-port-debugger`: fail before and after the Editor lag fix
@@ -291,7 +291,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: the transcript gets most of the dock height, so a reply or a session summary can be read without scrolling (plan section 4.3).
 - Workaround: undock or enlarge the Agent dock, or scroll the transcript.
 - Session: agent (D-258 Task 16)
-- Status: Verified (c3464bdc, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
+- Status: Verified | (c3464bdc, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
 
 ### FIX-019: Agent dock Chat tab: context chips squeeze to unreadable text when three or more are shown
 
@@ -303,7 +303,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: every chip shows its label and a readable value, wrapping to a second row when the dock is narrow (plan section 4.3).
 - Workaround: hover a chip for its tooltip, or widen the Agent dock.
 - Session: agent (D-258 Task 17)
-- Status: Verified (c3464bdc, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
+- Status: Verified | (c3464bdc, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
 
 ### FIX-020: Editor find bar: match highlights use indicator 21, the error squiggle indicator
 
@@ -315,7 +315,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: find matches use their own indicator, so error squiggles keep their wavy red style and survive Find (plan 5.7 problem indicators).
 - Workaround: edit or Validate after a find to redraw the problem squiggles.
 - Session: agent (D-258 Task 18)
-- Status: Verified (c3464bdc, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
+- Status: Verified | (c3464bdc, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
 
 ### FIX-021: Editor keyword hover: 38 lexyy.c keywords have no manual topic, so hovering them shows nothing
 
@@ -422,7 +422,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Workaround: delete the folders by hand; the critique mockup F9 groups them under one "Generated runs" node
 - Session: agent (impeccable critique, 2026-12-11)
 - Seen again: 2026-12-11, same build, the regime map (`fluid/regimepanel.cpp` `regime()`) does the same: 116 `regime-map-*` folders in `fe/`
-- Status: Verified (e3fed1b2, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
+- Status: Verified | (e3fed1b2, [early fix checks](validation/fix-ledger/early-fixes/checks.txt))
 
 ### FIX-029: agent-drive and agent-overlay routes: cursor-position assertions failed on the shared desktop
 
@@ -3153,7 +3153,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Workaround: Reapply kraynikpopvertex off after loading.
 - Session: Codex static review, 2026-12-23
 - Triage: Not reproduced by a run.
-- Status: Invalid. The named build already writes kraynikpopvertex off, and both states reload, [settings reload checks](validation/fix-ledger/settings-reload/checks.txt)
+- Status: Invalid | The named build already writes kraynikpopvertex off, and both states reload, [settings reload checks](validation/fix-ledger/settings-reload/checks.txt)
 
 ### FIX-219: Saved double coordinates and parameters can collapse to the same value
 
@@ -4688,8 +4688,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: planning/gui/validation/regressions.ps1:330-344, planning/gui/validation/regressions.ps1:361-375, tools/regression/check.ps1:104-113, tools/regression/check.ps1:136-143
 - Workaround: Use the runner attempts TSV to inspect each directory separately.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced 2026-12-24
+- Status: Fixed | af63f977, [regression evidence checks](validation/fix-ledger/regression-evidence/checks.txt)
 
 ### FIX-309: An unchanged failed-retry baseline is rejected as changed evidence
 
@@ -4704,8 +4704,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: planning/gui/validation/regressions.ps1:231-235, planning/gui/validation/regressions.ps1:361-368, tools/regression/check.ps1:68-74, tools/regression/check.ps1:138-143
 - Workaround: Collect comparison baselines with Retry 0.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced 2026-12-24
+- Status: Fixed | af63f977, [regression evidence checks](validation/fix-ledger/regression-evidence/checks.txt)
 
 ### FIX-310: Resume can reuse an IDE verification after its reference data changed
 
@@ -4720,8 +4720,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: tools/regression/compare.ps1:45-58, tools/regression/check.ps1:79-91, gui/verify_ideport_selectors.cpp:183-198, gui/verify_ideport_aliases.cpp:146-147
 - Workaround: Start a fresh run after changing reference data.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced 2026-12-24
+- Status: Fixed | af63f977, [regression evidence checks](validation/fix-ledger/regression-evidence/checks.txt)
 
 ### FIX-311: Automatic route selection ignores changes to executable verification inputs under validation
 
@@ -4736,8 +4736,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: tools/regression/select.ps1:22-37, gui/verify_ideport_selectors.cpp:183-198, tools/regression/impact-map.json:1-15
 - Workaround: Explicitly select ide-port-selectors.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced 2026-12-24
+- Status: Fixed | af63f977, [regression evidence checks](validation/fix-ledger/regression-evidence/checks.txt)
 
 ### FIX-312: A mixed regression run can still be eligible as a stable baseline
 
@@ -4752,8 +4752,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: planning/gui/validation/regressions.ps1:177-184, planning/gui/validation/regressions.ps1:379-396, tools/regression/compare.ps1:30-36, tools/regression/check.ps1:63-68, tools/regression/check.ps1:122-131, tools/regression/check.ps1:154-159
 - Workaround: Inspect the inner manifest for MIXED before choosing a baseline.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced 2026-12-24
+- Status: Fixed | af63f977, [regression evidence checks](validation/fix-ledger/regression-evidence/checks.txt)
 
 ### FIX-313: Reversing a fourth-order facet loses a Lagrange control point
 
@@ -5259,7 +5259,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Build: 99c22b8c and later, not 4b51128f
 - Kind: broken
 - Class: numerical
-- Origin: introduced by 99c22b8c (FIX-262 to FIX-266)
+- Origin: correction
+- Recorded: Origin introduced by 99c22b8c (FIX-262 to FIX-266)
 - Tried: Route `files`, which runs a one-seed sweep (W2, bond 0.3, one iteration) with a private engine.
 - Observed: The sweep ends with "Vertex 7 hits more constraints than dimension of space" (error 5883) in every run.
 - Expected: The sweep finishes, as with the engine of 4b51128f.
@@ -5307,7 +5308,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Build: 35dfeea5 and later, not 4b51128f
 - Kind: broken
 - Class: numerical
-- Origin: introduced by 99c22b8c (FIX-262 to FIX-266)
+- Origin: correction
+- Recorded: Origin introduced by 99c22b8c (FIX-262 to FIX-266)
 - Tried: Route `ide-port-integrands`; also its probe ep.fe (`e1: p1` on constraint 1) on the plain CLI with `g 5`.
 - Observed: 25 of 26 checks pass. The energy is -30.0626352878923; the route expects -3.82417137478448, the value with 4b51128f. The steps differ from the first one (scale 0.730622, was 0.560063).
 - Also: Route `startup` fails 1 of 181 for the same reason. On cube.fe, `g 5; r; g 5` gives 4.9074906180440649 since 35dfeea5; the route expects 4.9074902782689858 (gui/verify_startup.cpp), the value with 4b51128f.
@@ -5767,3 +5769,17 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 46)
 - Triage: the empty line was seen in a real run, the environment part is a static report.
 - Status: open
+
+### FIX-444: check.ps1 cannot start: the route inventory and six ledger entries stop consistency.ps1
+
+- Date: 2026-12-24
+- Build: 9f1d6766
+- Kind: broken
+- Class: harness
+- Origin: correction
+- Tried: tools/regression/check.ps1 with any route.
+- Observed: consistency.ps1 stops at the status of FIX-001, then of FIX-218, then at the origin of FIX-412, and then at "duplicate CLI registration" for stl-export and sequence. main.cpp only looks for those two names to set the pixel ratio (FIX-193); it does not register them.
+- Expected: the wrapper starts, and a route that is registered twice is still an error.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 47)
+- Triage: reproduced
+- Status: Fixed | af63f977, [regression evidence checks](validation/fix-ledger/regression-evidence/checks.txt)

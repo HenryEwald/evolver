@@ -1,0 +1,37 @@
+Regression runner evidence (FIX-308 to FIX-312, FIX-444), 2026-12-24
+
+Base: 9f1d6766. Candidate: af63f977 on claude/fix-ledger. Windows PowerShell 5.1.
+
+REPRODUCTION  the wrapper of each version, the runner of the candidate, and a stand-in GUI (fake-route.c)
+                                                     base                          candidate
+  FIX-308  digest in the FLAKY report                that of the failed attempt 1  that of the passing attempt 2
+  FIX-309  unchanged baseline, both attempts failed  "Baseline evidence changed"   KNOWN-FAILURE
+  FIX-310  resume key after a change to              the same                      another, and another reference digest
+           21v-selectors/engine-rules.txt
+  FIX-311  Auto for that file alone                  no route                      ide-port-selectors
+  FIX-312  evolver-gui-unit.exe changes in the run   Stable, accepted as baseline  Mixed, not Stable, refused
+           (the runner says MIXED on both)
+
+WHAT CHANGED
+  FIX-308, FIX-309  The runner reports the attempt number and directory. Journal, report, baseline and resume read
+           the evidence of that directory, and refuse a record that names another one.
+  FIX-310  references.ps1 reads the planning/, reference/, research/ and packaging/ paths from the string literals of the
+           verifiers. 45 of 184 routes have such data. The resume key covers it for the selected routes. A baseline is
+           compared route by route: a route with other data runs, with a warning and without comparison. The
+           fixture digest now also covers gui/export/verify_* and route-exceptions.txt.
+           Limit: a path that a verifier assembles from parts is not found.
+  FIX-311  The same list selects the routes that read a changed file. Other evidence still selects nothing.
+  FIX-312  The unit executable is in the binary list, and the wrapper takes the runner's verdict. A missing verdict
+           counts as mixed.
+  FIX-444  route-inventory.ps1 reports a duplicate only when main.cpp parses the route. Five ledger entries said
+           "Verified (" and one "Invalid. "; they now have the separator that the parser needs. Two said "Origin:
+           introduced by ..."; they now say correction, with the original on a Recorded line.
+
+CHECKS
+  tools/regression/tests.ps1                    40 PASS (18 new)
+  tools/regression/integration-tests.ps1        both parts exit 0, 16 PASS (10 new or moved to the evidence part)
+  validation/tests/regressions-fixtures.ps1     53 PASS, RESULT PASS
+  validation/tests/route-inventory-fixtures.ps1 17 PASS, no FAIL (one new: a real duplicate is still reported)
+  tools/development/consistency.ps1             completes, 0 inventory errors
+  check.ps1 with the real GUI (build-gui)       ide-port-selectors 29/29, state 37/37, visual-styles 233/235: the two
+                                                missing ribbon captures of FIX-097, which wait for approval
