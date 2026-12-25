@@ -5430,7 +5430,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Negate the content of a boundary, and check the volume after loading.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 19)
 - Triage: Confirmed by running.
-- Status: Reported
+- Status: Fixed | 215ada19, the user chose to keep the sign: the manual now states that boundary content has the opposite sign of constraint content, in both models, and the listing in doc/column.htm has the sign of fe/column.fe, [boundary content checks](validation/fix-ledger/boundary-content-sign/checks.txt)
 
 ### FIX-423: The protocol reports a negative content rank as 0
 
