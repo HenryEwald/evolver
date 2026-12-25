@@ -281,7 +281,7 @@ int verifyWorkspaceVisual(Shell &shell, Engine &engine, const QString &directory
                 check(switched && clipped.isEmpty(), where + " " + name + ": one click shows it and every permanent target is whole"
                       + (clipped.isEmpty() ? QString() : " (clipped " + clipped.join(", ") + ")"));
                 // Ctrl+L puts the caret in the command input, here too.
-                shell.activateWindow();
+                WorkspaceEvidence::activate(shell);
                 QTest::keyClick(&shell, Qt::Key_L, Qt::ControlModifier);
                 QTest::qWait(200);
                 check(shell.input->isVisible() && QApplication::focusWidget() == shell.input,
@@ -431,7 +431,7 @@ int verifyWorkspaceVisual(Shell &shell, Engine &engine, const QString &directory
         // Qt's styles draw keyboard focus once the window has seen a Tab
         // press (WA_KeyboardFocusChange), as after a keyboard user's first
         // Tab; a pointer-only session shows none. Press Tab once for real.
-        shell.activateWindow();
+        WorkspaceEvidence::activate(shell);
         bar(0)->setFocus(Qt::OtherFocusReason);
         QTest::keyClick(bar(0), Qt::Key_Tab);
         log << "MEASURED keyboard focus mode after a Tab press: " << shell.testAttribute(Qt::WA_KeyboardFocusChange) << '\n';
@@ -443,7 +443,7 @@ int verifyWorkspaceVisual(Shell &shell, Engine &engine, const QString &directory
                 disabled << label;
                 return;
             }
-            shell.activateWindow();
+            WorkspaceEvidence::activate(shell);
             shell.setFocus(Qt::OtherFocusReason);
             QTest::qWait(60);
             const QImage before = w->grab().toImage();
@@ -486,7 +486,7 @@ int verifyWorkspaceVisual(Shell &shell, Engine &engine, const QString &directory
         chrome->openPanel(dockNamed("inspector"));
         chrome->openDrawer(dockNamed("console"));
         QTest::qWait(150);
-        shell.activateWindow();
+        WorkspaceEvidence::activate(shell);
         bar(0)->setFocus(Qt::TabFocusReason);
         QTest::qWait(50);
         QSet<QString> reached;
@@ -756,6 +756,7 @@ int verifyWorkspaceVisual(Shell &shell, Engine &engine, const QString &directory
         Announce::clear();
         auto apply = shell.findChild<QToolButton *>("ribbonApplyOpenEvolve");
         if (apply && apply->isEnabled()) {   // keyboard focus on the enabled Apply
+            WorkspaceEvidence::activate(shell);
             shell.setFocus(Qt::OtherFocusReason);
             QTest::qWait(60);
             const QImage before = apply->grab().toImage();

@@ -530,7 +530,7 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
         click(row("inspector"));
         // Keyboard: Tab to a row, arrows move, Enter opens. The floating
         // panel took the active window; give it back first.
-        shell.activateWindow(); QTest::qWait(100);
+        WorkspaceEvidence::activate(shell); QTest::qWait(100);
         row("inspector")->setFocus(Qt::TabFocusReason); QTest::qWait(30);
         auto focused=[&] { auto w=QApplication::focusWidget(); return w?w:static_cast<QWidget *>(row("inspector")); };
         QTest::keyClick(focused(),Qt::Key_Down);

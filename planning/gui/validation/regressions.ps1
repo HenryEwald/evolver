@@ -26,8 +26,10 @@
 #
 # Windows are placed off the desktop (-qwindowgeometry 1600x960+-4000+-4000),
 # so they are exposed and painted but never cover the screen. -Minimized starts
-# them minimized instead; routes that assert an exposed window or keyboard
-# focus then fail those checks.
+# them minimized instead, except the routes in $painted: Windows paints and Qt
+# animates nothing in a minimized window, so those always start off the desktop
+# (FIX-097, FIX-100, FIX-176). Other routes that assert an exposed window fail
+# that check when minimized.
 #
 # -Out must be inside the repository: the source and files routes write and
 # read relative paths and fail from a directory outside it.
@@ -124,7 +126,8 @@ $serial += 'evolve-start','evolve-drop','visual-overhaul'
 # Review R1: channel authoring drives sketch tools with keyboard focus.
 $serial += 'channel-authoring'
 $style=if($Minimized){'Minimized'}else{'Normal'}
-$place=if($Minimized){@()}else{@('-qwindowgeometry','1600x960+-4000+-4000')}
+$place=@('-qwindowgeometry','1600x960+-4000+-4000')
+$painted='motion','ide-math','design-layout','visual-styles'
 $engine=(Resolve-Path -LiteralPath $Engine).Path
 $workspacePath=[IO.Path]::GetFullPath("$PWD")
 $outputPath=[IO.Path]::GetFullPath($Out)
@@ -221,7 +224,7 @@ $partial=@($matrix | Where-Object { $Routes -notcontains $_ }).Count -gt 0
     foreach($k in $tools.Keys){ Put "tool $k" "$($toolsBefore[$k]) $($tools[$k])" }
     foreach($h in @($PSCommandPath,$RouteList,"$here/route-exceptions.txt","$here/verification-routes.ps1") | Where-Object { $_ }){
         Put 'harness' "$(Get-Sha $h) $h" }
-    Put 'window' $(if($Minimized){'minimized'}else{'off-desktop 1600x960+-4000+-4000'})
+    Put 'window' $(if($Minimized){"minimized, off-desktop for $($painted -join ',')"}else{'off-desktop 1600x960+-4000+-4000'})
     Put 'options' "parallel $Parallel, retry $Retry, timeout $TimeoutMinutes min"
     Put 'routes' "$($Routes.Count) of $($matrix.Count) in the matrix$(if($partial){', PARTIAL'}): $($Routes -join ',')"
     [IO.File]::WriteAllLines($manifestPath,[string[]]$m,[Text.UTF8Encoding]::new($false))
@@ -253,13 +256,14 @@ function Start-Route($route,[string]$base){
         $childArgs=@('-NoProfile','-File',$capture,'-Directory',$routePath,'-Gui',[IO.Path]::GetFullPath($gui))
     } else {
         $program=[IO.Path]::GetFullPath($gui)
-        $childArgs=$place+$argv
+        $small=$Minimized -and $painted -notcontains $route
+        $childArgs=$(if($small){@()}else{$place})+$argv
     }
     $commandLine=($childArgs | ForEach-Object { Format-Argument $_ }) -join ' '
     [IO.File]::WriteAllLines("$routePath.argv.txt",[string[]]@("route $route","directory $routePath",
         "program $program","arguments $commandLine"),[Text.UTF8Encoding]::new($false))
     $clock=[Diagnostics.Stopwatch]::StartNew()
-    $process=Start-Process -PassThru -WindowStyle $(if($harness){'Hidden'}else{$style}) -FilePath $program `
+    $process=Start-Process -PassThru -WindowStyle $(if($harness){'Hidden'}elseif($painted -contains $route){'Normal'}else{$style}) -FilePath $program `
         -ArgumentList $commandLine -RedirectStandardOutput "$routePath/stdout.txt" -RedirectStandardError "$routePath/stderr.txt"
     # PowerShell 5.1 needs the handle retained for redirected-process ExitCode.
     $handle=$process.Handle

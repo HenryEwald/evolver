@@ -54,6 +54,15 @@ inline int &refocusCount()
     return count;
 }
 
+// Make the window active in Qt before a check of keyboard focus. Windows
+// refuses activateWindow() while another program has the foreground, or the
+// route window is minimized, and focus checks then failed for the host's sake
+// (FIX-106, FIX-141). This also leaves the user's keyboard alone.
+inline void activate(Shell &shell)
+{
+    QApplication::setActiveWindow(&shell);
+}
+
 inline bool keyOnFocus(Shell &shell,Qt::Key key)
 {
     if(!QApplication::focusWidget()) {
