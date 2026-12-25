@@ -7,7 +7,7 @@ function Get-FileDigest($File) {
     if (Test-Path -LiteralPath $File -PathType Leaf) { (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash }
     else {'missing'}
 }
-function Get-TreeDigest([string[]]$Paths) {
+function Get-TreeBlobs([string[]]$Paths) {
     # Use the same Git blob identity before and after staging an edit.
     $index=git -c core.quotePath=false ls-files -s -- $Paths
     if ($LASTEXITCODE) {throw 'Cannot fingerprint index'}
@@ -24,27 +24,44 @@ function Get-TreeDigest([string[]]$Paths) {
             if ($LASTEXITCODE) {throw "Cannot hash $file"}
         } else {$blobs.Remove($file)}
     }
+    $blobs
+}
+function Get-TreeDigest([string[]]$Paths) {
+    $blobs=Get-TreeBlobs $Paths
     $lines=foreach ($file in ($blobs.Keys | Sort-Object)) {"$file $($blobs[$file])"}
     Get-TextDigest ($lines -join '|')
+}
+function Test-MixedRun([string]$Raw) {
+    # The runner's own verdict. A run without one did not finish.
+    $verdicts=@(Get-ChildItem -LiteralPath $Raw -Filter 'run-*.manifest.txt' -ErrorAction SilentlyContinue |
+        Get-Content -Encoding UTF8 | Where-Object {$_ -match '^verdict\s'})
+    $verdicts.Count -ne 1 -or $verdicts[0] -notmatch '^verdict\s+(complete|PARTIAL)\b'
+}
+function Get-EvidenceFile([string]$Raw,$Row) {
+    # Every record names the directory that its own attempt wrote.
+    $expected=if ($Row.Attempt -gt 1) {"$($Row.Route)-attempt-$($Row.Attempt)"} else {$Row.Route}
+    if ($Row.Attempt -lt 1 -or $Row.Directory -cne $expected) {throw "No evidence directory for $($Row.Route)"}
+    "$Raw/$($Row.Directory)/checks.txt"
 }
 function Get-RunIdentity {
     $gui="$Build/gui/bin"
     $binaries=[ordered]@{}
     foreach ($file in @("$gui/evolver-gui.exe",$Engine,"$gui/evolver-mcp.exe","$gui/evolver-cadimport.exe",
-        "$gui/evolver-engine.exe",'bin/evolver.exe','bin/evolver-engine.exe','bin/evolver-cadimport.exe')) {
+        "$gui/evolver-gui-unit.exe","$gui/evolver-engine.exe",'bin/evolver.exe','bin/evolver-engine.exe','bin/evolver-cadimport.exe')) {
         $binaries[$file]=Get-FileDigest $file
     }
     $context=[ordered]@{
-        Format=2; Machine=$env:COMPUTERNAME; OS=[Environment]::OSVersion.VersionString
+        Format=3; Machine=$env:COMPUTERNAME; OS=[Environment]::OSVersion.VersionString
         Build=(Resolve-Path -LiteralPath $Build).Path
         Cache=Get-FileDigest "$Build/CMakeCache.txt"
         Qt=Get-FileDigest 'C:/Qt/6.8.3/mingw_64/bin/Qt6Core.dll'
         Environment=Get-TextDigest ((Get-ChildItem Env: | Where-Object Name -match '^(QT_|EVOLVER|QA_|QSG_|LANG|LC_)' |
             Sort-Object Name | ForEach-Object {"$($_.Name)=$($_.Value)"}) -join '|')
         Parallel=$Parallel; Timeout=$TimeoutMinutes; Retry=$Retry
-        Fixtures=Get-TreeDigest @('fe','doc','gui/fluid/templates','gui/tests','gui/verify*','gui/verificationroutes.inc',
+        Fixtures=Get-TreeDigest @('fe','doc','gui/fluid/templates','gui/tests','gui/verify*','gui/*/verify*','gui/verificationroutes.inc',
             'planning/gui/fixtures','planning/gui-qa/pairwise.tsv','planning/gui/validation/*.ps1',
-            'planning/gui/validation/regression-routes.txt','tools/regression/check.ps1','tools/regression/compare.ps1')
+            'planning/gui/validation/regression-routes.txt','planning/gui/validation/route-exceptions.txt',
+            'tools/regression/check.ps1','tools/regression/compare.ps1','tools/regression/references.ps1')
         Engine=$binaries[$Engine]; Cli=$binaries['bin/evolver.exe']
         DefaultEngine=$binaries['bin/evolver-engine.exe']; AdjacentEngine=$binaries["$gui/evolver-engine.exe"]
         DefaultCad=$binaries['bin/evolver-cadimport.exe']
@@ -53,9 +70,11 @@ function Get-RunIdentity {
     $head=git rev-parse HEAD
     if ($LASTEXITCODE) {throw 'No Git HEAD'}
     $source=Get-TreeDigest @('gui','src','CMakeLists.txt','cmake','research')
-    [pscustomobject]@{Head=$head; Source=$source; Context=$context; Binaries=$binaries
+    # Kept apart from the context: a baseline is compared route by route.
+    $references=Get-ReferenceDigests $requested (Get-TreeBlobs @((Get-RouteReferences).Keys))
+    [pscustomobject]@{Head=$head; Source=$source; References=$references; Context=$context; Binaries=$binaries
         CompareKey=Get-TextDigest ($context | ConvertTo-Json -Compress)
-        ResumeKey=Get-TextDigest (@($head,$source,$context,$binaries,$requested) | ConvertTo-Json -Depth 5 -Compress)}
+        ResumeKey=Get-TextDigest (@($head,$source,$context,$binaries,$requested,$references) | ConvertTo-Json -Depth 5 -Compress)}
 }
 function Get-CheckDelta($Current,$Previous) {
     $remaining=[Collections.Generic.List[string]]::new()

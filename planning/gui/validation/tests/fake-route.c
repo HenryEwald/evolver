@@ -38,6 +38,22 @@ int main(int argc, char **argv)
         write_lines(dir, "PASS a\nROUTE-EXIT 0\n");
         return 0;
     }
+    /* FIX-312: changes the unit executable beside the GUI, which no route is given. */
+    if (!strcmp(route, "fx-change-unit")) {
+        char path[1024];
+        char *slash;
+        FILE *u;
+        GetModuleFileNameA(NULL, path, sizeof path);
+        slash = strrchr(path, '\\');
+        if (!slash || slash - path > 900) return 4;
+        strcpy(slash + 1, "evolver-gui-unit.exe");
+        u = fopen(path, "ab");
+        if (!u) return 4;
+        fputs("rebuilt", u);
+        fclose(u);
+        write_lines(dir, "PASS a\nROUTE-EXIT 0\n");
+        return 0;
+    }
     /* Review R1: a child that reports it resolved another engine. */
     if (!strcmp(route, "fx-other-engine")) {
         char path[1024];

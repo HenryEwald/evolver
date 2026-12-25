@@ -1,4 +1,5 @@
 # Called from check.ps1 after importing context.ps1.
+. "$PSScriptRoot/references.ps1"
 function Get-RoutePlan {
     $why = [ordered]@{}
     $notes = [Collections.Generic.List[string]]::new()
@@ -23,7 +24,13 @@ function Get-RoutePlan {
         if (!$Files -and !$Issue -and !$Routes -and !$Subsystem) {$Files=@(Get-WorkChanges $Base)}
         foreach ($path in $Files) {
             $path=$path.Replace('\','/')
-            if ($path -match '\.(md|rst)$|^doc/|^planning/gui/validation/[^/]+/(?!.*\.(ps1|py|cpp|c|h|sh)$)' ) {continue}
+            if ($path -match '\.(md|rst)$|^doc/') {continue}
+            # Expected values and fixtures that a verifier reads, also under validation.
+            foreach ($reader in (Get-ReferenceReaders $path)) {
+                if ($reader -eq '*') {$groups+='Integration'} else {Add-Selection $reader "reference $path"}
+            }
+            # Anything else there is generated evidence, except scripts and sources.
+            if ($path -match '^planning/gui/validation/[^/]+/(?!.*\.(ps1|py|cpp|c|h|sh)$)') {continue}
             $hits=@($map.psobject.Properties | Where-Object {$_.Value.pattern -and $path -match $_.Value.pattern})
             if ($path -match '^gui/verify_(\w+)\.cpp$') {
                 $handler=$Matches[1]

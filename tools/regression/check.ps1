@@ -64,16 +64,21 @@ if ($Baseline) {
     $prior=Read-Run $Baseline
     if ($prior.Identity.CompareKey -ne $identity.CompareKey) {throw 'Baseline context differs. Run fresh without -Baseline.'}
     $report=Get-Content -LiteralPath "$store/$Baseline/report.json" -Raw | ConvertFrom-Json
-    if ($report.Id -ne $Baseline -or !$report.Stable -or $report.Resume) {throw 'Ineligible baseline'}
+    if ($report.Id -ne $Baseline -or !$report.Stable -or $report.Mixed -or $report.Resume) {throw 'Ineligible baseline'}
     foreach ($row in $report.Results) {
         if ($row.Run -ne $Baseline -or $previous[$row.Route] -or $prior.Requested -cnotcontains $row.Route) {throw 'Foreign, duplicate or unexpected baseline result'}
-        $sourceDir=if ($row.FirstAttempt) {"$($row.Route)-attempt-1"} else {$row.Route}
-        if ($row.Digest -ne (Get-FileDigest "$store/$Baseline/raw/$sourceDir/checks.txt")) {
+        if ($row.Digest -ne (Get-FileDigest (Get-EvidenceFile "$store/$Baseline/raw" $row))) {
             throw "Baseline evidence changed for $($row.Route)"
         }
         $previous[$row.Route]=$row
     }
     if ($previous.Count -ne $prior.Requested.Count) {throw 'Missing baseline result'}
+    foreach ($name in $requested) {
+        if ($previous[$name] -and $prior.Identity.References.$name -ne $identity.References[$name]) {
+            Write-Warning "Reference data of $name changed since the baseline. Not compared."
+            $previous.Remove($name)
+        }
+    }
 }
 $carry=@{}
 if ($Resume) {
@@ -85,7 +90,7 @@ if ($Resume) {
         $rows=@($saved[$name])
         if ($rows.Count -eq 1 -and $rows[0].Status -eq 'PASS' -and $rows[0].Complete -and $rows[0].Passed -gt 0 -and
             $rows[0].Digest -match '^[a-f0-9]{64}$' -and
-            $rows[0].Digest -eq (Get-FileDigest "$store/$Resume/raw/$name/checks.txt")) {
+            $rows[0].Digest -eq (Get-FileDigest (Get-EvidenceFile "$store/$Resume/raw" $rows[0]))) {
             $carry[$name]=$rows[0]
         }
     }
@@ -105,10 +110,11 @@ $journal="$dir/attempts.jsonl"
 # GetNewClosure captures variables, but a caller's script-local functions
 # are invisible in its dynamic module when check.ps1 runs via &.
 $digestFile=${function:Get-FileDigest}
+$evidenceFile=${function:Get-EvidenceFile}
 $observer={
     param($attempt)
     $attempt | Add-Member Run $id
-    $attempt | Add-Member Digest (& $digestFile "$dir/raw/$($attempt.Route)/checks.txt")
+    $attempt | Add-Member Digest (& $digestFile (& $evidenceFile "$dir/raw" $attempt))
     $attempt | ConvertTo-Json -Compress -Depth 4 | Add-Content -LiteralPath $journal -Encoding UTF8
 }.GetNewClosure()
 $clock=[Diagnostics.Stopwatch]::StartNew()
@@ -127,7 +133,8 @@ if ($pending) {
         [Environment]::CurrentDirectory=$oldDirectory
     }
 }
-$stable=(Get-RunIdentity).ResumeKey -eq $identity.ResumeKey
+$mixed=$pending.Count -gt 0 -and (Test-MixedRun "$dir/raw")
+$stable=!$mixed -and (Get-RunIdentity).ResumeKey -eq $identity.ResumeKey
 $attempts=Read-Attempts $id
 $results=@(foreach ($name in $requested) {
     if ($carry[$name]) {$row=$carry[$name]}
@@ -151,10 +158,11 @@ $results=@(foreach ($name in $requested) {
     elseif ($Baseline) {Write-Warning "No baseline route $name"}
     $row
 })
-@{Id=$id;Results=$results;Stable=$stable;Resume=$Resume;Seconds=$clock.Elapsed.TotalSeconds} |
+@{Id=$id;Results=$results;Stable=$stable;Mixed=$mixed;Resume=$Resume;Seconds=$clock.Elapsed.TotalSeconds} |
     ConvertTo-Json -Depth 6 | Set-Content "$dir/report.json" -Encoding UTF8
 $results | Format-Table Route,Status,Change,Passed,Seconds -AutoSize
 "Evidence $dir. Reused $($carry.Count) of $($requested.Count)."
+if ($mixed) {throw 'The runner did not report one unmixed run. Discard comparison.'}
 if (!$stable) {throw 'Inputs changed during validation. Discard comparison.'}
 if ($runnerCode -or @($results | Where-Object {$_.Status -ne 'PASS' -or $_.Change -in 'COVERAGE-LOSS','UNCLASSIFIED','INCOMPLETE'}).Count) {exit 1}
 if ($Profile -eq 'Release') {Write-Warning 'Release sign-off pending R3 gates'; exit 2}

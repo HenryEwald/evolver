@@ -339,7 +339,7 @@ function Get-Result($job){
     # even if a later route never completes.
     if($OnResult){
         & $OnResult ([pscustomobject]@{
-            Route=$job.Route; Status=$status; Passed=$pass; Failures=[string[]]$fails
+            Route=$job.Route; Attempt=$attempt; Directory=$relative; Status=$status; Passed=$pass; Failures=[string[]]$fails
             Seconds=$job.Clock.Elapsed.TotalSeconds; ExitCode=$code; Summary=$text
             Complete=(!$timedOut -and $null -ne $code -and ($pass+$fails.Count) -gt 0 -and
                 $(if($harness){$terminal -match '^RESULT (PASS|FAIL)\b'}

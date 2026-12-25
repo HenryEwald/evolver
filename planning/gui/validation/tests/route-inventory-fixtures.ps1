@@ -40,6 +40,9 @@ Check ($noDefinition.Exit -eq 1 -and $noDefinition.Text -match 'no definition: v
 $detached=Inventory 'detached' ($main.Replace('routes.schedule(', 'removed('))
 Check ($detached.Exit -eq 1 -and $detached.Text -match 'missing verification table call: schedule') 'disconnected table dispatch is reported'
 
+$twice=Inventory 'twice' ($main -replace '(int main\(int argc, char \*\*argv\)\r?\n\{)',('$1'+"`n"+'if(option=="--verify-mesh") verifyMeshDir=value;'))
+Check ($twice.Exit -eq 1 -and $twice.Text -match 'duplicate CLI registration: mesh') 'a table route that main.cpp also parses is reported'
+
 $pilot=Inventory 'pilot' $main @($matrix | Where-Object { $_.Trim() -ne 'mesh' })
 Check ($pilot.Exit -eq 1 -and $pilot.Text -match 'unaccounted: --verify-mesh') 'a table route outside the matrix is reported'
 

@@ -38,7 +38,12 @@ Git discovery. Combine it with `-Files` to include changed files as well.
 Use [impact-map.json](impact-map.json) for ownership patterns and
 [ownership.json](../development/ownership.json) for issue probes. Review
 coverage warnings. An issue mapping is a starting probe, never its entire
-acceptance test. The GUI wrapper does not run units, CLI smoke, numerical,
+acceptance test. Expected values and fixtures that a verifier names in a string
+literal under planning/, reference/, research/ or packaging/ select the routes
+that read them ([references.ps1](references.ps1)). Other files under
+planning/gui/validation are generated evidence and select nothing, apart from
+scripts and sources. A path that a verifier assembles from parts is not found.
+The GUI wrapper does not run units, CLI smoke, numerical,
 protocol, full scale partitions, packaging or installer checks. See
 [workflow](../../planning/development/WORKFLOW.md) and directory guidance.
 
@@ -52,20 +57,24 @@ A fully reused run has no new raw output. Follow each record's Run field.
 
 - `-Baseline <id>` uses an explicitly reviewed completed run. Never choose a
   baseline solely because it was last. Match fixture, kit, engine, environment
-  and runner context. The GUI executable may change for comparison. The
+  and runner context. The GUI executable may change for comparison. A route
+  whose reference data changed since the baseline runs without comparison. The
   wrapper rejects changed context and altered checks files. Previously timed
   routes start longest first within the existing scheduling rules. A comparison
-  still executes every selected route. No automatic baseline promotion.
+  still executes every selected route. No automatic baseline promotion. A run
+  that the runner marks MIXED is never stable and cannot be a baseline.
 - `-Resume <id>` continues an interrupted original run once its processes have
   stopped. Repeat the same parameters and baseline. Only single-attempt clean
   results with matching checks digests and identical source, HEAD, selection,
-  configuration and executable fingerprints are carried forward. Changed or
+  configuration, reference data and executable fingerprints are carried forward. Changed or
   absent evidence is rerun. Keep both directories. Resumed runs cannot serve
   as baselines. After a second interruption use a fresh run.
 - `-Parallel 8 -Retry 0 -TimeoutMinutes 30` are the defaults. Use
   `-Parallel 4` on a PC with fewer than about 12 cores. Run a narrow
   diagnostic in isolation with `-Parallel 1`. Set a measured timeout for long
   routes. A passing retry is FLAKY. First failures remain in the journal.
+  Each record names its attempt, that attempt's directory and its own digest.
+  When every attempt failed, the report and a later comparison use the first.
 - Each result records the raw verdict and a comparison. Matching failures use
   exact case-sensitive FAIL lines with multiplicity. A changed line, including
   a new timestamp or path, needs investigation. Delta.Added and Delta.Absent
@@ -86,7 +95,8 @@ powershell -NoProfile -File tools/regression/tests.ps1
 powershell -NoProfile -File tools/regression/integration-tests.ps1
 ```
 
-The second script compiles a stand-in using the pinned GCC. Its failures and
+The second script compiles a stand-in using the pinned GCC and runs its two
+parts side by side (about 45 s). Its failures and
 partial runs are intentional fixtures. For runner edits also run both existing
 fixture scripts under planning/gui/validation/tests with a new unique `-Work`
 directory each time. Then validate the active GUI with real windows.

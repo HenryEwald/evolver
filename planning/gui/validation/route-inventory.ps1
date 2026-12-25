@@ -66,7 +66,9 @@ foreach($method in 'parse','schedule'){
 }
 $handlers=@{}
 foreach($name in $catalog.Keys){
-    if($declared.Contains($name)){ Fail "duplicate CLI registration: $name" }
+    # Main may name a table route without registering it: it scans for the
+    # routes that need a unit pixel ratio before the application starts.
+    if($assign.ContainsKey($name)){ Fail "duplicate CLI registration: $name" }
     $declared[$name]=$true
     $handlers[$name]=$catalog[$name].Handler
 }
