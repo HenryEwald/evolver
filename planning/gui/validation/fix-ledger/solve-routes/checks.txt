@@ -1,0 +1,57 @@
+FIX-143, FIX-145, FIX-146 / Tank and channel Solve routes / 2026-12-24
+Windows 11, Qt 6.8.3, MinGW 13.1, build-gui, engine and CLI of build-native-270. Real windows off the desktop.
+
+DECISION
+  The routes looked too early. The solver was not at fault. A Solve leaves the engine ready for a moment, then
+  History sends its own dump of the new state (D-269, ModelHistory::startDump). The routes looked again 120 or
+  150 ms after the first ready boundary, found the dump running, and called the Solve unfinished.
+  Fix (1d209f80): Verify::settled() in gui/verifysettle.h waits until History has nothing left to save and the
+  engine stays idle for 150 ms. No limit or tolerance in a check of a result changed.
+  Second fix (ac953a8e): channel-physics waited 30 s for Apply. Its finest load case is a 27 MB datafile. The
+  wait is now 120 s, as in the lines beside it.
+
+BEFORE, channel-physics on 3b49fe16
+  solid-free alone   35/36     FAIL solid-free Solve ready (its Solve had ended and printed its last step)
+
+HOW EACH MODEL FAILED: probe.py (this folder)
+  It patches channel-physics, a route that takes no focus, to open, Apply and Solve the models of fluid-walls
+  and fluid-multiphase, and samples the engine with the old rule and then the new one. In all 8 models the old rule found
+  "not ready" with a History dump pending, the command after the Solve was "History state ... dump", and the Solve's
+  own outcome was ok.
+    model             Solve and old sample  settled after    energy now          recorded energy (pt2-task9, -10)
+    tank              41.4 s                44.7 s           0.58970245588963    0.58970410087798
+    bubble            47.4 s                50.1 s           5.36887725919050    not recorded
+    double            70.1 s                75.8 s           5.72516021170910    not recorded
+    wall              26.5 s                27.4 s           4.54519288148573    not recorded
+    tank-boundary     63.7 s                64.1 s           0.08519222008846    0.08518300409336
+    tank-levelset     120.1 s               120.5 s          0.08464609719958    0.08464382627261
+    catenoid          30.5 s                31.3 s           6.51101959148063    6.51101958159714
+    constraint-drop   259.5 s               260.4 s          2.60592121335763    2.60592121334875
+  Known solutions: tank energy with the floor constant -0.39983722 against -0.39978177 (1.4e-4, limit 5e-3),
+  tank pressure -1.2599053 against -1.2599210 (1.2e-5, limit 5e-3). Bubble pressures 3.1950373 and 13.852247,
+  recorded 3.1950374 and 13.852248. All volumes are at their targets.
+  tank-boundary is 1.1e-4 above its October value and takes 336 steps instead of 488. It is stationary: 300 more
+  steps leave 0.0851922200830 with step scale 0. The CLI builds from before tasks 19 and 31 give the same value, so
+  this ledger work did not change it. The old engine (build-native) gives 0.0851917 on the same file. The October
+  datafile was not kept, so the rest of the difference is not explained. The route does not compare this value.
+  catenoid and constraint-drop reach the 2000-step cap, as recorded in October.
+
+AFTER, channel-physics on ac953a8e, one group per run
+  solid-free         535/535   energy 4.83754659358816, recorded 4.83754663775945; oracle 3.2e-4 (limit 1e-3)
+  solid-vessel       519/519   the same energy; pressure 3.2250296, recorded 3.2250278; oracle 3.2239839 (2e-3)
+  loads              341/341   shape-drop 1956/1956   shape-plug 2508/2508   shape-bridge 3840/3840   shape-blob 808/808
+  drop-flat-30, -60  10618/10618 each                circle-drop-rim 1928/1928
+  shape-sleeve       stopped after 40 min: the sleeve collapses (energy 2.06, collar reference 2.90, zero-area
+                     facets). It collapses on each of 10 CLI builds, among them the old engine 2.30c, so no
+                     engine change did it. FIX-441. These groups come after solid-free in the route, which never got there.
+  circle-*, ellipse-*, limit-*, *-oracle, stability-*, gap-*, split, migrate: no result yet. They need up to hours.
+  So the whole channel-physics route has not passed: FIX-441 fails in it.
+
+NOT RUN
+  Routes fluid-walls and fluid-multiphase themselves. The runner lists them as serial, and the user has not
+  allowed serial runs. Their change is compiled and is the same call as in channel-physics.
+
+OVERLOAD
+  With 14 windows and a compile at once, loads, shape-drop and double lost their engine: Apply or Preview ended
+  early because the engine had stopped, not because a time limit had passed. The reason was not captured. All
+  three pass with fewer runs side by side.

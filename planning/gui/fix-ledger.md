@@ -2019,7 +2019,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 8
 - Card: N3 (exit route)
 - Triage: pre-existing on main: the same route on the main build of 75933a6e (main checkout bin/evolver-gui.exe, built 14 December 23:11, same engine) fails the same 6 checks, 19/25 (evidence build-arch/base-fm, not committed). Not caused by this branch.
-- Status: open
+- Status: Fixed in 1d209f80. The Solve had ended. History then dumped the new state through the same engine, and the route took that for an unfinished Solve. It now waits for History as well (gui/verifysettle.h). The tank, bubble, double and wall models each showed this cause and solve to their known values. Route fluid-multiphase itself was not run again: it is serial and needs the user's permission. [checks](validation/fix-ledger/solve-routes/checks.txt)
 
 ### FIX-144: regression route `critical-point`: stability Show mode or Restore leaves the panel saying the engine is busy
 
@@ -2045,7 +2045,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 10
 - Card: N3 (exit route)
 - Triage: pre-existing on main (base-chp); not caused by N3. Not bisected; the settle limit against the 3000-iteration convergence loop is the first thing to check.
-- Status: open
+- Status: Fixed in 1d209f80 and ac953a8e. The Solve had ended. History then dumped the new state through the same engine, and the route took that for an unfinished Solve. It now waits for History as well (gui/verifysettle.h). Groups solid-free 535/535 and solid-vessel 519/519 pass with the recorded energy and pressure. The groups after them now run, and shape-sleeve fails for another reason (FIX-441). [checks](validation/fix-ledger/solve-routes/checks.txt)
 
 ### FIX-146: regression route `fluid-walls`: tank-boundary Solve fails its ready-boundary check
 
@@ -2058,7 +2058,7 @@ main used the same numbers for stabilization entries. Before the merge on
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 11
 - Card: N2a (exit route)
 - Triage: pre-existing on main (n2a-base); not caused by FIX-048. Likely the Program runner submits its next step after a short idle gap, so `settle` sees a momentary ready boundary. Check `shell.programRunner` running state in `settle` first.
-- Status: open
+- Status: Fixed in 1d209f80. The Solve had ended. History then dumped the new state through the same engine, and the route took that for an unfinished Solve. It now waits for History as well (gui/verifysettle.h). All four models of the route showed this cause and solve. tank-boundary ends 1.1e-4 above its October energy and is stationary there. Route fluid-walls itself was not run again: it is serial and needs the user's permission. [checks](validation/fix-ledger/solve-routes/checks.txt)
 
 ### FIX-147: generator (dimensionless, gravity on): sessile drop at tension 1 diverges to infinite energy
 
@@ -5720,3 +5720,19 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 41)
 - Triage: qt_toolbar_ext_button and qt_menubar_ext_button probably draw Fusion's own arrow, not a themed icon. Not checked in the light theme.
 - Status: open
+
+### FIX-441: The sleeve starting shape collapses during Solve
+
+- Date: 2026-12-24
+- Build: ac953a8e, evolver-gui.exe of build-gui, engine and CLI of build-native-270
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: route channel-physics with EVOLVER_CC_GROUP=shape-sleeve (circle tube, volume 1, thickness 0.29, mesh 0.1).
+- Observed: the energy starts at 3.53, rests near 2.91 after about 100 steps of the first "go 4000" and then falls to 2.06. 18233 warnings "Zero area for facet" follow. The Solve was stopped after 40 min.
+- Expected: the collar reference 2.9027 within 1e-2, as recorded in November (2.9162 in planning/fluid/validation/cc-task-23/checks.txt).
+- Error text: WARNING! Zero area for facet 2862.
+- Workaround: none known
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 42)
+- Triage: 10 CLI builds collapse on the same datafile, among them the old engine 2.30c and the builds before and after task 14. So look at the datafile and its program, not at the engine: compare the seed, the axis pin and the 4000 steps before the first refinement with the November design. The energy plateau near 2.91 suggests a saddle that the long conjugate gradient run leaves. Hidden until now by FIX-145.
+- Status: Reproduced
