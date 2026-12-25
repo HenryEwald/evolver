@@ -114,7 +114,7 @@ formula: x + 2*y = 0.4
 ONE, TWO, FLATWALL = ' constraint 1', ' constraint 1 constraint 2', ' constraint 3'
 
 
-def tangential(name, head, on, toggles=(), options=(), h=1e-3):
+def tangential(name, head, on, toggles=(), options=(), h=1e-3, first=()):
     """Vertex 5 is on the constraints. Compare its force with the energy along one or two curves in them, found by moving
     the vertex and projecting it back. The other vertices keep their places."""
     def check():
@@ -125,7 +125,7 @@ def tangential(name, head, on, toggles=(), options=(), h=1e-3):
                 loop += [f'set vertex[5] {c} {c}0{f" + ({k*h!r})" if c == axis else ""}' for c in 'xyz']
                 loop += ['recalc', 'printf "@v=%.15g @v=%.15g @v=%.15g @v=%.15g\\n",vertex[5].x,vertex[5].y,vertex[5].z,total_energy']
         loop += ['printf "@v=%.15g @v=%.15g @v=%.15g\\n",vertex[5].kf[1],vertex[5].kf[2],vertex[5].kf[3]']
-        setup = ['set facet tension 0', *(t + ' on' for t in toggles), 'recalc', 'm 0', 'g 1']
+        setup = ['set facet tension 0', *(t + ' on' for t in toggles), *first, 'recalc', 'm 0', 'g 1']
         code, text = run(name, WALLS + head + '\n' + model('', on={5: on}), setup + loop, options)
         v = values(text)
         if code or 'ERROR' in text or len(v) != 51:
@@ -151,6 +151,19 @@ for place, on in (('sphere', ONE), ('two constraints', TWO)):
     cases[f'square on {place} self_similar'] = tangential(f't-self-{place}', 'parameter self_sim_coeff = 0.3\n' + SQ, on,
                                                           ['self_similar'])
     cases[f'square on {place} -q'] = tangential(f't-q-{place}', SQ, on, options=('-q',))
+
+# FIX-449: the curvature methods of named quantities. Without a constraint all three directions are free.
+H0 = 'parameter h_zero = 0.4\n'
+for method in ('sq_mean_curvature', 'eff_area_sq_mean_curvature', 'normal_sq_mean_curvature'):
+    line = f'quantity curve energy method {method} global\n'
+    for place, on in (('nothing', ''), ('sphere', ONE), ('two constraints', TWO), ('plane', FLATWALL)):
+        for label, head, toggles in (('', line, ()), (' h0', H0 + line, ()),
+                                     (' h0 self_similar', H0 + 'parameter self_sim_coeff = 0.3\n' + line, ('self_similar',)),
+                                     (' boundary_curvature', line, ('boundary_curvature',))):
+            cases[f'{method} on {place}{label}'] = tangential(f't-{method}-{place}{label}', head, on, toggles)
+        # FIX-450: each vertex has its own value
+        cases[f'{method} on {place} h0 attribute'] = tangential(f't-{method}-{place}-attr', 'define vertex attribute h_zero real\n'
+                                                                + line, on, first=['set vertex h_zero id/10'])
 
 
 def energies(name, wanted):

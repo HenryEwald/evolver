@@ -209,6 +209,9 @@ struct v_curve_t { REAL area;     /* area around vertex */
                  REAL normal[MAXCOORD]; /* for effective area */
                  REAL norm;        /* square length of normal */
                  REAL fpgradf[MAXCOORD]; /* for projection gradient part */
+                 REAL fpgradn[MAXCOORD]; /* same, of force.normal */
+                 REAL npgradn[MAXCOORD]; /* same, of normal.normal */
+                 REAL xpgradn[MAXCOORD]; /* same, of position.normal */
                  REAL vol;  /* allocated volume of vertex */
                  int sign;    /* positive if H outward */
                  REAL term;  /* for squared integrands */

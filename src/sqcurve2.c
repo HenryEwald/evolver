@@ -27,6 +27,46 @@ void sqcurve_energy_precalc (vertex_id *,REAL (*)[MAXCOORD],WRAPTYPE*);
 void sqcurve_grad_precalc (vertex_id *,edge_id *,REAL (*)[MAXCOORD],
     WRAPTYPE*);
 
+/*********************************************************************
+*
+* function: projection_turn()
+*
+* purpose:  Derivative of u.Pw as the constraint tangent plane turns, for
+*           fixed vectors u and w, where P projects to the tangent plane.
+*
+* input:    count   - number of constraints
+*           grad    - constraint gradients
+*           adft    - inverse Gram matrix times grad
+*           seconds - constraint Hessians
+* output:   turn
+*/
+
+static void projection_turn(
+  int count,
+  REAL **grad,
+  REAL **adft,
+  REAL ***seconds,
+  REAL *u,
+  REAL *w,
+  REAL *turn
+)
+{ int i,j,k;
+  REAL au[MAXCOORD],aw[MAXCOORD]; /* normal components */
+  REAL pu[MAXCOORD],pw[MAXCOORD]; /* tangential parts */
+
+  matvec_mul(adft,u,au,count,SDIM);
+  matvec_mul(adft,w,aw,count,SDIM);
+  for ( j = 0 ; j < SDIM ; j++ )
+    for ( pu[j] = u[j], pw[j] = w[j], i = 0 ; i < count ; i++ )
+    { pu[j] -= au[i]*grad[i][j];
+      pw[j] -= aw[i]*grad[i][j];
+    }
+  for ( k = 0 ; k < SDIM ; k++ )
+    for ( turn[k] = 0.0, i = 0 ; i < count ; i++ )
+      for ( j = 0 ; j < SDIM ; j++ )
+        turn[k] -= seconds[i][k][j]*(aw[i]*pu[j] + au[i]*pw[j]);
+} // end projection_turn()
+
 /***********************************************************************
 *
 *  Function: sqcurve_method_init()
@@ -140,7 +180,6 @@ void sqcurve_method_init(
      && ( sqcurve_grad_init_timestamp < global_timestamp || !v_curve )  ) 
   {
      MAT2D(a,MAXCOORD,MAXCOORD);
-     REAL af[MAXCOORD], gaf[MAXCOORD];
      MAT2D(grad,MAXCOORD,MAXCOORD);
      MAT2D(adft,MAXCOORD,MAXCOORD);
      MAT3D(seconds,MAXCOORD,MAXCOORD,MAXCOORD);
@@ -203,17 +242,11 @@ void sqcurve_method_init(
          mat_inv(a,oncount);
 
          mat_mult(a,grad,adft,oncount,oncount,SDIM);
-         matvec_mul(adft,vc->force,af,oncount,SDIM);
-         vec_mat_mul(af,grad,gaf,oncount,SDIM);
-         for ( k = 0 ; k < SDIM ; k++ )
-         { REAL sum = 0.0;
-           for ( i = 0 ; i < oncount ; i++ )
-             for ( j = 0 ; j < SDIM ; j++ )
-             { sum -= af[i]*seconds[i][k][j]*gaf[j]; /* tangential part of force */
-               sum += vc->force[j]*seconds[i][k][j]*af[i];
-             }
-           vc->fpgradf[k] = -2*sum;
-         } 
+         projection_turn(oncount,grad,adft,seconds,vc->force,vc->force,vc->fpgradf);
+         projection_turn(oncount,grad,adft,seconds,vc->force,vc->normal,vc->fpgradn);
+         projection_turn(oncount,grad,adft,seconds,vc->normal,vc->normal,vc->npgradn);
+         projection_turn(oncount,grad,adft,seconds,get_coord(vv_id),vc->normal,
+                                                              vc->xpgradn);
   
          constr_proj(TANGPROJ,oncount,con,get_coord(vv_id),
                                  vc->force,perp,NULL,NO_DETECT,NULLID);
@@ -672,7 +705,8 @@ REAL sqcurve_method_grad(struct qinfo *v_info)
        f[i] = fudge1*SDIM_dot(vc->force,vc->deriv2[i])
                    - fudge2*SDIM_dot(vc->normal,vc->deriv2[i])
                    + fudge3*(boundary_curvature_flag ? vc->star_force[i] :
-                        vc->force[i]);
+                        vc->force[i])
+                   + fudge1/2*vc->fpgradf[i] - fudge2*vc->fpgradn[i];
     }
     else 
        for ( i = 0 ; i < SDIM ; i++ ) f[i] =0.0;
@@ -730,7 +764,8 @@ REAL sqcurve_method_grad(struct qinfo *v_info)
     if ( denom != 0.0 )
     { for ( i = 0 ; i < SDIM ; i++ )
         f[i] = 18*SDIM_dot(vc->force,vc->deriv2[i])/denom*a
-          + 9*e/denom*ad[i];
+          + 9*e/denom*ad[i]
+          + 9*(vc->fpgradf[i] - e/denom*vc->npgradn[i])/denom*a;
       venergy = 9*e/denom;  /* 9 = 36/4 */
     }
     else
@@ -752,7 +787,8 @@ REAL sqcurve_method_grad(struct qinfo *v_info)
       REAL fd[MAXCOORD],simd[MAXCOORD];
       REAL aread[MAXCOORD];
       for ( i = 0 ; i < SDIM  ;i++ )
-        fd[i] = SDIM_dot(vc->normal,vc->deriv2[i])/vc->norm*3;
+        fd[i] = (SDIM_dot(vc->normal,vc->deriv2[i]) + vc->fpgradn[i]
+                   - vc->f/vc->norm*vc->npgradn[i])/vc->norm*3;
       for ( i = 0 ; i < SDIM  ;i++ )
       { aread[i] = vc->force[i]/3;
         if ( boundary_curvature_flag ) ad[i] = vc->star_force[i]/3;
@@ -761,7 +797,8 @@ REAL sqcurve_method_grad(struct qinfo *v_info)
       if ( self_similar_flag )
       { sim = selfsim_coeff*vc->vol/area;
         for ( i = 0 ; i < SDIM  ;i++ )
-        { simd[i] = (selfsim_coeff*vc->normal[i] - sim*aread[i])/area;
+        { simd[i] = (selfsim_coeff*(vc->normal[i] + vc->xpgradn[i])
+                       - sim*aread[i])/area;
           grad[i] += 2*vc->term* (- simd[i])*a;
         }
       }
@@ -830,7 +867,7 @@ REAL sqcurve_method_grad(struct qinfo *v_info)
         { h = 3*e1/denom1;
           switch ( h0_flag )
           { case H0_IN_GLOBAL: h -= h0_value; break;
-            case H0_IN_ATTR:   h -= *VREAL(headv,h0_attr); break;
+            case H0_IN_ATTR:   h -= *VREAL(tailv,h0_attr); break;
           }
           fudge11 = 4*h/denom1*vc1->area;
           fudge12 = fudge11*e1/denom1/2;
@@ -844,7 +881,7 @@ REAL sqcurve_method_grad(struct qinfo *v_info)
         { h = 3*e2/denom2;
           switch ( h0_flag )
           { case H0_IN_GLOBAL: h -= h0_value; break;
-            case H0_IN_ATTR:   h -= *VREAL(tailv,h0_attr); break;
+            case H0_IN_ATTR:   h -= *VREAL(headv,h0_attr); break;
           }
           fudge21 = 4*h/denom2*vc2->area;
           fudge22 = fudge21*e2/denom2/2;
