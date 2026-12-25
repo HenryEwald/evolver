@@ -255,10 +255,10 @@ struct Execution : std::enable_shared_from_this<Execution> {
         awaitStudyReady(sessions, w, ctx, [self, a](QString why) {
             if (!self->alive() || a->finished) return;
             const QString path = self->store.artifactPath(a->record.id, "model.fe");
-            if (!why.isEmpty() || !a->w || !a->w->replaceDesign(a->design, "Limit search probe", &why) || !a->w->loadModel(path, &why)) { self->finish(a, why.isEmpty() ? "Worker closed during load" : why, !a->w); return; }
+            if (!why.isEmpty() || !a->w || !a->w->replaceDesign(a->design, "Limit search probe", &why) || !a->w->loadModel(path, &why)) { self->fail(a, why.isEmpty() ? "Worker closed during load" : why); return; }
             awaitStudyReady(self->sessions, a->w, self->ctx, [self, a](QString why) {
                 if (!self->alive() || a->finished) return;
-                if (!why.isEmpty() || !a->w) { self->finish(a, why.isEmpty() ? "Worker closed during load" : why, !a->w); return; }
+                if (!why.isEmpty() || !a->w) { self->fail(a, why.isEmpty() ? "Worker closed during load" : why); return; }
                 a->w->appliedStudy = a->study; a->w->appliedDesign = a->design; a->w->appliedGeneration = a->w->generation();
                 a->record.engineBuild = a->w->engineBuild();
                 const QString probeId = QString::fromStdString(a->request.probeId);
@@ -276,7 +276,7 @@ struct Execution : std::enable_shared_from_this<Execution> {
                 self->enter(a, "solve");
                 runWorkspaceCommand(self->sessions, a->lane, QString::fromUtf8(commands), self->ctx, [self, a](ToolResult r) {
                     if (!self->alive() || a->finished) return;
-                    if (r.isError || !a->w) { const bool lost = !a->w || !a->w->error().isEmpty(); self->finish(a, lost ? "worker_exit: " + r.summary : r.summary, lost); return; }
+                    if (r.isError || !a->w) { self->fail(a, r.summary); return; }
                     self->measure(a);
                 }, self->req.hardSeconds);
             });
@@ -326,7 +326,7 @@ struct Execution : std::enable_shared_from_this<Execution> {
         w->queryNumericalState([self, a](QJsonObject state, QString why) {
             if (!self->alive() || a->finished) return;
             a->state = state;
-            if (!why.isEmpty() || !a->w) { self->finish(a, why.isEmpty() ? "Worker closed" : why, false); return; }
+            if (!why.isEmpty() || !a->w) { self->fail(a, why.isEmpty() ? "Worker closed" : why); return; }
             const QString applied = verifyApplied(self->req, *a->study, a->request.parameter, state);
             if (!applied.isEmpty()) { self->finish(a, applied, false); return; }
             const auto convergence = probeConvergence(state, *a->study, a->design, self->req.schedule);
@@ -341,11 +341,11 @@ struct Execution : std::enable_shared_from_this<Execution> {
     }
     void page(const std::shared_ptr<Attempt> &a, std::shared_ptr<BodyExtentReader> reader, const QString &type, int offset)
     {
-        if (!a->w) { finish(a, "Worker closed during measurement", true); return; }
+        if (!a->w) { fail(a, "Worker closed during measurement"); return; }
         auto self = shared_from_this();
         a->w->queryElements({{"type", type}, {"offset", QString::number(offset)}, {"limit", "200"}}, [self, a, reader, type, offset](QJsonObject page, QString why) {
             if (!self->alive() || a->finished) return;
-            if (!why.isEmpty() || !a->w) { self->finish(a, why.isEmpty() ? "Worker closed during measurement" : why, false); return; }
+            if (!why.isEmpty() || !a->w) { self->fail(a, why.isEmpty() ? "Worker closed during measurement" : why); return; }
             a->lastActivity = self->job.elapsedSeconds();
             a->watch->activity(a->lastActivity);
             const qint64 revision = a->w->revision();
@@ -385,8 +385,7 @@ struct Execution : std::enable_shared_from_this<Execution> {
             [self, a, s, temp, path](ToolResult r) {
                 if (!self->alive() || a->finished) return;
                 if (r.isError || !a->w) {
-                    const bool lost = !a->w || !a->w->error().isEmpty();
-                    self->finish(a, (lost ? "worker_exit: " : "dump: ") + r.summary, lost); return;
+                    self->fail(a, r.summary, "dump: "); return;
                 }
                 if (QFileInfo(path).size() <= 0) { self->finish(a, "storage: missing or empty dump", false); return; }
                 if (!self->store.copyArtifact(a->record.id, "solved.dmp", path)) {
@@ -433,6 +432,14 @@ struct Execution : std::enable_shared_from_this<Execution> {
         if (!error.isEmpty()) why += "; " + error;
         if (onEnd) { onEnd({}, root, "storage: " + why); return; }
         job.fail(why, failure(why).structured);
+    }
+    // FIX-435: a worker that is gone ends the attempt as an exit in every stage,
+    // so the retry policy applies while loading and measuring as it does in a
+    // solve. A live worker that reports an error, such as a refused model, does not.
+    void fail(const std::shared_ptr<Attempt> &a, const QString &why, const QString &label = {})
+    {
+        const bool lost = !a->w || a->w->error() == "Engine exited or failed";
+        finish(a, (lost ? QString("worker_exit: ") : label) + why, lost);
     }
     void finish(const std::shared_ptr<Attempt> &a, const QString &why, bool retryable)
     {
