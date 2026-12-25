@@ -1191,7 +1191,7 @@ Also an arbitrary number of
 <a href="constrnt.htm#parametric boundaries">parametric boundary</a>, the syntax is
 <pre>
 <em>k   x y ...</em> [FIXED] [CONSTRAINT <em>c1 c2 ...</em>]  [BARE]
-            [<em>quantityname ...</em>] [<em>methodname ...</em>]
+            [ORIENTATION <em>n</em>] [<em>quantityname ...</em>] [<em>methodname ...</em>]
 </pre>
 The syntax for a vertex on a 
 <a href="constrnt.htm#parametric boundaries">parametric boundary</a> is
@@ -1218,6 +1218,11 @@ The syntax for a vertex on a
               The given coordinates need not lie exactly on the
               constraints; they will be projected onto them.  A vertex
               on a parametric boundary cannot also be on a constraint.
+<p>
+In the <a href="model.htm#string model">string model</a>, a negative
+constraint number reverses the sign of the constraint energy and content
+integrals at this vertex.  <tt>ORIENTATION</tt> -1 does the same, and is how
+a dump file records it.
 <p>
 	      The  <a href="elements.htm#bare vertex"><tt>BARE</tt></a>
  attribute is just an instruction to the

@@ -1284,6 +1284,12 @@ manipulations create a facet with an undesired orientation.
 Example:
 <pre>   set facet[123] orientation -1
 </pre>
+In the <a href="model.htm#string model">string model</a>, orientation is also
+a read-write attribute of a vertex.  Value -1 reverses the sign of
+the constraint energy and content integrals at that vertex.
+Example:
+<pre>   set vertex[1] orientation -1
+</pre>
 
 
 <hr>
