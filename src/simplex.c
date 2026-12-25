@@ -1668,12 +1668,13 @@ REAL simplex_vector_integral_all(
   int mode
 )
 { int i,m,j,k,jj,ii,kk;
-  REAL sum,value = 0.0;
+  REAL value = 0.0;
   REAL val[MAXCOORD];
   REAL derivs[MAXCOORD][MAXCOORD];
   MAT3D(seconds,MAXCOORD,MAXCOORD,MAXCOORD);
-  REAL ****ada;
-  REAL **tr;
+  REAL ****dm; /* change of the matrix with each vertex coordinate */
+  REAL ****dc; /* change of its cofactors */
+  MAT2D(minor,MAXCOORD,MAXCOORD);
   MAT2D(mat,MAXCOORD,MAXCOORD);
   REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
   struct gauss_lag *gl = (web.modeltype == LAGRANGE) ? 
@@ -1681,12 +1682,13 @@ REAL simplex_vector_integral_all(
   int cpts = (web.modeltype == LAGRANGE) ? gl->lagpts : ctrl_num;
   REAL **gp = (web.modeltype == LAGRANGE) ? gl->gpoly : gpoly;
 
-  ada = dmatrix4(cpts,SDIM,SDIM,SDIM);
-  tr = dmatrix(0,cpts,0,SDIM);
+  dm = dmatrix4(cpts,SDIM,SDIM,SDIM);
+  dc = dmatrix4(cpts,SDIM,SDIM,SDIM);
 
   for ( m = 0 ; m < gauss2D_num ; m++ )
-  { REAL det;
-    REAL weight = sign*gauss2Dwt[m]/web.simplex_factorial;
+  { REAL weight = sign*gauss2Dwt[m]/web.simplex_factorial;
+    MAT2D(orig,MAXCOORD,MAXCOORD);
+
     for ( i = 0 ; i < web.dimension ; i++ )
        for ( j = 0 ; j < SDIM ; j++ )
           mat[i][j] = f_info->sides[0][i][j];  /* mat destroyed by det */
@@ -1695,55 +1697,73 @@ REAL simplex_vector_integral_all(
         SDIM,val+j, derivs[j],seconds[j],f_info->id);
       mat[web.dimension][j] = val[j];
     }
-    det = det_adjoint(mat,SDIM);
-
-    value += weight*det;
+    for ( i = 0 ; i < SDIM ; i++ )
+      for ( j = 0 ; j < SDIM ; j++ )
+        orig[i][j] = mat[i][j];
+    value += weight*det_adjoint(mat,SDIM);  /* cofactor of [i][j] in mat[j][i] */
     if ( mode == METHOD_VALUE ) continue;
 
     for ( k = 0 ; k < cpts ; k++ )
       for ( j = 0 ; j < SDIM ; j++ )
-      { for ( i = 0 ; i < SDIM ; i++ )
-        { for ( jj = 0; jj < SDIM ; jj++ )
-            ada[k][j][i][jj] = gp[m][k]*mat[i][web.dimension]*derivs[jj][j];
-        }
+      { for ( i = 0 ; i < web.dimension ; i++ )
+          for ( jj = 0 ; jj < SDIM ; jj++ )
+            dm[k][j][i][jj] = (jj != j) ? 0.0 : (k == 0) ? -1.0 :
+                              (k == i+1) ? 1.0 : 0.0;
+        for ( jj = 0 ; jj < SDIM ; jj++ )
+          dm[k][j][web.dimension][jj] = gp[m][k]*derivs[jj][j];
       }
-    for ( k = 1 ; k < cpts ; k++ )
-      for ( j = 0 ; j < SDIM ; j++ )
-      { for ( i = 0 ; i < SDIM ; i++ )
-         { ada[k][j][i][j] += mat[i][k-1];
-           ada[0][j][i][j] -= mat[i][k-1];
-         }
-      }
-    for ( k = 0 ; k < cpts ; k++ )
-      for ( j = 0 ; j < SDIM ; j++ )
-      { for ( i = 0,sum = 0.0 ; i < SDIM ; i++) sum += ada[k][j][i][i];
-        tr[k][j] = sum;
-      }
+
     /* gradient */
     for ( k = 0 ; k < cpts; k++ )
       for ( j = 0 ; j < SDIM ; j++ ) 
-      {  f_info->grad[k][j] += weight*tr[k][j];
-      }
+        for ( i = 0 ; i < SDIM ; i++ )
+          for ( jj = 0 ; jj < SDIM ; jj++ )
+            f_info->grad[k][j] += weight*dm[k][j][i][jj]*mat[jj][i];
     if ( mode == METHOD_GRADIENT ) continue;
 
-    /* hessian */
+    /* Hessian. The second derivative of the determinant by elements [i][j]
+       and [ii][jj] is the determinant with unit vectors in rows i and ii.
+       This holds for a zero determinant too. */
+    for ( k = 0 ; k < cpts ; k++ )
+      for ( kk = 0 ; kk < SDIM ; kk++ )
+        for ( ii = 0 ; ii < SDIM ; ii++ )
+          for ( jj = 0 ; jj < SDIM ; jj++ )
+            dc[k][kk][ii][jj] = 0.0;
+    for ( i = 0 ; i < SDIM ; i++ )
+      for ( ii = 0 ; ii < SDIM ; ii++ )
+      { if ( ii == i ) continue;
+        for ( j = 0 ; j < SDIM ; j++ )
+          for ( jj = 0 ; jj < SDIM ; jj++ )
+          { REAL c;
+            int row,col;
+            if ( jj == j ) continue;
+            for ( row = 0 ; row < SDIM ; row++ )
+              for ( col = 0 ; col < SDIM ; col++ )
+                minor[row][col] = (row == i) ? (REAL)(col == j) :
+                      (row == ii) ? (REAL)(col == jj) : orig[row][col];
+            c = determinant(minor,SDIM);
+            for ( k = 0 ; k < cpts ; k++ )
+              for ( kk = 0 ; kk < SDIM ; kk++ )
+                dc[k][kk][ii][jj] += c*dm[k][kk][i][j];
+          }
+      }
     for ( k = 0 ; k < cpts  ; k++ )
        for ( kk = 0 ; kk < cpts ; kk++ )
          for ( j = 0 ; j < SDIM ; j++ )
            for ( jj = 0 ; jj < SDIM ; jj++ )
-           { REAL h;
-             h = tr[k][j]*tr[kk][jj]/det;
+           { REAL h = 0.0;
+             int row,col;
              for ( i = 0 ; i < SDIM ; i++ ) 
                h += gp[m][k]*gp[m][kk]*seconds[i][j][jj]*mat[i][web.dimension];
-             for ( i = 0 ; i < SDIM ; i++ )
-               for ( ii = 0 ; ii < SDIM ; ii++ )
-                 h -= ada[k][j][i][ii]*ada[kk][jj][ii][i]/det;                
+             for ( row = 0 ; row < SDIM ; row++ )
+               for ( col = 0 ; col < SDIM ; col++ )
+                 h += dc[k][j][row][col]*dm[kk][jj][row][col];
              f_info->hess[k][kk][j][jj]  += weight*h;
            }
   }
 
-  free_matrix(tr);
-  free_matrix4(ada);
+  free_matrix4(dm);
+  free_matrix4(dc);
   return value;  
 } // end simplex_vector_integral_all()
 

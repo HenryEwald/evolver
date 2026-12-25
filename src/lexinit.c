@@ -2614,7 +2614,8 @@ void read_edges()
         }
        if ( web.modeltype == QUADRATIC )
        { head = vv[1]; tail = vv[0]; set_edge_midv(elist[k],vv[2]); }
-       else { head = vv[numv-1]; tail = vv[0]; }
+       else /* an edge of three or more corners is not simply first to last */
+       { head = vv[web.headvnum]; tail = vv[0]; }
        set_edge_headv(elist[k],head);
        set_edge_tailv(elist[k],tail);
        if ( web.modeltype == QUADRATIC )
@@ -2622,7 +2623,11 @@ void read_edges()
        }
        else if ( web.modeltype == LAGRANGE )
        { for ( i = 1 ; i < numv-1 ; i++ )
-          { set_attr(vv[i],Q_MIDEDGE); 
+          { int m;
+            for ( m = 0 ; m < web.dimension ; m++ ) /* corners */
+              if ( web.skel[EDGE].extreme[m] == i ) break;
+            if ( m < web.dimension ) continue;
+            set_attr(vv[i],Q_MIDEDGE); 
             set_vertex_edge(vv[i],elist[k]);
           } 
        }
@@ -3200,11 +3205,17 @@ void read_faces()
         }
       }
 
-      if ( ((web.representation == STRING) && (edge_count < 1))
-              || ((web.representation == SOAPFILM) && (edge_count < 3)) )
+      if ( (web.representation == SOAPFILM) && (edge_count < 3) )
       { sprintf(errmsg,"Face %d has too few edges.\n",k);
         kb_error(1158,errmsg,DATAFILE_ERROR);
       }
+      if ( (web.representation == STRING) && (edge_count < 1) )
+      { /* the engine can make such a facet, and dumps it */
+        sprintf(errmsg,"Face %d has no edges.\n",k);
+        kb_error(8770,errmsg,WARNING);
+      }
+      if ( valid_id(fe) )
+      {
       #ifdef MPI_EVOLVER
       if ( !split_loop_flag )
       { set_next_edge(fe,first_fe);  /* close up ring */
@@ -3227,6 +3238,7 @@ void read_faces()
       }
 	  }
       #endif
+      } /* end if any edges */
        
       if ( (web.modeltype == LAGRANGE) && (web.representation == SOAPFILM) )
       { /* read vertex list */
@@ -3238,7 +3250,7 @@ void read_faces()
         while ( (tok = gettok(INTEGER_TOK)) == INTEGER_TOK )
         { if ( vercount++ >= numv )
              kb_error(1161,"Too many vertices for facet.\n",DATAFILE_ERROR);
-          else if ( !valid_id(vlist[yylval.i]) )
+          else if ( (yylval.i >= vmaxlist) || !valid_id(vlist[yylval.i]) )
           { sprintf(errmsg,"Facet %d: vertex %d is not defined.\n",k,yylval.i);
             kb_error(1162,errmsg,RECOVERABLE /*DATAFILE_ERROR*/);
           }

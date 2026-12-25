@@ -191,9 +191,7 @@ def facets(name, model, dim, order, which):
 
 
 def edges(name, dim, order):
-    """The side of the first facet as an edge element. Its list turns, and turns back.
-
-    The reader overwrites a corner of an edge that is a triangle (FIX-419), so the list is taken as loaded."""
+    """The side of the first facet as an edge element. It loads as written (FIX-419). Its list turns, and turns back."""
     def check():
         folder = fresh(name)
         model = {2: TETRA, 3: CELL}[dim]
@@ -210,11 +208,60 @@ def edges(name, dim, order):
         a, b, c = (live(out, k) for k in 'abc')
         A, B, C = (rows(folder/f'{k}.dmp', 'edges') for k in 'abc')
         good = [code == 0, 'ERROR' not in out and 'nternal' not in out, out.count('Checks completed.') == 2,
-                near(a, b), near(a, c), len(A) == 1 and A == C, dim == 3 or A[1][0] == side,
+                near(a, b), near(a, c), len(A) == 1 and A == C, A[1][0] == side,
                 B[1][0] == reversed_list(A[1][0], dim - 1, order),
                 rows(folder/'a.dmp', 'faces') == rows(folder/'b.dmp', 'faces')]
         return all(good), (good, side, A, B, C, out[-600:])
     return check
+
+
+def integral(name, model, dim, fields, exact):
+    """simplex_vector_integral on a closed surface against the divergence theorem, and its force and Hessian against
+    differences (FIX-420)."""
+    def check():
+        folder = fresh(name)
+        lines = ''.join(f'q{i + 1}: {f}\n' for i, f in enumerate(fields))
+        quantity = f'quantity flux energy method simplex_vector_integral global\nvector_integrand:\n{lines}'
+        plain = re.sub(r'(?m)^(faces\n(?:.+\n)*?)(?=bodies)',
+                                  lambda m: re.sub(r'(?m)^(\d.*)$', r'\1 tension 0', m.group(1)),
+                       model.replace('vertices\n', quantity + 'vertices\n', 1))
+        (folder/'m.fe').write_text(plain)
+        axes = 'xyzw'[:dim + 1]
+        # total_energy at shifted vertices, then the force and the Hessian the engine gives
+        h, probes = 1e-4, []
+        spots = [(v, a) for v in range(1, dim + 3) for a in axes]
+        force = [f'printf "@F=%.15g\\n",vertex[{v}].__force[{axes.index(a) + 1}]' for v, a in spots]
+        commands = [*show('E', ['flux.value']), 'autorecalc off', 'm 0', 'g 1', *force]  # g finds the forces
+        for v, a in spots:
+            probes += [f'vertex[{v}].{a} += {h}', 'recalc', 'g 1', 'printf "@D=%.15g\\n",flux.value', *force,
+                       f'vertex[{v}].{a} -= {2*h}', 'recalc', 'g 1', 'printf "@D=%.15g\\n",flux.value', *force,
+                       f'vertex[{v}].{a} += {h}']
+        code, out = run(folder, 'm.fe', [*commands, *probes, 'recalc', 'hessian_normal off', f'ritz(-1000,{len(spots)})'])
+        value, forces, shifted = live(out, 'E'), live(out, 'F'), live(out, 'D')
+        n = len(spots)
+        if code or len(value) != 1 or len(forces) != n*(1 + 2*n) or len(shifted) != 2*n:
+            return False, (code, value, len(forces), len(shifted), out[-600:])
+        slope = [(shifted[2*i] - shifted[2*i + 1])/(2*h) for i in range(n)]
+        gradient = max(abs(s + f) for s, f in zip(slope, forces))
+        at = lambda k: forces[n*(k + 1):n*(k + 2)]
+        matrix = [[(q - p)/(2*h) for p, q in zip(at(2*i), at(2*i + 1))] for i in range(n)]
+        modes = [float(x) for x in re.findall(r'^\s*\d+\.?\s+(-?\d+\.\d+(?:e[-+]\d+)?)\s*$', out, re.M)]
+        trace, square = sum(matrix[i][i] for i in range(n)), sum(x*x for row in matrix for x in row)
+        good = [abs(value[0] - exact) < 1e-12, gradient < 1e-7, max(map(abs, slope)) > 1e-3, len(modes) == n,
+                abs(sum(modes) - trace) < 1e-6, abs(sum(m*m for m in modes) - square) < 1e-6]
+        return all(good), (good, value, exact, gradient, trace, sum(modes), square, sum(m*m for m in modes), out[-300:])
+    return check
+
+
+def crash():
+    """A vertex number far past the list, in a Lagrange facet (FIX-421)."""
+    folder = fresh('crash')
+    (folder/'m.fe').write_text(FILM)
+    run(folder, 'm.fe', ['lagrange 2', 'dump "a.dmp"'])
+    text = (folder/'a.dmp').read_text()
+    (folder/'b.fe').write_text(re.sub(r'(?m)^(\s*1 .*vertices\s+)\d+', r'\g<1>900000000', text, count=1))
+    code, out = run(folder, 'b.fe')
+    return code == 0 and 'ERROR 1162' in out and 'vertex 900000000 is not defined' in out, (code, out[-400:])
 
 
 def sample():
@@ -230,7 +277,14 @@ def sample():
     return all(good), (good, results)
 
 
-cases = {'simplex3.fe': sample}
+cases = {'simplex3.fe': sample, 'undefined vertex, Lagrange facet': crash,
+         # The first divergence is 3*z + 2*y, and its integral over the solid 5/24. In four dimensions the determinant
+         # has the sides before the field, which is minus the outward flux. There the rule averages the corners: exact
+         # for the linear field, whose divergence is 4. For the other one the facet 2 3 4 5 gives (1/2 + 1 + 1)/24 and the
+         # facet z = 0 gives -1/24.
+         'vector integral, triangles': integral('integral 2', TETRA, 2, ['x*z+y', 'y^2', 'x+z^2'], 5/24),
+         'vector integral, tetrahedra': integral('integral 3', CELL, 3, ['x^2/2', 'y*z', 'x', 'w^2'], -1/16),
+         'vector integral, linear field': integral('integral 4', CELL, 3, ['x+y', '2*y-z', 'x', 'w'], -4/24)}
 for title, model, dim in (('triangles', TETRA, 2), ('tetrahedra', CELL, 3)):
     for order in (0, 2, 3, 4):
         name = f'{title}, order {order}' if order else f'{title}, linear'

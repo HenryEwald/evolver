@@ -279,19 +279,19 @@ def name_of(*parts):
 def attach(commands, facets, warning=None, options=(), model=STRING, unchanged=False, known=None, bodies=3):
     """Run body assignments. Facets {id: edges, or None when gone} are the lists wanted at the end.
 
-    The reader refuses a facet without edges, so known gives the volumes of such a surface."""
+    Known gives the volumes of a surface with a facet that lost all its edges. Its dump loads too (FIX-418)."""
     def check():
         items = [f'body[{i}].volume' for i in range(1, bodies + 1)]
         r = Run(name_of('attach', *commands, options), model, [*show('a', items), '@a', *commands, *show('b', items),
                 '@b', 'dissolve edge[4]', '@c', 'r', '@d', 'reverse_orientation edges', '@e'], options)
         a, b = r.live('a'), r.live('b')
-        wanted = known or r.values('b', items)
+        wanted = r.values('b', items)
         if model is STRING:  # Vertex 5 is on edge 4 only, so removing the edge leaves it alone.
             for k in 'cde':
                 r.links[k] = r.links.get(k, '').replace('Vertex 5 has no edges.\n', '', 1)
         good = [r.clean('b', 'c', 'd', 'e'), all(r.edges_of('b', f) == e for f, e in facets.items()),
                 ('WARNING' in r.text) == bool(warning) and (not warning or f'WARNING {warning}' in r.text),
-                near(b, wanted, bodies)]
+                near(b, wanted, bodies), not known or near(b, known, bodies)]
         if unchanged:
             good += [r.same('a', 'b'), near(a, b, bodies)]
         return all(good), (good, {f: r.edges_of('b', f) for f in facets}, a, b, wanted, r.links)
