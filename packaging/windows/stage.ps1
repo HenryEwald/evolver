@@ -29,7 +29,10 @@ param(
 )
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-Set-Location $repo
+# FIX-443: the finally block below gives the caller's folder and PATH back.
+$callerPath=$env:PATH; $callerFolder=Get-Location
+try {
+Set-Location -LiteralPath $repo
 $utf8=New-Object System.Text.UTF8Encoding($false)
 
 function Need($path,$what) { if(-not (Test-Path -LiteralPath $path)) { throw "$what not found: $path" } }
@@ -50,6 +53,12 @@ Need $mcp 'MCP server (build with EVOLVER_BUILD_MCP=ON)'
 $objdump=Join-Path $MinGW 'bin\objdump.exe'
 Need $objdump 'objdump'
 Need $deploy 'windeployqt'; Need $Iscc 'Inno Setup compiler'
+# The compiler for the record. The cache type depends on how CMake got the
+# value: FILEPATH, STRING, or UNINITIALIZED for one given without a type.
+$cache=Join-Path $repo "$EngineBuild\CMakeCache.txt"
+Need $cache 'engine CMakeCache.txt'
+$engineCompiler=@(Select-String -LiteralPath $cache -Pattern '^CMAKE_C_COMPILER:[A-Z]+=(.+)$' | ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() })[0]
+if(-not $engineCompiler) { throw "no CMAKE_C_COMPILER in $cache" }
 # ISCC.exe carries no version resource; evolver.iss enforces the pin with
 # ISPP's Ver, and the installed version is read back here for the record.
 $isccVersion=$null
@@ -298,7 +307,7 @@ $report=@(
     "installer sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $installer).Hash.ToLower())"
     "staged files $($lines.Count), staged bytes $size"
     "toolchain: Qt 6.8.3 ($Qt), MinGW-w64 $((& "$MinGW\bin\gcc.exe" --version)[0])"
-    "engine/CLI compiler: $(Select-String -LiteralPath (Join-Path $repo "$EngineBuild\CMakeCache.txt") -Pattern '^CMAKE_C_COMPILER:(FILEPATH|STRING)=' | ForEach-Object { $_.Line.Split('=')[1] })"
+    "engine/CLI compiler: $engineCompiler"
     "Inno Setup $isccVersion ($Iscc)"
     "gui sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $gui).Hash.ToLower())"
     "engine sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $engine).Hash.ToLower())"
@@ -307,3 +316,7 @@ $report=@(
 )
 [IO.File]::WriteAllLines((Join-Path $outDir 'build.txt'),[string[]]$report,$utf8)
 $report
+} finally {
+    $env:PATH=$callerPath
+    Set-Location -LiteralPath $callerFolder.Path
+}

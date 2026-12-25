@@ -54,6 +54,8 @@ $stageScript=Join-Path $copy "packaging\$(Split-Path $Source -Leaf)\stage.ps1"
 foreach($name in 'g\gui\bin\evolver-gui.exe','g\gui\bin\evolver-mcp.exe','e\bin\evolver-engine.exe','e\bin\evolver.exe','iscc.exe','mingw\bin\objdump.exe') {
     Write-Sentinel (Join-Path $copy $name)
 }
+$cache=Join-Path $copy 'e\CMakeCache.txt'
+[IO.File]::WriteAllText($cache,"CMAKE_C_COMPILER:UNINITIALIZED=C:/kit/gcc.exe`n",$utf8)
 Copy-Item "$env:WINDIR\System32\where.exe" (Join-Path (New-Folder (Join-Path $copy 'qt\bin')) 'windeployqt.exe')
 function Invoke-Stage($out) {
     $log=Join-Path $root "stage-$([guid]::NewGuid().ToString('N')).log"
@@ -91,6 +93,29 @@ Write-Sentinel "$out\stage-cad\user.txt"
 [IO.File]::AppendAllText("$out\stage-owner.txt","$out\stage-cad`r`n",$utf8)
 $r=Invoke-Stage 'd'
 Check ($r.Refused -and (Test-Sentinel "$out\stage-cad\user.txt") -and (Test-Sentinel "$out\stage\own.txt")) 'stage: a foreign stage-cad is refused before anything is removed'
+
+# FIX-443: a failed run gives the caller's PATH and folder back, and a build
+# without a compiler on record is refused before anything is staged.
+$caller=Join-Path $root 'caller.ps1'
+[IO.File]::WriteAllText($caller,@'
+param($stage,$copy,$out)
+Set-Location $env:WINDIR; $path=$env:PATH
+try { & $stage -GuiBuild g -EngineBuild e -Out $out -Qt "$copy\qt" -MinGW "$copy\mingw" -Iscc "$copy\iscc.exe" | Out-Null; 'ended' } catch { "stopped: $_" }
+"folder kept: $((Get-Location).Path -eq $env:WINDIR)"; "path kept: $($env:PATH -ceq $path)"
+'@,$utf8)
+function Invoke-Caller($out) {
+    $log=Join-Path $root "caller-$out.log"
+    $null=Invoke-Script $caller "-stage `"$stageScript`" -copy `"$copy`" -out $out" $log
+    [IO.File]::ReadAllText($log)
+}
+$text=Invoke-Caller 'called'
+Check ($text -match 'stopped: windeployqt failed' -and $text -match 'folder kept: True' -and $text -match 'path kept: True') 'stage: the caller keeps its PATH and folder'
+foreach($record in "CMAKE_C_COMPILER:FILEPATH=`n","OTHER:STRING=x`n") {
+    [IO.File]::WriteAllText($cache,$record,$utf8)
+    $text=Invoke-Caller 'nocompiler'
+    Check ($text -match 'stopped: no CMAKE_C_COMPILER' -and -not (Test-Path "$copy\nocompiler")) 'stage: an engine build without a recorded compiler is refused before staging'
+}
+[IO.File]::WriteAllText($cache,"CMAKE_C_COMPILER:STRING=C:/kit/gcc.exe`n",$utf8)
 
 # Whole runs up to the installer compiler, with one stand-in for windeployqt,
 # objdump and ISCC. FAKE_IMPORTS lists "file=dll,dll;...".
