@@ -1,0 +1,38 @@
+FIX-015 / Pairwise control sweep (route qa-pairwise) / 2026-12-24 and 2026-12-25
+Windows 11 at 150 %, Qt 6.8.3, MinGW 13.1, build-gui, engine of build-native-270.
+Real windows on private Windows desktops, so no run took the user's focus or cursor. The route itself never moves the
+cursor. It no longer asks Windows for the foreground: it sets Qt's active window (WorkspaceEvidence::activate).
+Fix: 14217df2 (test driver only: gui/verify_qapairwise.cpp, gui/verify_input.h). The program was right in every group.
+
+THE 23 CASES BY CAUSE
+1. Submenu did not open (PW-view-030; PW-view-043 at scale 1.25): driver fault, reproduced.
+   Not intermittent: it failed in every run where PW-view-008, the same menu at the same place, ran before it (8 of 8),
+   and never alone (0 of 8) or after other cases (0 of 4). The event trace shows no hover in the second case: Qt drops a mouse move to the point of
+   the last one. A QMenu also ignores its first six moves unless the pointer goes far, and a click on a submenu item that
+   it has not noticed closes the menu. A plain Qt program (QMainWindow, one menu, Fusion style, no code of this project)
+   does the same: 2, 4 or 6 moves and a click close the menu, 8 or 11 moves and a click open the submenu.
+   The route now moves in 11 steps (VerifyInput::hover).
+2. Preferences > Theme > Light (18 cases): they passed on this branch before the fix. The words of the old failure,
+   "(submenu did not open)" for the same submenu at the same place in case after case, fit cause 1. This is inferred:
+   the build of 9 December was not run again. The Preferences menu was rebuilt since (f6d8f463).
+3. PW-editor-001, Qt warning about unique connections: program fault, fixed before by fff3d333 (FIX-237).
+4. PW-editor-047 to 049, Find did nothing visible: driver fault, reproduced (3 of 3). PW-editor-041 opens the Find bar
+   and nothing closed it, so Find had nothing left to change. The route now closes the bar with Esc, as it does the Design
+   command dialog, and checks that it closed. These cases need an open document. Without one Find is disabled (QA-018).
+Added to the entry later:
+5. PW-editor-035, Ctrl+Shift+R did nothing visible: the failure did not recur in 7 runs of the old route. In 5 of the 7 the
+   route missed the status message "Engine state refreshed", the only sign of this command: it read the status bar once, at
+   the end, and started while the load was still being read. The route now waits for the load, clears the old message and
+   keeps every message. The message is seen in 4 of 4 runs.
+6. PW-preferences-008, menu Edit did not open: not reproduced, also not by the old route beside a program that held the
+   foreground (13 of 13 keyboard cases pass there with the old and with the new route).
+Found on the way: PW-editor-045, Ctrl+End with the caret already at the end. The route now starts at the top and records
+that the caret moved.
+
+BEFORE (3a035e58)
+Scale 1 in 8 consecutive parts: 261 of 262, PW-view-030 fails.
+AFTER (14217df2)
+Scale 1, whole partition in one run, no filter: 262 of 262, 822 s, route 11/11, seven other route windows beside it.
+Scale 1.25: 124 of 124. Scale 1.5: 109 of 109. Scale 2: 108 of 108 (each in two consecutive parts).
+Beside a program that held the foreground: 15 of 15 (13 keyboard cases, PW-view-008, PW-view-030).
+bin/evolver-gui.exe and bin/evolver-gui-unit.exe are this build. No unit suite was run: only route code changed.
