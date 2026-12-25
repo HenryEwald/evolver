@@ -305,5 +305,15 @@ UNIT_SUITE(tutorialPlacement)
         clear = !p[0].collapsed && dock.contains(p[0].rect);
         for (const auto &c : buttons) clear = clear && !p[0].rect.intersects(c);
         u.check(clear, "a dock holds its tag below its header buttons");
+        // FIX-436: a field inside the highlighted dock shows its text there, clear of the field and the buttons.
+        const QRect input(20, 640, 960, 30);
+        p = placeTags(window, {dock, input}, {{input, QSize(200, 60), "auto", {dock}}}, 10, buttons);
+        clear = !p[0].collapsed && window.contains(p[0].rect) && !p[0].rect.intersects(input);
+        for (const auto &c : buttons) clear = clear && !p[0].rect.intersects(c);
+        u.check(clear, "a tag may lie in the highlighted dock around its target");
+        p = placeTags(window, {dock, input, QRect(0, 0, 1000, 640)}, {{input, QSize(200, 60), "auto", {dock}}}, 10, buttons);
+        u.check(p[0].collapsed, "a tag still covers no other highlight");
+        p = placeTags(window, {QRect(380, 280, 120, 70), button}, {{button, QSize(200, 60), "auto", {QRect(380, 280, 120, 70)}}}, 24);
+        u.check(!p[0].collapsed && !p[0].rect.intersects(QRect(380, 280, 120, 70)), "a tag leaves the surrounding highlight clear when a side is");
     }
 }

@@ -5,6 +5,8 @@
 #include <QHash>
 #include <QFile>
 #include <QPainter>
+#include <QMenuBar>
+#include <QRegularExpression>
 #include <QSvgRenderer>
 #include <QStyle>
 #include <QAction>
@@ -437,6 +439,34 @@ double Theme::contrast(const QColor &a, const QColor &b)
     return (qMax(la, lb) + 0.05) / (qMin(la, lb) + 0.05);
 }
 
+// FIX-437: the feature icons have fixed colours, chosen for a dark panel. An
+// icon drawn in a dark ink stands on a light ground, where each fixed colour
+// keeps its hue and darkens until it reads as clearly. 6:1 on the panel is
+// enough: it leaves 3:1 on the Browser, which the viewport shows through.
+static QByteArray inkedFor(QByteArray svg, const QColor &ink)
+{
+    if (Theme::contrast(ink, light.panel) < Theme::contrast(ink, dark.panel)) return svg;
+    static const QRegularExpression fixed("(?<=\")#[0-9a-fA-F]{6}(?=\")");
+    const QString text = QString::fromUtf8(svg);
+    QString out;
+    qsizetype from = 0;
+    for (auto it = fixed.globalMatch(text); it.hasNext();) {
+        const auto match = it.next();
+        QColor c(match.captured());
+        const double wanted = qMin(6.0, Theme::contrast(c, dark.panel));
+        // The ground colour itself fills the hollow handles of the sketch icons.
+        if (wanted < 1.5) c = light.panel;
+        else
+            for (float h, s, l; Theme::contrast(c, light.panel) < wanted;) {
+                c.getHslF(&h, &s, &l);
+                c = QColor::fromHslF(qMax(0.f, h), s, qMax(0.f, l - 0.01f)).toRgb();
+            }
+        out += text.mid(from, match.capturedStart() - from) + c.name();
+        from = match.capturedEnd();
+    }
+    return (out + text.mid(from)).toUtf8();
+}
+
 QIcon Theme::icon(const QString &name, const QColor &color)
 {
     static QHash<QString, QIcon> cache;
@@ -447,6 +477,7 @@ QIcon Theme::icon(const QString &name, const QColor &color)
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) return QIcon();
     QByteArray svg = file.readAll();
+    svg = inkedFor(svg, color);
     svg.replace("currentColor", color.name().toLatin1());
     QSvgRenderer renderer(svg);
     if (!renderer.isValid()) return {};
@@ -489,6 +520,48 @@ QColor Theme::readableOn(const QColor &background)
         }
     }
     return best;
+}
+
+namespace {
+// FIX-440: Fusion's own arrow is near black in both themes, and an icon set on
+// this 12 px wide button is shrunk to 6 px. The arrow is painted over the
+// button instead, at the size and in the ink of the other icons.
+class OverflowArrow : public QObject {
+public:
+    explicit OverflowArrow(QToolButton *button) : QObject(button), button(button)
+    {
+        button->setIcon({});
+        button->installEventFilter(this);
+    }
+    bool eventFilter(QObject *, QEvent *event) override
+    {
+        if (event->type() != QEvent::Paint || painting) return false;
+        painting = true;
+        QCoreApplication::sendEvent(button, event);   // the button's own paint: its hover and pressed fill
+        painting = false;
+        QRect at(0, 0, 16, 16);
+        at.moveCenter(button->rect().center());
+        const auto bar = qobject_cast<QToolBar *>(button->parentWidget());
+        QPainter p(button);
+        Theme::icon(bar && bar->orientation() == Qt::Vertical ? "chevrons-down" : "chevrons-right").paint(&p, at);
+        return true;
+    }
+private:
+    QToolButton *button;
+    bool painting = false;
+};
+}
+
+void Theme::setOverflow(QWidget *bar, const QString &name)
+{
+    auto tools = qobject_cast<QToolBar *>(bar);
+    auto more = bar->findChild<QToolButton *>(tools ? "qt_toolbar_ext_button" : "qt_menubar_ext_button", Qt::FindDirectChildrenOnly);
+    if (!more) return;
+    more->setAccessibleName(name);
+    more->setToolTip(name);
+    new OverflowArrow(more);
+    // Qt sets its own arrow again when the bar turns.
+    if (tools) QObject::connect(tools, &QToolBar::orientationChanged, more, [more] { more->setIcon({}); });
 }
 
 void Theme::themed(QAction *action, const QString &name)

@@ -108,6 +108,7 @@ class MenuBarFit : public QObject {
 public:
     MenuBarFit(QMenuBar *bar,QToolButton *search) : QObject(bar),bar(bar),search(search) {
         bar->installEventFilter(this);
+        Theme::setOverflow(bar,"More application menus");
     }
 protected:
     bool eventFilter(QObject *object,QEvent *event) override {
@@ -153,10 +154,6 @@ protected:
                         corner->adjustSize();
                         QResizeEvent relayout(bar->size(),bar->size());
                         QCoreApplication::sendEvent(bar,&relayout);
-                    }
-                    if(auto more=bar->findChild<QToolButton *>("qt_menubar_ext_button")) {
-                        more->setAccessibleName("More application menus");
-                        more->setToolTip("More application menus");
                     }
                 });
             }
@@ -1792,9 +1789,7 @@ void Shell::attachEngine(Engine *controller)
             if(bar==workspaceChrome->strip()) continue;   // D-244: labelled selectors
             const bool session=bar->objectName()=="workflow" || bar->objectName()=="workspace";
             bar->setToolButtonStyle(Qt::ToolButtonIconOnly);
-            if(auto overflow=bar->findChild<QToolButton *>("qt_toolbar_ext_button")) {
-                overflow->setAccessibleName("More toolbar actions");overflow->setToolTip("More toolbar actions");
-            }
+            Theme::setOverflow(bar,"More toolbar actions");
             for(auto a:bar->actions()) {
                 auto button=qobject_cast<QToolButton *>(bar->widgetForAction(a));
                 if(!button || a->isSeparator())continue;

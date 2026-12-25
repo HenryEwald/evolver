@@ -198,10 +198,7 @@ QWidget *WorkspaceChrome::wrap(QWidget *pages)
     drawerBar->toggleViewAction()->setVisible(false);
     drawerBar->setContextMenuPolicy(Qt::PreventContextMenu);
     drawerBar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    if(auto overflow=drawerBar->findChild<QToolButton *>("qt_toolbar_ext_button")) {
-        overflow->setAccessibleName("More drawer controls");
-        overflow->setToolTip("More drawer controls");
-    }
+    Theme::setOverflow(drawerBar,"More drawer controls");
     for(const auto &name:drawerPanes()) {
         const auto p=pane(name);
         auto action=new QAction(this);

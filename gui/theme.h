@@ -35,6 +35,9 @@ QColor readableOn(const QColor &background);  // the token text colour with the 
 // VA-05: set the icon and register it so apply() re-rasterizes it on a live switch.
 void themed(QAction *, const QString &name);
 void themed(QAbstractButton *, const QString &name);
+// The button of a QToolBar or QMenuBar that opens what does not fit: a themed
+// arrow, and `name` as its tooltip and accessible name. Call it once per bar.
+void setOverflow(QWidget *bar, const QString &name);
 
 // D-253 button roles. Every button outside the reference surfaces (the Design
 // ribbon, the workspace bar, the Evolve rail and drawer, the viewport HUD and

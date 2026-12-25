@@ -2,7 +2,11 @@
 #include "theme.h"
 #include "actions.h"
 #include "ribbonmodel.h"
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QHash>
+#include <QImage>
 UNIT_SUITE(themeContrast)
 {
     u.near(Theme::contrast(Qt::black, Qt::white), 21.0, 1e-9, "black on white is 21:1");
@@ -26,6 +30,38 @@ UNIT_SUITE(themeContrast)
         u.check(QFile::exists(QString(":/icons/evolver/") + name + ".svg"), QString("icon file ") + name);
     QFile liquid(":/icons/evolver/ev-liquid.svg");
     u.check(liquid.open(QIODevice::ReadOnly) && liquid.readAll().contains("#5aa9ff"), "liquid accent is a fixed colour");
+    // FIX-437: every icon reads on the panel of its theme, and the feature colours stay apart.
+    for (auto scheme : {Theme::Scheme::Dark, Theme::Scheme::Light}) {
+        const auto &t = Theme::tokens(scheme);
+        const QString s = scheme == Theme::Scheme::Dark ? "dark " : "light ";
+        QStringList weak;
+        auto strongest = [&](const QString &name) {
+            const QImage image = Theme::icon(name, t.text).pixmap(QSize(32, 32), 3.0).toImage();
+            QHash<QRgb, int> count;
+            for (int y = 0; y < image.height(); ++y)
+                for (int x = 0; x < image.width(); ++x)
+                    if (qAlpha(image.pixel(x, y)) == 255) ++count[image.pixel(x, y)];
+            return count;
+        };
+        for (const QString &file : QDir(":/icons/evolver").entryList({"*.svg"}, QDir::Files)) {
+            const auto count = strongest(QFileInfo(file).completeBaseName());
+            // Every flat colour of the icon, but the hollow handles filled with the ground.
+            for (auto it = count.begin(); it != count.end(); ++it)
+                if (it.value() > 60 && Theme::contrast(QColor(it.key()), t.panel) < 4.5 && Theme::contrast(QColor(it.key()), t.panel) > 1.3)
+                    weak << file + " " + QColor(it.key()).name();
+        }
+        u.check(weak.isEmpty(), s + "Evolver icons read on the panel: " + weak.join(", "));
+    }
+    auto hue = [](const char *name, const QColor &ink) {
+        const QImage image = Theme::icon(name, ink).pixmap(QSize(32, 32), 3.0).toImage();
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x)
+                if (qAlpha(image.pixel(x, y)) == 255) return image.pixelColor(x, y).hslHue();
+        return -2;
+    };
+    const QColor lightInk = Theme::tokens(Theme::Scheme::Light).text, darkInk = Theme::tokens(Theme::Scheme::Dark).text;
+    for (const char *name : {"ev-bubble", "ev-wall", "ev-pinned", "ev-constraint"})
+        u.check(qAbs(hue(name, lightInk) - hue(name, darkInk)) <= 4, QString("%1 keeps its hue in the light theme").arg(name));
 }
 
 #include "fluid/historymodel.h"

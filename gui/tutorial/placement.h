@@ -17,6 +17,7 @@ struct TagRequest {
     QRect target;        // window coordinates
     QSize size;          // the tag's full size
     QString placement;   // "auto", "right", "left", "above", "below"
+    QList<QRect> around; // rectangles in `avoid` that surround the target: the tag may lie inside them when no side is clear
 };
 
 struct TagPlacement {

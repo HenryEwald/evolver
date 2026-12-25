@@ -137,6 +137,7 @@ void Shell::buildEditorWorkspace()
     editorRibbonHost->setObjectName("editorRibbon");
     editorRibbonHost->setMovable(false); editorRibbonHost->setFloatable(false);
     editorRibbonHost->addWidget(editorWorkspace->ribbon());
+    Theme::setOverflow(editorRibbonHost,"More toolbar actions");
     addToolBarBreak(Qt::TopToolBarArea);
     addToolBar(Qt::TopToolBarArea,editorRibbonHost);
     editorRibbonHost->hide();

@@ -1,4 +1,4 @@
-// Route --verify-early-fixes: the original cases of FIX-001, 017, 018, 019, 020, 028, 182, 183 and 333.
+// Route --verify-early-fixes: the original cases of FIX-001, 017, 018, 019, 020, 028, 182, 183, 333, 436, 437 and 440.
 // The routes that first covered them assert keyboard focus, so the runner runs them alone and in front.
 // This one needs no focus and no OS input and can run beside other routes.
 #include "assist/agentoverlay.h"
@@ -78,6 +78,38 @@ int verifyEarlyFixes(Shell &shell, Engine &engine, const QString &directory)
                                     .arg(size.width()).arg(shell.width()).arg(shell.devicePixelRatioF()) + hidden.join(", "));
     }
 
+    // ---- FIX-440: the arrows that open hidden menus and toolbar actions show in both themes ----
+    // The strongest contrast between a pixel of `area` (window coordinates) and the area's corner.
+    auto contrastIn = [&](const QImage &image, const QRect &area) {
+        const double dpr = image.devicePixelRatio();
+        const QRect r = QRectF(QPointF(area.topLeft()) * dpr, QSizeF(area.size()) * dpr).toRect().intersected(image.rect());
+        double best = 0;
+        for (int y = r.top(); y <= r.bottom(); ++y)
+            for (int x = r.left(); x <= r.right(); ++x)
+                best = qMax(best, Theme::contrast(image.pixelColor(x, y), image.pixelColor(r.topLeft())));
+        return best;
+    };
+    const auto systemScheme = QGuiApplication::styleHints()->colorScheme();
+    shell.resize(820, 540);
+    for (const bool light : {false, true}) {
+        QGuiApplication::styleHints()->setColorScheme(light ? Qt::ColorScheme::Light : Qt::ColorScheme::Dark);
+        QTest::qWait(400);
+        const QImage image = shell.grab().toImage();
+        for (const char *name : {"qt_menubar_ext_button", "qt_toolbar_ext_button"}) {
+            int shown = 0;
+            double least = 99;
+            for (auto *b : shell.findChildren<QToolButton *>(name)) {
+                if (!b->isVisible() || b->window() != &shell) continue;
+                ++shown;
+                least = qMin(least, contrastIn(image, QRect(b->mapTo(&shell, QPoint(0, 0)), b->size()).adjusted(1, 1, -1, -1)));
+            }
+            check(shown && least >= 4.5, QString("%1: %2 %3 shown, arrow contrast %4 (at least 4.5)")
+                                             .arg(light ? "light" : "dark").arg(shown).arg(name).arg(least, 0, 'f', 1));
+        }
+        image.save(out.filePath(light ? "fix-440-light.png" : "fix-440-dark.png"));
+    }
+    QGuiApplication::styleHints()->setColorScheme(systemScheme);
+
     shell.resize(1600, 960);
     shell.buildEditorWorkspace();
     QTest::qWait(400);
@@ -115,6 +147,9 @@ int verifyEarlyFixes(Shell &shell, Engine &engine, const QString &directory)
                 for (const auto &c : controls)
                     if (placed[i].rect.intersects(c)) bad << QString("tag %1 at %2 covers a control at %3").arg(i + 1).arg(rect(placed[i].rect), rect(c));
             }
+            // FIX-436: the highlighted dock around the command field does not hide the callout's text.
+            check(placed.size() == 4 && !placed[3].collapsed && placed[3].rect.height() > 2 * QFontMetrics(layer->font()).height(),
+                  "the callout on the command field shows its title and text: " + (placed.size() == 4 ? rect(placed[3].rect) : QString()));
             check(bad.isEmpty() && shown > 0, QString("markers are whole and apart, %1 tags cover no control: ").arg(shown) + bad.join("; "));
         }
         Verify::captureWindow(&shell, out, "fix-017-overlay");
@@ -351,6 +386,17 @@ int verifyEarlyFixes(Shell &shell, Engine &engine, const QString &directory)
             }
             if (rows[1]) rows[1]->setCheckState(0, Qt::Checked);
             QTest::qWait(200);
+            // FIX-437: the coloured icons beside the names, right of the check box.
+            const QImage screen = shell.screen()->grabWindow(shell.winId()).toImage();
+            findRows();
+            for (int i = 0; i < 2; ++i) {
+                if (!rows[i]) continue;
+                const QRect cell = tree->visualRect(tree->indexFromItem(rows[i]));
+                const int side = tree->iconSize().isValid() ? tree->iconSize().width() : tree->style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, tree);
+                const int left = tree->style()->pixelMetric(QStyle::PM_IndicatorWidth, nullptr, tree) + 6;
+                const double c = contrastIn(screen, QRect(tree->viewport()->mapTo(&shell, cell.topLeft()) + QPoint(left, 2), QSize(side, cell.height() - 4)));
+                check(c >= 3, name + QString(": the %1 icon in the Browser has contrast %2 (at least 3)").arg(rows[i]->text(0)).arg(c, 0, 'f', 1));
+            }
             int upper = 0, lower = 0, solid = 0;
             for (const auto &s : shell.viewport->designScene().triangles) {
                 if (s.feature != "tank") continue;

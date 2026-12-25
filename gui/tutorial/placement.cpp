@@ -52,7 +52,14 @@ QList<TagPlacement> placeTags(const QRect &bounds, const QList<QRect> &avoid,
         const QSize s = req.size;
         const QRect &t = req.target;
         // Pass 0 leaves every `prefer` rectangle uncovered; pass 1 may cover one.
-        for (int pass = prefer.isEmpty() ? 1 : 0; pass < 2 && p.collapsed; ++pass) {
+        // FIX-436: each pass first keeps clear of all of `avoid`, then may cover
+        // what surrounds the target, such as a highlighted dock around a field.
+        QList<QRect> inner = avoid;
+        for (const auto &a : req.around) inner.removeAll(a);
+        const int rounds = req.around.isEmpty() ? 1 : 2;
+        for (int round = prefer.isEmpty() ? rounds : 0; round < 2 * rounds && p.collapsed; ++round) {
+            const int pass = round / rounds;
+            const QList<QRect> &blocked = round % rounds ? inner : avoid;
             auto free = [&](const QRect &r) {
                 return bounds.contains(r) && !overlaps(r.adjusted(-4, -4, 4, 4), placed) && (pass || !overlaps(r, prefer));
             };
@@ -70,7 +77,7 @@ QList<TagPlacement> placeTags(const QRect &bounds, const QList<QRect> &avoid,
                     if (slide > (vertical ? s.height() : s.width())) continue;
                     for (const int by : {slide, -slide}) {
                         const QRect r = clampAlong(at.translated(vertical ? 0 : by, vertical ? by : 0), bounds, side);
-                        if (!free(r) || overlaps(r, avoid)) continue;
+                        if (!free(r) || overlaps(r, blocked)) continue;
                         place(r, anchor);
                         return;
                     }
@@ -89,7 +96,7 @@ QList<TagPlacement> placeTags(const QRect &bounds, const QList<QRect> &avoid,
             auto inset = [&](const QPoint &at) {
                 const QRect r(at, s);
                 if (!free(r)) return false;
-                for (const auto &a : avoid)
+                for (const auto &a : blocked)
                     if (a != t && !a.contains(t) && r.intersects(a)) return false;
                 place(r, r.center());
                 return true;

@@ -424,7 +424,13 @@ void Coach::layoutTags()
         const QRect text = fm.boundingRect(QRect(0, 0, width, 2000), Qt::TextWordWrap, n.text);
         const int w = qMin(width, qMax(bm.horizontalAdvance(n.label) + markerSize() + 4, text.width())) + 16;
         const int h = bm.height() + 2 + (n.text.isEmpty() ? 0 : text.height()) + 12;
-        requests << TagRequest{n.target, QSize(w, h), n.placement};
+        // A highlight around this note's target does not block its tag; the Lesson panel does.
+        QList<QRect> around;
+        auto surrounds = [&](const QRect &r) { return r != n.target && r.contains(n.target); };
+        if (surrounds(primary_)) around << primary_.adjusted(-5, -5, 5, 5);
+        for (const auto &o : notes_)
+            if (surrounds(o.target)) around << o.target.adjusted(-3, -3, 3, 3);
+        requests << TagRequest{n.target, QSize(w, h), n.placement, around};
     }
     placed_ = placeTags(rect().adjusted(4, 4, -4, -4), avoid, requests, 10, controls_);
     const int d = markerSize();
