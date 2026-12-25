@@ -168,6 +168,27 @@ def slope(name, text, setup, dim, vertex, label):
           'energy differences of ' + label, (force, wanted) if wanted else out)
 
 
+def reload(name, text, setup, dim, vertex, label):
+    """Value and force of a model, of its dump, and of the dump of that. The dump has the attribute in an integrand."""
+    show = ['recalc', 'printf "@s %.17g\\n", qq.value', 'm 0', 'g 1',
+            *(f'printf "@s %.17g\\n", vertex[{vertex}].__force[{i}]' for i in range(1, dim + 1))]
+    out = [run(exe, name, text, [*setup, *show, f'dump "{name}d.fe"'])]
+    for i in range(2):
+        file = work/(name + 'd'*(i + 1) + '.fe')
+        dump = file.read_text() if file.exists() else ''
+        out.append(run(exe, name + 'd'*(i + 1), dump, [*show, f'dump "{name + "d"*(i + 2)}.fe"']))
+    seen = [[float(v) for v in re.findall(r'@s ([-+.\de]+)$', o, re.M)] for o in out]
+    good = len(seen[0]) == dim + 1 and any(abs(v) > 1e-6 for v in seen[0][1:]) and not re.search('ERROR|EXIT CODE', ''.join(out))
+    check(good and all(len(s) == dim + 1 and all(map(near, s, seen[0])) for s in seen[1:]), 'reload of ' + label, (seen, out[1][-500:]))
+
+
+def number(name, text, value, label):
+    """qq.value of a datafile."""
+    out = run(exe, name, text, ['recalc', 'printf "@s %.17g\\n", qq.value'])
+    seen = [float(v) for v in re.findall(r'@s ([-+.\de]+)$', out, re.M)]
+    check(len(seen) == 1 and near(seen[0], value) and 'ERROR' not in out, label, (value, out[-600:]))
+
+
 jobs = []
 
 
@@ -199,6 +220,25 @@ for make, extra, names in ((peak, '', ['mean_curvature']), (bend, '', ['mean_cur
             add(derivatives, make(extra), define('vertex', text, 1), f'{text} ({make.__name__})', text == name)
         dim, well = (3, '(x-1)^2 + x*y + 5*y^2 + 5*z^2') if make == peak else (2, '(x-1)^2 + x*y + 5*y^2')
         add(same, make(extra), define('vertex', f'{well} + {name}', 1), define('vertex', well, 1), dim, [1], f'{well} + {name} ({make.__name__})')
+
+# FIX-426: a dump has these names in its integrand, and the datafile reader must take them
+for make, dim, element, free, names in (
+        (film, 3, 'facet', 1, ['frontbody', 'backbody', 'area', 'id', 'oid']),
+        (film, 3, 'edge', 1, ['length', 'valence', 'dihedral', 'id']),
+        (cells, 2, 'edge', 2, ['frontbody', 'backbody', 'length', 'id']),
+        (peak, 3, 'vertex', 1, ['mean_curvature', 'valence', 'id']), (bend, 2, 'vertex', 1, ['mean_curvature', 'valence', 'id'])):
+    for word in names:
+        for text in ('%s*x + y^2', '(x - %s)^2 + x*y*%s'):
+            text = text.replace('%s', word)
+            add(reload, make(), define(element, text, 1), dim, free, f'{text} on {element} ({make.__name__})')
+add(reload, peak(SQUARE), define('vertex', 'sqcurve*x + y^2', 1), 3, 1, 'sqcurve*x + y^2 on vertex (peak)')
+# Such a word is no datafile keyword: a parameter or attribute of that name still wins. The vertex is at (1.5, -0.7).
+for word in ('frontbody', 'mean_curvature', 'valence', 'dihedral', 'length', 'area'):
+    quantity = f'quantity qq energy method vertex_scalar_integral\nscalar_integrand: {word}*x\n'
+    for kind, head, value in (('parameter', f'parameter {word} = 2.5\n', ''),
+                              ('attribute', f'define vertex attribute {word} real\n', f' {word} 2.5')):
+        text = bend(head + quantity).replace('1 1.5 -0.7', f'1 1.5 -0.7{value} quantity qq')
+        add(number, text, 3.75, f'{kind} named {word}')
 
 # Every pair is (Boolean term, its value) at (1.5, -0.7)
 BOOLEANS = [('(1 && x^2)', '1'), ('(0 && x^2)', '0'), ('(x^2 && 1)', '1'), ('(x && y)', '1'), ('(0 || x^2)', '1'), ('(1 || x^2)', '1'),

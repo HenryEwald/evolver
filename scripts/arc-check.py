@@ -1,4 +1,5 @@
-"""Check edge_length and the circular and spherical arc methods on single edges, and regular polygons on spheres.
+"""Check edge_length and the circular and spherical arc methods on single edges, spherical_area on single facets,
+arc tangents by popping a vertex, and regular polygons on spheres.
 
 py -3 scripts/arc-check.py <evolver CLI>
 
@@ -404,6 +405,100 @@ for method in ('spherical_arc_area_n', 'spherical_arc_area_s'):
     says(f'{method} made quadratic', model(method, [(1, 0, 0), (0, 1, 0)], (0, 1), quadratic=False),
          ['quadratic', 'recalc'], (), ['3944'])
 
+
+# ---- spherical triangles on the unit sphere ----
+def triangle(p):
+    """tan(E/2) = |a.(b x c)|/(1 + a.b + b.c + c.a)"""
+    a, b, c = map(unit, p)
+    det = sum((a[i]*(b[(i + 1) % 3]*c[(i + 2) % 3] - b[(i + 2) % 3]*c[(i + 1) % 3]) for i in range(3)), D(0))
+    return 2*angle_of(abs(det), 1 + dot(a, b) + dot(b, c) + dot(c, a))
+
+
+def facet(name, points, area=None, bound=1e-12, force=True):
+    """Value and force along the sphere. area: the value of a degenerate facet, which has no force there."""
+    def check():
+        getcontext().prec = DIGITS
+        base = [unit([D(x) for x in q]) for q in points]
+        frames, h = [tangents(q) for q in base], D(10)**-12
+        text = 'space_dimension 3\nquantity sa energy method spherical_area global\nconstraint 1\n' \
+               'formula: x^2 + y^2 + z^2 = 1\nvertices\n'
+        text += ''.join(f'{k} {" ".join(repr(float(x)) for x in q)} constraint 1\n' for k, q in enumerate(base, 1))
+        text += 'edges\n1 1 2\n2 2 3\n3 3 1\nfaces\n1 1 2 3 tension 0\n'
+        out = run(name, text, ['printf "@e=%.17g\\n",sa.value', 'm 0', 'g 1'] +
+                  [f'printf "@f=%.15g\\n",vertex[{k}].__force[{i}]' for k in (1, 2, 3) for i in (1, 2, 3)])
+        got_force, want = got('f', out), [0.0]*6
+        if area is None:
+            want = []
+            for k in range(3):
+                for frame in frames[k]:
+                    ends = [triangle([[x + s*h*y for x, y in zip(q, frame)] if j == k else q for j, q in enumerate(base)])
+                            for s in (1, -1)]
+                    want.append(float(-(ends[0] - ends[1])/(2*h)))
+        along = [sum(got_force[3*k + i]*float(frame[i]) for i in range(3)) for k in range(3) for frame in frames[k]] \
+            if len(got_force) == 9 else []
+        value = float(triangle(base)) if area is None else area
+        good = near(got('e', out), [value], bound) and not re.search(r'(?i)\bnan\b|\binf\b|ERROR|WARNING \d', out) \
+            and (near(along, want, 1e-9) if force else len(along) == 6)
+        return good, f'want {value} {want}, got {got("e", out)} {along} {out[-300:]}'
+    cases['spherical triangle ' + name] = check
+
+
+# FIX-430
+facet('general', [(1, 0, 0), (.2, 1, .3), (.1, .2, 1)])
+facet('octant', [(1, 0, 0), (0, 1, 0), (0, 0, 1)])
+facet('reversed', [(.1, .2, 1), (.2, 1, .3), (1, 0, 0)])
+facet('small', [(1, .01, 0), (1, 0, .02), (1, -.01, .01)])
+facet('over half the sphere', [(1, 0, -.2), (-.5, .8, -.3), (-.4, -.9, -.1)])
+for k, p in enumerate(([(1, 0, 0), (1, 0, 0), (0, 1, 0)], [(0, 1, 0), (1, 0, 0), (1, 0, 0)], [(1, 0, 0), (0, 1, 0), (1, 0, 0)])):
+    facet(f'two coincide {k + 1}', p, 0)
+facet('three coincide', [(1, 0, 0)]*3, 0)
+# On one great circle the area has a fold, so its force has two values and rounding decides.
+facet('on a quarter circle', globe(1, (0, 0), (30, 0), (80, 0)), 0, 1e-7, False)
+facet('around a great circle', globe(1, (0, 0), (120, 0), (240, 0)), 2*math.pi, 1e-7, False)
+
+
+# FIX-429: popping a vertex pulls out the two edges with the closest tangents, along the sum of their directions
+def popped(name, dim, arcs, pair, length=1.5):
+    """arcs: (degrees of the tangent at the vertex, degrees that it turns, part before the midpoint), all of one length.
+    A part of 0 puts the midpoint on the vertex, and 1 on the other end. Then the tangent is the chord."""
+    def check():
+        points, places, edges = [(0, 0)], [], []
+        for n, (start, turn, part) in enumerate(arcs):
+            a, t = math.radians(start), math.radians(turn)
+            place = [(x*length/t, y*length/t) for s in (part, 1)
+                     for x, y in [(math.sin(a + t*s) - math.sin(a), math.cos(a) - math.cos(a + t*s))]]
+            points += place
+            places.append(place)
+            ends = (1, 2*n + 3) if n % 2 else (2*n + 3, 1)          # half of the edges end at the vertex
+            edges.append(f'{n + 1} {ends[0]} {ends[1]} {2*n + 2}')
+        points = lift(points, dim)
+        text = f'STRING\nspace_dimension {dim}\nquadratic\nvertices\n'
+        text += ''.join(f'{k} {" ".join(repr(x) for x in q)}\n' for k, q in enumerate(points, 1))
+        text += 'edges\n' + '\n'.join(edges) + '\n'
+        out = run(name, text, ['circular_arc_draw on', 'pop vertex[1]', 'foreach vertex vv where valence == 3 do printf "@n=1\\n"']
+                  + [f'foreach vertex vv where valence == 3 and vv.id != 1 do printf "@e=%.17g\\n",vv.x[{i + 1}]'
+                     for i in range(dim)])
+        want = [0, 0]
+        for k in pair:
+            start, turn, part = arcs[k]
+            a, b = (math.cos(math.radians(start)), math.sin(math.radians(start))) if 0 < part < 1 else places[k][1]
+            r = math.hypot(a, b)
+            want = [want[0] + a/r, want[1] + b/r]
+        r = math.hypot(*want)
+        want = lift([(want[0]/r, want[1]/r)], dim)[0]
+        move = got('e', out)
+        far = math.sqrt(sum(x*x for x in move)) or 1
+        return len(got('n', out)) == 2 and far > 1e-7 and near([x/far for x in move], want, 1e-12) and 'ERROR' not in out, \
+            f'want {want}, got {got("e", out)} {out[-500:]}'
+    cases[name] = check
+
+
+for dim in (2, 3, 4):
+    # By chords the closest pair would be 2 and 3
+    popped(f'pop arcs {dim}D', dim, [(10, -80, .5), (60, 70, .3), (150, -50, .6), (265, 40, .5)], (0, 1))
+    popped(f'pop arcs {dim}D, more than half circles', dim, [(10, -200, .5), (60, 250, .6), (170, 190, .45), (265, 185, .5)], (0, 1))
+    popped(f'pop arcs {dim}D, midpoint on the vertex', dim, [(10, -80, .5), (60, 70, 0), (150, -50, .6), (265, 40, .5)], (1, 2))
+    popped(f'pop arcs {dim}D, midpoint on the other end', dim, [(10, -80, .5), (150, -50, .6), (60, 70, 1), (265, 40, .5)], (1, 2))
 
 # Regular polygons on a sphere: the shortest one with n sides around a given area
 def polygon(n, r, area, axis, method):

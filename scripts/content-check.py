@@ -356,6 +356,85 @@ for ranks in ((1, 2), (2, 1), (1, 1)):
             name = f'step, string, ranks {ranks}, side {side}, constraint {wall}'
             cases[name] = step(name, text, target, others=[(alone, ()), (alone, Q), (text, Q)])
 
+            # The dump keeps the sign of a vertex, whether the number or a command gave it.
+            for how, options in (('', ()), (', -q', Q)):
+                name = f'chain end, ranks {ranks}, side {side}, constraint {wall}{how}'
+                cases[name] = compare(name, text, [], [target - .05], options, [(), Q])
+                if wall < 0:
+                    name = f'chain end, ranks {ranks}, side {side}, orientation set{how}'
+                    cases[name] = compare(name, text.replace('constraint -1', 'constraint 1'),
+                                          ['set vertex[1] orientation -1'], [target - .05], options, [(), Q])
+
+
+def slide(name, ranks, side, sign):
+    """The end slides along wall 1 until it hits wall 2, whose integral then counts by its rank."""
+    def check():
+        folder = work/re.sub(r'\W+', '_', name.replace('-', 'm'))
+        folder.mkdir()
+        text = LOOSE.replace('RANK1', str(ranks[0])).replace('RANK2', str(ranks[1])).replace('SIDE1', str(side))
+        text = text.replace('WALL', str(sign)).replace(' volume TARGET', '').replace('2 2 1 fixed', '2 -2 1 fixed')
+        (folder/'m.fe').write_text(text)
+        state = ['recalc', 'printf "@v=%.15g\\n@v=%.15g\\n@v=%d\\n",body[1].volume,vertex[1].x,'
+                 'sum(vertex[1],hit_constraint 2)']
+        rows, texts = [], []
+        for options in ((), Q):
+            _, out = run(folder, 'm.fe', [*state, 'm .1', *(['g', *state]*12), f'dump "d{len(rows)}.dmp"'], options)
+            rows.append(volumes(out))
+            texts += re.findall(r'^.*(?:WARNING|ERROR).*$', out, re.M)
+        fresh = [volumes(run(folder, f'd{i}.dmp', state, o)[1]) for i in (0, 1) for o in ((), Q)]
+        # Area of the polygon part, then the integrals of the constraints that count
+        want = []
+        for x, hit in zip(rows[0][1::3], rows[0][2::3]):
+            inner = -((-2 - x)*.5 + 3*2 + (-2)*2.5)
+            high = max(ranks) if hit else ranks[0]
+            count = [r == high for r in ranks]        # the back body is the same region with the other sign
+            want.append((inner, sign*((2*x + x*x)*count[0] + (7 + x)*(count[1] and bool(hit)))))
+        volume = rows[0][0::3]
+        # The end term has one sign for every step: found from the first, checked on the rest.
+        good = [any(near(volume, [side*(a + s*b) for a, b in want], 13, 1e-10) for s in (1, -1)),
+                near(rows[0], rows[1], 39, 1e-10), rows[0][2:3] == [0] and rows[0][-1:] == [1],
+                all(near(f, rows[0][-3:], 3, 1e-10) for f in fresh), not texts]
+        return all(good), (good, volume, want, fresh, texts[:3])
+    return check
+
+
+for ranks in ((1, 2), (2, 1), (1, 1)):
+    for side in (1, -1):
+        for sign in (1, -1):
+            name = f'chain end meets a wall, ranks {ranks}, side {side}, constraint {sign}'
+            cases[name] = slide(name, ranks, side, sign)
+
+
+def end_energy(sign):
+    """A constraint energy at a vertex takes its sign: energy, force and reload in both modes."""
+    def check():
+        folder = work/f'energy{sign}'.replace('-', 'm')
+        folder.mkdir()
+        (folder/'m.fe').write_text(f"""string
+space_dimension 2
+constraint 1
+formula: y = 0
+energy
+e1: x^2+1
+vertices
+1 .5 0 constraint {sign}
+2 2 1 fixed
+edges
+1 1 2
+""")
+        show = ['recalc', 'printf "@v=%.15g\\n",total_energy', 'm 0', 'g 1', 'printf "@v=%.15g\\n",vertex[1].__force[1]']
+        seen = []
+        for i, options in enumerate(((), Q)):
+            seen.append(volumes(run(folder, 'm.fe', [*show, f'dump "d{i}.dmp"'], options)[1]))
+            seen += [volumes(run(folder, f'd{i}.dmp', show, o)[1]) for o in ((), Q)]
+        want = [3.25**.5 + sign*1.25, 1.5/3.25**.5 - sign]
+        return all(near(s, want, 2) for s in seen), (want, seen)
+    return check
+
+
+for sign in (1, -1):
+    cases[f'energy at a chain end, constraint {sign}'] = end_energy(sign)
+
 
 def declared(rank, value, boundary=False):
     """value: the integer in the dump, or None for a refused declaration."""
