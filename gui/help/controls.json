@@ -17936,7 +17936,7 @@
         "doc/commands.htm#eigenprobe",
         "gui/actions.cpp:fluid.stability"
       ],
-      "command": "{ local fluid_ritz_index; eigenprobe -1e-6; ritz(-1e-3,5); for (fluid_ritz_index := 1; fluid_ritz_index <= 5; fluid_ritz_index += 1) { printf \"fluid_ritz %d %.17g\\n\",fluid_ritz_index,eigenvalues[fluid_ritz_index]; }; }",
+      "command": "{ local fluid_ritz_index; eigenprobe -1e-6; ritz(-1e-3,5); for (fluid_ritz_index := 1; fluid_ritz_index <= minimum(5,sizeof(eigenvalues)); fluid_ritz_index += 1) { printf \"fluid_ritz %d %.17g\\n\",fluid_ritz_index,eigenvalues[fluid_ritz_index]; }; }",
       "manual": "commands.htm#eigenprobe",
       "act": "trigger",
       "how": "Sends `eigenprobe -1e-6` and `ritz(-1e-3,5)`, then prints each eigenvalue as a fluid_ritz line. A negative eigenvalue means the equilibrium is unstable.",
@@ -34027,7 +34027,7 @@
       "act": "trigger",
       "how": "Sends `eigenprobe -1e-6` and `ritz(-1e-3,5)`, then prints each eigenvalue as a fluid_ritz line. A negative eigenvalue means the equilibrium is unstable.",
       "when": "Use with a model generated from the Design workspace.",
-      "command": "{ local fluid_ritz_index; eigenprobe -1e-6; ritz(-1e-3,5); for (fluid_ritz_index := 1; fluid_ritz_index <= 5; fluid_ritz_index += 1) { printf \"fluid_ritz %d %.17g\\n\",fluid_ritz_index,eigenvalues[fluid_ritz_index]; }; }",
+      "command": "{ local fluid_ritz_index; eigenprobe -1e-6; ritz(-1e-3,5); for (fluid_ritz_index := 1; fluid_ritz_index <= minimum(5,sizeof(eigenvalues)); fluid_ritz_index += 1) { printf \"fluid_ritz %d %.17g\\n\",fluid_ritz_index,eigenvalues[fluid_ritz_index]; }; }",
       "effects": [
         "history"
       ],

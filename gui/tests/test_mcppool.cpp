@@ -1,6 +1,13 @@
 #include "unit.h"
 #include "mcp/enginepool.h"
+#include "mcp/sessions.h"
+#include <QCoreApplication>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
 #include <QPointer>
+#include <QTemporaryDir>
+#include <QTextStream>
 UNIT_SUITE(mcpPool)
 {
     Mcp::Policy policy; policy.budget.engines=1;
@@ -17,4 +24,40 @@ UNIT_SUITE(mcpPool)
         released=owner.acquire(&why); owner.release(released);
     }
     u.check(released.isNull(),"pool destruction owns released objects awaiting deferred deletion");
+}
+
+// FIX-407: the slot of a closed session, on the real engine with a budget of one.
+UNIT_SUITE(mcpSessionSlot)
+{
+    QString engine;
+    QDir up(QCoreApplication::applicationDirPath());
+    do {
+        for(const char *name:{"bin/evolver-engine.exe","bin/evolver-engine"}) if(engine.isEmpty() && QFile::exists(up.filePath(name))) engine=up.filePath(name);
+    } while(engine.isEmpty() && up.cdUp());
+    if(engine.isEmpty()) { QTextStream(stdout)<<"NOT RUN mcpSessionSlot: no bin/evolver-engine above this program\n"; return; }
+    QTemporaryDir tmp; Mcp::Policy policy; policy.addRoot(tmp.path(),true); policy.budget.engines=1;
+    Mcp::EnginePool pool(engine,tmp.path(),policy); Mcp::SessionManager sessions(pool,policy,tmp.path());
+    Mcp::ToolRegistry tools; Mcp::registerSessionTools(tools,sessions);
+    auto call=[&](const char *tool,const QJsonObject &args) {
+        bool done=false; Mcp::ToolResult result; Mcp::ToolContext ctx; ctx.cancelled=[] { return false; };
+        tools.find(tool)->handler(args,ctx,[&](const Mcp::ToolResult &r) { result=r; done=true; });
+        QElapsedTimer clock; clock.start();
+        while(!done && clock.elapsed()<20000) QCoreApplication::processEvents(QEventLoop::AllEvents,5);
+        u.check(done,QString(tool)+" answers"); return result;
+    };
+    auto opened=call("session_open",{});
+    u.check(!opened.isError,"the first session opens: "+opened.summary);
+    const auto refused=call("session_open",{});
+    u.check(refused.isError && refused.summary=="budget: engines","a second session is refused at once while the first is in use: "+refused.summary);
+    const auto closed=call("session_close",{{"session",opened.structured.value("session")}});
+    u.check(!closed.isError && closed.structured.value("closed")==true && !pool.settling() && pool.available()==1,"session_close answers when the slot is free");
+    opened=call("session_open",{});
+    u.check(!opened.isError,"session_open right after session_close: "+opened.summary);
+    // A job closes its workers without waiting.
+    u.check(sessions.close(opened.structured.value("session").toString()) && pool.settling(),"a closed worker still holds its slot");
+    opened=call("session_open",{});
+    u.check(!opened.isError,"session_open waits for an engine that is closing: "+opened.summary);
+    const auto unknown=call("session_close",{{"session","none"}});
+    u.check(unknown.isError && unknown.structured.value("closed")==false,"an unknown session is refused");
+    call("session_close",{{"session",opened.structured.value("session")}});
 }

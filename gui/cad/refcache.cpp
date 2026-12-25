@@ -7,7 +7,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QSaveFile>
 #include <QStandardPaths>
 #include <QtEndian>
 #include <cmath>
@@ -329,10 +328,10 @@ std::optional<RefData> decodeCache(const QByteArray &bytes, QString *error)
 bool writeCache(const QString &path, const RefData &d, QString *error)
 {
     QDir().mkpath(QFileInfo(path).absolutePath());
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly) || file.write(encodeCache(d)) < 0 || !file.commit()) {
+    QString problem;
+    if (!AtomicWrite::replace(path, encodeCache(d), &problem)) {
         if (error)
-            *error = "Cannot write " + QFileInfo(path).fileName() + ": " + file.errorString();
+            *error = "Cannot write " + QFileInfo(path).fileName() + ": " + AtomicWrite::reason(path, problem);
         return false;
     }
     return true;

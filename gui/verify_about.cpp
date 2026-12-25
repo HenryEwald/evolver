@@ -1,3 +1,4 @@
+#include "verifyclipboard.h"
 #include "about.h"
 #include "commandhistory.h"
 #include "engine.h"
@@ -85,8 +86,7 @@ int verifyAbout(Shell &shell,Engine &engine,const QString &directory)
         auto previous=new QMimeData;
         if(const auto current=clipboard->mimeData())
             for(const auto &format:current->formats()) previous->setData(format,current->data(format));
-        QTest::mouseClick(copy,Qt::LeftButton);
-        const auto copied=clipboard->text();
+        const auto copied=Verify::copiedText([&] { QTest::mouseClick(copy,Qt::LeftButton); });
         clipboard->setMimeData(previous);
         check(copy->text()=="Copied","Copy system info confirms on the button");
         check(QTest::qWaitFor([&] { return copy->text()=="Copy system info"; },3000),

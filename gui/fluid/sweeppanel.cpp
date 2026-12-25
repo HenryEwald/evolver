@@ -1,3 +1,4 @@
+#include "../atomicwrite.h"
 #include "theme.h"
 #include "../shell.h"
 #include "../criticalpanel.h"
@@ -22,7 +23,6 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
-#include <QSaveFile>
 #include <QScrollBar>
 #include <QScrollArea>
 #include <QSignalBlocker>
@@ -360,6 +360,5 @@ bool Shell::exportFluidSweep(const QString &path)
     if(fluidSweepRows.isEmpty()) return false;
     QString refusal;
     if(TestWritePolicy::writeRefused(path,&refusal)) { statusBar()->showMessage(refusal); return false; }
-    QSaveFile file(path);const auto bytes=Fluid::sweepCsv(fluidSweepRows);
-    return file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size()&&file.commit();
+    return AtomicWrite::replace(path,Fluid::sweepCsv(fluidSweepRows),&refusal);
 }

@@ -1,5 +1,6 @@
 // D-238 Task 30: see programrunner.h. Moved from gui/programs.cpp; the
 // comments that explain a guard or a measurement are kept with it.
+#include "../atomicwrite.h"
 #include "ide/programrunner.h"
 #include "../commandhistory.h"
 #include "actions.h"
@@ -13,7 +14,6 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonObject>
-#include <QSaveFile>
 #include <QTimer>
 #include <functional>
 
@@ -38,9 +38,9 @@ int lineInBlock(const ProgramEmission &emission,const AuthorId &block,int line)
 
 bool writeBytes(const QString &path,const QByteArray &bytes,QString *why)
 {
-    QSaveFile file(path);
-    if(!file.open(QIODevice::WriteOnly) || file.write(bytes)!=bytes.size() || !file.commit()) {
-        if(why) *why="could not write "+QDir::toNativeSeparators(path)+": "+file.errorString();
+    QString problem;
+    if(!AtomicWrite::replace(path,bytes,&problem)) {
+        if(why) *why="could not write "+QDir::toNativeSeparators(path)+": "+AtomicWrite::reason(path,problem);
         return false;
     }
     return true;

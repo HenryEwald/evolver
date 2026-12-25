@@ -2,6 +2,7 @@
 #include "commandhistory.h"
 #include "feedback.h"
 #include "shell.h"
+#include "verifyclipboard.h"
 #include "verifycapture.h"
 
 #include <QAction>
@@ -114,13 +115,14 @@ int verifyViewportImage(Shell &shell,Engine &engine,const QString &directory)
         for(const auto &format:current->formats()) previous->setData(format,current->data(format));
         if(current->hasImage()) previous->setImageData(current->imageData());
     }
-    auto verifyClipboard=[&](const QImage &expected,const QString &control) {
-        const auto image=clipboard->image();
+    auto verifyClipboard=[&](const QImage &expected,const QString &control,const std::function<void()> &press) {
+        bool nativeDib=false;
+        const auto image=Verify::copied(press,[&] {
 #ifdef Q_OS_WIN
-        const bool nativeDib=windowsClipboardImageSize()==expected.size();
-#else
-        const bool nativeDib=false;
+            nativeDib=windowsClipboardImageSize()==expected.size();
 #endif
+            return clipboard->image();
+        });
         check(!expected.isNull() && nativeDib && image.convertToFormat(QImage::Format_RGB32)==expected,
               control+" writes the rendered viewport to the Windows clipboard");
         check(feedback(Feedback::Kind::Good,"Viewport image copied to the clipboard"),
@@ -129,24 +131,24 @@ int verifyViewportImage(Shell &shell,Engine &engine,const QString &directory)
     };
 
     const auto expected=frame();
-    copy->trigger();
-    verifyClipboard(expected,"View menu");
+    verifyClipboard(expected,"View menu",[&] { copy->trigger(); });
     clipboard->clear();
     const auto contextExpected=frame();
     bool selectedCopy=false;
-    QTimer::singleShot(0,&shell,[&] {
-        if(auto menu=shell.contextMenu.data()) {
-            if(menu->isVisible() && menu->actions().contains(copy)) {
-                menu->setActiveAction(copy);
-                selectedCopy=true;
-                QTest::keyClick(menu,Qt::Key_Return);
+    verifyClipboard(contextExpected,"Viewport context menu",[&] {
+        QTimer::singleShot(0,&shell,[&] {
+            if(auto menu=shell.contextMenu.data()) {
+                if(menu->isVisible() && menu->actions().contains(copy)) {
+                    menu->setActiveAction(copy);
+                    selectedCopy=true;
+                    QTest::keyClick(menu,Qt::Key_Return);
+                }
+                menu->close();
             }
-            menu->close();
-        }
+        });
+        QTest::mouseClick(viewport,Qt::RightButton,Qt::NoModifier,QPoint(8,8));
     });
-    QTest::mouseClick(viewport,Qt::RightButton,Qt::NoModifier,QPoint(8,8));
     check(selectedCopy,"right-click on empty viewport space offers the same Copy action");
-    verifyClipboard(contextExpected,"Viewport context menu");
 
 #ifdef Q_OS_WIN
     clipboard->clear();

@@ -1,4 +1,5 @@
 // D-258 Task 9: the fix ledger. See fixledger.h and plan section 4.7.
+#include "../atomicwrite.h"
 #include "assist/fixledger.h"
 #include "../appsettings.h"
 
@@ -12,7 +13,6 @@
 #include <QJsonDocument>
 #include <QLockFile>
 #include <QRegularExpression>
-#include <QSaveFile>
 #include <QSettings>
 #include <QStandardPaths>
 
@@ -214,10 +214,9 @@ QString FixLedger::recordImpl(FixEntry e, QString *error,bool importing)
         lines << "- Status: " + oneLine(e.status) << "";
     }
 
-    QSaveFile out(file);
-    if (!out.open(QIODevice::WriteOnly)
-        || out.write(lines.join(eol).toUtf8()) < 0 || !out.commit()) {
-        *error = "Cannot write the fix ledger " + file + ": " + out.errorString();
+    QString problem;
+    if (!AtomicWrite::replace(file, lines.join(eol).toUtf8(), &problem)) {
+        *error = "Cannot write the fix ledger " + problem;
         return {};
     }
     return id;

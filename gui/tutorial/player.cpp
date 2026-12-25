@@ -1,4 +1,5 @@
 #include <QToolButton>
+#include "../atomicwrite.h"
 #include "ide/editorworkspace.h"
 // Guided tutorials: native player, dock and overlay (see player.h).
 #include "theme.h"
@@ -44,7 +45,6 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScrollArea>
-#include <QSaveFile>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
@@ -1055,8 +1055,8 @@ void Player::documentDetached(const QString &designPath, const QByteArray &sourc
     const QString folder = QDir::cleanPath(practiceRoot + "/" + session_.lesson().id + "/detached");
     QDir().mkpath(folder);
     const QString path = folder + "/" + QFileInfo(copy).completeBaseName() + ".fe";
-    QSaveFile out(path);
-    if (!out.open(QIODevice::WriteOnly) || out.write(source) != source.size() || !out.commit()) {
+    QString problem;
+    if (!AtomicWrite::replace(path, source, &problem)) {
         setFeedback("Could not keep the detached source in " + QDir::toNativeSeparators(folder) + ".", true);
         render();
         return;
@@ -1754,8 +1754,8 @@ bool Player::openExercise(bool overwrite, QString *why)
             path = QString("%1/%2-%3.%4").arg(folder, base.completeBaseName()).arg(k).arg(base.suffix());
             if (!QFileInfo::exists(path) && !taken(path)) break;
         }
-    QSaveFile out(path);
-    if (!out.open(QIODevice::WriteOnly) || out.write(source) != source.size() || !out.commit()) {
+    QString problem;
+    if (!AtomicWrite::replace(path, source, &problem)) {
         if (why) *why = "Could not write the practice copy " + QDir::toNativeSeparators(path) + ".";
         return false;
     }

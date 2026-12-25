@@ -1,3 +1,4 @@
+#include "../atomicwrite.h"
 #include "theme.h"
 #include "../commandhistory.h"
 #include "../shell.h"
@@ -22,7 +23,6 @@
 #include <algorithm>
 #include <QFile>
 #include <QFileDialog>
-#include <QSaveFile>
 #include "../testwritepolicy.h"
 #include "../export/stlexportpanel.h"
 #include "../export/sequencepanel.h"
@@ -353,7 +353,7 @@ bool Shell::exportFluidResults(const QString &path) {
         return false;
     QString refusal;
     if(TestWritePolicy::writeRefused(path,&refusal)) { statusBar()->showMessage(refusal); return false; }
-    QSaveFile file(path);return file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size()&&file.commit();
+    return AtomicWrite::replace(path,bytes,&refusal);
 }
 QString Shell::fluidResultsRequestMismatch() const {
     if(!fluidResultsRequest||fluidResultsRequest->path!=fluidResultsPending)return "no request record";

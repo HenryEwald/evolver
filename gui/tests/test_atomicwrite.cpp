@@ -2,6 +2,7 @@
 // FIX-071, FIX-152: a save meets another program that has the file open.
 #include "unit.h"
 #include "atomicwrite.h"
+#include "mcp/runstore.h"
 #include "research/project.h"
 #include <QDir>
 #include <QTemporaryDir>
@@ -73,6 +74,33 @@ UNIT_SUITE(atomicWriteBusy)
     int writes=0;
     u.check(!AtomicWrite::replace(path,"short",&why,[&writes](QSaveFile &file,const QByteArray &data) { ++writes; return file.write(data.left(2)); }) &&
             writes==1,"an incomplete write is not tried again");
+
+    // FIX-442: a pair is replaced with the same patience, and whole or not at all.
+    const QString first=dir.filePath("pair.csv"),second=first+".json";
+    auto pair=[&](const QByteArray &bytes) { why.clear(); return AtomicWrite::replaceTogether({{first,bytes},{second,bytes+"-record"}},true,&why); };
+    u.check(pair("one"),"write a pair: "+why);
+    for(const auto &busy:{first,second}) {
+        Reader reader(busy,150);
+        const bool saved=pair("two");
+        u.check(reader.held && saved && bytesOf(first)=="two" && bytesOf(second)=="two-record","a pair waits for a program that reads one of its files: "+why);
+        u.check(pair("one"),"write it again: "+why);
+    }
+    const auto files=dir.entryList(QDir::Files);
+    {
+        Reader reader(second,1500);
+        u.check(reader.held && !pair("three"),"a pair with a file that stays open is refused: "+why);
+        u.check(bytesOf(first)=="one" && bytesOf(second)=="one-record" && dir.entryList(QDir::Files)==files,"the refused pair is unchanged and leaves no other file");
+    }
+    {
+        dir.mkdir("project");
+        Mcp::RunStore store(dir.filePath("project"));
+        QString folder;
+        const auto run=store.create("replay_cli",&folder);
+        u.check(store.writeArtifact(run,"note.json","one"),"write a run file: "+store.error());
+        Reader reader(store.artifactPath(run,"note.json"),150);
+        const bool saved=store.writeArtifact(run,"note.json","two",true);
+        u.check(reader.held && saved && bytesOf(store.artifactPath(run,"note.json"))=="two","a run file save waits too: "+store.error());
+    }
 
     const QByteArray manifest="{\"kind\":\"evolver-research-project\",\"format_version\":1,\"id\":\"t\",\"targets\":"
         "[{\"id\":\"T\",\"gate\":{\"kind\":\"abs\"},\"trace\":{\"approved_by\":\"someone\"}}]}";

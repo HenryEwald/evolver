@@ -47,10 +47,10 @@ bool EnginePool::reserveProcess(QString *why)
     if(active.size()+closing.size()+processes>=policy.budget.engines) { *why="over_budget"; return false; }
     ++processes; return true;
 }
-void EnginePool::release(HeadlessWorkspace *w)
+void EnginePool::release(HeadlessWorkspace *w,std::function<void()> done)
 {
-    if(!active.remove(w)) return;
+    if(!active.remove(w)) { if(done) done(); return; }
     closing.insert(w); QPointer<EnginePool> self(this);
-    w->shutdown([self,w] { if(self) self->closing.remove(w); w->deleteLater(); });
+    w->shutdown([self,w,done] { if(self) self->closing.remove(w); w->deleteLater(); if(self && done) done(); });
 }
 }

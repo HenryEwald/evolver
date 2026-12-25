@@ -11,7 +11,8 @@ public:
     HeadlessWorkspace *acquire(QString *why,QString *pinnedBuild=nullptr);
     bool matchesBuild(const QString &build) const;
     QString build() const; // SHA-256 of the engine file, empty when unreadable
-    void release(HeadlessWorkspace *);
+    // `done` runs once the engine has ended and its slot is free.
+    void release(HeadlessWorkspace *,std::function<void()> done={});
     bool reserveProcess(QString *why);
     void releaseProcess() { if(processes>0) --processes; }
     int inUse() const { return active.size(); }

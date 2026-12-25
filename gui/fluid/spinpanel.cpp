@@ -1,3 +1,4 @@
+#include "../atomicwrite.h"
 #include "spinpanel.h"
 #include "../shell.h"
 #include "../theme.h"
@@ -15,7 +16,6 @@
 #include <QPainter>
 #include <QPointer>
 #include <QPushButton>
-#include <QSaveFile>
 #include <cmath>
 namespace Fluid {
 namespace {
@@ -122,10 +122,8 @@ bool saveSpinReview(Shell &shell, const QString &path, QString *why)
         *why = study.errors.isEmpty() ? "The design has no fluid to write." : study.errors.join("; ");
         return false;
     }
-    QSaveFile file(path);
-    if (file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit())
-        return true;
-    *why = "Could not write " + path + ": " + file.errorString();
+    if (AtomicWrite::replace(path, bytes, why)) return true;
+    *why = "Could not write " + *why;
     return false;
 }
 void buildSpinSection(Shell &shell, QFormLayout *form)

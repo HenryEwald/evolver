@@ -1,6 +1,7 @@
 #include "unit.h"
 #include "actions.h"
 #include "criticalpoint.h"
+#include "fluid/results.h"
 #include "fluid/meshloop.h"
 #include "fluid/meshtarget.h"
 #include <QCoreApplication>
@@ -432,6 +433,24 @@ UNIT_SUITE(criticalRestore) {
     };
     EngineState e; e.soapfilm = false;
     ClassifyOptions classify; classify.engine = e; classify.normalModes = true; classify.ritzCount = 1;
+    {
+        // FIX-431: one free vertex has fewer modes than Classify and the fluid check list.
+        const RestoreModel small{"one free vertex", "constraint 1\nformula: z\n"
+            "vertices\n1 0 0 0 fixed\n2 0.4 0.3 0 constraint 1\n3 1 0 0 fixed\nedges\n1 1 2\n2 2 3\n", 1, ""};
+        auto few = classify; few.ritzCount = 5;
+        for (bool normal : {true, false}) {
+            few.normalModes = normal;
+            const QString log = run(small, "g 20\n" + stateLine("BEFORE", 1) + classifyCommand(few) + "\n" + stateLine("AFTER", 1) + "printf \"DONE\\n\"\n");
+            const auto r = parseClassify(log, 1e-6, few);
+            u.check(r.valid && r.restored && !r.ritz.isEmpty() && r.ritz.size() < 5 && r.ritz.size() == r.negative + r.zero + r.positive,
+                    QString("%1 modes of 5 asked are classified: %2").arg(r.ritz.size()).arg(r.error));
+            const auto before = stateOf(log, "BEFORE");
+            u.check(!before.isEmpty() && before == stateOf(log, "AFTER"), "Classify puts the small model back");
+        }
+        const QString log = run(small, "g 20\n" + Fluid::stabilityCommand() + "\nprintf \"DONE\\n\"\n");
+        const auto s = Fluid::parseStability(log);
+        u.check(s.valid && !s.values.isEmpty() && s.values.size() < 5, "the fluid stability check lists the modes there are");
+    }
     for (const auto &m : restoreModels) {
         auto state = [&](const char *tag) { return stateLine(tag, m.constraints); };
         auto same = [&](const QString &log, const QString &what) {

@@ -10,6 +10,7 @@
 #include "commandhistory.h"
 #include "appsettings.h"
 #include "shell.h"
+#include "verifyclipboard.h"
 #include "theme.h"
 #include "console/aihelp.h"
 #include "console/consoleinput.h"
@@ -305,8 +306,8 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
         auto *copy=menu?menu->findChild<QAction *>("historyCopy"):nullptr;
         auto *again=menu?menu->findChild<QAction *>("historyRunAgain"):nullptr;
         check(copy && again && copy->isEnabled() && again->isEnabled(),"the History row menu offers Run again and Copy");
-        if(copy) copy->trigger();
-        check(QGuiApplication::clipboard()->text()==command,"Copy puts the exact command on the clipboard ("+command+")");
+        const auto copied=copy?Verify::copiedText([&] { copy->trigger(); }):QString();
+        check(copied==command,"Copy puts the exact command on the clipboard ("+command+")");
         const auto records=shell.historyRecords.size();
         if(again) again->trigger();
         if(menu) menu->close();

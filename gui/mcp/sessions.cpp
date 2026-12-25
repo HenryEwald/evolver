@@ -22,12 +22,13 @@ SessionManager::SessionManager(EnginePool &engines,Policy &p,QString directory,Q
 Workspace *SessionManager::find(const QString &id) const { return workspaces.value(id).data(); }
 QString SessionManager::addWorkspace(Workspace *w,const QString &name)
 { const QString id=name.isEmpty()?"h"+QString::number(next++):name; if(workspaces.contains(id)) return {}; workspaces.insert(id,w); return id; }
-bool SessionManager::close(const QString &id)
+bool SessionManager::close(const QString &id,std::function<void()> done)
 {
     auto *w=find(id); if(!w) return false;
     workspaces.remove(id);
     histories.remove(id);
-    if(auto *headless=dynamic_cast<HeadlessWorkspace*>(w)) pool.release(headless);
+    if(auto *headless=dynamic_cast<HeadlessWorkspace*>(w)) pool.release(headless,std::move(done));
+    else if(done) done();
     return true;
 }
 QJsonArray SessionManager::listJson() const
@@ -68,7 +69,22 @@ void SessionManager::open(const QJsonObject &args,ToolContext ctx,ToolReply repl
         if(!design) { reply(failure(error.isEmpty()?"Invalid design document":error)); return; }
     }
     auto *w=pool.acquire(&error);
-    if(!w) { reply(failure(error)); return; }
+    if(w || !pool.settling()) { if(w) start(w,model,design,ctx,reply); else reply(failure(error)); return; }
+    // FIX-407: an engine that is closing, after a job for example, still holds
+    // its slot. It ends within the pool's 5 s deadline, so wait for it.
+    auto *slot=new QTimer(this); slot->setInterval(20); QElapsedTimer waited; waited.start();
+    connect(slot,&QTimer::timeout,this,[this,slot,waited,model,design,ctx,reply] {
+        QString why; HeadlessWorkspace *w=nullptr;
+        if(ctx.cancelled && ctx.cancelled()) why="Cancelled";
+        else if(!(w=pool.acquire(&why)) && pool.settling() && waited.elapsed()<10000) return;
+        slot->stop(); slot->deleteLater();
+        if(w) start(w,model,design,ctx,reply); else reply(failure(why));
+    });
+    slot->start();
+}
+void SessionManager::start(HeadlessWorkspace *w,const QString &model,const std::optional<Fluid::FluidDesign> &design,ToolContext ctx,ToolReply reply)
+{
+    QString error;
     const QString id=addWorkspace(w);
     if(!model.isEmpty() && !w->loadModel(model,&error)) { close(id); reply(failure(error)); return; }
     auto *timer=new QTimer(this); timer->setInterval(20); QElapsedTimer elapsed; elapsed.start();
@@ -97,7 +113,11 @@ void registerSessionTools(ToolRegistry &tools,SessionManager &sessions)
     s.name="session_close"; s.title="Close session"; s.description="Close an owned session and stop its engine."; s.destructive=true;
     s.outputSchema=objectSchema({{"closed",prop("boolean",{})}}, {"closed"});
     s.inputSchema=objectSchema({{"session",prop("string","Session id")}}, {"session"});
-    s.handler=[&sessions](const QJsonObject &args,ToolContext,ToolReply reply) { const bool closed=sessions.close(args.value("session").toString()); reply({{{"closed",closed}},closed?"Session closed":"Unknown session",{},!closed}); }; tools.add(s);
+    s.handler=[&sessions](const QJsonObject &args,ToolContext,ToolReply reply) {
+        // FIX-407: the reply comes when the engine has ended, so its slot is free.
+        if(!sessions.close(args.value("session").toString(),[reply] { reply({{{"closed",true}},"Session closed",{},false}); }))
+            reply({{{"closed",false}},"Unknown session",{},true});
+    }; tools.add(s);
     s.name="session_list"; s.title="List sessions"; s.description="List the current workspaces."; s.readOnly=true; s.destructive=false; s.idempotent=true;
     s.outputSchema=objectSchema({{"sessions",prop("array",{})}}, {"sessions"});
     s.inputSchema=objectSchema({},{});

@@ -2,10 +2,11 @@
 #include "toolregistry.h"
 namespace Mcp {
 class SessionManager; class JobManager; class EnginePool;
-class RunStore;
+class RunStore; struct JobRecord;
 QString replayVerdict(const QByteArray &output,const QString &expected);
 QString isolateReplayOutputs(const QString &commands,QJsonObject *paths);
 bool verifyReplayArtifacts(RunStore &,const QString &run,const QJsonObject &hashes,QString *why,bool warmStart=false);
+ToolResult replayReply(const JobRecord &); // the answer of replay_cli after its first wait
 class ReplayLog {
 public:
     ReplayLog(RunStore &,QString work);

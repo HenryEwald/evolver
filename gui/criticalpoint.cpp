@@ -219,11 +219,14 @@ QString classifyCommand(const ClassifyOptions &o)
     // With negative modes the shift is moved below the lowest eigenvalue
     // (doubling until no eigenvalue is below it), so ritz lists the lowest
     // ones, negatives first; otherwise it lists the ones nearest zero.
+    // ritz sizes eigenvalues to the modes it found: a small model has fewer
+    // than asked, and reading past them would end the command before the
+    // surface is put back (FIX-431).
     body += "printf \"gui_cp_probe\\n\"; " + probeCounts(o.study) + "; gui_cp_ng := eigen_neg; gui_cp_sh := -1e-3; gui_cp_j := 0; "
             "if gui_cp_ng > 0 then { gui_cp_sh := -1; eigenprobe gui_cp_sh; while (eigen_neg > 0 and gui_cp_j < 60) do { gui_cp_sh := 2*gui_cp_sh; eigenprobe gui_cp_sh; gui_cp_j += 1 } }; "
             "gui_cp_rc := " + QString::number(ritz) + " + minimum(gui_cp_ng, 10); "
             "printf \"gui_cp_shift %.17g\\n\", gui_cp_sh; ritz(gui_cp_sh, gui_cp_rc); "
-            "for (gui_cp_k := 1; gui_cp_k <= gui_cp_rc; gui_cp_k += 1) { printf \"gui_ritz %d %.17g\\n\", gui_cp_k, eigenvalues[gui_cp_k] }; ";
+            "for (gui_cp_k := 1; gui_cp_k <= minimum(gui_cp_rc, sizeof(eigenvalues)); gui_cp_k += 1) { printf \"gui_ritz %d %.17g\\n\", gui_cp_k, eigenvalues[gui_cp_k] }; ";
     body += QString("printf \"gui_cp_settings %d %d %d\\n\", ") + (o.linearMetric ? "1" : "0") + ", " + (o.normalModes ? "1" : "0") + ", "
             + (o.study.gapConstant != 0 ? "1" : "0") + "; ";
     body += w.off;

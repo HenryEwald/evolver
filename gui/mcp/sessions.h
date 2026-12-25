@@ -10,7 +10,8 @@ public:
     SessionManager(EnginePool &pool,Policy &policy,QString project,QObject *parent=nullptr);
     Workspace *find(const QString &id) const;
     QString addWorkspace(Workspace *,const QString &name={});
-    bool close(const QString &id);
+    // `done` runs once the session's engine has ended; false for an unknown id.
+    bool close(const QString &id,std::function<void()> done={});
     QJsonArray listJson() const;
     void open(const QJsonObject &,ToolContext,ToolReply);
     void record(const QString &id,const QJsonObject &entry);
@@ -20,6 +21,7 @@ public:
     bool usageRecorded=true;
     std::function<double()> remainingSeconds;
 private:
+    void start(HeadlessWorkspace *,const QString &model,const std::optional<Fluid::FluidDesign> &,ToolContext,ToolReply);
     EnginePool &pool; int next=1;
     QMap<QString,QPointer<Workspace>> workspaces;
     QMap<QString,QJsonArray> histories;

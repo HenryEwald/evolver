@@ -170,12 +170,12 @@ QString virtualWorkCommand(const QString &parameter) {
 }
 QString stabilityCommand() {
     return "{ local fluid_ritz_index; "+Actions::preview(*Actions::find("analysis.eigenprobe"),{{"probe","-1e-6"}},nullptr)+"; "+
-        Actions::preview(*Actions::find("analysis.ritz"),{{"shift","-1e-3"},{"count","5"}},nullptr)+"; for (fluid_ritz_index := 1; fluid_ritz_index <= 5; fluid_ritz_index += 1) { printf \"fluid_ritz %d %.17g\\n\",fluid_ritz_index,eigenvalues[fluid_ritz_index]; }; }";
+        Actions::preview(*Actions::find("analysis.ritz"),{{"shift","-1e-3"},{"count","5"}},nullptr)+"; for (fluid_ritz_index := 1; fluid_ritz_index <= minimum(5,sizeof(eigenvalues)); fluid_ritz_index += 1) { printf \"fluid_ritz %d %.17g\\n\",fluid_ritz_index,eigenvalues[fluid_ritz_index]; }; }";
 }
 QString stabilityCommand(const QStringList &pins) {
     QString before,after;for(const auto &pin:pins){before+=pin+".target := "+pin+".value; fix "+pin+"; ";after+=" unfix "+pin+";";}
     return "{ local fluid_ritz_index; "+before+Actions::preview(*Actions::find("analysis.eigenprobe"),{{"probe","0"}},nullptr)+"; "+
-        Actions::preview(*Actions::find("analysis.ritz"),{{"shift","-1e-3"},{"count","6"}},nullptr)+"; for (fluid_ritz_index := 1; fluid_ritz_index <= 6; fluid_ritz_index += 1) { printf \"fluid_ritz %d %.17g\\n\",fluid_ritz_index,eigenvalues[fluid_ritz_index]; };"+after+" }";
+        Actions::preview(*Actions::find("analysis.ritz"),{{"shift","-1e-3"},{"count","6"}},nullptr)+"; for (fluid_ritz_index := 1; fluid_ritz_index <= minimum(6,sizeof(eigenvalues)); fluid_ritz_index += 1) { printf \"fluid_ritz %d %.17g\\n\",fluid_ritz_index,eigenvalues[fluid_ritz_index]; };"+after+" }";
 }
 QString stabilityCommand(const QStringList &pins,double gapConstant) {
     if(gapConstant==0)return stabilityCommand(pins);

@@ -97,6 +97,16 @@ QString replayVerdict(const QByteArray &output,const QString &expected)
 namespace {
 ToolResult failure(const QString &why) { return {{{"error",why},{"needs_confirmation",why=="over_budget"},{"kind",why}},why,{},true}; }
 }
+// FIX-403: as for export_data (FIX-242), a replay that ends inside the first
+// wait names its id and state, and one that was stopped is not a success.
+ToolResult replayReply(const JobRecord &r)
+{
+    if(!jobTerminal(r.state)) return {jobJson(r,true),"Replay running; use job_wait",{},false};
+    auto result=r.result; result["id"]=r.id; result["state"]=r.state;
+    if(r.state=="done") return {result,"Replay done",{},false};
+    if(!result.contains("error")) result["error"]=r.message;
+    return {result,"Replay "+r.state+": "+result.value("error").toString(),{},true};
+}
 void registerReplayTools(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs,const QString &cli)
 {
     ToolSpec spec; spec.name="replay_cli"; spec.title="Replay CLI"; spec.toolset="jobs";
@@ -190,7 +200,7 @@ void registerReplayTools(ToolRegistry &tools,SessionManager &sessions,EnginePool
         // 15 s reply keeps running for job_wait (FIX-142).
         auto *watch=new QTimer(&jobs); watch->setInterval(20);
         QObject::connect(watch,&QTimer::timeout,&jobs,[&jobs,id,ctx] { if(ctx.cancelled()) jobs.cancel(id); }); watch->start();
-        jobs.wait(id,15000,[reply,watch](JobRecord r) { watch->stop(); watch->deleteLater(); reply(jobTerminal(r.state)?ToolResult{r.result,"Replay "+r.state,{},r.state=="failed"}:ToolResult{jobJson(r,true),"Replay running; use job_wait",{},false}); });
+        jobs.wait(id,15000,[reply,watch](JobRecord r) { watch->stop(); watch->deleteLater(); reply(replayReply(r)); });
     }; tools.add(spec);
 }
 }

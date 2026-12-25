@@ -78,6 +78,28 @@ inline bool replace(const QString &path,const QByteArray &bytes,QString *problem
     });
 }
 
+// The problem text without the leading file name, for a message that names the file itself.
+inline QString reason(const QString &path,const QString &problem)
+{
+    QString why=problem.startsWith(path+": ")?problem.mid(path.size()+2):problem;
+    if(!why.isEmpty()) why[0]=why[0].toUpper();
+    return why;
+}
+
+// A rename to a name that is free, with the patience of replace() (FIX-442).
+// It stops when the file it waits for changes.
+inline bool move(const QString &from,const QString &to)
+{
+    const QString version=fileVersion(from);
+    QElapsedTimer patience;
+    patience.start();
+    while(!QFile::rename(from,to)) {
+        if(patience.elapsed()>=commitPatienceMs || QFileInfo::exists(to) || fileVersion(from)!=version) return false;
+        QThread::msleep(20);
+    }
+    return true;
+}
+
 struct Part { QString path; QByteArray bytes; };
 // FIX-224, FIX-225: write every file or none. All new bytes are stored beside
 // their targets first. The earlier versions then move aside before the first
@@ -93,7 +115,7 @@ inline bool replaceTogether(const QList<Part> &parts,bool overwrite,QString *pro
         for(auto &s:steps) if(s.installed) QFile::remove(s.path);
         for(auto &s:steps) {
             QFile::remove(s.staged);
-            if(s.saved && !QFile::rename(s.earlier,s.path)) *problem+="; the earlier version is kept at "+s.earlier;
+            if(s.saved && !move(s.earlier,s.path)) *problem+="; the earlier version is kept at "+s.earlier;
         }
         return false;
     };
@@ -109,11 +131,11 @@ inline bool replaceTogether(const QList<Part> &parts,bool overwrite,QString *pro
         if(exists) QFile::setPermissions(steps.last().staged,info.permissions());
     }
     for(auto &s:steps) if(!s.earlier.isEmpty()) {
-        s.saved=QFile::rename(s.path,s.earlier);
+        s.saved=move(s.path,s.earlier);
         if(!s.saved) return fail(s.path+": is in use or cannot be replaced");
     }
     for(auto &s:steps) {
-        s.installed=QFile::rename(s.staged,s.path); // refuses a file that appeared meanwhile
+        s.installed=move(s.staged,s.path); // refuses a file that appeared meanwhile
         if(!s.installed) return fail(s.path+": cannot be written");
     }
     for(auto &s:steps) if(s.saved) QFile::remove(s.earlier);

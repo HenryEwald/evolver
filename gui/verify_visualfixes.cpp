@@ -2,6 +2,7 @@
 #include "commandhistory.h"
 #include "verify_workspacecommon.h"
 #include "shell.h"
+#include "verifyclipboard.h"
 #include "modelhistory.h"
 #include "engine.h"
 #include "responsive.h"
@@ -401,8 +402,8 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     for(int i=0;i+1<labels.size();i+=2)details.append(labels[i]->text()+": "+labels[i+1]->text());
     const int copyHistory=shell.historyRecords.size(),copyUndo=shell.designUndo.index();
     auto copy=shell.findChild<QPushButton *>("designVaneCopyDerived");
-    if(copy)copy->click();
-    check(copy && QApplication::clipboard()->text()==details.join('\n'),"VF-13 Copy details matches every displayed expression");
+    const auto copiedDetails=copy?Verify::copiedText([&]{copy->click();}):QString();
+    check(copy && copiedDetails==details.join('\n'),"VF-13 Copy details matches every displayed expression");
     check(shell.historyRecords.size()==copyHistory && shell.designUndo.index()==copyUndo,"VF-13 Copy details sends no command or Undo");
     if(window)shell.propertiesScroll->verticalScrollBar()->setValue(window->mapTo(shell.propertiesScroll->widget(),QPoint()).y()-40);
     QTest::qWait(200);
@@ -433,8 +434,8 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
         check(value->text()==Fluid::displayValue(exact)+(stacked&&!unit.isEmpty()?" "+unit:QString())&&value->toolTip().contains(exact),"VF-14 compact pressure retains exact tooltip");
         check(!resultTable->horizontalScrollBar()->isVisible(),"VF-14 table has no horizontal scroll");
         resultTable->setCurrentCell(pressureRow,1);
-        auto copy=shell.findChild<QAction *>("fluidResultsCopyValue");if(copy)copy->trigger();
-        check(copy&&QApplication::clipboard()->text()==exact,"VF-14 Copy value uses exact text");
+        auto copy=shell.findChild<QAction *>("fluidResultsCopyValue");const auto copiedValue=copy?Verify::copiedText([&]{copy->trigger();}):QString();
+        check(copy&&copiedValue==exact,"VF-14 Copy value uses exact text");
     }
     auto resultsScroll=qobject_cast<QScrollArea *>(shell.designResultsDock->widget());
     noFormOverflow(resultsScroll,"VF-14 Results");
@@ -809,16 +810,16 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     auto profile=shell.filesDock->findChild<QLabel *>("filesLaunchProfile");
     check(profile&&profile->property("keepWhole").toBool()&&profile->toolTip()==profile->property("exactText").toString(),"VF-24 exact file text retained in tooltip");
     if(profile) {
-        QTest::keyClick(profile,Qt::Key_C,Qt::ControlModifier);
-        check(QApplication::clipboard()->text()==profile->property("exactText").toString(),"VF-24 Copy keeps full exact file text");
+        const auto copiedProfile=Verify::copiedText([&]{QTest::keyClick(profile,Qt::Key_C,Qt::ControlModifier);});
+        check(copiedProfile==profile->property("exactText").toString(),"VF-24 Copy keeps full exact file text");
     }
     {
         QLabel exactProbe(shell.filesDock);
         const QString raw=QStringLiteral("C:/two  spaces/\u03b1/long exact name with  repeated spaces/file.fe | x < 2 && y > 1");
         exactProbe.setGeometry(0,0,100,24);Responsive::exactText(&exactProbe,raw);exactProbe.show();QTest::qWait(20);
         check(exactProbe.text()!=raw&&exactProbe.toolTip()==raw,"VF-24 narrow exact text retains Unicode repeated spaces and comparison characters");
-        QTest::keyClick(&exactProbe,Qt::Key_C,Qt::ControlModifier);
-        check(QApplication::clipboard()->text()==raw,"VF-24 elided exact text copies original Unicode text");
+        const auto copiedExact=Verify::copiedText([&]{QTest::keyClick(&exactProbe,Qt::Key_C,Qt::ControlModifier);});
+        check(copiedExact==raw,"VF-24 elided exact text copies original Unicode text");
         exactProbe.resize(1200,24);QTest::qWait(20);
         check(exactProbe.text()==raw,"VF-24 widening restores complete exact text");
     }

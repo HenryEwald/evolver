@@ -1,3 +1,4 @@
+#include "../atomicwrite.h"
 #include "tools_design.h"
 #include "designops.h"
 #include "interactive.h"
@@ -10,7 +11,6 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QDirIterator>
-#include <QSaveFile>
 #include <QUrl>
 namespace Mcp {
 static ToolResult failure(const QString &why) { return {{{"error",why}},why,{},true}; }
@@ -143,15 +143,12 @@ void registerDesignTools(ToolRegistry &tools,SessionManager &sessions)
             if(double(used)+bytes.size()-(QFileInfo::exists(path)?QFileInfo(path).size():0)>sessions.policy.budget.diskGb*1024*1024*1024) {
                 reply({{{"needs_confirmation",true},{"kind","over_budget"}},"Design save exceeds project disk budget",{},true}); return;
             }
-            // NewOnly closes the create race. QSaveFile preserves existing bytes on failure.
+            // NewOnly closes the create race. AtomicWrite preserves existing bytes on failure.
             if(!overwrite) {
                 QFile f(path);
                 if(!f.open(QIODevice::WriteOnly|QIODevice::NewOnly)) { reply(failure("Cannot create new design file")); return; }
                 if(f.write(bytes)!=bytes.size() || !f.flush()) { f.close(); f.remove(); reply(failure("Design write failed")); return; }
-            } else {
-                QSaveFile f(path);
-                if(!f.open(QIODevice::WriteOnly) || f.write(bytes)!=bytes.size() || !f.commit()) { reply(failure("Design write failed")); return; }
-            }
+            } else if(!AtomicWrite::replace(path,bytes,&why)) { reply(failure("Design write failed: "+why)); return; }
             reply({{{"path",path},{"id",d->id},{"diagnostics",diagnostics(g)}},"Design saved",{},false});
         };
         if(name=="design_edit" || name=="design_get" || name=="design_save") s.handler=interactiveGeneration(s.handler,sessions,name);

@@ -5,6 +5,7 @@
 #include "fluid/limitfamilytable.h"
 #include "fluid/limitfamilyplot.h"
 #include "shell.h"
+#include "verifyclipboard.h"
 #include "engine.h"
 #include "theme.h"
 #include "ribbon.h"
@@ -1083,8 +1084,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         if(copy&&copy->isEnabled()){
             auto clipboard=QGuiApplication::clipboard();
             const auto saved=clipboard->text();
-            copy->click();
-            const auto spec=QJsonDocument::fromJson(clipboard->text().toUtf8()).object();
+            const auto spec=QJsonDocument::fromJson(Verify::copiedText([&] { copy->click(); }).toUtf8()).object();
             clipboard->setText(saved);
             check(spec["design"].toObject()==shell.design.toJson()&&spec["gas"]==QJsonValue("gas")
                   &&spec["plane"].toDouble()==0.413&&spec["bracket"].toArray().size()==2,
@@ -1131,8 +1131,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
             if(copy&&copy->isEnabled()){
                 auto clipboard=QGuiApplication::clipboard();
                 const auto saved=clipboard->text();
-                copy->click();
-                const auto spec=QJsonDocument::fromJson(clipboard->text().toUtf8()).object();
+                const auto spec=QJsonDocument::fromJson(Verify::copiedText([&] { copy->click(); }).toUtf8()).object();
                 clipboard->setText(saved);
                 check(spec["angles"].toArray().size()==7&&spec["traces"]=="both"&&spec["predict"].toBool()&&spec["span_relative"].toDouble()==0.1
                       &&spec["span_floor"].toDouble()==0.1&&spec["total_s"].toDouble()==3600&&spec["design"].toObject()==shell.design.toJson(),
@@ -2503,8 +2502,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         shell.applyDesignEdit(weightless,"Disable gravity for setup verification");
         settle(500);
         check(button("limitRun")->isEnabled(),"volume search needs no uniform gravity");
-        button("limitCopySpec")->click();
-        const auto copied=QJsonDocument::fromJson(QGuiApplication::clipboard()->text().toUtf8()).object();
+        const auto copied=QJsonDocument::fromJson(Verify::copiedText([&] { button("limitCopySpec")->click(); }).toUtf8()).object();
         QString copyWhy;
         const auto request=Mcp::parseLimitSearch(copied,&copyWhy);
         check(request&&request->gasVolume()&&request->spec.lo==0.2&&request->spec.hi==0.35,"copied volume specification passes the shared MCP validation "+copyWhy);
@@ -2547,8 +2545,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         QTest::qWait(500);
         check(button("limitRun")->isEnabled()&&unit->isVisible(),"runtime parameter setup accepted");
         check(shell.screen()->grabWindow(shell.winId()).save(directory+"/runtime-setup.png"),"runtime setup capture");
-        button("limitCopySpec")->click();
-        const auto runtimeRequest=Mcp::parseLimitSearch(QJsonDocument::fromJson(QGuiApplication::clipboard()->text().toUtf8()).object(),&copyWhy);
+        const auto runtimeRequest=Mcp::parseLimitSearch(QJsonDocument::fromJson(Verify::copiedText([&] { button("limitCopySpec")->click(); }).toUtf8()).object(),&copyWhy);
         check(runtimeRequest&&runtimeRequest->runtime&&runtimeRequest->runtime->name=="load_bo"&&runtimeRequest->runtime->lo==-2&&runtimeRequest->spec.lo==-1,"copied runtime specification passes the shared MCP validation "+copyWhy);
         parameter->setCurrentIndex(parameter->findData("gas_volume"));
         QTest::qWait(500);
@@ -2744,8 +2741,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                   &&QDir(folder).exists("runs"),"open folder targets the private search folder");
             auto clipboard=QGuiApplication::clipboard();
             const auto saved=clipboard->text();
-            copyJson->click();
-            const auto copied=QJsonDocument::fromJson(clipboard->text().toUtf8()).object();
+            const auto copied=QJsonDocument::fromJson(Verify::copiedText([&] { copyJson->click(); }).toUtf8()).object();
             clipboard->setText(saved);
             const auto rows=copied["attempts"].toArray();
             check(copyJson->isVisible()&&copied==limitLiveRecord(shell)&&rows.size()==table->rowCount()

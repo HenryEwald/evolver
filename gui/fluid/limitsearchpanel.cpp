@@ -1,3 +1,4 @@
+#include "../atomicwrite.h"
 #include "limitsearchpanel.h"
 #include "limitfamilytable.h"
 #include "limitfamilyplot.h"
@@ -32,7 +33,6 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QFileDialog>
-#include <QSaveFile>
 #include <QHBoxLayout>
 #include <QStatusBar>
 #include <QUrl>
@@ -1386,9 +1386,9 @@ QWidget *limitSearchPanel(Shell &s) {
         const auto file=QFileDialog::getSaveFileName(comparison,"Export family CSV",QDir(QStandardPaths::writableLocation(
             QStandardPaths::DocumentsLocation)).filePath("family.csv"),"CSV files (*.csv)");
         if(file.isEmpty())return;
-        QSaveFile out(file);
-        if(!out.open(QIODevice::WriteOnly)||out.write(data)!=data.size()||!out.commit())
-            s.notify("Could not write "+QDir::toNativeSeparators(file),8000);
+        QString why;
+        if(!AtomicWrite::replace(file,data,&why))
+            s.notify("Could not write "+QDir::toNativeSeparators(file)+". "+AtomicWrite::reason(file,why),8000);
     });
     auto bounds=new QLabel;
     bounds->setObjectName("limitSelectedBounds");

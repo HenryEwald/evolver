@@ -15,6 +15,7 @@
 // (D-031), from the shared action registry (D-038); the workspace, the
 // screenshot and the history script are client documents.
 #include "theme.h"
+#include "atomicwrite.h"
 #include "commandhistory.h"
 #include "shell.h"
 #include "startup.h"
@@ -60,7 +61,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
-#include <QSaveFile>
+#include <QBuffer>
 #include <QSpinBox>
 #include <QStatusBar>
 #include <QTabWidget>
@@ -364,7 +365,7 @@ void Shell::chooseViewportImagePath()
     if(!path.isEmpty()) saveViewportImage(path);
 }
 
-bool Shell::saveViewportImage(const QString &path)
+bool Shell::saveViewportImage(const QString &path,const QByteArray &record)
 {
     if(path.isEmpty()) return false;
     const auto absolute=QFileInfo(path).absoluteFilePath();
@@ -382,11 +383,13 @@ bool Shell::saveViewportImage(const QString &path)
     const auto image=captureViewportImage(why);
     if(image.isNull()) return failed(why);
 
-    QSaveFile file(absolute);
-    if(!file.open(QIODevice::WriteOnly)) return failed(file.errorString());
-    QImageWriter writer(&file,"PNG");
+    QBuffer png;
+    png.open(QIODevice::WriteOnly);
+    QImageWriter writer(&png,"PNG");
     if(!writer.write(image)) return failed(writer.errorString());
-    if(!file.commit()) return failed(file.errorString());
+    if(!(record.isEmpty()?AtomicWrite::replace(absolute,png.data(),&why)
+                         :AtomicWrite::replaceTogether({{absolute,png.data()},{absolute+".json",record}},true,&why)))
+        return failed(AtomicWrite::reason(absolute,why));
 
     lastImagePath=absolute;
     // A screenshot is a picture of this window, not engine state and not an

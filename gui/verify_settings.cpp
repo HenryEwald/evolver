@@ -1,6 +1,7 @@
 // D-275 Task 1: baseline captures of every settings surface, light and dark.
 // Later tasks extend this route with the Settings window checks.
 #include "shell.h"
+#include "verifyclipboard.h"
 #include "engine.h"
 #include "verifycapture.h"
 #include "theme.h"
@@ -955,8 +956,8 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
             if(menu) emit menu->aboutToShow();
             auto copy=menu?menu->findChild<QAction *>("engineSettingsCopy"):nullptr;
             check(copy && copy->isEnabled(),"Copy changes as commands is enabled with two changes");
-            if(copy) copy->trigger();
-            const auto lines=QGuiApplication::clipboard()->text().split('\n',Qt::SkipEmptyParts);
+            const auto commands=copy?Verify::copiedText([&] { copy->trigger(); }):QString();
+            const auto lines=commands.split('\n',Qt::SkipEmptyParts);
             log<<"engine commands clipboard: "<<lines.join(" | ")<<'\n';
             QStringList modified;
             for(const auto &spec : Settings::all())
@@ -970,7 +971,7 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
             auto editor=menu?menu->findChild<QAction *>("engineSettingsOpenEditor"):nullptr;
             if(editor && editor->isEnabled()) editor->trigger();
             const auto *current=shell.editorWorkspace?shell.editorWorkspace->currentEditor():nullptr;
-            check(current && current->text()==QGuiApplication::clipboard()->text() && shell.workspace()==Shell::Workspace::Editor,
+            check(current && current->text()==commands && shell.workspace()==Shell::Workspace::Editor,
                   "Open in Editor shows the same text in a new Editor document");
             shell.selectWorkspace(Shell::Workspace::Evolve);
             for(const auto &key : modified) {

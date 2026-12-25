@@ -883,7 +883,8 @@ public:
     QImage captureViewportImage(QString &why);
     void copyViewportImage();
     void chooseViewportImagePath();
-    bool saveViewportImage(const QString &path);
+    // A record is stored beside the image as path.json: both are written, or neither.
+    bool saveViewportImage(const QString &path,const QByteArray &record={});
     // Every command this session actually sent, as a command file the plain
     // CLI runs with `-f`.
     bool exportHistoryScript(const QString &path);

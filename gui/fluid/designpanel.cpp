@@ -68,7 +68,6 @@
 #include <QPushButton>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QSaveFile>
 #include "../atomicwrite.h"
 #include <QJsonDocument>
 #include <QFile>
@@ -1016,13 +1015,9 @@ bool writeDesignBytes(const QString &path,const QByteArray &bytes,QString *why)
         return fail("This path is a folder.","Choose a different file name with Save As.");
     if(!target.dir().exists())
         return fail("The destination folder does not exist.","Create it or choose an existing folder with Save As.");
-    QSaveFile file(path);
-    if(!file.open(QIODevice::WriteOnly))
-        return fail(file.errorString(),"Check the file name and write permissions, or use Save As in a writable folder.");
-    if(file.write(bytes)!=bytes.size())
-        return fail(file.errorString(),"Check available disk space, or use Save As in another folder.");
-    if(!file.commit())
-        return fail(file.errorString(),"Close any application using the file and check write permissions, or choose a new name with Save As.");
+    QString problem;
+    if(!AtomicWrite::replace(path,bytes,&problem))
+        return fail(AtomicWrite::reason(path,problem)+".","Close any application using the file, check write permissions and disk space, or use Save As with another name or folder.");
     return true;
 }
 }

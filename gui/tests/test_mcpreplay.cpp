@@ -1,6 +1,7 @@
 #include "unit.h"
 #include "mcp/tools_replay.h"
 #include "mcp/enginepool.h"
+#include "mcp/jobs.h"
 #include "mcp/runstore.h"
 #include <QFile>
 #include <QJsonDocument>
@@ -20,6 +21,19 @@ UNIT_SUITE(mcpReplay)
     u.check(pool.reserveProcess(&why) && !pool.acquire(&why),"CLI reservation counts against shared engine budget");
     pool.releaseProcess(); auto *worker=pool.acquire(&why);
     u.check(worker && !pool.reserveProcess(&why),"engine worker excludes CLI beyond budget"); pool.release(worker);
+    {
+        // FIX-403: the first reply names the job and its state, and only a finished replay is a success.
+        Mcp::JobRecord job; job.id="job-7"; job.kind="replay_cli";
+        auto ended=[&](const QString &state,const QString &message,const QJsonObject &result) { job.state=state; job.message=message; job.result=result; return Mcp::replayReply(job); };
+        const auto stopped=ended("cancelled","Cancelled",{});
+        u.check(stopped.isError && stopped.structured.value("id")=="job-7" && stopped.structured.value("state")=="cancelled" && stopped.structured.value("error")=="Cancelled","FIX-403 a cancelled replay is an error with its id and state");
+        const auto failed=ended("failed","CLI failed to start",{{"error","CLI failed to start"}});
+        u.check(failed.isError && failed.structured.value("state")=="failed" && failed.summary.contains("CLI failed to start"),"FIX-403 a failed replay gives its reason");
+        const auto done=ended("done",{},{{"run","r"},{"replay","pass"}});
+        u.check(!done.isError && done.structured.value("replay")=="pass" && done.structured.value("id")=="job-7" && done.structured.value("state")=="done","FIX-403 a finished replay keeps its verdict");
+        const auto running=ended("running",{},{});
+        u.check(!running.isError && running.structured.value("state")=="running" && running.summary.contains("job_wait"),"FIX-403 a running replay points to job_wait");
+    }
     {
         QJsonObject paths;
         const QString commands="// dump \"leave-comment\"\nprintf \"literal dump \\\"leave-string\\\"\";\n"

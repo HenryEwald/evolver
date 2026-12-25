@@ -18,7 +18,6 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QSaveFile>
 #include "testwritepolicy.h"
 #include <QSplitter>
 #include <QTableWidget>
@@ -118,6 +117,8 @@ void FiguresPanel::capture()
         const QJsonObject record{{"target",id},{"saved_view",selected->name},{"dimension",selected->dimension},{"matrix",matrix},{"workspace",shell.designMode?"design":"simulation"},{"design_sha256",shell.design.sha256Hex()},{"display_only",true},{"captured_at",QDateTime::currentDateTimeUtc().toString(Qt::ISODate)}};
         QString refusal;
         if(TestWritePolicy::writeRefused(sidecar,&refusal)) { message->setText(refusal); return; }
-        QSaveFile metadata(sidecar);const auto bytes=QJsonDocument(record).toJson();if(!shell.saveViewportImage(file)||!metadata.open(QIODevice::WriteOnly)||metadata.write(bytes)!=bytes.size()||!metadata.commit()){message->setText("Cannot save complete figure evidence");return;}reload();
+        // FIX-404: the record is path.json, and an earlier pair stays whole when either file cannot be replaced.
+        if(!shell.saveViewportImage(file,QJsonDocument(record).toJson())) { message->setText("Cannot save the figure and its record. The earlier files are unchanged."); return; }
+        reload();
     });timer->start();
 }

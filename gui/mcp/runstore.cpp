@@ -1,3 +1,4 @@
+#include "../atomicwrite.h"
 #include "runstore.h"
 #include "../finalpath.h"
 #include "version.h"
@@ -12,7 +13,6 @@
 #include <QJsonArray>
 #include <QLockFile>
 #include <QRegularExpression>
-#include <QSaveFile>
 #include <QSet>
 #include <QStringDecoder>
 #include <cmath>
@@ -185,7 +185,7 @@ bool RunStore::write(const QString &path,const QByteArray &bytes,bool overwrite)
     if(QFileInfo::exists(path) && !overwrite) { diagnostic="overwrite"; return false; }
     if(!room(path,bytes.size())) return false;
     if(!QDir().mkpath(QFileInfo(path).absolutePath())) { diagnostic="Cannot create artifact directory"; return false; }
-    if(overwrite) { QSaveFile file(path); if(file.open(QIODevice::WriteOnly) && file.write(bytes)==bytes.size() && file.commit()) return true; diagnostic=file.errorString(); }
+    if(overwrite) return AtomicWrite::replace(path,bytes,&diagnostic);
     else { QFile file(path); if(file.open(QIODevice::WriteOnly|QIODevice::NewOnly)) { if(file.write(bytes)==bytes.size() && file.flush()) return true; diagnostic=file.errorString(); file.close(); file.remove(); } else diagnostic=file.errorString(); }
     return false;
 }
@@ -264,8 +264,8 @@ void RunStore::markLiveRunsInterrupted()
             status.remove("replay_work"); status.remove("replay_owner");
             status["replay"]="interrupted";
         }
-        const auto bytes=QJsonDocument(status).toJson(); QSaveFile output(entry.path);
-        if(output.open(QIODevice::WriteOnly) && output.write(bytes)==bytes.size()) output.commit();
+        const auto bytes=QJsonDocument(status).toJson(); QString problem;
+        AtomicWrite::replace(entry.path,bytes,&problem); // the host is closing: nothing is left to report to
     }
     liveRuns.clear();
 }
