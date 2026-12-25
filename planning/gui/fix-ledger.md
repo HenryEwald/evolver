@@ -5729,7 +5729,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-24
 - Build: ac953a8e, evolver-gui.exe of build-gui, engine and CLI of build-native-270
 - Kind: broken
-- Class: application
+- Class: harness
 - Origin: existing
 - Tried: route channel-physics with EVOLVER_CC_GROUP=shape-sleeve (circle tube, volume 1, thickness 0.29, mesh 0.1).
 - Observed: the energy starts at 3.53, rests near 2.91 after about 100 steps of the first "go 4000" and then falls to 2.06. 18233 warnings "Zero area for facet" follow. The Solve was stopped after 40 min.
@@ -5738,7 +5738,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none known
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 42)
 - Triage: 10 CLI builds collapse on the same datafile, among them the old engine 2.30c and the builds before and after task 14. So look at the datafile and its program, not at the engine: compare the seed, the axis pin and the 4000 steps before the first refinement with the November design. The energy plateau near 2.91 suggests a saddle that the long conjugate gradient run leaves. Hidden until now by FIX-145.
-- Status: Reproduced
+- Status: Fixed | d6f6698c, not a program fault: the collar at volume 1 is an unstable equilibrium, so the route now solves a stable one (volume 3.5, theta 20), [sleeve checks](validation/fix-ledger/sleeve-start/checks.txt)
 
 ### FIX-442: Other saves and clipboard checks still lack the wait of FIX-071 and FIX-152
 
@@ -5990,3 +5990,19 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.5)
 - Triage: the engine probably advances the revision when History dumps the state after a refine. Verify::settled in gui/verifysettle.h is the wait for that. Not confirmed.
 - Status: Fixed | ca6b5df4, the route waits for History to save; the triage was right, [route and focus checks](validation/fix-ledger/routes-focus/checks.txt)
+
+### FIX-458: Route group stability-sleeve2 expects a stable collar, but the collar is unstable
+
+- Date: 2026-12-25
+- Build: 99498cf4, CLI and engine of a3e2714f
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: the collar of this group (circle tube, theta 50, volume 2) in the CLI with the generated FIX-441 datafile, relaxed near the oracle neck, then eigenprobe 0 and ritz with the gap energy off. The route group itself was not run.
+- Observed: 2 negative eigenvalues (-0.00368, a sideways pair), the same after 110 and 210 steps. The November run failed the same check "V2 G-CC8 stable" (planning/ide/validation/ide-task-34.7/checks.txt).
+- Expected: the group tests a collar that is stable, or expects this one to be unstable.
+- Evidence: gui/verify_channelphysics.cpp, group stability-sleeve2. Plan gate G-CC8 first listed this state as "unstable or not existing"; the comment R-58 in the route changed that.
+- Workaround: none
+- Session: Claude Code, 2026-12-25 (fix-ledger relay, task 48.7)
+- Triage: same cause as FIX-441, a target outside the stable range. Volume 3.5 at theta 20 has no negative eigenvalue. Either expect 2 negative modes here or move the group to a stable state.
+- Status: Reproduced

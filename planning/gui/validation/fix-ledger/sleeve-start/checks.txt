@@ -1,0 +1,54 @@
+Sleeve starting shape (FIX-441), 2026-12-25
+
+Base: 2976eb40. Engine and CLI of a3e2714f. Windows 11, Qt 6.8.3, MinGW 13.1. CLI probes: evolver.exe -p1.
+
+CAUSE
+  The route solved a collar that is an unstable equilibrium (circle tube, volume 1, theta 60). The seed, the axis pin,
+  the generated program and the engine are not at fault: the solve reaches the collar and then leaves it sideways.
+  The mean y of the vertices, conjugate gradient, 25 steps between values, from step 50:
+    1.3e-8  7.3e-8  4.1e-7  2.0e-6  1.2e-5  4.7e-5  1.9e-4  2.7e-3  1.1e-2  ... 5.1e-2 (energy 2.9085 to 2.6515)
+  Plain descent drifts too, more slowly: 1.8e-7 after 100 steps, 2.1e-6 after 1200.
+  The recorded November pass (energy 2.9162) was chance. Three full solves at volume 1 and theta 30, 45 and 50 were
+  stopped at 20 min without output and decide nothing.
+
+STABILITY OF THE COLLAR (eigenprobe 0 and ritz -1e-3, 2430 degrees of freedom, axis pin on, gap energy off after
+convert_to_quantities; the generated seed, stretched to the volume, 50 conjugate gradient and 60 to 160 plain steps)
+  volume  theta  negative modes  sideways pair
+  1       30     2               -0.00374
+  1       45     2               -0.00716
+  1       50     2               -0.00829
+  1       55     4               -0.00938, -0.00019
+  1       60     4               -0.01044, -0.00090
+  1.5     30     2               -0.00245
+  2       10     0
+  2       30     2               -0.00156
+  2       50     2               -0.00368  (route group stability-sleeve2 expects 0: FIX-458)
+  3       10     0
+  3       20     0               lowest 0.00030
+  3       30     2               -0.00016
+  3.5     20     0               lowest 0.00073   <- new fixture
+  3.5     30     0               lowest 0.00055
+  4       10, 20 0
+  4 at 30 and 5 at 10 had 1 negative mode but were not at rest, so they decide nothing.
+  This agrees with the plan: the annulus has a lower stability line (planning/fluid/archive, section 2.2 and D-07).
+
+FIX
+  The fixture is now volume 3.5, theta 20, thickness 0.38, mesh 0.2 (was 1, 60, 0.29, 0.1). Its reference is
+  Fluid::tubeSleeve(1,3.5,20), which has one root, neck 0.61646, energy -2.424308 (an independent first-integral
+  quadrature gives the same). Steps per stage are 1000 (was 4000): the energy is flat after about 1500 steps in all, and
+  the 1e-7 convergence loop still ends the solve. The tolerance 1e-7 and the 1e-2 gate are unchanged.
+  Product code is unchanged. A user who solves an unstable collar still sees it collapse; that is the physics, and
+  Results, Stability reports the negative modes.
+
+ROUTE channel-physics, one group per run, off the desktop
+  shape-sleeve  4532/4532, 774 s. Energy -2.4237605544, reference -2.4243078122, relative 2.3e-4 (gate 1e-2).
+                Fresh CLI replay relative 0. No zero-area warning. evolver-gui.exe sha256 a40e77ceeb86a722.
+  shape-drop 1956/1956, shape-plug 2508/2508, shape-bridge 3840/3840, shape-blob 808/808: the same counts as on ac953a8e.
+                Run on the build before the last edit, which changed only the sleeve's step count.
+  shape-sleeve with 4000 steps per stage (same earlier build): the solve held the collar through all stages, energy
+                -2.4237835203, no zero-area warning. The route then FAILED 30/31 on "engine event evidence archived":
+                the event trace was no longer complete after that long a solve, so the vertex, replay and reference
+                checks did not run. This run also reports mixed binaries, because the GUI was rebuilt meanwhile.
+NOT RUN
+  The other channel-physics groups (their code did not change), the unit suites (no unit or product source changed)
+  and the serial routes.
