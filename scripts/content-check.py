@@ -406,18 +406,19 @@ for ranks in ((1, 2), (2, 1), (1, 1)):
 
 
 def end_energy(sign):
-    """A constraint energy at a vertex takes its sign: energy, force and reload in both modes."""
+    """A constraint energy at a vertex takes its sign: energy, force and reload in both modes. Sign 0 is a boundary."""
     def check():
         folder = work/f'energy{sign}'.replace('-', 'm')
         folder.mkdir()
+        wall, end = ('boundary 1 parameters 1\nx1: p1\nx2: 0', '.5 boundary 1') if not sign else \
+            ('constraint 1\nformula: y = 0', f'.5 0 constraint {sign}')
         (folder/'m.fe').write_text(f"""string
 space_dimension 2
-constraint 1
-formula: y = 0
+{wall}
 energy
 e1: x^2+1
 vertices
-1 .5 0 constraint {sign}
+1 {end}
 2 2 1 fixed
 edges
 1 1 2
@@ -427,13 +428,13 @@ edges
         for i, options in enumerate(((), Q)):
             seen.append(volumes(run(folder, 'm.fe', [*show, f'dump "d{i}.dmp"'], options)[1]))
             seen += [volumes(run(folder, f'd{i}.dmp', show, o)[1]) for o in ((), Q)]
-        want = [3.25**.5 + sign*1.25, 1.5/3.25**.5 - sign]
+        want = [3.25**.5 + (sign or 1)*1.25, 1.5/3.25**.5 - (sign or 1)]
         return all(near(s, want, 2) for s in seen), (want, seen)
     return check
 
 
-for sign in (1, -1):
-    cases[f'energy at a chain end, constraint {sign}'] = end_energy(sign)
+for sign in (1, -1, 0):
+    cases[f'energy at a chain end, {f"constraint {sign}" if sign else "boundary"}'] = end_energy(sign)
 
 
 def declared(rank, value, boundary=False):

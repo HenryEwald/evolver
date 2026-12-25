@@ -146,7 +146,7 @@ REAL vertex_scalar_integral(struct qinfo *v_info)
   if ( mi->connum )
     return area*vertex_constraint_weight(mi,v_info->id,&area);
 
-  if ( mi->flags & DEFAULT_INSTANCE )
+  if ( mi->flags & BODY_INSTANCE )
   { /* add to facet area */
     body_id b_id,bb_id;
     edge_id e_id = get_vertex_edge(v_info->id);
