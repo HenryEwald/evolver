@@ -106,7 +106,8 @@ struct Part { QString path; QByteArray bytes; };
 // new file takes its name, so a file that cannot be replaced is found while
 // the old set is whole, and old and new files never stand side by side. A
 // failure moves the earlier versions back.
-inline bool replaceTogether(const QList<Part> &parts,bool overwrite,QString *problem)
+template<class Writer>
+bool replaceTogether(const QList<Part> &parts,bool overwrite,QString *problem,Writer write)
 {
     struct Step { QString path,staged,earlier; bool saved=false,installed=false; };
     QList<Step> steps;
@@ -127,7 +128,8 @@ inline bool replaceTogether(const QList<Part> &parts,bool overwrite,QString *pro
         const bool exists=info.exists();
         if(exists && (!overwrite || !info.isFile() || !info.isWritable())) return fail(path+": cannot be replaced");
         steps.append({path,path+".new-"+mark,exists?path+".earlier-"+mark:QString()});
-        QString why; if(!replace(steps.last().staged,part.bytes,&why)) return fail(why);
+        QString why;
+        if(!replace(steps.last().staged,part.bytes,&why,write)) return fail(why.replace(steps.last().staged,path));
         if(exists) QFile::setPermissions(steps.last().staged,info.permissions());
     }
     for(auto &s:steps) if(!s.earlier.isEmpty()) {
@@ -140,6 +142,13 @@ inline bool replaceTogether(const QList<Part> &parts,bool overwrite,QString *pro
     }
     for(auto &s:steps) if(s.saved) QFile::remove(s.earlier);
     return true;
+}
+
+inline bool replaceTogether(const QList<Part> &parts,bool overwrite,QString *problem)
+{
+    return replaceTogether(parts,overwrite,problem,[](QSaveFile &file,const QByteArray &data) {
+        return file.write(data);
+    });
 }
 
 // FIX-081: an unused name beside `path` for the version a save replaces, so

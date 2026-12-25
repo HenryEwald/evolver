@@ -593,12 +593,8 @@ bool save(const QString &path, const Source &source, const Options &options, con
     const QByteArray stl = options.binary ? binary(plan, source.label) : ascii(plan, options, source.label);
     const QByteArray json = QJsonDocument(sidecar(source, options, plan)).toJson(QJsonDocument::Indented);
     auto write = [&writer](QSaveFile &file, const QByteArray &bytes) { return writer ? writer(file, bytes) : file.write(bytes); };
-    if (!AtomicWrite::replace(path, stl, problem, write)) return false;
-    if (!AtomicWrite::replace(path + ".json", json, problem, write)) {
-        *problem = "The STL was written but its assumptions sidecar was not: " + *problem;
-        return false;
-    }
-    return true;
+    // FIX-453: both or neither, so a new STL never stands beside an earlier sidecar.
+    return AtomicWrite::replaceTogether({{path, stl}, {path + ".json", json}}, true, problem, write);
 }
 
 }

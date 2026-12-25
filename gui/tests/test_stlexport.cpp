@@ -249,6 +249,19 @@ UNIT_SUITE(stlExportSaveGuards)
     u.check(!save(path, s, o, p, false, same(s), &why, shortWriter) && why.contains("incomplete") && fileBytes(path) == "keep", "failed write keeps the destination");
     u.check(QDir(dir.path()).entryList(QDir::Files) == QStringList{"cube.stl"}, "failed write leaves no temporary or sidecar file");
     u.check(save(path, s, o, p, false, same(s), &why) && fileBytes(path).startsWith("solid"), "matching identity replaces the destination: " + why);
+    // FIX-453: a sidecar that cannot be written or replaced keeps the earlier pair.
+    const QByteArray earlierRecord = fileBytes(path + ".json");
+    auto put = [](const QString &name, const QByteArray &b) { QFile f(name); return f.open(QIODevice::WriteOnly) && f.write(b) == b.size(); };
+    u.check(put(path, "earlier") && !earlierRecord.isEmpty(), "earlier pair in place");
+    auto shortRecord = [](QSaveFile &f, const QByteArray &b) { return f.write(b.startsWith('{') ? b.left(b.size() / 2) : b); };
+    u.check(!save(path, s, o, p, false, same(s), &why, shortRecord) && why.contains("cube.stl.json: incomplete") && fileBytes(path) == "earlier" && fileBytes(path + ".json") == earlierRecord,
+            "FIX-453 a failed sidecar write keeps the earlier STL and sidecar: " + why);
+    QFile::setPermissions(path + ".json", QFile::ReadOwner | QFile::ReadUser);
+    u.check(!save(path, s, o, p, false, same(s), &why) && fileBytes(path) == "earlier" && fileBytes(path + ".json") == earlierRecord,
+            "FIX-453 a read-only sidecar keeps the earlier STL and sidecar: " + why);
+    QFile::setPermissions(path + ".json", QFile::ReadOwner | QFile::WriteOwner | QFile::ReadUser | QFile::WriteUser);
+    u.check(QDir(dir.path()).entryList(QDir::Files) == QStringList{"cube.stl", "cube.stl.json"}, "FIX-453 a failed pair leaves no other file");
+    u.check(save(path, s, o, p, false, same(s), &why) && fileBytes(path).startsWith("solid"), "the pair can be saved again: " + why);
     QFile side(path + ".json");
     side.open(QIODevice::ReadOnly);
     const auto j = QJsonDocument::fromJson(side.readAll()).object();

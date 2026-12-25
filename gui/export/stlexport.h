@@ -152,7 +152,7 @@ struct Identity {
     bool available = false;     // false: the source is gone (engine restarted, file removed)
 };
 using Writer = std::function<qint64(QSaveFile &, const QByteArray &)>;
-// Writes the STL then its sidecar with AtomicWrite. Refuses without writing
+// Writes the STL and its sidecar together or not at all. Refuses without writing
 // when the source identity changed, the plan has a problem, or an open
 // surface was not acknowledged. A failed write leaves any destination as it was.
 bool save(const QString &path, const Source &source, const Options &options, const Plan &plan,
