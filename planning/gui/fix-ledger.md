@@ -4576,8 +4576,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: packaging/windows/selftest.ps1:30-43, packaging/windows/selftest.ps1:98-115, packaging/windows/selftest.ps1:162-166, packaging/windows/selftest.ps1:215-224
 - Workaround: Use a fresh disposable account and empty unique destination.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced
+- Status: Fixed in c391fdfa. The test needs unused directories, and starts nothing installed unless the installer succeeded and registered that directory. [checks](validation/fix-ledger/installer-test/checks.txt)
 
 ### FIX-302: Installer test can leave a partial installation with no final evidence
 
@@ -4592,8 +4592,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: packaging/windows/selftest.ps1:28-29, packaging/windows/selftest.ps1:59-65, packaging/windows/selftest.ps1:162-177, packaging/windows/selftest.ps1:215-224, packaging/windows/selftest.ps1:258-262
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced
+- Status: Fixed in c391fdfa. Every run ends in a finally block that writes the RESULT line and uninstalls only what this run registered. [checks](validation/fix-ledger/installer-test/checks.txt)
 
 ### FIX-303: A clean-machine result can pass without exercising the packaged CLI
 
@@ -4608,8 +4608,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: packaging/windows/selftest.ps1:6-16, packaging/windows/selftest.ps1:39-41, packaging/windows/selftest.ps1:78-99, packaging/windows/selftest.ps1:192-213, packaging/windows/selftest.ps1:258-262
 - Workaround: Run the CLI portion separately using an ANSI-representable install path.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced
+- Status: Fixed in c391fdfa. The CLI is checked from a second installation when the first path is outside the ANSI code page. Without a CLI check the result is PARTIAL and not the gate. [checks](validation/fix-ledger/installer-test/checks.txt)
 
 ### FIX-304: Installer test changes the caller's executable and model search paths
 
@@ -4624,8 +4624,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: packaging/windows/selftest.ps1:75-78, packaging/windows/selftest.ps1:102-104, packaging/windows/selftest.ps1:258-262
 - Workaround: Use the separate PowerShell process shown in the script header.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced
+- Status: Fixed in c391fdfa. PATH and EVOLVERPATH are restored on every exit. [checks](validation/fix-ledger/installer-test/checks.txt)
 
 ### FIX-305: Installer staging can remove a replacement directory using an obsolete ownership record
 
@@ -4656,8 +4656,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: packaging/windows/stage.ps1:146-157, packaging/windows/stage.ps1:179-196, packaging/windows/stage.ps1:210-214
 - Workaround: None identified.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced
+- Status: Fixed in c391fdfa. A nonzero objdump exit or a scan without DLL names stops staging, for the main and the CAD binaries. [checks](validation/fix-ledger/installer-test/checks.txt)
 
 ### FIX-307: Optional CAD staging can replace a runtime already in the base manifest
 
@@ -4672,8 +4672,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: packaging/windows/stage.ps1:159-164, packaging/windows/stage.ps1:182-196, packaging/windows/stage.ps1:202-206, packaging/windows/evolver.iss:69-75, packaging/windows/selftest.ps1:114-140
 - Workaround: Compare the two manifests for conflicting relative paths before distribution.
 - Session: Codex static review, 2026-12-23
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced
+- Status: Fixed in c391fdfa. The main copy serves both components when the bytes are equal. A different copy, or any path in both manifests, stops staging. [checks](validation/fix-ledger/installer-test/checks.txt)
 
 ### FIX-308: Retry journal attaches first-attempt evidence to later attempts
 
@@ -5751,4 +5751,19 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: save again.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 43)
 - Triage: static report. The mechanism is shown in [checks](validation/fix-ledger/intermittent-routes/checks.txt). Writers with a plain byte array can call AtomicWrite::replace.
+- Status: open
+
+### FIX-443: stage.ps1 changes the caller's PATH and folder, and its record can lack the engine compiler
+
+- Date: 2026-12-24
+- Build: c391fdfa
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: packaging/windows/stage.ps1 with build-gui and build-native-270, and a reading of its environment edits.
+- Observed: the script sets PATH and the current folder and restores neither, as selftest.ps1 did in FIX-304. In build.txt the line "engine/CLI compiler:" is empty, because CMakeCache.txt has CMAKE_C_COMPILER:UNINITIALIZED= and the pattern accepts only FILEPATH and STRING.
+- Expected: both are restored on every exit, and the compiler is recorded for any cache type.
+- Workaround: start the script in a PowerShell process of its own, and read the compiler from CMakeCache.txt.
+- Session: Claude Code, 2026-12-24 (fix-ledger relay, task 46)
+- Triage: the empty line was seen in a real run, the environment part is a static report.
 - Status: open

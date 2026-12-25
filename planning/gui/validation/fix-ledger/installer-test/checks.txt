@@ -1,0 +1,37 @@
+Installer test and staging side effects (FIX-301 to FIX-304, FIX-306, FIX-307), 2026-12-24
+
+Base: d020cc01. Candidate: c391fdfa on claude/fix-ledger. Windows 11, PowerShell 5.1, ANSI code page 1252.
+
+CHECK  packaging/windows/safety-check.ps1 -Part stage|selftest|lifecycle|gui [-Gui DIR] [-Source DIR]
+  Both scripts run whole, with stand-in tools, installer, GUI and uninstaller. The selftest copy keeps its registry
+  entries under a key of its own, removed at the end, and is told that the machine is clean.
+                          base                  candidate
+  stage                   5 of 14 fail          14 checks, 0 failed
+  selftest (FIX-300)      9 checks, 0 failed    9 checks, 0 failed
+  lifecycle               12 of 13 fail         13 checks, 0 failed   (the 13th, a whole normal run, passes on both)
+  gui (real GUI)          not run               5 checks, 0 failed
+
+FIX-301  An existing directory is refused before the installer starts. After exit 5, exit 5 with files left behind, or
+         an entry that names another directory, neither the GUI nor the uninstaller starts (the stand-ins log each
+         start). An installation that fails but registered itself in the test directory is uninstalled.
+FIX-302  GUI file that is not a program: the base stops with no RESULT line and leaves the installation. The candidate
+         writes RESULT FAIL with the reason and removes its installation. A malformed energy is a failed check.
+         The same finally block should serve Ctrl+C; that was not tried.
+FIX-303  Install path outside the code page: the base reads RESULT PASS and CLEAN-MACHINE GATE without a CLI check.
+         The candidate installs a second time into -CliInstallDir and checks the CLI there (36 checks). Without a
+         usable directory it reads RESULT PARTIAL, exit 1, and the first line does not claim the gate.
+FIX-304  PATH and EVOLVERPATH of a calling script are the same after a normal run and after an error.
+FIX-306  objdump exit 1, or exit 0 without a DLL name, stops staging. The message has the binary and the diagnostic.
+         The same for a DLL that the CAD helper needs.
+FIX-307  A runtime in the main stage and in OCCT: equal bytes are staged once, in the main stage. Different bytes stop
+         staging. A last check refuses any path that is in both manifests.
+
+NEIGHBORS
+  Real stage.ps1 (build-gui, build-native-270, Inno Setup 6.7.3) builds the installer, 214 staged files.
+  The staged evolver-cli.cmd with only Windows on PATH: cube.fe, g 5 gives 5.1124931277274 (GUI 5.1124931277273991),
+  exit 0, and help is found.
+
+NOT RUN
+  selftest.ps1 with the real installer: it would install into the user's account.
+  The CAD component with the real OCCT 7.8.1: it is not on this computer. If its bin folder holds a MinGW runtime
+  that differs from the staged one, stage.ps1 now stops there.
