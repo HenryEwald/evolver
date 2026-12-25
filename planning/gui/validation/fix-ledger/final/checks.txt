@@ -25,7 +25,7 @@ channel-physics, by group
           plug h 0.2   gap 0: base 0.369746542, now 0.369690760    gap 1: base 0.369412578, now 0.369338762
           oracle 0.362344295. Both groups then reached the 60 min limit.
   FAIL  gap-sleeve, "engine event evidence archived", twice (FIX-462).
-  CUT OFF without a failed check: circle-20-add1 and sleeve-oracle at 60 min; the other circle groups were stopped.
+  CUT OFF without a failed check: circle-20-add1, sleeve-oracle and stability-plug at 60 min; the other circle groups were stopped.
   Same models in the CLI, base against now:
     circle-t20-add1 1561 steps, circle-t60-add1 1488 steps: every printed line equal, same speed
     sleeve-t10-v3: differs from step 4; after 402 steps  base -2.754812877, now -2.754845920 (oracle -2.755508881)
@@ -34,6 +34,6 @@ channel-physics, by group
 
 OPEN  FIX-461, FIX-462.
 NOT RUN
-  channel-physics groups with no result: stability-plug, ellipse-30, ellipse-60, migrate, stability-sleeve5, limit-*.
+  channel-physics groups with no result: ellipse-30, ellipse-60, migrate, stability-sleeve5, limit-*.
   Serial routes (57) and qa-forms, qa-inventory: the user has not allowed them. fluid-vanes was started once by mistake,
   see ../sweep-stl-clipboard/checks.txt.
