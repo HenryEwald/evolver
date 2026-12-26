@@ -56,10 +56,11 @@ SECOND RUN, 2026-12-25, source 7abb801c (GUI, units and MCP server rebuilt; engi
     where it failed before (FIX-462). Cut off at 110 min in h0.1-g0.
   These GUI runs used the program linked from the objects of 7abb801c, which is the one in bin/. shape-sleeve, migrate
   and gap-sleeve used 86eb528d.
-  NO RESULT YET. Paused by the user on 2026-12-25 at 19:21 without a failed check; the paused GUIs had ended by the next
-  day (cause unknown). Both started again from zero on 2026-12-26 at 02:29, after the user restarted the relay:
-    limit-20    was at 3 of about 15 points after 236 min
-    ellipse-30  had passed volume 4 and solved volume 5; its replay in the CLI was running
+  Last two groups, started 2026-12-26 at 02:29 with nothing else running:
+    ellipse-30         PASS   55 checks in 173 min: energy slope -1.84038615, oracle -1.84057644
+    limit-20           PASS   9 checks in 672 min: oracle 1.840259  exists at 1.859009  fails at 1.852759, self_proximity
+  Not completed: gap-plug (60 min limit) and gap-sleeve (110 min limit). Both had already failed G-CC9 (FIX-461), so they
+  are to be run to the end once that gate is decided.
 
 OPEN  FIX-461.
 NOT RUN
