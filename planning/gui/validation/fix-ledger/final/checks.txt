@@ -62,6 +62,9 @@ SECOND RUN, 2026-12-25, source 7abb801c (GUI, units and MCP server rebuilt; engi
   Not completed: gap-plug (60 min limit) and gap-sleeve (110 min limit). Both had already failed G-CC9 (FIX-461), so they
   are to be run to the end once that gate is decided.
 
+  2026-12-26: GUI linked again from the unchanged source and copied to bin/ (cmp equal). smoke, threaded-hessian,
+  test_real_engine PASS, route agent 62/62.
+
 OPEN  FIX-461.
 NOT RUN
   Serial routes (57) and qa-forms, qa-inventory: the user has not allowed them. fluid-vanes was started once by mistake,
