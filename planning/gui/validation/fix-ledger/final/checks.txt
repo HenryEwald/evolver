@@ -46,7 +46,19 @@ SECOND RUN, 2026-12-25, source 7abb801c (GUI, units and MCP server rebuilt; engi
   smoke, threaded-hessian, test_real_engine PASS. Units 484 suites, 16461 passed, 0 failed. MCP conformance 11 groups PASS.
   Routes agent 62/62, agent-attach 92/92, mcp-capture 92/92, limit-search setup 1 1186/1186.
   channel-physics migrate PASS, 4603 checks in 712 s.
-  Still running when this was written: ellipse-30, ellipse-60, gap-sleeve, shape-sleeve, limit-20, -60, -80, stability-sleeve5.
+  channel-physics shape-sleeve PASS, 4532 checks (FIX-462). stability-sleeve5 PASS, 8 checks in 62 min.
+  ellipse-60 PASS, 55 checks in 180 min: energy slope -1.06265945, oracle -1.06265731.
+  Limit volume of the plug (G-CC4, tolerance 0.05), all ended by self_proximity:
+    limit-60           PASS   oracle 0.821641  exists at 0.834141  fails at 0.827891   192 min
+    limit-80           PASS   oracle 0.274152  exists at 0.286652  fails at 0.280402   164 min
+    limit-campaign-30  PASS   oracle 1.612266  exists at 1.649766  fails at 1.643516    28 min
+  gap-sleeve: G-CC9 fails at mesh 0.2 as before (FIX-461). Every event archive passed, also after h0.2-g0 and h0.1-g1,
+    where it failed before (FIX-462). Cut off at 110 min in h0.1-g0.
+  These GUI runs used the program linked from the objects of 7abb801c, which is the one in bin/. shape-sleeve, migrate
+  and gap-sleeve used 86eb528d.
+  PAUSED by the user at 19:21, no failed check so far, NO RESULT YET:
+    limit-20    3 of about 15 points after 236 min
+    ellipse-30  volume 4 passed, volume 5 solved, its replay in the CLI was running
 
 OPEN  FIX-461.
 NOT RUN
