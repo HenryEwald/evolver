@@ -4,6 +4,7 @@
 #include "engine.h"
 #include "shell.h"
 #include "verify_historyoutput.h"
+#include "verifysettle.h"
 #include "viewport.h"
 #include <QDir>
 #include <QDockWidget>
@@ -44,8 +45,7 @@ int verifySecondOrder(Shell &shell,Engine &active,const QString &executable,cons
         return condition();
     };
     auto settle=[&](Engine &e) {
-        return wait([&] { return e.ready && !e.busy() && e.inputContext().isEmpty(); }) &&
-               (QTest::qWait(120),e.ready && !e.busy());
+        return Verify::settled(shell,e,60000);
     };
     auto typed=[&](Engine &e,const QString &text) { return e.submit(text) && settle(e); };
     check(settle(active),"real engine ready");

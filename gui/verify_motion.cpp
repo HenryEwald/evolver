@@ -420,6 +420,8 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
         auto jump = shell.consoleJump;
         check(jump && jump->unread() > 0 && jump->isVisible(), QString("console counts unread lines (%1)").arg(jump ? jump->unread() : -1));
         snap("console-new-lines");
+        // Ctrl+End is a shortcut, which Qt runs only in its active window.
+        WorkspaceEvidence::activate(shell);
         shell.transcript->setFocus();
         QTest::keyClick(shell.transcript, Qt::Key_End, Qt::ControlModifier);
         QTest::qWait(standard + 100);
