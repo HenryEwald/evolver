@@ -72,6 +72,17 @@ Useful flags: `-x`/`-w` exit on the first error or warning, `-e` echoes input, `
 
 GUI, bridge and protocol checks (real-window `--verify-*` routes, `regressions.ps1`, protocol tests, numerics) are in `gui/ARCHITECTURE.md`. Use `regressions.ps1 -Routes` to run affected GUI routes. Never substitute an offscreen/headless Qt platform for a real-graphics check.
 
+## Speed, threads and `solve`
+
+- `evalfast.c` compiles model formulas to derivative tapes; `quantblk.c` runs methods on blocks of elements; `meshcache.c`
+  holds flat element links; `reuse.c` and `sp_keep_blocks()` (`matrix.c`) leave out repeated volume passes and Hessian setup.
+- `-p n` uses `thpool.c` and `runs.c`: every thread count gives the same digits, and small surfaces run on one thread.
+- `solve` (`solve.c`, manual in `doc/commands.htm`) takes Newton steps to an equilibrium and sets `solve_status`,
+  `solve_steps` and `solve_decrement`.
+- The GUI and interactive MCP sessions take `kDefaultEngineThreads` (`gui/engine.h`); sweeps and replays run `-p1`.
+- Switches (`EVOLVER_*` environment variables) and thread rules are in `src/AGENTS.md`; the check for each file is in
+  `AGENTS.md` ("Validation and completion"); speed checks are in `scripts/perf/`.
+
 ## Code conventions that matter
 
 - **Single header.** Every `.c` file includes only `include.h`. That header does the platform `#ifdef` setup and then pulls in `model.h`, `storage.h`, `skeleton.h`, `extern.h`, `express.h`, `quantity.h`, `web.h`, `lex.h`, and `proto.h`, in that order.

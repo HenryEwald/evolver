@@ -109,6 +109,16 @@ cmake -P scripts/smoke.cmake
   `cmake -P scripts/threaded-hessian.cmake`. It requires `-p1`, `-p2` and `-p4`
   to equal the serial run.
   `py -3 scripts/perf/threads.py <evolver> --small` times small surfaces by thread count (a minute, run alone).
+- For engine performance work and changes that may move numbers, `scripts/perf/gate.ps1 -Level quick` (10 seconds) or
+  `-Level phase` (90 seconds; build `evolver-engine` first, run alone) compares the build with a base CLI
+  (`-Class identical|roundoff`, `-Base`; the default base is `build-baseline/evolver.exe`, never rebuilt).
+  `gate.ps1` runs `parity.py` (physics of two builds) and `known-answers.py` (exact solutions).
+  `scripts/perf/determinism.ps1 -Values -Threads 1,2,3,4,8,16` requires the same digits at every thread count.
+  `scripts/perf/bench.ps1 -Base <old> -New <new> -Models a,b` times two builds (run alone).
+  `scripts/perf/wsl-check.sh` builds and checks the Linux `PTHREADS` variant.
+- For changes to `solve` or the Newton schedule of the fluid modeler, also run
+  `py -3 scripts/perf/solve-prisms.py` (20 seconds) and
+  `py -3 scripts/perf/newton-designs.py <evolver> <designs dir>` (a minute). Read the header of each for its inputs.
 - For changes to `dump.c` or number printing, run
   `py -3 scripts/dump-check.py <evolver> --objects <evolver.dir> --cc <gcc>`.
   `evolver.dir` is that build's CMake object folder; it enables the failed

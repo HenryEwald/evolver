@@ -107,6 +107,12 @@ Restore with `set gap_quant energy` afterwards. Record which of the two was
 probed, and save and reload the surface if the original shape must be kept.
 `stability_check` probes without gap energy.
 
+The engine command `solve` takes Newton steps to an equilibrium (`solve 100` limits the steps). Read the result,
+do not assume it: `solve_status` 0 is converged and stable, 1 converged with gradient steps only (stability not
+tested), 2 step limit, 3 unstable, 4 stopped, 5 failed; also `solve_steps` and `solve_decrement`. A stable result is
+a local minimum of this mesh, not proof of the lowest state. It does not replace mesh convergence or replay.
+Interactive sessions can use threads (`--engine-threads`, set by the user); the digits are the same at every count.
+
 ## Gates and discrepancies
 
 `target_evaluate` computes status from recorded evidence, including every

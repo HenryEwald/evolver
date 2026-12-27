@@ -15,9 +15,30 @@ unfamiliar subsystem. The main routes are:
 | Division of element loops among threads, order of sums | `runs.c` |
 | Energies and quantities | `quantity.c`, `method*.c`, `calcforc.c` |
 | Iteration, constraints, Hessians | `iterate.c`, `cnstrnt.c`, `fixvol.c`, `hessian*.c` |
+| The `solve` command | `solve.c`; `solve_is_name()` in `datafile.lex` |
+| Passes left out, topology cache | `reuse.c`, `meshcache.c` |
+| Time per phase (`EVOLVER_PERF`) | `perfstat.c` |
 | Element storage and connectivity | `storage.h`, `skeleton.h`, `web.h`, `storage.c` |
 | Graphics | `graphgen.c`, `glutgraph.c`, `geomgraph.c`, `nulgraph.c` (headless) |
 | GUI engine bridge (`EVOLVER_BRIDGE` only) | `bridge.c`, `bridge.h`, `geomsnap.c`; contract in `../planning/gui/protocol.md` |
+
+## Switches
+
+Environment variables, read by the CLI and the engine. Use them to find which layer changed a result.
+
+| Variable | Values | Effect |
+| --- | --- | --- |
+| `EVOLVER_FORMULAS` | `tree`, `check` | Compiled formulas off, or compared with the tree |
+| `EVOLVER_BLOCKS` | `off`, `check` | Block functions of methods |
+| `EVOLVER_MESHCACHE` | `check` | Topology cache against the live links |
+| `EVOLVER_REUSE` | `off`, `on`, `check` | Volume passes on unchanged coordinates |
+| `EVOLVER_HESS_REUSE` | `off`, `on`, `check` | Reuse of Hessian blocks, pattern and elimination order |
+| `EVOLVER_THREAD_LIMIT` | `0` | Threads on any surface, however small |
+| `EVOLVER_LEGACY_ORDER` | `1` | Order of sums of one thread as before the runs |
+| `EVOLVER_PERF` | a file | Appends the time per engine phase at exit; leave unset when timing with `bench.ps1` |
+
+`check` modes are slow and report a difference as an error. The CMake option `EVOLVER_LTO` is under Invariants.
+Which check to run for which file is listed under "Validation and completion" in `../AGENTS.md`.
 
 ## Invariants
 
