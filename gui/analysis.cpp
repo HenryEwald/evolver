@@ -222,6 +222,13 @@ void Shell::buildAnalysisPanel()
         runAnalysisAction("analysis.hessian_seek",{{"maxscale",seekValue->text()}},
                           "Advanced analysis");
     });
+    auto solveSteps=new QLineEdit; solveSteps->setObjectName("analysisSolveSteps");
+    solveSteps->setPlaceholderText("Step limit (50)");
+    auto solve=new QPushButton("Solve to equilibrium"); solve->setObjectName("analysisSolve");
+    connect(solve,&QPushButton::clicked,this,[this,solveSteps] {
+        runAnalysisAction("analysis.solve",{{"steps",solveSteps->text()}},"Advanced analysis");
+    });
+    auto solveStatus=new QLabel; solveStatus->setObjectName("analysisSolveStatus"); solveStatus->setWordWrap(true);
     auto consistency=new QPushButton("Consistency check");
     consistency->setObjectName("analysisConsistency");
     connect(consistency,&QPushButton::clicked,this,[this] {
@@ -233,10 +240,13 @@ void Shell::buildAnalysisPanel()
         runAnalysisAction("hessian.metis_factor",{},"Advanced analysis");
     });
     Theme::setRole(hessian,"command","step-forward"); Theme::setRole(seek,"command","search");
+    Theme::setRole(solve,"command","step-forward");
     Theme::setRole(consistency,"command","scan"); Theme::setRole(metis,"command","layers");
     // Responsive::tame stacks these pairs when the dock is narrow.
     operationForm->addRow(hessian,consistency);
     operationForm->addRow(seekValue,seek);
+    operationForm->addRow(solveSteps,solve);
+    operationForm->addRow(solveStatus);
     operationForm->addRow(metis);
     auto selector=new QLineEdit("edges"); selector->setObjectName("analysisHistogramSelector");
     auto expression=new QLineEdit("length"); expression->setObjectName("analysisHistogramExpression");
@@ -417,6 +427,15 @@ void Shell::renderAnalysis()
         "Unavailable: capability metis_partitioning is false for this build.");
     for(const auto &name : {"analysisHessian","analysisSeek","analysisConsistency","analysisHistogram"})
         if(auto button=persistentControl<QPushButton *>(name)) button->setEnabled(have);
+    {
+        const auto *action=Actions::find("analysis.solve");
+        const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
+        auto button=persistentControl<QPushButton *>("analysisSolve");
+        button->setEnabled(status.usable());
+        button->setToolTip(status.usable()?action->summary:status.explanation);
+        const auto result=have?Actions::solveResult(publishedValues()):QString();
+        persistentControl<QLabel *>("analysisSolveStatus")->setText(result.isEmpty()?"Last solve: none on this model":result);
+    }
     for(const auto &id : QStringList{"mid_edge","mid_facet","midv","tetra_point","triple_point","axial_point","dihedral","sqcurve"}) {
         const auto action=Actions::find("analysis."+id);
         const auto status=Actions::availability(*action,publishedValues(),haveEngineState());

@@ -10,6 +10,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QListWidget>
+#include <QLabel>
 #include <QLineEdit>
 #include <QOpenGLContext>
 #include <QPlainTextEdit>
@@ -130,6 +131,38 @@ int verifyAnalysis(Shell &shell,Engine &engine,const QString &directory)
     const auto typedEnergy=engine.stateValues.value("total_energy").toString();
     log << "panel " << panelEnergy << " typed " << typedEnergy << '\n';
     check(panelEnergy==typedEnergy,"form and typed Hessian workflows match digit for digit");
+
+    // D-285: solve from a fresh load, its published result and its refusals.
+    check(open("fe/cube.fe") && typed("r; r"),"a refined cube is prepared for solve"); settle();
+    auto solveButton=shell.findChild<QPushButton *>("analysisSolve");
+    auto solveStatus=shell.findChild<QLabel *>("analysisSolveStatus");
+    auto solveSteps=shell.findChild<QLineEdit *>("analysisSolveSteps");
+    auto solved=[&] { return engine.stateValues.value("second_order").toObject(); };
+    check(solveButton && solveStatus && solveSteps,"the panel has the solve controls");
+    check(solveButton->isEnabled() && !solved().value("pressures_valid").toBool(),
+          "solve is offered before the pressures are set");
+    check(!solved().contains("solve_status") && solveStatus->text().contains("none on this model"),
+          "no result is shown before a solve");
+    solveSteps->setText("1"); solveButton->click(); check(ready(),"solve with a step limit completes"); settle();
+    log << "limited: " << solveStatus->text() << '\n';
+    check(solved().value("solve_status").toString()=="2" && solved().value("solve_steps").toString()=="1" &&
+          solveStatus->text().contains("step limit"),"the step limit is sent and the panel shows it");
+    solveSteps->clear(); solveButton->click(); check(ready(),"solve without a limit completes"); settle();
+    log << "solved: " << solveStatus->text() << '\n';
+    check(solved().value("solve_status").toString()=="0" && solveStatus->text().contains("stable"),
+          "the panel shows a converged solve");
+    const auto solvedEnergy=engine.stateValues.value("total_energy").toString();
+    check(open("fe/cube.fe") && typed("r; r; solve 1; solve"),"the identical typed solve completes"); settle();
+    check(engine.stateValues.value("total_energy").toString()==solvedEnergy,
+          "form and typed solve match digit for digit");
+    check(open("fe/cube.fe"),"cube loads again"); settle();
+    check(!solved().contains("solve_status") && solveStatus->text().contains("none on this model"),
+          "a load clears the result");
+    check(typed("solve := { g 1 }"),"a procedure named solve is defined"); settle();
+    check(solved().value("solve_name_taken").toBool() && !solveButton->isEnabled() &&
+          solveButton->toolTip().contains("named solve"),"a user name solve disables the action with the reason");
+    check(open("fe/cube.fe"),"cube loads after solve"); settle();
+    check(typed("g 5; r; g 5"),"the fixture is prepared again"); settle();
 
     const int transcriptBefore=shell.transcript->toPlainText().size();
     check(shell.runAnalysisAction("analysis.histogram",{{"mode","histogram"},

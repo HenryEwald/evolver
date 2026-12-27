@@ -239,6 +239,16 @@ async def check(args, project):
                 require(history.structuredContent['history'][0]['command'] == "'r'", 'Action bypassed shared history/built-in spelling')
                 print(f'PASS 6 registry: {len(actions.structuredContent["actions"])} rows; parameterless quoted refine works', flush=True)
 
+                before = (await call('state_get', {'session': sid})).structuredContent
+                require('solve' not in before, 'A solve result before any solve')
+                await call('action_run', {'session': sid, 'id': 'analysis.solve', 'params': {'steps': 1}})
+                await call('action_run', {'session': sid, 'id': 'analysis.solve', 'params': {}})
+                history = await call('history_get', {'session': sid, 'last': 2})
+                require([row['command'] for row in history.structuredContent['history']] == ['solve 1', 'solve'], 'Solve commands')
+                solved = (await call('state_get', {'session': sid, 'fields': ['solve']})).structuredContent['solve']
+                require(solved['status'] == 0 and solved['steps'] > 0 and 'stable' in solved['text'], f'Solve result: {solved}')
+                print(f'PASS solve action: {solved["text"]}', flush=True)
+
                 denied = await call('engine_command', {'session': sid, 'command': 'system "echo hi"'}, error=True)
                 require('--sandbox' in str(error_data(denied)), 'Missing sandbox engine diagnostic')
                 await call('engine_command', {'session': sid, 'command': 'print 456'})

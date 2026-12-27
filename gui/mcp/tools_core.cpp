@@ -4,6 +4,7 @@
 #include "schema.h"
 #include "tools_study.h"
 #include "elementunits.h"
+#include "../actions.h"
 #include <QCoreApplication>
 #include <QTimer>
 #include <QDateTime>
@@ -204,12 +205,12 @@ void registerCoreTools(ToolRegistry &tools,SessionManager &sessions)
     s.name="state_get"; s.title="Read state"; s.description="Read authoritative engine values and tables with column units.";
     const QJsonObject real{{"type",QJsonArray{"number","string","null"}}};
     s.outputSchema=objectSchema({{"energy",real},{"area",real},{"bodies",prop("object",{})},{"quantities",prop("object",{})},{"variables",prop("object",{})},
-        {"counts",prop("object",{})},{"revision",nullableString},{"units",prop("object",{})},{"detail_truncated",prop("boolean",{})},
+        {"counts",prop("object",{})},{"solve",prop("object",{})},{"revision",nullableString},{"units",prop("object",{})},{"detail_truncated",prop("boolean",{})},
         {"values_stale",prop("boolean",{})},{"volumes_current",prop("boolean",{})},{"detail_profile",enumProp({"numerical"},{})}}, {"units"});
     s.inputSchema=objectSchema({{"session",session},{"fields",prop("array","Fields to include")},{"precision",enumProp({"compact","full"},"Number precision")}}, {"session"});
     s.handler=[&sessions](const QJsonObject &a,ToolContext,ToolReply r) {
         auto *w=sessions.find(a.value("session").toString()); if(!w) { r(failure("Unknown session")); return; }
-        const QStringList allowed{"energy","area","bodies","quantities","variables","counts","revision"}; QStringList fields=allowed;
+        const QStringList allowed{"energy","area","bodies","quantities","variables","counts","revision","solve"}; QStringList fields=allowed;
         if(a.contains("fields")) { fields.clear(); for(const auto &f:a.value("fields").toArray()) { if(!f.isString() || !allowed.contains(f.toString())) { r(failure("Unknown state field")); return; } fields.append(f.toString()); } }
         const bool full=a.value("precision")==QJsonValue("full"); QPointer<Workspace> guard(w);
         auto receive=[r,fields,full,guard](QJsonObject v,QString error) {
@@ -223,6 +224,11 @@ void registerCoreTools(ToolRegistry &tools,SessionManager &sessions)
                 if(f=="energy" || f=="area") o[f]=v.value("total_"+f).isString()?compactNumber(v.value("total_"+f).toString(),full):QJsonValue(QJsonValue::Null);
                 else if(f=="revision") o[f]=guard && guard->revision()>=0?QJsonValue(QString::number(guard->revision())):QJsonValue(QJsonValue::Null);
                 else if(f=="counts") o[f]=v.value("counts");
+                else if(f=="solve") { // absent when no solve ran on this model
+                    const auto so=v.value("second_order").toObject();
+                    if(so.contains("solve_status")) o[f]=QJsonObject{{"status",so.value("solve_status").toString().toInt()},{"text",Actions::solveResult(v)},
+                        {"steps",so.value("solve_steps").toString().toInt()},{"decrement",compactNumber(so.value("solve_decrement").toString(),full)}};
+                }
                 else if(f=="bodies") o[f]=numbersTable(v.value(f).toArray(),{"id","ordinal","volume","target_volume","pressure"},{"volume","target_volume","pressure"},{{"id","1"},{"ordinal","1"},{"volume",bodyUnit(measure)},{"target_volume",bodyUnit(measure)},{"pressure","engine_pressure"}},full);
                 else if(f=="quantities") o[f]=numbersTable(v.value(f).toArray(),{"name","kind","value","target","modulus","pressure","tolerance"},{"value","target","modulus","pressure","tolerance"},{{"value","engine_quantity"},{"target","engine_quantity"},{"modulus","engine"},{"pressure","engine_quantity_pressure"},{"tolerance","engine_quantity"}},full);
                 else if(f=="variables") { QJsonObject vars; for(const auto &item:v.value("parameters").toArray()) { const auto p=item.toObject(); vars[p.value("name").toString()]=p.value("type")==QJsonValue("string")?p.value("text"):compactNumber(p.value("value").toString(),full); } o[f]=vars; }

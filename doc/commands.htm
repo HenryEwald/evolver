@@ -1629,6 +1629,7 @@ Syntax:
         This command is meant to be used when the surface is far enough
         away from equilibrium that the plain hessian command is unreliable,
         as hessian_seek guarantees an energy decrease, if it moves at all.
+        To go all the way to an equilibrium, use <a href="#solve">solve</a>.
 
 <hr>
 <a name="loghistogram"></a>
@@ -2860,13 +2861,25 @@ the command ended. After an error the surface is that of the last finished
 step. The result is also in these read-only variables:
 <ul>
 <li><a name="solve_status"></a><tt>solve_status</tt>:
-0 converged and stable; 1 converged with gradient steps;
-2 step limit reached; 3 stationary but unstable, so not a minimum;
-4 stopped by the user; 5 failed.
+<ul>
+<li>0: converged and stable. The next step would change nothing noticeable,
+and no eigenvalue of the Hessian is negative.
+<li>1: converged with gradient steps only. Stability was not tested.
+<li>2: step limit reached. Not converged; another <tt>solve</tt> goes on.
+<li>3: stationary but unstable, so not a minimum.
+<li>4: stopped by the user. Not converged.
+<li>5: failed. No step lowers the energy, or an error ended the command.
+</ul>
+It is also 0 on a model where no <tt>solve</tt> ran; <tt>solve_steps</tt> is 0
+then.
 <li><a name="solve_steps"></a><tt>solve_steps</tt>: the number of steps done.
 <li><a name="solve_decrement"></a><tt>solve_decrement</tt>: the energy
 decrease that was predicted at the start of the last step.
 </ul>
+A stable result is a local minimum for this mesh and this
+<a href="toggle.htm#hessian_normal">hessian_normal</a> setting. It is no proof
+of the lowest state: another start can end at a lower energy.
+<p>
 Example:
 <pre>
 solve; if solve_status > 1 then print "not converged"

@@ -867,6 +867,12 @@ METIS is separate: a build without it disables only METIS ordering/partitioning
 and explains `metis_partitioning`; YSMP/minimal-degree Hessian work stays
 enabled. Run the real-window gate with `--verify-analysis <directory>`.
 
+**Solve to equilibrium** (`analysis.solve`, D-285) sends `solve` with an optional step
+limit. The line below it shows how the last solve of this model ended, from
+`solve_status`, `solve_steps` and `solve_decrement` in the snapshot. Converged and
+stable means a local minimum, not proof of the lowest state. `state_get` returns the
+same result in its `solve` field.
+
 ## Advanced display (phase 17)
 
 The viewport requests 4x antialiasing automatically. If the graphics context

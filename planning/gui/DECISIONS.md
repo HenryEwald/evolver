@@ -6691,3 +6691,20 @@ Task 23 of the engine overhaul. The measurements are in
   `solve` used every step it had and ended at a higher energy with crushed facets.
   Sweeps keep their gradient relaxation.
 - Files generated with `newton` need an Evolver that has `solve`.
+
+## D-285 - Solve action and its published result (2026-12-27)
+
+Task 24 of the engine overhaul. Evidence is in
+`planning/engine/validation/engine-overhaul/task-24-gui-action/checks.txt`.
+
+- `analysis.solve` sends `solve {steps}`; a blank step limit sends `solve` (50 steps).
+  The Advanced Analysis panel has the same control and a line with the result of the
+  last solve, which the action's form and `state_get` (field `solve`) also show.
+- The engine publishes `solve_status`, `solve_steps` and `solve_decrement` in
+  `second_order`, only when a `solve` ran on the model: status 0 of the engine
+  variable would otherwise claim a converged surface right after loading.
+- The action is not held back by the rule for unset pressures (ERROR 1606), unlike the
+  other Hessian operations: `solve` takes gradient steps first.
+- A user name `solve` takes the place of the command. The engine publishes
+  `solve_name_taken`; then the action is disabled, and History saves a state instead
+  of replaying the command. Without the field (older engines) both act the same way.

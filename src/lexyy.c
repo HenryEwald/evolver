@@ -3527,6 +3527,28 @@ static int expression_attribute(int token)
   return 0;
 } /* end expression_attribute() */
 
+/****************************************************************************
+*
+*  function: solve_name_taken()
+*
+*  purpose: tell whether a procedure, function, variable or attribute of the
+*           user is named "solve", so that the word is not the command.
+*/
+
+int solve_name_taken(void)
+{ struct extra *ex;
+  char name[] = "solve";
+  int i,type;
+
+  if ( symbol_lookup(name) || lookup_global_hash(name,0,0,HASH_LOOK) )
+    return 1;
+  for ( type = 0 ; type < NUMELEMENTS ; type++ )
+    for ( i=0, ex=EXTRAS(type) ; i < web.skel[type].extra_count ; i++, ex++ )
+      if ( stricmp(name,ex->name) == 0 )
+        return 1;
+  return 0;
+} /* end solve_name_taken() */
+
 /******************************************************************
 *
 *  function: solve_is_name()
@@ -3540,21 +3562,15 @@ static int expression_attribute(int token)
 */
 
 static int solve_is_name(char *name)
-{ struct extra *ex;
-  char *c;
+{ char *c;
   int i,n,type,colon,inside;
   int ch = 0;
   char seen[200];  /* only blanks and colons, so enough */
 
   if ( !lexing_name ) return 0;  /* is_defined() */
 
-  if ( solve_defined_here || lookup_local_var(name) || symbol_lookup(name)
-       || lookup_global_hash(name,0,0,HASH_LOOK) )
+  if ( solve_defined_here || lookup_local_var(name) || solve_name_taken() )
     return 1;
-  for ( type = 0 ; type < NUMELEMENTS ; type++ )
-    for ( i=0, ex=EXTRAS(type) ; i < web.skel[type].extra_count ; i++, ex++ )
-      if ( stricmp(name,ex->name) == 0 )
-        return 1;
 
   switch ( tok )
   { case COMMAND_START_TOK: case ';': case '{': case ')':

@@ -1032,7 +1032,11 @@
                     "last_eigenvalue": { "type": "string", "$comment": "21at: the last_eigenvalue internal variable" },
                     "pressures_valid": { "type": "boolean", "$comment": "D-257: hessian_legal test (no fixed volume or quantity, or pressures set, or ambient pressure); false means ERROR 1606" },
                     "finite_difference_allowed": { "type": "boolean", "$comment": "D-257: hessian_diff toggle test; false means ERROR 3902" },
-                    "special_normal_vector_set": { "type": "boolean", "$comment": "D-257: hessian_special_normal_vector is set; false means turning hessian_special_normal on is ERROR 3835" }
+                    "special_normal_vector_set": { "type": "boolean", "$comment": "D-257: hessian_special_normal_vector is set; false means turning hessian_special_normal on is ERROR 3835" },
+                    "solve_status": { "enum": ["0", "1", "2", "3", "4", "5"], "$comment": "D-285: how the last solve ended (commands.htm#solve_status); absent when none ran on this model" },
+                    "solve_steps": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$", "$comment": "D-285: steps of the last solve" },
+                    "solve_decrement": { "type": "string", "$comment": "D-285: energy decrease predicted at the last step of solve" },
+                    "solve_name_taken": { "type": "boolean", "$comment": "D-285: a name in the model is solve, so the word is not the command; absent in engines without solve" }
                   },
                   "additionalProperties": true
                 },

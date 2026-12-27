@@ -23,6 +23,11 @@ UNIT_SUITE(historyPolicy) {
             mode(R"(print view_matrix >>> "view.txt"; r)")==Save,"literal view export");
     u.check(mode("probe_value := 2")==Save && mode("scale_limit := 0.123")==Replay,"assignments");
     u.check(mode("r")==Save && mode("'r'")==Replay && mode("g 2")==Replay,"redefined letter");
+    u.check(mode("solve")==Save,"solve of an engine that does not report its name");
+    state.insert("second_order",QJsonObject{{"solve_name_taken",false}});
+    u.check(mode("solve")==Replay && mode("solve 5")==Replay && mode("solve n")==Save && mode("solve; r")==Save,"solve");
+    state.insert("second_order",QJsonObject{{"solve_name_taken",true}});
+    u.check(mode("solve")==Save,"a user name solve");
     u.check(mode("g",false)==Save && mode("g",true,false)==Boundary,"prompt and dead engine");
     record.group=0;
     u.check(mode("g")==Save,"wrong group");

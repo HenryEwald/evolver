@@ -109,6 +109,9 @@ Status availability(const ActionSpec &,const QJsonObject &stateValues,bool haveS
 // otherwise the reason, in the words shown to the user.
 // `values` holds the form's other parameters; a Number with scopeFrom reads
 // its generator from them.
+// How the last solve of this model ended, from the published second_order
+// object; empty when none ran or the engine does not publish it (D-285).
+QString solveResult(const QJsonObject &stateValues);
 QString validate(const ParamSpec &,const QString &value,
                  const QMap<QString,QString> &values=QMap<QString,QString>());
 // The text this parameter contributes to the command.

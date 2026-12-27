@@ -53,6 +53,10 @@ QString replayCommand(const QString &command,const QJsonObject &state)
     static const QRegularExpression operation(QRegularExpression::anchoredPattern(
         R"((?:go[ \t]+[0-9]+|'[rgutV]'|hessian|hessian_seek|equiangulate|recalc|(?:conj_grad|hessian_normal|area_normalization) (?:on|off)))"));
     if(operation.match(text).hasMatch()) return text;
+    // A name of the user takes the place of the solve command (D-285).
+    static const QRegularExpression solve(QRegularExpression::anchoredPattern("solve(?:[ \\t]+[0-9]+)?"));
+    if(solve.match(text).hasMatch() && state.value("second_order").toObject().value("solve_name_taken")==QJsonValue(false))
+        return text;
     static const QRegularExpression assignment(QRegularExpression::anchoredPattern(
         R"(([a-zA-Z_]\w*|body\[[0-9]+\]\.(?:target|pressure)|vertex\[[0-9]+\]\.[xyz])[ \t]*:=[ \t]*[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)"));
     const auto edit=assignment.match(text);

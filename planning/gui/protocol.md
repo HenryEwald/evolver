@@ -1317,3 +1317,15 @@ is a decimal string.
   whole nest, from 0 to 1.
 - The final, unmarked frame never carries `progress`. A client clears it at
   `command_started` and `command_finished`.
+
+### Result of solve (D-285, additive v1)
+
+Optional `values.second_order` gains:
+
+- `solve_status` (`"0"` to `"5"`, `doc/commands.htm#solve_status`), `solve_steps`
+  (count string) and `solve_decrement` (REAL string): the internal variables that
+  the last `solve` set. All three are absent when no `solve` ran on this model.
+  They keep their values while later commands move the surface.
+- `solve_name_taken` (boolean): the model has a procedure, function, variable or
+  attribute named `solve`, so the word is not the command. Absent means that the
+  engine does not report the command.

@@ -78,7 +78,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 21 Fallback, stability | done | see `git log --grep "T21 done"` | `validation/engine-overhaul/task-21-fallback/checks.txt`; vane now moves on, but an edge collapses there |
 | 22 Known answers, research | blocked: question to the user | see `git log --grep "known answers and research"` | `validation/engine-overhaul/solve.md`; 20 of 32 cases end 2e-7 to 5e-4 above `g`, AR 3.0 plug 22% |
 | 23 New fluid designs | blocked: serial fluid routes not run | `5d061998` | `validation/engine-overhaul/newton-designs.md`; required designs converge below `gradient`; 17 of 17 fixed documents generate the same bytes; unit suites and off-desktop fluid routes |
-| 24 GUI and MCP action | todo | | |
+| 24 GUI and MCP action | done | see `git log --grep "T24 done"` | Phase F target met on the plug (13 times), not measurable on the sleeve; phase gate 31 of 31; 487 unit suites, 9 off-desktop routes; `validation/engine-overhaul/task-24-gui-action/checks.txt` |
 | 25 Block assembly | todo | | |
 | 26 Pattern reuse | todo | | |
 | 27 Thread pool | todo | | |
@@ -97,6 +97,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | B | 1.11 | 1.14 | 1.10 | 1.12 | not measured |
 | C | 1.14 | 1.15 | 1.12 | 2.77 | not measured |
 | D | 3.97 | 3.07 | 3.52 | 2.78 | not measured |
+| F | 4.39 | 3.45 | 3.76 | 3.52 | 0.062 s for each step of `solve 5` after `r; g 3` |
 
 ## Known failures at the baseline
 None.
@@ -192,6 +193,9 @@ None.
 | 24 | A model at rest at an unstable state is left at once, without waiting for small moves | The AR 1.1 sleeve rested there for 30 steps |
 | 25 | A singular Hessian (error 1823) counts as indefinite inside `solve` (`singular_hessian_ok`) | The error ended the whole procedure of the user, where Task 21 promises gradient steps |
 | 25 | No full-motion or gradient steps were added at the end of `solve` | They cure small excesses but collapse facets in half of the models; the choice is the user's (question of T20 and T22) |
+| 27 | `analysis.solve` is not in the list of actions that need pressures (`hessianRuns`), although the card asks for it | `solve` takes gradient steps first, so the rule would disable a command that works |
+| 27 | History replays `solve` when the engine publishes `solve_name_taken` false | It replaces the decision of session 22: the engine now tells whether a user name takes its place |
+| 27 | The `solve_*` fields are left out when no `solve` ran on the model | `solve_status` is 0 after loading, which would read as converged |
 
 ## Tried and dropped
 | Session | What | Result |

@@ -1194,6 +1194,36 @@
       "since": "D-258"
     },
     {
+      "id": "analysis.solve",
+      "object": "analysis.solve",
+      "workspace": "evolve",
+      "title": "Solve to equilibrium",
+      "short": "Move the surface to an equilibrium with Newton steps.",
+      "what": "Moves the surface to an equilibrium with Newton steps, takes gradient steps where those do not work, and checks that the result is stable.",
+      "sources": [
+        "doc/commands.htm#solve",
+        "gui/actions.cpp:analysis.solve"
+      ],
+      "command": "solve {steps}",
+      "manual": "commands.htm#solve",
+      "act": "trigger",
+      "how": "Sends `solve {steps}`. The step limit comes from the form and may be blank.",
+      "when": "Use to bring a model to rest, also far from equilibrium and right after loading. Read the status afterwards: only `solve_status` 0 is converged and stable, and that is a local minimum, not proof of the lowest state.",
+      "inputs": [
+        {
+          "name": "steps",
+          "range": "1 to 1000000, or blank",
+          "meaning": "The most steps to take; blank for 50."
+        }
+      ],
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "engine-checkpoint",
+      "since": "D-285"
+    },
+    {
       "id": "analysis.sqcurve",
       "object": "analysis.sqcurve",
       "workspace": "evolve",
@@ -4009,6 +4039,71 @@
       ],
       "manual": "commands.htm#hessian_seek",
       "since": "D-258"
+    },
+    {
+      "id": "evolve.analysisSolve",
+      "object": "analysisSolve",
+      "workspace": "evolve",
+      "title": "Solve to equilibrium",
+      "short": "Move the surface to an equilibrium with Newton steps.",
+      "what": "Moves the surface to an equilibrium with Newton steps, takes gradient steps where those do not work, and checks that the result is stable.",
+      "sources": [
+        "gui/analysis.cpp:analysisSolve",
+        "doc/commands.htm#solve",
+        "gui/actions.cpp:analysis.solve"
+      ],
+      "act": "trigger",
+      "how": "This button in the Analysis panel sends `solve` with the step limit in the field beside it. The line below it shows how the last solve ended.",
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "engine-checkpoint",
+      "inputs": [
+        {
+          "name": "steps",
+          "range": "1 to 1000000, or blank",
+          "meaning": "The most steps to take; blank for 50."
+        }
+      ],
+      "when": "Use to bring a model to rest, also far from equilibrium and right after loading. Read the status afterwards: only `solve_status` 0 is converged and stable, and that is a local minimum, not proof of the lowest state.",
+      "related": [
+        "analysis.solve"
+      ],
+      "manual": "commands.htm#solve",
+      "since": "D-285"
+    },
+    {
+      "id": "evolve.analysisSolveSteps",
+      "object": "analysisSolveSteps",
+      "workspace": "evolve",
+      "title": "Solve step limit",
+      "short": "The most steps that Solve takes.",
+      "what": "Step limit that Solve to equilibrium sends. Blank means the engine's 50.",
+      "sources": [
+        "gui/analysis.cpp:analysisSolveSteps",
+        "doc/commands.htm#solve",
+        "gui/actions.cpp:analysis.solve"
+      ],
+      "act": "set",
+      "how": "Typing here sends nothing. The Solve to equilibrium button beside it uses this value.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "inputs": [
+        {
+          "name": "steps",
+          "range": "1 to 1000000, or blank",
+          "meaning": "The most steps to take; blank for 50."
+        }
+      ],
+      "when": "Use to bring a model to rest, also far from equilibrium and right after loading. Read the status afterwards: only `solve_status` 0 is converged and stable, and that is a local minimum, not proof of the lowest state.",
+      "related": [
+        "analysis.solve"
+      ],
+      "manual": "commands.htm#solve",
+      "since": "D-285"
     },
     {
       "id": "evolve.analysisToggle_bunch_kaufman",

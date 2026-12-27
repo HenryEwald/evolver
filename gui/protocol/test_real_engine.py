@@ -1742,6 +1742,8 @@ try:
     assert so['pressures_valid'] is False,so
     assert so['finite_difference_allowed'] is False,so
     assert so['special_normal_vector_set'] is False,so
+    # D-285: no solve result before a solve; a user name takes the word.
+    assert so['solve_name_taken'] is False and 'solve_status' not in so and 'solve_steps' not in so,so
     assert p.submit('hessian')['payload']['outcome']!='ok'
     caps=p.values()['capabilities']
     assert caps['reorder_storage'] is False and 'vertex_order_key' in caps['reorder_storage_reason'],caps
@@ -1752,6 +1754,14 @@ try:
     for kind in ('vertex','edge','facet','body'):
         assert p.submit('define %s attribute %s_order_key real'%(kind,kind))['payload']['outcome']=='ok'
     caps=p.values()['capabilities']
+    assert p.submit('solve')['payload']['outcome']=='ok'
+    so=p.values()['second_order']
+    assert so['solve_status']=='0' and int(so['solve_steps'])>0 and float(so['solve_decrement'])>=0,so
+    assert p.submit('solve 0')['payload']['outcome']=='ok'
+    so=p.values()['second_order']
+    assert so['solve_status']=='2' and so['solve_steps']=='0',so
+    assert p.submit('solve := { g 1 }')['payload']['outcome']=='ok'
+    assert p.values()['second_order']['solve_name_taken'] is True
     assert caps['reorder_storage'] is False and 'facetedge_order_key' in caps['reorder_storage_reason'],caps
     assert p.submit('define facetedge attribute facetedge_order_key real')['payload']['outcome']=='ok'
     assert p.values()['capabilities']['reorder_storage'] is True

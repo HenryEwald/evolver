@@ -258,6 +258,7 @@ QString Shell::operandCurrentValue(const ActionSpec &action,const QMap<QString,Q
             "Current: everything_quantities 1 (already named quantities)":
             "Current: everything_quantities 0 (old-style energies)";
     }
+    if(action.id=="analysis.solve") return haveEngineState()?Actions::solveResult(publishedValues()):QString();
     if(action.id.startsWith("analysis.") && action.coverageRow!="model.orientation_and_wrap") {
         if(!haveEngineState()) return QString();
         const bool instance=action.id.endsWith("method_instance");

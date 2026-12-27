@@ -1726,6 +1726,15 @@ static void add_second_order(cJSON *values,int loaded)
   }
   cJSON_AddBoolToObject(s,"special_normal_vector_set",
       hessian_special_normal_expr[0].start!=NULL?1:0);
+  /* Result of the last solve command (solve.c).  Every solve that ran does
+     a step or ends with another status, so status 0 without steps means that
+     none ran on this model, and the fields are left out. */
+  if(solve_status!=SOLVE_CONVERGED || solve_steps>0) {
+    add_count(s,"solve_status",(long)solve_status);
+    add_count(s,"solve_steps",(long)solve_steps);
+    add_real(s,"solve_decrement",solve_decrement);
+  }
+  cJSON_AddBoolToObject(s,"solve_name_taken",solve_name_taken()?1:0);
 }
 /* Display settings (phase 17, D-055).  Every field is read straight from the
    global the graphics pipeline itself branches on: `graphgen.c` for clipping,

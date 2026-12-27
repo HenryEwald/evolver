@@ -1107,6 +1107,13 @@ void registerAnalysis(QList<ActionSpec> &list)
         "hessian seek newton second order", "commands.htm","hessian_seek",
         "hessian","", "hessian_seek {maxscale}",
         {numberParam("maxscale","Maximum scale","Upper bound for the line search.","1")});
+    list << make("analysis.solve","Solve to equilibrium...","Analysis",
+        "Move the surface to an equilibrium with Newton steps and check that it is stable. "
+        "Gradient steps are taken where Newton steps do not work.",
+        "solve newton equilibrium converge minimum hessian stable", "commands.htm","solve",
+        "hessian","", "solve {steps}",
+        {countParam("steps","Step limit","The most steps to take; blank for the engine's 50.","",1,1000000)});
+    list.last().parameters[0].optional=true;
     list << make("analysis.eigenprobe","Eigenvalue probe...","Analysis",
         "Report Hessian inertia around a probe value.",
         "eigenprobe inertia stability hessian", "commands.htm","eigenprobe",
@@ -3073,6 +3080,8 @@ Status availability(const ActionSpec &action,const QJsonObject &values,bool have
     // does not publish leaves the rule unapplied.
     {
         const auto so=values.value("second_order").toObject();
+        // analysis.solve is not in this list: solve takes gradient steps first
+        // when the pressures are not set.
         static const QStringList hessianRuns={"analysis.hessian","analysis.hessian_seek",
             "analysis.eigenprobe","analysis.ritz","analysis.saddle","analysis.saddle_limit",
             "analysis.lanczos","analysis.lanczos_count","fluid.stability"};
@@ -3081,6 +3090,17 @@ Status availability(const ActionSpec &action,const QJsonObject &values,bool have
             status.state=Availability::Disabled;
             status.explanation="Run a regular iteration first (Evolve > Step): the model has volume or "
                 "fixed-quantity constraints whose pressures are not set yet (hessian.c, ERROR 1606).";
+            return status;
+        }
+        if(action.id=="analysis.solve" && !so.contains("solve_name_taken")) {
+            status.state=Availability::Unknown;
+            status.explanation="This engine build does not report the solve command, so its availability is unknown.";
+            return status;
+        }
+        if(action.id=="analysis.solve" && so.value("solve_name_taken").toBool()) {
+            status.state=Availability::Disabled;
+            status.explanation="The model has a procedure, variable or attribute named solve, which takes the "
+                "place of the engine's solve command (commands.htm#solve).";
             return status;
         }
         if(action.id=="hessian.special_normal" && !so.value("special_normal").toBool() &&
@@ -3152,6 +3172,19 @@ Status availability(const ActionSpec &action,const QJsonObject &values,bool have
     }
     status.state=Availability::Available;
     return status;
+}
+
+QString solveResult(const QJsonObject &values)
+{
+    const auto so=values.value("second_order").toObject();
+    if(!so.contains("solve_status")) return QString();
+    static const QStringList texts={"converged and stable (a local minimum)","converged with gradient steps, stability not checked",
+        "reached the step limit, not converged","stationary but unstable, not a minimum",
+        "stopped by the user, not converged","failed, not converged"};
+    const auto code=so.value("solve_status").toString();
+    const auto steps=so.value("solve_steps").toString();
+    return "Last solve: "+texts.value(code.toInt(),"unknown status")+" (status "+code+", "+steps+
+        (steps=="1"?" step":" steps")+", predicted decrease "+so.value("solve_decrement").toString()+")";
 }
 
 QString validate(const ParamSpec &parameter,const QString &value,

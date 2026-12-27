@@ -1,0 +1,28 @@
+Task 24: action analysis.solve, published result, phase F check, 2026-12-27
+Engine TDM-GCC 10.3.0, Release, headless. GUI and MCP server MinGW 13.1.0, Qt 6.8.3 (build-gui).
+
+What it does
+  Action analysis.solve (menu, action search, action_run), the same control in the Advanced Analysis panel, and a line with the
+  result of the last solve, also in the form of the action and in state_get (field solve). Decision D-285.
+Differences from the card
+  - Not added to the list of actions that wait for the pressures (ERROR 1606): solve takes gradient steps first, so the rule
+    would disable a command that works. Route analysis checks that it is offered right after loading.
+  - The three fields are published only when a solve ran on the model. The engine variable is 0 (converged) after loading.
+  - solve_name_taken is published too: a user name solve takes the place of the command. The action is then disabled, and
+    History saves a state instead of replaying the command.
+
+gate.ps1 -Level phase -Class roundoff, against build-baseline   31 of 31 parts, 74 s (with test_real_engine.py, new cases)
+evolver-gui-unit   all 487 suites, 8 at a time (historyPolicy with new cases, operationJoins, controlHelp, mcpDrift)
+regressions.ps1, off the visible desktop, 9 of 9 routes, 52 s:
+  state 37, actions 71, analysis 58, second-order 344, ide-port-internals 18, ide-port-runtime-commands 23, critical-point 72,
+  evolve-history 20, model-history 91 checks
+  The first run failed one new check of route analysis: solve converges on the unrefined cube in one step, so its limit of 1
+  was never reached. The test now refines the cube twice.
+test_mcp.py (official SDK)   passes, with action_run of solve 1 and solve, and state_get
+Not run: control-help, control-ledger, agent-drive and the other serial routes. They take keyboard focus.
+
+Phase F target, plug and sleeve from start to converged 5 times as fast with solve as with g (times from solve.md, Task 22)
+  AR 1.5 plug    met: 1.5 s against 19.2 s, 13 times; 45 s more of g do not reach the energy of solve
+  AR 1.5 sleeve  cannot be measured: it pinches off, so neither way converges
+bench.ps1, one thread, CPU time of the baseline / now: plug 4.39, sleeve 3.45, enddrop 3.76 (quick), cube7 3.52 (3 runs)
+For phase G: plug, r; g 3 (9280 facets), then solve 5 takes 0.31 s by the clock of the engine (least of 3), 0.062 s a step
