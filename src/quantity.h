@@ -70,6 +70,13 @@ struct gauss_block {
     REAL d2f[GAUSS_BLOCK*MAXCOORD*MAXCOORD*MAXCOORD];
     };
 
+/* The same for the Gauss points of a straight edge, for edge_formulas(). */
+struct edge_block {
+    struct gauss_block g;
+    REAL *pt[GAUSS_BLOCK];
+    REAL x[GAUSS_BLOCK][MAXCOORD];
+    };
+
 /* flags values */
 #define INCOMPLETE_STAR  1
 

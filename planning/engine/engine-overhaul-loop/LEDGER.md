@@ -67,8 +67,8 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 10 First derivatives | done | `49ced542` | Same check, order 1; the plug wetting integrand costs 1.7 to 2.0 times its value tape, the content integrand 2.4 to 3.2; `validation/engine-overhaul/task-10-first-derivatives/checks.txt` |
 | 11 Second derivatives | done | `e0c5ab6a` | Same check, order 2; all 323 benchmark formulas compile at order 2, none refused; `validation/engine-overhaul/task-11-second-derivatives/checks.txt` |
 | 12 Engine hookup | done | `bd04b087` | Roundoff parity 27 of 27, also in check mode; phase gate 29 of 29; plug 0.57, sleeve 0.68, enddrop 0.58, tube 0.56 of the T11 CPU time; `validation/engine-overhaul/task-12-formulas-in-engine/checks.txt` |
-| 13 Vector integrals | done | this commit | Plug `FORMULA` phase 5.2 times shorter than at the end of phase C; plug 0.76, sleeve 0.76, enddrop 0.79, tube 0.72 of the T12 CPU time; closed Hessian form equals the old loop to 3.2e-15; `validation/engine-overhaul/task-13-integrals/checks.txt` |
-| 14 Constraints and gap | todo | | |
+| 13 Vector integrals | done | `1c122295` | Plug `FORMULA` phase 5.2 times shorter than at the end of phase C; plug 0.76, sleeve 0.76, enddrop 0.79, tube 0.72 of the T12 CPU time; closed Hessian form equals the old loop to 3.2e-15; `validation/engine-overhaul/task-13-integrals/checks.txt` |
+| 14 Constraints and gap | done | this commit | enddrop 0.86, tube 0.93, plug 0.86 of the T13 CPU time; roundoff parity 27 of 27, phase gate 29 of 29; `validation/engine-overhaul/task-14-constraints/checks.txt` |
 | 15 Phase D check | todo | | |
 | 16 Reuse results | todo | | |
 | 17 Combined passes | todo | | |
@@ -154,6 +154,12 @@ None.
 | 15 | Formulas are requested by one scan of constraints, boundaries, methods, mobility and metric after something was parsed | It covers every place that defines or redefines one |
 | 15 | Check mode also allows what a 1e-12 change of every operation does to the result | Terms cancel on a constraint, where a relative limit means nothing; a sine that is 3e-12 off is still reported |
 | 15 | A set `breakflag` sends formulas to the tree | `eval()` raises the interrupt error there |
+| 17 | What a vertex remembers is keyed by its point and the serial number of the tape | A tape and a point settle the result, so no mover and no parameter change can be missed |
+| 17 | Only `project_v_constr()` writes that memory | There no two threads have the same vertex; other passes only read |
+| 17 | A one-sided constraint that is not hit is still evaluated without its gradient | Most free vertices are on such a guard and never need it |
+| 17 | The content integrand of a constraint is a group, evaluated at all Gauss points of an edge | It was two thirds of the evaluations; the numbered steps alone gave no measurable gain |
+| 17 | Boundary formulas, constraint energy integrands and the quadratic model keep one tape for each component | The two target models do not use them |
+| 17 | The wall function in the gap energy needed no new tape | Task 12 already gives constraint formulas tapes of order 1, and of order 2 for the gap forces |
 
 ## Tried and dropped
 | Session | What | Result |

@@ -388,6 +388,19 @@ FREE_MODEL = ENGINE_MODEL.replace('parameter ten', 'optimizing_parameter ten')
 ASSIGNING_MODEL = ENGINE_MODEL.replace('parameter ten = 0.3', 'parameter ten = 0.3\nparameter hh = 0').replace(
     'scalar_integrand: amp', 'scalar_integrand: `hh := x*y`, hh/5 + amp').replace(
     'vertices\n', 'quantity push energy method facet_scalar_integral global\nscalar_integrand: (hh + z)^2/5\nvertices\n', 1)
+# The wall has a gap energy and content, and one vertex is on more constraints than are remembered.
+WALL_MODEL = ENGINE_MODEL.replace('constraint 1\nformula', 'constraint 1 convex\nformula', 1).replace('e3: amp*sin(x)\n', """e3: amp*sin(x)
+content:
+c1: ten*x*z^2
+c2: amp*z
+c3: x*y/3
+constraint 3
+formula: x + amp*y*z
+constraint 4 nonnegative
+formula: z + amp*y
+""").replace('amp*z = rad^2', 'amp*z*(1 + z) = rad^2').replace('2 0 1 0 constraint 1', '2 0 1 0 constraint 1 3') \
+    .replace('3 -1 0 0 constraint 1', '3 -1 0 0 constraint 1 4').replace('4 0 -1 0 constraint 1', '4 0 -1 0 constraint 1 3 4').replace('5 0 0 0.3 constraint 2', '5 0 0 0.3 constraint 2 4') \
+    + 'bodies\n1 1 2 3 4 volume 0.5\n'
 METRIC_MODEL = """string
 space_dimension 2
 parameter amp = 0.2
@@ -403,6 +416,8 @@ edges
 """
 SHOW = 'printf "S %.17g %.17g %.17g\\n", total_energy, sum(vertex,x*1.3+y*0.7), sum(vertex,x*y+x^2)\n'
 START = 'r 3\ng 3\n' + SHOW
+WALLS = START + 'amp := 0.21\ng 2\n' + SHOW + 'ten := 0.35; amp := 0.2\nu; V\ng 2\n' + SHOW + 'integral_order_1d := 20\ng 3\n' + SHOW \
+    + 'vertex[5].z := -0.1\nvertex[1].z += 0.05\nrecalc\n' + SHOW + 'g 2\n' + SHOW + 'convert_to_quantities\ng 3\n' + SHOW + 'printf "S %.17g %.17g\\n", body[1].volume, body[1].pressure\n'
 SCENARIOS = {
     'globals between loops': ('model', START + ''.join(f'{c}; g 2\n{SHOW}' for c in
         ['amp := 0.25', 'amp := 0.2', 'amp := 0.25; ten := 0.35', 'G 2', 'gravity off', 'gravity on', 'ten := 0'])),
@@ -417,6 +432,8 @@ SCENARIOS = {
     'assigning formula': ('assigning', START + 'g 3\n' + SHOW),
     'linear integrals': ('linear', START + 'ten := 0.35\ng 3\n' + SHOW + 'hessian_seek\n' + SHOW),
     'quadratic integrals': ('linear', 'M 2\n' + START + 'ten := 0.35\ng 3\n' + SHOW + 'hessian_seek\n' + SHOW),
+    'walls': ('wall', WALLS),
+    'walls with threads': ('wall', WALLS),
     'integrals with threads': ('linear', START + 'ten := 0.35\ng 3\n' + SHOW + 'hessian_seek\n' + SHOW),
     'four threads': ('model', START + 'ten := 0.35\ng 3\n' + SHOW + 'hessian_seek\n' + SHOW),
 }
@@ -522,7 +539,7 @@ def undo(mode, engine):
     return shown
 
 
-for name, text in ('model', ENGINE_MODEL), ('other', OTHER_MODEL), ('free', FREE_MODEL), ('assigning', ASSIGNING_MODEL), ('metric', METRIC_MODEL), \
+for name, text in ('model', ENGINE_MODEL), ('other', OTHER_MODEL), ('free', FREE_MODEL), ('assigning', ASSIGNING_MODEL), ('metric', METRIC_MODEL), ('wall', WALL_MODEL), \
         ('linear', LINEAR_MODEL):
     write(name, text)
 (work/'run.cmd').write_text('dump "@@formulas"\nq\nq\n')

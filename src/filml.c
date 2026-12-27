@@ -662,9 +662,8 @@ static void film_constr_grad_edge(edge_id e_id)
   REAL hgrad[MAXCOORD];  
   REAL grad;  
   int i,j,k,m,sign;
-  REAL green[MAXCOORD];
-  REAL green_deriv[MAXCOORD][MAXCOORD];
-  REAL midpt[MAXCOORD];
+  REAL *green;
+  struct edge_block eb;
   REAL *tcoord,*hcoord;
   struct constraint *constr;
   vertex_id headv,tailv;
@@ -711,15 +710,12 @@ static void film_constr_grad_edge(edge_id e_id)
       tgrad[i] = hgrad[i] = 0.0;
     for ( m = 0 ; m <  gauss1D_num ; m++ )
     {
-      for ( i = 0 ; i < SDIM ; i++ )
-         midpt[i] = gauss1Dpt[m]*hcoord[i] + (1 - gauss1Dpt[m])*tcoord[i];
-      for ( i = 0 ; i < SDIM ; i++ )
-         eval_all(constr->convect[i],midpt,SDIM,&green[i],
-                                   green_deriv[i],e_id);
+      edge_formulas(constr->convect,tcoord,hcoord,e_id,&eb,1,m);
+      green = eb.g.val;
       for ( i = 0 ; i < SDIM ; i++ )
       { 
         for ( k = 0,grad = 0.0 ; k < SDIM ; k++ )
-          grad += side[k]*green_deriv[k][i];
+          grad += side[k]*eb.g.deriv[k*SDIM+i];
         tgrad[i] += sign*gauss1Dwt[m]*((1-gauss1Dpt[m])*grad - green[i]);
         hgrad[i] += sign*gauss1Dwt[m]*(gauss1Dpt[m]*grad + green[i]);
       }

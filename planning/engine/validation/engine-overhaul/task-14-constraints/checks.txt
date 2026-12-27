@@ -1,0 +1,25 @@
+Task 14: constraints, boundaries and the gap energy, 2026-12-27
+TDM-GCC 10.3.0, Release, headless. T13 = the build of 1c122295.
+
+CPU time, new / T13, one thread, least of at least 15 runs (bench.ps1)
+  enddrop 0.0962 / 0.1117 s = 0.86    tube 0.0828 / 0.0894 s = 0.93    plug 0.1848 / 0.2146 s = 0.86
+  Value and gradient together, with the memory for each vertex, but without the grouped content integrand: enddrop 0.99,
+  tube 1.00, which is within the noise.
+Evaluations of formulas in enddrop, g 60, before: 559980 of the content integrand at constraint edges, 169142 values and 28110
+  gradients in project_v_constr(), 61200 content gradients, 33320 gradients in the gap energy, 12240 in constr_proj().
+
+parity.py --class roundoff against build-baseline      27 of 27 models; also with EVOLVER_FORMULAS=check
+gate.ps1 -Level phase -Class roundoff                  29 of 29 parts, 77 s (with the WSL build with pthreads)
+corner-check.py 20 of 20, content-check.py 591 of 591, meshcache-check.py 24 of 24, spring-check.py 98 of 98
+formula-check.py, seeds 1 to 5                         13197 to 32515 checks each, 0 failed
+  new scenarios "walls" and "walls with threads": convex wall with content, a vertex on three constraints, two-sided and
+  one-sided ones, parameters that change, ten Gauss points on an edge, a vertex moved along z only, converted quantities
+  "walls" with the baseline engine, T13 and now         the same 17 digits, except the pressure (1e-15)
+
+Does a check notice a fault? One change at a time
+  formula-check.py, number of failures: point not compared 18; z not compared 2; tape not compared 4; old results kept at
+    a new point 2; gradient of another constraint returned 2; gradient stored for another constraint 2 and a crash of the check
+  corner-check.py: gradients taken as known after select_v_constr() 14 of 20 fail
+  parity.py: index order of the content gradient 8 of 20 models fail
+  "walls" against the baseline: second block of Gauss points at the wrong place, 1e-4. The three modes share that code, and
+    parity.py has no model with more than 8 points on an edge, so only this comparison, run by hand, shows it.

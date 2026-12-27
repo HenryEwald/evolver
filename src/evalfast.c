@@ -56,7 +56,8 @@
 *
 *           The vector integrand of a method instance also has an entry of its
 *           own, a group, whose tape gives all components at all Gauss points
-*           of an element at once.  gauss_formulas() asks for it.
+*           of an element at once.  gauss_formulas() asks for it.  So does
+*           the content integrand of a constraint, for edge_formulas().
 *
 *           ef_eval_at() also remembers the value and gradient of up to two
 *           constraints for each vertex, at the point where the vertex was
@@ -1710,6 +1711,7 @@ static void ef_scan(void)
     { ef_request(con->envect[j]);
       ef_request(con->convect[j]);
     }
+    if ( con->compcount == SDIM ) ef_request_group(con->convect,SDIM);
   }
   for ( i = 0 ; i < web.bdrymax ; i++ )
   { struct boundary *bdry = web.boundaries + i;
@@ -1994,8 +1996,8 @@ int ef_eval_at(
 *
 *  function: ef_eval_many()
 *
-*  purpose:  Tries to evaluate the formulas of a method instance at the n
-*            points x, for gauss_formulas().  Returns 0 if they have to be
+*  purpose:  Tries to evaluate the formulas of an integrand at the n
+*            points x, for point_formulas().  Returns 0 if they have to be
 *            evaluated one by one.
 */
 

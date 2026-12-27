@@ -4123,32 +4123,34 @@ void q_facetedge_setup(
 
 /**************************************************************************
 *
-* function: gauss_formulas()
+* functions: point_formulas(), gauss_formulas()
 *
-* purpose: Values of the first nform formulas of a method instance at Gauss
-*          point m of an element, and their derivatives up to the given order.
-*          To be called with increasing m, but points may be left out.  Uses
-*          one run of the compiled formulas for a block of points; without
-*          them, evaluates only point m.
+* purpose: Values of nform formulas at point m of a list, and their
+*          derivatives up to the given order.  To be called with increasing m,
+*          but points may be left out.  Uses one run of the compiled formulas
+*          for a block of points; without them, evaluates only point m.
+*          gauss_formulas() does it for the first formulas of a method
+*          instance at the Gauss points of an element.
 */
 
-void gauss_formulas(
-  struct qinfo *q_info,
+void point_formulas(
+  struct expnode **ex,
+  REAL **pt,
+  element_id id,          /* reference element for the formulas */
   struct gauss_block *g,  /* g->block is -1 at the first call */
   int nform,              /* 1 or SDIM */
   int order,              /* 0, 1 or 2 */
   int m,
-  int count               /* number of Gauss points */
+  int count               /* number of points */
 )
-{ struct expnode **ex = METH_INSTANCE(q_info->method)->expr;
-  int i,j;
+{ int i,j;
 
   if ( m/GAUSS_BLOCK != g->block )
   { int first = m - m%GAUSS_BLOCK;
     int n = count - first;
     g->block = m/GAUSS_BLOCK;
-    g->many = EF_HAS_ENTRY(ex[0],q_info->gauss_pt) &&
-      ef_eval_many(ex,nform,q_info->gauss_pt+first,
+    g->many = EF_HAS_ENTRY(ex[0],pt) &&
+      ef_eval_many(ex,nform,pt+first,
                 n < GAUSS_BLOCK ? n : GAUSS_BLOCK,SDIM,order,g);
   }
   i = g->many ? m%GAUSS_BLOCK : 0;
@@ -4157,23 +4159,36 @@ void gauss_formulas(
   g->second = g->d2f + i*nform*SDIM*SDIM;
   if ( g->many ) return;
 
-  q_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
   for ( j = 0 ; j < nform ; j++ )
-  { REAL *x = q_info->gauss_pt[m];
+  { REAL *x = pt[m];
     g->all[j] = j;
-    if ( order == 0 ) g->val[j] = eval(ex[j],x,q_info->id,NULL);
+    if ( order == 0 ) g->val[j] = eval(ex[j],x,id,NULL);
     else if ( order == 1 )
-      eval_all(ex[j],x,SDIM,g->val+j,g->deriv+j*SDIM,q_info->id);
+      eval_all(ex[j],x,SDIM,g->val+j,g->deriv+j*SDIM,id);
     else
     { REAL *rows[MAXCOORD];
       for ( i = 0 ; i < SDIM ; i++ ) rows[i] = g->second + (j*SDIM+i)*SDIM;
-      eval_second(ex[j],x,SDIM,g->val+j,g->deriv+j*SDIM,rows,q_info->id);
+      eval_second(ex[j],x,SDIM,g->val+j,g->deriv+j*SDIM,rows,id);
     }
   }
   g->used = g->all;
   g->nused = nform;
-  if ( EF_HAS_ENTRY(ex[0],q_info->gauss_pt) )
-    ef_check_many(ex,nform,q_info->gauss_pt[m],SDIM,order,g);
+  if ( EF_HAS_ENTRY(ex[0],pt) )
+    ef_check_many(ex,nform,pt[m],SDIM,order,g);
+} // end point_formulas()
+
+void gauss_formulas(
+  struct qinfo *q_info,
+  struct gauss_block *g,
+  int nform,
+  int order,
+  int m,
+  int count
+)
+{
+  q_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+  point_formulas(METH_INSTANCE(q_info->method)->expr,q_info->gauss_pt,
+    q_info->id,g,nform,order,m,count);
 } // end gauss_formulas()
 
 /*****************************************************************8

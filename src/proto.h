@@ -980,6 +980,10 @@ void ef_check (struct expnode *,REAL *,int,int,REAL *,REAL *,REAL **);
 int ef_eval_many (struct expnode **,int,REAL **,int,int,int,struct gauss_block *);
 void ef_check_many (struct expnode **,int,REAL *,int,int,struct gauss_block *);
 void gauss_formulas (struct qinfo *,struct gauss_block *,int,int,int,int);
+void point_formulas (struct expnode **,REAL **,element_id,struct gauss_block *,
+   int,int,int,int);
+void edge_formulas (struct expnode **,REAL *,REAL *,edge_id,struct edge_block *,
+   int,int);
 
 /* in perfstat.c */
 void perf_init (void);

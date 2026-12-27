@@ -38,7 +38,10 @@ unfamiliar subsystem. The main routes are:
   turns compiled formulas off; `check` compares each one with the tree.
 - In methods with integrands, get the formulas at the Gauss points from
   `gauss_formulas()` in `quantity.c`, as `method2.c` does; it uses one compiled run
-  for all points and components, or the trees.
+  for all points and components, or the trees. For a constraint integrand along a
+  straight edge use `edge_formulas()` in `cnstrnt.c`.
+- Get the value and gradient of a constraint at a vertex from `eval_constr()` in
+  `cnstrnt.c`, which reuses the results of the last projection.
 - Register new energy methods in `basic_gen_methods[]` in `quantity.c`, keeping
   value, gradient, and Hessian implementations consistent.
 - Add new C files explicitly to `CMakeLists.txt`; the build does not glob sources.

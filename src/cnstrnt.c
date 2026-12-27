@@ -849,6 +849,41 @@ void calc_constr_content_v(vertex_id v_id)
 
 /*****************************************************************
 *
+*  Function: edge_formulas()
+*
+*  Purpose: The SDIM components of a constraint integrand at Gauss point m
+*           of a straight edge, and their gradients for order 1.  To be called
+*           for each m from 0 up.  The results are in eb->g.
+*/
+
+void edge_formulas(
+  struct expnode **ex,
+  REAL *tcoord,
+  REAL *hcoord,
+  edge_id e_id,
+  struct edge_block *eb,
+  int order,
+  int m
+)
+{ int first = m - m%GAUSS_BLOCK;
+  int n = gauss1D_num - first;
+  int i,k;
+
+  if ( n > GAUSS_BLOCK ) n = GAUSS_BLOCK;
+  if ( m == first )
+  { eb->g.block = -1;
+    for ( k = 0 ; k < n ; k++ )
+    { REAL a = gauss1Dpt[m+k];
+      eb->pt[k] = eb->x[k];
+      for ( i = 0 ; i < SDIM ; i++ )
+        eb->x[k][i] = a*hcoord[i] + (1 - a)*tcoord[i];
+    }
+  }
+  point_formulas(ex,eb->pt,e_id,&eb->g,SDIM,order,m-first,n);
+} // end edge_formulas()
+
+/*****************************************************************
+*
 *  Function: calc_constr_content_e()
 *
 *  Purpose: calculate interior content due to edge. (film model)
@@ -858,11 +893,10 @@ void calc_constr_content_e(edge_id e_id)
 {
   REAL *tcoord,*hcoord;
   struct constraint *constr;
-  int i,k;
+  int k;
   REAL content = 0.0;
-  REAL midpt[MAXCOORD];
+  struct edge_block eb;
   REAL side[MAXCOORD];
-  REAL green[MAXCOORD];
   body_id b_id;
   facetedge_id fe_id;
   facet_id f_id;
@@ -907,11 +941,8 @@ void calc_constr_content_e(edge_id e_id)
     content = 0.0;
     for ( k = 0 ; k < gauss1D_num ; k++ )
     {
-      for ( i = 0 ; i < SDIM ; i++ )
-        midpt[i] = gauss1Dpt[k]*hcoord[i] + (1 - gauss1Dpt[k])*tcoord[i];
-      for ( i = 0 ; i < SDIM ; i++ )
-        green[i] = eval(constr->convect[i],midpt,e_id,NULL);
-      content += sign*gauss1Dwt[k]*SDIM_dot(side,green);
+      edge_formulas(constr->convect,tcoord,hcoord,e_id,&eb,0,k);
+      content += sign*gauss1Dwt[k]*SDIM_dot(side,eb.g.val);
     }
 
     fe_id = first_fe = get_edge_fe(e_id);
