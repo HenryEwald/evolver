@@ -425,6 +425,7 @@ extern REAL q_edge_torus_area_lagrange_hess(QINFO);
 
 extern REAL gap_energy(QINFO);
 extern REAL gap_grads(QINFO);
+extern REAL gap_hess(QINFO);
 
 extern REAL dihedral_hooke_energy(QINFO);
 extern REAL dihedral_hooke_grad(QINFO);

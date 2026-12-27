@@ -1582,6 +1582,30 @@ getkname:
 
 /**************************************************************************
 *
+*  function: gap_hessian_legal()
+*
+*  purpose: refuse the Hessian for built-in gap energy without one.
+*/
+static void gap_hessian_legal()
+{ edge_id e_id;
+
+  if ( (web.modeltype != LINEAR) || (web.representation == SIMPLEX) )
+    kb_error(1604,"Gap energy Hessian only for the LINEAR model of strings and soapfilms.\n",
+      RECOVERABLE);
+  if ( web.bdrymax > 0 )
+    FOR_ALL_EDGES(e_id)
+    { struct boundary *bdry = get_edge_boundary(e_id);
+      if ( bdry && (bdry->attr & B_CONVEX) && !(get_eattr(e_id) & FIXED) )
+      { sprintf(errmsg,
+          "Cannot do gap energy Hessian for edge %s on a CONVEX boundary.\n",
+            ELNAME(e_id));
+        kb_error(1604,errmsg,RECOVERABLE);
+      }
+    }
+} // end gap_hessian_legal()
+
+/**************************************************************************
+*
 *  function: hessian_legal()
 *
 *  purpose: see if Hessian is legal for this surface.
@@ -1592,6 +1616,9 @@ void hessian_legal()
 
   if ( !quantities_only_flag )
   {
+     if ( web.convex_flag )
+       gap_hessian_legal();  /* before anything is converted */
+
      if ( square_curvature_flag )
      { if ( auto_convert_flag ) convert_to_quantities(); else
        kb_error(2077,"The type of squared mean curvature in effect does not permit Hessian.\n", RECOVERABLE);
@@ -1609,8 +1636,11 @@ void hessian_legal()
         kb_error(1597,"Hessian for simplex model requires convert_to_quantities.\n", RECOVERABLE);
      }
 
+    /* body_hessian() can do constraint content, but only models with gap
+       energy use that, to leave the results of others as they were.
+       edge_constr_hessian() leaves out second derivatives of integrands. */
     for ( i = 0 ; i < web.maxcon ; i++ )
-     if ( get_constraint(i)->attr & CON_CONTENT )
+     if ( get_constraint(i)->attr & (web.convex_flag ? CON_ENERGY : CON_CONTENT) )
      { if ( auto_convert_flag ) { convert_to_quantities(); break; }
         else kb_error(1843,"Hessian for constraint content requires convert_to_quantities.\n",RECOVERABLE);
      }
@@ -1651,9 +1681,6 @@ void hessian_legal()
 
      if ( web.wulff_flag )
      kb_error(1603,"Cannot do Hessian method with crystalline integrand.\n", RECOVERABLE);
-
-     if ( web.convex_flag )
-        kb_error(1604,"Cannot do gap energy Hessian, since it would need third derivatives.\n", RECOVERABLE);
 
      if ( web.metric_flag )
      {  if ( auto_convert_flag ) convert_to_quantities(); else

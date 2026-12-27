@@ -977,222 +977,46 @@ void calc_constr_content_e(edge_id e_id)
 
 /*****************************************************************
 *
-*  Function: constr_spring_energy()
+*  Functions: constr_spring_energy(), constr_springs()
 *
-*  Purpose:  Calculate energy of kludge constraint force.
-*                Constant factor included to make it best approx
-*                of true area.
+*  Purpose:  Built-in gap energy of an edge on convex constraints, and its
+*                forces; see gap_edge() in method4.c.
 */
 
 void constr_spring_energy(edge_id e_id)
 {
-  REAL sprenergy = 0.0;
-  REAL s[MAXCOORD];
-  REAL ss;
-  struct constraint *constr[MAXCONHIT];
-  int concount;
-  conmap_t * conmap;
-  vertex_id tail,head;
-  int i,j; 
+  REAL sprenergy;
+  REAL s[MAXCOORD],*x[2];
+  vertex_id v[2];
 
-  if ( get_eattr(e_id) & FIXED ) return;
-  if ( !(get_eattr(e_id) & CONSTRAINT) ) return;
-
-  tail = get_edge_tailv(e_id);
-  head = get_edge_headv(e_id);
-
-  /* find which constraints have CONVEX attribute */
-  conmap = get_e_constraint_map(e_id);
-  for ( j = 1,i = 0 ; j <= (int)conmap[0] ; j++ )
-  { constr[i] = get_constraint(conmap[j]);
-    if ( constr[i]->attr & B_CONVEX ) 
-    {
-      if ( i >= MAXCONHIT )
-      { sprintf(errmsg,"Edge %s on too many convex constraints.\n",
-            ELNAME(e_id));
-        kb_error(5884,errmsg,RECOVERABLE);
-      }
-      i++;    /* keep this one */
-    }
-  }
-  if ( i == 0 ) return;
-  concount = i;  
-
-  /* now the calculation */
+  if ( !gap_applies(e_id) ) return;
+  v[0] = get_edge_tailv(e_id);
+  v[1] = get_edge_headv(e_id);
+  x[0] = get_coord(v[0]);
+  x[1] = get_coord(v[1]);
   get_edge_side(e_id,s);
-  ss = SDIM_dot(s,s);
 
-#ifndef OLDWAY
-  for ( i = 0 ; i < concount ; i++ )
-  { REAL *coord,ff,fs;
-    REAL fval,grad[MAXCOORD];
-    coord = get_coord(tail);
-    eval_constr(constr[i],coord,tail,e_id,&fval,grad);
-    ff = SDIM_dot(grad,grad);
-    if ( ff <= 0.0 )
-    { sprintf(errmsg,
-   "Gap energy error: Vertex %s is on a convex constraint at zero gradient.\n",
-             ELNAME(tail));
-       kb_error(2001,errmsg,WARNING);
-       ff = 1.0;
-    }
-    fs = SDIM_dot(s,grad);
-    sprenergy += fabs(fs)*sqrt(ss/ff)/12;
-
-    coord = get_coord(head);
-    eval_constr(constr[i],coord,head,e_id,&fval,grad);
-    ff = SDIM_dot(grad,grad);
-    if ( ff <= 0.0 )
-    { sprintf(errmsg,
-  "Gap energy error: Vertex %s is on a convex constraint at zero gradient.\n",
-             ELNAME(head));
-      kb_error(2002,errmsg,WARNING);
-      ff = 1.0;
-    }
-    fs = SDIM_dot(s,grad);
-    sprenergy += fabs(fs)*sqrt(ss/ff)/12;
-  }
-#endif
-
-#ifdef OLDWAYX
-
-  constr_proj(TANGPROJ,concount,constr,get_coord(tail),s,q,NULL,
-      NO_DETECT,tail);
-  qq = SDIM_dot(q,q);
-  sprenergy = ss*sqrt(qq/(ss - qq))/12;
-
-  constr_proj(TANGPROJ,concount,constr,get_coord(head),s,q,NULL,
-      NO_DETECT,head);
-  qq = SDIM_dot(q,q);
-  sprenergy += ss*sqrt(qq/(ss - qq))/12;
-#endif
-
-  sprenergy *= web.spring_constant;
+  sprenergy = gap_edge(e_id,v,x,s,1,1.0,NULL,NULL);
   binary_tree_add(web.total_energy_addends,sprenergy);
   web.spring_energy += sprenergy;
 
 } // end constr_spring_energy()
 
-/****************************************************************
-*
-*  Function: constr_springs()
-*
-*  Purpose:  Since only vertices are actually confined to constraints,
-*                edges and faces supposedly on constraints can pull
-*                away from convex constraints, and in fact do, since
-*                a long edge short-cuts the constraints.  To prevent
-*                this and encourage equal-length constraint edges, an
-*                energy penalty is inflicted for an edge angling away
-*                from its constraint.  
-*                The energy penalty is 2/3 of the area of the right
-*                triangle whose base is half the side and whose hypoteneuse
-*                lies on the constraint tangent.  This is done for both
-*                ends of the side.
-*/
-
-
 void  constr_springs(edge_id e_id)
 {
-  REAL s[MAXCOORD],*fh,*ft;
-  REAL ss; /* square lengths */
-  struct constraint *constr[MAXCONHIT];
-  int concount;
-  conmap_t * conmap;
-  vertex_id head,tail;
-  int i,j; 
-  MAT2D(second,MAXCOORD,MAXCOORD); /* for second partials */
+  REAL s[MAXCOORD],*x[2],*f[2];
+  vertex_id v[2];
 
-  if ( get_eattr(e_id) & FIXED ) return;
-  if ( !(get_eattr(e_id) & CONSTRAINT) ) return;
-
-  tail = get_edge_tailv(e_id);
-  head = get_edge_headv(e_id);
-
-  /* find which constraints have CONVEX attribute */
-  conmap = get_e_constraint_map(e_id);
-  for ( j = 1,i=0 ; j <= (int)conmap[0] ; j++ )
-  { constr[i] = get_constraint(conmap[j]);
-    if ( constr[i]->attr & B_CONVEX )
-    {
-      if ( i >= MAXCONHIT )
-      { sprintf(errmsg,"Vertex %s on too many convex constraints.\n",
-            ELNAME(e_id));
-        kb_error(5885,errmsg,RECOVERABLE);
-      }
-      i++;    /* keep this one */
-    }
-  }
-  if ( i == 0 ) return;
-  concount = i;  
-
-  /* now the calculation */
+  if ( !gap_applies(e_id) ) return;
+  v[0] = get_edge_tailv(e_id);
+  v[1] = get_edge_headv(e_id);
+  x[0] = get_coord(v[0]);
+  x[1] = get_coord(v[1]);
+  f[0] = get_force(v[0]);
+  f[1] = get_force(v[1]);
   get_edge_side(e_id,s);
-  ss = SDIM_dot(s,s);
-  ft = get_force(tail);
-  fh = get_force(head);
 
-#ifndef OLDWAYX
-  for ( i = 0 ; i < concount ; i++ )
-  { REAL *coord;
-    REAL fval,grad[MAXCOORD];
-    REAL ff,fs,t;
-
-    coord = get_coord(tail);
-    eval_second(constr[i]->formula,coord,SDIM,&fval,grad,second,tail);
-    ff = SDIM_dot(grad,grad);
-    if ( ff <= 0.0 ) ff = 1;
-    fs = SDIM_dot(s,grad);
-    t = sqrt(ss/ff);
-    if ( fs < 0.0 ) t = -t;  /* to take care of fabs() */
-    for ( j = 0 ; j < SDIM ; j++ )
-    { REAL g;
-      g = -t*grad[j] + t*SDIM_dot(s,second[j]) 
-                    + fs/t*(-s[j]/ff - ss/ff/ff*SDIM_dot(grad,second[j]));
-      ft[j] -= web.spring_constant*g/12;
-      g = t*grad[j] + fs/t/ff*s[j];
-      fh[j] -= web.spring_constant*g/12;
-    }
-    coord = get_coord(head);
-    eval_second(constr[i]->formula,coord,SDIM,&fval,grad,second,head);
-    ff = SDIM_dot(grad,grad);
-    if ( ff <= 0.0 ) ff = 1;
-    fs = SDIM_dot(s,grad);
-    t = sqrt(ss/ff);
-    if ( fs < 0.0 ) t = -t;  /* to take care of fabs() */
-    for ( j = 0 ; j < SDIM ; j++ )
-    { REAL g;
-      g = t*grad[j] + t*SDIM_dot(s,second[j]) 
-                   + fs/t*(s[j]/ff - ss/ff/ff*SDIM_dot(grad,second[j]));
-      fh[j] -= web.spring_constant*g/12;
-      g = -t*grad[j] - fs/t/ff*s[j];
-      ft[j] -= web.spring_constant*g/12;
-    }
-  }
-#endif
-
-#ifdef OLDWAYX
-
-  /*tail*/
-  constr_proj(TANGPROJ,concount,constr,get_coord(tail),s,q,NULL,
-      NO_DETECT,tail);
-  for ( i = 0 ; i < SDIM ; i++ )
-     q[i] = s[i] - q[i];    /* get tangent side */
-  qq = SDIM_dot(q,q);
-  norm = (1 + (ss-qq)/3/qq)*sqrt(fabs(ss-qq)/qq)/2; /* fabs due to machine inaccuracy */
-  for ( i = 0 ; i < SDIM ; i++ )
-     ft[i] += web.spring_constant*q[i]*norm;
-
-
-  /* head */
-  constr_proj(TANGPROJ,concount,constr,get_coord(head),s,q,NULL,
-      NO_DETECT,head);
-  for ( i = 0 ; i < SDIM ; i++ )
-     q[i] = s[i] - q[i];    /* get tangent side */
-  qq = SDIM_dot(q,q);
-  norm = (1 + (ss-qq)/3/qq)*sqrt(fabs(ss-qq)/qq)/2;
-  for ( i = 0 ; i < SDIM ; i++ )
-     fh[i] -= web.spring_constant*q[i]*norm;
-#endif 
+  gap_edge(e_id,v,x,s,1,-1.0,f,NULL);
 
 } // end constr_springs()
 

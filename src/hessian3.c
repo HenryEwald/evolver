@@ -115,7 +115,7 @@ void area_hessian(
 *
 * function: edge_energy_hessian()
 *
-* purpose:  edge constraint hessian
+* purpose:  edge constraint hessian, and that of the built-in gap energy
 *
 */
 
@@ -144,6 +144,13 @@ void edge_energy_hessian(
         memset((char*)second[0][0][0],0,sizeof(REAL)*2*2*MAXCOORD*MAXCOORD);
 
         edge_constr_hessian(S,e_id,first,second);
+        if ( web.convex_flag && (web.modeltype == LINEAR) && gap_applies(e_id) )
+        { REAL side[MAXCOORD],*x[2];
+          x[0] = get_coord(v_id[0]);
+          x[1] = get_coord(v_id[1]);
+          get_edge_side(e_id,side);
+          gap_edge(e_id,v_id,x,side,1,1.0,first,hess_flag ? second : NULL);
+        }
     
         /* first derivatives on right hand side */
         for ( i = 0 ; i < 2 ; i++ )
@@ -159,6 +166,8 @@ void edge_energy_hessian(
              else { tail = j; head = i; }
 
              fill_mixed_entry(S,v_id[tail],v_id[head],second[tail][head]);
+             if ( (i != j) && equal_id(v_id[i],v_id[j]) ) /* also transpose */
+               fill_mixed_entry(S,v_id[head],v_id[tail],second[head][tail]);
             }
       }
 } /* end edge_energy_hessian() */
@@ -242,6 +251,126 @@ void  edge_constr_hessian(
 
 /********************************************************************
 *
+* function: edge_content_hessian()
+*
+* purpose: fill in hessian matrix with the part of body volumes that comes
+*          from content integrals of constraints on one edge.  The sides of
+*          the edge are those of calc_constr_content_e().
+*/
+
+static void edge_content_hessian(
+  struct linsys *S,
+  edge_id e_id,
+  REAL *Z,       /* pressures */
+  REAL *rhs
+)
+{ ATTR attr = get_eattr(e_id);
+  conmap_t *conmap;
+  vertex_id v[2];
+  REAL *x[2],side[MAXCOORD];
+  int min_rank,max_rank;
+  int a,b,i,j,k,m,n;
+  MAT4D(second,2,2,MAXCOORD,MAXCOORD);
+
+  if ( (attr & FIXED) || !(attr & CONSTRAINT) || !(attr & BDRY_CONTENT) )
+    return;
+  int_val = ordinal(get_original(e_id))+1;  /* for eval of file parameters */
+  conmap = get_e_constraint_map(e_id);
+  v[0] = get_edge_tailv(e_id);
+  v[1] = get_edge_headv(e_id);
+  for ( a = 0 ; a < 2 ; a++ ) x[a] = get_coord(v[a]);
+  for ( i = 0 ; i < SDIM ; i++ ) side[i] = x[1][i] - x[0][i];
+  content_rank_range(conmap,0,&min_rank,&max_rank);
+
+  for ( j = 1 ; j <= (int)conmap[0] ; j++ )
+  { struct constraint *constr = get_constraint(conmap[j]);
+    struct edge_block eb;
+    REAL first[2][MAXCOORD];
+    REAL sign = (attr & NEGBOUNDARY) ? -1.0 : 1.0;
+    REAL coe = 0.0;
+    facetedge_id fe,start_fe;
+
+    if ( !(constr->attr & CON_CONTENT) || (constr->compcount != SDIM) )
+      continue;
+    memset((char*)first,0,sizeof(first));
+    memset((char*)second[0][0][0],0,sizeof(REAL)*2*2*MAXCOORD*MAXCOORD);
+    for ( m = 0 ; m < gauss1D_num ; m++ )
+    { REAL w = sign*gauss1Dwt[m];
+      REAL part[2],step[2];      /* of the point and the side for each end */
+
+      part[0] = 1 - gauss1Dpt[m];  part[1] = gauss1Dpt[m];
+      step[0] = -1.0;              step[1] = 1.0;
+      edge_formulas(constr->convect,x[0],x[1],e_id,&eb,hess_flag ? 2 : 1,m);
+      for ( i = 0 ; i < SDIM ; i++ )
+      { REAL along = 0.0;
+        for ( k = 0 ; k < SDIM ; k++ )
+          along += side[k]*eb.g.deriv[k*SDIM+i];
+        for ( a = 0 ; a < 2 ; a++ )
+          first[a][i] += w*(part[a]*along + step[a]*eb.g.val[i]);
+        if ( !hess_flag ) continue;
+        for ( n = 0 ; n < SDIM ; n++ )
+        { REAL bend = 0.0;
+          for ( k = 0 ; k < SDIM ; k++ )
+            bend += side[k]*eb.g.second[(k*SDIM+i)*SDIM+n];
+          for ( a = 0 ; a < 2 ; a++ )
+            for ( b = 0 ; b < 2 ; b++ )
+              second[a][b][i][n] += w*(part[a]*part[b]*bend
+                + part[a]*step[b]*eb.g.deriv[n*SDIM+i]
+                + step[a]*part[b]*eb.g.deriv[i*SDIM+n]);
+        }
+      }
+    }
+
+    /* the bodies next to the edge */
+    fe = start_fe = get_edge_fe(e_id);
+    if ( valid_id(fe) ) do
+    { facet_id f_id = get_fe_facet(fe);
+      fe = get_next_facet(fe);
+      if ( !valid_id(f_id) || (get_fattr(f_id) & NONCONTENT) ) continue;
+      for ( b = 0 ; b < 2 ; b++ )
+      { body_id b_id = get_facet_body(b ? inverse_id(f_id) : f_id);
+        ATTR battr;
+
+        if ( !valid_id(b_id) ) continue;
+        if ( b ? (constr->content_rank > min_rank) 
+               : (constr->content_rank < max_rank) ) continue;
+        coe += b ? -Z[loc_ordinal(b_id)] : Z[loc_ordinal(b_id)];
+        battr = get_battr(b_id);
+        if ( !hess_flag || !(battr & FIXEDVOL) || (battr & REDUNDANT_BIT) )
+          continue;
+        for ( a = 0 ; a < 2 ; a++ )
+        { struct hess_verlist *vh = get_vertex_vhead(v[a]);
+          REAL g[MAXCOORD],*gg = first[a];
+
+          if ( vh->proj )
+          { vec_mat_mul(first[a],vh->proj,g,SDIM,vh->freedom);
+            gg = g;
+          }
+          for ( k = 0 ; k < vh->freedom ; k++ )
+            sp_hash_search(S,vh->rownum+k,S->bodyrowstart+loc_ordinal(b_id),
+               b ? -gg[k] : gg[k]);
+        }
+      }
+    } while ( valid_id(fe) && !equal_id(fe,start_fe) );
+
+    if ( coe == 0.0 ) continue;
+    for ( a = 0 ; a < 2 ; a++ )
+    { for ( i = 0 ; i < SDIM ; i++ ) first[a][i] *= -coe;
+      fill_grad(S,get_vertex_vhead(v[a]),first[a],rhs);
+      for ( b = a ; hess_flag && (b < 2) ; b++ )
+      { if ( (get_vertex_vhead(v[a])->freedom <= 0) ||
+             (get_vertex_vhead(v[b])->freedom <= 0) ) continue;
+        for ( i = 0 ; i < SDIM ; i++ )
+          for ( n = 0 ; n < SDIM ; n++ )
+            second[a][b][i][n] *= -coe;
+        fill_mixed_entry(S,v[a],v[b],second[a][b]);
+      }
+    }
+  }
+} /* end edge_content_hessian() */
+
+/********************************************************************
+*
 * function: body_hessian()
 *
 * purpose: fill in hessian matrix with body volume constraints
@@ -257,6 +386,7 @@ int body_hessian(
   int i,j;
   int count = 0;
   facet_id f_id;
+  edge_id e_id;
   body_id b_id;
   REAL *Z;
   REAL coe;
@@ -375,6 +505,10 @@ int body_hessian(
     }
   }
 
+  /* volume between an edge and the wall */
+  FOR_ALL_EDGES(e_id)
+    edge_content_hessian(S,e_id,Z,rhs);
+
   /* Now quadratic part */
 
   otherD[0][0] = otherD[1][1] = otherD[2][2] = 0.0;
@@ -421,8 +555,8 @@ int body_hessian(
              if ( v[i]->freedom <= 0 ) continue;
              if ( !web.symmetric_content )
              {
-                self[0][2] = self[2][0] = coe*(x[jj][1]-x[ii][1]);
-                self[1][2] = self[2][1] = coe*(x[ii][0]-x[jj][0]);
+                self[0][2] = self[2][0] = -coe*(x[jj][1]-x[ii][1]);
+                self[1][2] = self[2][1] = -coe*(x[ii][0]-x[jj][0]);
                 fill_self_entry(S,v_id[i],self); 
              }
              if ( v[jj]->freedom <= 0 ) continue;

@@ -51,6 +51,8 @@ unfamiliar subsystem. The main routes are:
 - The last volume pass of a move also adds up the energy. An energy added to the facet or edge
   loop of `local_calc_energy()` belongs in that of `local_calc_content()` too, and a change of
   `facet_energy_l()` or `facet_volume_l()` in `facet_volume_energy_l()`.
+- The built-in gap energy and the method `gap_energy` share `gap_edge()` in `method4.c`, for value, gradient
+  and Hessian. `gap_third()` gets the third derivative of the wall formula by a difference.
 - Get the value and gradient of a constraint at a vertex from `eval_constr()` in
   `cnstrnt.c`, which reuses the results of the last projection.
 - Register new energy methods in `basic_gen_methods[]` in `quantity.c`, keeping

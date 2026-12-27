@@ -97,15 +97,15 @@ volume residuals, mesh convergence and all coefficient variants the target
 requires. See `evolver://guide/fluid-statics` for model intake and D-01.
 
 Hessian commands (`hessian`, `hessian_seek`, `eigenprobe`, `ritz`, `saddle`)
-cannot use gap energy, the energy that a `CONVEX` constraint or a nonzero
-`gap_constant` adds. They fail with ERROR 1604 before conversion to named
-quantities and with ERROR 1571 (`gap_energy has no Hessian`) after it.
-`gap_constant := 0` alone does not clear either error. For a raw command
-probe, run `convert_to_quantities`, then `set gap_quant info_only`, relax with
-`g`, and run the Hessian commands. Restore with `set gap_quant energy`
-afterwards. The probe measures a surface without gap energy, so record that in
-the run, and save and reload the surface if the original shape must be kept.
-`stability_check` does this itself.
+include gap energy, the energy that a `CONVEX` constraint or a nonzero
+`gap_constant` adds, in the linear model. They still fail with ERROR 1604 for
+an edge on a `CONVEX` parametric boundary and in the quadratic and Lagrange
+models, and older engine builds fail for all gap energy (ERROR 1604 or 1571).
+To probe the surface without gap energy, run `convert_to_quantities`, then
+`set gap_quant info_only`, relax with `g`, and run the Hessian commands.
+Restore with `set gap_quant energy` afterwards. Record which of the two was
+probed, and save and reload the surface if the original shape must be kept.
+`stability_check` probes without gap energy.
 
 ## Gates and discrepancies
 

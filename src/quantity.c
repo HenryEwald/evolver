@@ -93,7 +93,7 @@ struct gen_quant_method basic_gen_methods[] =
   {"string_gravity",EDGE,NEED_SIDE|NEED_GAUSS|ORIENTABLE_METHOD,
       NOSPEC,string_gravity_init,
       string_gravity_energy,string_gravity_grads,string_gravity_hessian,NULL},
-  {"gap_energy",EDGE,NEED_SIDE,NOSPEC,NULL,gap_energy,gap_grads,null_q_hess,NULL},
+  {"gap_energy",EDGE,NEED_SIDE,NOSPEC,gap_init,gap_energy,gap_grads,gap_hess,NULL},
   {"klein_length",EDGE,0,NOSPEC,NULL,klein_length_method,
             klein_length_method_grad,null_q_hess,NULL},
   {"klein_area",FACET,0,NOSPEC,NULL,klein_area_method,

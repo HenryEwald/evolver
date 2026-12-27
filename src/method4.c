@@ -549,80 +549,90 @@ REAL ddd_gamma_sq_gradient(struct qinfo *e_info)
 
 /*****************************************************************
 *
-*  Function: gap_energy()
+*  Function: gap_applies()
 *
-*  Purpose:  Calculate energy of kludge constraint force.
-*                Constant factor included to make it best approx
-*                of true area.
+*  Purpose:  Whether an edge has gap energy: it is not fixed and is on a
+*            constraint with the CONVEX attribute.
 */
 
-REAL gap_energy(struct qinfo *e_info)
-{
-  edge_id e_id = e_info->id;
-  REAL sprenergy = 0.0;
-  REAL *s;
-  REAL ss;
-  struct constraint *constr[MAXCONHIT];
-  int concount;
-  conmap_t * conmap;
-  int i,j; 
+int gap_applies(edge_id e_id)
+{ conmap_t *conmap;
+  int j;
 
-  if ( get_eattr(e_id) & FIXED ) return 0.0;
-  if ( !(get_eattr(e_id) & CONSTRAINT) ) return 0.0;
-
-  /* find which constraints have CONVEX attribute */
+  if ( get_eattr(e_id) & FIXED ) return 0;
+  if ( !(get_eattr(e_id) & CONSTRAINT) ) return 0;
   conmap = get_e_constraint_map(e_id);
-  for ( j = 1,i = 0 ; j <= (int)conmap[0] ; j++ )
-  { constr[i] = get_constraint(conmap[j]);
-    if ( (constr[i]->attr & B_CONVEX) && ( i < MAXCONHIT-1) ) 
-      i++;    /* keep this one */
-  }
-  if ( i == 0 ) return 0.0;
-  concount = i;  
-  PERF_BEGIN(PERF_GAP);
+  for ( j = 1 ; j <= (int)conmap[0] ; j++ )
+    if ( get_constraint(conmap[j])->attr & B_CONVEX ) return 1;
+  return 0;
+} // end gap_applies()
 
-  /* now the calculation */
-  s = e_info->sides[0][0];
-  ss = SDIM_dot(s,s);
-
-  for ( i = 0 ; i < concount ; i++ )
-  { REAL *coord,ff,fs;
-    REAL fval,grad[MAXCOORD];
-    coord = e_info->x[0];
-    eval_constr(constr[i],coord,e_info->v[0],e_id,&fval,grad);
-    ff = SDIM_dot(grad,grad);
-    if ( ff <= 0.0 )
-    { sprintf(errmsg,"Edge %s is on a CONVEX constraint at zero gradient.\n",
-          ELNAME(e_info->id));
-      kb_error(2148,errmsg,WARNING);
-      ff = 1.0;
-    }
-    fs = SDIM_dot(s,grad);
-    sprenergy += fabs(fs)*sqrt(ss/ff)/12;
-
-    coord = e_info->x[1];
-    eval_constr(constr[i],coord,e_info->v[1],e_id,&fval,grad);
-    ff = SDIM_dot(grad,grad);
-    if ( ff <= 0.0 )
-    { sprintf(errmsg,"Edge %s is on a CONVEX constraint at zero gradient.\n",
-          ELNAME(e_info->id)+1);
-      kb_error(2149,errmsg,WARNING);
-      ff = 1.0;
-    }
-    fs = SDIM_dot(s,grad);
-    sprenergy += fabs(fs)*sqrt(ss/ff)/12;
-  }
-
-  sprenergy *= web.spring_constant;
-  PERF_END(PERF_GAP);
-  return sprenergy;
-} // end gap_energy()
-
-/****************************************************************
+/*****************************************************************
 *
-*  Function: gap_grads()
+*  Function: gap_third()
 *
-*  Purpose:  Since only vertices are actually confined to constraints,
+*  Purpose:  Derivative of the Hessian of a wall formula at x along dir,
+*            by a central difference.  Exactly zero for quadratic formulas.
+*            Where the wall changes from one shape to another, as between
+*            the flat and the round part of a stadium, only the side is
+*            used on which the Hessian is continuous.
+*/
+
+static void gap_third(
+  struct constraint *con,
+  REAL *x,
+  element_id q_id,
+  REAL **second,    /* Hessian at x */
+  REAL *dir,
+  REAL size,        /* length of the edge */
+  REAL **third
+)
+{ REAL pt[MAXCOORD],grad[MAXCOORD],fval;
+  MAT2D(plus,MAXCOORD,MAXCOORD);
+  MAT2D(minus,MAXCOORD,MAXCOORD);
+  REAL len = sqrt(SDIM_dot(dir,dir));
+  REAL step,big = 0.0,jump = 0.0,up = 0.0,down = 0.0;
+  int i,j;
+
+  for ( i = 0 ; i < SDIM ; i++ )
+    for ( j = 0 ; j < SDIM ; j++ )
+      third[i][j] = 0.0;
+  if ( len <= 0.0 ) return;
+  step = 1e-4*size/len;
+
+  for ( i = 0 ; i < SDIM ; i++ ) pt[i] = x[i] + step*dir[i];
+  eval_second(con->formula,pt,SDIM,&fval,grad,plus,q_id);
+  for ( i = 0 ; i < SDIM ; i++ ) pt[i] = x[i] - step*dir[i];
+  eval_second(con->formula,pt,SDIM,&fval,grad,minus,q_id);
+
+  for ( i = 0 ; i < SDIM ; i++ )
+    for ( j = 0 ; j < SDIM ; j++ )
+    { REAL p = plus[i][j] - second[i][j];
+      REAL m = second[i][j] - minus[i][j];
+      if ( fabs(second[i][j]) > big ) big = fabs(second[i][j]);
+      if ( fabs(plus[i][j]) > big ) big = fabs(plus[i][j]);
+      if ( fabs(minus[i][j]) > big ) big = fabs(minus[i][j]);
+      if ( fabs(p) > up ) up = fabs(p);
+      if ( fabs(m) > down ) down = fabs(m);
+      if ( fabs(p-m) > jump ) jump = fabs(p-m);
+    }
+  for ( i = 0 ; i < SDIM ; i++ )
+    for ( j = 0 ; j < SDIM ; j++ )
+      if ( jump <= 1e-5*big )
+        third[i][j] = (plus[i][j] - minus[i][j])/(2*step);
+      else if ( up < down )
+        third[i][j] = (plus[i][j] - second[i][j])/step;
+      else
+        third[i][j] = (second[i][j] - minus[i][j])/step;
+} // end gap_third()
+
+/*****************************************************************
+*
+*  Function: gap_edge()
+*
+*  Purpose:  Gap energy of an edge, and its derivatives.
+*
+*                Since only vertices are actually confined to constraints,
 *                edges and faces supposedly on constraints can pull
 *                away from convex constraints, and in fact do, since
 *                a long edge short-cuts the constraints.  To prevent
@@ -632,82 +642,184 @@ REAL gap_energy(struct qinfo *e_info)
 *                The energy penalty is 2/3 of the area of the right
 *                triangle whose base is half the side and whose hypoteneuse
 *                lies on the constraint tangent.  This is done for both
-*                ends of the side.
+*                ends of the side.  With the side s and the gradient g of
+*                the constraint at an end, that is |s.g||s|/|g|/12.
+*
+*                The method gap_energy and the built-in energy both use
+*                this.  Derivatives are added to grad and hess, so that
+*                the forces keep their order of summation.
 */
 
-REAL  gap_grads(struct qinfo *e_info)
+REAL gap_edge(
+  edge_id e_id,
+  vertex_id *v,   /* tail and head, */
+  REAL **x,       /* and their coordinates */
+  REAL *s,        /* the side */
+  int builtin,    /* 1 for the built-in energy, 0 for the method */
+  REAL sign,      /* of what is added to grad: -1 for forces */
+  REAL **grad,    /* for tail and head, or NULL for the energy only */
+  REAL ****hess   /* or NULL */
+)
 {
-  edge_id e_id = e_info->id;
-  REAL *s;
-  REAL ss; /* square lengths */
-  struct constraint *constr[MAXCONHIT];
-  int concount;
-  conmap_t * conmap;
-  int i,j; 
-  MAT2D(second,MAXCOORD,MAXCOORD); /* for second partials */
+  conmap_t *conmap = get_e_constraint_map(e_id);
+  REAL ss = SDIM_dot(s,s);
   REAL sprenergy = 0.0;
+  MAT2D(second,MAXCOORD,MAXCOORD); /* for second partials */
+  MAT2D(third,MAXCOORD,MAXCOORD);
+  MAT2D(turn,MAXCOORD,MAXCOORD);
+  MAT2D(gg,MAXCOORD,MAXCOORD);
+  int a,i,j,m,n;
 
-  if ( get_eattr(e_id) & FIXED ) return 0.0;
-  if ( !(get_eattr(e_id) & CONSTRAINT) ) return 0.0;
+  for ( i = 1 ; i <= (int)conmap[0] ; i++ )
+  { struct constraint *con = get_constraint(conmap[i]);
 
-  /* find which constraints have CONVEX attribute */
-  conmap = get_e_constraint_map(e_id);
-  for ( j = 1,i=0 ; j <= (int)conmap[0] ; j++ )
-  {
-    constr[i] = get_constraint(conmap[j]);
-    if ( (constr[i]->attr & B_CONVEX) && (i < MAXCONHIT-1) ) i++;    /* keep this one */
+    if ( !(con->attr & B_CONVEX) ) continue;
+    for ( a = 0 ; a < 2 ; a++ )  /* the ends */
+    { REAL e = a ? 1.0 : -1.0;   /* derivative of the side */
+      element_id q_id = builtin ? v[a] : e_id;
+      REAL fval,g[MAXCOORD];
+      REAL ff,fs,t;
+      int flat;
+
+      if ( grad ) eval_second(con->formula,x[a],SDIM,&fval,g,second,q_id);
+      else eval_constr(con,x[a],v[a],e_id,&fval,g);
+      ff = SDIM_dot(g,g);
+      flat = (ff <= 0.0);
+      if ( flat )
+      { if ( !grad && builtin )
+        { sprintf(errmsg,
+   "Gap energy error: Vertex %s is on a convex constraint at zero gradient.\n",
+             ELNAME(v[a]));
+          kb_error(a ? 2002 : 2001,errmsg,WARNING);
+        }
+        else if ( !grad )
+        { sprintf(errmsg,"Edge %s is on a CONVEX constraint at zero gradient.\n",
+             ELNAME(e_id));
+          kb_error(a ? 2149 : 2148,errmsg,WARNING);
+        }
+        ff = 1.0;
+      }
+      fs = SDIM_dot(s,g);
+      sprenergy += fabs(fs)*sqrt(ss/ff)/12;
+      if ( !grad || (ss <= 0.0) ) continue;
+
+      t = sqrt(ss/ff);
+      if ( hess && (fabs(fs) <= 4*web.tolerance + 1e-12*sqrt(ss*ff)) )
+      { /* The side is along the wall, as on a generator of a cylinder, and
+           the sign of fs is only roundoff.  With both ends on the wall it
+           is that of the curvature; the energy has its minimum here. */
+        REAL curv = 0.0;
+        for ( j = 0 ; j < SDIM ; j++ )
+          curv += second[j][j] - g[j]*SDIM_dot(g,second[j])/ff;
+        if ( (curv == 0.0) ? (fs < 0.0) : (e*curv < 0.0) ) t = -t;
+      }
+      else if ( fs < 0.0 ) t = -t;  /* to take care of fabs() */
+
+      for ( j = 0 ; j < SDIM ; j++ )
+      { REAL d;
+        d = e*t*g[j] + t*SDIM_dot(s,second[j]) 
+                     + fs/t*(e*s[j]/ff - ss/ff/ff*SDIM_dot(g,second[j]));
+        grad[a][j] += sign*web.spring_constant*d/12;
+        d = -e*t*g[j] - e*fs/t/ff*s[j];
+        grad[1-a][j] += sign*web.spring_constant*d/12;
+      }
+      if ( !hess || flat ) continue;
+
+      /* The energy is phi(s,g); ds is e times the move of this end, and dg
+         is second times that. */
+      { REAL len = sqrt(ss), G = sqrt(ff);
+        REAL c = ((t < 0.0) ? -1.0 : 1.0)*web.spring_constant/12;
+        REAL dir[MAXCOORD];       /* derivative of phi by g */
+
+        for ( m = 0 ; m < SDIM ; m++ )
+          dir[m] = c*len*(s[m] - fs*g[m]/ff)/G;
+        gap_third(con,x[a],q_id,second,dir,len,third);
+
+        for ( m = 0 ; m < SDIM ; m++ )
+          for ( n = 0 ; n < SDIM ; n++ )
+          { turn[m][n] = c*(-len*g[m]*g[n]/ff + s[m]*s[n]/len
+                             - fs*s[m]*g[n]/len/ff)/G;        /* by s, g */
+            gg[m][n] = c*len*(-s[m]*g[n] - g[m]*s[n]
+                             + 3*fs*g[m]*g[n]/ff)/ff/G;       /* by g, g */
+            if ( m == n )
+            { turn[m][n] += c*len/G;
+              gg[m][n] -= c*len*fs/ff/G;
+            }
+          }
+        for ( m = 0 ; m < SDIM ; m++ )
+          for ( n = 0 ; n < SDIM ; n++ )
+          { REAL side2,mix = 0.0,mixt = 0.0,own = third[m][n];
+
+            side2 = c*(g[m]*s[n] + s[m]*g[n] - fs*s[m]*s[n]/ss)/len/G;
+            if ( m == n ) side2 += c*fs/len/G;                /* by s, s */
+            for ( j = 0 ; j < SDIM ; j++ )
+            { mix += turn[m][j]*second[j][n];
+              mixt += turn[n][j]*second[j][m];
+              own += second[m][j]*SDIM_dot(gg[j],second[n]);
+            }
+            hess[a][a][m][n] += side2 + e*(mix + mixt) + own;
+            hess[a][1-a][m][n] -= side2 + e*mixt;
+            hess[1-a][a][m][n] -= side2 + e*mix;
+            hess[1-a][1-a][m][n] += side2;
+          }
+      }
+    }
   }
-  if ( i == 0 ) return 0.0;
-  concount = i;  
+  return sprenergy*web.spring_constant;
+} // end gap_edge()
+
+/*****************************************************************
+*
+*  Functions: gap_init(), gap_energy(), gap_grads(), gap_hess()
+*
+*  Purpose:  The method gap_energy: energy of kludge constraint force.
+*                Constant factor included to make it best approx
+*                of true area.
+*/
+
+void gap_init(
+  int mode,
+  struct method_instance *mi
+)
+{
+  if ( (mode == METHOD_HESSIAN) && 
+       ((web.modeltype != LINEAR) || (web.representation == SIMPLEX)) )
+    kb_error(8779,"Hessian of gap_energy only for the LINEAR model of strings and soapfilms.\n",
+      RECOVERABLE);
+} // end gap_init()
+
+REAL gap_energy(struct qinfo *e_info)
+{ REAL value;
+
+  if ( !gap_applies(e_info->id) ) return 0.0;
   PERF_BEGIN(PERF_GAP);
-
-  /* now the calculation */
-  s = e_info->sides[0][0];
-  ss = SDIM_dot(s,s);
-
-  for ( i = 0 ; i < concount ; i++ )
-  { REAL *coord;
-    REAL fval,grad[MAXCOORD];
-    REAL ff,fs,t;
-
-    coord = e_info->x[0];
-    eval_second(constr[i]->formula,coord,SDIM,&fval,grad,second,e_info->id);
-    ff = SDIM_dot(grad,grad);
-    if ( ff <= 0.0 ) ff = 1.0;
-    fs = SDIM_dot(s,grad);
-    t = sqrt(ss/ff);
-    sprenergy += fabs(fs)*sqrt(ss/ff)/12;
-    if ( fs < 0.0 ) t = -t;  /* to take care of fabs() */
-    for ( j = 0 ; j < SDIM ; j++ )
-    { REAL g;
-      g = -t*grad[j] + t*SDIM_dot(s,second[j]) 
-                     + fs/t*(-s[j]/ff - ss/ff/ff*SDIM_dot(grad,second[j]));
-      e_info->grad[0][j] += web.spring_constant*g/12;
-      g = t*grad[j] + fs/t/ff*s[j];
-      e_info->grad[1][j] += web.spring_constant*g/12;
-    }
-    coord = e_info->x[1];
-    eval_second(constr[i]->formula,coord,SDIM,&fval,grad,second,e_info->id);
-    ff = SDIM_dot(grad,grad);
-    if ( ff <= 0.0 ) ff = 1.0;
-    fs = SDIM_dot(s,grad);
-    sprenergy += fabs(fs)*sqrt(ss/ff)/12;
-    t = sqrt(ss/ff);
-    if ( fs < 0.0 ) t = -t;  /* to take care of fabs() */
-    for ( j = 0 ; j < SDIM ; j++ )
-    { REAL g;
-      g = t*grad[j] + t*SDIM_dot(s,second[j]) 
-                    + fs/t*(s[j]/ff - ss/ff/ff*SDIM_dot(grad,second[j]));
-      e_info->grad[1][j] += web.spring_constant*g/12;
-      g = -t*grad[j] - fs/t/ff*s[j];
-      e_info->grad[0][j] += web.spring_constant*g/12;
-    }
-  }
-
-  sprenergy *= web.spring_constant;
+  value = gap_edge(e_info->id,e_info->v,e_info->x,e_info->sides[0][0],0,1.0,
+             NULL,NULL);
   PERF_END(PERF_GAP);
-  return sprenergy;
-} /* end gap_grads() */
+  return value;
+} // end gap_energy()
+
+REAL gap_grads(struct qinfo *e_info)
+{ REAL value;
+
+  if ( !gap_applies(e_info->id) ) return 0.0;
+  PERF_BEGIN(PERF_GAP);
+  value = gap_edge(e_info->id,e_info->v,e_info->x,e_info->sides[0][0],0,1.0,
+             e_info->grad,NULL);
+  PERF_END(PERF_GAP);
+  return value;
+} // end gap_grads()
+
+REAL gap_hess(struct qinfo *e_info)
+{ REAL value;
+
+  if ( !gap_applies(e_info->id) ) return 0.0;
+  PERF_BEGIN(PERF_GAP);
+  value = gap_edge(e_info->id,e_info->v,e_info->x,e_info->sides[0][0],0,1.0,
+             e_info->grad,e_info->hess);
+  PERF_END(PERF_GAP);
+  return value;
+} // end gap_hess()
 
 /***********************************************************************/
 /************************************************************************
