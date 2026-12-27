@@ -29,11 +29,4 @@ caches, missed invalidation, errors that `longjmp` past cleanup, and thread race
   `matrix.c`, `mindeg.c`, `hessian.c`, `hessian3.c`, `quantity.c`, `filml.c`, `filmq.c`,
   `method1.c`, `method2.c`, `method4.c` (`gap_edge()`), `tmain.c`, `userio.c`,
   `lexyy.c`, `ytab.c`.
-
-## Not read line by line
-
-The small changes (at most a few dozen lines each) in `bk.c`, `boundary.c`, `bridge.c`,
-`eval_all.c`, `eval_sec.c`, `evalmore.c`, `evaltree.c`, `exprint.c`, `gauss.c`,
-`glutgraph.c`, `kusner.c`, `lagrange.c`, `lexinit.c`, `metric.c`, `sqcurve.c`,
-`stringl.c`, `stringq.c`, `utility.c`, `variable.c`, `yexparse.c`; and the headers
-other than `extern.h` and `inline.h`.
+- The small changes in the other files of `src/`, and in the headers.

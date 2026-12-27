@@ -1,7 +1,6 @@
 # Engine performance: execution prompts
 
-Status: superseded by [2026-12-25-engine-overhaul-plan.md](2026-12-25-engine-overhaul-plan.md).
-Kept until its Task 34, because the thread cards there cite this text.
+Status: superseded by [2026-12-25-engine-overhaul-plan.md](../2026-12-25-engine-overhaul-plan.md).
 
 Prepared 2026-10-25 for [the plan](2026-10-25-engine-performance-plan.md).
 The work is in the legacy C engine (`src/`), shared by the CLI and the GUI's
@@ -38,7 +37,7 @@ The work is in the legacy C engine (`src/`), shared by the CLI and the GUI's
 Extract a brief:
 
 ```powershell
-scripts/sdd/task-brief.ps1 -Task N -Plan planning/engine/2026-10-25-engine-performance-plan.md -Workspace .sdd/engine-perf
+scripts/sdd/task-brief.ps1 -Task N -Plan planning/engine/archive/2026-10-25-engine-performance-plan.md -Workspace .sdd/engine-perf
 ```
 
 Prepare a review package (BASE is the commit recorded before the task, never
@@ -52,8 +51,8 @@ scripts/sdd/review-package.ps1 -Base <BASE> -Name perf-task-N-review
 
 ```text
 Continue the engine performance plan using
-planning/engine/2026-10-25-engine-performance-plan.md (sections 1-4, Global
-Constraints and the current card) and planning/engine/engine-perf-prompts.md.
+planning/engine/archive/2026-10-25-engine-performance-plan.md (sections 1-4, Global
+Constraints and the current card) and planning/engine/archive/engine-perf-prompts.md.
 No subagents unless the user asks.
 
 Setup: check git status and .sdd/engine-perf/progress.md. If the tree has user

@@ -1,7 +1,6 @@
 # Engine performance: deterministic threading and a modern sparse solver
 
-Status: superseded by [2026-12-25-engine-overhaul-plan.md](2026-12-25-engine-overhaul-plan.md).
-Kept until its Task 34, because the thread cards there cite this text.
+Status: superseded by [2026-12-25-engine-overhaul-plan.md](../2026-12-25-engine-overhaul-plan.md).
 
 Prepared 2026-10-25 on branch `mcp-research` at `a48a1385`. The investigation
 read the engine source and ran short timings with
@@ -30,7 +29,7 @@ only for small pure-logic parts where an error would be subtle.
 
 - Extract a brief (always pass `-Plan`, because the script's default plan
   selection is for another plan):
-  `scripts/sdd/task-brief.ps1 -Task N -Plan planning/engine/2026-10-25-engine-performance-plan.md -Workspace .sdd/engine-perf`.
+  `scripts/sdd/task-brief.ps1 -Task N -Plan planning/engine/archive/2026-10-25-engine-performance-plan.md -Workspace .sdd/engine-perf`.
 - Engine cards use the implementer prompt. Spike and measurement cards (marked
   **Measure**) produce evidence and a report, and commit only scripts and
   evidence. Task 30 uses the reviewer prompt.
@@ -46,8 +45,8 @@ Controller prompt (paste into a fresh session):
 
 ```text
 Continue the engine performance plan using
-planning/engine/2026-10-25-engine-performance-plan.md (sections 1-4, Global
-Constraints and the current card) and planning/engine/engine-perf-prompts.md
+planning/engine/archive/2026-10-25-engine-performance-plan.md (sections 1-4, Global
+Constraints and the current card) and planning/engine/archive/engine-perf-prompts.md
 (execution contract, implementer, measure and reviewer prompts). No subagents.
 Setup: git status; read the last 30 lines of .sdd/engine-perf/progress.md.
 Run the first open card in numeric order whose dependencies and user decisions

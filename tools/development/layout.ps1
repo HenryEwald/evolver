@@ -9,7 +9,7 @@ $areas=@('agent','development','engine','fluid','gui','gui-qa','ide','viewport')
 # Living documents. Everything else directly inside an area needs a dated name.
 $living=@('agent/evolver-bug-tester-prompt.md','agent/evolver-desktop-debugging-handoff.md',
     'agent/local-model-driver-loop-prompt.md','development/REMAINING-ISSUES.md','development/WORKFLOW.md',
-    'engine/engine-perf-prompts.md','gui-qa/GOAL.md','gui-qa/HANDOFF.md','gui-qa/LEDGER-ARCHIVE.md','gui-qa/LEDGER.md',
+    'gui-qa/GOAL.md','gui-qa/HANDOFF.md','gui-qa/LEDGER-ARCHIVE.md','gui-qa/LEDGER.md',
     'gui/DECISIONS.md','gui/GUI_PLAN.md','gui/SE-FIT-HANDOFF.md','gui/SE-FIT-PLAN.md','gui/STATUS.md',
     'gui/chrome-spec.md','gui/coverage-authoring.md','gui/coverage-operational.md','gui/fix-ledger.md',
     'gui/gui-latency-audit.md','gui/proposed-changes.md','gui/protocol.md','gui/release-checklist.md',

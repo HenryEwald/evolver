@@ -2,7 +2,7 @@
 
 Status: approved by the user on 2026-12-25, in progress. Task states and results
 are in [the ledger](engine-overhaul-loop/LEDGER.md).
-Replaces: [the October performance plan](2026-10-25-engine-performance-plan.md),
+Replaces: [the October performance plan](archive/2026-10-25-engine-performance-plan.md),
 whose Task 4 is done (`679d0e55`) and whose thread cards 6-16 are reused below.
 Runs as: the `evolver-2` relay (see the 2026-12-25 change below).
 
@@ -860,7 +860,7 @@ which vertices reach and leave one-sided constraints. Run
 
 The October plan has the detailed design for these cards. Extract the named
 October card as well, with
-`task-brief.ps1 -Task <n> -Plan planning/engine/2026-10-25-engine-performance-plan.md -Workspace .sdd/engine-overhaul/october`.
+`task-brief.ps1 -Task <n> -Plan planning/engine/archive/2026-10-25-engine-performance-plan.md -Workspace .sdd/engine-overhaul/october`.
 Where the two differ, this plan wins. The mesh cache, tapes, their parameter
 values and the matrix pattern are all prepared on the main thread before a
 launch and only read by workers.
