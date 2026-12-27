@@ -385,8 +385,10 @@ void facet_volume_energy_l(facet_id f_id)
   body_id b_id1 = mesh_get_facet_body(facet_inverse(f_id));
   int content = !(get_fattr(f_id) & NONCONTENT);
   REAL energy,ss,st,tt,det;
+  struct run_sums *sums = default_thread_data.sums;
   int i,j;
 
+  if ( sums && !sums->open ) sums = NULL;
   int_val = ordinal(get_original(f_id))+1;  /* for eval  of file parameters */
   mesh_get_facet_verts(f_id,v_id);
   for ( i = 0 ; i < FACET_VERTS ; i++ ) x[i] = get_coord(v_id[i]);
@@ -404,9 +406,13 @@ void facet_volume_energy_l(facet_id f_id)
       vol = (x[0][2]+x[1][2]+x[2][2])/6*
        (side[0][0]*(x[2][1]-x[0][1])-side[0][1]*(x[2][0]-x[0][0]));
     if ( valid_id(b_id0) ) 
-      add_body_volume(b_id0,vol);
+    { if ( sums ) run_add(sums,sums->body_slot + loc_ordinal(b_id0),vol);
+      else add_body_volume(b_id0,vol);
+    }
     if ( valid_id(b_id1) ) 
-      add_body_volume(b_id1,-vol);
+    { if ( sums ) run_add(sums,sums->body_slot + loc_ordinal(b_id1),-vol);
+      else add_body_volume(b_id1,-vol);
+    }
   }
 
   ss = SDIM_dot(side[0],side[0]);
@@ -416,7 +422,8 @@ void facet_volume_energy_l(facet_id f_id)
   if ( det > 0.0 ) energy = sqrt(det)/2;
   else energy = 0.0;
   set_facet_area(f_id,energy);
-  add_total_area(energy);
+  if ( sums ) run_sum(&sums->area,&sums->area_rest,energy);
+  else binary_tree_add(web.total_area_addends,energy);
   if ( get_fattr(f_id) & DENSITY )
     energy = energy * get_facet_density(f_id);
 
@@ -429,7 +436,8 @@ void facet_volume_energy_l(facet_id f_id)
     if ( valid_id(b_id1) )
       energy -= u*get_body_density(b_id1)*web.grav_const;
   }
-  add_total_energy(energy); 
+  if ( sums ) run_sum(&sums->energy,&sums->energy_rest,energy);
+  else binary_tree_add(web.total_energy_addends,energy);
 } /* end facet_volume_energy_l() */
 
 /******************************************************************

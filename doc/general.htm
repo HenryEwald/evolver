@@ -117,8 +117,9 @@ ordinary serial code with no worker threads. Facet energies and forces,
 named quantities, vertex motion and constraint projection are divided among
 the threads; the other calculations stay serial, so the gain is modest and
 is seen only on large surfaces. Do not ask for more threads than there are
-processors. Since the threads add up sums in a different order, energies at
-different thread counts can differ in the last few digits.
+processors. Energies, areas, volumes and quantities of a given surface have the
+same digits at every thread count. Forces of named quantities and Hessians can
+still differ in the last few digits, and so can surfaces evolved with them.
 </dd>
 
 <dt><a name="named quantities option"></a>

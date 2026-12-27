@@ -328,7 +328,7 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
     auto xWarning=runCase("-x does not stop at a warning",[&] {
         dialog->exitOnError->setChecked(true); dialog->commandFile->setText(warning); },
         {"-p1","-x","-f",warning},{},false);
-    check(energy(xWarning,"AFTER")=="AFTER 5.1124931277273991",
+    check(energy(xWarning,"AFTER")=="AFTER 5.1124931277273999",
           "-x alone runs past WARNING 2042 to the end of the file in both ("+energy(xWarning,"AFTER")+")");
 
     auto echoed=runCase("-e echo",[&] { dialog->echo->setChecked(true); },

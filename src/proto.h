@@ -1046,15 +1046,26 @@ void run_add_method(struct thread_data *,int,REAL);
 void force_bands_ready(void);
 REAL *owned_force(vertex_id);
 
+/* Add to a sum of a run and keep what the rounding loses.  Plain sums of a run
+   were several units of the last place off, enough to change the scale that
+   the line search finds in the 11th digit. */
+static __inline void run_sum(REAL *sum, REAL *rest, REAL value)
+{ REAL old = *sum;
+  REAL total = old + value;
+  REAL added = total - old;
+  *rest += (old - (total - added)) + (value - added);
+  *sum = total;
+} /* end run_sum() */
+
 static __inline void run_add(struct run_sums *s, int slot, REAL value)
 { struct run_part *now = s->now + slot;
   if ( s->mark[slot] != s->serial )
   { s->mark[slot] = s->serial;
     s->touched[s->touch_count++] = slot;
     now->slot = slot;
-    now->sum = now->abstotal = 0.0;
+    now->sum = now->rest = now->abstotal = 0.0;
   }
-  now->sum += value;
+  run_sum(&now->sum,&now->rest,value);
   now->abstotal += fabs(value);
 } /* end run_add() */
 
@@ -1070,13 +1081,14 @@ static __inline int run_add_body(body_id b_id, REAL volume)
 static __inline void add_total_energy(REAL energy)
 { struct run_sums *s = threadflag ? GET_THREAD_DATA->sums
                                   : default_thread_data.sums;
-  if ( s && s->open ) s->energy += energy;
+  if ( s && s->open ) run_sum(&s->energy,&s->energy_rest,energy);
   else binary_tree_add(web.total_energy_addends,energy);
 }
 static __inline void add_total_area(REAL area)
 { struct thread_data *data = threadflag ? GET_THREAD_DATA
                                         : &default_thread_data;
-  if ( data->sums && data->sums->open ) data->sums->area += area;
+  if ( data->sums && data->sums->open )
+    run_sum(&data->sums->area,&data->sums->area_rest,area);
   else if ( data->task_running )  /* the Hessian, which has no runs */
     proc_total_area[data->worker_id] += area;
   else binary_tree_add(web.total_area_addends,area);

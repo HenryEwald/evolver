@@ -3204,7 +3204,8 @@ For isolating a region of a surface. Syntax:
 <p><tt>facet_crosscut(facet_id,tail_id,head_id)</tt> cuts the facet between the two specified vertices.</p>
 <a name="make_thread_lists"></a>
 <h3>make_thread_lists</h3>
-<p>Rebuilds the lists used to distribute element work among threads.</p>
+<p>Rebuilds the lists used to distribute element work among threads. This is
+not needed in normal use, since the lists are rebuilt when the surface changes.</p>
 <a name="replace_load"></a>
 <h3>replace_load</h3>
 <p><tt>replace_load "filename"</tt> reads a replacement datafile. The filename must be a quoted string or string expression.</p>

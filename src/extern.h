@@ -2326,11 +2326,11 @@ extern struct run_pass *run_now;  /* NULL outside of passes */
 extern int canonical_order;  /* one thread adds in runs, too */
 #define USE_RUNS (canonical_order || threadflag)
 /* what one run added to one sum, with the sum of absolute values */
-struct run_part { int slot; REAL sum; REAL abstotal; };
+struct run_part { int slot; REAL sum; REAL rest; REAL abstotal; };
 struct run_sums {       /* of one thread */
   int open;             /* whether it is in a run */
-  REAL energy;          /* of the run */
-  REAL area;
+  REAL energy,energy_rest;  /* of the run; the rest is what rounding lost */
+  REAL area,area_rest;
   int body_slot;        /* of the first body */
   int slots;            /* allocated */
   long serial;          /* of the run */

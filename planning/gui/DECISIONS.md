@@ -6708,3 +6708,21 @@ Task 24 of the engine overhaul. Evidence is in
 - A user name `solve` takes the place of the command. The engine publishes
   `solve_name_taken`; then the action is disabled, and History saves a state instead
   of replaying the command. Without the field (older engines) both act the same way.
+
+## D-286 - Sums in fixed runs of elements (2026-12-27)
+
+Task 28 of the engine overhaul. Evidence is in
+`planning/engine/validation/engine-overhaul/task-28-fixed-order/checks.txt`.
+
+- Elements are cut into runs of 256 by the mesh alone. Each run is summed by itself and the
+  runs are added in order, with one thread too, so energies, areas, volumes and quantities have
+  the same digits at every thread count. `EVOLVER_LEGACY_ORDER=1` keeps the old order of one thread.
+- Within a run the rounding error is kept and added at the end (`run_sum()`). Plain sums were about
+  8 units of the last place off; the line search turned that into another step scale, and
+  `fe/cube.fe`, `g 10; r; g 10` ended at 4.904649 instead of 4.904654.
+- `sqrt()` is the processor instruction in all files (`-fno-math-errno`), since that of the MinGW
+  library rounds twice.
+- That cube depends on roundoff in any case: after `g 10` it is at rest, and the step scale left
+  there starts the next line search. The old engine gives 4.904619 to 4.904698 when the start
+  coordinates change by 1e-15. Tests that compare 17 digits of it hold for one build only.
+- Edge flips run in one thread, since the result depends on their order.

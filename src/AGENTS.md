@@ -11,7 +11,8 @@ unfamiliar subsystem. The main routes are:
 | Expression execution and derivatives | `evaltree.c`, `evalmore.c`, `eval_all.c`, `eval_sec.c`, `exprint.c` |
 | Compiled formulas | `evalfast.c`, `evalfast.h` |
 | Quantity methods on many elements | `quantblk.c` |
-| Worker threads (`-p`) | `thpool.c`; locks, partition and `thread_launch()` in `tmain.c` |
+| Worker threads (`-p`) | `thpool.c`; locks and `thread_launch()` in `tmain.c` |
+| Division of element loops among threads, order of sums | `runs.c` |
 | Energies and quantities | `quantity.c`, `method*.c`, `calcforc.c` |
 | Iteration, constraints, Hessians | `iterate.c`, `cnstrnt.c`, `fixvol.c`, `hessian*.c` |
 | Element storage and connectivity | `storage.h`, `skeleton.h`, `web.h`, `storage.c` |
@@ -49,6 +50,12 @@ unfamiliar subsystem. The main routes are:
 - `iterate()` leaves out a volume pass on coordinates that have not changed (`reuse.c`). Call
   `coords_moved()` after any new code that moves vertices during a step. `EVOLVER_REUSE=off`
   turns this off; `check` repeats the pass and compares every bit.
+- Sums over elements are made in runs of 256 (`runs.c`), so that every thread count gives the same digits. In element
+  functions use `add_total_energy()`, `add_total_area()`, `add_body_volume()` and `run_add_method()`, never
+  `binary_tree_add()` on the totals, and write forces of facets through `OWNED_FORCE()`. `M_LOCK` does nothing, so do not add
+  to shared vertex data from a thread otherwise. Check with `scripts/perf/determinism.ps1 -Values -Threads 1,2,3,4,8,16`.
+  Other sums of a run go through `run_sum()`, which keeps the rounding error: the line search needs it.
+  `EVOLVER_LEGACY_ORDER=1` gives one thread the order of sums used before.
 - The last volume pass of a move also adds up the energy. An energy added to the facet or edge
   loop of `local_calc_energy()` belongs in that of `local_calc_content()` too, and a change of
   `facet_energy_l()` or `facet_volume_l()` in `facet_volume_energy_l()`.

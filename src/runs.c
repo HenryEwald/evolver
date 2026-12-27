@@ -239,7 +239,8 @@ int run_open(struct thread_data *data)
   }
   data->sums->serial++;
   data->sums->touch_count = 0;
-  data->sums->energy = data->sums->area = 0.0;
+  data->sums->energy = data->sums->energy_rest = 0.0;
+  data->sums->area = data->sums->area_rest = 0.0;
   data->sums->open = 1;
   return (int)n;
 } /* end run_open() */
@@ -257,14 +258,17 @@ void run_close(struct thread_data *data, int n)
   place->sums = s;
   place->first = s->part_count;
   for ( k = 0 ; k < s->touch_count ; k++ )
-    s->part[s->part_count++] = s->now[s->touched[k]];
+  { s->part[s->part_count] = s->now[s->touched[k]];
+    s->part[s->part_count].sum += s->part[s->part_count].rest;
+    s->part_count++;
+  }
   if ( s->energy != 0.0 )
   { s->part[s->part_count].slot = SLOT_ENERGY;
-    s->part[s->part_count++].sum = s->energy;
+    s->part[s->part_count++].sum = s->energy + s->energy_rest;
   }
   if ( s->area != 0.0 )
   { s->part[s->part_count].slot = SLOT_AREA;
-    s->part[s->part_count++].sum = s->area;
+    s->part[s->part_count++].sum = s->area + s->area_rest;
   }
   place->count = s->part_count - place->first;  /* last, since an error leaves it 0 */
 } /* end run_close() */
