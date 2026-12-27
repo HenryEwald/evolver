@@ -53,6 +53,23 @@ struct qinfo {
     int marked[MAXVCOUNT]; /* for marked string curvature */
     };
 
+/* Formulas of a method instance at the Gauss points of an element, which
+   gauss_formulas() evaluates in blocks if they are compiled. */
+#define GAUSS_BLOCK 8   /* an even number */
+struct gauss_block {
+    int block;       /* number of the present block; -1 before the first point */
+    int many;        /* whether the results of the whole block are there */
+    int nused;       /* number of formulas that are not known to be zero */
+    const int *used; /* and which */
+    REAL *val;       /* at the present point: values, */
+    REAL *deriv;     /* derivatives, SDIM for each formula, */
+    REAL *second;    /* and second derivatives, SDIM*SDIM for each formula */
+    int all[MAXCOORD];
+    REAL f[GAUSS_BLOCK*MAXCOORD];
+    REAL df[GAUSS_BLOCK*MAXCOORD*MAXCOORD];
+    REAL d2f[GAUSS_BLOCK*MAXCOORD*MAXCOORD*MAXCOORD];
+    };
+
 /* flags values */
 #define INCOMPLETE_STAR  1
 

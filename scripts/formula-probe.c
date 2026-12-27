@@ -7,6 +7,8 @@
      missed
    declined: ef_run() returned 0 where the tree has a finite value. hidden: a value where the tree has inf or NaN. overflow: the same, with an argument above 1e100.
    missed: a value where the tree raises an error.
+   One line "@m" for each tape: ef_run_many() against ef_run(). One line "@h" for each facet_vector_integral: its Hessian against
+   the sum over products of components.
    One line for each formula, "@d", does the same for the first derivatives against eval_all():
      name  compiled  refused-node  points  largest-relative-difference  tree-errors  declined  hidden  extreme  steep  missed
    extreme: a difference with an argument above 1e100 or below 1e-100, or with a negative power below 1e-290 in the tree:
@@ -264,6 +266,40 @@ static void make_points(void)
   }
 }
 
+/* ef_run_many() must have the bits of ef_run() for blocks of every length, and refuse a block with a point that ef_run()
+   refuses. One line "@m": name  order  blocks  refused  wrong. */
+static void compare_many(char *name, struct ef_tape *tape, int n, int count, int degree)
+{ enum { MOST = MAXMEXPR+MAXCOORD*MAXCOORD };
+  static REAL f[EF_POINTS*MOST], df[EF_POINTS*MOST*NPAR], d2f[EF_POINTS*MOST*NSEC], one[MOST], done[MOST*NPAR], d2one[MOST*NSEC];
+  REAL *x[EF_POINTS];
+  int length = 1, blocks = 0, refused = 0, wrong = 0, pass, m = 0, i, k;
+  /* first whatever comes, then only points with values */
+  for ( pass = 0 ; pass < 2 ; pass++ )
+    for ( m = 0 ; m < npoints ; )
+    { int all = 1, ran, slopes = degree > 0 ? n*count : 0, curves = degree > 1 ? slopes*count : 0;
+      for ( k = 0 ; k < length && m < npoints ; m++ )
+      { int good = ef_run(tape, points[m], one, degree > 0 ? done : NULL, degree > 1 ? d2one : NULL);
+        if ( !good && pass ) continue;
+        if ( !good ) all = 0;
+        x[k++] = points[m];
+      }
+      if ( k == 0 ) break;
+      ran = ef_run_many(tape, x, k, f, degree > 0 ? df : NULL, degree > 1 ? d2f : NULL);
+      blocks++;
+      if ( !ran ) refused++;
+      if ( ran != all ) wrong++;
+      else if ( ran ) while ( k-- > 0 )
+      { ef_run(tape, x[k], one, degree > 0 ? done : NULL, degree > 1 ? d2one : NULL);
+        for ( i = 0 ; i < n ; i++ ) if ( f[k*n+i] != one[i] ) break;
+        if ( i == n ) for ( i = 0 ; i < slopes ; i++ ) if ( df[k*slopes+i] != done[i] ) { i = -1; break; }
+        if ( i == slopes ) for ( i = 0 ; i < curves ; i++ ) if ( d2f[k*curves+i] != d2one[i] ) { i = -1; break; }
+        if ( i != curves ) { wrong++; break; }
+      }
+      length = length%EF_POINTS + 1;
+    }
+  printf("@m %s %d %d %d %d\n", name, degree, blocks, refused, wrong);
+}
+
 static void compare(char *name, struct expnode **ex, int n)
 { struct ef_tape *tape;
   int good = ef_compile(ex, n, 2*SDIM, 0, &tape), i, m;
@@ -301,6 +337,7 @@ static void compare(char *name, struct expnode **ex, int n)
            good ? "-" : ef_refused_node ? tokname(ef_refused_node) : "size", npoints, same, (double)worst, errors,
            declined, hidden, overflow, missed);
   }
+  if ( good ) compare_many(name, tape, n, 2*SDIM, 0);
   ef_free(tape);
 }
 
@@ -429,6 +466,7 @@ static void compare_slopes(char *name, struct expnode **ex, int n)
     printf("@%c %s%s%d %d %s %d %.3g %d %d %d %d %d %d\n", order == 2 ? 's' : 'd', name, n > 1 ? "+" : ".", i, good,
            good ? "-" : node ? tokname(node) : "size", npoints, (double)worst, errors, declined, hidden, extreme, steep, missed);
   }
+  if ( good ) compare_many(name, tape, n, count, order);
   if ( good && order == 1 )
   { struct ef_tape *all[3];
     all[0] = plain; all[1] = tape;
@@ -465,6 +503,202 @@ static void owner(char *kind, int number, struct expnode **ex, int max)
   if ( n > 1 ) compare_orders(name, all, n);
 }
 
+/* facet_vector_integral_hess() as it was before the closed form: the sum over the products of components */
+static REAL product_hess(struct qinfo *f_info)
+{ int m,i,j,k;
+  REAL value = 0.0;
+  REAL val[MAXCOORD];
+  REAL derivs[MAXCOORD][MAXCOORD];
+  REAL sum;
+  REAL cross0[MAXCOORD],cross1[MAXCOORD];
+  MAT3D(second,MAXCOORD,MAXCOORD,MAXCOORD);
+  REAL *s1 = f_info->sides[0][0];
+  REAL *s2 = f_info->sides[0][1];
+  int p,q,r,s;
+  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
+  struct method_instance *mi = METH_INSTANCE(f_info->method);
+
+  for ( m = 0 ; m < gauss2D_num ; m++ )
+  { REAL weight = sign*gauss2Dwt[m];
+    f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    for ( j = 0 ; j < SDIM ; j++ )
+      eval_second(mi->expr[j],f_info->gauss_pt[m],SDIM,val+j,
+                                              derivs[j],second[j],f_info->id);
+    value += weight*SDIM_dot(val,f_info->normal);
+    cross_prod(val,f_info->sides[0][0],cross0);
+    cross_prod(val,f_info->sides[0][1],cross1);
+    for ( k = 0 ; k < SDIM ; k++ )
+    { for ( sum = 0.0, j = 0 ; j < SDIM ; j++ )
+          sum += derivs[j][k]*f_info->normal[j];
+      f_info->grad[0][k] += weight*(gauss2Dpt[m][0]*sum
+                    + cross1[k] - cross0[k])/2;
+      f_info->grad[1][k] += weight*(gauss2Dpt[m][1]*sum
+                    - cross1[k])/2;
+      f_info->grad[2][k] += weight*(gauss2Dpt[m][2]*sum
+                    + cross0[k])/2;
+    }
+    for ( r = 0 ; r < FACET_VERTS ; r++ )
+      for ( s = 0 ; s < FACET_VERTS ; s++ )
+        for ( p = 0 ; p < SDIM ; p++ )
+          for ( q = 0 ; q < SDIM ; q++ )
+            { sum = 0.0;
+              for ( i = 0 ; i < 3 ; i++ )
+               { REAL tmp;
+                 j = (i+1)%3;
+                 k = (j+1)%3;
+
+                 if ( (r==1) && (p==i) )
+                  { sum += s2[j]*gauss2Dpt[m][s]*derivs[k][q];
+                    if ( (s==2) && (q==j) ) sum += val[k];
+                    if ( (s==0) && (q==j) ) sum -= val[k];
+                  }
+                 if ( (r==0) && (p==i) )
+                  { sum -= s2[j]*gauss2Dpt[m][s]*derivs[k][q];
+                    if ( (s==2) && (q==j) ) sum -= val[k];
+                    if ( (s==0) && (q==j) ) sum += val[k];
+                  }
+
+                 if ( (r==2) && (p==j) )
+                  { sum += s1[i]*gauss2Dpt[m][s]*derivs[k][q];
+                    if ( (s==1) && (q==i) ) sum += val[k];
+                    if ( (s==0) && (q==i) ) sum -= val[k];
+                  }
+                 if ( (r==0) && (p==j) )
+                  { sum -= s1[i]*gauss2Dpt[m][s]*derivs[k][q];
+                    if ( (s==1) && (q==i) ) sum -= val[k];
+                    if ( (s==0) && (q==i) ) sum += val[k];
+                  }
+
+                 if ( (s==1) && (q==i) ) sum += s2[j]*gauss2Dpt[m][r]*derivs[k][p];
+                 if ( (s==0) && (q==i) ) sum -= s2[j]*gauss2Dpt[m][r]*derivs[k][p];
+                 if ( (s==2) && (q==j) ) sum += s1[i]*gauss2Dpt[m][r]*derivs[k][p];
+                 if ( (s==0) && (q==j) ) sum -= s1[i]*gauss2Dpt[m][r]*derivs[k][p];
+                 tmp = s1[i]*s2[j]*gauss2Dpt[m][r]*gauss2Dpt[m][s];
+                 sum += tmp*second[k][p][q];
+              }
+              f_info->hess[r][s][p][q] += weight * sum/2;
+              sum = 0.0;
+              for ( i = 0 ; i < 3 ; i++ )
+               { REAL tmp;
+                 j = (i+2)%3;
+                 k = (j+2)%3;
+                 if ( (r==1) && (p==i) )
+                  { sum += s2[j]*gauss2Dpt[m][s]*derivs[k][q];
+                    if ( (s==2) && (q==j) ) sum += val[k];
+                    if ( (s==0) && (q==j) ) sum -= val[k];
+                  }
+                 if ( (r==0) && (p==i) )
+                  { sum -= s2[j]*gauss2Dpt[m][s]*derivs[k][q];
+                    if ( (s==2) && (q==j) ) sum -= val[k];
+                    if ( (s==0) && (q==j) ) sum += val[k];
+                  }
+                 if ( (r==2) && (p==j) )
+                  { sum += s1[i]*gauss2Dpt[m][s]*derivs[k][q];
+                    if ( (s==1) && (q==i) ) sum += val[k];
+                    if ( (s==0) && (q==i) ) sum -= val[k];
+                  }
+                 if ( (r==0) && (p==j) )
+                  { sum -= s1[i]*gauss2Dpt[m][s]*derivs[k][q];
+                    if ( (s==1) && (q==i) ) sum -= val[k];
+                    if ( (s==0) && (q==i) ) sum += val[k];
+                  }
+                 if ( (s==1) && (q==i) ) sum += s2[j]*gauss2Dpt[m][r]*derivs[k][p];
+                 if ( (s==0) && (q==i) ) sum -= s2[j]*gauss2Dpt[m][r]*derivs[k][p];
+                 if ( (s==2) && (q==j) ) sum += s1[i]*gauss2Dpt[m][r]*derivs[k][p];
+                 if ( (s==0) && (q==j) ) sum -= s1[i]*gauss2Dpt[m][r]*derivs[k][p];
+                 tmp = s1[i]*s2[j]*gauss2Dpt[m][r]*gauss2Dpt[m][s];
+                 sum += tmp*second[k][p][q];
+              }
+              f_info->hess[r][s][p][q] -= weight * sum/2;
+            }
+     }
+
+  return value/2;
+}
+
+static REAL uniform(REAL size)
+{ static unsigned int state = 12345;
+  state = state*1103515245u + 12345u;
+  return size*((state >> 8)/8388608.0 - 1);
+}
+
+static __attribute__((noinline)) int guarded_hess(struct qinfo *info, int way, REAL *value)
+{ struct thread_data *td = GET_THREAD_DATA;
+  REAL * volatile top = td->stack_top;
+  volatile int spot = td->frame_spot, flag = iterate_flag;
+  catching = 1;
+  if ( __builtin_setjmp(landing) )
+  { catching = 0;
+    td = GET_THREAD_DATA;
+    td->stack_top = top;
+    td->frame_spot = spot;
+    iterate_flag = flag;
+    return 0;
+  }
+  *value = way == 0 ? facet_vector_integral_hess(info) : way == 1 ? product_hess(info) :
+           way == 2 ? facet_vector_integral_grad(info) : facet_vector_integral(info);
+  catching = 0;
+  return 1;
+}
+
+/* The closed form against that sum, on random facets, and the value and gradient of the other two functions. One line "@h": name, facets, those with an error, largest difference in
+   the value, gradient and Hessian, relative to the largest element of each. */
+static void compare_hess(int number)
+{ static struct qinfo info;
+  REAL ****made[2], gradient[4][3][3], value[4], worst[3] = {0, 0, 0};
+  int facets = 0, errors = 0, turn, i, j, m, p, q, way;
+  facet_id f_id;
+  f_id = web.skel[FACET].used;
+  if ( !valid_id(f_id) ) return;
+  q_info_init(&info, METHOD_HESSIAN);
+  info.id = f_id;
+  info.method = number;
+  made[0] = dmatrix4(3, 3, 3, 3);
+  made[1] = dmatrix4(3, 3, 3, 3);
+  for ( turn = 0 ; turn < 600 ; turn++ )
+  { REAL size = turn%3 == 0 ? 0.1 : turn%3 == 1 ? 1 : 3, middle[3];
+    volatile int good = 1;
+    REAL top[3] = {0, 0, 0}, off[3] = {0, 0, 0};
+    for ( j = 0 ; j < 3 ; j++ ) middle[j] = uniform(2);
+    for ( i = 0 ; i < 3 ; i++ )
+    { info.x[i] = info.xx[i];
+      for ( j = 0 ; j < 3 ; j++ ) info.x[i][j] = middle[j] + uniform(size);
+    }
+    for ( j = 0 ; j < 3 ; j++ )
+    { info.sides[0][0][j] = info.x[1][j] - info.x[0][j];
+      info.sides[0][1][j] = info.x[2][j] - info.x[0][j];
+      for ( m = 0 ; m < gauss2D_num ; m++ )
+        for ( info.gauss_pt[m][j] = 0, i = 0 ; i < 3 ; i++ ) info.gauss_pt[m][j] += gauss2Dpt[m][i]*info.x[i][j];
+    }
+    cross_prod(info.sides[0][0], info.sides[0][1], info.normal);
+    for ( way = 0 ; way < 4 && good ; way++ )
+    { info.hess = made[way&1];
+      for ( i = 0 ; i < 3 ; i++ )
+        for ( p = 0 ; p < 3 ; p++ )
+        { info.grad[i][p] = 0;
+          if ( way < 2 ) for ( j = 0 ; j < 3 ; j++ ) for ( q = 0 ; q < 3 ; q++ ) info.hess[i][j][p][q] = 0;
+        }
+      good = guarded_hess(&info, way, value+way);
+      for ( i = 0 ; i < 3 ; i++ ) for ( p = 0 ; p < 3 ; p++ ) gradient[way][i][p] = info.grad[i][p];
+    }
+    facets++;
+    if ( !good ) { errors++; continue; }
+#define SEEN(k,a,b) { REAL u = fabs(a), w = fabs((a)-(b)); if ( u > top[k] ) top[k] = u; if ( !(w <= off[k]) ) off[k] = w; }
+    for ( way = 0 ; way < 4 ; way++ ) SEEN(0, value[1], value[way])
+    for ( i = 0 ; i < 3 ; i++ )
+      for ( p = 0 ; p < 3 ; p++ )
+      { SEEN(1, gradient[1][i][p], gradient[0][i][p])
+        SEEN(1, gradient[1][i][p], gradient[2][i][p])
+        for ( j = 0 ; j < 3 ; j++ ) for ( q = 0 ; q < 3 ; q++ ) SEEN(2, made[1][i][j][p][q], made[0][i][j][p][q])
+      }
+    /* the terms of the value can cancel */
+    if ( top[1]*size > top[0] ) top[0] = top[1]*size;
+    for ( i = 0 ; i < 3 ; i++ ) if ( !(off[i] <= worst[i]*top[i]) && off[i] > 0 ) worst[i] = off[i]/top[i];
+  }
+  info.hess = NULL;
+  printf("@h %s %d %d %.3g %.3g %.3g\n", METH_INSTANCE(number)->name, facets, errors, (double)worst[0], (double)worst[1], (double)worst[2]);
+}
+
 void __wrap_do_dump(char *name)
 { int i;
   if ( name == NULL || strcmp(name, "@@formulas") ) { __real_do_dump(name); return; }
@@ -488,6 +722,8 @@ void __wrap_do_dump(char *name)
     if ( METH_INSTANCE(i)->flags & Q_DELETED ) continue;
     sprintf(kind, "%.60s:", METH_INSTANCE(i)->name);
     owner(kind, i, METH_INSTANCE(i)->expr, MAXMEXPR);
+    if ( web.modeltype == LINEAR && basic_gen_methods[METH_INSTANCE(i)->gen_method].hessian == facet_vector_integral_hess )
+      compare_hess(i);
   }
   printf("@done\n");
 }

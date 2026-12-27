@@ -20,6 +20,11 @@ int  ef_compile (struct expnode **,int,int,int,struct ef_tape **);
    and the second derivatives, or 0 if the tree has to be evaluated. */
 int  ef_run (const struct ef_tape *,const REAL *,REAL *,REAL *,REAL *);
 
+/* ef_run() at up to EF_POINTS points; the results of a point follow those of
+   the point before it.  Returns 0, with the results undefined, if one fails. */
+#define EF_POINTS GAUSS_BLOCK
+int  ef_run_many (const struct ef_tape *,REAL **,int,REAL *,REAL *,REAL *);
+
 void ef_free (struct ef_tape *);
 int  ef_length (const struct ef_tape *);
 

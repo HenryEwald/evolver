@@ -1,0 +1,30 @@
+Task 13: vector and scalar integrals, 2026-12-27
+TDM-GCC 10.3.0, Release, headless. T12 = the build of bd04b087, phase C = the build of 7b58fb6e.
+
+plug, g 30, one thread, FORMULA phase of EVOLVER_PERF, seconds, least of 6 alternating runs
+  phase C 0.622   now 0.120   5.2 times shorter. The least of all runs seen for phase C was 0.535, then 4.5 times.
+  Runs and walks timed: 8825308, now 2448866, as one run gives all components at all Gauss points of an element. Part of the
+  gain is that fewer clock readings are inside the phase; T12 with as many of them as phase C had 0.250.
+CPU time, new / T12, one thread (bench.ps1), without the timer
+  plug 0.2145 / 0.2823 s = 0.76    sleeve 0.76    enddrop 0.79    tube 0.72    mound4 (no formulas) 0.99
+
+parity.py --class roundoff against build-baseline      27 of 27 models; values at most 8.9e-14; also with EVOLVER_FORMULAS=check
+Check mode, full work of every row and hessian_seek,
+  at -p1 and -p4 (54 runs)                             no difference reported; 16 runs end at error 1604 and 2 at 1454, as in T12
+gate.ps1 -Level phase -Class roundoff                  29 of 29 parts, 78 s (with the WSL build with pthreads)
+formula-check.py, seeds 1 to 5                         13181 to 32499 checks each, 0 failed
+  ef_run_many() has the bits of ef_run() in 2.1 million blocks of 1 to 8 points (seed 1); it refuses those with a failing point
+  closed form of the Hessian of facet_vector_integral  against the old loop, now in formula-probe.c: 30 integrals on 600 random
+    facets each, at most 3.2e-15 of the largest element (limit 1e-13); the value and gradient functions are compared too
+  new scenarios: edge and facet integrals in the linear and quadratic model and with four threads, one of them with a
+    component that cannot be compiled
+
+Does the check notice a fault? One change at a time (number of failures)
+  globals of the first component only 27; group kept when a formula goes 1; product not checked 12; quotient not checked 2;
+  a component taken as zero 31; block from a wrong point 22; block found again at each point 22; sign of the skew matrix 23;
+  wrong side in the gradient 23; weight in the value 23
+  Without effect: the spare point of an odd block left as it is. Its results are never read.
+
+Gradient: summing over the Gauss points before the cross products changed gravity_Water of the bridge by 5.2e-12, above the
+  limit. That is roundoff (a change of 3e-15 in the coordinates moves it by 6.6e-12 in the baseline engine), but the gradient
+  now keeps the old order of operations, and the bridge has the same digits as the baseline.

@@ -66,8 +66,8 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 9 Formula values | done | `d6b6d8ec` | `scripts/formula-check.py`; all 323 formulas of the benchmark models compile; `validation/engine-overhaul/task-09-formula-values/checks.txt` |
 | 10 First derivatives | done | `49ced542` | Same check, order 1; the plug wetting integrand costs 1.7 to 2.0 times its value tape, the content integrand 2.4 to 3.2; `validation/engine-overhaul/task-10-first-derivatives/checks.txt` |
 | 11 Second derivatives | done | `e0c5ab6a` | Same check, order 2; all 323 benchmark formulas compile at order 2, none refused; `validation/engine-overhaul/task-11-second-derivatives/checks.txt` |
-| 12 Engine hookup | done | this commit | Roundoff parity 27 of 27, also in check mode; phase gate 29 of 29; plug 0.57, sleeve 0.68, enddrop 0.58, tube 0.56 of the T11 CPU time; `validation/engine-overhaul/task-12-formulas-in-engine/checks.txt` |
-| 13 Vector integrals | todo | | |
+| 12 Engine hookup | done | `bd04b087` | Roundoff parity 27 of 27, also in check mode; phase gate 29 of 29; plug 0.57, sleeve 0.68, enddrop 0.58, tube 0.56 of the T11 CPU time; `validation/engine-overhaul/task-12-formulas-in-engine/checks.txt` |
+| 13 Vector integrals | done | this commit | Plug `FORMULA` phase 5.2 times shorter than at the end of phase C; plug 0.76, sleeve 0.76, enddrop 0.79, tube 0.72 of the T12 CPU time; closed Hessian form equals the old loop to 3.2e-15; `validation/engine-overhaul/task-13-integrals/checks.txt` |
 | 14 Constraints and gap | todo | | |
 | 15 Phase D check | todo | | |
 | 16 Reuse results | todo | | |

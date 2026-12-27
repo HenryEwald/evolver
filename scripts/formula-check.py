@@ -9,6 +9,8 @@ moderate size, and vertices of the model.
   random     formulas built from every supported operation; the values must be the same bits, except with
              run-time powers (products here, pow() in the tree) and roots (the compiler uses two versions)
   refused    formulas with anything else must not compile
+  vectors    ef_run_many() must have the bits of ef_run() for every tape here, and the closed form in facet_vector_integral_hess()
+             must agree to 1e-13 with the sum over products of components that it replaced, on 600 random facets each
   models     every constraint, boundary and method formula of the rows in scripts/perf/models.csv
   engine     the unchanged CLI, and evolver-engine beside it, with EVOLVER_FORMULAS=tree, fast and check: globals that
              change between, in and during loops, redefined constraints, other models, a dump that is loaded again, the
@@ -89,6 +91,7 @@ def model(formulas, extra=''):
 slope_totals = {'d': [0]*7, 's': [0]*7}
 unlisted = {}
 lengths = {}
+blocks, closed = [0, 0], []
 
 
 def slopes(name, out, datafile):
@@ -126,8 +129,37 @@ def run(name, datafile, options=()):
         rows.append((name_, int(good), node, int(rest[0]), int(rest[1]), float(rest[2]), *map(int, rest[3:])))
     check('@done' in p.stdout, f'{name} runs to its end', p.stdout[-900:])
     slopes(name, p.stdout, datafile)
+    many = [line.rsplit(' ', 4) for line in re.findall(r'@m (.*)', p.stdout)]
+    check(all(m[4] == '0' for m in many), f'{name}: ef_run_many() differs from ef_run()', [m for m in many if m[4] != '0'][:6])
+    for i in range(2):
+        blocks[i] += sum(int(m[2+i]) for m in many)
+    for line in re.findall(r'@h (.*)', p.stdout):
+        quantity, facets, errors, *worst = line.rsplit(' ', 5)
+        check(max(map(float, worst)) <= 1e-13 and int(errors) < int(facets)/2, f'{name}: closed form of the Hessian of {quantity}', line)
+        closed.append((max(map(float, worst)), int(facets) - int(errors)))
     check(p.stdout.count('@d ') == p.stdout.count('@s ') == len(rows), f'{name} has derivatives of all formulas')
     return rows, p.stdout
+
+
+def vectors():
+    """Vector integrands of all kinds, for the closed form of the Hessian."""
+    fields = [('x*y*z + sin(x)', 'exp(y/3)*z - pa*x^2', 'x^3 - y*z'), ('0', '0', 'z^2/2'), ('0', 'x^2*y', '0'), ('y*z/sqrt(x^2+y^2+1)', '0', '-pb*x*y'),
+              ('x', '1', 'y'), ('x^5', 'cos(x*y)', 'atan(z)'), ('1/x', 'y', 'z'), ('0', '0', '0')]
+    faces = '\n'.join(f'quantity v{i} info_only method facet_vector_integral global\nvector_integrand:\nq1: {a}\nq2: {b}\nq3: {c}' for i, (a, b, c) in enumerate(fields))
+    (work/'vectors.fe').write_text(HEAD.split('vertices')[0] + faces + '''
+vertices
+1 1 0 0
+2 0 1 0
+3 0.2 0.1 1
+edges
+1 1 2
+2 2 3
+3 3 1
+faces
+1 1 2 3
+''')
+    rows, out = run('vectors', work/'vectors.fe')
+    check(len(re.findall('@h ', out)) == len(fields), 'vectors: a comparison for each field')
 
 
 FUNCTIONS = ['sqr', 'sqrt', 'exp', 'log', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'asinh',
@@ -326,6 +358,28 @@ faces
 12 15 12 -16
 13 16 13 -14
 """
+# Integrals over edges and facets, for the linear and the quadratic model. One component cannot be compiled.
+INTEGRALS = """
+quantity rim energy method edge_vector_integral global
+vector_integrand:
+q1: ten*y*z
+q2: 0
+q3: x^2*amp
+quantity rod energy method edge_scalar_integral global
+scalar_integrand: amp*(1 + x^2*z)/20
+quantity mixed energy method facet_vector_integral global
+vector_integrand:
+q1: x*y*z/20
+q2: ten*sin(x)/9
+q3: x*z^2/20
+quantity partly energy method facet_vector_integral global
+vector_integrand:
+q1: x*y/30
+q2: 0
+q3: (id > 0 ? 1 : 2)*z/30
+vertices
+"""
+LINEAR_MODEL = ENGINE_MODEL.replace('\nvertices\n', INTEGRALS, 1)
 # The same names with other formulas.
 OTHER_MODEL = ENGINE_MODEL.replace('amp*z = rad^2', '2*amp*z = 1.1*rad^2').replace('e1: -ten*y*z', 'e1: -2*ten*y*z') \
     .replace('G*z^2/2', 'G*z^2/3').replace('x3: amp*', 'x3: 1.5*amp*').replace('10\nconstraint 1', '7\nconstraint 1')
@@ -361,6 +415,9 @@ SCENARIOS = {
     'dump and reload': ('model', START + 'dump "MODE.fe"\nload "MODE.fe"\ng 2\n' + SHOW + 'ten := 0.4\ng 2\n' + SHOW),
     'metric': ('metric', 'r 7\ng 5\n' + SHOW + 'amp := 0.4\ng 5\n' + SHOW),
     'assigning formula': ('assigning', START + 'g 3\n' + SHOW),
+    'linear integrals': ('linear', START + 'ten := 0.35\ng 3\n' + SHOW + 'hessian_seek\n' + SHOW),
+    'quadratic integrals': ('linear', 'M 2\n' + START + 'ten := 0.35\ng 3\n' + SHOW + 'hessian_seek\n' + SHOW),
+    'integrals with threads': ('linear', START + 'ten := 0.35\ng 3\n' + SHOW + 'hessian_seek\n' + SHOW),
     'four threads': ('model', START + 'ten := 0.35\ng 3\n' + SHOW + 'hessian_seek\n' + SHOW),
 }
 
@@ -465,7 +522,8 @@ def undo(mode, engine):
     return shown
 
 
-for name, text in ('model', ENGINE_MODEL), ('other', OTHER_MODEL), ('free', FREE_MODEL), ('assigning', ASSIGNING_MODEL), ('metric', METRIC_MODEL):
+for name, text in ('model', ENGINE_MODEL), ('other', OTHER_MODEL), ('free', FREE_MODEL), ('assigning', ASSIGNING_MODEL), ('metric', METRIC_MODEL), \
+        ('linear', LINEAR_MODEL):
     write(name, text)
 (work/'run.cmd').write_text('dump "@@formulas"\nq\nq\n')
 listing = work/'objects.rsp'
@@ -489,7 +547,7 @@ with ThreadPoolExecutor(12) as pool:
     lives = [pool.submit(scenario, name) for name in SCENARIOS]
     cycles = pool.submit(memory)
     undone = {mode: pool.submit(undo, mode, engine) for mode in ('tree', 'fast', 'check')} if engine.exists() else {}
-    jobs = [pool.submit(randoms, i) for i in range(arg.files)] + [pool.submit(edges)]
+    jobs = [pool.submit(randoms, i) for i in range(arg.files)] + [pool.submit(edges), pool.submit(vectors)]
     jobs += [pool.submit(refused, i, f) for i, f in enumerate(REFUSED)]
     tables = [pool.submit(benchmark, row) for row in models]
     for job in jobs:
@@ -501,6 +559,8 @@ with ThreadPoolExecutor(12) as pool:
         agree(f'engine, undo, {mode} against tree', undone['tree'].result(), undone[mode].result())
 print(f'engine: {len(SCENARIOS)} scenarios in 3 modes, 200 loads keep {cycles.result()[-1:]} blocks and KB, undo through the bridge '
       + ('checked' if undone else 'not checked, as there is no evolver-engine beside the CLI'))
+print(f'blocks of points: {blocks[0]}, {blocks[1]} with an error; closed form of the Hessian: {len(closed)} integrals, {sum(c[1] for c in closed)} facets, '
+      f'at most {max(c[0] for c in closed):.2g}')
 print(f'random: {totals[0]} formulas, {totals[1]} points, {totals[2]} errors, {totals[3]} values left to the tree')
 for kind, title in ('d', 'first derivatives'), ('s', 'second derivatives'):
     print(title + ': %d points, %d errors, %d left to the tree, %d differ at extreme arguments, %d compared at the values of eval(); else at most %.2g; %d formulas too large' % tuple(slope_totals[kind]))

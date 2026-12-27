@@ -4121,6 +4121,61 @@ void q_facetedge_setup(
 {
 } // end q_facetedge_setup()
 
+/**************************************************************************
+*
+* function: gauss_formulas()
+*
+* purpose: Values of the first nform formulas of a method instance at Gauss
+*          point m of an element, and their derivatives up to the given order.
+*          To be called with increasing m, but points may be left out.  Uses
+*          one run of the compiled formulas for a block of points; without
+*          them, evaluates only point m.
+*/
+
+void gauss_formulas(
+  struct qinfo *q_info,
+  struct gauss_block *g,  /* g->block is -1 at the first call */
+  int nform,              /* 1 or SDIM */
+  int order,              /* 0, 1 or 2 */
+  int m,
+  int count               /* number of Gauss points */
+)
+{ struct expnode **ex = METH_INSTANCE(q_info->method)->expr;
+  int i,j;
+
+  if ( m/GAUSS_BLOCK != g->block )
+  { int first = m - m%GAUSS_BLOCK;
+    int n = count - first;
+    g->block = m/GAUSS_BLOCK;
+    g->many = EF_HAS_ENTRY(ex[0],q_info->gauss_pt) &&
+      ef_eval_many(ex,nform,q_info->gauss_pt+first,
+                n < GAUSS_BLOCK ? n : GAUSS_BLOCK,SDIM,order,g);
+  }
+  i = g->many ? m%GAUSS_BLOCK : 0;
+  g->val = g->f + i*nform;
+  g->deriv = g->df + i*nform*SDIM;
+  g->second = g->d2f + i*nform*SDIM*SDIM;
+  if ( g->many ) return;
+
+  q_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+  for ( j = 0 ; j < nform ; j++ )
+  { REAL *x = q_info->gauss_pt[m];
+    g->all[j] = j;
+    if ( order == 0 ) g->val[j] = eval(ex[j],x,q_info->id,NULL);
+    else if ( order == 1 )
+      eval_all(ex[j],x,SDIM,g->val+j,g->deriv+j*SDIM,q_info->id);
+    else
+    { REAL *rows[MAXCOORD];
+      for ( i = 0 ; i < SDIM ; i++ ) rows[i] = g->second + (j*SDIM+i)*SDIM;
+      eval_second(ex[j],x,SDIM,g->val+j,g->deriv+j*SDIM,rows,q_info->id);
+    }
+  }
+  g->used = g->all;
+  g->nused = nform;
+  if ( EF_HAS_ENTRY(ex[0],q_info->gauss_pt) )
+    ef_check_many(ex,nform,q_info->gauss_pt[m],SDIM,order,g);
+} // end gauss_formulas()
+
 /*****************************************************************8
 *
 * functions: null_q_value(), null_q_grad(), null_q_hess()

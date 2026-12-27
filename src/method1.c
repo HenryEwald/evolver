@@ -527,15 +527,15 @@ REAL edge_length_q_hess(struct qinfo *e_info)
 REAL edge_scalar_integral(struct qinfo *e_info)
 { int m;
   REAL value = 0.0;
-  struct method_instance *mi = METH_INSTANCE(e_info->method);
+  struct gauss_block g;
 
   if ( web.modeltype == QUADRATIC ) return edge_scalar_integral_q(e_info);
   if ( web.modeltype == LAGRANGE ) return edge_scalar_integral_lagr(e_info);
 
+  g.block = -1;
   for ( m = 0 ; m < gauss1D_num ; m++ )
-  { e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
-    value += gauss1Dwt[m]*eval(mi->expr[0],
-              e_info->gauss_pt[m], e_info->id,NULL);
+  { gauss_formulas(e_info,&g,1,0,m,gauss1D_num);
+    value += gauss1Dwt[m]*g.val[0];
   }
   value *= sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
   return value;
@@ -553,8 +553,8 @@ REAL edge_scalar_integral_grad(struct qinfo *e_info)
 { int m,j;
   REAL value = 0.0;
   REAL len,val;
-  REAL derivs[MAXCOORD];
-  struct method_instance *mi = METH_INSTANCE(e_info->method);
+  REAL *derivs;
+  struct gauss_block g;
 
   if ( web.modeltype == QUADRATIC ) return edge_scalar_integral_q_grad(e_info);
   if ( web.modeltype == LAGRANGE ) return edge_scalar_integral_lagr_grad(e_info);
@@ -563,9 +563,11 @@ REAL edge_scalar_integral_grad(struct qinfo *e_info)
      for ( m = 0 ; m < 2 ; m++ )
         e_info->grad[m][j] = 0.0;
   len = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
+  g.block = -1;
   for ( m = 0 ; m < gauss1D_num ; m++ )
-  { e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
-    eval_all(mi->expr[0],e_info->gauss_pt[m],SDIM,&val,derivs,e_info->id);
+  { gauss_formulas(e_info,&g,1,1,m,gauss1D_num);
+    val = g.val[0];
+    derivs = g.deriv;
     value += gauss1Dwt[m]*val;
     for ( j = 0 ; j < SDIM ; j++ )
     { e_info->grad[0][j] += gauss1Dwt[m]*gauss1poly[0][m]*derivs[j]*len;
@@ -592,11 +594,10 @@ REAL edge_scalar_integral_hess(struct qinfo *e_info)
 { int m,j,k,i;
   REAL value = 0.0;
   REAL len,sum,val;
-  REAL derivs[MAXCOORD];
+  REAL *derivs;
   REAL lengrad[2][MAXCOORD],sumgrad[2][MAXCOORD];
   REAL lenhess[2][2][MAXCOORD][MAXCOORD],sumhess[2][2][MAXCOORD][MAXCOORD];
-  MAT2D(second,MAXCOORD,MAXCOORD);
-  struct method_instance *mi = METH_INSTANCE(e_info->method);
+  struct gauss_block g;
 
   if ( web.modeltype == QUADRATIC ) return edge_scalar_integral_q_hess(e_info);
   if ( web.modeltype == LAGRANGE ) return edge_scalar_integral_lagr_hess(e_info);
@@ -612,10 +613,11 @@ REAL edge_scalar_integral_hess(struct qinfo *e_info)
   sum = 0.0;
   memset((char*)sumgrad,0,sizeof(sumgrad));
   memset((char*)sumhess,0,sizeof(sumhess));
+  g.block = -1;
   for ( m = 0 ; m < gauss1D_num ; m++ )
-  { e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
-    eval_second(mi->expr[0],e_info->gauss_pt[m],SDIM,&val,
-                                                 derivs,second,e_info->id);
+  { gauss_formulas(e_info,&g,1,2,m,gauss1D_num);
+    val = g.val[0];
+    derivs = g.deriv;
     sum += gauss1Dwt[m]*val;
     for ( j = 0 ; j < SDIM ; j++ )
     { sumgrad[0][j] += gauss1Dwt[m]*gauss1poly[0][m]*derivs[j];
@@ -624,13 +626,13 @@ REAL edge_scalar_integral_hess(struct qinfo *e_info)
     for ( j = 0 ; j < SDIM ; j++ )
       for ( k = 0 ; k < SDIM ; k++ )
       { sumhess[0][0][j][k] += gauss1Dwt[m]*gauss1poly[0][m]*gauss1poly[0][m]
-                                              *second[j][k];
+                                              *g.second[j*SDIM+k];
         sumhess[0][1][j][k] += gauss1Dwt[m]*gauss1poly[0][m]*gauss1poly[1][m]
-                                              *second[j][k];
+                                              *g.second[j*SDIM+k];
         sumhess[1][0][j][k] += gauss1Dwt[m]*gauss1poly[1][m]*gauss1poly[0][m]
-                                              *second[j][k];
+                                              *g.second[j*SDIM+k];
         sumhess[1][1][j][k] += gauss1Dwt[m]*gauss1poly[1][m]*gauss1poly[1][m]
-                                              *second[j][k];
+                                              *g.second[j*SDIM+k];
       }
   }
 
@@ -681,17 +683,17 @@ REAL edge_scalar_integral_q(struct qinfo *e_info)
 { int j,k,m;
   REAL value = 0.0;
   REAL tang[MAXCOORD];
-  struct method_instance *mi = METH_INSTANCE(e_info->method);
+  struct gauss_block g;
 
+  g.block = -1;
   for ( m = 0 ; m < gauss1D_num ; m++ ) 
   { for ( j = 0 ; j < SDIM ; j ++ )
       { tang[j] = 0.0;
         for ( k = 0 ; k < edge_ctrl ; k++ )
            tang[j] += gauss1polyd[k][m]*e_info->x[k][j];
       }
-    e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
-    value += gauss1Dwt[m]*eval(mi->expr[0],
-             e_info->gauss_pt[m],e_info->id,NULL)*sqrt(SDIM_dot(tang,tang));
+    gauss_formulas(e_info,&g,1,0,m,gauss1D_num);
+    value += gauss1Dwt[m]*g.val[0]*sqrt(SDIM_dot(tang,tang));
   }
   return value;
 } // end edge_scalar_integral_q()
@@ -708,17 +710,18 @@ REAL edge_scalar_integral_q_grad(struct qinfo *e_info)
 { int m,k,j;
   REAL value = 0.0;
   REAL len,val;
-  REAL derivs[MAXCOORD];
+  REAL *derivs;
   REAL tang[MAXCOORD];
-  struct method_instance *mi = METH_INSTANCE(e_info->method);
+  struct gauss_block g;
 
   for ( j = 0 ; j < SDIM ; j++ )
      for ( m = 0 ; m < edge_ctrl ; m++ )
         e_info->grad[m][j] = 0.0;
+  g.block = -1;
   for ( m = 0 ; m < gauss1D_num ; m++ )
-  { e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
-    eval_all(mi->expr[0],e_info->gauss_pt[m],SDIM,&val,
-                                                         derivs,e_info->id);
+  { gauss_formulas(e_info,&g,1,1,m,gauss1D_num);
+    val = g.val[0];
+    derivs = g.deriv;
     for ( j = 0 ; j < SDIM ; j ++ )
     { tang[j] = 0.0;
       for ( k = 0 ; k < edge_ctrl ; k++ )
@@ -748,20 +751,20 @@ REAL edge_scalar_integral_q_hess(struct qinfo *e_info)
 { int m,j,jj,k,kk;
   REAL value = 0.0;
   REAL len,val;
-  REAL derivs[MAXCOORD];
+  REAL *derivs;
   REAL sumgrad[2][MAXCOORD];
   REAL sumhess[2][2][MAXCOORD][MAXCOORD];
-  MAT2D(second,MAXCOORD,MAXCOORD);
   REAL tang[MAXCOORD];
-  struct method_instance *mi = METH_INSTANCE(e_info->method);
+  struct gauss_block g;
 
   /* derivatives of gaussian sum part */
   memset((char*)sumgrad,0,sizeof(sumgrad));
   memset((char*)sumhess,0,sizeof(sumhess));
+  g.block = -1;
   for ( m = 0 ; m < gauss1D_num ; m++ )
-  { e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
-    eval_second(mi->expr[0],e_info->gauss_pt[m],SDIM,&val,
-                                                    derivs,second,e_info->id);
+  { gauss_formulas(e_info,&g,1,2,m,gauss1D_num);
+    val = g.val[0];
+    derivs = g.deriv;
     for ( j = 0 ; j < SDIM ; j ++ )
     { tang[j] = 0.0;
       for ( k = 0 ; k < edge_ctrl ; k++ )
@@ -779,7 +782,7 @@ REAL edge_scalar_integral_q_hess(struct qinfo *e_info)
          for ( j = 0 ; j < SDIM ; j++ )
             for ( jj = 0 ; jj < SDIM ; jj++ )
               e_info->hess[k][kk][j][jj] += gauss1Dwt[m]*
-     ( second[j][jj]*gauss1poly[k][m]*gauss1poly[kk][m]*len
+     ( g.second[j*SDIM+jj]*gauss1poly[k][m]*gauss1poly[kk][m]*len
      + derivs[j]*gauss1poly[k][m]*tang[jj]*gauss1polyd[kk][m]/len
      + derivs[jj]*gauss1poly[kk][m]*tang[j]*gauss1polyd[k][m]/len
      - val*tang[j]*tang[jj]*gauss1polyd[k][m]*gauss1polyd[kk][m]/len/len/len
@@ -919,19 +922,17 @@ REAL edge_scalar_integral_lagr_hess(struct qinfo *e_info)
 */
 
 REAL edge_vector_integral(struct qinfo *e_info)
-{ int m,j;
+{ int m,i;
   REAL value=0.0;
-  struct method_instance *mi = METH_INSTANCE(e_info->method);
+  struct gauss_block g;
 
   if ( web.modeltype == QUADRATIC ) return edge_vector_integral_q(e_info);
   if ( web.modeltype == LAGRANGE ) return edge_vector_integral_lagrange(e_info);
-  for (  m = 0 ; m < gauss1D_num ; m++ )
-  { e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
-    for ( j = 0 ; j < SDIM ; j++ )
-    { REAL green;
-      green = gauss1Dwt[m]*eval(mi->expr[j],e_info->gauss_pt[m],e_info->id,NULL);
-      value += e_info->sides[0][0][j]*green;
-    }
+  g.block = -1;
+  for ( m = 0 ; m < gauss1D_num ; m++ )
+  { gauss_formulas(e_info,&g,SDIM,0,m,gauss1D_num);
+    for ( i = 0 ; i < g.nused ; i++ )
+      value += e_info->sides[0][0][g.used[i]]*(gauss1Dwt[m]*g.val[g.used[i]]);
   }  
   return (get_eattr(e_info->id) & NEGBOUNDARY) ? -value : value;
 } // end edge_vector_integral()
@@ -945,13 +946,12 @@ REAL edge_vector_integral(struct qinfo *e_info)
 */
 
 REAL edge_vector_integral_grad(struct qinfo *e_info)
-{ int m,j,k;
+{ int m,n,j,k;
   REAL value = 0.0;
-  REAL val[MAXCOORD];
-  REAL derivs[MAXCOORD][MAXCOORD];
+  REAL *val,*derivs;
   REAL sum;
   REAL sign = (get_eattr(e_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
-  struct method_instance *mi = METH_INSTANCE(e_info->method);
+  struct gauss_block g;
 
   if ( web.modeltype == QUADRATIC ) return edge_vector_integral_q_grad(e_info);
   if ( web.modeltype == LAGRANGE ) 
@@ -959,16 +959,18 @@ REAL edge_vector_integral_grad(struct qinfo *e_info)
   for ( k = 0 ; k < 2 ; k++ )
      for ( j = 0 ; j < SDIM ; j++ ) 
         e_info->grad[k][j] = 0.0;
+  g.block = -1;
   for ( m = 0 ; m < gauss1D_num ; m++ )
   { REAL weight = sign*gauss1Dwt[m];
-    e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
-    for ( j = 0 ; j < SDIM ; j++ ) 
-      eval_all(mi->expr[j],e_info->gauss_pt[m],SDIM,
-        val+j, derivs[j],e_info->id);
+    gauss_formulas(e_info,&g,SDIM,1,m,gauss1D_num);
+    val = g.val;
+    derivs = g.deriv;
     value += gauss1Dwt[m]*SDIM_dot(val,e_info->sides[0][0]);
     for ( k = 0 ; k < SDIM ; k++ )
-    { for ( sum = 0.0, j = 0 ; j < SDIM ; j++ )
-        sum += derivs[j][k]*e_info->sides[0][0][j];
+    { for ( sum = 0.0, n = 0 ; n < g.nused ; n++ )
+      { j = g.used[n];
+        sum += derivs[j*SDIM+k]*e_info->sides[0][0][j];
+      }
       e_info->grad[0][k] += weight*(-val[k] + gauss1poly[0][m]*sum);
       e_info->grad[1][k] += weight*(val[k] + gauss1poly[1][m]*sum);
     }
@@ -986,45 +988,47 @@ REAL edge_vector_integral_grad(struct qinfo *e_info)
 */
 
 REAL edge_vector_integral_hess(struct qinfo *e_info)
-{ int m,i,j,k;
+{ int m,n,i,j,k;
   REAL value = 0.0;
-  REAL val[MAXCOORD];
-  REAL derivs[MAXCOORD][MAXCOORD];
+  REAL *val,*derivs;
   REAL sum;
-  MAT3D(second,MAXCOORD,MAXCOORD,MAXCOORD);
   REAL sign = (get_eattr(e_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
-  struct method_instance *mi = METH_INSTANCE(e_info->method);
+  struct gauss_block g;
 
   if ( web.modeltype == QUADRATIC ) return edge_vector_integral_q_hess(e_info);
   if ( web.modeltype == LAGRANGE ) 
      return edge_vector_integral_lagrange_hess(e_info);
+  g.block = -1;
   for ( m = 0 ; m < gauss1D_num ; m++ )
   { REAL weight = sign*gauss1Dwt[m];
-    e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
-    for ( j = 0 ; j < SDIM ; j++ ) 
-      eval_second(mi->expr[j],e_info->gauss_pt[m],SDIM,val+j,
-                                              derivs[j],second[j],e_info->id);
+    gauss_formulas(e_info,&g,SDIM,2,m,gauss1D_num);
+    val = g.val;
+    derivs = g.deriv;
     value += weight*SDIM_dot(val,e_info->sides[0][0]);
     for ( k = 0 ; k < SDIM ; k++ )
-    { for ( sum = 0.0, j = 0 ; j < SDIM ; j++ )
-          sum += derivs[j][k]*e_info->sides[0][0][j];
+    { for ( sum = 0.0, n = 0 ; n < g.nused ; n++ )
+      { j = g.used[n];
+        sum += derivs[j*SDIM+k]*e_info->sides[0][0][j];
+      }
       e_info->grad[0][k] += weight*(-val[k] + gauss1poly[0][m]*sum);
       e_info->grad[1][k] += weight*(val[k] + gauss1poly[1][m]*sum);
     }
     for ( k = 0 ; k < SDIM ; k++ )
      for ( i = 0 ; i < SDIM ; i++ )
-     { for ( sum = 0.0, j = 0 ; j < SDIM ; j++ )
-         sum += second[j][k][i]*e_info->sides[0][0][j];
+     { for ( sum = 0.0, n = 0 ; n < g.nused ; n++ )
+       { j = g.used[n];
+         sum += g.second[(j*SDIM+k)*SDIM+i]*e_info->sides[0][0][j];
+       }
        e_info->hess[0][0][k][i] += weight*gauss1poly[0][m]
-            *(gauss1poly[0][m]*sum - derivs[k][i] - derivs[i][k]);
+            *(gauss1poly[0][m]*sum - derivs[k*SDIM+i] - derivs[i*SDIM+k]);
        e_info->hess[0][1][k][i] += weight
             *(gauss1poly[0][m]*gauss1poly[1][m]*sum 
-            - gauss1poly[1][m]*derivs[k][i] + gauss1poly[0][m]*derivs[i][k]);
+            - gauss1poly[1][m]*derivs[k*SDIM+i] + gauss1poly[0][m]*derivs[i*SDIM+k]);
        e_info->hess[1][0][k][i] += weight
             *(gauss1poly[0][m]*gauss1poly[1][m]*sum 
-            + gauss1poly[0][m]*derivs[k][i] - gauss1poly[1][m]*derivs[i][k]);
+            + gauss1poly[0][m]*derivs[k*SDIM+i] - gauss1poly[1][m]*derivs[i*SDIM+k]);
        e_info->hess[1][1][k][i] += weight*gauss1poly[1][m]
-            *(gauss1poly[1][m]*sum + derivs[k][i] + derivs[i][k]);
+            *(gauss1poly[1][m]*sum + derivs[k*SDIM+i] + derivs[i*SDIM+k]);
      }
   }
 
@@ -1047,22 +1051,23 @@ REAL edge_vector_integral_hess(struct qinfo *e_info)
 */
 
 REAL edge_vector_integral_q(struct qinfo *e_info)
-{ int m,j,k;
+{ int m,i,j,k;
   REAL value=0.0;
   REAL tang[MAXCOORD];
   REAL sign = (get_eattr(e_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
-  struct method_instance *mi = METH_INSTANCE(e_info->method);
+  struct gauss_block g;
 
+  g.block = -1;
   for ( m = 0 ; m < gauss1D_num ; m++ )
   { REAL weight = sign*gauss1Dwt[m];
-    e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
-     for ( j = 0 ; j < SDIM ; j++ )
-     { tang[j] = 0.0;
-        for ( k = 0 ; k < edge_ctrl ; k++ )
-          tang[j] += gauss1polyd[k][m]*e_info->x[k][j];
-        value += weight*tang[j]*eval(mi->expr[j],
-                          e_info->gauss_pt[m],e_info->id,NULL);
-     }
+    gauss_formulas(e_info,&g,SDIM,0,m,gauss1D_num);
+    for ( i = 0 ; i < g.nused ; i++ )
+    { j = g.used[i];
+      tang[j] = 0.0;
+      for ( k = 0 ; k < edge_ctrl ; k++ )
+        tang[j] += gauss1polyd[k][m]*e_info->x[k][j];
+      value += weight*tang[j]*g.val[j];
+    }
   }
   return value;
 } // end edge_vector_integral_q()
@@ -1076,30 +1081,31 @@ REAL edge_vector_integral_q(struct qinfo *e_info)
 */
 
 REAL edge_vector_integral_q_grad(struct qinfo *e_info)
-{ int m,j,k,i;
+{ int m,n,j,k,i;
   REAL value = 0.0;
-  REAL val[MAXCOORD];
-  REAL derivs[MAXCOORD][MAXCOORD];
+  REAL *val,*derivs;
   REAL sum;
   REAL tang[MAXCOORD];
   REAL sign = (get_eattr(e_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
-  struct method_instance *mi = METH_INSTANCE(e_info->method);
+  struct gauss_block g;
 
+  g.block = -1;
   for ( m = 0 ; m < gauss1D_num ; m++ )
   { REAL weight = sign*gauss1Dwt[m];
-    e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    gauss_formulas(e_info,&g,SDIM,1,m,gauss1D_num);
+    val = g.val;
+    derivs = g.deriv;
     for ( j = 0 ; j < SDIM ; j++ ) 
     { tang[j] = 0.0;
       for ( k = 0 ; k < edge_ctrl ; k++ )
            tang[j] += gauss1polyd[k][m]*e_info->x[k][j];
     }
-    for ( j = 0 ; j < SDIM ; j++ ) 
-      eval_all(mi->expr[j],e_info->gauss_pt[m],SDIM,val+j,
-                                                   derivs[j],e_info->id);
     value += weight*SDIM_dot(val,tang);
     for ( k = 0 ; k < SDIM ; k++ )
-    { for ( sum = 0.0, j = 0 ; j < SDIM ; j++ )
-        sum += derivs[j][k]*tang[j];
+    { for ( sum = 0.0, n = 0 ; n < g.nused ; n++ )
+      { j = g.used[n];
+        sum += derivs[j*SDIM+k]*tang[j];
+      }
       for ( i = 0 ; i < edge_ctrl ; i++ )
         e_info->grad[i][k] += 
                   weight*(gauss1polyd[i][m]*val[k] + gauss1poly[i][m]*sum);
@@ -1118,31 +1124,31 @@ REAL edge_vector_integral_q_grad(struct qinfo *e_info)
 */
 
 REAL edge_vector_integral_q_hess(struct qinfo *e_info)
-{ int m,i,j,k,ii,kk;
+{ int m,n,i,j,k,ii,kk;
   REAL value = 0.0;
-  REAL val[MAXCOORD];
-  REAL derivs[MAXCOORD][MAXCOORD];
+  REAL *val,*derivs;
   REAL sum;
-  MAT3D(second,MAXCOORD,MAXCOORD,MAXCOORD);
   REAL tang[MAXCOORD];
   REAL sign = (get_eattr(e_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
-  struct method_instance *mi = METH_INSTANCE(e_info->method);
+  struct gauss_block g;
 
+  g.block = -1;
   for ( m = 0 ; m < gauss1D_num ; m++ )
   { REAL weight = sign*gauss1Dwt[m];
-    e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    gauss_formulas(e_info,&g,SDIM,2,m,gauss1D_num);
+    val = g.val;
+    derivs = g.deriv;
     for ( j = 0 ; j < SDIM ; j++ ) 
     { tang[j] = 0.0;
       for ( k = 0 ; k < edge_ctrl ; k++ )
           tang[j] += gauss1polyd[k][m]*e_info->x[k][j];
     }
-    for ( j = 0 ; j < SDIM ; j++ ) 
-      eval_second(mi->expr[j],e_info->gauss_pt[m],SDIM,
-        val+j, derivs[j],second[j],e_info->id);
     value += weight*SDIM_dot(val,tang);
     for ( k = 0 ; k < SDIM ; k++ )
-      { for ( sum = 0.0, j = 0 ; j < SDIM ; j++ )
-             sum += derivs[j][k]*tang[j];
+      { for ( sum = 0.0, n = 0 ; n < g.nused ; n++ )
+        { j = g.used[n];
+          sum += derivs[j*SDIM+k]*tang[j];
+        }
          for ( i = 0 ; i < edge_ctrl ; i++ )
             e_info->grad[i][k] += 
               weight*(gauss1polyd[i][m]*val[k] + gauss1poly[i][m]*sum);
@@ -1150,14 +1156,16 @@ REAL edge_vector_integral_q_hess(struct qinfo *e_info)
 
     for ( ii = 0 ; ii < SDIM ; ii++ )
      for ( i = 0 ; i < SDIM ; i++ )
-      { for ( sum = 0.0, j = 0 ; j < SDIM ; j++ )
-             sum += second[j][ii][i]*tang[j];
+      { for ( sum = 0.0, n = 0 ; n < g.nused ; n++ )
+        { j = g.used[n];
+          sum += g.second[(j*SDIM+ii)*SDIM+i]*tang[j];
+        }
          for ( k = 0 ; k < edge_ctrl ; k++ )
             for ( kk = 0 ; kk < edge_ctrl ; kk++ )
               e_info->hess[k][kk][i][ii] += weight*
               ( sum*gauss1poly[k][m]*gauss1poly[kk][m]
-                 + gauss1polyd[k][m]*derivs[i][ii]*gauss1poly[kk][m]
-                 + gauss1polyd[kk][m]*derivs[ii][i]*gauss1poly[k][m]
+                 + gauss1polyd[k][m]*derivs[i*SDIM+ii]*gauss1poly[kk][m]
+                 + gauss1polyd[kk][m]*derivs[ii*SDIM+i]*gauss1poly[k][m]
               );
       }
   }

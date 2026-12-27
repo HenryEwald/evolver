@@ -975,6 +975,9 @@ void ef_drop (struct expnode *);
 void ef_drop_all (void);
 int ef_eval (struct expnode *,REAL *,int,int,REAL *,REAL *,REAL **);
 void ef_check (struct expnode *,REAL *,int,int,REAL *,REAL *,REAL **);
+int ef_eval_many (struct expnode **,int,REAL **,int,int,int,struct gauss_block *);
+void ef_check_many (struct expnode **,int,REAL *,int,int,struct gauss_block *);
+void gauss_formulas (struct qinfo *,struct gauss_block *,int,int,int,int);
 
 /* in perfstat.c */
 void perf_init (void);
