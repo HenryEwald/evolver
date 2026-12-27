@@ -1844,132 +1844,20 @@ void convert_forms_to_vectors(
 
 /***************************************************************
 *
-*    Function: local_convert_forms_to_vectors()
+*    Function: convert_vertex()
 *
-*    Purpose: Converts energy and constraint gradients to vector
-*                form, using current metric or mobility, and
-*                projects vectors to pointwise constraints.
-*
+*    Purpose: The part of convert_forms_to_vectors() for one vertex.
+*             Returns the vertex, or with a metric the end of the loop there
+*             over all vertices.
 */
 
-void local_convert_forms_to_vectors(
-   int mode /* bits for CALC_FORCE and CALC_VOLGRADS */
-   )
-{
-  vertex_id v_id;
+static int convert_mode; /* mode of convert_forms_to_vectors() */
+
+static vertex_id convert_vertex(vertex_id v_id)
+{ int mode = convert_mode;
   REAL *force,*velocity;
-  int i,j,k,m;
-  REAL **weights=NULL;
-  REAL zener_coeff=0.0;
-  MAT2D(a,MAXPARAM,MAXCOORD); 
-  int vgrad_attr,vvelocity_attr; /* for debug save of vgrads to attr */
-  int eltype;
+  int i,j;
 
-  if ( zener_drag_flag )
-  { int zd;
-    zd = lookup_global(ZENER_COEFF_NAME);
-    if ( zd >= 0 ) zener_coeff = globals(zd)->value.real;
-  }
-  if ( approx_curve_flag )
-  { /* approx_curvature();*/  /* Dzuik and Schmidt version */
-    mobility_setup();
-    approx_curv_calc(mode); /* convert form to vector */
-    mobility_cleanup();
-    return;
-  }
-
-  if ( (web.modeltype == LAGRANGE) && web.area_norm_flag )
-  { /* set up weight matrix and invert */
-     int ctrl;
-     struct gauss_lag *gl;
-     edge_id e_id;
-     facet_id f_id;
-
-     /* Notes: This tries to approximate the inverse of the linear interpolation
-         metric.    The inverse metric used here has diagonal sum of blocks which
-         are the inverses of the single element metric, with premultiplication
-         of the form by diagonal 1/star, and postmultiplication of the vector
-         by 1/valence. This results in uniform volume gradient for a flat
-         surface, regardless of triangulation.  Drawback is that inverse metric
-         is not symmetric if elements not equal size.  But probably still 
-         positive definite (in sense of guaranteeing downhill in energy)
-     */
-
-     if ( web.representation == STRING )
-     { gl = &gauss_lagrange[web.dimension][web.gauss1D_order];
-       ctrl = web.skel[EDGE].ctrlpts;
-     } else
-     { gl = &gauss_lagrange[web.dimension][web.gauss2D_order];
-       ctrl = web.skel[FACET].ctrlpts;
-     }
-     weights = dmatrix(0,ctrl,0,ctrl);
-     for ( i = 0 ; i < ctrl ; i++ )
-       for ( j = 0 ; j < ctrl ; j++ ) 
-       { weights[i][j] = 0.0;
-         for ( m = 0 ; m < gl->gnumpts ; m++ )
-            weights[i][j] += gl->gausswt[m]*gl->gpoly[m][i]*gl->gpoly[m][j];
-       }
-     mat_inv(weights,ctrl);
-
-     if ( web.representation == STRING )
-     { FOR_ALL_EDGES(e_id)
-        { vertex_id *v_ptr = get_edge_vertices(e_id);
-          ctrl = web.skel[EDGE].ctrlpts;
-          for ( i = 0 ; i < ctrl ; i++ )
-          { REAL area = get_vertex_length_star(v_ptr[i]);
-             REAL *f = get_force(v_ptr[i]);
-             volgrad *vgptr0 = get_vertex_vgrad(v_ptr[i]);
-             volgrad *vgptr;
-             for ( j = 0 ; j < ctrl ; j++ )
-             { REAL *vel = get_velocity(v_ptr[j]);
-                REAL fudge = 1.0/get_vertex_evalence(v_ptr[j]);
-                volgrad *vgptri;
-                volgrad *vgptri0 = get_vertex_vgrad(v_ptr[j]);
-                if ( mode & CALC_FORCE )
-                 for ( k = 0 ; k < SDIM ; k++ )
-                    vel[k] += weights[i][j]*f[k]/area;
-                if ( mode & CALC_VOLGRADS )
-                 for ( vgptri=vgptri0; vgptri ; vgptri = vgptri->chain )
-                  for ( vgptr=vgptr0; vgptr ; vgptr = vgptr->chain )
-                  { if ( vgptr->fixnum == vgptri->fixnum )
-                      for ( k = 0 ; k < SDIM ; k++ )
-                        vgptri->velocity[k] += fudge*weights[i][j]*vgptr->grad[k]/area;
-                  }
-              }
-            }
-         }
-      } /* end string */
-     else /* soapfilm */
-     { FOR_ALL_FACETS(f_id)
-        { vertex_id *v_ptr = get_facet_vertices(f_id);
-          ctrl = web.skel[FACET].ctrlpts;
-          for ( i = 0 ; i < ctrl ; i++ )
-          { REAL area = get_vertex_area_star(v_ptr[i]);
-            REAL *f = get_force(v_ptr[i]);
-            volgrad *vgptr0 = get_vertex_vgrad(v_ptr[i]);
-            volgrad *vgptr;
-            for ( j = 0 ; j < ctrl ; j++ )
-            { REAL *vel = get_velocity(v_ptr[j]);
-              REAL fudge = 1.0/get_vertex_fvalence(v_ptr[j]);
-              volgrad *vgptri;
-              volgrad *vgptri0 = get_vertex_vgrad(v_ptr[j]);
-              if ( mode & CALC_FORCE )
-                for ( k = 0 ; k < SDIM ; k++ )
-                  vel[k] += weights[i][j]*f[k]/area;
-              if ( mode & CALC_VOLGRADS )
-                for ( vgptri=vgptri0; vgptri ; vgptri = vgptri->chain )
-                 for ( vgptr=vgptr0; vgptr ; vgptr = vgptr->chain )
-                 { if ( vgptr->fixnum == vgptri->fixnum )
-                     for ( k = 0 ; k < SDIM ; k++ )
-                        vgptri->velocity[k] += fudge*weights[i][j]*vgptr->grad[k]/area;
-                 }
-            }
-          }
-        }
-      } /* end soapfilm */
-    }  /* end Lagrange area_normalization */
-
-  FOR_ALL_VERTICES(v_id)
   { ATTR attr = get_vattr(v_id);
     volgrad *vgptr0 = get_vertex_vgrad(v_id);
     volgrad *vgptr;
@@ -1982,7 +1870,7 @@ void local_convert_forms_to_vectors(
         for ( vgptr=vgptr0 ; vgptr ; vgptr = vgptr->chain )
           for ( i = 0 ; i < SDIM ; i++ )
             vgptr->velocity[i] = 0.0;
-             continue;
+        return v_id;
       }
         
     /* convert form to vector */
@@ -2041,7 +1929,7 @@ void local_convert_forms_to_vectors(
           { REAL area=((web.representation==STRING)?get_vertex_length_star(v_id):
                               get_vertex_area_star(v_id))/star_fraction;
             REAL ff;
-            if ( get_vattr(v_id) & FIXED ) continue;
+            if ( get_vattr(v_id) & FIXED ) return v_id;
             if ( effective_area_flag && (web.representation == STRING) )
             { /* calculate effective area */
               int valence = get_vertex_evalence(v_id);
@@ -2321,7 +2209,165 @@ void local_convert_forms_to_vectors(
 
            }
          }
-     } /* end for all vertices */
+     }
+  return v_id;
+} /* end convert_vertex() */
+
+static void convert_vertex_only(vertex_id v_id)
+{ convert_vertex(v_id);
+} /* end convert_vertex_only() */
+
+/* Projects the velocity to parameter space at a boundary */
+static void velocity_to_params(vertex_id v_id)
+{ int pcount;
+  REAL *v = get_velocity(v_id);
+  REAL tmp[MAXCOORD];
+  struct boundary *bdry;
+  int m;
+  ATTR attr = get_vattr(v_id);
+  MAT2D(a,MAXPARAM,MAXCOORD); 
+
+  if ( attr & FIXED ) return;
+  if ( !(attr & BOUNDARY) ) return;
+  bdry = get_boundary(v_id);
+  pcount = bdry->pcount;
+  b_proj(bdry,get_param(v_id),a,PARAMPROJ,v_id);
+  matvec_mul(a,v,tmp,pcount,SDIM);
+  for ( m = 0 ; m < pcount ; m++ ) v[m] = tmp[m];
+  for ( m = pcount ; m < SDIM ; m++ ) v[m] = 0.0;    
+} /* end velocity_to_params() */
+
+/***************************************************************
+*
+*    Function: local_convert_forms_to_vectors()
+*
+*    Purpose: Converts energy and constraint gradients to vector
+*                form, using current metric or mobility, and
+*                projects vectors to pointwise constraints.
+*
+*/
+
+void local_convert_forms_to_vectors(
+   int mode /* bits for CALC_FORCE and CALC_VOLGRADS */
+   )
+{
+  vertex_id v_id;
+  REAL *force,*velocity;
+  int i,j,k,m;
+  REAL **weights=NULL;
+  REAL zener_coeff=0.0;
+  MAT2D(a,MAXPARAM,MAXCOORD); 
+  int vgrad_attr,vvelocity_attr; /* for debug save of vgrads to attr */
+  int eltype;
+
+  if ( zener_drag_flag )
+  { int zd;
+    zd = lookup_global(ZENER_COEFF_NAME);
+    if ( zd >= 0 ) zener_coeff = globals(zd)->value.real;
+  }
+  if ( approx_curve_flag )
+  { /* approx_curvature();*/  /* Dzuik and Schmidt version */
+    mobility_setup();
+    approx_curv_calc(mode); /* convert form to vector */
+    mobility_cleanup();
+    return;
+  }
+
+  if ( (web.modeltype == LAGRANGE) && web.area_norm_flag )
+  { /* set up weight matrix and invert */
+     int ctrl;
+     struct gauss_lag *gl;
+     edge_id e_id;
+     facet_id f_id;
+
+     /* Notes: This tries to approximate the inverse of the linear interpolation
+         metric.    The inverse metric used here has diagonal sum of blocks which
+         are the inverses of the single element metric, with premultiplication
+         of the form by diagonal 1/star, and postmultiplication of the vector
+         by 1/valence. This results in uniform volume gradient for a flat
+         surface, regardless of triangulation.  Drawback is that inverse metric
+         is not symmetric if elements not equal size.  But probably still 
+         positive definite (in sense of guaranteeing downhill in energy)
+     */
+
+     if ( web.representation == STRING )
+     { gl = &gauss_lagrange[web.dimension][web.gauss1D_order];
+       ctrl = web.skel[EDGE].ctrlpts;
+     } else
+     { gl = &gauss_lagrange[web.dimension][web.gauss2D_order];
+       ctrl = web.skel[FACET].ctrlpts;
+     }
+     weights = dmatrix(0,ctrl,0,ctrl);
+     for ( i = 0 ; i < ctrl ; i++ )
+       for ( j = 0 ; j < ctrl ; j++ ) 
+       { weights[i][j] = 0.0;
+         for ( m = 0 ; m < gl->gnumpts ; m++ )
+            weights[i][j] += gl->gausswt[m]*gl->gpoly[m][i]*gl->gpoly[m][j];
+       }
+     mat_inv(weights,ctrl);
+
+     if ( web.representation == STRING )
+     { FOR_ALL_EDGES(e_id)
+        { vertex_id *v_ptr = get_edge_vertices(e_id);
+          ctrl = web.skel[EDGE].ctrlpts;
+          for ( i = 0 ; i < ctrl ; i++ )
+          { REAL area = get_vertex_length_star(v_ptr[i]);
+             REAL *f = get_force(v_ptr[i]);
+             volgrad *vgptr0 = get_vertex_vgrad(v_ptr[i]);
+             volgrad *vgptr;
+             for ( j = 0 ; j < ctrl ; j++ )
+             { REAL *vel = get_velocity(v_ptr[j]);
+                REAL fudge = 1.0/get_vertex_evalence(v_ptr[j]);
+                volgrad *vgptri;
+                volgrad *vgptri0 = get_vertex_vgrad(v_ptr[j]);
+                if ( mode & CALC_FORCE )
+                 for ( k = 0 ; k < SDIM ; k++ )
+                    vel[k] += weights[i][j]*f[k]/area;
+                if ( mode & CALC_VOLGRADS )
+                 for ( vgptri=vgptri0; vgptri ; vgptri = vgptri->chain )
+                  for ( vgptr=vgptr0; vgptr ; vgptr = vgptr->chain )
+                  { if ( vgptr->fixnum == vgptri->fixnum )
+                      for ( k = 0 ; k < SDIM ; k++ )
+                        vgptri->velocity[k] += fudge*weights[i][j]*vgptr->grad[k]/area;
+                  }
+              }
+            }
+         }
+      } /* end string */
+     else /* soapfilm */
+     { FOR_ALL_FACETS(f_id)
+        { vertex_id *v_ptr = get_facet_vertices(f_id);
+          ctrl = web.skel[FACET].ctrlpts;
+          for ( i = 0 ; i < ctrl ; i++ )
+          { REAL area = get_vertex_area_star(v_ptr[i]);
+            REAL *f = get_force(v_ptr[i]);
+            volgrad *vgptr0 = get_vertex_vgrad(v_ptr[i]);
+            volgrad *vgptr;
+            for ( j = 0 ; j < ctrl ; j++ )
+            { REAL *vel = get_velocity(v_ptr[j]);
+              REAL fudge = 1.0/get_vertex_fvalence(v_ptr[j]);
+              volgrad *vgptri;
+              volgrad *vgptri0 = get_vertex_vgrad(v_ptr[j]);
+              if ( mode & CALC_FORCE )
+                for ( k = 0 ; k < SDIM ; k++ )
+                  vel[k] += weights[i][j]*f[k]/area;
+              if ( mode & CALC_VOLGRADS )
+                for ( vgptri=vgptri0; vgptri ; vgptri = vgptri->chain )
+                 for ( vgptr=vgptr0; vgptr ; vgptr = vgptr->chain )
+                 { if ( vgptr->fixnum == vgptri->fixnum )
+                     for ( k = 0 ; k < SDIM ; k++ )
+                        vgptri->velocity[k] += fudge*weights[i][j]*vgptr->grad[k]/area;
+                 }
+            }
+          }
+        }
+      } /* end soapfilm */
+    }  /* end Lagrange area_normalization */
+
+  convert_mode = mode;
+  if ( web.metric_flag && metric_convert_flag )
+    FOR_ALL_VERTICES(v_id) v_id = convert_vertex(v_id);
+  else vertex_loop(convert_vertex_only);
 
   for ( k = 0 ; k < optparamcount ; k++ )
     optparam[k].velocity = 
@@ -2342,25 +2388,7 @@ void local_convert_forms_to_vectors(
 
   /* project to parameter space for boundary points */   
   if ( (mode & CALC_FORCE) && web.bdrymax )
-  { FOR_ALL_VERTICES(v_id)
-    {
-     int pcount;
-     REAL *v = get_velocity(v_id);
-     REAL tmp[MAXCOORD];
-     struct boundary *bdry;
-     int m;
-     ATTR attr = get_vattr(v_id);
-
-     if ( attr & FIXED ) continue;
-     if ( !(attr & BOUNDARY) ) continue;
-     bdry = get_boundary(v_id);
-     pcount = bdry->pcount;
-     b_proj(bdry,get_param(v_id),a,PARAMPROJ,v_id);
-     matvec_mul(a,v,tmp,pcount,SDIM);
-     for ( m = 0 ; m < pcount ; m++ ) v[m] = tmp[m];
-     for ( m = pcount ; m < SDIM ; m++ ) v[m] = 0.0;    
-   }
-  }
+    vertex_loop(velocity_to_params);
 
   /* For debugging, transfer volgrads to vertex attribute,
      if the user has defined __volgrad and __volvelocity 

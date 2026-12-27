@@ -450,11 +450,9 @@ void facet_volume_energy_l(
 
 #define NEWTORVOL
 
-static void film_grad_facet_l(
-  facet_id f_id,
-  struct qinfo *f_info  /* for calling q_facet_torus_volume */
-)
+static void film_grad_facet_l(facet_id f_id)
 {
+  struct qinfo *f_info; /* for calling q_facet_torus_volume */
   body_id bi_id;  /* identifier for body i */
   body_id bj_id;  /* identifier for body j */
   facetedge_id fe;
@@ -495,13 +493,16 @@ static void film_grad_facet_l(
         }
       }
 
+      f_info = &(GET_THREAD_DATA->q_info);
+      if ( f_info->grad == NULL ) q_info_init(f_info,METHOD_GRADIENT);
       f_info->id = f_id;
       q_facet_setup(NULL,f_info,NEED_SIDE|TORUS_MODULO_MUNGE|ORIENTABLE_METHOD);
       q_facet_torus_volume_grad(f_info);
 
       if ( valid_id(bi_id) && (get_battr(bi_id) & (FIXEDVOL|PRESSURE)) )
         for ( i = 0 ; i < FACET_VERTS ; i++ )
-        { vgptr = get_bv_new_vgrad(get_body_fixnum(bi_id),v_ids[i]);
+        { if ( !OWNED_VERTEX(v_ids[i]) ) continue;
+          vgptr = get_bv_new_vgrad(get_body_fixnum(bi_id),v_ids[i]);
           vgptr->bb_id = bi_id;
           for ( n = 0 ; n < SDIM ; n++ )
              vgptr->grad[n] += f_info->grad[i][n];
@@ -509,7 +510,8 @@ static void film_grad_facet_l(
 
        if ( valid_id(bj_id) && (get_battr(bj_id) & (FIXEDVOL|PRESSURE)) )
         for ( i = 0 ; i < FACET_VERTS ; i++ )
-        { vgptr = get_bv_new_vgrad(get_body_fixnum(bj_id),v_ids[i]);
+        { if ( !OWNED_VERTEX(v_ids[i]) ) continue;
+          vgptr = get_bv_new_vgrad(get_body_fixnum(bj_id),v_ids[i]);
           vgptr->bb_id = bj_id;
           for ( n = 0 ; n < SDIM ; n++ )
             vgptr->grad[n] -= f_info->grad[i][n];
@@ -624,7 +626,7 @@ static void film_grad_facet_l(
          for ( k = 0 ; k < FACET_VERTS ; k++ )
          {
            v_id = v[(k+1)%FACET_VERTS];
-           if ( get_vattr(v_id) & FIXED ) continue;
+           if ( get_vattr(v_id) & FIXED || !OWNED_VERTEX(v_id) ) continue;
 
            cross_prod(get_coord(v[(k+2)%FACET_VERTS]),get_coord(v[k]),normal);
 
@@ -659,7 +661,7 @@ static void film_grad_facet_l(
         for ( k = 0 ; k < FACET_VERTS ; k++ )
         {
           v_id = v[(k+1)%FACET_VERTS];
-          if ( get_vattr(v_id) & FIXED ) continue;
+          if ( get_vattr(v_id) & FIXED || !OWNED_VERTEX(v_id) ) continue;
 
           if ( valid_id(bi_id) && (get_battr(bi_id) & (PRESSURE|FIXEDVOL)) )
           { 
@@ -694,20 +696,12 @@ static void film_grad_facet_l(
 */
 
 void film_grad_l()
-{ facet_id f_id;
-  struct qinfo *f_info = &(GET_THREAD_DATA->q_info); /* for calling q_facet_torus_volume */
-
-  if ( f_info->grad == NULL )
-    q_info_init(f_info,METHOD_GRADIENT);
-
+{
   if ( sym_flags & NEED_FORM_UNWRAPPING )
      kb_error(1035,"Have to do convert_to_quantities with this symmetry group.\n",RECOVERABLE);
 
-  if ( mesh_cache_ready() )
-    MESH_FOR_ALL_FACETS(f_id,film_grad_facet_l(f_id,f_info))
-  else
-    FOR_ALL_FACETS(f_id)
-      film_grad_facet_l(f_id,f_info);
+  mesh_cache_ready();
+  band_loop(FACET,film_grad_facet_l);
 
 } /* end film_grad_l() */
 
@@ -803,12 +797,7 @@ static void film_constr_grad_edge(edge_id e_id)
 
 void film_constr_grad()
 {
-  edge_id e_id;
-
-  if ( mesh_cache_ready() )
-    MESH_FOR_ALL_EDGES(e_id,film_constr_grad_edge(e_id))
-  else
-    FOR_ALL_EDGES(e_id)
-      film_constr_grad_edge(e_id);
+  mesh_cache_ready();
+  band_loop(EDGE,film_constr_grad_edge);
 }  /* end film_constr_grad() */
 

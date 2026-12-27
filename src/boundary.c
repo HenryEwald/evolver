@@ -297,14 +297,14 @@ void bdry_force(edge_id e_id)
      ep = -st1/6*(ar1+ar2);
      ep += ss/12/ar1*((-st1*t1t1+ss*t1u1) - ss*t1t1*(-t1t1+su1)/st1)/st1/st1;
      ep += ss/12/ar2*(-st1*t2t2 + ss*t2t2*t1t2/st2)/st2/st2;
-     f = get_force(tail);
+     f = OWNED_FORCE(tail);
      for ( i = 0 ; i < SDIM ; i++ )
         f[i] -= ep*t1[i]/t1t1;
 
      ep = st2/6*(ar1+ar2);
      ep += ss/12/ar2*((st2*t2t2+ss*t2u2) - ss*t2t2*(t2t2+su2)/st2)/st2/st2;
      ep += ss/12/ar1*(st2*t1t1 - ss*t1t1*t1t2/st1)/st1/st1;
-     f = get_force(head);
+     f = OWNED_FORCE(head);
      for ( i = 0 ; i < SDIM ; i++ )
         f[i] -= ep*t2[i]/t2t2;
 
@@ -314,7 +314,7 @@ void bdry_force(edge_id e_id)
      matvec_mul(a,s,q,SDIM,SDIM);
      qq = SDIM_dot(q,q);
      norm = web.spring_constant*(1 + (ss-qq)/3/qq)*sqrt(fabs(ss-qq)/qq)/2; 
-     f = get_force(tail);
+     f = OWNED_FORCE(tail);
      for ( i = 0 ; i < SDIM ; i++ )
         f[i] += norm*q[i];
 
@@ -322,7 +322,7 @@ void bdry_force(edge_id e_id)
      matvec_mul(a,s,q,SDIM,SDIM);
      qq = SDIM_dot(q,q);
      norm = web.spring_constant*(1 + (ss-qq)/3/qq)*sqrt(fabs(ss-qq)/qq)/2; 
-     f = get_force(head);
+     f = OWNED_FORCE(head);
      for ( i = 0 ; i < SDIM ; i++ )
         f[i] -= norm*q[i];
   }

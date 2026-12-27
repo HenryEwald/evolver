@@ -17,13 +17,14 @@
 *           digits depend on the mesh only, not on which thread did what.
 *           One thread does the same, going through memory as always.
 *
-*           Forces.  force_bands_ready() gives each vertex to a band, and
-*           each band the list of facets that touch its vertices, in the
-*           order of FOR_ALL_FACETS.  A thread takes a band, calculates all
-*           of these facets, but adds only to the vertices of the band; see
-*           owned_force().  So no two threads write to the same vertex, and
-*           each vertex gets its parts in the order of the serial loop.
-*           Facets between bands are calculated once for each band.
+*           Forces and volume gradients.  force_bands_ready() gives each
+*           vertex to a band, and each band the lists of facets and edges
+*           that touch its vertices, in the order of FOR_ALL_ELEMENTS.
+*           band_loop() lets a thread take a band and calculate all of these
+*           elements, but add only to the vertices of the band; see
+*           owned_force() and owned_vertex().  So no two threads write to the
+*           same vertex, and each vertex gets its parts in the order of the
+*           serial loop.  Elements between bands are calculated once for each.
 *
 *           Gradients.  A method can reach any vertex, so there are no lists
 *           by band.  The threads save the gradients that they find, by run
@@ -113,20 +114,27 @@ void runs_init(void)
 static struct {
   int *owner;         /* band of each vertex, by ordinal, from 1 */
   int owner_alloc;
-  facet_id *list;     /* the facets of band 1, of band 2, ... */
-  int list_alloc;
-  int *start;         /* in list, by band */
   int bands;
-  int facets;
   int max_ord;
   long stamp;
   volatile long next; /* band to be taken */
+  struct band_list
+  { element_id *list;   /* the elements of band 1, of band 2, ... */
+    int list_alloc;
+    int *start;         /* in list, by band */
+    int count;          /* of elements of the surface */
+    long stamp;
+  } of[FACET+1];        /* only EDGE and FACET are used */
+  int type;             /* of the present loop */
+  void (*action)(element_id);
 } force;
+static void (*vertex_action)(vertex_id);  /* of the present vertex_loop() */
 
 void runs_forget(void)
 { int type;
   for ( type = 0 ; type < NUMELEMENTS ; type++ ) lists[type].stamp = -1;
   force.stamp = -1;
+  force.of[EDGE].stamp = force.of[FACET].stamp = -1;
 } /* end runs_forget() */
 
 void runs_abort(void)
@@ -430,47 +438,49 @@ static int band_compare(const void *a, const void *b)
   return ((struct band_place*)a)->ord - ((struct band_place*)b)->ord;
 } /* end band_compare() */
 
-/* The bands that a facet touches; returns their number. */
-static int facet_bands(facet_id f_id, int *band)
-{ facetedge_id fe = get_facet_fe(f_id);
-  int i,k,m,count = 0;
+/* The bands that a facet or edge touches; returns their number. */
+static int touched_bands(int type, element_id id, int *band)
+{ vertex_id v[FACET_CTRL];
+  int quadratic = (web.modeltype == QUADRATIC);
+  int i,k,places = 0,count = 0;
 
-  for ( i = 0 ; i < FACET_EDGES ; i++, fe = get_next_edge(fe) )
-    for ( m = 0 ; m < (web.modeltype == QUADRATIC ? 2 : 1) ; m++ )
-    { vertex_id v_id = m ? get_fe_midv(fe) : get_fe_tailv(fe);
-      int b = force.owner[loc_ordinal(v_id)];
-      for ( k = 0 ; k < count && band[k] != b ; k++ ) ;
-      if ( k == count ) band[count++] = b;
+  if ( type == EDGE )
+  { v[places++] = get_edge_tailv(id);
+    v[places++] = get_edge_headv(id);
+    if ( quadratic ) v[places++] = get_edge_midv(id);
+  }
+  else
+  { facetedge_id fe = get_facet_fe(id);
+    for ( i = 0 ; i < FACET_EDGES ; i++, fe = get_next_edge(fe) )
+    { v[places++] = get_fe_tailv(fe);
+      if ( quadratic ) v[places++] = get_fe_midv(fe);
     }
+  }
+  for ( i = 0 ; i < places ; i++ )
+  { int b = force.owner[loc_ordinal(v[i])];
+    for ( k = 0 ; k < count && band[k] != b ; k++ ) ;
+    if ( k == count ) band[count++] = b;
+  }
   return count;
-} /* end facet_bands() */
+} /* end touched_bands() */
 
-void force_bands_ready(void)
+/* Give each vertex to a band. */
+static void vertex_bands_ready(void)
 { static REAL slant[4] = { 0.123458010988482,1.087072702850924,
                            0.827769070277524,0.462988927027 };
   struct band_place *order = NULL;
-  int *fill = NULL;
-  int band[2*FACET_EDGES];
-  facet_id *facets;
   vertex_id v_id;
-  int facet_count,count = 0,total = 0;
-  int i,k,n;
+  int i,count = 0;
 
-  force.next = 0;
-  facets = run_list_ready(FACET,&facet_count);
-  if ( (force.stamp == top_timestamp) && (force.facets == facet_count) &&
+  if ( (force.stamp == top_timestamp) &&
        (force.max_ord == web.skel[VERTEX].max_ord) ) return;
-
-  PERF_BEGIN(PERF_PARTITION);
-  force.stamp = -1;
+  force.stamp = force.of[EDGE].stamp = force.of[FACET].stamp = -1;
   force.bands = 2*nprocs;  /* so that a slow processor can do fewer */
   force.max_ord = web.skel[VERTEX].max_ord;
-  force.facets = facet_count;
   if ( force.max_ord + 1 > force.owner_alloc )
   { force.owner_alloc = force.max_ord + 1 + force.max_ord/4;
     grow((void**)&force.owner,force.owner_alloc*sizeof(int));
   }
-  grow((void**)&force.start,(force.bands+2)*sizeof(int));
   grow((void**)&order,(force.max_ord+1)*sizeof(struct band_place));
   FOR_ALL_VERTICES(v_id)
   { REAL *x = get_coord(v_id);
@@ -482,51 +492,134 @@ void force_bands_ready(void)
   for ( i = 0 ; i < count ; i++ )
     force.owner[order[i].ord] = 1 + (int)((long long)i*force.bands/count);
   free(order);
+  force.stamp = top_timestamp;
+} /* end vertex_bands_ready() */
 
-  for ( i = 0 ; i <= force.bands+1 ; i++ ) force.start[i] = 0;
-  for ( n = 0 ; n < facet_count ; n++ )
-  { k = facet_bands(facets[n],band);
+void force_bands_ready(void)
+{ struct band_list *ls = force.of + force.type;
+  int *fill = NULL;
+  int band[FACET_CTRL];
+  element_id *elements;
+  int count,total = 0;
+  int i,k,n;
+
+  force.next = 0;
+  elements = run_list_ready(force.type,&count);
+  if ( (force.stamp == top_timestamp) && (ls->stamp == top_timestamp) &&
+       (ls->count == count) &&
+       (force.max_ord == web.skel[VERTEX].max_ord) ) return;
+
+  PERF_BEGIN(PERF_PARTITION);
+  vertex_bands_ready();
+  ls->stamp = -1;
+  ls->count = count;
+  grow((void**)&ls->start,(force.bands+2)*sizeof(int));
+  for ( i = 0 ; i <= force.bands+1 ; i++ ) ls->start[i] = 0;
+  for ( n = 0 ; n < count ; n++ )
+  { k = touched_bands(force.type,elements[n],band);
     total += k;
-    while ( k > 0 ) force.start[band[--k]+1]++;
+    while ( k > 0 ) ls->start[band[--k]+1]++;
   }
-  for ( i = 1 ; i <= force.bands+1 ; i++ ) force.start[i] += force.start[i-1];
-  if ( total > force.list_alloc )
-  { force.list_alloc = total + total/4;
-    grow((void**)&force.list,force.list_alloc*sizeof(facet_id));
+  for ( i = 1 ; i <= force.bands+1 ; i++ ) ls->start[i] += ls->start[i-1];
+  if ( total > ls->list_alloc )
+  { ls->list_alloc = total + total/4;
+    grow((void**)&ls->list,ls->list_alloc*sizeof(element_id));
   }
   grow((void**)&fill,(force.bands+2)*sizeof(int));
-  memcpy((char*)fill,(char*)force.start,(force.bands+2)*sizeof(int));
-  for ( n = 0 ; n < facet_count ; n++ )
-  { k = facet_bands(facets[n],band);
-    while ( k > 0 ) force.list[fill[band[--k]]++] = facets[n];
+  memcpy((char*)fill,(char*)ls->start,(force.bands+2)*sizeof(int));
+  for ( n = 0 ; n < count ; n++ )
+  { k = touched_bands(force.type,elements[n],band);
+    while ( k > 0 ) ls->list[fill[band[--k]]++] = elements[n];
   }
   free(fill);
-  force.stamp = top_timestamp;
-  if ( perf_enabled )
-    perf_set_counter(PERF_SHARED_FACETS,total-facet_count);
+  ls->stamp = top_timestamp;
+  if ( perf_enabled && (force.type == FACET) )
+    perf_set_counter(PERF_SHARED_FACETS,total-count);
   PERF_END(PERF_PARTITION);
 } /* end force_bands_ready() */
 
 /*****************************************************************
 *
-*  function: thread_calc_facet_forces()
+*  function: thread_band_loop()
 *
-*  purpose:  One thread's part of the facet forces.
+*  purpose:  One thread's part of band_loop().
 */
 
-void thread_calc_facet_forces(void)
+void thread_band_loop(void)
 { struct thread_data *data = GET_THREAD_DATA;
+  struct band_list *ls = force.of + force.type;
+  void (*action)(element_id) = force.action;
   int n,i;
 
   while ( (n = (int)TAKE_NEXT(&force.next) + 1) <= force.bands )
   { data->force_band = n;
     for ( i = 0 ; i < MAXCOORD ; i++ ) data->spare_force[i] = 0.0;
-    for ( i = force.start[n] ; i < force.start[n+1] ; i++ )
-      (*calc_facet_forces)(force.list[i]);
+    for ( i = ls->start[n] ; i < ls->start[n+1] ; i++ )
+    { if ( force.type == EDGE )
+        data->band_guest = force.owner[loc_ordinal(get_edge_tailv(ls->list[i]))] != n;
+      (*action)(ls->list[i]);
+    }
   }
-  data->force_band = 0;
-} /* end thread_calc_facet_forces() */
+  data->force_band = data->band_guest = 0;
+} /* end thread_band_loop() */
 
+void thread_vertex_loop(void)
+{ void (*action)(vertex_id) = vertex_action;
+  FOR_ALL_RUNS((*action)(*idptr))
+} /* end thread_vertex_loop() */
+#endif
+
+/*****************************************************************
+*
+*  function: band_loop()
+*
+*  purpose:  Do something for all facets or edges, with several threads if
+*            there are any.  It may add to vertices, but only to owned_force()
+*            or if owned_vertex(), and may set numbers of the element itself.
+*            The vertices get their parts in the order of the serial loop.
+*/
+
+void band_loop(int type, void (*action)(element_id))
+{ element_id id;
+
+#ifdef THREADS
+  if ( threadflag )
+  { force.type = type;
+    force.action = action;
+    thread_launch(TH_BAND_LOOP,type);
+    return;
+  }
+#endif
+  if ( mesh_cache_current() && (type == FACET) )
+    MESH_FOR_ALL_FACETS(id,(*action)(id))
+  else if ( mesh_cache_current() && (type == EDGE) )
+    MESH_FOR_ALL_EDGES(id,(*action)(id))
+  else
+    FOR_ALL_ELEMENTS(type,id) (*action)(id);
+} /* end band_loop() */
+
+/*****************************************************************
+*
+*  function: vertex_loop()
+*
+*  purpose:  Do something for all vertices, with several threads if there are
+*            any.  It must write to this vertex only.
+*/
+
+void vertex_loop(void (*action)(vertex_id))
+{ vertex_id v_id;
+
+#ifdef THREADS
+  if ( threadflag )
+  { vertex_action = action;
+    thread_launch(TH_VERTEX_LOOP,VERTEX);
+    return;
+  }
+#endif
+  FOR_ALL_VERTICES(v_id) (*action)(v_id);
+} /* end vertex_loop() */
+
+#ifdef THREADS
 /*****************************************************************
 *
 *  function: owned_force()
@@ -541,6 +634,12 @@ REAL *owned_force(vertex_id v_id)
     return data->spare_force;
   return get_force(v_id);
 } /* end owned_force() */
+
+/* Whether this thread is to add to a vertex */
+int owned_vertex(vertex_id v_id)
+{ struct thread_data *data = GET_THREAD_DATA;
+  return !data->force_band || (force.owner[loc_ordinal(v_id)] == data->force_band);
+} /* end owned_vertex() */
 
 /*****************************************************************
 *

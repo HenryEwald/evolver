@@ -115,9 +115,9 @@ void edge_force_q(edge_id e_id)
   x[0] = get_coord(tv);
   x[1] = get_coord(mv);
   x[2] = get_coord(hv);
-  force[0] = get_force(tv);
-  force[1] = get_force(mv);
-  force[2] = get_force(hv);
+  force[0] = OWNED_FORCE(tv);
+  force[1] = OWNED_FORCE(mv);
+  force[2] = OWNED_FORCE(hv);
   if ( web.torus_flag ) 
     { /* unwrap head */
       (*sym_wrap)(x[2],torusx,get_edge_wrap(e_id));

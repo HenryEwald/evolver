@@ -264,11 +264,7 @@ void local_calc_volgrads(
      }
   } 
   /* project to parameter space for boundary points */
-  if ( web.bdrymax > 0 )
-  { if ( threadflag ) thread_launch(TH_BDRY_VOLGRADS,VERTEX);
-    else
-      FOR_ALL_VERTICES(v_id) bdry_volgrads(v_id);
-  }
+  if ( web.bdrymax > 0 ) vertex_loop(bdry_volgrads);
 
 } /* end local_calc_volgrads() */
 
@@ -371,6 +367,36 @@ void calc_one_sided_grads()
 
 } /* end calc_one_sided_grads() */
 
+/* Add forces due to dynamic pressure */
+static void dynamic_pressure_force(vertex_id v_id)
+{ REAL *f;
+  volgrad *vgptr;
+  int k;
+
+  if ( get_vattr(v_id) & FIXED ) return;
+  f = get_force(v_id);
+  for ( vgptr = get_vertex_vgrad(v_id) ; vgptr ; vgptr = vgptr->chain )
+    if ( valid_id(vgptr->bb_id) && (get_battr(vgptr->bb_id) & FIXEDVOL) ) 
+    { REAL p = get_body_pressure(vgptr->bb_id);
+      for ( k = 0 ; k < SDIM ; k++ )
+        f[k] += (p - web.pressure)*vgptr->grad[k];
+    }
+} /* end dynamic_pressure_force() */
+
+/* Add forces due to prescribed pressure */
+static void prescribed_pressure_force(vertex_id v_id)
+{ REAL *f;
+  volgrad *vgptr;
+  int k;
+
+  if ( get_vattr(v_id) & FIXED ) return;
+  f = get_force(v_id);
+  for ( vgptr = get_vertex_vgrad(v_id) ; vgptr ; vgptr = vgptr->chain )
+    if ( valid_id(vgptr->bb_id) && (get_battr(vgptr->bb_id) & PRESSURE) )
+      for ( k = 0 ; k < SDIM ; k++ )
+        f[k] += get_body_pressure(vgptr->bb_id)*vgptr->grad[k];
+} /* end prescribed_pressure_force() */
+
 /**********************************************************************
 *
 * function: pressure_forces()
@@ -379,10 +405,7 @@ void calc_one_sided_grads()
 */
 
 void pressure_forces()
-{ vertex_id v_id;
-  int k;
-  body_id b_id;
-  volgrad *vgptr;
+{ body_id b_id;
   int to_do = 0;
 
   if ( everything_quantities_flag ) return; 
@@ -392,23 +415,7 @@ void pressure_forces()
 
   if ( web.pressure_flag )
   {
-    /* add forces due to dynamic pressure */
-    FOR_ALL_VERTICES(v_id)
-    { REAL *f;
-     
-      if ( get_vattr(v_id) & FIXED ) continue;
-      f = get_force(v_id);
-      for ( vgptr = get_vertex_vgrad(v_id) ; vgptr ; vgptr = vgptr->chain )
-        {
-          if ( valid_id(vgptr->bb_id) ) 
-          if ( (get_battr(vgptr->bb_id) & FIXEDVOL) ) 
-          { REAL p = get_body_pressure(vgptr->bb_id);
-             for ( k = 0 ; k < SDIM ; k++ )
-                f[k] += (p - web.pressure)*vgptr->grad[k];
-          }
-        }
-     
-    }
+    vertex_loop(dynamic_pressure_force);
     return;
   }
 
@@ -419,19 +426,7 @@ void pressure_forces()
   
   if ( to_do == 0 ) return;
 
-  FOR_ALL_VERTICES(v_id)
-  { REAL *f;
-
-    if ( get_vattr(v_id) & FIXED ) continue;
-    f = get_force(v_id);
-    for ( vgptr = get_vertex_vgrad(v_id) ; vgptr ; vgptr = vgptr->chain )
-    {
-      if ( valid_id(vgptr->bb_id) )  /* check for real bodies */
-      if ( get_battr(vgptr->bb_id) & PRESSURE )
-      for ( k = 0 ; k < SDIM ; k++ )
-        f[k] += get_body_pressure(vgptr->bb_id)*vgptr->grad[k];
-    }
-  }
+  vertex_loop(prescribed_pressure_force);
 } /* end pressure_forces() */
 
 /************************************************************************
@@ -984,12 +979,9 @@ void lagrange_adjust()
 */
 
 void local_lagrange_adjust()
-{ vertex_id v_id;
-
+{
   one_sided_lagrange_attr = find_attribute(VERTEX,ONE_SIDED_LAGRANGE_ATTR_NAME);
-  if ( threadflag ) thread_launch(TH_LAGRANGE_ADJUST,VERTEX);
-  else
-    FOR_ALL_VERTICES(v_id) lagrange_adjust_vertex(v_id);
+  vertex_loop(lagrange_adjust_vertex);
 } /* end local_lagrange_adjust() */
 
 static void lagrange_adjust_vertex(vertex_id v_id)
@@ -1321,10 +1313,8 @@ void thread_fixvol(int task)
 { struct thread_data *data = GET_THREAD_DATA;
 
   switch ( task )
-  { case TH_BDRY_VOLGRADS: FOR_ALL_RUNS(bdry_volgrads(*idptr)) break;
-    case TH_LEFTSIDE: FOR_ALL_RUNS(leftside_vertex(*idptr,data)) break;
+  { case TH_LEFTSIDE: FOR_ALL_RUNS(leftside_vertex(*idptr,data)) break;
     case TH_RIGHTSIDE: FOR_ALL_RUNS(rightside_vertex(*idptr,data)) break;
-    case TH_LAGRANGE_ADJUST: FOR_ALL_RUNS(lagrange_adjust_vertex(*idptr)) break;
     case TH_VOLUME_RESTORE:
       FOR_ALL_RUNS(volume_restore_vertex(*idptr,restore_stepsize,restore_mode))
       break;
@@ -1448,6 +1438,10 @@ static int vgrad_kept_structs;    /* room in it */
 static size_t vgrad_kept_reals;
 #define VGRAD_WIDTH ((one_sided_present ? 3 : 2)*SDIM)  /* REALs of a structure */
 
+static void clear_vgrad_chain(vertex_id v_id)
+{ VPTR(v_id,vgrad_attr)[0] = NULL;
+}
+
 void vgrad_init(void)
 { int one = 1;
   vertex_id v_id;
@@ -1461,8 +1455,11 @@ void vgrad_init(void)
   if ( vgrad_attr < 0 )
     vgrad_attr = add_attribute(VERTEX,vgrad_attr_name,PTR_TYPE,0,&one,0,NULL,MPI_PROPAGATE);
 
-  MFOR_ALL_VERTICES(v_id)
-    VPTR(v_id,vgrad_attr)[0] = NULL;
+#ifdef MPI_EVOLVER
+  MFOR_ALL_VERTICES(v_id) clear_vgrad_chain(v_id);
+#else
+  vertex_loop(clear_vgrad_chain);
+#endif
 
   /* initial block of structures, using info from last time
      around, plus a little margin for growth.  new_vgrad() clears them.

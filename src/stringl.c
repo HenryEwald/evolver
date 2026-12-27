@@ -116,8 +116,8 @@ void edge_force_l(edge_id e_id)
 
   memset((char*)forces,0,sizeof(forces));  /* set to 0 */
 
-  add_vertex_valence(tv,1);
-  add_vertex_valence(hv,1);
+  if ( OWNED_VERTEX(tv) ) add_vertex_valence(tv,1);
+  if ( OWNED_VERTEX(hv) ) add_vertex_valence(hv,1);
 
   /* force due to linear tension */
   if ( web.metric_flag )
@@ -158,8 +158,8 @@ void edge_force_l(edge_id e_id)
 
 
 
-  force[0] = get_force(tv);
-  force[1] = get_force(hv);
+  force[0] = OWNED_FORCE(tv);
+  force[1] = OWNED_FORCE(hv);
   if ( web.symmetry_flag )
   { REAL wforce[MAXCOORD];  /* unwrapped forces */
     REAL *t = get_coord(tv);

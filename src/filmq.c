@@ -280,26 +280,23 @@ void facet_volume_q(facet_id f_id)
 
 /****************************************************************
 *
-*  Function:  film_grad_q()
+*  Function:  film_grad_facet_q()
 *
-*  Purpose:    Calculate volume gradients in SOAPFILM quadratic
-*                  model.
+*  Purpose:    Add one facet's part to the volume gradients of its vertices.
 */
 
-void film_grad_q()
+static void film_grad_facet_q(facet_id f_id)
 {
   body_id bi_id;  /* identifier for body i */
   body_id bj_id;  /* identifier for body j */
   facetedge_id fe_id;
-  facet_id f_id;
   REAL g[MAXCOORD];
   vertex_id v_id[FACET_CTRL];
   REAL *x[FACET_CTRL];
   volgrad *vgptr;
   int i,j,k,n;
 
-  FOR_ALL_FACETS(f_id)
-  { if ( get_fattr(f_id) & NONCONTENT ) continue;
+  { if ( get_fattr(f_id) & NONCONTENT ) return;
     bi_id = get_facet_body(f_id);
     bj_id = get_facet_body(facet_inverse(f_id));
                     
@@ -314,7 +311,8 @@ void film_grad_q()
       x[j] = get_coord(v_id[j]);
 
     for ( i = 0 ; i < FACET_CTRL ; i++ )
-    { g[0] = g[1] = g[2] = 0.0;
+    { if ( !OWNED_VERTEX(v_id[i]) ) continue;
+      g[0] = g[1] = g[2] = 0.0;
       for ( j = 0 ; j < FACET_CTRL ; j++ ) 
         for ( k = 0 ; k < FACET_CTRL  ; k++ )
         { g[0] += vcoeff[k][i][j]*x[j][1]*x[k][2] 
@@ -339,6 +337,20 @@ void film_grad_q()
       }
     }
   }  
+}  /* end film_grad_facet_q() */
+
+/****************************************************************
+*
+*  Function:  film_grad_q()
+*
+*  Purpose:    Calculate volume gradients in SOAPFILM quadratic
+*                  model.
+*/
+
+void film_grad_q()
+{
+  mesh_cache_ready();
+  band_loop(FACET,film_grad_facet_q);
 }  /* end film_grad_q() */
 
 /*************************************************************************

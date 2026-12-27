@@ -654,8 +654,8 @@ void calc_constr_force_e(edge_id e_id)
   for ( j = 0 ; j < SDIM ; j++ )
     side[j] = hcoord[j] - tcoord[j];
 
-  tforce = get_force(get_edge_tailv(e_id));
-  hforce = get_force(get_edge_headv(e_id));
+  tforce = OWNED_FORCE(get_edge_tailv(e_id));
+  hforce = OWNED_FORCE(get_edge_headv(e_id));
   for ( j = 1 ; j <= (int)conmap[0] ; j++ )
   { constr = get_constraint(conmap[j]);
     if ( !(constr->attr & CON_ENERGY) || (constr->compcount != SDIM) )
@@ -1011,8 +1011,8 @@ void  constr_springs(edge_id e_id)
   v[1] = get_edge_headv(e_id);
   x[0] = get_coord(v[0]);
   x[1] = get_coord(v[1]);
-  f[0] = get_force(v[0]);
-  f[1] = get_force(v[1]);
+  f[0] = OWNED_FORCE(v[0]);
+  f[1] = OWNED_FORCE(v[1]);
   get_edge_side(e_id,s);
 
   gap_edge(e_id,v,x,s,1,-1.0,f,NULL);
@@ -1130,7 +1130,7 @@ void constr_edge_force_q(edge_id e_id)
   v[2] = get_edge_headv(e_id);
   for ( i = 0 ; i < EDGE_CTRL ; i++ )
   { pt[i] = get_coord(v[i]);
-    force[i] = get_force(v[i]);
+    force[i] = OWNED_FORCE(v[i]);
   }
   for ( i = 0 ; i < EDGE_CTRL ; i++ )
      for ( j = 0 ; j < SDIM ; j++ )
@@ -1296,6 +1296,7 @@ void add_content_grad(
     { body_id b_id = get_facet_body(sides ? inverse_id(f_id) : f_id);
       if ( !valid_id(b_id) || !(sides ? back : front) ) continue;
       for ( m = 0 ; m < count ; m++ )
+        if ( OWNED_VERTEX(v[m]) )
         for ( vgptri = get_vertex_vgrad(v[m]) ; vgptri ; vgptri = vgptri->chain )
           if ( equal_id(b_id,vgptri->bb_id) )
             for ( k = 0 ; k < SDIM ; k++ )

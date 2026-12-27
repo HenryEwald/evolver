@@ -1039,7 +1039,8 @@ PROF_START(task_caller)
       case TH_PROJECT_ALL_ACTUAL: thread_project_all(ACTUAL_MOVE); break;
       case TH_CALC_FACET_ENERGY:
              thread_calc_facet_energy(); break;
-      case TH_CALC_FACET_FORCES: thread_calc_facet_forces(); break;
+      case TH_BAND_LOOP: thread_band_loop(); break;
+      case TH_VERTEX_LOOP: thread_vertex_loop(); break;
       case TH_MULTI_CALC_QUANT: multi_calc_quants(m_type); break;
       case TH_MULTI_QUANT_GRADS: m_calc_quant_grads(m_type); break;
       case TH_FIX_GRADS: thread_add_gradients(); break;
@@ -1052,8 +1053,7 @@ PROF_START(task_caller)
       case TH_CALC_EDGE_ENERGY: thread_calc_edge_energy(); break;
       case TH_GAP_ENERGY: thread_gap_energy(); break;
       case TH_CALC_EDGES: thread_calc_edges(); break;
-      case TH_BDRY_VOLGRADS: case TH_LEFTSIDE: case TH_RIGHTSIDE:
-      case TH_LAGRANGE_ADJUST: case TH_VOLUME_RESTORE:
+      case TH_LEFTSIDE: case TH_RIGHTSIDE: case TH_VOLUME_RESTORE:
              thread_fixvol(thread_tasknum); break;
       case TH_SAVE_COORDS: thread_save_coords(); break;
       case TH_RESTORE_COORDS: thread_restore_coords(); break;
@@ -1071,7 +1071,8 @@ if(verbose_flag)
       case TH_PROJECT_ALL_ACTUAL: taskname="thread_project_all"; break;
       case TH_CALC_FACET_ENERGY:
              taskname="thread_calc_facet_energy"; break;
-      case TH_CALC_FACET_FORCES: taskname="thread_calc_facet_forces"; break;
+      case TH_BAND_LOOP: taskname="thread_band_loop"; break;
+      case TH_VERTEX_LOOP: taskname="thread_vertex_loop"; break;
       case TH_MULTI_CALC_QUANT: taskname="multi_calc_quants"; break;
       case TH_MULTI_QUANT_GRADS: taskname="m_calc_quant_grads"; break;
       case TH_FIX_GRADS: taskname="thread_add_gradients"; break;
@@ -1149,7 +1150,7 @@ void run_task(struct thread_data *data)
 }
 #endif
   data->error_flag = 0;
-  data->force_band = 0;
+  data->force_band = data->band_guest = 0;
   eval_stack_trace_spot = 0;
   data->stack_top = data->eval_stack;
   data->frame_spot = 0;
@@ -1240,7 +1241,7 @@ static void report_worker_error(void)
 */
 
 void thread_launch(int task, int element_type)
-{ int runs = (task != TH_CALC_FACET_FORCES) && (task != TH_FIX_GRADS) &&
+{ int runs = (task != TH_BAND_LOOP) && (task != TH_FIX_GRADS) &&
              (task != TH_MATCH_BLOCKS) && (task != TH_ADD_BLOCKS);
 
   PERF_BEGIN(PERF_THREAD_LAUNCH);
@@ -1255,7 +1256,7 @@ void thread_launch(int task, int element_type)
          (task == TH_CALC_EDGE_ENERGY) ||
          (task == TH_GAP_ENERGY) ) products_ready();
   }
-  else if ( task == TH_CALC_FACET_FORCES ) force_bands_ready();
+  else if ( task == TH_BAND_LOOP ) force_bands_ready();
 
   thread_task = task; 
   th_pool_run();

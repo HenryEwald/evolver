@@ -1975,6 +1975,11 @@ static struct ef_tape *ef_tape_for(
   if ( tape ) return tape;
 
   EF_SET(e->pcount[order],pcount);
+#ifdef THREADS
+  /* An edge between bands is calculated once for each, but counts once, so
+     that tapes start in the same pass at every thread count. */
+  if ( GET_THREAD_DATA->band_guest ) count = 0;
+#endif
   if ( count ) EF_COUNT(ef_missed,count);
   if ( EF_COUNT(e->misses[order],count) < EF_WORTH && ef_mode != EF_CHECK ) return NULL;
   if ( (canonical_order && ef_mode != EF_CHECK) || threadflag ||

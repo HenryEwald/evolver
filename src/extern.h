@@ -2283,7 +2283,7 @@ extern int element_unlocks;
 #define TH_PROJECT_ALL_TEST    1
 #define TH_PROJECT_ALL_ACTUAL  2
 #define TH_CALC_FACET_ENERGY   3
-#define TH_CALC_FACET_FORCES   4
+#define TH_BAND_LOOP           4
 #define TH_MULTI_CALC_QUANT    5
 #define TH_MULTI_QUANT_GRADS   6
 #define TH_MULTI_QUANT_HESS    7
@@ -2295,10 +2295,8 @@ extern int element_unlocks;
 #define TH_RAW_VERTEX_AVERAGE 14
 #define TH_RAWEST_VERTEX_AVERAGE 15
 #define TH_CALC_EDGES  16
-#define TH_BDRY_VOLGRADS   17
 #define TH_LEFTSIDE        18
 #define TH_RIGHTSIDE       19
-#define TH_LAGRANGE_ADJUST 20
 #define TH_VOLUME_RESTORE  21
 #define TH_SAVE_COORDS     22
 #define TH_RESTORE_COORDS  23
@@ -2306,6 +2304,7 @@ extern int element_unlocks;
 #define TH_GAP_ENERGY      25
 #define TH_MATCH_BLOCKS    26
 #define TH_ADD_BLOCKS      27
+#define TH_VERTEX_LOOP     28
 
 #ifdef PTHREAD_LOG
 struct thread_event { /* for tracking thread events */
@@ -2371,6 +2370,7 @@ struct thread_data {  /* per thread data, pointed to by thread_data_key */
          struct run_sums *sums;      /* see runs.c */
          int force_band;             /* that it does, 0 for all vertices */
          REAL spare_force[MAXCOORD]; /* for vertices of other bands */
+         int band_guest;             /* whether another band counts this edge */
          struct volgrad *vgrad_next; /* taken by new_vgrad(), not yet used */
          int vgrad_left;             /* how many of them */
          long vgrad_round;           /* to which allocation they belong */
@@ -2611,8 +2611,10 @@ extern long long int hessian_CHinvC_elapsed_time;
 
 #ifdef THREADS
 #define OWNED_FORCE(v_id) (threadflag ? owned_force(v_id) : get_force(v_id))
+#define OWNED_VERTEX(v_id) (!threadflag || owned_vertex(v_id))
 #else
 #define OWNED_FORCE(v_id) get_force(v_id)
+#define OWNED_VERTEX(v_id) 1
 #endif
 
 /* Facet, edge and body links in flat arrays; see meshcache.c */

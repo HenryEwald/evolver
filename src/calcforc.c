@@ -363,6 +363,18 @@ void calc_force()
 *
 */
 
+static void zero_force(vertex_id v_id)
+{ REAL *f = get_force(v_id);
+  int i;
+  for ( i = 0 ; i < SDIM ; i ++ ) f[i] = 0.0;           
+  set_vertex_valence(v_id,0);
+} /* end zero_force() */
+
+static void gap_force(edge_id e_id)
+{ bdry_force(e_id);
+  constr_springs(e_id);
+} /* end gap_force() */
+
 void local_calc_force()  
 {
   vertex_id v_id;
@@ -371,11 +383,11 @@ void local_calc_force()
   int i;
 
   /* zero out vertex cumulative quantities */
-  MFOR_ALL_VERTICES(v_id)
-  { REAL *f = get_force(v_id);
-    for ( i = 0 ; i < SDIM ; i ++ ) f[i] = 0.0;           
-    set_vertex_valence(v_id,0);
-  }
+#ifdef MPI_EVOLVER
+  MFOR_ALL_VERTICES(v_id) zero_force(v_id);
+#else
+  vertex_loop(zero_force);
+#endif
 
   if ( min_square_grad_flag ) { square_grad_forces(); return; }
   if ( quantities_only_flag ) goto grad_quantities_only;
@@ -436,11 +448,9 @@ void local_calc_force()
   }
   else /* SOAPFILM */
   { PERF_VISIT(EDGE);
-    if ( mesh_cache_current() )
-      MESH_FOR_ALL_EDGES(e_id,film_edge_force(e_id))
-    else
-      FOR_ALL_EDGES(e_id)
-        film_edge_force(e_id);
+    if ( FACETS_SHARE )
+      FOR_ALL_EDGES(e_id) film_edge_force(e_id);
+    else band_loop(EDGE,film_edge_force);
   }
 
   if ( web.representation == SIMPLEX )
@@ -463,13 +473,9 @@ void local_calc_force()
   { /* tension forces */
     /* find each triangle's contribution to forces on its vertices */
     PERF_VISIT(FACET);
-    if ( threadflag && !FACETS_SHARE )
-      thread_launch(TH_CALC_FACET_FORCES,FACET);
-    else if ( mesh_cache_current() )
-      MESH_FOR_ALL_FACETS(f_id,(*calc_facet_forces)(f_id))
-    else
-      FOR_ALL_FACETS(f_id)
-        (*calc_facet_forces)(f_id);
+    if ( FACETS_SHARE )
+      FOR_ALL_FACETS(f_id) (*calc_facet_forces)(f_id);
+    else band_loop(FACET,calc_facet_forces);
   }
 
   if ( VERTEX_CURV ) 
@@ -486,10 +492,7 @@ void local_calc_force()
   if ( (web.modeltype == LINEAR) & web.convex_flag )
   { PERF_BEGIN(PERF_GAP);
     PERF_VISIT(EDGE);
-    FOR_ALL_EDGES(e_id)
-    { bdry_force(e_id);
-      constr_springs(e_id);
-    }
+    band_loop(EDGE,gap_force);
     PERF_END(PERF_GAP);
   }
 
