@@ -56,6 +56,9 @@
 *           differ in the last digits, so all thread counts have to change
 *           over at the same evaluation.  For the same reason reuse.c asks
 *           ef_misses() whether a pass was done with tapes only.
+*           Before the first pass for derivatives of a quantity on a large
+*           surface, ef_expect() makes them, since that pass would otherwise
+*           go through the trees for all elements.
 *
 *           The vector integrand of a method instance also has an entry of its
 *           own, a group, whose tape gives all components at all Gauss points
@@ -1941,6 +1944,34 @@ void ef_ready(void)
         }
     }
 } /* end ef_ready() */
+
+/*****************************************************************
+*
+*  function: ef_expect()
+*
+*  purpose:  To be called between ef_ready() and a pass that evaluates n
+*            formulas of the coordinates many times, with derivatives (order
+*            1 or 2).  Makes their first tapes.  The number of evaluations
+*            must not depend on the number of threads.
+*/
+
+void ef_expect(struct expnode **ex, int n, long evaluations, int order)
+{ struct ef_entry *e;
+  int i;
+
+  if ( !canonical_order || (ef_mode != EF_FAST) || (evaluations < EF_WORTH) )
+    return;
+  if ( (n == 1) || ((e = ef_group_of(ex,n)) == NULL) )
+  { if ( n > 1 )  /* no group, so one by one */
+    { for ( i = 0 ; i < n ; i++ ) ef_expect(ex+i,1,evaluations,order);
+      return;
+    }
+    e = ef_group_of(ex,1);
+  }
+  if ( (e == NULL) || e->refused[order] || e->slot[order][0].tape ) return;
+  e->pcount[order] = SDIM;
+  ef_make(e,order);
+} /* end ef_expect() */
 
 /*****************************************************************
 *

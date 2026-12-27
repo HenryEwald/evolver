@@ -1732,6 +1732,21 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
   return energy;
 } /* end calc_quants() */
 
+/*******************************************************************
+*
+*  function: expect_formulas()
+*
+*  purpose:  Compile the formulas of a method instance that goes over all
+*            elements, if a pass with their derivatives needs them often.
+*/
+
+static void expect_formulas(struct method_instance *mi, int order)
+{ if ( mi->flags & GLOBAL_INST )
+    ef_expect(mi->expr,
+      (basic_gen_methods[mi->gen_method].spec_flags & SPEC_VECTOR) ? SDIM : 1,
+      web.skel[mi->type].count,order);
+} // end expect_formulas()
+
 /*****************************************************************
 *
 *  function: quant_stamp()
@@ -2126,6 +2141,7 @@ void calc_quant_grads(
         quant_flags[basic_gen_methods[mi->gen_method].type] |= mode;
         if ( gm->init ) 
               (*gm->init)(METHOD_GRADIENT,mi);
+        expect_formulas(mi,1);
         todo = 1;
         break;
       }
@@ -2794,6 +2810,7 @@ void calc_quant_hess(
           quant_flags[basic_gen_methods[mi->gen_method].type] |= mode;
           if ( gm->init ) 
               (*gm->init)(METHOD_HESSIAN,mi);
+          expect_formulas(mi,2);
           todo = 1;
           break;
         }

@@ -988,6 +988,7 @@ vertex_id mesh_get_edge_headv (edge_id);
 /* in evalfast.c */
 void ef_init (void);
 void ef_ready (void);
+void ef_expect (struct expnode **,int,long,int);
 long ef_misses (void);
 void ef_drop (struct expnode *);
 void ef_drop_all (void);
