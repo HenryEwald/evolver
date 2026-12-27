@@ -104,8 +104,13 @@ void calc_energy()
   mesh_cache_ready();
   ef_ready();
   PERF_BEGIN(PERF_ENERGY);
-  PERF_COUNT(PERF_ENERGY_PASSES,1);
+  if ( !energy_known() ) PERF_COUNT(PERF_ENERGY_PASSES,1);
   local_calc_energy();
+  if ( energy_ahead_check() )
+  { PERF_COUNT(PERF_ENERGY_PASSES,1);
+    local_calc_energy();
+  }
+  energy_ahead_compare();
   PERF_END(PERF_ENERGY);
 #endif
 } // end calc_energy()
@@ -124,6 +129,7 @@ void local_calc_energy()
   int i;
   body_id    b_id;
   edge_id e_id;
+  int ahead = energy_known();  /* have the sums over the film and quantities */
 
   if ( web.torus_flag ) calc_periods(ADJUST_VOLUMES);
   else if ( web.torus_period ) calc_periods(NO_ADJUST_VOLUMES);
@@ -204,8 +210,10 @@ void local_calc_energy()
   else /* web.representation == SOAPFILM */
   {  facet_id  f_id;
 
-    PERF_VISIT(FACET); PERF_VISIT(EDGE);
-    if ( threadflag )
+    if ( !ahead ) { PERF_VISIT(FACET); PERF_VISIT(EDGE); }
+    if ( ahead )
+      energy_ahead_film();
+    else if ( threadflag )
       thread_launch(TH_CALC_FACET_ENERGY,FACET);
     else if ( mesh_cache_current() )
       MESH_FOR_ALL_FACETS(f_id,(*calc_facet_energy)(f_id,ALL_ENERGIES))
@@ -214,7 +222,8 @@ void local_calc_energy()
        (*calc_facet_energy)(f_id,ALL_ENERGIES);
     }
 
-    if ( mesh_cache_current() )
+    if ( ahead ) ;
+    else if ( mesh_cache_current() )
       MESH_FOR_ALL_EDGES(e_id,film_edge_energy(e_id))
     else
       FOR_ALL_EDGES(e_id)
@@ -270,7 +279,11 @@ quantities_only:
        binary_tree_add(web.total_energy_addends,-get_body_pressure(b_id)*vol);
   }
 
-  if ( gen_quant_count )
+  if ( ahead )
+  { REAL quants = energy_ahead_quants();  /* may set the total */
+    web.total_energy += quants;
+  }
+  else if ( gen_quant_count )
      web.total_energy += calc_quants(Q_ENERGY);
 
   /* finalize web.total_area */
@@ -812,6 +825,7 @@ void  local_calc_content (
   facet_id  f_id;
   facetedge_id fe_id;
   body_id b_id;
+  int ahead;  /* whether to add up the energy in the same loops */
 
   FOR_ALL_BODIES(b_id)
   { /* initialize binary tree add */
@@ -823,7 +837,11 @@ void  local_calc_content (
        ptr->volume_addends[k] = 0;
   }
 
-  if ( gen_quant_count )
+  ahead = energy_ahead_begin(mode);
+  if ( ahead )
+    ahead = energy_ahead_middle(
+              gen_quant_count ? calc_quants(mode|Q_ENERGY) : 0.0);
+  else if ( gen_quant_count )
      calc_quants(mode);
 
   if ( quantities_only_flag ) return;
@@ -857,6 +875,16 @@ void  local_calc_content (
       PERF_VISIT(FACET); PERF_VISIT(EDGE);
       if ( threadflag )
         thread_launch(TH_CALC_FACET_VOLUME,FACET);
+      else if ( ahead )
+      { if ( (calc_facet_volume == facet_volume_l) && !web.wulff_flag &&
+             (calc_facet_energy == facet_energy_l) && !web.symmetry_flag )
+          MESH_FOR_ALL_FACETS(f_id,facet_volume_energy_l(f_id))
+        else
+          MESH_FOR_ALL_FACETS(f_id,
+        { (*calc_facet_volume)(f_id);
+          (*calc_facet_energy)(f_id,ALL_ENERGIES);
+        })
+      }
       else if ( mesh_cache_current() )
         MESH_FOR_ALL_FACETS(f_id,(*calc_facet_volume)(f_id))
       else
@@ -865,6 +893,13 @@ void  local_calc_content (
 
       if ( threadflag )
         thread_launch(TH_CALC_EDGE_CON_VOLUME,EDGE);
+      else if ( ahead )
+      { MESH_FOR_ALL_EDGES(e_id,
+        { film_edge_content(e_id);
+          film_edge_energy(e_id);
+        })
+        energy_ahead_end();
+      }
       else if ( mesh_cache_current() )
         MESH_FOR_ALL_EDGES(e_id,film_edge_content(e_id))
       else

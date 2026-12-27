@@ -27,7 +27,9 @@ static REAL trial_energy(REAL scale)
 { REAL energy;
 
   web.scale = scale;
+  if ( scale == 0.0 ) content_home_try(1);
   move_vertices(TEST_MOVE,web.scale);
+  content_home_try(0);
   energy = web.total_energy;
   if ( itdebug )
   { printf("trial move: scale %g energy %20.15g \n",
@@ -195,6 +197,7 @@ void iterate()
   volgrads_changed_flag = 0;
 
   save_coords(&saved,SAVE_IN_ATTR); /* in case of disaster */
+  content_home_saved();
   if ( conj_grad_flag )
   { PERF_BEGIN(PERF_CONVERT);
     cg_calc_gamma(); /* find adjustment factor  */
@@ -332,7 +335,7 @@ void iterate()
 #endif
   if ( !quiet_go_flag ) outstring(msg);
 
-  reuse_end();
+  reuse_finish();
   vgrad_end();
   unsave_coords(&saved,SAVE_IN_ATTR);
   update_display();
@@ -759,7 +762,8 @@ void project_all(
  
   /* enforce volume constraints also; keep conjugate gradient under control */
   if ( mode && fixed_constraint_flag ) 
-  { int calc_count;
+  { static int usual_count = 2;  /* calc_count at the end of the last one */
+    int calc_count;
     REAL orig_diff = calc_content(Q_FIXED);
     REAL old_diff = orig_diff;
     REAL diff=old_diff;  /* total relative constraint diff */
@@ -803,9 +807,14 @@ void project_all(
         break;
       }
       old_diff = diff;
+      /* Most likely the last round if the last projection needed no more.
+         Then calc_energy() wants the energy at these coordinates. */
+      energy_ahead_want(calc_count >= usual_count);
       diff = calc_content(Q_FIXED);
+      energy_ahead_want(0);
       if ( itdebug ) printf("Next diff: %g\n",(double)diff);
     } while ( mode && (diff > 1) ); 
+    usual_count = calc_count;
 
     unsave_coords(&psaved,SAVE_SEPARATE);
   } /* end enforcing volume constraints */

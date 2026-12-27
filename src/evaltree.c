@@ -979,7 +979,10 @@ static REAL eval_nodes (
           break;
         }
         if ( (gocount > 0) && !breakflag )
-          { node = rnode;  /* do again */
+          { if ( (rnode + 2 == node) && (rnode[1].type == SINGLE_LETTER_NODE)
+                 && (rnode[1].op1.letter == 'g') )
+              reuse_repeat();  /* nothing happens between the steps */
+            node = rnode;  /* do again */
              /* loop increment will step over REPEAT_INIT_ node */
           }
         else 

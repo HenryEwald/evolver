@@ -377,6 +377,70 @@ void facet_volume_l(facet_id f_id)
 
 } /* end facet_volume_l() */
 
+/************************************************************************
+*
+*  Function: facet_volume_energy_l()
+*
+*  Purpose: Does facet_volume_l() and facet_energy_l() with one look at the
+*           vertices, with the same bits.  Only with the mesh cache, one
+*           thread, and without symmetry, metric, Wulff energy and curvature.
+*/
+
+void facet_volume_energy_l(facet_id f_id)
+{ REAL side[FACET_EDGES][MAXCOORD];
+  REAL *x[FACET_VERTS];
+  vertex_id v_id[FACET_VERTS];
+  body_id b_id0 = mesh_get_facet_body(f_id);
+  body_id b_id1 = mesh_get_facet_body(facet_inverse(f_id));
+  int content = !(get_fattr(f_id) & NONCONTENT);
+  REAL energy,ss,st,tt,det;
+  int i,j;
+
+  int_val = ordinal(get_original(f_id))+1;  /* for eval  of file parameters */
+  mesh_get_facet_verts(f_id,v_id);
+  for ( i = 0 ; i < FACET_VERTS ; i++ ) x[i] = get_coord(v_id[i]);
+  for ( i = 0 ; i < FACET_EDGES ; i++ )
+  { int ii = (i+1)%FACET_EDGES;
+    for ( j = 0 ; j < SDIM ; j++ )
+      side[i][j] = x[ii][j] - x[i][j];
+  }
+
+  if ( content && (valid_id(b_id0) || valid_id(b_id1)) )
+  { REAL vol;
+    if ( web.symmetric_content )
+      vol = triple_prod(x[0],x[1],x[2])/6;
+    else
+      vol = (x[0][2]+x[1][2]+x[2][2])/6*
+       (side[0][0]*(x[2][1]-x[0][1])-side[0][1]*(x[2][0]-x[0][0]));
+    if ( valid_id(b_id0) ) 
+      add_body_volume(b_id0,vol);
+    if ( valid_id(b_id1) ) 
+      add_body_volume(b_id1,-vol);
+  }
+
+  ss = SDIM_dot(side[0],side[0]);
+  st = SDIM_dot(side[0],side[1]);
+  tt = SDIM_dot(side[1],side[1]);
+  det = ss*tt-st*st;
+  if ( det > 0.0 ) energy = sqrt(det)/2;
+  else energy = 0.0;
+  set_facet_area(f_id,energy);
+  binary_tree_add(web.total_area_addends,energy);
+  if ( get_fattr(f_id) & DENSITY )
+    energy = energy * get_facet_density(f_id);
+
+  if ( web.gravflag && content )
+  { REAL z0 = x[0][2], z1 = x[1][2], z2 = x[2][2];
+    REAL zz = (z0*z0+z1*z1+z2*z2+z0*z1+z1*z2+z0*z2)/6;
+    REAL u = zz*(side[0][0]*side[1][1]-side[0][1]*side[1][0])/2/2;  
+    if ( valid_id(b_id0) )
+      energy += u*get_body_density(b_id0)*web.grav_const;
+    if ( valid_id(b_id1) )
+      energy -= u*get_body_density(b_id1)*web.grav_const;
+  }
+  binary_tree_add(web.total_energy_addends,energy); 
+} /* end facet_volume_energy_l() */
+
 /******************************************************************
 *    
 *  Function: film_grad_facet_l()

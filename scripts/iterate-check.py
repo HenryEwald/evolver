@@ -4,7 +4,7 @@ py -3 scripts/iterate-check.py <evolver CLI>
 
 One free vertex starts at x = 0 with energy (x - m)^2/(2m). Its velocity is 1, so a step of scale s ends at x = s
 and the best scale is m. The rollback checks compare a rejected step with the surface before it.
-The reuse checks compare EVOLVER_REUSE=off, on and check (src/reuse.c), and count the volume passes left out.
+The reuse checks compare EVOLVER_REUSE=off, on and check (src/reuse.c), and count the volume and energy passes left out.
 """
 from concurrent.futures import ThreadPoolExecutor
 import os
@@ -214,10 +214,19 @@ vertices""", 1)
 COMPOUND = VARIABLE.replace('\nvertices', '\nquantity more info_only function 2*keep.value\nvertices', 1)
 
 
-def reuse(name, model, commands, left_out, options=()):
-    """left_out: the least number of passes left out, or 0 if there must be none."""
+# Weight, with a fixed quantity of facets; and a quantity that is the area.
+HEAVY = VARIABLE.replace('\nvertices', '\ngravity_constant 2\nvertices', 1)
+WEIGHTS = 'r 2\nbody[1].density := .3\nset facet density 1.5 where id < 4\nset edge density .1 where id < 4\n'
+SURFACE = CUBE.replace('\nvertices', """
+quantity spread info_only method facet_area global
+vertices""", 1)
+
+
+def reuse(name, model, commands, left_out, options=(), ahead=None):
+    """left_out: the least number of volume passes left out, or 0 if there must be none.
+    ahead: the same for energy passes, which are done with those of the volumes. None: any number."""
     def check():
-        seen, passes = [], []
+        seen, passes, energies = [], [], []
         for mode in 'off', 'on', 'check':
             folder = work/f'reuse-{name}-{mode}'
             folder.mkdir()
@@ -226,12 +235,17 @@ def reuse(name, model, commands, left_out, options=()):
                                input=commands + '\nv\nQ\nlist topinfo\nlist vertices\nlist bodies\ndump "after.dmp"\nq\nq\n', timeout=60,
                                errors='replace', env=dict(env, EVOLVER_REUSE=mode, EVOLVER_PERF=str(folder/'perf')))
             seen.append((p.returncode, p.stdout, (folder/'after.dmp').read_text()))
-            passes.append(int(re.search(r'CONTENT_PASSES (\d+)', (folder/'perf').read_text())[1]))
+            perf = (folder/'perf').read_text()
+            passes.append(int(re.search(r'CONTENT_PASSES (\d+)', perf)[1]))
+            energies.append(int(re.search(r'ENERGY_PASSES (\d+)', perf)[1]))
         off, on, again = passes
         saved = off - on
         ok = seen[0][0] == 0 and seen[0] == seen[1] == seen[2] and off == again and 'ERROR' not in seen[0][1] \
-            and (saved >= left_out if left_out else saved == 0)
-        return ok, (passes, [a == seen[0] for a in seen], seen[2][1][-300:])
+            and (saved >= left_out if left_out else saved == 0) and energies[0] == energies[2]
+        if ahead is not None:
+            with_volumes = energies[0] - energies[1]
+            ok = ok and (with_volumes >= ahead if ahead else with_volumes == 0)
+        return ok, (passes, energies, [a == seen[0] for a in seen], seen[2][1][-300:])
     return check
 
 
@@ -259,8 +273,8 @@ CHECKS = {
     'check_increase sees the jiggled energy (FIX-266)': jiggle('rejected'),
     'a fixed step reports the jiggled energy (FIX-266)': jiggle('fixed'),
     'an optimizing step keeps its jiggle': jiggle('optimizing'),
-    'reuse: one volume pass less in each step': reuse('cube', CUBE, 'r 2\ng 6', 6),
-    'reuse: with named quantities': reuse('quantities', CUBE, 'r 2\ng 6', 6, ['-q']),
+    'reuse: two volume passes less in each step': reuse('cube', CUBE, 'r 2\ng 6', 11, ahead=18),
+    'reuse: with named quantities': reuse('quantities', CUBE, 'r 2\ng 6', 11, ['-q'], 18),
     'reuse: a jiggled surface is measured': reuse('jiggle', CUBE, 'r 2\njiggle_temperature := 0.05\njiggle on\ng 6', 6),
     'reuse: a popped surface is measured': reuse('pop', CUBE, 'r 2\nm .002\nautochop := .2; autochop on\nautopop on\ng 6', 6),
     'reuse: rejected steps': reuse('rejected', CUBE, 'r 2\nm 3\ncheck_increase on\ng\nm .1\ng 3', 3),
@@ -271,8 +285,17 @@ CHECKS = {
     'reuse: a torus': reuse('torus', (root/'fe/twointor.fe').read_text(), 'r\ng 5', 5),
     'reuse: a formula with a variable': reuse('variable', VARIABLE, 'r 2\ng 3\namp := .22\ng 3', 6),
     'reuse: a variable that is optimized': reuse('optimized', VARIABLE.replace('parameter amp', 'optimizing_parameter amp'), 'r 2\ng 3', 1),
-    'reuse: none for a formula with side effects': reuse('counting', COUNTING, 'r 2\ng 5\nprint hh', 0),
-    'reuse: none for a compound quantity': reuse('compound', COMPOUND, 'r 2\ng 5', 0),
+    'reuse: weight and densities': reuse('heavy', HEAVY, WEIGHTS + 'g 6', 11, ahead=12),
+    'reuse: weight and densities with named quantities': reuse('heavyq', HEAVY, WEIGHTS + 'g 6', 11, ['-q'], 12),
+    'reuse: symmetric content': reuse('symmetric', HEAVY.replace('\nvertices', '\nsymmetric_content\nvertices', 1), WEIGHTS + 'g 6', 11, ahead=12),
+    'reuse: weight on both sides of a facet': reuse('bubbles', (root/'gui/fluid/templates/12-double-bubble.fe').read_text(),
+        'gravity_constant := 1; gravity on; body[1].density := .3; body[2].density := .7\ng 6', 11, ahead=12),
+    'reuse: a changed command between steps': reuse('body', CUBE, 'r 2\n{ g; vertex[1].x -= .02 } 4\n{ g; set body[1] target body[1].target*1.01 } 3', 7),
+    'reuse: g redefined': reuse('redefined', CUBE, "r 2\ng :::= { 'g'; vertex[1].x -= .02 }\ng 4", 4),
+    'reuse: the metric of areas': reuse('norm', CUBE, 'r 2\narea_normalization on\nm .1\ng 4', 4, ahead=0),
+    'reuse: an area that is reported too': reuse('spread', SURFACE, 'r 2\ng 5', 9, ahead=15),
+    'reuse: none for a formula with side effects': reuse('counting', COUNTING, 'r 2\ng 5\nprint hh', 0, ahead=0),
+    'reuse: none for a compound quantity': reuse('compound', COMPOUND, 'r 2\ng 5', 0, ahead=0),
     'reuse: none for strings around facets': reuse('string', CELL, 'r\ng 5', 0),
 }
 with ThreadPoolExecutor(8) as pool:
