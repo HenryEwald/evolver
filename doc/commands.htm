@@ -2822,15 +2822,20 @@ of its shortest edge in one step, and no facet may turn over. After a step that
 the edges cut short, <tt>solve</tt> evens out the mesh of a soapfilm as
 <a href="single.htm#V">V</a> does, if that keeps at least half of the decrease.
 The steps follow <a href="toggle.htm#hessian_normal">hessian_normal</a>. With
-it on, many <a href="single.htm#g">g</a> steps can still lower the energy a
-little afterwards, because they also slide vertices along the surface.
+it on, <tt>solve</tt> also slides vertices along the surface, once after it has
+converged and up to 3 times where steps gain little. That lowers the energy of
+the mesh a little more, as many <a href="single.htm#g">g</a> steps would. In
+one slide no facet loses more than 70% of its height and no edge of a string more
+than 70% of its length. Vertices do not slide in the Lagrange model, in the
+simplex model, or on surfaces in more than 3 dimensions.
 Syntax:
 <pre>
 SOLVE
 SOLVE <em><a href="syntax.htm#expr">expr</a></em>
 </pre>
 where <em>expr</em> is an optional limit on the number of steps, a whole
-number. The default limit is 50.
+number. The default limit is 50. Steps that slide vertices do not count: each
+slide has at most as many steps again, and at most 40.
 <p>
 <tt>solve</tt> takes gradient steps, like <a href="single.htm#g">g</a>, where
 Newton steps do not work:

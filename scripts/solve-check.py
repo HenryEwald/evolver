@@ -319,6 +319,34 @@ def contacts():
     yield 'in the same state', abs(number(n[1], 'e') - number(m[0], 'e')) < 1e-6, out
 
 
+QUALITY = 'printf "@low=%.9g all=%d@\\n",min(facet,area),facet_count'
+
+
+@case
+def slides():
+    """Vertices also move along the film at the end, but no facet is squeezed to nothing."""
+    # g squeezes facets of the catenoid to 1e-7, so it can go on for longer there
+    for name, model, start, more in (('sphere', 'cube.fe', 'r 2\ng 5', 1e-6), ('mound', 'mound.fe', 'r 2\ng 5', 1e-6),
+                               ('curved', 'cube.fe', 'r 2\ng 5\nM 2\ng 5', 1e-6), ('film', 'cat.fe', 'r 2\ng 5', 5e-4)):
+        text = (root/'fe'/model).read_text(errors='replace')
+        out = run(text, '%s\n%s\nsolve\n%s\n%s\nprintf "@normal=%%d@\\n",hessian_normal\nconj_grad on\ng 400\n%s' % (
+            start, QUALITY, SHOW, QUALITY, SHOW), 'slide_' + name)
+        m = marks(out)
+        ok = len(m) == 5
+        yield name + ' converges', ok and m[1].startswith('s=0') and clean(out), out
+        yield name + ' leaves next to nothing to g', ok and number(m[4], 'e') > number(m[1], 'e')*(1-more), out
+        yield name + ' keeps its facets', ok and number(m[2], 'low') > number(m[0], 'low')/8, out
+        yield name + ' keeps hessian_normal', ok and m[3] == 'normal=1', out
+    out = run(STRING % '' + 'read\nr 3\n', 'solve\n%s\nprintf "@short=%%.9g@\\n",min(edge,length)' % SHOW, 'slide_string')
+    m = marks(out)
+    yield 'string', m[0].endswith('e=2.000000000000') and number(m[1], 'short') > 0.01, out
+    text = (root/'fe'/'cube.fe').read_text(errors='replace')
+    for limit in (3, 8, 14):
+        out = run(text, 'r 2\ng 5\nsolve %d\n%s' % (limit, SHOW), 'slide_limit%d' % limit)
+        # each of the up to 4 slides may take as many steps again
+        yield 'limit of %d' % limit, number(marks(out)[0], 'n') <= 5*limit and clean(out), out
+
+
 @case
 def no_hessian():
     out = run((root/'fe'/'knotty.fe').read_text(errors='replace'), 'set_insul\nset_hooke\ng 60\nsolve 200\n' + SHOW, 'knot')
@@ -458,22 +486,21 @@ def settings():
     yield 'step scale and toggles stay', m[1] == '0.123 1 1', out
 
 
-# Energy after g 10; g 2000 (T19 build), and by how much solve may be above it. Motion along the normals keeps the mesh, while g
-# also slides vertices along the film, which lowers the energy of a mesh without making it a better surface.
+# Energy after g 10; g 2000 (T19 build)
 FLUID = {
-    'plug': ('research/aae518-project5/submission/p5_AR1.5_th40_plug.fe', 0.456417646183525, 0),
-    'circleplug': ('research/jaron-2008/designs/circle-plug.fe', -1.06725758661375, 0),
-    'tankring': ('gui/fluid/templates/09-tank-ring.fe', 1.60606626236313, 0),
-    'sessile': ('gui/fluid/templates/01-sessile-drop.fe', 0.905637640478826, 1.2e-5),
-    'bridge': ('gui/fluid/templates/05-plate-bridge.fe', 1.80080336863558, 2e-6),
+    'plug': ('research/aae518-project5/submission/p5_AR1.5_th40_plug.fe', 0.456417646183525),
+    'circleplug': ('research/jaron-2008/designs/circle-plug.fe', -1.06725758661375),
+    'tankring': ('gui/fluid/templates/09-tank-ring.fe', 1.60606626236313),
+    'sessile': ('gui/fluid/templates/01-sessile-drop.fe', 0.905637640478826),
+    'bridge': ('gui/fluid/templates/05-plate-bridge.fe', 1.80080336863558),
 }
 
 
 @case
 def fluid():
     def one(name):
-        path, g2000, slack = FLUID[name]
-        return name, g2000 + slack, run((root/path).read_text(errors='replace'), 'g 10\nsolve\n' + SHOW, name)
+        path, g2000 = FLUID[name]
+        return name, g2000, run((root/path).read_text(errors='replace'), 'g 10\nsolve\n' + SHOW, name)
     with ThreadPoolExecutor(5) as inner:
         for name, limit, out in inner.map(one, FLUID):
             m = marks(out)

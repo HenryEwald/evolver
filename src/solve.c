@@ -48,9 +48,9 @@
 #define MAXROUNDS     3      /* rounds of gradient steps after failures */
 #define HELP_STEPS    5      /* gradient steps in such a round, and at the start */
 #define BLOCK_STEPS   20     /* gradient steps that count as one step */
-#define SLIDE_STEPS   40     /* steps along the film at a time */
-#define FINISH_STEPS  5      /* steps to leave for the end after them */
+#define SLIDE_STEPS   40     /* most steps along the film at a time */
 #define SMALL_SLIDE   0.003  /* share of the gain so far that ends them */
+#define SLIDE_GAIN    5e-9   /* gain that also ends them, relative to the energy */
 #define LEAST_HEIGHT  0.3    /* of a facet, relative to that before them */
 #define LEAST_SHAPE   0.03   /* the same, relative to its longest edge */
 #define KEEP_SHIFT    4      /* steps with a shift that a lower one failed */
@@ -100,6 +100,7 @@ struct progress
   int unstable;      /* those that are not 0 but for roundoff */
   int free_modes;    /* eigenvalues that are 0, as for a drop free to slide */
   int saddles;       /* unstable states left so far */
+  int slid;          /* steps along the film so far */
   /* only while vertices slide along the film: */
   REAL *floors;      /* least height of each facet, or length of each edge */
   char *pins;        /* vertices of elements that would get below it */
@@ -1254,12 +1255,12 @@ static int slide_vertices(
   struct held start;
   REAL energy = web.total_energy, decrement = solve_decrement;
   REAL scale = last_hessian_scale;
+  int most = steplimit < SLIDE_STEPS ? (int)steplimit : SLIDE_STEPS;
   int k,lower;
 
   if ( !hessian_normal_flag || (web.modeltype == LAGRANGE) ) return 0;
   if ( (web.representation != STRING) &&
          ((web.representation != SOAPFILM) || (SDIM != 3)) ) return 0;
-  if ( solve_steps + FINISH_STEPS >= steplimit ) return 0;
 
   memset(&start,0,sizeof(start));
   hold_surface(&start);
@@ -1268,21 +1269,22 @@ static int slide_vertices(
   p.floors = keep_floors();
   p.pins = (char*)temp_calloc(web.skel[VERTEX].max_ord+1,sizeof(char));
   hessian_normal_flag = 0;
-  for ( k = 0 ; (k < SLIDE_STEPS) && !user_stop() ; k++ )
+  for ( k = 0 ; (k < most) && !user_stop() ; k++ )
   { REAL before = web.total_energy,gain;
     enum step_result result;
 
-    if ( solve_steps + FINISH_STEPS >= steplimit ) break;
     result = newton_step(&p);
     recalc();
     if ( p.pinned ) continue;  /* once more without these vertices */
     if ( result != STEP_TAKEN ) break;
     solve_steps++;
+    normal->slid++;  /* they do not count for the step limit */
     print_step(&p);
     if ( p.unproven ) break;
     note_surface();
     gain = before - web.total_energy;
     if ( !(gain > SMALL_SLIDE*(energy - web.total_energy)) ) break;
+    if ( gain <= SLIDE_GAIN*p.energy_scale ) break;
     if ( p.keep_shift == 0 ) p.shift /= SHIFT_FACTOR;
   }
   hessian_normal_flag = run.normal_flag;
@@ -1370,7 +1372,7 @@ void solve_command(REAL steplimit)
     REAL energy = web.total_energy;
 
     if ( user_stop() ) { solve_status = SOLVE_STOPPED; break; }
-    if ( solve_steps >= steplimit ) { solve_status = SOLVE_LIMIT; break; }
+    if ( solve_steps - p.slid >= steplimit ) { solve_status = SOLVE_LIMIT; break; }
 
     if ( gradient )
     { conj_grad_flag = 1;
@@ -1396,7 +1398,8 @@ void solve_command(REAL steplimit)
 
     /* Steps that gain little, though not less each time, wait for vertices
        that hold others up on the film. */
-    if ( (result == STEP_TAKEN) && (solve_decrement <= SLOW_GAIN*p.energy_scale)
+    if ( (result == STEP_TAKEN) && !p.unproven
+           && (solve_decrement <= SLOW_GAIN*p.energy_scale)
            && (solve_decrement > SLOW_RATIO*last_decrement) ) slow++;
     else slow = 0;
     last_decrement = solve_decrement;
@@ -1414,7 +1417,9 @@ void solve_command(REAL steplimit)
       result = STEP_LAST;
     }
     if ( result == STEP_LAST )
-    { if ( (contacts < MAXCONTACTS) && release_contacts(&p) )
+    { p.unproven = 0;  /* what follows needs the place of the held surface */
+      drop_surface(&run.step);
+      if ( (contacts < MAXCONTACTS) && release_contacts(&p) )
       { contacts++;
         note_surface();
         failures = 0;
