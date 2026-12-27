@@ -331,7 +331,7 @@ void calc_one_sided_grads()
         vgptr->qnum = conmap[j] & CONMASK;
         vgptr->bb_id = v_id;
         vgptr->fixnum = fixcount;
-        eval_all(thiscon->formula,x,SDIM,&fval,vgptr->grad,v_id);
+        eval_constr(thiscon,x,v_id,v_id,&fval,vgptr->grad);
         
         fixcount++;
       }
@@ -485,7 +485,7 @@ void one_sided_adjust(
       { struct constraint *cc = get_constraint(conmap[j]);
         if ( cc->attr & (NONNEGATIVE | NONPOSITIVE) )
         { /* check for violation */
-          eval_all(cc->formula,x,SDIM,&fval,grad,v_id);
+          eval_constr(cc,x,v_id,v_id,&fval,grad);
           fp = SDIM_dot(vel,grad);
           if ( (cc->attr & NONNEGATIVE) && (fp < 0.0) )
             con[oncount++] = cc;
@@ -1071,7 +1071,7 @@ int one_sided_lagrange_adjust(vertex_id v_id)
     /* get local constraint gradients */
     coord = get_coord(v_id);
     for ( i = 0 ; i < oncount ; i++ )
-      eval_all(con[i]->formula,coord,SDIM,&value,grads[i],v_id);
+      eval_constr(con[i],coord,v_id,v_id,&value,grads[i]);
     matvec_mul(grads,raw_velocity,lagmul,oncount,SDIM);
     mat_mul_tr(grads,grads,ss,oncount,SDIM,oncount);
     mat_approx_solve(ss,oncount,lagmul);
@@ -1342,7 +1342,7 @@ void one_sided_volume_adjust(vertex_id v_id)
     /* get local constraint gradients */
     coord = get_coord(v_id);
     for ( i = 0 ; i < oncount ; i++ )
-      eval_all(con[i]->formula,coord,SDIM,&value,grads[i],v_id);
+      eval_constr(con[i],coord,v_id,v_id,&value,grads[i]);
     matvec_mul(grads,raw_velocity,lagmul,oncount,SDIM);
     mat_mul_tr(grads,grads,ss,oncount,SDIM,oncount);
     mat_approx_solve(ss,oncount,lagmul);

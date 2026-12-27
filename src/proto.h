@@ -940,6 +940,7 @@ void calc_energy(void);
 void local_calc_energy(void);
 void calc_pressure (void );
 void display (void );
+void eval_constr (struct constraint *,REAL *,vertex_id,element_id,REAL *,REAL *);
 int constr_proj (int ,int ,struct constraint * *,REAL *,REAL *,
    REAL *,int *,int,vertex_id);
 int constr_proj_matrix ( vertex_id, REAL ** );
@@ -974,6 +975,7 @@ void ef_ready (void);
 void ef_drop (struct expnode *);
 void ef_drop_all (void);
 int ef_eval (struct expnode *,REAL *,int,int,REAL *,REAL *,REAL **);
+int ef_eval_at (struct expnode *,REAL *,vertex_id,REAL *,REAL *,int);
 void ef_check (struct expnode *,REAL *,int,int,REAL *,REAL *,REAL **);
 int ef_eval_many (struct expnode **,int,REAL **,int,int,int,struct gauss_block *);
 void ef_check_many (struct expnode **,int,REAL *,int,int,struct gauss_block *);

@@ -58,6 +58,10 @@
 *           own, a group, whose tape gives all components at all Gauss points
 *           of an element at once.  gauss_formulas() asks for it.
 *
+*           ef_eval_at() also remembers the value and gradient of up to two
+*           constraints for each vertex, at the point where the vertex was
+*           projected last.
+*
 *  Switch:  EVOLVER_FORMULAS=tree   never use tapes
 *           EVOLVER_FORMULAS=fast   the default
 *           EVOLVER_FORMULAS=check  use the trees, and raise error 8776 where
@@ -100,6 +104,7 @@ struct ef_tape
 { int nform;      /* number of formulas */
   int pcount;     /* number of parameters */
   int order;      /* highest derivative */
+  long serial;    /* of the tapes in the table: a number that no other has */
   int nconst;     /* constants, in registers 0 to nconst-1 */
   int ncoord;     /* coordinates, in the registers after them */
   int ninstr;
@@ -1460,6 +1465,22 @@ static int ef_wanted;              /* whether ef_ready() may have to compile */
 #define EF_GET(n)   (n)
 #endif
 
+/* The formulas of constraints at the last point where project_v_constr()
+   asked for them, for each vertex.  A tape and a point settle the results, so
+   these stay right whatever happens to the vertex. */
+#define EF_HELD 2
+struct ef_held
+{ REAL x[MAXCOORD];
+  int next;                /* place for the next formula */
+  long serial[EF_HELD];    /* of its tape, or 0 */
+  REAL f[EF_HELD];
+  REAL df[EF_HELD][MAXCOORD];
+};
+
+static struct ef_held *ef_held;    /* by the ordinal of the vertex */
+static int ef_held_room;
+static int ef_held_wanted;         /* a vertex had no place */
+
 #define EF_GRAV (web.gravflag ? web.grav_const : 0.0)
 
 /*****************************************************************
@@ -1533,6 +1554,9 @@ void ef_drop_all(void)
   ef_entries = 0;
   ef_unscanned = 0;
   ef_wanted = 0;
+  if ( ef_held ) list_free((char *)ef_held,ETERNAL_BLOCK);
+  ef_held = NULL;
+  ef_held_room = ef_held_wanted = 0;
 } /* end ef_drop_all() */
 
 /*****************************************************************
@@ -1766,6 +1790,7 @@ static void ef_make(
   struct expnode *list[MAXCOORD];
   struct ef_tape *tape;
   struct ef_slot *s;
+  static long serial;
   int i,k;
 
   memset((char *)ex,0,sizeof(ex));
@@ -1792,6 +1817,7 @@ static void ef_make(
     ef_global(e->globals[i],order,s->values+i);
   s->pcount = e->pcount[order];
   s->grav = EF_GRAV;
+  tape->serial = ++serial;
   s->tape = tape;
   e->recent[order] = k;
 } /* end ef_make() */
@@ -1802,7 +1828,7 @@ static void ef_make(
 *
 *  purpose:  To be called by the thread that runs commands, before a pass.
 *            Finds new formulas, and makes the tapes that worker threads
-*            missed.
+*            missed and the room that ef_eval_at() wanted.
 */
 
 void ef_ready(void)
@@ -1811,6 +1837,15 @@ void ef_ready(void)
   if ( ef_mode == EF_TREE ) return;
   if ( ef_unscanned ) ef_scan();
   ef_pass++;
+  if ( ef_held_wanted )
+  { ef_held_wanted = 0;
+    if ( web.skel[VERTEX].maxcount > ef_held_room )
+    { if ( ef_held ) list_free((char *)ef_held,ETERNAL_BLOCK);
+      ef_held_room = web.skel[VERTEX].maxcount;
+      ef_held = (struct ef_held *)
+        my_list_calloc(ef_held_room,sizeof(struct ef_held),ETERNAL_BLOCK);
+    }
+  }
   if ( !ef_wanted ) return;
   ef_wanted = 0;
   for ( pass = 0 ; pass < 2 ; pass++ )  /* groups first */
@@ -1892,6 +1927,68 @@ int ef_eval(
       for ( j = 0 ; j < pcount ; j++ ) d2f[i][j] = flat[i*pcount+j];
   return good;
 } /* end ef_eval() */
+
+/*****************************************************************
+*
+*  function: ef_eval_at()
+*
+*  purpose:  Tries to give the value and gradient of a constraint at a point
+*            x where the vertex is or may be, from the last evaluation there or
+*            with a tape.  Returns 0 if eval_all() has to be used, which then
+*            counts the miss.  With "keep" it remembers the results.  Only
+*            project_v_constr() may do that, as no two threads have the same
+*            vertex there and the threads of other passes only read.
+*/
+
+int ef_eval_at(
+  struct expnode *ex,
+  REAL *x,
+  vertex_id v_id,
+  REAL *f,
+  REAL *df,
+  int keep
+)
+{ struct ef_tape *tape;
+  struct ef_held *h = NULL;
+  int i,k,n,good;
+
+  if ( ef_mode != EF_FAST || breakflag || single_step_debugging ) return 0;
+  tape = ef_tape_for(ef_group_of(&ex,1),SDIM,1,0);
+  if ( tape == NULL ) return 0;
+
+  n = valid_id(v_id) && id_type(v_id) == VERTEX ? loc_ordinal(v_id) : -1;
+  if ( n >= 0 && n < ef_held_room )
+  { h = ef_held + n;
+    for ( i = 0 ; i < SDIM ; i++ )
+      if ( h->x[i] != x[i] ) break;
+    if ( i < SDIM )
+    { if ( keep )
+      { for ( i = 0 ; i < SDIM ; i++ ) h->x[i] = x[i];
+        for ( k = 0 ; k < EF_HELD ; k++ ) h->serial[k] = 0;
+        h->next = 0;
+      }
+    }
+    else for ( k = 0 ; k < EF_HELD ; k++ )
+      if ( h->serial[k] == tape->serial )
+      { *f = h->f[k];
+        for ( i = 0 ; i < SDIM ; i++ ) df[i] = h->df[k][i];
+        return 1;
+      }
+  }
+  else if ( keep && n >= 0 ) EF_SET(ef_held_wanted,1);
+
+  if ( perf_enabled ) perf_formula_begin(PERF_TAPE_RUNS);
+  good = ef_run(tape,x,f,df,NULL);
+  if ( perf_enabled ) perf_formula_end();
+  if ( good && keep && h )
+  { k = h->next;
+    h->next = (k+1) % EF_HELD;
+    h->f[k] = *f;
+    for ( i = 0 ; i < SDIM ; i++ ) h->df[k][i] = df[i];
+    h->serial[k] = tape->serial;
+  }
+  return good;
+} /* end ef_eval_at() */
 
 /*****************************************************************
 *

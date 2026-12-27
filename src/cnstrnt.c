@@ -55,68 +55,56 @@ void constraint_free(struct constraint *con)
 
 /******************************************************************
 *
-*  Function: constr_proj()
+*  Function: eval_constr()
 *
-*  Purpose:  projection on level-set constraints.
-*
-*  Explanation:  Projecting a point or vector onto constraints
-*      requires finding an appropriate linear combination of
-*      constraint gradients c[i]*grad(f[i]) where c[i] = (inv A)*B,
-*      where B is an appropriate vector (input) and 
-*                A[i][j] = <grad(f[i]),grad(f[j])>.
-*      The linear combination is returned.
-*      Function return value is number of hit constraints. 
+*  Purpose:  Value and gradient of a constraint at a point where the vertex
+*            v_id is or may be.  If it was projected to that very point, the
+*            results are there already.
 */
 
-
-int constr_proj(
-  int mode,  /* TANGPROJ for vector projection of b to tangent plane,
-                        (note return is normal component of b!)
-              PLAINPROJ for using input b as right side 
-                        (note return is offset from constraints!)*/
-  int concount,  /* how many constraints */
-  struct constraint **constr,  /* array of pointers to constraints */
-  REAL *coord,  /* coordinates of point for evaluating functions */
-  REAL *b,        /* vector to project */
-  REAL *combo,  /* desired linear combination */
-  int *conlist,  /* list of constraint numbers; for returning hits */
-  int detect_flag, /* set if want to detect one-sided constraints */
-  vertex_id v_id /* vertex for DETECT mode, or passing on to constraint eval */
+void eval_constr(
+  struct constraint *con,
+  REAL *x,
+  vertex_id v_id,
+  element_id q_id,  /* reference element for the formula */
+  REAL *fval,
+  REAL *grad
 )
 {
+  if ( EF_HAS_ENTRY(con->formula,x) && ef_eval_at(con->formula,x,v_id,fval,grad,0) )
+    return;
+  eval_all(con->formula,x,SDIM,fval,grad,q_id);
+} // end eval_constr()
+
+/******************************************************************
+*
+*  Function: constr_combine()
+*
+*  Purpose:  The linear combination of constr_proj(), below, from the
+*            gradients of the constraints.
+*/
+
 /* maximum number of hit constraints */
 #define MAXCONSTR MAXCOORD
+
+static void constr_combine(
+  int mode,      /* TANGPROJ or PLAINPROJ */
+  int concount,
+  REAL grad[][MAXCOORD],
+  REAL *b,
+  REAL *combo
+)
+{
   int i,j;
-  REAL grad[MAXCONSTR][MAXCOORD];     /* gradients of constraints */
   REAL c[MAXCONSTR];                  /* combination coefficients */
   REAL r[MAXCONSTR];                  /* constructed right side B */
-  REAL fval;                          /* value of constraint      */
   REAL *bb;                           /* pointer to right side    */
   MAT2D(a,MAXCONSTR,MAXCONSTR);       /* matrix for projection    */
-  
-  if ( concount > MAXCONSTR ) 
-  { sprintf(errmsg,
-     "Trying to project vertex %s on more constraints, %d, than allowed, %d.",
-     ELNAME(v_id),concount,MAXCONSTR);  
-     if ( conlist )
-     { sprintf(errmsg+strlen(errmsg),"    Projecting on constraints ");
-        for ( i = 0 ; i < concount ; i++ )
-        sprintf(errmsg+strlen(errmsg)," %s",get_constraint(conlist[i])->name);
-        strcat(errmsg,".  Maybe redundant one-sided constraints?");
-     }
-     strcat(errmsg,"\n");
-     kb_error(1791,errmsg,RECOVERABLE);
-  }
 
-  if ( concount <= 0 ) 
-  { for ( j = 0 ; j < SDIM ; j++ )
-       combo[j] = 0.0;     
-    return concount;
+  if ( concount <= 0 )
+  { for ( j = 0 ; j < SDIM ; j++ ) combo[j] = 0.0;
+    return;
   }
-
-  /* calculate gradients */
-  for ( i = 0 ; i < concount ; i++ )     
-      eval_all(constr[i]->formula,coord,SDIM,&fval,grad[i],v_id);
 
   /* maybe construct right side for vector projection */
   if ( mode == TANGPROJ )
@@ -151,7 +139,68 @@ int constr_proj(
     for ( j = 0 ; j < concount ; j++ )
       combo[i] += c[j]*grad[j][i];
   }
-  
+} // end constr_combine()
+
+/******************************************************************
+*
+*  Function: constr_proj()
+*
+*  Purpose:  projection on level-set constraints.
+*
+*  Explanation:  Projecting a point or vector onto constraints
+*      requires finding an appropriate linear combination of
+*      constraint gradients c[i]*grad(f[i]) where c[i] = (inv A)*B,
+*      where B is an appropriate vector (input) and 
+*                A[i][j] = <grad(f[i]),grad(f[j])>.
+*      The linear combination is returned.
+*      Function return value is number of hit constraints. 
+*/
+
+
+int constr_proj(
+  int mode,  /* TANGPROJ for vector projection of b to tangent plane,
+                        (note return is normal component of b!)
+              PLAINPROJ for using input b as right side 
+                        (note return is offset from constraints!)*/
+  int concount,  /* how many constraints */
+  struct constraint **constr,  /* array of pointers to constraints */
+  REAL *coord,  /* coordinates of point for evaluating functions */
+  REAL *b,        /* vector to project */
+  REAL *combo,  /* desired linear combination */
+  int *conlist,  /* list of constraint numbers; for returning hits */
+  int detect_flag, /* set if want to detect one-sided constraints */
+  vertex_id v_id /* vertex for DETECT mode, or passing on to constraint eval */
+)
+{
+  int i,j;
+  REAL grad[MAXCONSTR][MAXCOORD];     /* gradients of constraints */
+  REAL fval;                          /* value of constraint      */
+
+  if ( concount > MAXCONSTR ) 
+  { sprintf(errmsg,
+     "Trying to project vertex %s on more constraints, %d, than allowed, %d.",
+     ELNAME(v_id),concount,MAXCONSTR);  
+     if ( conlist )
+     { sprintf(errmsg+strlen(errmsg),"    Projecting on constraints ");
+        for ( i = 0 ; i < concount ; i++ )
+        sprintf(errmsg+strlen(errmsg)," %s",get_constraint(conlist[i])->name);
+        strcat(errmsg,".  Maybe redundant one-sided constraints?");
+     }
+     strcat(errmsg,"\n");
+     kb_error(1791,errmsg,RECOVERABLE);
+  }
+
+  if ( concount <= 0 ) 
+  { for ( j = 0 ; j < SDIM ; j++ )
+       combo[j] = 0.0;     
+    return concount;
+  }
+
+  /* calculate gradients */
+  for ( i = 0 ; i < concount ; i++ )     
+      eval_constr(constr[i],coord,v_id,v_id,&fval,grad[i]);
+
+  constr_combine(mode,concount,grad,b,combo);
   return concount;
 
 } /* end constr_proj() */
@@ -209,7 +258,7 @@ int constr_proj_matrix(
   
     /* calculate gradients */
     for ( i = 0 ; i < concount ; i++ )     
-      eval_all(constr[i]->formula,coord,SDIM,&fval,grad[i],v_id);
+      eval_constr(constr[i],coord,v_id,v_id,&fval,grad[i]);
   
     /* orthonormalize */
     concount = gram_schmidt(grad,concount,SDIM);
@@ -286,7 +335,7 @@ int constr_proj_matrix_wall(
   
     /* calculate gradients */
     for ( i = 0 ; i < concount ; i++ )     
-      eval_all(constr[i]->formula,coord,SDIM,&fval,grad[i],v_id);
+      eval_constr(constr[i],coord,v_id,v_id,&fval,grad[i]);
   
     /* orthonormalize */
     concount = gram_schmidt(grad,concount,SDIM);
@@ -420,7 +469,9 @@ int project_v_constr(
   struct constraint *con[MAXCONHIT],*thiscon;
   int oncount = 0;
   REAL f[MAXCONHIT],delta[MAXCOORD];
-  int j,itercount = 0;
+  int i,j,itercount = 0;
+  int slopes;
+  REAL grad[MAXCOORD];
   REAL diff,totaldiff;
   int walls = 0;  /* total number of constraints vertex is on */
   REAL maxdiff;
@@ -430,6 +481,8 @@ int project_v_constr(
   int onmap[MAXCOORD]; /* indexes in conmap of con[] */
   int held[MAXCOORD];  /* one-sided constraints to stay on, */
   int heldcount = -1;  /* or -1 for those marked as hit */
+  REAL grads[MAXCOORD][MAXCOORD]; /* gradients of con[], */
+  int have[MAXCOORD];             /* if already evaluated */
 
   if ( one_sided_reset == RESET_ONESIDEDNESS )
     clear_v_constraint_status(v_id);  // moved from inside loop, so 1-sided con is sticky
@@ -446,7 +499,13 @@ int project_v_constr(
     for ( j = 1, oncount = 0 ; j <= (int)conmap[0] ; j++ )
     {
       thiscon = get_constraint(conmap[j]);
-      diff = eval(thiscon->formula,x,v_id,NULL);
+      /* The gradient comes along, except for a one-sided constraint that
+         probably does not apply. */
+      slopes = 0;
+      if ( EF_HAS_ENTRY(thiscon->formula,x) &&
+           (!(thiscon->attr & (NONNEGATIVE|NONPOSITIVE)) || (conmap[j] & CON_HIT_BIT)) )
+        slopes = ef_eval_at(thiscon->formula,x,v_id,&diff,grad,1);
+      if ( !slopes ) diff = eval(thiscon->formula,x,v_id,NULL);
       if ( !v_constr_applies(conmap,j,diff,held,heldcount) ) continue;
       if ( fabs(diff) > maxdiff ) 
       { maxdiff = fabs(diff); dcon = conmap[j]&CONMASK; }
@@ -455,6 +514,9 @@ int project_v_constr(
       { f[oncount] = -diff;
         con[oncount] = thiscon;
         onmap[oncount] = j;
+        have[oncount] = slopes;
+        if ( slopes )
+          for ( i = 0 ; i < SDIM ; i++ ) grads[oncount][i] = grad[i];
       }
       oncount++;
     }
@@ -466,6 +528,7 @@ int project_v_constr(
       { held[j] = onmap[j];
         con[j] = get_constraint(conmap[onmap[j]]);
         f[j] = -eval(con[j]->formula,x,v_id,NULL);
+        have[j] = 0;
       }
       if ( one_sided_reset == RESET_ONESIDEDNESS )
         clear_v_constraint_status(v_id);
@@ -483,7 +546,9 @@ int project_v_constr(
     }
     if ( totaldiff < web.tolerance ) break;
 
-    constr_proj(PLAINPROJ,oncount,con,x,f,delta,NULL,NO_DETECT,v_id);
+    for ( j = 0 ; j < oncount ; j++ )
+      if ( !have[j] ) eval_constr(con[j],x,v_id,v_id,&diff,grads[j]);
+    constr_combine(PLAINPROJ,oncount,grads,f,delta);
     for ( j = 0 ; j < SDIM ; j++ )
         x[j] += delta[j];
     itercount++;
@@ -931,7 +996,7 @@ void constr_spring_energy(edge_id e_id)
   { REAL *coord,ff,fs;
     REAL fval,grad[MAXCOORD];
     coord = get_coord(tail);
-    eval_all(constr[i]->formula,coord,SDIM,&fval,grad,e_id);
+    eval_constr(constr[i],coord,tail,e_id,&fval,grad);
     ff = SDIM_dot(grad,grad);
     if ( ff <= 0.0 )
     { sprintf(errmsg,
@@ -944,7 +1009,7 @@ void constr_spring_energy(edge_id e_id)
     sprenergy += fabs(fs)*sqrt(ss/ff)/12;
 
     coord = get_coord(head);
-    eval_all(constr[i]->formula,coord,SDIM,&fval,grad,e_id);
+    eval_constr(constr[i],coord,head,e_id,&fval,grad);
     ff = SDIM_dot(grad,grad);
     if ( ff <= 0.0 )
     { sprintf(errmsg,
@@ -1506,7 +1571,7 @@ int constr_basis(
   /* first calc constraint gradients */
   for ( i = 0 ; i < oncount ; i++ )     
   { grad[i] = ggrad[i];
-    eval_all(con[i]->formula,get_coord(v_id),SDIM,&fval,grad[i],v_id);
+    eval_constr(con[i],get_coord(v_id),v_id,v_id,&fval,grad[i]);
   }
 
   /* now get basis */

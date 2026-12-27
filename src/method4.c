@@ -589,7 +589,7 @@ REAL gap_energy(struct qinfo *e_info)
   { REAL *coord,ff,fs;
     REAL fval,grad[MAXCOORD];
     coord = e_info->x[0];
-    eval_all(constr[i]->formula,coord,SDIM,&fval,grad,e_id);
+    eval_constr(constr[i],coord,e_info->v[0],e_id,&fval,grad);
     ff = SDIM_dot(grad,grad);
     if ( ff <= 0.0 )
     { sprintf(errmsg,"Edge %s is on a CONVEX constraint at zero gradient.\n",
@@ -601,7 +601,7 @@ REAL gap_energy(struct qinfo *e_info)
     sprenergy += fabs(fs)*sqrt(ss/ff)/12;
 
     coord = e_info->x[1];
-    eval_all(constr[i]->formula,coord,SDIM,&fval,grad,e_id);
+    eval_constr(constr[i],coord,e_info->v[1],e_id,&fval,grad);
     ff = SDIM_dot(grad,grad);
     if ( ff <= 0.0 )
     { sprintf(errmsg,"Edge %s is on a CONVEX constraint at zero gradient.\n",
