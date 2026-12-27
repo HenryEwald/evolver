@@ -1,0 +1,27 @@
+Merge of main (90446210) into claude/fix-ledger (task 50), 2026-12-26
+
+Merge commit 3b5a3220. Conflicts: gui/mcp/hosttools.cpp (both help texts kept), gui/mcp/meshcleanup.cpp (restore limit of
+FIX-260 and restore after a spent budget of FIX-341, both kept), planning/gui/fix-ledger.md (all entries of both sides, 409,
+no number twice). FIX-336 to 345 got a class and origin that consistency.ps1 knows.
+
+Engine, CLI and MCP server built from 3b5a3220. GUI and units built from 3b5a3220, then again from 6cfef269, which changes
+only gui/verify_motion.cpp and gui/verify_secondorder.cpp. All copied to bin/ with cmp.
+
+On 3b5a3220
+  smoke, threaded-hessian, test_real_engine   PASS
+  thread-error, long-line, content, edge-delete and settings checks of the CLI   PASS
+  unit suites       484 suites, 16484 passed, 0 failed
+  test_mcp.py       PASS, 11 groups
+  routes            limit-search 1671/1671, regime-map 53/53, ui-sweep 2269/2269, critical-fill 42/42
+                    limit-search setup 1 to 6: 1186, 11, 10, 23, 41, 42, all PASS
+                    120 further routes: 118 PASS, motion and second-order FAIL (FIX-465)
+  ui-sweep has two checks fewer than before: one Recent files entry less in its two passes.
+
+FIX-465  runs of motion that pass, build before the merge against 3b5a3220
+  alone                    2 of 2     2 of 2
+  three side by side       1 of 3     1 of 3   (one failure before the merge was the frame rate comparison)
+  second-order on 3b5a3220: 344/344 in 4 of 4 repeats after its one failure.
+  After 6cfef269: six pairs side by side, motion 48/48 and second-order 344/344 in all six.
+
+NOT RUN  the serial routes, qa-forms, qa-inventory and qa-pairwise (they need the user's permission), and the long
+  channel-physics groups: no merged change touches their models.

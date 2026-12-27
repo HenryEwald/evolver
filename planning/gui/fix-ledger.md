@@ -6262,3 +6262,19 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 49)
 - Triage: a process that never started sends no exit. The worker now also counts as closed when the engine failed and has no process.
 - Status: Fixed in 7abb801c, [checks](validation/fix-ledger/final/checks.txt)
+
+### FIX-465: Routes motion and second-order can fail beside other routes without a program fault
+
+- Date: 2026-12-26
+- Build: merge 3b5a3220; motion also on the build before the merge (7abb801c)
+- Kind: broken
+- Class: harness
+- Origin: existing
+- Tried: the affected routes after the merge of main, then repeated runs alone and side by side.
+- Observed: motion fails "Ctrl+End scrolls to the end and clears the pill" in most runs beside other routes and passes alone, on both builds. second-order failed "lanczos-count: control completes" in 1 of 5 runs.
+- Expected: a pass.
+- Evidence: gui/verify_motion.cpp, gui/verify_secondorder.cpp
+- Workaround: run them alone
+- Session: Claude Code, 2026-12-26 (fix-ledger relay, task 50)
+- Triage: Ctrl+End is a shortcut and needs the active window. second-order still had the 120 ms wait that FIX-460 replaced elsewhere; this cause was read from the code, not traced in the failed run.
+- Status: Fixed in 6cfef269, [checks](validation/fix-ledger/final/merge-main.txt)
