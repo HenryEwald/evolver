@@ -12659,18 +12659,18 @@ yyreduce:
 
   case 172:
 #line 721 "command.yac"
-    { (yyval).i = makenode(HESSIAN_SEEK_NODE,0,0); /* qagd */ ;}
+    { (yyval).i = makenode((yyvsp[0]).i==SOLVE_WORD ? SOLVE_NODE : HESSIAN_SEEK_NODE,0,0); /* qagd */ ;}
     break;
 
   case 173:
 #line 722 "command.yac"
-    { REAL_CHECK((yyvsp[0])); (yyval).i = makenode(HESSIAN_SEEK_NODE,(yyvsp[0]).i,0); /* qage */ ;}
+    { REAL_CHECK((yyvsp[0])); (yyval).i = makenode((yyvsp[-1]).i==SOLVE_WORD ? SOLVE_NODE : HESSIAN_SEEK_NODE,(yyvsp[0]).i,0); /* qage */ ;}
     break;
 
   case 174:
 #line 723 "command.yac"
     { kb_error(2364,                                   /* qagf */
-   "Syntax: HESSIAN_SEEK   or   HESSIAN_SEEK maxstepsize\n", Q_ERROR); /* qagg */ ;}
+   (yyvsp[-1]).i==SOLVE_WORD ? "Syntax: SOLVE   or   SOLVE steplimit\n" : "Syntax: HESSIAN_SEEK   or   HESSIAN_SEEK maxstepsize\n", Q_ERROR); /* qagg */ ;}
     break;
 
   case 175:

@@ -692,6 +692,7 @@ have a sentence-like structure and start with a verb.
 <li><a href="#showq">SHOWQ</a>
 <li><a href="#simplex_to_fe">SIMPLEX_TO_FE</a>
 <li><a href="#sobolev">SOBOLEV</a>
+<li><a href="#solve">SOLVE</a>
 <li><a href="#sprintf">SPRINTF</a>
 <li><a href="#subcommand">SUBCOMMAND</a>
 <li><a href="#system">SYSTEM</a>
@@ -2807,6 +2808,40 @@ methods.  But if you have just a simple soap film far, far from
 the minimum, then this method can make a big first step.
 SOBOLEV_SEEK will do an energy-minimizing search in the
 direction. 
+
+<hr>
+<a name="solve"></a><h2>SOLVE</h2>
+<a href="#command language">Main prompt command</a>.
+Moves the surface toward an equilibrium with steps like those of
+<a href="#hessian_seek">hessian_seek</a>, and stops when the next step would
+lower the energy by a negligible amount.
+Syntax:
+<pre>
+SOLVE
+SOLVE <em><a href="syntax.htm#expr">expr</a></em>
+</pre>
+where <em>expr</em> is an optional limit on the number of steps, a whole
+number. The default limit is 50. As with
+<a href="#hessian command">hessian</a>, do a few 'g' steps first, so the
+pressures are set.
+Each step prints a line like that of hessian_seek, and a last line tells how
+the command ended. The result is also in these read-only variables:
+<ul>
+<li><a name="solve_status"></a><tt>solve_status</tt>:
+0 converged and stable; 1 converged with gradient steps;
+2 step limit reached; 3 stationary but unstable, so not a minimum;
+4 stopped by the user; 5 failed. Status 1 is not used yet.
+<li><a name="solve_steps"></a><tt>solve_steps</tt>: the number of steps done.
+<li><a name="solve_decrement"></a><tt>solve_decrement</tt>: the energy
+decrease that was predicted at the start of the last step.
+</ul>
+Example:
+<pre>
+g 5; solve; if solve_status != 0 then print "not converged"
+</pre>
+A procedure, function, variable or attribute of your own that is named
+<tt>solve</tt> takes the place of this command for as long as it exists.
+Do not define such a name in a file whose procedures use the command.
 
 <hr>
 <a name="sprintf"></a><h2>SPRINTF</h2>

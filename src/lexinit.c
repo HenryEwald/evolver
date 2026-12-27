@@ -252,6 +252,7 @@ void reset_web()
   hessian_linear_metric_flag = 0;
   hess_move_con_flag = 1;
   eigen_neg = eigen_pos = eigen_zero = 0;
+  solve_status = SOLVE_CONVERGED; solve_steps = 0; solve_decrement = 0.0;
   innerflag = outerflag = 1;
   normal_sq_mean_curvature_mi = -1;
   eff_area_sq_mean_curvature_mi = -1;

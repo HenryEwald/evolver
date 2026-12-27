@@ -116,6 +116,8 @@ cmake -P scripts/smoke.cmake
   `py -3 scripts/settings-check.py <evolver>` (dump, reload and next model, seconds).
 - For changes to `exprint.c` or operator precedence in `command.yac`, run
   `py -3 scripts/expression-check.py <evolver>` (print, reload and compare values, seconds).
+- For changes to the `solve` command or how the lexer finds it (`solve_is_name()` in `datafile.lex`), run
+  `py -3 scripts/solve-check.py <evolver>` (syntax, dumps, user names `solve`, status variables, seconds).
 - For changes to `iterate.c`, `reuse.c` or the autopop code, run
   `py -3 scripts/iterate-check.py <evolver>` (step choice, rollback and volume passes left out, seconds).
 - For changes to `reverse_orientation`, string body assignment or facetedge links, run

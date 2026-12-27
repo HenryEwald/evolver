@@ -35,6 +35,7 @@ static int  spot = 0;
 static char errbuff[ERRBUFFSIZE+4];  /* for reporting spot of error */
 static int  errspot;
 extern int ubuff_spot;
+extern char *unput_buff;
 
 struct ckey { char *name; int token; } const_expr_keywords[] =
 {
@@ -67,6 +68,10 @@ int err_tok_gen_flag;  /* whether -E option in effect */
 
 static int in_parser_flag;  /* set while the expression parser asks for a token */
 
+/* for the command "solve", which can also be a name of the user */
+static int solve_defined_here;  /* the command being parsed assigns to it */
+static int lexing_name;  /* identcase() has been called from kblex() */
+
 /***********************************************************************
 * function: kb_yylex()
 * purpose: to be called to get next token.
@@ -81,6 +86,7 @@ int kb_yylex(YYSTYPE *lvalp  /* for pure parser destination for yylval */)
 
   if ( unput_tok_count ) 
   { tok = unputted_tok[--unput_tok_count]; 
+    if ( tok == COMMAND_START_TOK ) solve_defined_here = 0;
   }
   else 
   { 
@@ -581,6 +587,7 @@ struct ckey command_keywords[] =
   {"on_method_instance",ON_METHOD_INSTANCE_TOK},
   {"hessian",HESSIAN_TOK},
   {"hessian_seek",HESSIAN_SEEK_TOK},
+  {"solve",HESSIAN_SEEK_TOK},   /* told apart by yylval.i, see SOLVE_WORD */
   {"hessian_menu",HESSIAN_MENU_TOK},
   {"help",HELP_TOK},
   {"quit",QUIT_TOK},
@@ -938,6 +945,9 @@ struct ckey internal_variables[] = {
   {"eigen_neg",V_EIGENNEG},
   {"eigen_zero",V_EIGENZERO},
   {"eigenpos",V_EIGENPOS},
+  {"solve_status",V_SOLVE_STATUS},
+  {"solve_steps",V_SOLVE_STEPS},
+  {"solve_decrement",V_SOLVE_DECREMENT},
   {"eigenneg",V_EIGENNEG},
   {"eigenzero",V_EIGENZERO},
   {"total_time",V_TIME},
@@ -1622,6 +1632,63 @@ static int expression_attribute(int token)
   return 0;
 } /* end expression_attribute() */
 
+/******************************************************************
+*
+*  function: solve_is_name()
+*
+*  purpose: tell whether the word "solve" in a command is a name of the
+*           user, not the command. The command is newer than many files,
+*           so any name, and any place where a command cannot start,
+*           comes first. "tok" is still the token before the word.
+*
+*  return:  1 for a name, 0 for the command.
+*/
+
+static int solve_is_name(char *name)
+{ struct extra *ex;
+  char *c;
+  int i,n,type,colon,inside;
+  int ch = 0;
+  char seen[200];  /* only blanks and colons, so enough */
+
+  if ( !lexing_name ) return 0;  /* is_defined() */
+
+  if ( solve_defined_here || lookup_local_var(name) || symbol_lookup(name)
+       || lookup_global_hash(name,0,0,HASH_LOOK) )
+    return 1;
+  for ( type = 0 ; type < NUMELEMENTS ; type++ )
+    for ( i=0, ex=EXTRAS(type) ; i < web.skel[type].extra_count ; i++, ex++ )
+      if ( stricmp(name,ex->name) == 0 )
+        return 1;
+
+  switch ( tok )
+  { case COMMAND_START_TOK: case ';': case '{': case ')':
+    case THEN_TOK: case ELSE_TOK: case DO_TOK:
+    case ASSIGN_TOK: case PERM_ASSIGN_TOK: case REDEFINE_TOK:
+      break;
+    default: return 1;
+  }
+
+  /* An assignment follows? In braces the command goes on in any case, so
+     read ahead, even on the next line, and put back. Otherwise only look,
+     because reading at the end of the input could ask for more. */
+  inside = (brace_depth > 0) || (parens > 0);
+  i = ubuff_spot;
+  c = cmdptr;
+  for ( n = 0, colon = 0 ; n < (int)sizeof(seen) ; )
+  { if ( inside ) ch = kb_input_new();
+    else ch = i > 0 ? unput_buff[--i] : (c && *c) ? *(c++) : 0;
+    if ( ch ) seen[n++] = (char)ch;
+    if ( ch == ':' ) colon = 1;
+    else if ( colon || (ch != ' ' && ch != '\t' && ch != '\r' && ch != '\n') )
+      break;
+  }
+  if ( inside ) 
+    while ( n > 0 ) kb_unput(seen[--n]);
+  if ( ch == '=' ) solve_defined_here = 1;
+  return ch == '=';
+} /* end solve_is_name() */
+
 /****************************************************************************
 *
 *  function identcase()
@@ -1798,7 +1865,7 @@ int identcase(char *lexeme)
       keyptr = BSEARCH(command_keywords);
       if ( keyptr && in_parser_flag && !const_expr_flag )
         attr_tok = expression_attribute(keyptr->token);
-      if ( keyptr && !attr_tok ) 
+      if ( keyptr && !attr_tok && stricmp(lexeme,"solve") ) 
       { sprintf(errmsg,
          "Use of the keyword '%s' as an identifier is very ill-advised!\n",
            lexeme);
@@ -1807,10 +1874,13 @@ int identcase(char *lexeme)
     }
     else /* search keywords and internal variables */
     { 
+      int is_solve = !stricmp(lexeme,"solve");
       keyptr = BSEARCH(command_keywords);
+      if ( is_solve && solve_is_name(lexeme) ) keyptr = NULL;
       if ( keyptr ) 
       { if ( kb_stricmp(lexeme,"HELP") == 0 ) help_flag = 1;
         yylval.i = tok = keyptr->token;
+        if ( is_solve ) yylval.i = SOLVE_WORD;
         switch ( tok )
         { /* set verb_flag when expecting a command */
           case THEN_TOK: case ELSE_TOK: case DO_TOK: verb_flag = 1; break;
@@ -2913,7 +2983,9 @@ int kblex()
           }
           else
           {
+            lexing_name = 1;
             tok = identcase(yytext);
+            lexing_name = 0;
             goto kblex_exit;
           }
           break;

@@ -1422,6 +1422,7 @@ Tree:              WHERE_
 
       case HESSIAN_SADDLE_NODE:
       case HESSIAN_SEEK_NODE:
+      case SOLVE_NODE:
          list[listtop].type = type;
          if ( left ) 
          { list[listtop].left = left - listtop;

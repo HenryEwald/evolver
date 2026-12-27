@@ -361,6 +361,11 @@ void hessian_auto() /* automatic hessian */
 *  Return: best stepsize
 */
 
+/* for solve_command(): predicted energy decrease and number of negative
+   eigenvalues at the start of the last seek */
+static REAL seek_decrement;
+static int seek_negatives;
+
 REAL hessian_seek(REAL maxscale)
 { REAL best_scale;
   REAL *rhs=NULL,*X=NULL;
@@ -376,6 +381,8 @@ REAL hessian_seek(REAL maxscale)
   else if ( web.area_norm_flag )
     star_metric_setup(&S,&Met);
   sp_Hessian_solver(&S,rhs,&X);
+  seek_decrement = fabs(dot(rhs,X,S.N))/2;
+  seek_negatives = S.neg;
   best_scale = hessian_line_seek(&S,maxscale,X);
   hessian_exit(X);
   free_system(&S);
@@ -386,6 +393,74 @@ REAL hessian_seek(REAL maxscale)
   return best_scale;
 
 } // end hessian_seek()
+
+/**************************************************************
+*
+*  Function: solve_command()
+*
+*  Purpose: The solve command. Takes hessian_seek steps until the
+*           predicted energy decrease is negligible, and sets
+*           solve_status, solve_steps and solve_decrement.
+*/
+
+void solve_command(REAL steplimit)
+{ REAL scale,energy_scale;
+
+  if ( !(steplimit >= 0.0) || (steplimit > MAXINT) || (steplimit != floor(steplimit)) )
+    kb_error(8780,"SOLVE: The step limit must be a whole number, 0 or more.\n",
+       RECOVERABLE);
+
+  solve_status = SOLVE_FAILED;  /* if an error ends the command */
+  solve_steps = 0;
+  solve_decrement = 0.0;
+  energy_scale = fabs(web.total_energy);
+
+  for (;;)
+  { if ( breakflag ) { solve_status = SOLVE_STOPPED; break; }
+    if ( solve_steps >= steplimit ) { solve_status = SOLVE_LIMIT; break; }
+
+    scale = hessian_seek(10.);
+    recalc();
+    solve_steps++;
+    solve_decrement = seek_decrement;
+#ifdef FLOAT128
+    sprintf(msg,"%3d.  energy: %#*.*Qg  scale: %#g\n",solve_steps,
+        DWIDTH,DPREC,web.total_energy,(DOUBLE)scale);
+#elif defined(LONGDOUBLE)
+    sprintf(msg,"%3d.  energy: %#*.*Lg  scale: %#g\n",solve_steps,
+        DWIDTH,DPREC,web.total_energy,(DOUBLE)scale);
+#else
+    sprintf(msg,"%3d. %s: %#17.15g energy: %#17.15g  scale: %#g\n",
+        solve_steps,areaname,web.total_area,web.total_energy,scale);
+#endif
+    outstring(msg);
+
+    if ( fabs(web.total_energy) > energy_scale )
+      energy_scale = fabs(web.total_energy);
+    if ( solve_decrement <= 1e-12*energy_scale )
+    { solve_status = seek_negatives > 0 ? SOLVE_UNSTABLE : SOLVE_CONVERGED;
+      break;
+    }
+    if ( scale == 0.0 ) break;  /* no step lowers the energy */
+  }
+
+  switch ( solve_status )
+  { case SOLVE_CONVERGED: 
+      sprintf(msg,"Solve converged.  Steps: %d\n",solve_steps); break;
+    case SOLVE_UNSTABLE:
+      sprintf(msg,"Solve stopped at a state that is not a minimum.  Steps: %d\n",
+         solve_steps); break;
+    case SOLVE_LIMIT:
+      sprintf(msg,"Solve reached the step limit.  Steps: %d\n",solve_steps); break;
+    case SOLVE_STOPPED:
+      sprintf(msg,"Solve stopped by the user.  Steps: %d\n",solve_steps); break;
+    default:
+      sprintf(msg,"Solve failed: no step lowers the energy.  Steps: %d\n",
+         solve_steps); break;
+  }
+  outstring(msg);
+
+} // end solve_command()
 
 /*****************************************************************************
 *

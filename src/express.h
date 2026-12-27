@@ -393,6 +393,9 @@ struct eval_frame {  /* for access to parent eval's */
 #define V_DETORUS_EPSILON 2308
 #define V_NORMAL_CHANGE_LIMIT 2310
 #define V_DETURCK_FACTOR 2311
+#define V_SOLVE_STATUS 2312
+#define V_SOLVE_STEPS 2313
+#define V_SOLVE_DECREMENT 2314
 #define V_HIGH_BOUNDARY 2307
 #define V_HIGH_CONSTRAINT 2306
 #define V_STRING_CURVE_TOLERANCE 2303

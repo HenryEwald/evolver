@@ -28,6 +28,10 @@ typedef struct { int i;   /* standard integer yylval */
 #define YYSTYPE yystype
 extern YYSTYPE yylval;  /* parser terminal value */
 
+/* yylval.i of the word "solve", which shares HESSIAN_SEEK_TOK, so that
+   the parser tables stay as they are */
+#define SOLVE_WORD (-1)
+
 #endif
 
 // fixing weird bug with Bison 2.1 that puts in ";" after yyparse()

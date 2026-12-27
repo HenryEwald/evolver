@@ -1854,6 +1854,16 @@ extern void (*sp_ordering_func)(struct linsys *);
 /* to suppress a proliferation of warnings */
 extern int pos_def_warning_flag;
 extern int eigen_pos,eigen_neg,eigen_zero;  /* inertia of shifted hessian */
+extern int solve_status,solve_steps;  /* result of the last solve command */
+extern REAL solve_decrement;  /* predicted energy decrease at its last step */
+/* values of solve_status */
+#define SOLVE_CONVERGED 0  /* and stable */
+#define SOLVE_GRADIENT  1  /* converged with gradient steps */
+#define SOLVE_LIMIT     2  /* step limit reached */
+#define SOLVE_UNSTABLE  3  /* stationary but unstable */
+#define SOLVE_STOPPED   4  /* stopped by the user */
+#define SOLVE_FAILED    5
+#define SOLVE_STEPLIMIT 50  /* default step limit */
 extern int mat_index; /* number of negatives on diagonal */
 extern int mat_null; /* number of zeroes on diagonal */
 extern REAL hessian_epsilon; /* cutoff for diagonal elements */

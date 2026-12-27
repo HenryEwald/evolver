@@ -765,3 +765,4 @@
 #define                        ELSE_NODE 10760
 #define                   COND_ELSE_NODE 10761
 #define           MAKE_THREAD_LISTS_NODE 10762
+#define                       SOLVE_NODE 10763

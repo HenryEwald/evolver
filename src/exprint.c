@@ -1914,6 +1914,12 @@ void exprint_recur(
            exprint_recur(node+node->left,PREC_ARG);
          return;
    
+      case SOLVE_NODE:
+         sprintf(pos,"solve "); pos += strlen(pos);
+         if ( node->left )
+           exprint_recur(node+node->left,PREC_ARG);
+         return;
+
       case HESSIAN_SEEK_NODE:
          sprintf(pos,"hessian_seek "); pos += strlen(pos);
          if ( node->left )

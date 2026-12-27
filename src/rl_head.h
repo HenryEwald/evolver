@@ -261,6 +261,7 @@
 "soapfilm",
 "sobolev_mode",
 "sobolev_seek",
+"solve",
 "space_dimension",
 "spring_constant",
 "sprintf",

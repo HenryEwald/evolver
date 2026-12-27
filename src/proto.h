@@ -1255,6 +1255,7 @@ void vertex_average (int);
 void hessian_menu(void);
 void hessian_auto(void);
 REAL hessian_seek (REAL);
+void solve_command (REAL);
 REAL hessian_line_seek (struct linsys *,REAL,REAL*);
 void set_facet_body (facet_id ,body_id );
 

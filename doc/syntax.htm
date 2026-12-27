@@ -851,6 +851,9 @@ the values of read-only variables may not be changed by the user.
 </ul></td><td valign=top><ul>
 <li><a href="#self_sim_coeff"> self_sim_coeff</a>
 <li><a href="#simplex_representation"> simplex_representation</a>
+<li><a href="#solve_decrement"> solve_decrement</a>
+<li><a href="#solve_status"> solve_status</a>
+<li><a href="#solve_steps"> solve_steps</a>
 <li><a href="#space_dimension"> space_dimension</a>
 <li><a href="#string_curve_tolerance"> string_curve_tolerance</a>
 <li><a href="#surface_dimension"> surface_dimension</a>
@@ -1394,6 +1397,15 @@ Used as magnitude coefficent when
 <dt><a name="simplex_representation"> simplex_representation </a></dt>
 		<dd>Internal read-only variable.  Whether 
 the <a href="model.htm#simplex model">simplex model</a> is in effect.
+</dd>
+<dt><a name="solve_decrement"> solve_decrement </a></dt>
+		<dd>Internal read-only variable. Energy decrease predicted at the start of the last step of solve. See the <a href="commands.htm#solve">solve</a> command.
+</dd>
+<dt><a name="solve_status"> solve_status </a></dt>
+		<dd>Internal read-only variable. How the last solve command ended; 0 means converged and stable. See the <a href="commands.htm#solve">solve</a> command.
+</dd>
+<dt><a name="solve_steps"> solve_steps </a></dt>
+		<dd>Internal read-only variable. Number of steps of the last solve command. See the <a href="commands.htm#solve">solve</a> command.
 </dd>
 <dt><a name="space_dimension"> space_dimension </a></dt>
 		<dd>Internal read-only variable.     

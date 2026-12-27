@@ -2470,6 +2470,13 @@ void other_stuff(
         }
         break;
 
+    case SOLVE_NODE:
+       { REAL steplimit = SOLVE_STEPLIMIT;
+          if ( node->left ) steplimit = *(stacktop--);
+          solve_command(steplimit);
+       }
+       break;
+
     case HESSIAN_SADDLE_NODE:
        { REAL maxscale; 
           if ( node->left ) maxscale = *(stacktop--);
@@ -5558,6 +5565,12 @@ REAL get_internal_variable(int vartok /* token number of variable */)
       return web.pop_quad_to_quad_count;
     case V_WHERE_COUNT:
       return (REAL)web.where_count; 
+    case V_SOLVE_STATUS:
+      return (REAL)solve_status; 
+    case V_SOLVE_STEPS:
+      return (REAL)solve_steps; 
+    case V_SOLVE_DECREMENT:
+      return solve_decrement; 
     case V_EIGENPOS:
       return (REAL)eigen_pos; 
     case V_EIGENNEG:

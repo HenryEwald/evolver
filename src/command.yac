@@ -718,10 +718,10 @@ vcommand: HESSIAN_SADDLE_TOK error { kb_error(2363,"Syntax: SADDLE   or   SADDLE
    Q_ERROR); }
 
 /**************************************************************************/
-vcommand: HESSIAN_SEEK_TOK { $$.i = makenode(HESSIAN_SEEK_NODE,0,0); /* qagd */ }
-vcommand: HESSIAN_SEEK_TOK  rexpr { REAL_CHECK($2); $$.i = makenode(HESSIAN_SEEK_NODE,$2.i,0); /* qage */ }
+vcommand: HESSIAN_SEEK_TOK { $$.i = makenode($1.i==SOLVE_WORD ? SOLVE_NODE : HESSIAN_SEEK_NODE,0,0); /* qagd */ }
+vcommand: HESSIAN_SEEK_TOK  rexpr { REAL_CHECK($2); $$.i = makenode($1.i==SOLVE_WORD ? SOLVE_NODE : HESSIAN_SEEK_NODE,$2.i,0); /* qage */ }
 vcommand: HESSIAN_SEEK_TOK error { kb_error(2364,                                   /* qagf */
-   "Syntax: HESSIAN_SEEK   or   HESSIAN_SEEK maxstepsize\n", Q_ERROR); /* qagg */ }
+   $1.i==SOLVE_WORD ? "Syntax: SOLVE   or   SOLVE steplimit\n" : "Syntax: HESSIAN_SEEK   or   HESSIAN_SEEK maxstepsize\n", Q_ERROR); /* qagg */ }
 /**************************************************************************/
 
 vcommand:  COUNTS_TOK  { $$.i = makenode(COUNTS_NODE,0,0); /* qagh */ }
