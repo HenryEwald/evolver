@@ -86,9 +86,9 @@ All on the clean final build:
 - `newton-designs.py` and `solve-prisms.py`: the energies recorded in Tasks 22 and 23.
 - 487 of 487 GUI unit suites, `test_mcp.py` (11 groups), and 25 of 25 GUI routes off the visible desktop, 11 of them fluid.
 - `determinism.ps1 -Quick`: 20 of 20 models give the same digits at p 1, 2, 4 and 8.
-- **Not run on the final build:** the eight fluid routes that take keyboard focus (fluid-core, fluid-physics, fluid-multiphase,
-  fluid-results, fluid-templates, fluid-walls, tank-reference, fluid-vanes). They passed in Task 23, before the changes of
-  Tasks 25 to 33. They need the user's permission, because they take over the desktop.
+- The eight fluid routes that take keyboard focus (fluid-core, fluid-physics, fluid-multiphase, fluid-results, fluid-templates,
+  fluid-walls, tank-reference, fluid-vanes), run on the desktop with the user's permission: 8 of 8 pass, 1349 checks, no
+  retries, 865 s.
 
 ## Targets
 
@@ -123,4 +123,3 @@ All on the clean final build:
 1. The merge into `main`.
 2. The default number of threads (D-294): 8 is proposed for the GUI and interactive MCP engines. It is still 1.
 3. D-293, that `solve` slides vertices along the film: chosen by a session, not confirmed.
-4. Permission for the eight serial fluid routes on the final build.

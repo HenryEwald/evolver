@@ -1,7 +1,8 @@
 # Engine overhaul: performance plan
 
-Status: work finished on 2026-12-27; not marked done until the eight serial fluid
-routes have run on the final build, which needs the user's permission. Results are
+STATUS: DONE
+
+Status: done on 2026-12-27. The merge into `main` is the user's decision. Results are
 in [the summary](validation/engine-overhaul/summary.md), task states in
 [the ledger](engine-overhaul-loop/LEDGER.md).
 Replaces: [the October performance plan](archive/2026-10-25-engine-performance-plan.md),
