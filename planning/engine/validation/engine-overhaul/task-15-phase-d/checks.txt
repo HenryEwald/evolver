@@ -1,0 +1,47 @@
+Task 15: phase D check and block callbacks, 2026-12-27
+TDM-GCC 10.3.0, Release, headless. T14 = the build of 247a5ba9, now = the build of f393d677.
+
+Profile method: call stacks of the main thread about every 0.3 ms (2 runs), build with -g, -p1; percent of the samples inside
+the iteration, setup left out. About 800 to 1200 samples each (vane 317), so a share is good to 1 or 2 points.
+
+Decision on block callbacks: plug, g 30, T14
+  calc_quants and calc_quant_grads with all they call 56.4%, of which running tapes (ef_run_many) 15.3%
+  so calls, gathering and integral arithmetic          41%, above the limit of 25%: built
+  the largest: mat_mult 13.9 (Gauss points), calc_quants 7.4, point_formulas 3.6, stack probes 2.8, q_facet_setup 2.6
+  now: 34.5% of a shorter iteration, tapes 6.0% (ef_eval_block)
+
+What remains above 5%, self time, now
+  plug             facet_volume_l 10.2, ef_run_many 8.4 (constraint content), block_add 7.2, ef_eval_block 6.0, ef_run 5.8,
+                   calc_quants 5.1
+  plugr            facet_volume_l 19.7, block_add 9.4, ef_run 5.5, ef_eval_block 5.5
+  sleeve           facet_volume_l 14.8, block_add 9.0, calc_quants 7.0, ef_run 5.9, ef_eval_block 5.6, facet_energy_l 5.5,
+                   quant_block_take 5.3
+  vane, g 300      ef_run 12.6, project_v_constr 5.4
+  spline, g 100    ef_run_many 16.1, ef_run 10.1, mat_mult 5.1
+With callees, in the plug: trial_energy 51.6, project_all 56.7, calc_content 48.1. Phase E is to call these less often.
+
+CPU time, new / T14, one thread, least of at least 5 runs (bench.ps1)
+  plug 0.755  sleeve 0.765  enddrop 0.812  circleplug 0.800  vane 0.968  mound4 (no such integrals) 1.001
+
+New / frozen baseline: CPU time, and wall time
+  plug 0.252 0.270     plugr 0.292 0.313       sleeve 0.326 0.349  enddrop 0.284 0.334  circleplug 0.232 0.252
+  spline 0.258 0.280   vane 0.668 0.727 (mostly startup)            tube 0.293 0.346     cube7 0.360 0.361
+Phase D target, plug g 30 twice as fast as the baseline: met, 4.0 times in CPU time and 3.7 in wall time.
+
+gate.ps1 -Level phase -Class roundoff                  29 of 29 parts, 80 s
+parity.py --class identical --ignore-memory, against T14   27 of 27 models; the work space adds 396 KB to "Total data memory"
+parity.py --class roundoff against build-baseline, EVOLVER_BLOCKS=check   27 of 27 models
+All 27 rows, full work, blocks off, on and check, -p1  the same output, except that memory line; at -p4 in check mode no error
+formula-check.py, seeds 1 to 5                         0 failed
+  new cases: nine instances on one facet, few elements in an instance, reversed elements, points where only the tree
+  has a value, 20 Gauss points, conjugate gradient, four threads, and a variable that one formula assigns for another
+
+Does formula-check.py notice a fault? One change at a time (number of failures)
+  uncompiled formulas ignored 3; signs of the wrong elements 8; normals of the wrong elements 8; failing point accepted 4;
+  sign in the normal 17; edge gradient 12; facet gradient 17; wrong first slot 20; thread list 1; old index in the threaded
+  loop 5
+  Without effect: the spare point of an odd block not set (never read), and the reset after an element that is not in the
+  block (a block always starts at the element asked for).
+
+Older defect found and fixed: m_calc_quant_grads() took the quantity number of a gradient from mi->quants[j] with a j left over
+  from another loop, instead of the quantity's own index. fixvol.c reads that number to get a pressure.

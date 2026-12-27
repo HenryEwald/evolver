@@ -68,8 +68,8 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 11 Second derivatives | done | `e0c5ab6a` | Same check, order 2; all 323 benchmark formulas compile at order 2, none refused; `validation/engine-overhaul/task-11-second-derivatives/checks.txt` |
 | 12 Engine hookup | done | `bd04b087` | Roundoff parity 27 of 27, also in check mode; phase gate 29 of 29; plug 0.57, sleeve 0.68, enddrop 0.58, tube 0.56 of the T11 CPU time; `validation/engine-overhaul/task-12-formulas-in-engine/checks.txt` |
 | 13 Vector integrals | done | `1c122295` | Plug `FORMULA` phase 5.2 times shorter than at the end of phase C; plug 0.76, sleeve 0.76, enddrop 0.79, tube 0.72 of the T12 CPU time; closed Hessian form equals the old loop to 3.2e-15; `validation/engine-overhaul/task-13-integrals/checks.txt` |
-| 14 Constraints and gap | done | this commit | enddrop 0.86, tube 0.93, plug 0.86 of the T13 CPU time; roundoff parity 27 of 27, phase gate 29 of 29; `validation/engine-overhaul/task-14-constraints/checks.txt` |
-| 15 Phase D check | todo | | |
+| 14 Constraints and gap | done | `247a5ba9` | enddrop 0.86, tube 0.93, plug 0.86 of the T13 CPU time; roundoff parity 27 of 27, phase gate 29 of 29; `validation/engine-overhaul/task-14-constraints/checks.txt` |
+| 15 Phase D check | done | `f393d677` | Phase D target met: plug 4.0 times as fast as the baseline (target 2); block functions built (calls and gathering were 41% of the plug), plug 0.755 of the T14 CPU time; phase gate 29 of 29; `validation/engine-overhaul/task-15-phase-d/checks.txt` |
 | 16 Reuse results | todo | | |
 | 17 Combined passes | todo | | |
 | 18 Gap second derivative | todo | | |
@@ -96,6 +96,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | A | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
 | B | 1.11 | 1.14 | 1.10 | 1.12 | not measured |
 | C | 1.14 | 1.15 | 1.12 | 2.77 | not measured |
+| D | 3.97 | 3.07 | 3.52 | 2.78 | not measured |
 
 ## Known failures at the baseline
 None.
@@ -160,6 +161,10 @@ None.
 | 17 | The content integrand of a constraint is a group, evaluated at all Gauss points of an edge | It was two thirds of the evaluations; the numbered steps alone gave no measurable gain |
 | 17 | Boundary formulas, constraint energy integrands and the quadratic model keep one tape for each component | The two target models do not use them |
 | 17 | The wall function in the gap energy needed no new tape | Task 12 already gives constraint formulas tapes of order 1, and of order 2 for the gap forces |
+| 18 | Block functions only fill in results; `calc_quants()` and `calc_quant_grads()` still add them element by element | Sums and forces keep their order, so every bit is the same |
+| 18 | Blocks are used only if all formulas of the pass on that element type are compiled | One that is not may assign a variable that the formulas on later elements read |
+| 18 | `EVOLVER_BLOCKS=off`, `on`, `check` | The switch the plan asks for; `check` raises error 8777 at the first different bit |
+| 18 | `m_calc_quant_grads()` now takes the quantity number from `quants[m]` | It used a leftover index; the serial loop was right |
 
 ## Tried and dropped
 | Session | What | Result |
