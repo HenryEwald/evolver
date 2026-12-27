@@ -106,10 +106,16 @@ void obstacleSolveHooks(GeneratedStudy &study) {
         if (!variable || variable->name != "fluid_solve")
             continue;
         QVector<Authoring::Statement> operations;
-        int go = 0;
+        int go = 0, stage = 0;
+        const int stages = int(std::count_if(statement.body.cbegin(), statement.body.cend(), [](const Authoring::Statement &s) {
+            return s.kind == Authoring::Statement::Kind::If && s.condition.startsWith("solve_status == 5");
+        })) - 1;
         for (const auto &operation : statement.body) {
             operations.append(operation);
             if (operation.actionId.startsWith("mesh.refine") || (operation.actionId == "evolve.go" && ++go % 2 == 0))
+                operations.append(call("fluid_obstacle_refine"));
+            // D-284: a solve stage ends with its fallback test. The final relaxation is left as certified.
+            else if (operation.kind == Authoring::Statement::Kind::If && operation.condition.startsWith("solve_status == 5") && ++stage <= stages)
                 operations.append(call("fluid_obstacle_refine"));
         }
         operations.append(call("fluid_obstacle_check"));

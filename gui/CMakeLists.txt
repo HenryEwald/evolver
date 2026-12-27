@@ -375,8 +375,8 @@ target_sources(evolver-gui-unit PRIVATE tests/test_wallrepresentation.cpp)
 target_sources(evolver-gui PRIVATE fluid/wallrepresentation.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/wallrepresentation.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_filmgen.cpp)
-target_sources(evolver-gui PRIVATE fluid/filmgen.cpp)
-target_sources(evolver-gui-unit PRIVATE fluid/filmgen.cpp)
+target_sources(evolver-gui PRIVATE fluid/filmgen.cpp fluid/newtonsolve.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/filmgen.cpp fluid/newtonsolve.cpp tests/test_newtonsolve.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_constraintrole.cpp)
 target_sources(evolver-gui PRIVATE fluid/constraintrole.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/constraintrole.cpp)
@@ -571,7 +571,7 @@ list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/templates.cpp fluid/designscene.c
   fluid/convexpieces.cpp fluid/obstacle.cpp fluid/freebody.cpp fluid/freebodyclearance.cpp
   fluid/freebodyintegration.cpp fluid/bodymoments.cpp fluid/obstacleunion.cpp
   fluid/obstacleprojection.cpp fluid/seedmesh.cpp fluid/obstacleprofiles.cpp fluid/filmgen.cpp
-  fluid/vaneset.cpp fluid/vaneprofiles.cpp fluid/zerovanegen.cpp fluid/seamseed.cpp fluid/seamprogram.cpp fluid/seedvariants.cpp)
+  fluid/vaneset.cpp fluid/vaneprofiles.cpp fluid/zerovanegen.cpp fluid/seamseed.cpp fluid/seamprogram.cpp fluid/seedvariants.cpp fluid/newtonsolve.cpp)
 list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/oracles.cpp fluid/report.cpp fluid/sweep.cpp fluid/sweepload.cpp
   fluid/sweepprocedure.cpp fluid/sweepintegration.cpp authoring/sourceimport.cpp authoring/validation.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdesigntools.cpp tests/test_mcpcadtools.cpp)

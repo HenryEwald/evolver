@@ -890,6 +890,20 @@ from iterations per refinement stage. Its default is 2,000, and its supported
 range is 1 through 1,000,000. Increasing it keeps the convergence tolerance
 unchanged; reaching the limit does not establish convergence. MCP
 <code>set_study</code> exposes the same <code>convergence_iterations</code> field.</p>
+<p>Study's <strong>Solver</strong> choice, <code>study.solver</code> in a design
+file and in MCP <code>set_study</code>, selects how the generated
+<code>fluid_solve</code> relaxes the surface (D-284). <strong>Newton (solve)</strong>
+uses the engine's <a href="../doc/commands.htm#solve"><code>solve</code></a> command at each mesh level. On the final
+mesh it solves, slides the vertices along the surface with 40 gradient steps, and
+solves again. <code>fluid_relax_converged</code> is 1 only if <code>solve_status</code>
+is then 0 or 1. If <code>solve</code> fails (status 5), the gradient steps run
+instead; the tolerance, iterations per stage and maximum iterations apply to that
+fallback only. A result that is stationary but unstable (status 3) or at the step
+limit (status 2) does not count as converged. <strong>Gradient (g)</strong> is the earlier
+schedule. New designs use Newton. Designs without the field, including the
+templates, use Gradient and generate the same file as before. Newton cannot be
+combined with the three options below, and Zero (vane) studies always use
+their gradient schedule. Sweeps keep their own gradient relaxation.</p>
 <p>Study's <strong>Conjugate-gradient approach</strong> checkbox and MCP <code>set_study</code>'s boolean <code>conjugate_gradient</code> field control the same optional setting.</p>
 <p>A design file can request <code>study.conjugate_gradient: true</code> for a
 conjugate-gradient approach. The default is false. Supported volume schedules

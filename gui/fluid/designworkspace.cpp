@@ -506,7 +506,7 @@ void Shell::startUntitledDesign(WorkspaceReason reason)
     if (!browser)
         buildDesignWorkspace();
     selectWorkspace(Workspace::Design, reason);
-    auto next = Fluid::FluidDesign::empty();
+    auto next = Fluid::FluidDesign::created();
     next.userText.clear();
     replaceDesignDocument(next, {});
     renderDesign();

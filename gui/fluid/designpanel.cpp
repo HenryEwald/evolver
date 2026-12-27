@@ -877,7 +877,7 @@ bool Shell::runDesignAction(const QString &id)
         return showDesignPanel("Results");
     if(operation=="new") {
         if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
-        auto next = Fluid::FluidDesign::empty();
+        auto next = Fluid::FluidDesign::created();
         next.userText.clear();
         replaceDesignDocument(next, {});
         renderDesign();

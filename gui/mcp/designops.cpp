@@ -1,6 +1,7 @@
 #include "../fluid/studytransaction.h"
 #include "designops.h"
 #include "../fluid/units.h"
+#include "../fluid/newtonsolve.h"
 #include "../fluid/geometry.h"
 #include "../fluid/evaluator.h"
 #include "../fluid/historymodel.h"
@@ -51,7 +52,7 @@ bool applyOne(Fluid::FluidDesign &d, const QJsonObject &o, QString &error)
         {"set_tension", {"a","b","sigma"}}, {"set_contact_angle", {"fluid","wall","degrees"}},
         {"set_gravity", {"enabled","magnitude","direction","bond"}},
         {"set_acceleration", {"model","body","mu","body_radius","altitude","omega","axis","normal","cm","coefficient","tidal"}},
-        {"set_mesh", {"target_length","order"}}, {"set_study", {"refinements","iterations","tolerance","convergence_iterations","conjugate_gradient","hessian_interleave","fixed_scale_window"}},
+        {"set_mesh", {"target_length","order"}}, {"set_study", {"refinements","iterations","tolerance","convergence_iterations","conjugate_gradient","hessian_interleave","fixed_scale_window","solver"}},
         {"add_sketch", {"name","plane","offset","loops","circle","ellipse"}}, {"update_sketch", {"name","plane","offset","loops","circle","ellipse"}},
         {"add_feature", {"kind","name","role","fluid","dims","origin","rotation","sketch","distance","symmetric","gas_model"}},
         {"update_feature", {"kind","name","role","fluid","dims","origin","rotation","sketch","distance","symmetric","gas_model"}},
@@ -477,9 +478,10 @@ bool applyOne(Fluid::FluidDesign &d, const QJsonObject &o, QString &error)
         && count("convergence_iterations",d.study.convergenceIterations)
         && boolean("conjugate_gradient",d.study.conjugateGradient)
         && boolean("hessian_interleave",d.study.hessianInterleave)
-        && boolean("fixed_scale_window",d.study.fixedScaleWindow)
+        && boolean("fixed_scale_window",d.study.fixedScaleWindow) && text("solver",d.study.solver)
         && (!(d.study.hessianInterleave&&d.study.conjugateGradient) || fail("study hessian_interleave cannot be combined with conjugate_gradient"))
         && (!(d.study.fixedScaleWindow&&(d.study.conjugateGradient||d.study.hessianInterleave)) || fail("study fixed_scale_window cannot be combined with conjugate_gradient or hessian_interleave"))
+        && (Fluid::solverConflict(d.study).isEmpty() || fail(Fluid::solverConflict(d.study)))
         && ((d.study.convergenceIterations>=1 && d.study.convergenceIterations<=1000000) || fail("convergence_iterations must be in 1..1000000"));
 }
 }

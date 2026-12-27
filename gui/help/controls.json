@@ -33772,6 +33772,26 @@
       "since": "D-258"
     },
     {
+      "id": "design.studySolver",
+      "object": "studySolver",
+      "workspace": "design",
+      "title": "Solver",
+      "short": "Newton (solve) or gradient (g) steps for the generated solve.",
+      "what": "Newton relaxes each mesh level and the final mesh with the engine's solve command and certifies the result with solve_status. Gradient is the earlier schedule of g steps. New designs use Newton; older designs keep Gradient.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:studySolver",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "set",
+      "how": "One Design Undo step. Newton is refused together with conjugate gradients, Hessian interleaving or Fixed-scale window. Used by the next Solve.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-284"
+    },
+    {
       "id": "design.studyConjugateGradient",
       "object": "studyConjugateGradient",
       "workspace": "design",

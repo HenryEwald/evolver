@@ -265,6 +265,9 @@ struct Execution:std::enable_shared_from_this<Execution> {
     // warm fallback points rerun only its plain-gradient certificate. Weeding
     // here holds a ramped contact line jagged (R-66), so the mesh is left to relax.
     QString relaxText() const {
+        // D-284: the flag of the seed solve must not certify a later point.
+        if(design.study.solver=="newton")
+            return "fluid_relax_converged := 0;\nsolve;\nif solve_status <= 1 and breakflag == 0 then { fluid_relax_converged := 1 };\n";
         QString text;
         if(design.study.conjugateGradient) text+="conj_grad on;\ngo "+QString::number(design.study.iterations)+";\nconj_grad off;\n";
         // D-243: the same loop and stop, plus a normal-residual line every 10 steps for the convergence monitor.

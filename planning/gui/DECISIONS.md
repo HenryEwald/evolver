@@ -6665,3 +6665,29 @@ list. Evidence is in `validation/fix-ledger/threads/checks.txt`.
 - No `-p` option and `-p1` are the same thread count, so a new window has nothing
   waiting. A workspace's launch profile updates the stored values, so a later
   restart keeps it.
+
+## D-284 - New fluid designs solve with Newton steps (2026-12-27)
+
+Task 23 of the engine overhaul. The measurements are in
+`planning/engine/validation/engine-overhaul/newton-designs.md`.
+
+- `study.solver` is `gradient` or `newton`. A document without the field means
+  `gradient` and generates the same bytes as before; `gradient` is not written. New
+  documents (New design, the untitled design, `design_new` without a template) write
+  `newton`. Templates and `.fe` files opened without a design block keep `gradient`.
+- With `newton`, each `go` stage of `fluid_solve` becomes `solve`. The final mesh gets
+  `solve`, 40 gradient steps, and `solve` again: `solve` moves along the normals only,
+  and the steps between slide vertices along the surface, which lowers the energy
+  enough to end below the gradient schedule. These steps use conjugate gradients,
+  except for cylinder and box tank contacts (D-165). The volume ramp, refinement,
+  weeding and gap handling do not change.
+- `fluid_relax_converged` is 1 for a final `solve_status` of 0 or 1. Status 2 (step limit)
+  and 3 (stationary but unstable) leave it 0. After status 5 the gradient steps and the
+  convergence loop run, and the last step decides with the study tolerance. Existing
+  readers of the flag need no change; its name and `fluid_solve_energy` are reserved.
+- `newton` is refused with `conjugate_gradient`, `hessian_interleave` and
+  `fixed_scale_window`, on load, on edit and in the generator.
+- Zero (vane) studies keep their gradient program and give a notice: on the W4 ring
+  `solve` used every step it had and ended at a higher energy with crushed facets.
+  Sweeps keep their gradient relaxation.
+- Files generated with `newton` need an Evolver that has `solve`.

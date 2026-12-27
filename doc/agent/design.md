@@ -7,7 +7,8 @@ turns it into a datafile that the engine loads.
 ## Documents
 
 - `design_new` takes a template file stem (for example `15-zero-vane-tank`),
-  or no template for an empty, dimensionless document.
+  or no template for an empty, dimensionless document. The empty document uses
+  the Newton solver (`study.solver`, `evolver://guide/study`); templates keep the gradient one.
 - `design_open` reads the design embedded in an allowed `.fe` file.
 - `design_import` brings in STEP or IGES geometry (`evolver://guide/cad-import`).
 - `design_get` returns an authoring outline and generator diagnostics.

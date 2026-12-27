@@ -1,4 +1,5 @@
 #include "filmgen.h"
+#include "newtonsolve.h"
 #include "constraintrole.h"
 #include "mesher.h"
 #include "profiles.h"
@@ -488,17 +489,31 @@ GeneratedStudy generateFilms(const FluidDesign &design)
     command.kind = Authoring::Statement::Kind::Command;
     command.variable = solve.authorId;
     command.body.append(action("evolve.conjugate_gradient", {{"state", "off"}}));
+    const bool newton = design.study.solver == "newton";
+    if (newton) {
+        newtonVariables(out.program);
+        command.body.append(newtonReset(out.program));
+    }
+    // D-284: one relaxation of a level, by gradient steps or by solve.
+    auto relax = [&] {
+        return newton ? newtonStage(design.study.iterations)
+                      : QVector<Authoring::Statement>{action("evolve.go", {{"count", QString::number(design.study.iterations)}})};
+    };
     for (int level = 0; level < design.study.refinements; ++level) {
-        command.body.append(action("evolve.go", {{"count", QString::number(design.study.iterations)}}));
+        command.body += relax();
         command.body.append(action("mesh.equiangulate"));
         command.body.append(action("mesh.average"));
-        command.body.append(action("evolve.go", {{"count", QString::number(design.study.iterations)}}));
+        command.body += relax();
         command.body.append(action("mesh.refine"));
     }
-    command.body.append(action("evolve.go", {{"count", "40"}}));
-    auto converge = action("evolve.converge", {{"tolerance", emittedTolerance}, {"limit", QString::number(design.study.convergenceIterations)}});
-    converge.spelling = "letter";
-    command.body.append(converge);
+    if (newton) {
+        command.body += newtonFinish(out.program, design.study, emittedTolerance, false);
+    } else {
+        command.body.append(action("evolve.go", {{"count", "40"}}));
+        auto converge = action("evolve.converge", {{"tolerance", emittedTolerance}, {"limit", QString::number(design.study.convergenceIterations)}});
+        converge.spelling = "letter";
+        command.body.append(converge);
+    }
     out.program.statements.append(command);
     for (const auto &diagnostic : out.model.validate()) {
         if (diagnostic.severity == Authoring::Diagnostic::Error)

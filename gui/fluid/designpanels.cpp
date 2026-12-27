@@ -1,3 +1,4 @@
+#include "newtonsolve.h"
 #include "checksmodel.h"
 #include "../shell.h"
 #include "accelerationpanel.h"
@@ -808,12 +809,24 @@ void Shell::buildStudyForm(QFormLayout *form)
         bool ok=false;const int n=v.toInt(&ok);if(!ok||n<1||n>1000000)return false;
         d.study.convergenceIterations=n;return true;
     });
-    setting("Conjugate-gradient approach","studyConjugateGradient",design.study.conjugateGradient?"true":"false",[](auto &d,QString v){if(v=="true"&&(d.study.hessianInterleave||d.study.fixedScaleWindow))return false;d.study.conjugateGradient=v=="true";return true;},true,
-        "Default off. Approach with conjugate gradients, then use plain gradient for final 40 steps and the unchanged convergence loop. Unavailable for cylinder/box tank contacts, films and Zero (vane) studies; not proof of equilibrium. Cannot be combined with Hessian interleaving or fixed-scale window.");
-    setting("Hessian interleaving (experimental)","studyHessianInterleave",design.study.hessianInterleave?"true":"false",[](auto &d,QString v){if(v=="true"&&(d.study.conjugateGradient||d.study.fixedScaleWindow))return false;d.study.hessianInterleave=v=="true";return true;},true,
-        "Default off. Experimental, not scientifically qualified. Only one fixed-volume spherical gas feature and one spherical DomedTank wall (zero length, both dome aspects 1), without explicit nonspherical seeds, other active geometry, a variable wall offset or a sweep. Adds ten cycles of four plain-gradient steps and one Hessian seek with maximum scale 1 after the existing approach. Final 40 steps and convergence remain plain with unchanged tolerance and limit. Cannot be combined with conjugate gradients or fixed-scale window; not proof of equilibrium.");
-    setting("Fixed-scale window (experimental)","studyFixedScaleWindow",design.study.fixedScaleWindow?"true":"false",[](auto &d,QString v){if(v=="true"&&(d.study.conjugateGradient||d.study.hessianInterleave))return false;d.study.fixedScaleWindow=v=="true";return true;},true,
-        "Default off. Experimental, not scientifically qualified. Only one fixed-volume spherical gas feature and one spherical zero-length DomedTank wall with dome aspects 1, without other active geometry, explicit seeds, a variable offset or sweep. Fixes scale 0.001 before final 40 plain-gradient steps, then requires the full rolling 11-energy range to meet the existing tolerance within the existing final step cap. Cannot combine with conjugate gradients or Hessian interleaving. Not proof of equilibrium.");
+    // D-284: the solver of the generated fluid_solve.
+    auto solver=new QComboBox;solver->setObjectName("studySolver");
+    solver->addItem("Newton (solve)","newton");solver->addItem("Gradient (g)","gradient");
+    solver->setCurrentIndex(solver->findData(design.study.solver));
+    solver->setToolTip("Newton relaxes each mesh level and the final mesh with the engine's solve command, and certifies the result with solve_status. "
+        "It falls back to gradient steps where solve fails. Gradient is the earlier schedule. Newton cannot be combined with the three options below; Zero (vane) studies always use their gradient schedule.");
+    form->addRow("Solver",solver);
+    connect(solver,&QComboBox::activated,this,[this,solver](int index) {
+        auto after=design;after.study.solver=solver->itemData(index).toString();
+        if(const auto why=Fluid::solverConflict(after.study);!why.isEmpty()){notify(why);renderDesignPanels();return;}
+        applyDesignEdit(after,"Edit studySolver",designFieldId(design.id,"studySolver"));
+    });
+    setting("Conjugate-gradient approach","studyConjugateGradient",design.study.conjugateGradient?"true":"false",[](auto &d,QString v){if(v=="true"&&(d.study.hessianInterleave||d.study.fixedScaleWindow||d.study.solver=="newton"))return false;d.study.conjugateGradient=v=="true";return true;},true,
+        "Default off. Approach with conjugate gradients, then use plain gradient for final 40 steps and the unchanged convergence loop. Unavailable for cylinder/box tank contacts, films and Zero (vane) studies; not proof of equilibrium. Cannot be combined with the Newton solver, Hessian interleaving or fixed-scale window.");
+    setting("Hessian interleaving (experimental)","studyHessianInterleave",design.study.hessianInterleave?"true":"false",[](auto &d,QString v){if(v=="true"&&(d.study.conjugateGradient||d.study.fixedScaleWindow||d.study.solver=="newton"))return false;d.study.hessianInterleave=v=="true";return true;},true,
+        "Default off. Experimental, not scientifically qualified. Only one fixed-volume spherical gas feature and one spherical DomedTank wall (zero length, both dome aspects 1), without explicit nonspherical seeds, other active geometry, a variable wall offset or a sweep. Adds ten cycles of four plain-gradient steps and one Hessian seek with maximum scale 1 after the existing approach. Final 40 steps and convergence remain plain with unchanged tolerance and limit. Cannot be combined with the Newton solver, conjugate gradients or fixed-scale window; not proof of equilibrium.");
+    setting("Fixed-scale window (experimental)","studyFixedScaleWindow",design.study.fixedScaleWindow?"true":"false",[](auto &d,QString v){if(v=="true"&&(d.study.conjugateGradient||d.study.hessianInterleave||d.study.solver=="newton"))return false;d.study.fixedScaleWindow=v=="true";return true;},true,
+        "Default off. Experimental, not scientifically qualified. Only one fixed-volume spherical gas feature and one spherical zero-length DomedTank wall with dome aspects 1, without other active geometry, explicit seeds, a variable offset or sweep. Fixes scale 0.001 before final 40 plain-gradient steps, then requires the full rolling 11-energy range to meet the existing tolerance within the existing final step cap. Cannot combine with the Newton solver, conjugate gradients or Hessian interleaving. Not proof of equilibrium.");
     setting("Convergence tolerance","studyTolerance",design.study.tolerance,[](auto &d,QString v) {
         bool ok;
         const double t=v.toDouble(&ok);

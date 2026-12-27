@@ -2321,6 +2321,15 @@ its separate limit accepts 1 through 1,000,000. Reaching the limit does not
 certify convergence. MCP `set_study` exposes the same optional
 `convergence_iterations` field; the default adds no document JSON key.
 
+Study's **Solver** choice and `study.solver` (`newton` or `gradient`, D-284) in
+design files and MCP `set_study` select how `fluid_solve` relaxes the surface.
+`newton` uses the engine's `solve` at each level and at the end, falls back to
+the gradient steps on `solve_status` 5, and sets `fluid_relax_converged` from
+`solve_status`. A design without the field means `gradient` and generates the
+same bytes as before; new designs write `newton`. It is refused together with the
+three options below. Zero (vane) studies and sweeps keep their gradient relaxation.
+The generated file needs an Evolver with the `solve` command.
+
 Study's **Conjugate-gradient approach** checkbox and MCP `set_study`'s boolean `conjugate_gradient` field control the same optional setting.
 Design files can also request `study.conjugate_gradient: true` for a
 conjugate-gradient approach. It defaults to false and adds no JSON key when

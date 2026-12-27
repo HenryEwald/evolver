@@ -18,6 +18,7 @@
 #include "freebody.h"
 #include "bodymoments.h"
 #include "zerovanegen.h"
+#include "newtonsolve.h"
 #include "orbit.h"
 #include "spin.h"
 #include "../authoring/programsource.h"
@@ -1230,6 +1231,11 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         Authoring::Statement s;s.authorId=Authoring::newAuthorId();s.kind=Authoring::Statement::Kind::Assignment;
         s.variable=windowVariables.value(n);s.expression=expression;return s;
     };
+    const bool newton=d.study.solver=="newton";
+    if(newton) {
+        newtonVariables(out.program);
+        command.body.append(newtonReset(out.program));
+    }
     if(d.study.fixedScaleWindow) {
         command.body.append(action("evolve.conjugate_gradient",{{"state","off"}}));
         QStringList names{"fluid_relax_converged","fluid_window_count","fluid_window_span","fluid_window_steps","fluid_window_min","fluid_window_max"};
@@ -1277,7 +1283,9 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         }
         return out2;
     };
-    for(int level=0;level<d.study.refinements;++level){command.body+=QVector<Authoring::Statement>{action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.equiangulate")};command.body+=chordFix();command.body+=QVector<Authoring::Statement>{action("mesh.average"),action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.refine")};command.body+=chordFix();}
+    // D-284: one relaxation of a level, by gradient steps or by solve.
+    auto relax=[&]{return newton?newtonStage(d.study.iterations):QVector<Authoring::Statement>{action("evolve.go",{{"count",QString::number(d.study.iterations)}})};};
+    for(int level=0;level<d.study.refinements;++level){command.body+=relax();command.body.append(action("mesh.equiangulate"));command.body+=chordFix();command.body.append(action("mesh.average"));command.body+=relax();command.body.append(action("mesh.refine"));command.body+=chordFix();}
     // Apply the requested CG approach on the final refinement before the
     // plain-gradient certificate for channel and construction-solid seeds.
     if(d.study.conjugateGradient&&!nested&&(feature->dims.value("shape")=="solid" ||
@@ -1302,7 +1310,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         command.body.append(action("evolve.scale",{{"value","0.001"}}));
         command.body.append(action("evolve.fix_scale"));
     }
-    command.body.append(action("evolve.go",{{"count","40"}}));
+    if(newton) {
+        const bool tank=std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return c.wall->kind==FeatureKind::CylinderTank||c.wall->kind==FeatureKind::BoxTank;});
+        command.body+=newtonFinish(out.program,d.study,d.study.tolerance,tank);
+    } else command.body.append(action("evolve.go",{{"count","40"}}));
     if(d.study.fixedScaleWindow) {
         using Statement=Authoring::Statement;
         auto block=[](Statement::Kind kind,const QString &condition) {
@@ -1327,7 +1338,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         auto pass=block(Statement::Kind::If,"fluid_window_span <= ("+d.study.tolerance+") and breakflag == 0");pass.body.append(windowAssign("fluid_relax_converged","1"));full.body.append(pass);
         valid.body.append(full);valid.hasElse=true;
         auto stop=block(Statement::Kind::Break,{});valid.elseBody.append(stop);loop.body.append(valid);command.body.append(loop);
-    } else { auto converge=action("evolve.converge",{{"tolerance",d.study.tolerance},{"limit",QString::number(d.study.convergenceIterations)}});converge.spelling="letter";command.body.append(converge); }
+    } else if(!newton) { auto converge=action("evolve.converge",{{"tolerance",d.study.tolerance},{"limit",QString::number(d.study.convergenceIterations)}});converge.spelling="letter";command.body.append(converge); }
     out.gapConstant=gapConstant?*gapConstant:0;
     if(gapConstant&&*gapConstant!=0) {
         Authoring::Statement reset;reset.authorId=Authoring::newAuthorId();reset.kind=Authoring::Statement::Kind::Assignment;
@@ -1605,7 +1616,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     for(const auto &program:programs)for(const auto &statement:program.statements)for(const auto &operation:statement.body)if(operation.actionId=="evolve.conjugate_gradient"&&operation.arguments.value("state")=="off")containerSolver=operation;
     for(const auto &program:programs)for(const auto &statement:program.statements)for(const auto &operation:statement.body)if(operation.actionId=="mesh.refine_selected"&&!selectors.contains(operation.arguments.value("selector"))){selectors.insert(operation.arguments.value("selector"));contactRefinements.append(operation);}
     for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command){statement.body.removeIf([](const Authoring::Statement &operation){return operation.actionId=="mesh.refine_selected";});statement.body=contactRefinements+statement.body;}
-    if(containerSolver)for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command){statement.body.removeIf([](const Authoring::Statement &operation){return operation.actionId=="evolve.conjugate_gradient";});statement.body.prepend(*containerSolver);}
+    if(containerSolver)for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command){statement.body.removeIf([](const Authoring::Statement &operation){return operation.actionId=="evolve.conjugate_gradient";});statement.body.prepend(*containerSolver);newtonPlainSlide(statement.body);}
     // Nested generators leave approach toggles to this merged schedule, so
     // the certification toggle cannot be mistaken for the D-165 container reset.
     if(d.study.conjugateGradient)for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command) {
@@ -1629,6 +1640,10 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     return out;
 }
 static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptions &options) {
+    if(d.study.solver!="gradient") {
+        auto why=solverConflict(d.study);if(why.isEmpty())why=solverReservedParameter(d);
+        if(!why.isEmpty()){GeneratedStudy refused;refused.errors.append(why);return refused;}
+    }
     if(d.study.fixedScaleWindow&&(d.study.conjugateGradient||d.study.hessianInterleave)) {
         GeneratedStudy refused;refused.errors.append("study fixed_scale_window cannot be combined with conjugate_gradient or hessian_interleave");return refused;
     }
@@ -1662,6 +1677,8 @@ static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptio
             GeneratedStudy refused;refused.errors.append("conjugate_gradient is not available for Zero (vane) studies");return refused;
         }
         auto study = generateZeroVanes(d, options);
+        // Measured on the W4 ring: solve crushes facets against the vanes (D-284).
+        if(d.study.solver=="newton")study.warnings.append("Zero (vane) studies keep their gradient schedule; the Newton solver does not apply");
         study.warnings += experimentalWallWarnings(d);
         return study;
     }

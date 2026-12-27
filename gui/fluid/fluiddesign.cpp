@@ -1,4 +1,5 @@
 #include "fluiddesign.h"
+#include "newtonsolve.h"
 #include "evaluator.h"
 #include <QJsonArray>
 #include <QSet>
@@ -143,6 +144,9 @@ FluidDesign FluidDesign::empty() {
     d.units.system="dimensionless"; d.gravity.bond="0";   // same state as picking Dimensionless in the Units panel
     return d;
 }
+FluidDesign FluidDesign::created() {
+    auto d=empty(); d.study.solver="newton"; return d;
+}
 bool FluidDesign::sameDocument(const FluidDesign &other) const {
     return serialize()==other.serialize() && userText==other.userText;
 }
@@ -226,6 +230,9 @@ QJsonObject FluidDesign::toJson() const {
     }
     if(study.fixedScaleWindow) {
         auto settings=out["study"].toObject();settings["fixed_scale_window"]=true;out["study"]=settings;
+    }
+    if(study.solver!="gradient") {
+        auto settings=out["study"].toObject();settings["solver"]=study.solver;out["study"]=settings;
     }
     // D-186/D-188: defaults add no keys to existing documents or design blocks.
     QJsonObject unitsJson = out["units"].toObject();
@@ -479,6 +486,11 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
     }
     if(d.study.fixedScaleWindow&&(d.study.conjugateGradient||d.study.hessianInterleave))
         return fail("study fixed_scale_window cannot be combined with conjugate_gradient or hessian_interleave");
+    if(s.contains("solver")) {
+        if(!s["solver"].isString())return fail("study solver must be gradient or newton");
+        d.study.solver=s["solver"].toString();
+    }
+    if(const auto conflict=solverConflict(d.study);!conflict.isEmpty())return fail(conflict);
     if (o.contains("sweep") && !o["sweep"].isObject())
         return fail("Malformed sweep: expected an object");
     const auto sweepJson = o["sweep"].toObject();

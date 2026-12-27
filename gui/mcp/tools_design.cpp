@@ -55,7 +55,7 @@ void registerDesignTools(ToolRegistry &tools,SessionManager &sessions)
                 result["id"]=d.id; reply({result,what,{},false});
             };
             if(name=="design_new") {
-                auto d=Fluid::FluidDesign::empty();
+                auto d=Fluid::FluidDesign::created();
                 if(a.contains("template")) {
                     bool found=false;
                     for(const auto &t:Fluid::templateLibrary()) if(QFileInfo(t.resource).completeBaseName()==a.value("template").toString()) {

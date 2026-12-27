@@ -79,7 +79,8 @@ struct Acceleration {
     bool isDefault() const;
 };
 struct MeshSettings { QString targetLength = "0.25"; QString order = "linear"; };
-struct StudySettings { int refinements = 3; int iterations = 20; QString tolerance = "1e-7"; int convergenceIterations = 2000; bool conjugateGradient = false; bool hessianInterleave = false; bool fixedScaleWindow = false; };
+// `solver`: "gradient" or "newton" (D-284); JSON "solver" only when not gradient.
+struct StudySettings { int refinements = 3; int iterations = 20; QString tolerance = "1e-7"; int convergenceIterations = 2000; bool conjugateGradient = false; bool hessianInterleave = false; bool fixedScaleWindow = false; QString solver = "gradient"; };
 struct SweepSettings {
     Id body;
     QString variable = "fill";
@@ -111,6 +112,7 @@ public:
     ReportScales reportScales;                 // JSON "report_scales" only when set
     SweepSettings sweep;
     QByteArray userText;                       // the datafile text the user owns; never part of toJson()
+    static FluidDesign created();              // D-284: empty() with the newton solver, for a new document
     static FluidDesign empty();                // air ambient + water liquid, units mm
     QJsonObject toJson() const;
     static std::optional<FluidDesign> fromJson(const QJsonObject &, QString *error);
