@@ -2348,6 +2348,9 @@ struct thread_data {  /* per thread data, pointed to by thread_data_key */
          struct run_sums *sums;      /* see runs.c */
          int force_band;             /* that it does, 0 for all vertices */
          REAL spare_force[MAXCOORD]; /* for vertices of other bands */
+         struct volgrad *vgrad_next; /* taken by new_vgrad(), not yet used */
+         int vgrad_left;             /* how many of them */
+         long vgrad_round;           /* to which allocation they belong */
 
          /* stuff for single-stack-per-thread implementation of eval() */
          REAL *eval_stack;     /* stack start */

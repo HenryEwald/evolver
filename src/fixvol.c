@@ -1389,6 +1389,7 @@ void one_sided_volume_adjust(vertex_id v_id)
 
 char *vgrad_attr_name = "__vgrad_head";
 int vgrad_attr;
+static long vgrad_round; /* goes up when the structures are allocated anew */
 
 void vgrad_init(void)
 { int one = 1;
@@ -1425,6 +1426,7 @@ void vgrad_init(void)
   vgradbase->top = 0;
   vgradbase->next = NULL;
   vgradtop = 0;
+  vgrad_round++;
   vgradmax = 0;
   
 } /* end vgrad_init() */
@@ -1502,38 +1504,63 @@ void set_vertex_vgrad(
 * purpose: Allocate a new vgrad structure from pool. Returns index.
 *          Allocates more space if necessary; possibility of reallocation
 *          is the reason for using an index instead of a pointer.
+*          A worker thread takes several at once, so that it seldom has to
+*          wait for the lock.
 *
 */
 
-struct volgrad * new_vgrad()
-{ struct volgrad * vg;
-  struct vgradblock *newblock;
+#define VGRAD_CHUNK 64   /* structures that a worker thread takes at once */
 
-LOCK_WEB;
-  if ( vgradbase->top >= vgradbase->max ) 
-  { int i,stride;
-    /* need new block */
-    newblock = (struct vgradblock *)temp_calloc(1,sizeof(struct vgradblock));
-    newblock->max = vgradtop/3+100;
-    newblock->base = (volgrad*)temp_calloc(newblock->max,sizeof(volgrad));
-    stride = one_sided_present ? 3 : 2;
-    newblock->values = (REAL*)temp_calloc(newblock->max,stride*SDIM*sizeof(REAL));
-    for ( i = 0 ; i < newblock->max ; i++ )
-    { newblock->base[i].grad = newblock->values + stride*i*SDIM;
-      newblock->base[i].velocity = newblock->values + (stride*i+1)*SDIM;
-      if ( one_sided_present )
-        newblock->base[i].raw_velocity = newblock->values + (stride*i+2)*SDIM;
-    }
-    newblock->top = 0;
-    newblock->next = vgradbase;
-    vgradbase = newblock;
+/* A block with room for one more structure. */
+static struct vgradblock *vgrad_room(void)
+{ struct vgradblock *newblock;
+  int i,stride;
+
+  if ( vgradbase->top < vgradbase->max ) return vgradbase;
+  newblock = (struct vgradblock *)temp_calloc(1,sizeof(struct vgradblock));
+  newblock->max = vgradtop/3+100;
+  newblock->base = (volgrad*)temp_calloc(newblock->max,sizeof(volgrad));
+  stride = one_sided_present ? 3 : 2;
+  newblock->values = (REAL*)temp_calloc(newblock->max,stride*SDIM*sizeof(REAL));
+  for ( i = 0 ; i < newblock->max ; i++ )
+  { newblock->base[i].grad = newblock->values + stride*i*SDIM;
+    newblock->base[i].velocity = newblock->values + (stride*i+1)*SDIM;
+    if ( one_sided_present )
+      newblock->base[i].raw_velocity = newblock->values + (stride*i+2)*SDIM;
   }
+  newblock->top = 0;
+  newblock->next = vgradbase;
+  vgradbase = newblock;
+  return newblock;
+} // end vgrad_room()
 
-  vg = vgradbase->base + vgradbase->top++;
+struct volgrad * new_vgrad()
+{ struct vgradblock *block;
+
+#ifdef THREADS
+  struct thread_data *data = threadflag ? GET_THREAD_DATA : NULL;
+  if ( data && data->task_running )
+  { if ( (data->vgrad_left == 0) || (data->vgrad_round != vgrad_round) )
+    { int n;
+      LOCK_WEB;
+      block = vgrad_room();
+      n = block->max - block->top;
+      if ( n > VGRAD_CHUNK ) n = VGRAD_CHUNK;
+      data->vgrad_next = block->base + block->top;
+      data->vgrad_left = n;
+      data->vgrad_round = vgrad_round;
+      block->top += n;
+      vgradtop += n;
+      UNLOCK_WEB;
+    }
+    data->vgrad_left--;
+    return data->vgrad_next++;
+  }
+#endif
+
+  block = vgrad_room();
   vgradtop++;
-UNLOCK_WEB;
-
-  return vg;
+  return block->base + block->top++;
 
 }  // end new_vgrad()
 
