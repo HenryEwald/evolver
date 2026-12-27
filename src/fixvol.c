@@ -726,9 +726,21 @@ void calc_leftside()
 * purpose: Do local dot products of constraint gradients
 */
 
+/* With few constraints the sums are kept here first, since each number in the
+   sparse matrix takes a search. */
+#define LEFT_SUMS 32
+static REAL left_sums[LEFT_SUMS][LEFT_SUMS];   /* column not below row */
+static char left_used[LEFT_SUMS][LEFT_SUMS];
+
 static void add_leftside(int bi, int bj, REAL value)
 { if ( bi == bj ) degfree++;
-  if ( sparse_constraints_flag )
+  if ( sparse_constraints_flag && (fixcount <= LEFT_SUMS) )
+  { int row = (bi < bj) ? bi : bj;
+    int col = (bi < bj) ? bj : bi;
+    left_sums[row][col] += value;
+    left_used[row][col] = 1;
+  }
+  else if ( sparse_constraints_flag )
   { if ( bi < bj ) sp_hash_search(&LS,bi,bj,value);
     else sp_hash_search(&LS,bj,bi,value);
   }
@@ -740,15 +752,23 @@ static void add_leftside(int bi, int bj, REAL value)
 
 void local_calc_leftside()
 { vertex_id v_id;
+  int i,j;
 
   /* generate  DV^T DV */
   if ( approx_curve_flag ) return;
+  memset((char*)left_sums,0,sizeof(left_sums));
+  memset(left_used,0,sizeof(left_used));
   if ( threadflag )
   { thread_launch(TH_LEFTSIDE,VERTEX);
     add_products(add_leftside);
   }
   else
     FOR_ALL_VERTICES(v_id) leftside_vertex(v_id,NULL);
+
+  if ( sparse_constraints_flag && (fixcount <= LEFT_SUMS) )
+    for ( i = 0 ; i < fixcount ; i++ )
+      for ( j = i ; j < fixcount ; j++ )
+        if ( left_used[i][j] ) sp_hash_search(&LS,i,j,left_sums[i][j]);
 } // end local_calc_leftside()
 
 /*************************************************************************

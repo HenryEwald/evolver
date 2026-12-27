@@ -429,15 +429,6 @@ void run_add_method(struct thread_data *data, int method, REAL value)
 *            coordinate that is not along any likely symmetry plane.
 */
 
-struct band_place { REAL place; int ord; };
-
-static int band_compare(const void *a, const void *b)
-{ REAL x = ((struct band_place*)a)->place, y = ((struct band_place*)b)->place;
-  if ( x < y ) return -1;
-  if ( x > y ) return 1;
-  return ((struct band_place*)a)->ord - ((struct band_place*)b)->ord;
-} /* end band_compare() */
-
 /* The bands that a facet or edge touches; returns their number. */
 static int touched_bands(int type, element_id id, int *band)
 { vertex_id v[FACET_CTRL];
@@ -448,6 +439,10 @@ static int touched_bands(int type, element_id id, int *band)
   { v[places++] = get_edge_tailv(id);
     v[places++] = get_edge_headv(id);
     if ( quadratic ) v[places++] = get_edge_midv(id);
+  }
+  else if ( !quadratic && mesh_cache_current() )
+  { mesh_get_facet_verts(id,v);
+    places = FACET_VERTS;
   }
   else
   { facetedge_id fe = get_facet_fe(id);
@@ -464,13 +459,19 @@ static int touched_bands(int type, element_id id, int *band)
   return count;
 } /* end touched_bands() */
 
-/* Give each vertex to a band. */
+/* Give each vertex to a band.  The vertices are sorted into many thin slices,
+   and stay in the order of FOR_ALL_VERTICES within a slice. */
+#define SLICES 8192
+
 static void vertex_bands_ready(void)
 { static REAL slant[4] = { 0.123458010988482,1.087072702850924,
                            0.827769070277524,0.462988927027 };
-  struct band_place *order = NULL;
+  static int slice_rank[SLICES];
+  REAL *place = NULL;
+  REAL low = 0.0, high = 0.0;
+  double scale;
   vertex_id v_id;
-  int i,count = 0;
+  int i,n,rank,count = 0;
 
   if ( (force.stamp == top_timestamp) &&
        (force.max_ord == web.skel[VERTEX].max_ord) ) return;
@@ -481,23 +482,44 @@ static void vertex_bands_ready(void)
   { force.owner_alloc = force.max_ord + 1 + force.max_ord/4;
     grow((void**)&force.owner,force.owner_alloc*sizeof(int));
   }
-  grow((void**)&order,(force.max_ord+1)*sizeof(struct band_place));
+  grow((void**)&place,(force.max_ord+1)*sizeof(REAL));
   FOR_ALL_VERTICES(v_id)
   { REAL *x = get_coord(v_id);
-    order[count].place = 0.0;
-    for ( i = 0 ; i < SDIM ; i++ ) order[count].place += slant[i%4]*x[i];
-    order[count++].ord = loc_ordinal(v_id);
+    REAL sum = 0.0;
+    for ( i = 0 ; i < SDIM ; i++ ) sum += slant[i%4]*x[i];
+    if ( !count || (sum < low) ) low = sum;
+    if ( !count || (sum > high) ) high = sum;
+    place[count++] = sum;
   }
-  qsort((char*)order,count,sizeof(struct band_place),band_compare);
-  for ( i = 0 ; i < count ; i++ )
-    force.owner[order[i].ord] = 1 + (int)((long long)i*force.bands/count);
-  free(order);
+  scale = (SLICES-1)/(double)(high-low);
+  if ( !((scale > 0.0) && (scale < 1e300)) ) scale = 0.0;
+
+  /* the slice of each, how many are in each, and the rank of its first */
+  memset((char*)slice_rank,0,sizeof(slice_rank));
+  n = 0;
+  FOR_ALL_VERTICES(v_id)
+  { double t = (double)(place[n++]-low)*scale;
+    i = ((t > 0.0) && (t < SLICES)) ? (int)t : 0;
+    force.owner[loc_ordinal(v_id)] = i;
+    slice_rank[i]++;
+  }
+  for ( i = rank = 0 ; i < SLICES ; i++ )
+  { n = slice_rank[i];
+    slice_rank[i] = rank;
+    rank += n;
+  }
+  FOR_ALL_VERTICES(v_id)
+  { int *owner = force.owner + loc_ordinal(v_id);
+    *owner = 1 + (int)((long long)(slice_rank[*owner]++)*force.bands/count);
+  }
+  free(place);
   force.stamp = top_timestamp;
 } /* end vertex_bands_ready() */
 
 void force_bands_ready(void)
 { struct band_list *ls = force.of + force.type;
   int *fill = NULL;
+  int *only = NULL;    /* the band of each element, or 0 if several */
   int band[FACET_CTRL];
   element_id *elements;
   int count,total = 0;
@@ -515,8 +537,10 @@ void force_bands_ready(void)
   ls->count = count;
   grow((void**)&ls->start,(force.bands+2)*sizeof(int));
   for ( i = 0 ; i <= force.bands+1 ; i++ ) ls->start[i] = 0;
+  grow((void**)&only,count*sizeof(int));
   for ( n = 0 ; n < count ; n++ )
   { k = touched_bands(force.type,elements[n],band);
+    only[n] = (k == 1) ? band[0] : 0;
     total += k;
     while ( k > 0 ) ls->start[band[--k]+1]++;
   }
@@ -528,10 +552,15 @@ void force_bands_ready(void)
   grow((void**)&fill,(force.bands+2)*sizeof(int));
   memcpy((char*)fill,(char*)ls->start,(force.bands+2)*sizeof(int));
   for ( n = 0 ; n < count ; n++ )
-  { k = touched_bands(force.type,elements[n],band);
+  { if ( only[n] )
+    { ls->list[fill[only[n]]++] = elements[n];
+      continue;
+    }
+    k = touched_bands(force.type,elements[n],band);
     while ( k > 0 ) ls->list[fill[band[--k]]++] = elements[n];
   }
   free(fill);
+  free(only);
   ls->stamp = top_timestamp;
   if ( perf_enabled && (force.type == FACET) )
     perf_set_counter(PERF_SHARED_FACETS,total-count);
@@ -916,13 +945,18 @@ void save_product(struct thread_data *data, int row, int col, REAL value)
   p->value = value;
 } /* end save_product() */
 
+#define PRODUCTS_AHEAD 128
+
 void add_products(void (*add)(int,int,REAL))
 { int n,k;
 
   for ( n = 0 ; n < product_runs_count ; n++ )
   { struct product *part = products[product_runs[n].worker].part;
     for ( k = product_runs[n].first ; k < product_runs[n].end ; k++ )
+    { /* they are in the memory of another processor */
+      if ( (k & 3) == 0 ) MESH_PREFETCH(part+k+PRODUCTS_AHEAD);
       (*add)(part[k].row,part[k].col,part[k].value);
+    }
   }
 } /* end add_products() */
 #endif

@@ -287,12 +287,24 @@ void content_home_try(int wanted)
 *            differ in the last digits, and the pass would replace them.
 */
 
+static volatile int home_differs;
+
+static void home_vertex(vertex_id v_id)
+{ REAL *x = get_coord(v_id);
+  REAL *old = get_oldcoord(v_id);
+  int j;
+
+  if ( home_differs ) return;
+  if ( get_vattr(v_id) & BOUNDARY ) home_differs = 1;  /* that has parameters */
+  for ( j = 0 ; j < SDIM ; j++ )
+    if ( x[j] != old[j] ) home_differs = 1;
+} /* end home_vertex() */
+
 static int content_home(
   int mode,  /* of calc_content() */
   int count  /* numbers in content.now */
 )
-{ vertex_id v_id;
-  body_id b_id;
+{ body_id b_id;
   int j,k,n;
 
   if ( !home.valid || home.mode != mode || home.top != top_timestamp ||
@@ -306,13 +318,9 @@ static int content_home(
   if ( memcmp((char *)(content.now+n),(char *)(home.state+n),
               (count-n)*sizeof(REAL)) ) return 0;
 
-  FOR_ALL_VERTICES(v_id)
-  { REAL *x = get_coord(v_id);
-    REAL *old = get_oldcoord(v_id);
-    if ( get_vattr(v_id) & BOUNDARY ) return 0;  /* that has parameters */
-    for ( j = 0 ; j < SDIM ; j++ )
-      if ( x[j] != old[j] ) return 0;
-  }
+  home_differs = 0;
+  vertex_loop(home_vertex);
+  if ( home_differs ) return 0;
   memcpy((char *)content.now,(char *)home.state,count*sizeof(REAL));
   return 1;
 } /* end content_home() */
