@@ -20,6 +20,11 @@
 *           lets go of one-sided constraints that pull, must not change what
 *           touches them, and the Hessian must not have negative eigenvalues.
 *
+*  Slide:   Newton steps along the normals leave the vertices where the mesh
+*           happens to have them on the film.  slide_vertices() lets them
+*           move along it, for lower energy, without squeezing facets to
+*           nothing.  Newton steps along the normals then finish the run.
+*
 *  Errors:  kb_error() jumps out of this file.  It calls solve_unwind(),
 *           which puts back the last accepted surface and all settings.
 */
@@ -43,6 +48,19 @@
 #define MAXROUNDS     3      /* rounds of gradient steps after failures */
 #define HELP_STEPS    5      /* gradient steps in such a round, and at the start */
 #define BLOCK_STEPS   20     /* gradient steps that count as one step */
+#define SLIDE_STEPS   40     /* steps along the film at a time */
+#define FINISH_STEPS  5      /* steps to leave for the end after them */
+#define SMALL_SLIDE   0.003  /* share of the gain so far that ends them */
+#define LEAST_HEIGHT  0.3    /* of a facet, relative to that before them */
+#define LEAST_SHAPE   0.03   /* the same, relative to its longest edge */
+#define KEEP_SHIFT    4      /* steps with a shift that a lower one failed */
+#define MAXMASKS      20     /* how often one step may leave out vertices */
+#define MASKED_SLOPE  0.2    /* share of the slope that has to remain then */
+#define PIN_STIFFNESS 1e6    /* relative to the diagonal of H */
+#define SLOW_GAIN     1e-6   /* decrement of a slow step, relative to the energy */
+#define SLOW_RATIO    0.1    /* to the decrement before, of a slow step */
+#define SLOW_STEPS    3      /* slow steps in a row that ask for a slide */
+#define MAXSLIDES     3      /* slides because of slow steps */
 
 /* a surface to go back to */
 struct held
@@ -61,6 +79,7 @@ static struct
   REAL scale,hessian_scale;
   int motion_flag,jiggle_flag,diffusion_flag,autopop,autochop;
   int check_increase,estimate,conj_grad,quiet_go;
+  int normal_flag;
   REAL total_time;
   struct held step;           /* before the current move */
   struct held best;           /* lowest that met all tolerances */
@@ -81,6 +100,11 @@ struct progress
   int unstable;      /* those that are not 0 but for roundoff */
   int free_modes;    /* eigenvalues that are 0, as for a drop free to slide */
   int saddles;       /* unstable states left so far */
+  /* only while vertices slide along the film: */
+  REAL *floors;      /* least height of each facet, or length of each edge */
+  char *pins;        /* vertices of elements that would get below it */
+  int keep_shift;    /* steps before a lower shift is tried */
+  int pinned;        /* the last step only found new vertices to pin */
 };
 
 enum step_result { STEP_TAKEN, STEP_FAILED, STEP_STATIONARY, STEP_LAST,
@@ -200,6 +224,7 @@ static void begin_run(void)
   run.estimate = estimate_flag;
   run.conj_grad = conj_grad_flag;
   run.quiet_go = quiet_go_flag;
+  run.normal_flag = hessian_normal_flag;
   run.total_time = total_time;
   run.active = 1;
   /* gradient steps only go downhill, on the same elements */
@@ -228,6 +253,7 @@ static void end_run(void)
   estimate_flag = run.estimate;
   conj_grad_flag = run.conj_grad;
   quiet_go_flag = run.quiet_go;
+  hessian_normal_flag = run.normal_flag;
   total_time = run.total_time;
 } // end end_run()
 
@@ -496,6 +522,130 @@ static int turned_over(REAL *normals,REAL mean_edge)
 
 /*************************************************************************
 *
+* functions: element_height(), keep_floors(), pin_flat()
+*
+* purpose: Keep elements sound while vertices slide along the film, which
+*          can squeeze them to nothing.  A facet may lose only part of the
+*          height over its longest edge, an edge only part of its length.
+*          pin_flat() marks the vertices of those that lost too much.
+*/
+static int sliding_type(void)
+{ return (web.representation == STRING) ? EDGE : FACET;
+} // end sliding_type()
+
+static REAL element_height(
+  element_id id,
+  REAL *longest   /* returned, 0 for an edge */
+)
+{ REAL side[MAXCOORD],normal[MAXCOORD],square = 0.0;
+  facetedge_id fe;
+  int i;
+
+  *longest = 0.0;
+  if ( id_type(id) == EDGE )
+  { get_edge_side(id,side);
+    return sqrt(SDIM_dot(side,side));
+  }
+  fe = get_facet_fe(id);
+  for ( i = 0 ; i < FACET_EDGES ; i++, fe = get_next_edge(fe) )
+  { REAL length;
+    get_edge_side(get_fe_edge(fe),side);
+    length = SDIM_dot(side,side);
+    if ( !(length <= square) ) square = length;
+  }
+  if ( !(square > 0.0) ) return 0.0;
+  *longest = sqrt(square);
+  get_facet_normal(id,normal);  /* as long as twice the area */
+  return sqrt(dot(normal,normal,3)/square);
+} // end element_height()
+
+static REAL *keep_floors(void)
+{ element_id id;
+  int type = sliding_type();
+  REAL *floors = (REAL*)temp_calloc(web.skel[type].max_ord+1,sizeof(REAL));
+
+  FOR_ALL_ELEMENTS(type,id)
+  { REAL longest;
+    REAL height = element_height(id,&longest);
+    REAL least = LEAST_HEIGHT*height;
+    if ( least < LEAST_SHAPE*longest ) least = LEAST_SHAPE*longest;
+    /* one that is flat already may stay so, but for roundoff */
+    if ( least > 0.999*height ) least = 0.999*height;
+    floors[loc_ordinal(id)] = least;
+  }
+  return floors;
+} // end keep_floors()
+
+static int pin_flat(
+  struct progress *p,
+  int *fresh      /* returned, number of newly marked vertices */
+)
+{ element_id id;
+  int type = sliding_type();
+  int count = 0;
+
+  *fresh = 0;
+  FOR_ALL_ELEMENTS(type,id)
+  { REAL longest;
+    vertex_id v[FACET_EDGES];
+    int i,n = 0;
+
+    if ( element_height(id,&longest) >= p->floors[loc_ordinal(id)] ) continue;
+    count++;
+    if ( type == EDGE )
+    { v[n++] = get_edge_tailv(id);
+      v[n++] = get_edge_headv(id);
+    }
+    else
+    { facetedge_id fe = get_facet_fe(id);
+      for ( ; n < FACET_EDGES ; fe = get_next_edge(fe) )
+        v[n++] = get_fe_tailv(fe);
+    }
+    for ( i = 0 ; i < n ; i++ )
+      if ( !p->pins[loc_ordinal(v[i])] )
+      { p->pins[loc_ordinal(v[i])] = 1;
+        (*fresh)++;
+      }
+  }
+  return count;
+} // end pin_flat()
+
+/*************************************************************************
+*
+* functions: stiffen_pins(), mask_pins()
+*
+* purpose: Hold the marked vertices in place: in H before it is factored,
+*          and in a step X that is known already.
+*/
+static void stiffen_pins(struct linsys *S,char *pins)
+{ vertex_id v_id;
+  REAL diag = 0.0;
+  int i;
+
+  for ( i = 0 ; i < S->A_rows ; i++ )
+    diag += fabs(S->A[S->IA[i]-A_OFF]);
+  if ( S->A_rows > 0 ) diag /= S->A_rows;
+  FOR_ALL_VERTICES(v_id)
+    if ( pins[loc_ordinal(v_id)] )
+    { struct hess_verlist *vc = get_vertex_vhead(v_id);
+      for ( i = 0 ; i < vc->freedom ; i++ )
+        S->A[S->IA[vc->rownum+i]-A_OFF] += PIN_STIFFNESS*diag;
+    }
+} // end stiffen_pins()
+
+static void mask_pins(REAL *X,char *pins)
+{ vertex_id v_id;
+  int i;
+
+  FOR_ALL_VERTICES(v_id)
+    if ( pins[loc_ordinal(v_id)] )
+    { struct hess_verlist *vc = get_vertex_vhead(v_id);
+      for ( i = 0 ; i < vc->freedom ; i++ ) X[vc->rownum+i] = 0.0;
+    }
+} // end mask_pins()
+
+/*************************************************************************
+*
 * function: factor_shifted()
 *
 * purpose: Factor H + shift*M.
@@ -534,6 +684,8 @@ static REAL first_shift(struct linsys *S)
 * purpose: Find the step X.  The shift is 0 if possible.  It grows until
 *          there is no negative eigenvalue and the step limit leaves enough
 *          of the step; else one soft mode would hold up all others.
+*          While vertices slide, H nearly always needs one, so the first try
+*          is with that of the last step.
 *
 * return:  1 if there is one
 */
@@ -549,7 +701,9 @@ static int find_direction(
 { REAL *b = (REAL*)temp_calloc(S->total_rows+1,sizeof(REAL));
   REAL shift = 0.0;
   int k,found = 0;
+  int sliding = (p->floors != NULL);
 
+  if ( sliding ) shift = p->shift;
   for ( k = 0 ; k < MAXSHIFTS ; k++ )
   { int negatives = factor_shifted(S,shift);
     if ( k == 0 ) p->negatives = negatives;
@@ -563,7 +717,13 @@ static int find_direction(
     }
     if ( k > 0 ) p->shift = shift*SHIFT_FACTOR;
     else if ( p->shift <= 0.0 ) p->shift = first_shift(S);
+    else if ( sliding ) p->shift *= SHIFT_FACTOR;
     shift = p->shift;
+  }
+  if ( sliding )
+  { /* trying a lower one costs a factoring */
+    if ( k > 0 ) p->keep_shift = KEEP_SHIFT;
+    else if ( p->keep_shift > 0 ) p->keep_shift--;
   }
   temp_free((char*)b);
   return found;
@@ -727,7 +887,8 @@ static enum step_result newton_step(struct progress *p)
 { struct linsys S;
   REAL *rhs=NULL,*X=NULL,*spacing,*normals;
   REAL shortest,slope,energy0,energy,excess0,residual,mean_edge,largest,ratio,t;
-  int k,small,last;
+  REAL sense;
+  int k,small,last,masks = 0;
   int metric_flag = hessian_linear_metric_flag || web.area_norm_flag;
   enum step_result result = STEP_FAILED;
 
@@ -748,6 +909,11 @@ static enum step_result newton_step(struct progress *p)
   (*sp_constraint_setup_func)
      (web.skel[BODY].max_ord+1 + gen_quant_count,&S);
   if ( sp_ordering_func ) (*sp_ordering_func)(&S);
+  if ( p->floors )
+  { p->pinned = 0;
+    if ( p->shift <= 0.0 ) p->shift = first_shift(&S);
+    stiffen_pins(&S,p->pins);
+  }
 
   spacing = (REAL*)temp_calloc(web.skel[VERTEX].max_ord+1,sizeof(REAL));
   normals = NULL;
@@ -755,12 +921,19 @@ static enum step_result newton_step(struct progress *p)
   mean_edge = vertex_spacing(spacing);
   if ( !find_direction(&S,rhs,X,spacing,p,&largest,&ratio) ) goto step_exit;
 
-  slope = fabs(dot(rhs,X,S.A_rows));
+  slope = dot(rhs,X,S.A_rows);
+  sense = slope < 0.0 ? -1.0 : 1.0;
+  slope = fabs(slope);
   residual = projected_gradient(&S,X);
   excess0 = constraint_excess();
   small = (slope/2 <= SMALL_ENERGY*p->energy_scale) && (excess0 <= 1.0);
   last = small && (largest <= SMALL_MOVE*mean_edge);
   p->unstable = p->free_modes = 0;
+  if ( small && p->floors )
+  { /* that there are lower states with worse facets is nothing new */
+    result = STEP_LAST;
+    goto step_exit;
+  }
   if ( last || (small && (p->negatives > 0)) )
   { count_eigenvalues(&S,p);
     if ( p->unstable > 0 )
@@ -817,6 +990,21 @@ static enum step_result newton_step(struct progress *p)
     excess = constraint_excess();
     sound = is_finite(energy) && ((excess <= 1.0) || (excess <= excess0))
                && !turned_over(normals,mean_edge);
+    if ( sound && p->floors )
+    { int fresh;
+      if ( pin_flat(p,&fresh) ) sound = 0;
+      if ( fresh )
+      { /* leave these vertices out, if the others still get somewhere */
+        restore_surface(&run.step);
+        add_pressures();
+        mask_pins(X,p->pins);
+        if ( (++masks > MAXMASKS) ||
+               (sense*dot(rhs,X,S.A_rows) < MASKED_SLOPE*slope) )
+        { p->pinned = 1; break; }
+        k--;
+        continue;
+      }
+    }
     if ( itdebug )
     { sprintf(msg,"scale %g  energy change %g  predicted %g%s\n",(DOUBLE)t,
          (DOUBLE)(energy-energy0),(DOUBLE)(-t*slope),sound ? "" : "  unsound");
@@ -841,7 +1029,7 @@ static enum step_result newton_step(struct progress *p)
   }
   if ( result == STEP_FAILED )
   { restore_surface(&run.step);
-    if ( touch_constraints(shortest,X) ) result = STEP_CONTACT;
+    if ( !p->floors && touch_constraints(shortest,X) ) result = STEP_CONTACT;
   }
   else p->scale = t;
   LEAVE_GRAPH_MUTEX;
@@ -1032,6 +1220,86 @@ static int release_contacts(struct progress *p)
   return changed;
 } // end release_contacts()
 
+/* the line for each step */
+static void print_step(struct progress *p)
+{
+#ifdef FLOAT128
+  sprintf(msg,"%3d.  energy: %#*.*Qg  scale: %#g  decrement: %#.3g\n",solve_steps,
+      DWIDTH,DPREC,web.total_energy,(DOUBLE)p->scale,(DOUBLE)solve_decrement);
+#elif defined(LONGDOUBLE)
+  sprintf(msg,"%3d.  energy: %#*.*Lg  scale: %#g  decrement: %#.3g\n",solve_steps,
+      DWIDTH,DPREC,web.total_energy,(DOUBLE)p->scale,(DOUBLE)solve_decrement);
+#else
+  sprintf(msg,"%3d. %s: %#17.15g energy: %#17.15g  scale: %#g  decrement: %#.3g\n",
+      solve_steps,areaname,web.total_area,web.total_energy,p->scale,solve_decrement);
+#endif
+  outstring(msg);
+} // end print_step()
+
+/*************************************************************************
+*
+* function: slide_vertices()
+*
+* purpose: Newton steps in which vertices also move along the film.  They
+*          lower the energy that the mesh gives to nearly the same surface.
+*          The surface is not at rest afterwards.  Undone if nothing is gained.
+*
+* return:  1 if the energy fell
+*/
+static int slide_vertices(
+  struct progress *normal,  /* of the steps along the normals */
+  REAL steplimit
+)
+{ struct progress p;
+  struct held start;
+  REAL energy = web.total_energy, decrement = solve_decrement;
+  REAL scale = last_hessian_scale;
+  int k,lower;
+
+  if ( !hessian_normal_flag || (web.modeltype == LAGRANGE) ) return 0;
+  if ( (web.representation != STRING) &&
+         ((web.representation != SOAPFILM) || (SDIM != 3)) ) return 0;
+  if ( solve_steps + FINISH_STEPS >= steplimit ) return 0;
+
+  memset(&start,0,sizeof(start));
+  hold_surface(&start);
+  memset(&p,0,sizeof(p));
+  p.energy_scale = normal->energy_scale;
+  p.floors = keep_floors();
+  p.pins = (char*)temp_calloc(web.skel[VERTEX].max_ord+1,sizeof(char));
+  hessian_normal_flag = 0;
+  for ( k = 0 ; (k < SLIDE_STEPS) && !user_stop() ; k++ )
+  { REAL before = web.total_energy,gain;
+    enum step_result result;
+
+    if ( solve_steps + FINISH_STEPS >= steplimit ) break;
+    result = newton_step(&p);
+    recalc();
+    if ( p.pinned ) continue;  /* once more without these vertices */
+    if ( result != STEP_TAKEN ) break;
+    solve_steps++;
+    print_step(&p);
+    if ( p.unproven ) break;
+    note_surface();
+    gain = before - web.total_energy;
+    if ( !(gain > SMALL_SLIDE*(energy - web.total_energy)) ) break;
+    if ( p.keep_shift == 0 ) p.shift /= SHIFT_FACTOR;
+  }
+  hessian_normal_flag = run.normal_flag;
+  drop_surface(&run.step);
+  temp_free((char*)p.floors);
+  temp_free(p.pins);
+  lower = web.total_energy < energy - SMALL_ENERGY*p.energy_scale;
+  if ( !lower )
+  { restore_surface(&start);
+    recalc();
+    solve_decrement = decrement;
+    last_hessian_scale = scale;
+  }
+  drop_surface(&start);
+  return lower;
+} // end slide_vertices()
+
 /*************************************************************************
 *
 * function: solve_refusal()
@@ -1055,22 +1323,6 @@ static char *solve_refusal(void)
   return quant_hessian_refusal();
 } // end solve_refusal()
 
-/* the line for each step */
-static void print_step(struct progress *p)
-{
-#ifdef FLOAT128
-  sprintf(msg,"%3d.  energy: %#*.*Qg  scale: %#g  decrement: %#.3g\n",solve_steps,
-      DWIDTH,DPREC,web.total_energy,(DOUBLE)p->scale,(DOUBLE)solve_decrement);
-#elif defined(LONGDOUBLE)
-  sprintf(msg,"%3d.  energy: %#*.*Lg  scale: %#g  decrement: %#.3g\n",solve_steps,
-      DWIDTH,DPREC,web.total_energy,(DOUBLE)p->scale,(DOUBLE)solve_decrement);
-#else
-  sprintf(msg,"%3d. %s: %#17.15g energy: %#17.15g  scale: %#g  decrement: %#.3g\n",
-      solve_steps,areaname,web.total_area,web.total_energy,p->scale,solve_decrement);
-#endif
-  outstring(msg);
-} // end print_step()
-
 /**************************************************************
 *
 *  Function: solve_command()
@@ -1083,7 +1335,9 @@ static void print_step(struct progress *p)
 void solve_command(REAL steplimit)
 { struct progress p;
   int failures = 0, rounds = 0, contacts = 0;
+  int slow = 0, slides = 0, slid = 0;
   int gradient;   /* whether there are only gradient steps */
+  REAL last_decrement = 0.0;
   char *reason;
 
   if ( !(steplimit >= 0.0) || (steplimit > MAXINT) || (steplimit != floor(steplimit)) )
@@ -1140,6 +1394,19 @@ void solve_command(REAL steplimit)
     print_step(&p);
     if ( !p.unproven ) note_surface();
 
+    /* Steps that gain little, though not less each time, wait for vertices
+       that hold others up on the film. */
+    if ( (result == STEP_TAKEN) && (solve_decrement <= SLOW_GAIN*p.energy_scale)
+           && (solve_decrement > SLOW_RATIO*last_decrement) ) slow++;
+    else slow = 0;
+    last_decrement = solve_decrement;
+    if ( (slow >= SLOW_STEPS) && (slides < MAXSLIDES) )
+    { slow = 0;
+      slides++;
+      if ( slide_vertices(&p,steplimit) ) p.shift = 0.0;
+      continue;
+    }
+
     if ( result == STEP_STATIONARY ) { solve_status = SOLVE_UNSTABLE; break; }
     if ( (result == STEP_NOISE) && (solve_decrement <= SMALL_ENERGY*p.energy_scale) )
     { /* roundoff ends the progress here */
@@ -1154,6 +1421,15 @@ void solve_command(REAL steplimit)
         p.shift = 0.0;
         p.force_shift = 0;
         continue;
+      }
+      if ( !slid && !breakflag )
+      { slid = 1;
+        if ( slide_vertices(&p,steplimit) )
+        { failures = 0;
+          p.shift = 0.0;
+          p.force_shift = 0;
+          continue;
+        }
       }
       solve_status = breakflag ? SOLVE_STOPPED : SOLVE_CONVERGED;
       break;
