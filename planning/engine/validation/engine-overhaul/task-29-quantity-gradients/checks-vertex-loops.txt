@@ -1,0 +1,32 @@
+Task 29, first part of the rest: volume projection and save/restore in threads (e2f3bae3).
+TDM-GCC 10.3.0, Release, headless, 20 processors. Old is the CLI of 3c3168c2.
+Result: the loops run in threads with the digits of one thread. The speed target of Task 29 (plugr at least 2 times as fast
+at p8) is NOT met yet: 1.35 to 1.40 times. It stays with the second part (launches).
+
+Same digits at each thread count, with g
+  determinism.ps1 -Threads 1,2,3,4,8,16: 27 of 27 models (20 quick, 7 large)
+Same output as the old CLI
+  gate.ps1 -Level phase -Class identical -IgnoreMemory -Base <old>: 32 of 32 parts in 85 s
+  settings that the models leave out, p 1, 2 and 8: sparse_constraints, volgrads_every, normal_motion, runge_kutta,
+  conj_grad with convert_to_quantities, boundaries (cat, catbody, column), one-sided constraints (tankex, also with the
+  attribute one_sided_lagrange): the same as old at p1, and p2 and p8 the same as p1
+  tankex with hessian differs between thread counts, in the old CLI too (Task 30)
+  approx_curv with a fixed volume cannot be compared: g crashes in the frozen baseline as well (FIX-471)
+Errors and hangs
+  thread-error-check.py: pass. 200 runs at p8, 2 at a time: all end, one text for each model
+Not run: a build without threads, only the four changed files compiled that way (WSL gcc). GUI routes, since no digits changed.
+
+Time, plugr, g 40 (least of 6, wall, two rounds)
+  old  p1 0.400, 0.367 s   p8 0.355, 0.379 s
+  now  p1 0.374, 0.362 s   p8 0.267, 0.269 s
+Time at p8, r 6; g 15 (least of 4 minus the setup): cube 0.977 to 0.719 s, mound 0.786 to 0.624 s; p1 0.75 and 0.65 s now
+Time at p1, whole process (least of 9, interleaved), new/old: cube r 6 1.01, mound r 6 0.95
+
+Where the time goes, plugr, r; g 43, p8, EVOLVER_PERF (seconds, one run)
+  phase                               before   now
+  ITERATE, all                        0.52-0.54  0.36-0.38
+  VOLFIX, self (serial)               0.171    0.049
+  SAVE_RESTORE, self (serial)         0.040    0.003
+  THREAD_LAUNCH, self                 0.236    0.260    (1881 and 2722 launches)
+  Still serial: film_grad() 0.025, GAP 0.021, film_constr_grad() 0.011, CONVERT 0.010, adding the products 0.009,
+  vgrad_init() 0.004. film_grad() and film_constr_grad() go over facets and edges and were not part of this item.

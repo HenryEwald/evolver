@@ -6359,3 +6359,19 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 25)
 - Triage: reproduced
 - Status: open
+
+### FIX-471: g crashes after approx_curv on when a volume or quantity is fixed
+
+- Date: 2026-12-27
+- Build: build-baseline/evolver.exe (frozen before the engine overhaul) and evolver.exe of e2f3bae3
+- Kind: broken
+- Class: engine
+- Origin: upstream
+- Tried: `approx_curv on`, then `g 5`, on mound.fe, cube.fe, slidestr.fe, column.fe and sphere.fe
+- Observed: the process ends with a segmentation fault (exit 139) in both builds. quad.fe runs.
+- Expected: `g` works with approximate curvature.
+- Workaround: `approx_curv off`
+- Evidence: probably the products of `vgev` and `vgef` in `calc_leftside()` (src/fixvol.c), which use one index both for quantities and for rows
+- Session: Claude Code, 2026-12-27 (engine overhaul relay, task 29.1)
+- Triage: reproduced; the cause was read from the code, not traced
+- Status: open

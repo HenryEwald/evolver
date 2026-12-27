@@ -6741,3 +6741,15 @@ Task 29 of the engine overhaul. Evidence is in
 - Threads take the structures for constraint gradients 64 at a time, not one by one under a lock.
 - The speed target (plugr 2 times as fast at p8) is not met: 1.12 times. The volume projection and
   the saving of coordinates still run in one thread (Task 31).
+
+## D-288 - Volume projection and saving in threads (2026-12-27)
+
+First part of the rest of Task 29. Evidence is in
+`planning/engine/validation/engine-overhaul/task-29-quantity-gradients/checks-vertex-loops.txt`.
+
+- The passes over the vertices in `fixvol.c` and saving and restoring coordinates run in the
+  worker threads. A thread changes only the vertices of its runs.
+- Threads save the dot products for the Lagrange multipliers, and the main thread adds them in the
+  serial order (`add_products()`). Sums by run would change the digits of one thread as well.
+- The memory for constraint gradients stays from one step to the next and after the command.
+- plugr at p8 is now 1.35 to 1.40 times as fast as p1. The target of 2 stays with the second part.
