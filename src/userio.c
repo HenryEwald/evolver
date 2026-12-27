@@ -1153,6 +1153,7 @@ void kb_error(
         /* An exporter or snapshot capture unwound by this error still has
            its callbacks installed; put the screen device back. */
         graph_callbacks_unwind();
+        perf_abort_all();
         dump_unwind();
         if ( subshell_depth == 0 )
           temp_free_all();
@@ -1292,6 +1293,7 @@ bailout:
   {  ABORT_GRAPH_MUTEX
   }
   #endif
+  perf_abort_all();
   if ( subshell_depth == 0 )
      temp_free_all();      
   if ( list && (list != permlist) )

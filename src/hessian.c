@@ -323,6 +323,7 @@ void hessian_auto() /* automatic hessian */
   REAL *X = NULL;
   struct linsys S;
 
+  PERF_BEGIN(PERF_SOLVE_STEP);
   hmode = hessian_normal_flag;
   hessian_cleanup(); /* cleanup from previous round */
   hessian_init(&S,&rhs);
@@ -346,6 +347,7 @@ void hessian_auto() /* automatic hessian */
   free_system(&S);
   temp_free((char*)rhs);
   temp_free((char*)X);
+  PERF_END(PERF_SOLVE_STEP);
 
 } // end hessian_auto()
 
@@ -364,6 +366,7 @@ REAL hessian_seek(REAL maxscale)
   REAL *rhs=NULL,*X=NULL;
   struct linsys S;
  
+  PERF_BEGIN(PERF_SOLVE_STEP);
   hmode = hessian_normal_flag;
   hessian_init(&S,&rhs); 
   hess_flag = 1; rhs_flag = 1; 
@@ -379,6 +382,7 @@ REAL hessian_seek(REAL maxscale)
   if ( hessian_linear_metric_flag || web.area_norm_flag ) free_system(&Met);
   temp_free((char*)rhs);
   temp_free((char*)X);
+  PERF_END(PERF_SOLVE_STEP);
   return best_scale;
 
 } // end hessian_seek()
@@ -2127,6 +2131,7 @@ void hessian_fill(
   body_id b_id;
   REAL *rhs = rhsptr ? *rhsptr : NULL;
 
+  PERF_BEGIN(PERF_HESS_FILL);
   #ifdef MPI_EVOLVER
   if ( this_task == 0 )
   { mpi_hessian_fill(S,rhsptr);
@@ -2207,6 +2212,7 @@ rhs_constraints:
     if ( q->flags & Q_FIXED )
       rhs[S->quanrowstart + k] = -(q->target - q->value);
   }
+  PERF_END(PERF_HESS_FILL);
 
 }  /* end hessian_fill() */
 

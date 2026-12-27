@@ -44,7 +44,9 @@ void calc_volgrads(int mode)
   #ifdef MPI_EVOLVER
    mpi_calc_volgrads(mode);
   #else
+   PERF_BEGIN(PERF_VOLFIX);
    local_calc_volgrads(mode);
+   PERF_END(PERF_VOLFIX);
   #endif
 
 #ifdef _DEBUGXXX
@@ -582,6 +584,7 @@ void calc_leftside()
 { int i,j,k;
   int bi,bj;
 
+  PERF_BEGIN(PERF_VOLFIX);
   if ( itdebug ) 
       outstring("calc_leftside(): for finding Lagrange multipliers\n");
 
@@ -694,6 +697,7 @@ void calc_leftside()
         rleftside[k][k] = 1.0; /* for invertibility */
     LD_factor(rleftside,fixcount);   
   }
+  PERF_END(PERF_VOLFIX);
 
 } /* end calc_leftside() */
 
@@ -765,6 +769,7 @@ void calc_lagrange()
   struct gen_quant *gq;
 
   if ( fixcount == 0 ) return;
+  PERF_BEGIN(PERF_VOLFIX);
 
   if ( itdebug ) 
     outstring("calc_lagrange(): find Lagrange multipliers\n");
@@ -841,6 +846,7 @@ void calc_lagrange()
           gq->pressure = -vpressures[gq->fixnum];
     }
 
+  PERF_END(PERF_VOLFIX);
 
 } /* end calc_lagrange() */
 
@@ -915,6 +921,7 @@ void lagrange_adjust()
 { int i,k;
 
   if ( !fixed_constraint_flag ) return;
+  PERF_BEGIN(PERF_VOLFIX);
 
   if ( itdebug ) 
     outstring("lagrange_adjust(): subtract multiples of volume gradients from force\n");
@@ -938,6 +945,7 @@ void lagrange_adjust()
               globals(optparam[i].pnum)->attr.varstuff.pscale*
                  optparam_congrads[i][volk];
       }
+  PERF_END(PERF_VOLFIX);
 
 } /* end lagrange_adjust() */
 
@@ -1132,6 +1140,7 @@ void volume_restore (
     outstring("volume_restore()\n");
 
   if ( !fixed_constraint_flag ) return;
+  PERF_BEGIN(PERF_VOLFIX);
 
   vol_deficit = (REAL*)temp_calloc(maxquants,sizeof(REAL));
   vol_restore = (REAL*)temp_calloc(maxquants,sizeof(REAL));
@@ -1204,6 +1213,7 @@ void volume_restore (
   
   if ( vol_deficit ) temp_free((char *)vol_deficit);  vol_deficit = NULL;
   if ( vol_restore ) temp_free((char *)vol_restore);  vol_restore = NULL;
+  PERF_END(PERF_VOLFIX);
 
 } /* end volume_restore() */
 

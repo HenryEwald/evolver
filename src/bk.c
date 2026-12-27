@@ -1782,12 +1782,14 @@ void sp_Hessian_solver(
     *Xptr = (REAL*)temp_calloc(S->N,sizeof(REAL));
   X = *Xptr;
 
+  PERF_BEGIN(PERF_HESS_FACTOR);
   (*sp_AIJ_setup_func)(S->A_rows,S);
   (*sp_constraint_setup_func)
      (web.skel[BODY].max_ord+1 + gen_quant_count,S);
   if ( sp_ordering_func ) (*sp_ordering_func)(S);
   sp_factor(S,MKL_INDEF);
   (*sp_hess_project_setup_func)(S);
+  PERF_END(PERF_HESS_FACTOR);
 
   if ( hess_debug )
   { int i;
@@ -1912,9 +1914,11 @@ void sp_solution(
   REAL *W; /* low rank working vector */
   int i;
 
+  PERF_BEGIN(PERF_HESS_SOLVE);
   if ( S->low_rank == 0 )
   { /* no low-rank update */
     (*sp_solve_func)(S,rhs,X,mtype);
+    PERF_END(PERF_HESS_SOLVE);
     return;
   }
 
@@ -1937,6 +1941,7 @@ void sp_solution(
   temp_free((char*)Y);
   temp_free((char*)Z);
   temp_free((char*)W);
+  PERF_END(PERF_HESS_SOLVE);
 
 }  // sp_solution()
   
@@ -1950,6 +1955,7 @@ void sp_solution(
 
 void sp_factor(struct linsys *S,int mtype)
 { 
+  PERF_BEGIN(PERF_HESS_FACTOR);
   (*sp_factor_func)(S,mtype);  /* factor just the matrix */
 
   if ( S->low_rank )
@@ -1968,4 +1974,5 @@ void sp_factor(struct linsys *S,int mtype)
     free_matrix(W);
     free_matrix(Z);
   }
+  PERF_END(PERF_HESS_FACTOR);
 }  /* end sp_factor() */

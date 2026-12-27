@@ -105,6 +105,7 @@ add_executable (evolver
   mvgraph.c
   odrv.c
   painter.c
+  perfstat.c
   pixgraph.c
   popfilm.c
   psgraph.c

@@ -101,7 +101,7 @@ static int command_ends_at(struct treenode *next)
 #define STOP_REST(next)
 #endif
 
-REAL eval (
+static REAL eval_nodes (
   struct expnode *ex_original,   /* expression tree */
   REAL *params,         /* vector of parameters */
   element_id self_id,   /* reference element, if any */
@@ -6412,6 +6412,30 @@ the_exit:
   stacktop--; /* since points to occupied spot */
   td->frame_spot = this_frame->parent_frame_spot;
   return 0.0;
+} /* end eval_nodes() */
+
+/************************************************************************
+*
+* function: eval()
+*
+* purpose: Execute or evaluate an expression tree; eval_nodes() with phase
+*          timing.
+*/
+
+REAL eval (
+  struct expnode *ex,       /* expression tree */
+  REAL *params,             /* vector of parameters */
+  element_id self_id,       /* reference element, if any */
+  struct eval_frame *parent_frame  /* not used anymore */
+)
+{ REAL value;
+
+  if ( !perf_enabled ) return eval_nodes(ex,params,self_id,parent_frame);
+
+  perf_formula_begin();
+  value = eval_nodes(ex,params,self_id,parent_frame);
+  perf_formula_end();
+  return value;
 } /* end eval() */
 
 /************************************************************************

@@ -55,8 +55,8 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 
 | Task | State | Commit | Note |
 |---|---|---|---|
-| 1 Branch and baseline | done | this commit | |
-| 2 Phase timer | todo | | |
+| 1 Branch and baseline | done | `100021f3` | |
+| 2 Phase timer | done | this commit | `validation/engine-overhaul/task-02-phase-timer/checks.txt` |
 | 3 Benchmarks | todo | | |
 | 4 Accuracy gate | todo | | |
 | 5 Link-time optimization | todo | | |
@@ -104,6 +104,9 @@ None.
 | 4 | `relay/evolver-2` in `../evolver-evolver-2` replaces the branch and worktree the plan first named | The user chose to restart this relay after the merge to `main` |
 | 4 | Plan and October plan now give the compiler path as `C:/TDM-GCC-64/bin` | The old path does not exist; six checks failed to start with it |
 | 4 | No other anchor in cards 5-32 needed a correction | Function and file names were searched; absent names are new ones the plan creates or benchmark row names |
+| 5 | `EVOLVER_PERF` lines also carry a `self` time, without nested phases | Nested phases overlap, so only self times can be added up |
+| 5 | `SOLVE_STEP` times `hessian` and `hessian_seek` for now | `solve` does not exist until Tasks 19 and 20; move the wrap to its step then |
+| 5 | `-p4` output is not compared byte for byte | The baseline gives a different last digit on every `-p4` run |
 
 ## Tried and dropped
 | Session | What | Result |

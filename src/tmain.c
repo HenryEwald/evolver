@@ -324,6 +324,8 @@ int main(int argc,char *argv[])
      }
   }
 
+  perf_init();
+
   if ( pause_flag )
   { 
     #ifdef MPI_EVOLVER
@@ -1552,6 +1554,7 @@ void thread_stage_setup()
   struct pcoord *pcoords;
   int one = 1;
 
+  PERF_BEGIN(PERF_PARTITION);
   max_thread_stages = 2;  /* simple 1-D partitioning */
   
   /* Make sure vertex partitioning coord exists */
@@ -1634,6 +1637,11 @@ void thread_stage_setup()
 
   /* set up all element's stage lists */
   make_thread_lists();
+  if ( perf_enabled )
+    perf_set_counter(PERF_BIG_ELEMENTS,
+      thread_stages[0].counts[EDGE][max_thread_stages] +
+      thread_stages[0].counts[FACET][max_thread_stages]);
+  PERF_END(PERF_PARTITION);
 
 } /* end thread_stage_setup */
 
@@ -1663,6 +1671,8 @@ void thread_launch(int task, int element_type)
   thread_launch_start = now;
 #endif
 
+  PERF_BEGIN(PERF_THREAD_LAUNCH);
+  PERF_COUNT(PERF_THREAD_LAUNCHES,1);
   global_id = web.skel[element_type].used;  /* in case no threads */
 
   if ( partition_timestamp < top_timestamp )
@@ -1678,6 +1688,7 @@ void thread_launch(int task, int element_type)
   SetEvent(workthread_wakeup);
   WaitForSingleObject(mainthread_wakeup,INFINITE);
   report_worker_error();
+  PERF_END(PERF_THREAD_LAUNCH);
 
   /* Cleanup and amalgamation of data */
   switch ( task )
@@ -1729,6 +1740,8 @@ printf("thread_launch_end     %12I64X\n",thread_launch_end-thread_launch_start);
 void thread_launch(int task, int element_type)
 { int i,proc;
 
+  PERF_BEGIN(PERF_THREAD_LAUNCH);
+  PERF_COUNT(PERF_THREAD_LAUNCHES,1);
   global_id = web.skel[element_type].used;
   for ( i = 0 ; i < nprocs ; i++ )
   { /* make sure we are starting with an actual element */
@@ -1754,6 +1767,7 @@ void thread_launch(int task, int element_type)
   pthread_cond_wait(&mainthread_wakeup,&thread_mutex);
   pthread_mutex_unlock(&thread_mutex);
   report_worker_error();
+  PERF_END(PERF_THREAD_LAUNCH);
 
 #ifdef PTHREAD_LOG
 { /* log thread event */

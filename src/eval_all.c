@@ -205,6 +205,7 @@ void eval_all(
   if ( pcount > 2*MAXCOORD )
       kb_error(7009,"More variables than 2*MAXCOORD in eval_all().\n",RECOVERABLE);
 
+  if ( perf_enabled ) perf_formula_begin();
   for ( node = ex->start+1 ; ; node++ )
   {
     switch ( node->type )
@@ -1678,7 +1679,7 @@ void eval_all(
           *fval = stacktop->value;
           for ( i = 0 ; i < pcount ; i++ )
              partials[i] = stacktop->deriv[i]; 
-          return;
+          { if ( perf_enabled ) perf_formula_end(); return; }
 
       default:
            sprintf(errmsg,"Bad expression eval_all() node type %d: %s.",
@@ -1692,6 +1693,7 @@ void eval_all(
   *fval = stacktop->value;
   for ( i = 0 ; i < pcount ; i++ )
   partials[i] = stacktop->deriv[i]; 
+  if ( perf_enabled ) perf_formula_end();
   return;
 } /* end eval_all() */
 

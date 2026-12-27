@@ -1,0 +1,81 @@
+Task 2: EVOLVER_PERF phase timer, 2026-12-26
+Engine: build-native Release, TDM-GCC 10.3.0. Baseline: build-baseline/evolver.exe.
+
+Output: byte-identical to the baseline with EVOLVER_PERF unset and set
+  plug  g 30                           PASS
+  plug  r; g 3; hessian; hessian_seek  PASS (gap energy has no Hessian: errors 1604 and 1571, as in the baseline)
+  cube7 r 6; g 3; r; g 5               PASS
+  cube5 r 5; g 10                      PASS
+  cube  g, hessian, hessian_seek, convert_to_quantities   PASS
+  mound g 5; syntax error; g 2         PASS
+  cube  -p4                            NOT COMPARABLE: the baseline gave 6 different
+        outputs in 6 runs (last digits; thread sums depend on scheduling)
+
+Phases inside g, as 1 - self(ITERATE)/seconds(ITERATE); needs 95%
+  plug 99.7%   cube7 99.9%
+
+Cost with EVOLVER_PERF unset (new/baseline, alternating, one process at a time)
+  plug  g 30      21 runs  least wall 0.9954  median wall 0.9975  least CPU 0.9756
+  cube6 r 6; g 3  36 runs  least wall 0.9925  median wall 0.9974  least CPU 1.0256
+  cube7 r 7; g 2   5 runs  least wall 1.0077  median wall 1.0144  least CPU 1.0224
+  The CPU clock steps by 15.6 ms, which is 2.5% of the plug and cube6 runs.
+  The cube7 row has too few runs to judge 1%; the cube6 row repeats it with more.
+
+Other checks
+  22 engine checks and smoke           PASS
+  gui/protocol/test_real_engine.py     PASS
+  WSL build (PTHREADS), cube5 -p1      PASS, same output unset and set
+  -p4 on Windows and WSL               THREAD_LAUNCH and THREAD_LAUNCHES reported
+  Unwritable EVOLVER_PERF path         message on stderr at exit, run unaffected
+
+Reading the table
+  "seconds" includes nested phases; "self" does not, so self times add up.
+  FORMULA covers eval, eval_all and eval_second on the main thread, nested walks included.
+  Each outermost walk reads the clock twice. On the plug that raises g 30 from
+  about 0.65 s to 0.99 s, so FORMULA is too high in absolute terms. Compare
+  FORMULA between builds, and measure speedups with the timer off.
+  VOLFIX includes the constraint gradients. GAP covers gap_energy and the convex
+  springs, not the walk time inside them. SOLVE_STEP is one hessian or
+  hessian_seek step until Task 20 adds the solve driver.
+  ELEMENTS_VISITED counts elements in energy, force, content and quantity loops.
+
+Profiles (phases and counters that are not zero)
+
+[plug]
+phase ITERATE seconds 0.988043 calls 30 self 0.003274
+phase LINE_SEARCH seconds 0.603014 calls 30 self 0.000062
+phase ENERGY seconds 0.103865 calls 127 self 0.015054
+phase FORCE seconds 0.033226 calls 30 self 0.005408
+phase QUANT_VALUE seconds 0.528799 calls 410 self 0.209327
+phase QUANT_GRAD seconds 0.066531 calls 60 self 0.031034
+phase PROJECT seconds 0.685220 calls 126 self 0.007165
+phase VOLFIX seconds 0.110822 calls 216 self 0.026220
+phase SAVE_RESTORE seconds 0.003318 calls 408 self 0.003318
+phase CONVERT seconds 0.003805 calls 30 self 0.001792
+phase MOVE seconds 0.000538 calls 126 self 0.000538
+phase CONTENT seconds 0.707581 calls 283 self 0.048484
+phase GAP seconds 0.016570 calls 157 self 0.008525
+phase FORMULA seconds 0.631919 calls 8825308 self 0.631919
+counter QUANT_PASSES 470
+counter CONTENT_PASSES 283
+counter ENERGY_PASSES 127
+counter TREE_WALKS 8825308
+counter ELEMENTS_VISITED 4471000
+end
+
+[cube7]
+phase ITERATE seconds 4.828533 calls 8 self 0.004718
+phase LINE_SEARCH seconds 2.755265 calls 8 self 0.000061
+phase ENERGY seconds 1.229304 calls 41 self 1.229304
+phase FORCE seconds 0.356788 calls 8 self 0.356786
+phase QUANT_GRAD seconds 0.000005 calls 16 self 0.000005
+phase PROJECT seconds 2.381439 calls 33 self 0.057981
+phase VOLFIX seconds 0.688442 calls 56 self 0.688438
+phase SAVE_RESTORE seconds 0.167231 calls 107 self 0.167231
+phase CONVERT seconds 0.028658 calls 8 self 0.028658
+phase MOVE seconds 0.055755 calls 33 self 0.055755
+phase CONTENT seconds 2.366810 calls 81 self 2.366810
+counter CONTENT_PASSES 81
+counter ENERGY_PASSES 41
+counter ELEMENTS_VISITED 82247640
+end

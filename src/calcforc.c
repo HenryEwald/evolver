@@ -71,7 +71,10 @@ void calc_energy()
 #ifdef MPI_EVOLVER
   mpi_calc_energy();
 #else
+  PERF_BEGIN(PERF_ENERGY);
+  PERF_COUNT(PERF_ENERGY_PASSES,1);
   local_calc_energy();
+  PERF_END(PERF_ENERGY);
 #endif
 } // end calc_energy()
 
@@ -134,6 +137,7 @@ void local_calc_energy()
 
   if ( web.representation == SIMPLEX )
   { facet_id f_id;
+    PERF_VISIT(FACET); PERF_VISIT(EDGE);
     FOR_ALL_FACETS(f_id)
       calc_simplex_energy(f_id,ALL_ENERGIES);
     FOR_ALL_EDGES(e_id)
@@ -142,6 +146,7 @@ void local_calc_energy()
   else if ( web.representation == STRING )
   { vertex_id v_id;
             
+    PERF_VISIT(EDGE); PERF_VISIT(VERTEX);
     FOR_ALL_EDGES(e_id)
     { ATTR attr = get_eattr(e_id);
          
@@ -167,6 +172,7 @@ void local_calc_energy()
   else /* web.representation == SOAPFILM */
   {  facet_id  f_id;
 
+    PERF_VISIT(FACET); PERF_VISIT(EDGE);
     if ( threadflag )
       thread_launch(TH_CALC_FACET_ENERGY,FACET);
     else
@@ -199,14 +205,18 @@ void local_calc_energy()
   /* Could use more exact test to see if worth calling these  */
   if ( (web.modeltype == LINEAR) && (web.convex_flag) )
   {  
+    PERF_BEGIN(PERF_GAP);
     if ( web.bdrymax > 0 )
-    { FOR_ALL_EDGES(e_id)
+    { PERF_VISIT(EDGE);
+      FOR_ALL_EDGES(e_id)
         bdry_spring_energy(e_id);
     }
     if ( web.maxcon > 0 )
-    { FOR_ALL_EDGES(e_id)
+    { PERF_VISIT(EDGE);
+      FOR_ALL_EDGES(e_id)
         constr_spring_energy(e_id);
     }
+    PERF_END(PERF_GAP);
   }
 
 quantities_only:
@@ -257,7 +267,9 @@ void calc_force()
   #ifdef MPI_EVOLVER
   mpi_calc_force();
   #else
+  PERF_BEGIN(PERF_FORCE);
   local_calc_force();
+  PERF_END(PERF_FORCE);
   #endif
 } // end calc_force()
 
@@ -323,12 +335,14 @@ void local_calc_force()
 
   /* boundary and constraint forces */
   if ( web.representation == SIMPLEX )
-  { FOR_ALL_EDGES(e_id)
+  { PERF_VISIT(EDGE);
+    FOR_ALL_EDGES(e_id)
        calc_simplex_edge_force(e_id);
   }
   else if ( web.representation == STRING )
   { if ( VERTEX_SQ_CURV ) 
         sqcurve_energy_string_init();
+    PERF_VISIT(VERTEX);
     FOR_ALL_VERTICES(v_id)
     { ATTR attr = get_vattr(v_id);
       if ( attr &  FIXED ) continue;
@@ -340,7 +354,8 @@ void local_calc_force()
     }
   }
   else /* SOAPFILM */
-  { FOR_ALL_EDGES(e_id)
+  { PERF_VISIT(EDGE);
+    FOR_ALL_EDGES(e_id)
     { ATTR attr = get_eattr(e_id);
      if ( attr & DENSITY )
        (*calc_edge_forces)(e_id);  /* for triple line energies */
@@ -351,12 +366,14 @@ void local_calc_force()
   }
 
   if ( web.representation == SIMPLEX )
-  { FOR_ALL_FACETS(f_id)
+  { PERF_VISIT(FACET);
+    FOR_ALL_FACETS(f_id)
       calc_simplex_forces(f_id);
   }
   else if ( web.representation == STRING )
   { /* tension forces */
     /* add each edge's contribution to its endpoints */
+    PERF_VISIT(EDGE);
     FOR_ALL_EDGES(e_id)
     { ATTR attr = get_eattr(e_id);
       (*calc_edge_forces)(e_id);
@@ -367,6 +384,7 @@ void local_calc_force()
   else /* get here only for SOAPFILM */
   { /* tension forces */
     /* find each triangle's contribution to forces on its vertices */
+    PERF_VISIT(FACET);
     if ( threadflag )
       thread_launch(TH_CALC_FACET_FORCES,FACET);
     else
@@ -386,10 +404,13 @@ void local_calc_force()
 
   /* Add kludge forces on boundary edges to prevent pulling away */
   if ( (web.modeltype == LINEAR) & web.convex_flag )
-  { FOR_ALL_EDGES(e_id)
+  { PERF_BEGIN(PERF_GAP);
+    PERF_VISIT(EDGE);
+    FOR_ALL_EDGES(e_id)
     { bdry_force(e_id);
       constr_springs(e_id);
     }
+    PERF_END(PERF_GAP);
   }
 
 grad_quantities_only:
@@ -610,6 +631,9 @@ REAL calc_content (
   struct gen_quant *gq;
   facet_id f_id;
 
+  PERF_BEGIN(PERF_CONTENT);
+  PERF_COUNT(PERF_CONTENT_PASSES,1);
+
   /* starting body volumes */
   FOR_ALL_BODIES(b_id)
   { ATTR attr = get_battr(b_id);
@@ -729,6 +753,7 @@ REAL calc_content (
     fixed_volume_timestamp = global_timestamp;
   if ( mode & Q_INFO )
     info_volume_timestamp = global_timestamp;
+  PERF_END(PERF_CONTENT);
   return diff;
 
 } // end calc_content()
@@ -766,12 +791,14 @@ void  local_calc_content (
   if ( web.bodycount == 0 ) return;
 
   if ( web.representation == SIMPLEX )
-  { FOR_ALL_FACETS(f_id)
+  { PERF_VISIT(FACET);
+    FOR_ALL_FACETS(f_id)
       calc_simplex_volume(f_id);
   }
   else if ( web.representation == STRING ) 
   { vertex_id v_id;
 
+    PERF_VISIT(FACETEDGE); PERF_VISIT(VERTEX);
     FOR_ALL_FACETEDGES(fe_id)
       (*calc_edge_area)(fe_id);
 
@@ -788,6 +815,7 @@ void  local_calc_content (
     else
     { edge_id e_id;
 
+      PERF_VISIT(FACET); PERF_VISIT(EDGE);
       if ( threadflag )
         thread_launch(TH_CALC_FACET_VOLUME,FACET);
       else

@@ -1615,6 +1615,8 @@ long long int hessian_CHinvC_elapsed_time;
 
 double cpu_speed;
 
+int perf_enabled;  /* whether EVOLVER_PERF phase timing is on */
+
 int mpi_debug;  /* to enable verbose MPI messages */
 int mpi_show_corona_flag; /* whether to display imported elements */
 

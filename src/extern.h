@@ -2197,7 +2197,8 @@ extern DWORD_PTR graphics_affinity_mask;
 /* A critical section, not a kernel mutex: list allocations take this lock,
    and MsgWaitForMultipleObjects made separate evolver processes wait on each
    other. */
-#define ENTER_MEM_MUTEX { EnterCriticalSection(&mem_mutex); }
+#define ENTER_MEM_MUTEX { if ( perf_enabled && threadflag ) \
+      perf_count(PERF_MEM_MUTEX,1); EnterCriticalSection(&mem_mutex); }
 #define LEAVE_MEM_MUTEX  { LeaveCriticalSection(&mem_mutex); }
 
 #elif defined(PTHREADS)
@@ -2222,7 +2223,8 @@ extern pthread_t locking_thread; /* so we can tell who has it */
 #define ENTER_TRANSFORMS_MUTEX  pthread_mutex_lock(&transforms_mutex);
 #define LEAVE_TRANSFORMS_MUTEX  pthread_mutex_unlock(&transforms_mutex); 
 extern pthread_mutex_t mem_mutex;
-#define ENTER_MEM_MUTEX  pthread_mutex_lock(&mem_mutex);
+#define ENTER_MEM_MUTEX  { if ( perf_enabled && threadflag ) \
+      perf_count(PERF_MEM_MUTEX,1); } pthread_mutex_lock(&mem_mutex);
 #define LEAVE_MEM_MUTEX  pthread_mutex_unlock(&mem_mutex); 
 #else
 #define ENTER_GRAPH_MUTEX {}
@@ -2625,6 +2627,24 @@ extern __int64 thread_launch_end;
 /* end THREAD_FOR_ALL_NEW */
 
 #endif
+
+/* Phase timing for EVOLVER_PERF; see perfstat.c, which has the names in the
+   same order. */
+enum perf_phase { PERF_ITERATE, PERF_LINE_SEARCH, PERF_ENERGY, PERF_FORCE,
+  PERF_QUANT_VALUE, PERF_QUANT_GRAD, PERF_QUANT_HESS, PERF_PROJECT,
+  PERF_VOLFIX, PERF_SAVE_RESTORE, PERF_CONVERT, PERF_MOVE, PERF_CONTENT,
+  PERF_GAP, PERF_FORMULA, PERF_SOLVE_STEP, PERF_HESS_FILL, PERF_HESS_FACTOR,
+  PERF_HESS_SOLVE, PERF_THREAD_LAUNCH, PERF_PARTITION, PERF_PHASES };
+enum perf_counter { PERF_QUANT_PASSES, PERF_CONTENT_PASSES,
+  PERF_ENERGY_PASSES, PERF_TREE_WALKS, PERF_ELEMENTS_VISITED,
+  PERF_THREAD_LAUNCHES, PERF_MEM_MUTEX, PERF_WEB_LOCKS, PERF_WEB_UNLOCKS,
+  PERF_BIG_ELEMENTS, PERF_COUNTERS };
+extern int perf_enabled;
+#define PERF_BEGIN(phase) { if ( perf_enabled ) perf_begin(phase); }
+#define PERF_END(phase)   { if ( perf_enabled ) perf_end(phase); }
+#define PERF_COUNT(counter,n) { if ( perf_enabled ) perf_count(counter,n); }
+/* Elements that an energy, force, content or quantity loop goes over */
+#define PERF_VISIT(type) PERF_COUNT(PERF_ELEMENTS_VISITED,web.skel[type].count)
 
 /* profiling storage */
 #ifdef MSC

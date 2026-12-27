@@ -956,6 +956,17 @@ void do_dump (char *);
 void dump_unwind (void);
 char *exact_real (REAL);
 REAL eval (struct expnode *,REAL *,element_id,struct eval_frame*);
+
+/* in perfstat.c */
+void perf_init (void);
+void perf_begin (int);
+void perf_end (int);
+void perf_formula_begin (void);
+void perf_formula_end (void);
+void perf_count (int,long);
+void perf_set_counter (int,long);
+void perf_abort_all (void);
+
 void eval_all (struct expnode *,REAL *,int,REAL *,REAL *,element_id);
 void eval_second (struct expnode *,REAL *,int,REAL *,REAL *,
  REAL**,element_id);

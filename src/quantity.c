@@ -1475,6 +1475,7 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
 
   if ( calc_quant_flag ) return 0.0;
   calc_quant_flag = 1; /* so no recursive evaluation */
+  PERF_BEGIN(PERF_QUANT_VALUE);
 
   if ( q_info->xx == NULL )
     q_info_init(q_info,METHOD_VALUE);
@@ -1515,10 +1516,12 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
   }
 
   if ( !todo ) goto add_to_quantities;
+  PERF_COUNT(PERF_QUANT_PASSES,1);
 
   for ( type = VERTEX ; type <= BODY ; type++ )
   if ( quant_flags[type] & mode )
   { int meth_offset = get_meth_offset(type); 
+    PERF_VISIT(type);
 #if defined(SHARED_MEMORY)
     if ( (nprocs > 1) || threadflag ) 
     { int i;
@@ -1735,6 +1738,7 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
   }
 
   calc_quant_flag = 0;
+  PERF_END(PERF_QUANT_VALUE);
 
   PROF_FINISH(calc_quants)
 
@@ -2096,6 +2100,7 @@ void calc_quant_grads(
 #endif
 
   PROF_START(calc_quant_grads);
+  PERF_BEGIN(PERF_QUANT_GRAD);
 
   if ( q_info->grad == NULL )
     q_info_init(q_info,METHOD_GRADIENT);
@@ -2135,8 +2140,10 @@ void calc_quant_grads(
   }
   if ( !todo ) 
   { PROF_FINISH(calc_quant_grads);
+    PERF_END(PERF_QUANT_GRAD);
     return;
   }
+  PERF_COUNT(PERF_QUANT_PASSES,1);
   
   if ( compound_quant_list_head >= 0 )
   { if ( !vgradbase ) vgrad_init();
@@ -2153,6 +2160,7 @@ void calc_quant_grads(
   { int meth_offset = get_meth_offset(type); 
   
     global_needs = global_meth_needs(type);
+    PERF_VISIT(type);
     
 #if defined(SHARED_MEMORY)
     if ((compound_quant_list_head == -1) && ((nprocs > 1) || threadflag) ) 
@@ -2416,6 +2424,7 @@ void calc_quant_grads(
     }
     
   PROF_FINISH(calc_quant_grads);
+  PERF_END(PERF_QUANT_GRAD);
 } /* end calc_quant_grads() */
 
 
@@ -2471,6 +2480,7 @@ void calc_quant_hess(
 #endif
 
   PROF_START(calc_quant_hess);
+  PERF_BEGIN(PERF_QUANT_HESS);
 
   if ( q_info->hess == NULL )
     q_info_init(q_info,METHOD_HESSIAN);
@@ -2565,8 +2575,10 @@ void calc_quant_hess(
     }
   if ( !todo )
   { PROF_FINISH(calc_quant_hess);
+    PERF_END(PERF_QUANT_HESS);
     return;
   }
+  PERF_COUNT(PERF_QUANT_PASSES,1);
 
   /* set up matrices in qinfo with lots of room */
   q_info->hess = dmatrix4(MAXVCOUNT,MAXVCOUNT,SDIM,SDIM);
@@ -2968,6 +2980,7 @@ void calc_quant_hess(
   vgrad_end();
  
   PROF_FINISH(calc_quant_hess);
+  PERF_END(PERF_QUANT_HESS);
 } // end calc_quant_hess()
 
 #if defined(SHARED_MEMORY)

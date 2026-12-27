@@ -176,6 +176,7 @@ void iterate()
   }
 #endif
 
+  PERF_BEGIN(PERF_ITERATE);
   iterate_flag = 1;  /* for interrupt handler */
 
   if ( web.diffusion_flag ) 
@@ -194,14 +195,20 @@ void iterate()
 
   save_coords(&saved,SAVE_IN_ATTR); /* in case of disaster */
   if ( conj_grad_flag )
-  { cg_calc_gamma(); /* find adjustment factor  */
+  { PERF_BEGIN(PERF_CONVERT);
+    cg_calc_gamma(); /* find adjustment factor  */
     cg_direction();  /* fix up motion direction */
+    PERF_END(PERF_CONVERT);
   }
 
   ENTER_GRAPH_MUTEX;
 
   if ( !web.motion_flag )  /* want to seek minimum energy along gradient */
-  { if ( !seek_scale(&energy0,&fallback) )
+  { int seek_ok;
+    PERF_BEGIN(PERF_LINE_SEARCH);
+    seek_ok = seek_scale(&energy0,&fallback);
+    PERF_END(PERF_LINE_SEARCH);
+    if ( !seek_ok )
     { kb_error(1863,"Infinite energy. Restoring coordinates.\n",WARNING);
       goto iterate_error_exit;
     }
@@ -346,6 +353,7 @@ iterate_error_exit:
 
 iterate_exit:
   if ( old_fixvol ) temp_free((char*)old_fixvol);
+  PERF_END(PERF_ITERATE);
   LEAVE_GRAPH_MUTEX;
 }  /* end iterate() */
 
@@ -366,8 +374,10 @@ void calc_all_grads(
   if ( mode & CALC_VOLGRADS ) 
     calc_volgrads(DO_OPTS);
   if ( mode & CALC_FORCE )
-  { calc_force();
+  { PERF_BEGIN(PERF_FORCE);
+    calc_force();
     pressure_forces();
+    PERF_END(PERF_FORCE);
   }
 
   partner_shift_grads(mode);  /* in case doing partners */
@@ -375,7 +385,9 @@ void calc_all_grads(
   /* Now have energy and constraint gradients as forms. 
       Next convert to vectors using current metric. */
 /* lagrange_recalc: */
+  PERF_BEGIN(PERF_CONVERT);
   convert_forms_to_vectors(mode);  /* using current metric */
+  PERF_END(PERF_CONVERT);
   /*one_sided_adjust(mode);*/ /* modify forces and grads on one-sided constraints */
 
   if ( mode & CALC_FORCE )
@@ -561,6 +573,7 @@ void move_vertices(
   if ( itdebug )
     outstring("move_vertices(): by scale factor times velocity\n");
 
+  PERF_BEGIN(PERF_MOVE);
   #ifdef MPI_EVOLVER
   if ( this_task != 0 ) return;
   mpi_move_vertices(mode,scale);
@@ -576,6 +589,7 @@ void move_vertices(
   partner_move(); /* in case doing partners */
 
   center_arc_midpoints();
+  PERF_END(PERF_MOVE);
 
   project_all(1, mode);
  
@@ -707,6 +721,7 @@ void project_all(
   int one_sided_mode = (mode2==TEST_MOVE) ? KEEP_ONESIDEDNESS : RESET_ONESIDEDNESS;
   /* project to constraints and boundaries */
 
+  PERF_BEGIN(PERF_PROJECT);
   if ( itdebug )
     outstring("project_all(): to level set and extensive constraints\n");
 
@@ -788,6 +803,7 @@ void project_all(
 
   global_timestamp++;
 
+  PERF_END(PERF_PROJECT);
   return;
 } /* end project_all() */
 
@@ -839,7 +855,9 @@ void save_coords(
   if ( this_task != 0 ) return;
   mpi_save_coords(mode);
   #else
+  PERF_BEGIN(PERF_SAVE_RESTORE);
   local_save_coords(saver,mode);
+  PERF_END(PERF_SAVE_RESTORE);
   #endif
   
 } // end save_coords()
@@ -936,7 +954,9 @@ void restore_coords(
   if ( this_task != 0 ) return;
   mpi_restore_coords(mode);
   #else
+  PERF_BEGIN(PERF_SAVE_RESTORE);
   local_restore_coords(saver,mode);
+  PERF_END(PERF_SAVE_RESTORE);
   #endif
 } // end restore_coords()
 
@@ -1051,7 +1071,9 @@ void unsave_coords(
   if ( this_task != 0 ) return;
   mpi_unsave_coords(mode);
   #else
+  PERF_BEGIN(PERF_SAVE_RESTORE);
   local_unsave_coords(saver,mode);
+  PERF_END(PERF_SAVE_RESTORE);
   #endif
 } // end unsave_coords()
 

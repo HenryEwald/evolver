@@ -579,6 +579,7 @@ REAL gap_energy(struct qinfo *e_info)
   }
   if ( i == 0 ) return 0.0;
   concount = i;  
+  PERF_BEGIN(PERF_GAP);
 
   /* now the calculation */
   s = e_info->sides[0][0];
@@ -613,6 +614,7 @@ REAL gap_energy(struct qinfo *e_info)
   }
 
   sprenergy *= web.spring_constant;
+  PERF_END(PERF_GAP);
   return sprenergy;
 } // end gap_energy()
 
@@ -657,6 +659,7 @@ REAL  gap_grads(struct qinfo *e_info)
   }
   if ( i == 0 ) return 0.0;
   concount = i;  
+  PERF_BEGIN(PERF_GAP);
 
   /* now the calculation */
   s = e_info->sides[0][0];
@@ -702,6 +705,7 @@ REAL  gap_grads(struct qinfo *e_info)
   }
 
   sprenergy *= web.spring_constant;
+  PERF_END(PERF_GAP);
   return sprenergy;
 } /* end gap_grads() */
 

@@ -72,6 +72,7 @@ void eval_second(
   if ( pcount > 2*MAXCOORD )
       kb_error(1009,"More variables than 2*MAXCOORD in eval_second().\n",RECOVERABLE);
 
+  if ( perf_enabled ) perf_formula_begin();
   stacktop->value = 0.0;  /* in case of empty expression */
   zero_seconds(pcount,stacktop);
 
@@ -1765,6 +1766,7 @@ void eval_second(
       seconds[n][m] = stacktop->second[n][m];
   }
 
+  if ( perf_enabled ) perf_formula_end();
   return;
 } /* end eval_second() */
 
