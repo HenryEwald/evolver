@@ -2855,7 +2855,8 @@ step lets go of vertices that the constraint only holds back. If other
 vertices touch then, the Newton steps go on, at most 10 times. <br>
 If the Hessian has a negative eigenvalue at the end, the surface is not a
 minimum. <tt>solve</tt> moves it down along the eigenvector and goes on, at
-most 3 times. Zero eigenvalues, as for a drop that is free to slide, do not
+most 3 times. If no step along it helps, up to 20 conjugate gradient steps
+follow, once. Zero eigenvalues, as for a drop that is free to slide, do not
 count as unstable; their number is printed. <br>
 The surface never ends higher than an earlier one within the volume and
 constraint tolerances. An interrupt ends <tt>solve</tt> after the current step.

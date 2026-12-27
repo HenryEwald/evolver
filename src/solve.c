@@ -46,6 +46,7 @@
 #define MAXSADDLES    3      /* unstable states to leave */
 #define MAXCONTACTS   10     /* rounds with a new set of touching vertices */
 #define MAXROUNDS     3      /* rounds of gradient steps after failures */
+#define MAXKINKS      1      /* rounds of gradient steps at unstable states */
 #define HELP_STEPS    5      /* gradient steps in such a round, and at the start */
 #define BLOCK_STEPS   20     /* gradient steps that count as one step */
 #define SLIDE_STEPS   40     /* most steps along the film at a time */
@@ -1221,6 +1222,44 @@ static int release_contacts(struct progress *p)
   return changed;
 } // end release_contacts()
 
+/*************************************************************************
+*
+* function: leave_kink()
+*
+* purpose: Try gradient steps where no step lowers the energy, though there
+*          are negative eigenvalues.  Facets that shrank to nothing can give
+*          the lowest of them, and then the others are not tried.
+*          Undone if they gain nothing either.
+*
+* return:  1 if the energy fell
+*/
+static int leave_kink(struct progress *p)
+{ struct held start;
+  REAL energy = web.total_energy, decrement = solve_decrement;
+  int unstable = p->unstable, free_modes = p->free_modes;
+  int conj_grad = conj_grad_flag;
+  int lower;
+
+  note_surface();
+  memset(&start,0,sizeof(start));
+  hold_surface(&start);
+  conj_grad_flag = 1;
+  reset_conj_grad();  /* makes room for the last forces */
+  gradient_steps(BLOCK_STEPS,p);
+  conj_grad_flag = conj_grad;
+  lower = is_finite(web.total_energy) && (constraint_excess() <= 1.0)
+            && (web.total_energy < energy - NOISY_ENERGY*p->energy_scale);
+  if ( !lower )
+  { restore_surface(&start);
+    recalc();
+    solve_decrement = decrement;
+    p->unstable = unstable;
+    p->free_modes = free_modes;
+  }
+  drop_surface(&start);
+  return lower;
+} // end leave_kink()
+
 /* the line for each step */
 static void print_step(struct progress *p)
 {
@@ -1337,7 +1376,7 @@ static char *solve_refusal(void)
 void solve_command(REAL steplimit)
 { struct progress p;
   int failures = 0, rounds = 0, contacts = 0;
-  int slow = 0, slides = 0, slid = 0;
+  int slow = 0, slides = 0, slid = 0, kinks = 0;
   int gradient;   /* whether there are only gradient steps */
   REAL last_decrement = 0.0;
   char *reason;
@@ -1410,7 +1449,18 @@ void solve_command(REAL steplimit)
       continue;
     }
 
-    if ( result == STEP_STATIONARY ) { solve_status = SOLVE_UNSTABLE; break; }
+    if ( result == STEP_STATIONARY )
+    { if ( !breakflag && (kinks < MAXKINKS) && leave_kink(&p) )
+      { kinks++;
+        note_surface();
+        failures = 0;
+        p.shift = 0.0;
+        p.force_shift = 0;
+        continue;
+      }
+      solve_status = breakflag ? SOLVE_STOPPED : SOLVE_UNSTABLE;
+      break;
+    }
     if ( (result == STEP_NOISE) && (solve_decrement <= SMALL_ENERGY*p.energy_scale) )
     { /* roundoff ends the progress here */
       if ( p.unstable > 0 ) { solve_status = SOLVE_UNSTABLE; break; }
