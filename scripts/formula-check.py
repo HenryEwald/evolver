@@ -1,4 +1,4 @@
-"""Compare compiled formulas (src/evalfast.c) with eval().
+"""Compare compiled formulas (src/evalfast.c) with eval() and eval_all().
 
 py -3 scripts/formula-check.py <evolver CLI> --objects <evolver.dir> --cc <gcc>
 
@@ -11,8 +11,12 @@ moderate size, and vertices of the model.
   refused    formulas with anything else must not compile
   models     every constraint, boundary and method formula of the rows in scripts/perf/models.csv
 
-Values must agree to 1e-14 of the largest term, and where eval() raises an error ef_run() must return 0. --list prints the model
-formulas that do not compile, with the node that is not supported.
+Values must agree to 1e-14 of the largest term, and where eval() raises an error ef_run() must return 0. First derivatives
+must agree with eval_all() to 1e-13 of the largest term of the chain rule, with the same rule for errors. The tape with
+derivatives of the wetting integrand of the plug may have at most 2.5 times the instructions of the one for values; it then
+takes less than twice as long, as the root and the quotients are in the values. --list prints the
+model formulas that do not compile, with the node that is not supported, and the instructions of each tape; with
+EVOLVER_FORMULA_TIME set also the ns for one run of tape, tape with derivatives, eval() and eval_all().
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -76,6 +80,32 @@ def model(formulas, extra=''):
     return text + BODY
 
 
+slope_totals = [0, 0, 0, 0, 0, 0]
+lengths = {}
+
+
+def slopes(name, out, datafile):
+    """Judges the first derivatives of every formula of a run."""
+    text = dict(re.findall(r'^quantity (q\d+) info_only.*\nscalar_integrand: (.*)', Path(datafile).read_text(errors='replace'), re.M))
+    notes = re.findall(r'@! .* derivative .*', out)
+    lengths[name] = [line.rsplit(None) for line in re.findall(r'@n (.*)', out)]
+    for line in re.findall(r'@d (.*)', out):
+        formula, good, node, points, worst, *counts = line.rsplit(' ', 10)
+        errors, declined, hidden, extreme, steep, missed = map(int, counts)
+        if not int(good):
+            continue
+        check(float(worst) <= 1e-13 and missed == 0 and hidden == 0, f'{name}: derivatives of {formula} {text.get(formula.split("1_vertex")[0], "")}',
+              (worst, f'{missed} errors missed, {hidden} values where the tree has none',
+               [n for n in notes if formula[:-2] in n][:6]))
+        # An error in the branch that is not taken must not send the point to the tree.
+        shown = text.get(formula.split('1_vertex')[0], '')
+        if name == 'edge cases' and not re.search(r'atan2|\^y|\^\(y|exp|\^\(-|sinh|none', shown.replace('(x*y+z)^(-1)', '')):
+            check(declined == 0, f'{name}: derivatives of {shown} left to the tree', declined)
+        for i, n in enumerate([int(points), errors, declined, extreme, steep]):
+            slope_totals[i] += n
+        slope_totals[5] = max(slope_totals[5], float(worst))
+
+
 def run(name, datafile, options=()):
     p = subprocess.run([str(probe), '-p1', *options, '-f', 'run.cmd', str(datafile)], stdin=subprocess.DEVNULL, text=True, cwd=work,
                        env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300, errors='replace')
@@ -84,6 +114,8 @@ def run(name, datafile, options=()):
         name_, good, node, *rest = line.rsplit(' ', 10)
         rows.append((name_, int(good), node, int(rest[0]), int(rest[1]), float(rest[2]), *map(int, rest[3:])))
     check('@done' in p.stdout, f'{name} runs to its end', p.stdout[-900:])
+    slopes(name, p.stdout, datafile)
+    check(p.stdout.count('@d ') == len(rows), f'{name} has derivatives of all formulas')
     return rows, p.stdout
 
 
@@ -175,7 +207,12 @@ EDGES = ['x^0', '(1/x)^0', '(log(x))^none', 'x^none', 'x^(-1)', 'x^(-2)', 'x^(-9
          '(none > 0) ? 1/x : y', 'minimum(1/x,3)', 'maximum(log(x),-3)', 'x/none', '1/none + x', 'none^neg + x', 'log(none) + x',
          'x*1', '1*x', 'x/1', 'x+0', 'x-0', '0-x', 'x-x', 'x/x', 'sinh(x)', 'cosh(x)', 'tanh(x)', 'asinh(x)', 'acosh(x)',
          'atanh(x)', '1/exp(x)', '1/(exp(x)+1)', 'atan(exp(x))', 'x*x*x*x', '(x*y)^2 + (y*x)^2', 'G*z^2/2', 'pi*x + e*y', 'x = y',
-         'x*x + y*y = 1', '1', 'pa', '0']
+         'x*x + y*y = 1', '1', 'pa', '0',
+         # kinks, and errors that only the derivatives have
+         'abs(x)', 'abs(x-y)*z', 'maximum(x,y)', 'minimum(x*x,y)', 'maximum(2*x,x*x)', 'minimum(x,x)', '(x > y) ? x*x : y*z',
+         '(x >= 0) ? x : -x', '(x > 0) ? x*y*(1/x) : z', '(x > 0) ? (x*y+z)^(-1) : 0', '(x > 0) ? sin(z + 1/x) : 0', 'abs(x)^1.5', 'x^1.5', 'x^2', 'x^0.5', 'abs(x)^y',
+         '(x*x)^(y > 0)', '(asin(x) < 1) ? x : y', '(x^0.5 > 1) ? x : y', '(acosh(x) > 1) ? x : y', '(x > 0 && asin(x) < 1) ? x : y',
+         'asin(x > 0)', 'asin(pa)*x', 'acos(two)*x', 'none^half + x', 'sqrt(x*x + y*y)', 'x/sqrt(x*x + y*y)', 'x/(y*z)', '(x+y)/z', '(y+y)/(y+y)', '(x*y+z)/(x*y+z)', 'exp(x*y)/exp(x*y)', '1/exp(700+y)', 'x/3 - y/7']
 REFUSED = ['id', 'x + valence', 'floor(x)', 'ceil(x)', 'x % 2', 'x imod 2', 'x idiv 2', 'ellipticK(x/9)', 'ellipticE(x/9)',
            'incompleteEllipticF(x,0.1)', 'myattr*x', 'arr[2]*x', 'usr1', 'x*fun(y)', 'x + total_energy', 'x + q0.value',
            'vertex[1].x + y', 'original', '(x > 0) ? id : x', 'x*random']
@@ -241,13 +278,20 @@ with ThreadPoolExecutor(12) as pool:
         job.result()
     tables = [t.result() for t in tables]
 print(f'random: {totals[0]} formulas, {totals[1]} points, {totals[2]} errors, {totals[3]} values left to the tree')
+print('derivatives: %d points, %d errors, %d left to the tree, %d differ at extreme arguments, %d compared at the values of eval(); else at most %.2g' % tuple(slope_totals))
 if arg.list:
     for name, good, bad, errors, declined in tables:
         print(f'{name}: {good} formulas compiled, {bad} refused, {errors} errors, {declined} values left to the tree')
     for file, formulas in left.items():
         for name, node in formulas.items():
             print(f'  {file}: {name} {node}')
+    for name in sorted(lengths):
+        if name.startswith('model'):
+            for line in lengths[name]:
+                print(f'  {name}: tape', *line)
 else:
     print(f'models: {sum(t[1] for t in tables)} formulas compiled, {sum(t[2] for t in tables)} refused')
+plug = [line for line in lengths.get('model plug', []) if line[0].startswith('wetting_inst') and '/' not in line[0]]
+check(len(plug) == 1 and 0 < int(plug[0][2]) <= 2.5*int(plug[0][1]), 'length of the plug tape with derivatives', plug)
 print(f'{len(results)} checks, {results.count(False)} failed')
 raise SystemExit(not all(results))

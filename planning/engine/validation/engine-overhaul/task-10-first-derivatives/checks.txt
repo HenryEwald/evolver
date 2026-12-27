@@ -1,0 +1,36 @@
+Task 10: formula compiler, first derivatives, 2026-12-26
+TDM-GCC 10.3.0, Release, headless. src/evalfast.c is not called by the engine yet (Task 12 does that).
+
+scripts/formula-check.py, build-native, 2.5 s                          9642 checks, 0 failed
+  values       as in Task 9; same bits as eval() except with run-time powers and roots
+  derivatives  1816426 points against eval_all(), at most 1e-13 of the largest term of the chain rule
+               228463 of them errors in eval_all(): ef_run() returned 0 at each
+               958 left to the tree; 10064 differ at arguments beyond 1e100 or 1e-100, or where a term passes 1e300
+               495 agree only at the values of eval(): eval_all() rounds sinh, cosh and negative powers differently, and
+               steep formulas such as tan(cosh(x)^8) magnify that. The tape has the values of eval().
+  models       all 323 formulas of the benchmark models compile with derivatives
+  Seeds 2 to 5 with 48 files each (28800 more formulas)                no failure
+  (run before the last edge case was added)
+
+Found on the way: u/u had a wrong gradient when u is a product with a constant (numerator and divisor are one value).
+  Fixed; (y+y)/(y+y) is an edge case now.
+
+Cost on the plug (p5_AR1.5_th40_plug.fe), ns for one run at a vertex, best of 3 or more runs, machine otherwise idle
+                              instructions     tape   with derivatives        eval()  eval_all()
+  wetting, one component       10 ->  21        17      31   (1.7 to 1.8)      118      148
+  wetting, all components      14 ->  33        21      42   (1.9 to 2.0)      263      313
+  wetted area, all             12 ->  29        21      39   (1.9 to 2.1)      152      163
+  wall formula                  9 ->  14        14      21   (1.5)              54       56
+  content, one component       16 ->  51        24      57   (2.4 to 2.6)      158      216
+  content, all components      17 ->  64        26      70   (2.7 to 3.2)      359      440
+  The card asks for at most twice for one plug integrand: the wetting integrand meets it, the content integrand does
+  not. 14 of the 64 instructions there are products with constants. formula-check.py limits the wetting tape to 2.5
+  times the instructions, since times vary between runs.
+
+Does the check notice a fault? One change at a time in evalfast.c (failures)
+  slope of a numerator dropped 151; abs slope 1 at negative 72; second operand of a maximum at a tie 46; asin(1) allowed 13;
+  power below 1 at zero allowed 47; varying power of a negative base allowed 51; gradient of a branch not taken used 1;
+  products too small to be accurate used 2; unequal constants merged in a sum 426
+
+gate.ps1 -Level phase -Class identical, base = the T9 build            29 of 29 parts, 75 s
+  It includes power-check, inverse-check, constant-check and attribute-check.

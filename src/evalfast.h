@@ -11,15 +11,17 @@ struct ef_tape;
 #define EF_MAXREGS 512
 
 /* Largest derivative order that ef_compile() accepts. */
-#define EF_MAXORDER 0
+#define EF_MAXORDER 1
 
 /* Returns 1 and the tape, or 0 if the formulas cannot be compiled. */
 int  ef_compile (struct expnode **,int,int,int,struct ef_tape **);
 
-/* Returns 1 and the values, or 0 if the tree has to be evaluated. */
+/* Returns 1 with the values and, if the second array is not NULL, the first
+   derivatives, or 0 if the tree has to be evaluated. */
 int  ef_run (const struct ef_tape *,const REAL *,REAL *,REAL *,REAL *);
 
 void ef_free (struct ef_tape *);
+int  ef_length (const struct ef_tape *);
 
 /* Why the last ef_compile() returned 0: the type of the tree node that is
    not supported, or 0 for a size or order above the limits. */

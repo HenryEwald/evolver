@@ -63,8 +63,8 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 6 Topology cache | done | `d8d34cd1`, `eb955c38` | `validation/engine-overhaul/task-06-topology-cache/` (`stamp-audit.md`, `checks.txt`); `scripts/meshcache-check.py` |
 | 7 Linear film loops | done | `af6d85f2`, `d6b69b15` | cube7 2.48 times as fast as the baseline; `validation/engine-overhaul/task-07-linear-film-loops/checks.txt` |
 | 8 Other models | done | `7b58fb6e` | cube7 2.77 and twointor5 2.08 times as fast as the baseline; phase C target met; `validation/engine-overhaul/task-08-other-models/checks.txt` |
-| 9 Formula values | done | this commit | `scripts/formula-check.py`; all 323 formulas of the benchmark models compile; `validation/engine-overhaul/task-09-formula-values/checks.txt` |
-| 10 First derivatives | todo | | |
+| 9 Formula values | done | `d6b6d8ec` | `scripts/formula-check.py`; all 323 formulas of the benchmark models compile; `validation/engine-overhaul/task-09-formula-values/checks.txt` |
+| 10 First derivatives | done | this commit | Same check, order 1; the plug wetting integrand costs 1.7 to 2.0 times its value tape, the content integrand 2.4 to 3.2; `validation/engine-overhaul/task-10-first-derivatives/checks.txt` |
 | 11 Second derivatives | todo | | |
 | 12 Engine hookup | todo | | |
 | 13 Vector integrals | todo | | |
@@ -137,6 +137,11 @@ None.
 | 12 | `atan2(0,b)` with `b <= 0` is left to the tree | Simplifying can change the sign of a zero, and only `atan2` shows it |
 | 12 | Run-time powers 0 to 8 and -1 become products; other negative ones use `pow()` | For `x^-2` the product overflows at 1e155, where the power is still a small number |
 | 12 | Built-in variables (`INTERNAL_NAME`) are refused | They can change during a pass; no benchmark formula uses one |
+| 13 | In a tape with derivatives the errors that only `eval_all()` raises are put in the value | Derivatives that are always zero then need no code |
+| 13 | A product of a small quotient with an inverse below 1e-290 gives NaN | The digits are lost there; the tree takes over |
+| 13 | A varying exponent on a base that is not positive is left to the tree | `power_partials()` looks at whether the gradient is zero at that point |
+| 13 | Where `eval_all()` has another value than `eval()`, `formula-check.py` also accepts the chain rule at the values of `eval()` | The two trees round `sinh`, `cosh` and negative powers differently; the tolerance is unchanged |
+| 13 | "At most twice" is judged by run time, on the wetting integrand | The root and the divisions are in the values, so instructions overstate the cost |
 
 ## Tried and dropped
 | Session | What | Result |
