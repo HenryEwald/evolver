@@ -1,5 +1,8 @@
 # Engine performance: execution prompts
 
+Status: superseded by [2026-12-25-engine-overhaul-plan.md](2026-12-25-engine-overhaul-plan.md).
+Kept until its Task 34, because the thread cards there cite this text.
+
 Prepared 2026-10-25 for [the plan](2026-10-25-engine-performance-plan.md).
 The work is in the legacy C engine (`src/`), shared by the CLI and the GUI's
 `evolver-engine`. Only Tasks 28-29 touch the Qt GUI, MCP and packaging.

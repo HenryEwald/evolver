@@ -1,5 +1,8 @@
 # Engine performance: deterministic threading and a modern sparse solver
 
+Status: superseded by [2026-12-25-engine-overhaul-plan.md](2026-12-25-engine-overhaul-plan.md).
+Kept until its Task 34, because the thread cards there cite this text.
+
 Prepared 2026-10-25 on branch `mcp-research` at `a48a1385`. The investigation
 read the engine source and ran short timings with
 `build-native/bin/evolver.exe`. It changed no source file. This plan covers the
@@ -392,7 +395,7 @@ Phase S may start after Task 3, in parallel with Phase T. Task 22 needs PD-7.
 **Builds (PowerShell, repository root).**
 
 ```powershell
-$env:PATH = "C:/Users/Henry/TDM-GCC-64/bin;$env:PATH"
+$env:PATH = "C:/TDM-GCC-64/bin;$env:PATH"
 cmake -S . -B build-native -G 'MinGW Makefiles' '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' '-DCMAKE_BUILD_TYPE=Release' '-DEVOLVER_HEADLESS=ON' '-DEVOLVER_BUILD_ENGINE=ON' '-DEVOLVER_BUILD_GUI=OFF' "-DEVOLVER_OUTPUT_DIRECTORY=$PWD/build-native/bin"
 cmake --build build-native --parallel 4 *> build-native/build.log; $LASTEXITCODE
 $env:EVOLVERPATH = "$PWD/fe;$PWD/doc"

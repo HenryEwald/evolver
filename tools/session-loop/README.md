@@ -75,3 +75,14 @@ Sessions run with `permission_mode` `auto`: the auto-mode classifier approves
 or refuses each action, and a refused action fails without a prompt. Use
 `bypassPermissions` only on a machine you are willing to let the agent change
 freely.
+
+## Engine overhaul campaign
+
+[The engine overhaul plan](../../planning/engine/2026-12-25-engine-overhaul-plan.md)
+runs as the `evolver-2` relay, in the worktree `../evolver-evolver-2` on branch
+`relay/evolver-2`. That relay has its own driver, so `loop.py` has no campaign
+folder or run script for it here. The handoff is `.relay/evolver-2/HANDOFF.md`
+(ignored by Git). Read
+[the ledger](../../planning/engine/engine-overhaul-loop/LEDGER.md) for task states,
+baseline hashes, speed and decisions. `build-baseline/` holds the frozen engine
+that every task is compared against; never rebuild or replace it.

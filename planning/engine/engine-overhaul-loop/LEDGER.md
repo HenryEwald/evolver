@@ -1,0 +1,110 @@
+# Engine overhaul relay ledger
+
+Keep under about 15k characters. Move closed detail to LEDGER-ARCHIVE.md.
+
+## Environment
+- Worktree `../evolver-evolver-2`, branch `relay/evolver-2`.
+- Base commit: `d6a1377189d8fe8020ea46babc68aaff8d5fc6eb` (equals `main` and
+  contains `claude/fix-ledger`).
+- Built 2026-12-26 from that commit: TDM-GCC 10.3.0 (`C:/TDM-GCC-64`), Release
+  (`-O3 -DNDEBUG`), headless, no METIS. A full build takes 30 s with 8 jobs.
+- Frozen, never rebuild or replace:
+
+| File | SHA-256 |
+|---|---|
+| `build-baseline/evolver.exe` | `7db80f71bc55919768ef6878448f4de92443b649d5d049adeef194e792a4e47b` |
+| `build-baseline/evolver-engine.exe` | `122591963968bd003cd84614f6c3bbc433e89d634ae645502a5fbca84af80cdb` |
+
+- `bin/` was copied from the main checkout on 2026-12-26, then `evolver.exe` and
+  `evolver-engine.exe` were replaced by this build. Its GUI and MCP executables
+  are from 24 and 25 December until Tasks 23 and 24 rebuild them.
+
+## Baseline checks
+Run on `build-native/bin/evolver.exe`, the same bytes as the baseline. Logs are
+in `build-native/checks/`. All 22 pass.
+
+| Check | Result |
+|---|---|
+| `smoke.cmake` | pass |
+| `threaded-hessian.cmake` | pass |
+| `thread-error-check.py` | pass |
+| `dump-check.py` | 65 of 65 |
+| `settings-check.py` | 224 of 224 |
+| `expression-check.py` | 4664 of 4664 |
+| `iterate-check.py` | 22 of 22 |
+| `orientation-check.py` | 75 of 75 |
+| `simplex-check.py` | 40 of 40 |
+| `content-check.py` | 591 of 591 |
+| `power-check.py` | 535 of 535 |
+| `inverse-check.py` | 717 of 717 |
+| `constant-check.py` | 1679 of 1679 |
+| `attribute-check.py` | 391 of 391 |
+| `elliptic-check.py` | 4092 of 4092 |
+| `curvature-check.py` | 159 of 159 |
+| `spring-check.py` | 98 of 98 |
+| `arc-check.py` | 321 of 321 |
+| `element-check.py` | 48 of 48 |
+| `corner-check.py` | 20 of 20 |
+| `edge-delete-check.py` | 141 of 141 |
+| `long-line-check.py` | 27 of 27 |
+
+`evolver-engine.exe` was built but not run by these checks.
+
+## Task status
+States: todo, doing, done, partial (list the open steps), dropped (say why).
+
+| Task | State | Commit | Note |
+|---|---|---|---|
+| 1 Branch and baseline | done | this commit | |
+| 2 Phase timer | todo | | |
+| 3 Benchmarks | todo | | |
+| 4 Accuracy gate | todo | | |
+| 5 Link-time optimization | todo | | |
+| 6 Topology cache | todo | | |
+| 7 Linear film loops | todo | | |
+| 8 Other models | todo | | |
+| 9 Formula values | todo | | |
+| 10 First derivatives | todo | | |
+| 11 Second derivatives | todo | | |
+| 12 Engine hookup | todo | | |
+| 13 Vector integrals | todo | | |
+| 14 Constraints and gap | todo | | |
+| 15 Phase D check | todo | | |
+| 16 Reuse results | todo | | |
+| 17 Combined passes | todo | | |
+| 18 Gap second derivative | todo | | |
+| 19 `solve` command | todo | | |
+| 20 Newton driver | todo | | |
+| 21 Fallback, stability | todo | | |
+| 22 Known answers | todo | | |
+| 23 New fluid designs | todo | | |
+| 24 GUI and MCP action | todo | | |
+| 25 Block assembly | todo | | |
+| 26 Pattern reuse | todo | | |
+| 27 Thread pool | todo | | |
+| 28 Bands and sums | todo | | |
+| 29 Gradients | todo | | |
+| 30 Threaded Hessian | todo | | |
+| 31 Other loops | todo | | |
+| 32 Thread phase check | todo | | |
+| 33 Documentation | todo | | |
+| 34 Independent review | todo | | |
+
+## Speed against the frozen baseline
+| Phase | plug | sleeve | enddrop | cube7 | plugr Newton step |
+|---|---|---|---|---|---|
+| A | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+
+## Known failures at the baseline
+None.
+
+## Decisions
+| Session | Decision | Reason |
+|---|---|---|
+| 4 | `relay/evolver-2` in `../evolver-evolver-2` replaces the branch and worktree the plan first named | The user chose to restart this relay after the merge to `main` |
+| 4 | Plan and October plan now give the compiler path as `C:/TDM-GCC-64/bin` | The old path does not exist; six checks failed to start with it |
+| 4 | No other anchor in cards 5-32 needed a correction | Function and file names were searched; absent names are new ones the plan creates or benchmark row names |
+
+## Tried and dropped
+| Session | What | Result |
+|---|---|---|
