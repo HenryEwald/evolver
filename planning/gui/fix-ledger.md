@@ -6342,7 +6342,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: planning/engine/validation/engine-overhaul/solve.md
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 22)
 - Triage: reproduced
-- Status: open
+- Resolution: `solve` now slides vertices with a guard and tries gradient steps before status 3 (D-293). AR3.0_plug ends at -1.253 (g: -0.927), and all cases of solve-cases.py and solve-prisms.py end no higher than g. Still true: the AR 3.0 plug reaches the step limit, the first solve of the tanks spends its 50 steps on contact rounds, and simple-vanes and the prisms keep collapsed facets (status 2 or 5).
+- Status: fixed
 
 ### FIX-470: hessian_menu option 8 crashes when constraint gradients are sparse
 

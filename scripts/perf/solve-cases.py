@@ -33,7 +33,7 @@ REACH_SECONDS = 45
 STATUS = 'printf "SOLVE %d %d\\n", solve_status, solve_steps;'
 SOLVE = "{ solve; " + STATUS + " }"
 SOLVE_FILM = f"{SOLVE}; V; u; {SOLVE}; V; u; hessian_normal; {SOLVE};"
-# What the ways "slide" and "polish" add at the end, where vertices may also move along the surface.
+# What the ways "slide" and "polish" add at the end, beyond the slide that solve does itself (D-293).
 AFTER = dict(slide=[f"hessian_normal off; {SOLVE}; hessian_normal on"],
              polish=["conj_grad on; g 100; conj_grad off"],
              finer=["r", SOLVE])  # shows how large the error of the mesh is

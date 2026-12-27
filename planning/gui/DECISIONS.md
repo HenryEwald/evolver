@@ -6675,7 +6675,7 @@ Task 23 of the engine overhaul. The measurements are in
   `gradient` and generates the same bytes as before; `gradient` is not written. New
   documents (New design, the untitled design, `design_new` without a template) write
   `newton`. Templates and `.fe` files opened without a design block keep `gradient`.
-- With `newton`, each `go` stage of `fluid_solve` becomes `solve`. The final mesh gets
+- With `newton`, each `go` stage of `fluid_solve` becomes `solve`. The final mesh gets (until D-293)
   `solve`, 40 gradient steps, and `solve` again: `solve` moves along the normals only,
   and the steps between slide vertices along the surface, which lowers the energy
   enough to end below the gradient schedule. These steps use conjugate gradients,
@@ -6807,3 +6807,21 @@ Task 20. The user accepted the driver (`43487054`) with two exceptions to its "D
   normals, as the plan requires, while `g` also slides them along the film.
 
 plug, circleplug and tankring meet both points. `scripts/solve-check.py` holds the accepted limits.
+
+## D-293 - `solve` slides vertices along the film (2026-12-27)
+
+Task 22 of the engine overhaul. Evidence is in `planning/engine/validation/engine-overhaul/solve.md`.
+The user was asked whether to accept that `solve` ends up to 5e-4 above `g`, or to add a slide with a guard, and
+answered "Which would you recommend?". The session chose the slide, and to fix the AR 3.0 plug (FIX-469) instead of
+listing it as a limit, since neither needs an exception. **The user has not confirmed this choice.**
+
+- With `hessian_normal` on, `solve` also takes Newton steps along the film: once after it has converged, and up to 3
+  times after 3 slow steps in a row. A facet keeps at least 30% of its height, or its vertices are held. These steps
+  do not count for the step limit.
+- Before `solve` reports status 3 it tries up to 20 conjugate gradient steps, once in each run, because a facet with no
+  area can hide a way down.
+- `newton` designs end with `solve; solve`. The 40 gradient steps between them (D-284) are gone. Files generated
+  earlier keep them and still run.
+- sessile and bridge now end below `g 2000`, so their exception in D-292 is no longer used. The one for the AR 1.5
+  sleeve stays.
+- The price is time: the quick cases together take 5 times as long as before, circular side drops 13 times.

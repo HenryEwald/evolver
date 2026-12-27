@@ -219,6 +219,9 @@ None.
 | 38 | An edge between bands counts once as a missed evaluation (`band_guest`) | Tapes start after 200 evaluations; else they would start in another pass at more threads and change the digits |
 | 38 | Forms to vectors stay in one thread with a metric | That loop goes over all vertices for each vertex and changes its own counter |
 | 38 | `area_hessian()`, `edge_energy_hessian()` and `body_hessian()` stay in one thread | The card stops at 3% of cube7 `g`, which has no Hessian |
+| 41 | `solve` slides vertices with a guard on the height of facets, instead of ending above `g` (D-293, not confirmed by the user) | The user asked for a recommendation; this needs no exception |
+| 41 | 20 conjugate gradient steps before status 3, once in each run | A facet with no area gave the lowest eigenvalue and hid the way down; 3 rounds gave the same prisms and cost the solder column 6 s |
+| 41 | New designs end with `solve; solve`, without 40 gradient steps between | The steps squeezed facets that `solve` had slid, and three designs stopped at status 2 |
 
 ## Tried and dropped
 | Session | What | Result |
