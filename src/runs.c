@@ -30,6 +30,10 @@
 *           and by band of the vertex; see save_gradient().  Then a thread
 *           takes a band and adds what was saved for it in the order of the
 *           runs, which is the order of the serial loop.
+*           Products.  For sums that have to keep the digits of the serial
+*           loop, the threads save each number with save_product(), and the
+*           main thread adds them in the order of the runs, which is again
+*           that of the serial loop; see add_products().
 *
 *  Use:     In the thread that runs commands:
 *
@@ -180,6 +184,14 @@ static struct {
   volatile long next; /* band to be taken */
 } shelves;
 
+/* Numbers that the threads have saved */
+struct product { int row; int col; REAL value; };
+static struct { struct product *part; int count; int alloc; int done; }
+  products[MAXPROCS];
+static struct product_run { int worker; int first; int end; } *product_runs;
+static int product_runs_count;
+static int product_runs_alloc;
+
 static void shelve_run(struct thread_data *data, int n)
 { int b;
   for ( b = 0 ; b < shelves.bands ; b++ )
@@ -222,6 +234,7 @@ void runs_begin(int type)
   p->runs = (p->count + RUN_LENGTH - 1)/RUN_LENGTH;
   p->next = 0;
   p->shelves = 0;
+  p->products = 0;
   p->prefetch = (web.representation == SOAPFILM) && mesh_cache_current();
   if ( p->runs > places_alloc[depth] )
   { places_alloc[depth] = p->runs + p->runs/4;
@@ -279,6 +292,12 @@ void run_close(struct thread_data *data, int n)
   s->open = 0;
 #ifdef THREADS
   if ( run_now->shelves ) shelve_run(data,n);
+  if ( run_now->products )
+  { int w = data->worker_id;
+    product_runs[n].first = products[w].done;
+    product_runs[n].end = products[w].done = products[w].count;
+    product_runs[n].worker = w;
+  }
 #endif
   if ( s->part_count + s->touch_count + 2 > s->part_alloc )
   { s->part_alloc = 2*(s->part_count + s->touch_count) + 100;
@@ -571,4 +590,51 @@ void thread_add_gradients(void)
     }
   }
 } /* end thread_add_gradients() */
+
+/*****************************************************************
+*
+*  functions: products_ready(), save_product(), add_products()
+*
+*  purpose:  Prepare a pass that saves numbers, after runs_begin().  Keep a
+*            number in a worker thread.  Give all of them to a function, in
+*            the main thread and in the order of the serial loop.
+*/
+
+void products_ready(void)
+{ int i;
+
+  product_runs_count = run_now->runs;
+  if ( product_runs_count > product_runs_alloc )
+  { product_runs_alloc = product_runs_count + product_runs_count/4;
+    grow((void**)&product_runs,product_runs_alloc*sizeof(struct product_run));
+  }
+  for ( i = 0 ; i < product_runs_count ; i++ )
+    product_runs[i].first = product_runs[i].end = product_runs[i].worker = 0;
+  for ( i = 0 ; i < nprocs ; i++ ) products[i].count = products[i].done = 0;
+  run_now->products = 1;
+} /* end products_ready() */
+
+void save_product(struct thread_data *data, int row, int col, REAL value)
+{ int w = data->worker_id;
+  struct product *p;
+
+  if ( products[w].count >= products[w].alloc )
+  { products[w].alloc = 2*products[w].alloc + 1000;
+    grow((void**)&products[w].part,products[w].alloc*sizeof(struct product));
+  }
+  p = products[w].part + products[w].count++;
+  p->row = row;
+  p->col = col;
+  p->value = value;
+} /* end save_product() */
+
+void add_products(void (*add)(int,int,REAL))
+{ int n,k;
+
+  for ( n = 0 ; n < product_runs_count ; n++ )
+  { struct product *part = products[product_runs[n].worker].part;
+    for ( k = product_runs[n].first ; k < product_runs[n].end ; k++ )
+      (*add)(part[k].row,part[k].col,part[k].value);
+  }
+} /* end add_products() */
 #endif

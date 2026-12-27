@@ -2288,6 +2288,13 @@ extern int element_unlocks;
 #define TH_RAW_VERTEX_AVERAGE 14
 #define TH_RAWEST_VERTEX_AVERAGE 15
 #define TH_CALC_EDGES  16
+#define TH_BDRY_VOLGRADS   17
+#define TH_LEFTSIDE        18
+#define TH_RIGHTSIDE       19
+#define TH_LAGRANGE_ADJUST 20
+#define TH_VOLUME_RESTORE  21
+#define TH_SAVE_COORDS     22
+#define TH_RESTORE_COORDS  23
 
 #ifdef PTHREAD_LOG
 struct thread_event { /* for tracking thread events */
@@ -2309,6 +2316,7 @@ struct run_pass {
   volatile long next;   /* run to be taken */
   int prefetch;         /* whether list is that of the mesh cache */
   int shelves;          /* whether the threads save gradients */
+  int products;         /* whether they save products */
 };
 extern struct run_pass *run_now;  /* NULL outside of passes */
 extern int canonical_order;  /* one thread adds in runs, too */

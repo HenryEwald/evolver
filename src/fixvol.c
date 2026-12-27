@@ -25,6 +25,16 @@ static  struct linsys LS;  /* for sparse constraints */
 struct fixcount_list { vertex_id v_id; int connum; };
 static struct fixcount_list *one_sided_fixcount_list;
 
+/* What a pass over the vertices does with one of them.  One thread goes
+   through FOR_ALL_VERTICES; more threads take runs, see thread_fixvol(). */
+static void bdry_volgrads(vertex_id);
+static void leftside_vertex(vertex_id,struct thread_data *);
+static void rightside_vertex(vertex_id,struct thread_data *);
+static void lagrange_adjust_vertex(vertex_id);
+static void volume_restore_vertex(vertex_id,REAL,int);
+static REAL restore_stepsize;  /* for the threads */
+static int restore_mode;
+
 REAL **vgev = NULL;  /* vector vol grads, for approx curvature */
 REAL **vgef = NULL;  /* form vol grads, for approx curvature */
 
@@ -84,10 +94,8 @@ void local_calc_volgrads(
   body_id bi_id;  /* identifier for body i */
   vertex_id v_id;
   int i,k,n;
-  struct boundary *bdry;
   int qfixed = 0;
   struct gen_quant *gq;
-  MAT2D(a,MAXCOORD,MAXCOORD);
 
   /* for numbering various types of constraints */
   gen_quant_start = web.skel[BODY].max_ord + 1;
@@ -256,29 +264,44 @@ void local_calc_volgrads(
      }
   } 
   /* project to parameter space for boundary points */
-  FOR_ALL_VERTICES(v_id)
-  { int pcount;
-    volgrad *vgptri;
-
-    if ( get_vattr(v_id) & FIXED ) continue;
-    if ( !(get_vattr(v_id) & BOUNDARY) ) continue;
-    bdry = get_boundary(v_id);
-    pcount = bdry->pcount;
-    b_proj(bdry,get_param(v_id),a,PARAMPROJ,v_id);
-   
-    vgptri = get_vertex_vgrad(v_id);
-    while ( vgptri )
-    { REAL tmp[MAXCOORD];
-      int m;
-      matvec_mul(a,vgptri->grad,tmp,pcount,SDIM);
-      for ( m = 0 ; m < pcount ; m++ ) vgptri->grad[m] = tmp[m];
-      for ( m = pcount ; m < SDIM ; m++ )
-           vgptri->grad[m] = 0.0;
-      vgptri = vgptri->chain;
-    }
+  if ( web.bdrymax > 0 )
+  { if ( threadflag ) thread_launch(TH_BDRY_VOLGRADS,VERTEX);
+    else
+      FOR_ALL_VERTICES(v_id) bdry_volgrads(v_id);
   }
 
 } /* end local_calc_volgrads() */
+
+/*************************************************************************
+*
+*  Function:  bdry_volgrads()
+*
+*  purpose: project the constraint gradients of a vertex to the parameter
+*           space of its boundary.
+*/
+
+static void bdry_volgrads(vertex_id v_id)
+{ struct boundary *bdry;
+  volgrad *vgptri;
+  int pcount;
+  MAT2D(a,MAXCOORD,MAXCOORD);
+
+  if ( get_vattr(v_id) & FIXED ) return;
+  if ( !(get_vattr(v_id) & BOUNDARY) ) return;
+  bdry = get_boundary(v_id);
+  pcount = bdry->pcount;
+  b_proj(bdry,get_param(v_id),a,PARAMPROJ,v_id);
+
+  for ( vgptri = get_vertex_vgrad(v_id) ; vgptri ; vgptri = vgptri->chain )
+  { REAL tmp[MAXCOORD];
+    int m;
+    matvec_mul(a,vgptri->grad,tmp,pcount,SDIM);
+    for ( m = 0 ; m < pcount ; m++ ) vgptri->grad[m] = tmp[m];
+    for ( m = pcount ; m < SDIM ; m++ )
+      vgptri->grad[m] = 0.0;
+  }
+} /* end bdry_volgrads() */
+
 
 /*************************************************************************
 *
@@ -708,52 +731,61 @@ void calc_leftside()
 * purpose: Do local dot products of constraint gradients
 */
 
+static void add_leftside(int bi, int bj, REAL value)
+{ if ( bi == bj ) degfree++;
+  if ( sparse_constraints_flag )
+  { if ( bi < bj ) sp_hash_search(&LS,bi,bj,value);
+    else sp_hash_search(&LS,bj,bi,value);
+  }
+  else
+  { rleftside[bi][bj] += value;
+    if ( bi != bj ) rleftside[bj][bi] += value;
+  }
+} // end add_leftside()
+
 void local_calc_leftside()
 { vertex_id v_id;
-  int bi,bj;
-  
+
   /* generate  DV^T DV */
-  if ( !approx_curve_flag )
-  { FOR_ALL_VERTICES(v_id)
-    {
-      volgrad *vgptri,*vgptrj;
-      ATTR attr = get_vattr(v_id);
+  if ( approx_curve_flag ) return;
+  if ( threadflag )
+  { thread_launch(TH_LEFTSIDE,VERTEX);
+    add_products(add_leftside);
+  }
+  else
+    FOR_ALL_VERTICES(v_id) leftside_vertex(v_id,NULL);
+} // end local_calc_leftside()
 
-      if ( attr & FIXED ) continue;
+/*************************************************************************
+*
+* function: leftside_vertex()
+*
+* purpose: Dot products of the constraint gradients at a vertex.  A worker
+*          thread keeps them for add_products().
+*/
 
-      for ( vgptri = get_vertex_vgrad(v_id); vgptri ; vgptri = vgptri->chain )
-      { REAL tmp;
-        bi = vgptri->fixnum;
-        if ( (bi < 0) || (bi >= fixcount) ) continue;
-        degfree++;
-        tmp = SDIM_dot(vgptri->velocity,vgptri->grad);
-         
- /*      if ( !(attr & HIT_WALL) )    */
-        { if ( sparse_constraints_flag )
-          { sp_hash_search(&LS,bi,bi,tmp); }
-          else
-            rleftside[bi][bi] += tmp;
-        }
-        for ( vgptrj = vgptri->chain ; vgptrj ; vgptrj = vgptrj->chain )
-        { tmp = SDIM_dot(vgptri->grad,vgptrj->velocity);
-          bj = vgptrj->fixnum;
-          if ( (bj < 0) || (bj >= fixcount) ) continue;
-/*        if ( !(attr & HIT_WALL) ) */
-          {
-            if ( sparse_constraints_flag )
-            { if ( bi < bj ) sp_hash_search(&LS,bi,bj,tmp);
-              else sp_hash_search(&LS,bj,bi,tmp);
-            }
-            else
-            { rleftside[bi][bj] += tmp;
-              rleftside[bj][bi] += tmp;
-            }
-          }
-        }
-      }
+static void leftside_vertex(vertex_id v_id, struct thread_data *data)
+{ volgrad *vgptri,*vgptrj;
+  int bi,bj;
+  REAL tmp;
+
+  if ( get_vattr(v_id) & FIXED ) return;
+
+  for ( vgptri = get_vertex_vgrad(v_id); vgptri ; vgptri = vgptri->chain )
+  { bi = vgptri->fixnum;
+    if ( (bi < 0) || (bi >= fixcount) ) continue;
+    tmp = SDIM_dot(vgptri->velocity,vgptri->grad);
+    if ( data ) save_product(data,bi,bi,tmp);
+    else add_leftside(bi,bi,tmp);
+    for ( vgptrj = vgptri->chain ; vgptrj ; vgptrj = vgptrj->chain )
+    { bj = vgptrj->fixnum;
+      if ( (bj < 0) || (bj >= fixcount) ) continue;
+      tmp = SDIM_dot(vgptri->grad,vgptrj->velocity);
+      if ( data ) save_product(data,bi,bj,tmp);
+      else add_leftside(bi,bj,tmp);
     }
   }
-} // end local_calc_leftside()
+} // end leftside_vertex()
 
 /************************************************************************
 *
@@ -856,60 +888,54 @@ void calc_lagrange()
 *
 * purpose: local part of calculation of Lagrange multiplier right side.
 */
+static void add_rightside(int bi, int unused, REAL value)
+{ rightside[bi] += value;
+}
+
 void local_calc_rightside()
-{ int bi;
-  vertex_id v_id;
+{ vertex_id v_id;
 
   if ( itdebug ) 
     outstring("calc_rightside(): for finding Lagrange multipliers\n");
   /* generate right side of matrix equation */
-  if ( !approx_curve_flag )
-  { FOR_ALL_VERTICES(v_id)
-    {
-      volgrad *vgptri;
-      ATTR attr = get_vattr(v_id);
-      REAL *f;
-
-      if ( attr & FIXED ) continue;
-      f = get_velocity(v_id);
-
-      for ( vgptri = get_vertex_vgrad(v_id); vgptri ; vgptri = vgptri->chain )
-      { 
-        bi = vgptri->fixnum;
-        if ( (bi < 0) || (bi >= fixcount) ) continue;
-        if (valid_id(vgptri->bb_id) && !web.pressure_flag && !everything_quantities_flag )
-        { if ( (id_type(vgptri->bb_id) == BODY) && !(get_battr(vgptri->bb_id)&FIXEDVOL) ) 
-             continue;
-        }
-        rightside[bi] += SDIM_dot(f,vgptri->grad);
-      }
-    }
+  if ( threadflag )
+  { thread_launch(TH_RIGHTSIDE,VERTEX);
+    add_products(add_rightside);
   }
-
-  if ( approx_curve_flag )
-  { REAL *f;
-
-    /* calculate right side */
-    FOR_ALL_VERTICES(v_id)
-     {
-        volgrad *vgptri;
-        ATTR attr = get_vattr(v_id);
-
-        if ( attr & FIXED ) continue;
-
-        f = get_velocity(v_id);
-        for ( vgptri=get_vertex_vgrad(v_id); vgptri ; vgptri = vgptri->chain )
-        {
-          bi = vgptri->fixnum;
-          if ( (bi < 0) || (bi >= fixcount) ) continue;
-          if (valid_id(vgptri->bb_id) &&!web.pressure_flag &&  !everything_quantities_flag )
-            { if ( !(get_battr(vgptri->bb_id)&FIXEDVOL) ) continue;
-            }
-          rightside[bi] += SDIM_dot(f,&vgef[bi][SDIM*loc_ordinal(v_id)]);
-        }
-      }
-  }  /* end approx_curve_flag */
+  else
+    FOR_ALL_VERTICES(v_id) rightside_vertex(v_id,NULL);
 } // local_calc_rightside()
+
+/*************************************************************************
+*
+* function: rightside_vertex()
+*
+* purpose: Dot products of the constraint gradients and the velocity of a
+*          vertex.  A worker thread keeps them for add_products().
+*/
+
+static void rightside_vertex(vertex_id v_id, struct thread_data *data)
+{ volgrad *vgptri;
+  REAL *f;
+
+  if ( get_vattr(v_id) & FIXED ) return;
+  f = get_velocity(v_id);
+
+  for ( vgptri = get_vertex_vgrad(v_id); vgptri ; vgptri = vgptri->chain )
+  { int bi = vgptri->fixnum;
+    REAL tmp;
+    if ( (bi < 0) || (bi >= fixcount) ) continue;
+    if ( valid_id(vgptri->bb_id) && !web.pressure_flag && !everything_quantities_flag )
+    { if ( (approx_curve_flag || (id_type(vgptri->bb_id) == BODY))
+             && !(get_battr(vgptri->bb_id)&FIXEDVOL) )
+        continue;
+    }
+    tmp = SDIM_dot(f,(approx_curve_flag ? &vgef[bi][SDIM*loc_ordinal(v_id)]
+                                        : vgptri->grad));
+    if ( data ) save_product(data,bi,0,tmp);
+    else add_rightside(bi,0,tmp);
+  }
+} // end rightside_vertex()
 
 /*************************************************************************
 *
@@ -955,67 +981,58 @@ void lagrange_adjust()
 *
 * purpose: adjust forces by Lagrange multipliers of constraint grads.
 *
-* return value: number of vertices loosened from one-sided constraints.
-*
 */
 
-int local_lagrange_adjust()
+void local_lagrange_adjust()
 { vertex_id v_id;
-  int k;
-  int loosened = 0;
-  
+
   one_sided_lagrange_attr = find_attribute(VERTEX,ONE_SIDED_LAGRANGE_ATTR_NAME);
+  if ( threadflag ) thread_launch(TH_LAGRANGE_ADJUST,VERTEX);
+  else
+    FOR_ALL_VERTICES(v_id) lagrange_adjust_vertex(v_id);
+} /* end local_lagrange_adjust() */
+
+static void lagrange_adjust_vertex(vertex_id v_id)
+{ volgrad *vgptr;
+  int ord = loc_ordinal(v_id);
+  REAL *f;
+  int bi; /* row number for constraint */
+  int k;
+
   /* clear one_sided_lagrange */
   if ( one_sided_lagrange_attr >= 0 )
-  { struct extra *ex = EXTRAS(VERTEX)+one_sided_lagrange_attr;
-    vertex_id v_id;
-    int i;
-    int osl_size = ex->array_spec.datacount;
-
-    FOR_ALL_VERTICES(v_id)
-    { REAL *v = (REAL*)get_extra(v_id,one_sided_lagrange_attr);
-      for ( i = 0 ; i < osl_size ; i++ )
-        v[i] = 0.0;
-    }
+  { int osl_size = EXTRAS(VERTEX)[one_sided_lagrange_attr].array_spec.datacount;
+    REAL *v = (REAL*)get_extra(v_id,one_sided_lagrange_attr);
+    for ( k = 0 ; k < osl_size ; k++ )
+      v[k] = 0.0;
   }
 
   /* subtract multiples of volume gradients from force */
+  if ( get_vattr(v_id) & FIXED ) return;
+  f = get_velocity(v_id);
+  for ( vgptr = get_vertex_vgrad(v_id) ; vgptr ; vgptr = vgptr->chain )
+  { bi = vgptr->fixnum;
+    if ( (bi < 0) || (bi >= fixcount) ) 
+      continue;  /* bi = -1 for killed one-sided constraints */
 
-  FOR_ALL_VERTICES(v_id)
-  {
-    volgrad *vgptr;
-    int ord = loc_ordinal(v_id);
-    REAL *f;
-    int bi; /* row number for constraint */
-
-    if ( get_vattr(v_id) & FIXED ) continue;
-    f = get_velocity(v_id);
-    for ( vgptr = get_vertex_vgrad(v_id) ; vgptr ; vgptr = vgptr->chain )
-    { bi = vgptr->fixnum;
-      if ( (bi < 0) || (bi >= fixcount) ) 
-          continue;  /* bi = -1 for killed one-sided constraints */
-
-      if ( approx_curve_flag )
-         for ( k = 0 ; k < SDIM ; k++ )
-            f[k] -= vpressures[bi]*vgev[bi][SDIM*ord +k];
-      else
-         for ( k = 0 ; k < SDIM ; k++ )
-            f[k] -= vpressures[bi]*vgptr->velocity[k];
-    }
-
-    if ( one_sided_present )
-      loosened += one_sided_lagrange_adjust(v_id);
+    if ( approx_curve_flag )
+      for ( k = 0 ; k < SDIM ; k++ )
+        f[k] -= vpressures[bi]*vgev[bi][SDIM*ord +k];
+    else
+      for ( k = 0 ; k < SDIM ; k++ )
+        f[k] -= vpressures[bi]*vgptr->velocity[k];
   }
 
-  return loosened;
-} /* end local_lagrange_adjust() */
+  if ( one_sided_present )
+    one_sided_lagrange_adjust(v_id);
+} /* end lagrange_adjust_vertex() */
         
 /******************************************************************
 * 
 * function: one_sided_lagrange_adjust()
 *
 * purpose; Find Lagrange multipliers for one-sided constraints
-*          for a vertex.  Callde from local_lagrange_adjust().
+*          for a vertex.  Called from lagrange_adjust_vertex().
 *
 * return value; 1 if vertex loosened from a one-sided constraint.
 */
@@ -1230,56 +1247,90 @@ void local_volume_restore(
   int mode
 )
 { vertex_id v_id;
-  int bi,i,k;
-  
-  /* vertices */
-  FOR_ALL_VERTICES(v_id)
-  { REAL *x;
-    volgrad *vgptr;
-    int ord = loc_ordinal(v_id);
-    ATTR attr = get_vattr(v_id);
 
-	  if ( (attr & CONSTRAINT) && one_sided_present && !keep_contacts_flag )
-      one_sided_volume_adjust(v_id);
+  if ( threadflag )
+  { restore_stepsize = stepsize;
+    restore_mode = mode;
+    thread_launch(TH_VOLUME_RESTORE,VERTEX);
+  }
+  else
+    FOR_ALL_VERTICES(v_id) volume_restore_vertex(v_id,stepsize,mode);
+} // end local_volume_restore()
 
-    x = get_coord(v_id);
-    if ( attr & BOUNDARY )
-    { REAL *p = get_param(v_id);
-      struct boundary *boundary = get_boundary(v_id);
-      if ( !(attr & FIXED) ) 
-        for ( vgptr = get_vertex_vgrad(v_id) ; vgptr ; vgptr = vgptr->chain )
-        { bi = vgptr->fixnum;
-          if ( ( bi < 0 ) || (bi >= fixcount) ) continue;
-          if ( approx_curve_flag )
-            for ( k = 0 ; k < SDIM ; k++ )
-              p[k] += stepsize*vol_restore[bi]*vgev[bi][SDIM*ord+k];
-          else
-            for ( k = 0 ; k < boundary->pcount ; k++ )
-              p[k] += stepsize*vol_restore[bi]*vgptr->velocity[k];
-        }
-      for ( i = 0 ; i < SDIM ; i++ )
-        x[i] = eval(boundary->coordf[i],p,v_id,NULL);
+static void volume_restore_vertex(
+  vertex_id v_id,
+  REAL stepsize,
+  int mode
+)
+{ int bi,i,k;
+  REAL *x;
+  volgrad *vgptr;
+  int ord = loc_ordinal(v_id);
+  ATTR attr = get_vattr(v_id);
 
-    }
-    else
-    { 
-      if ( !(attr & FIXED) ) 
+  if ( (attr & CONSTRAINT) && one_sided_present && !keep_contacts_flag )
+    one_sided_volume_adjust(v_id);
+
+  x = get_coord(v_id);
+  if ( attr & BOUNDARY )
+  { REAL *p = get_param(v_id);
+    struct boundary *boundary = get_boundary(v_id);
+    if ( !(attr & FIXED) ) 
       for ( vgptr = get_vertex_vgrad(v_id) ; vgptr ; vgptr = vgptr->chain )
       { bi = vgptr->fixnum;
         if ( ( bi < 0 ) || (bi >= fixcount) ) continue;
         if ( approx_curve_flag )
           for ( k = 0 ; k < SDIM ; k++ )
-             x[k] += stepsize*vol_restore[bi]*vgev[bi][SDIM*ord+k];
+            p[k] += stepsize*vol_restore[bi]*vgev[bi][SDIM*ord+k];
         else
-        { for ( k = 0 ; k < SDIM ; k++ )
-             x[k] += stepsize*vol_restore[bi]*vgptr->velocity[k];
-        }
-           
+          for ( k = 0 ; k < boundary->pcount ; k++ )
+            p[k] += stepsize*vol_restore[bi]*vgptr->velocity[k];
       }
-      if ( attr & CONSTRAINT ) project_v_constr(v_id,mode,KEEP_ONESIDEDNESS);
-    }
+    for ( i = 0 ; i < SDIM ; i++ )
+      x[i] = eval(boundary->coordf[i],p,v_id,NULL);
+
   }
-} // end local_volume_restore()
+  else
+  { 
+    if ( !(attr & FIXED) ) 
+    for ( vgptr = get_vertex_vgrad(v_id) ; vgptr ; vgptr = vgptr->chain )
+    { bi = vgptr->fixnum;
+      if ( ( bi < 0 ) || (bi >= fixcount) ) continue;
+      if ( approx_curve_flag )
+        for ( k = 0 ; k < SDIM ; k++ )
+           x[k] += stepsize*vol_restore[bi]*vgev[bi][SDIM*ord+k];
+      else
+      { for ( k = 0 ; k < SDIM ; k++ )
+           x[k] += stepsize*vol_restore[bi]*vgptr->velocity[k];
+      }
+         
+    }
+    if ( attr & CONSTRAINT ) project_v_constr(v_id,mode,KEEP_ONESIDEDNESS);
+  }
+} // end volume_restore_vertex()
+
+#ifdef THREADS
+/***************************************************************************
+*
+* function: thread_fixvol()
+*
+* purpose: One thread's part of a pass over the vertices in this file.  Each
+*          pass changes only the vertex itself.
+*/
+void thread_fixvol(int task)
+{ struct thread_data *data = GET_THREAD_DATA;
+
+  switch ( task )
+  { case TH_BDRY_VOLGRADS: FOR_ALL_RUNS(bdry_volgrads(*idptr)) break;
+    case TH_LEFTSIDE: FOR_ALL_RUNS(leftside_vertex(*idptr,data)) break;
+    case TH_RIGHTSIDE: FOR_ALL_RUNS(rightside_vertex(*idptr,data)) break;
+    case TH_LAGRANGE_ADJUST: FOR_ALL_RUNS(lagrange_adjust_vertex(*idptr)) break;
+    case TH_VOLUME_RESTORE:
+      FOR_ALL_RUNS(volume_restore_vertex(*idptr,restore_stepsize,restore_mode))
+      break;
+  }
+} // end thread_fixvol()
+#endif
 
 /*******************************************************************
 * function: one_sided_volume_adjust()
@@ -1390,12 +1441,17 @@ void one_sided_volume_adjust(vertex_id v_id)
 char *vgrad_attr_name = "__vgrad_head";
 int vgrad_attr;
 static long vgrad_round; /* goes up when the structures are allocated anew */
+/* The first block stays for the next time, since new memory is slow at first
+   use.  From malloc(), as temporary memory does not outlive a command. */
+static struct vgradblock vgrad_kept;
+static int vgrad_kept_structs;    /* room in it */
+static size_t vgrad_kept_reals;
+#define VGRAD_WIDTH ((one_sided_present ? 3 : 2)*SDIM)  /* REALs of a structure */
 
 void vgrad_init(void)
 { int one = 1;
   vertex_id v_id;
-  int i;
-  int stride;
+  int wanted;
 
   vgrad_end();  /* take care of any leftovers */
 
@@ -1408,21 +1464,28 @@ void vgrad_init(void)
   MFOR_ALL_VERTICES(v_id)
     VPTR(v_id,vgrad_attr)[0] = NULL;
 
-  /* allocate initial block of structures, using info from last time
-     around, plus a little margin for growth. 
+  /* initial block of structures, using info from last time
+     around, plus a little margin for growth.  new_vgrad() clears them.
   */
-  vgradbase = (struct vgradblock *)temp_calloc(1,sizeof(struct vgradblock));
-  vgradbase->max = vgradlastused ? (vgradlastused + vgradlastused/10) :
+  wanted = vgradlastused ? (vgradlastused + vgradlastused/10) :
                      web.skel[VERTEX].count;
-  vgradbase->base = (volgrad*)temp_calloc(vgradbase->max,sizeof(volgrad));
-  stride = one_sided_present?3:2;
-  vgradbase->values = (REAL*)temp_calloc(vgradbase->max,stride*SDIM*sizeof(REAL));
-  for ( i = 0 ; i < vgradbase->max ; i++ )
-  { vgradbase->base[i].grad = vgradbase->values + stride*i*SDIM;
-    vgradbase->base[i].velocity = vgradbase->values + (stride*i+1)*SDIM;
-    if ( one_sided_present )
-      vgradbase->base[i].raw_velocity = vgradbase->values + (stride*i+2)*SDIM;
+  if ( (wanted > vgrad_kept_structs) ||
+       ((size_t)wanted*VGRAD_WIDTH > vgrad_kept_reals) )
+  { free((char*)vgrad_kept.base);
+    free((char*)vgrad_kept.values);
+    vgrad_kept_structs = wanted;
+    vgrad_kept_reals = (size_t)wanted*VGRAD_WIDTH;
+    vgrad_kept.base = (volgrad*)malloc(wanted*sizeof(volgrad));
+    vgrad_kept.values = (REAL*)malloc(vgrad_kept_reals*sizeof(REAL));
+    if ( !vgrad_kept.base || !vgrad_kept.values )
+    { vgrad_kept_structs = 0;
+      kb_error(8785,"Out of memory for constraint gradients.\n",RECOVERABLE);
+    }
   }
+  vgradbase = &vgrad_kept;
+  vgradbase->max = vgrad_kept_structs;
+  if ( (size_t)vgradbase->max*VGRAD_WIDTH > vgrad_kept_reals )
+    vgradbase->max = (int)(vgrad_kept_reals/VGRAD_WIDTH);
   vgradbase->top = 0;
   vgradbase->next = NULL;
   vgradtop = 0;
@@ -1443,9 +1506,10 @@ void vgrad_end()
 
   vgradlastused = vgradtop;
   for ( block = vgradbase ; block ; block = next )
-  { temp_free((char *)block->base);
+  { next = block->next;
+    if ( block == &vgrad_kept ) continue;
+    temp_free((char *)block->base);
     temp_free((char *)block->values);
-    next = block->next;
     temp_free((char *)block);
   }
   vgradbase = NULL; 
@@ -1514,25 +1578,30 @@ void set_vertex_vgrad(
 /* A block with room for one more structure. */
 static struct vgradblock *vgrad_room(void)
 { struct vgradblock *newblock;
-  int i,stride;
 
   if ( vgradbase->top < vgradbase->max ) return vgradbase;
   newblock = (struct vgradblock *)temp_calloc(1,sizeof(struct vgradblock));
   newblock->max = vgradtop/3+100;
   newblock->base = (volgrad*)temp_calloc(newblock->max,sizeof(volgrad));
-  stride = one_sided_present ? 3 : 2;
-  newblock->values = (REAL*)temp_calloc(newblock->max,stride*SDIM*sizeof(REAL));
-  for ( i = 0 ; i < newblock->max ; i++ )
-  { newblock->base[i].grad = newblock->values + stride*i*SDIM;
-    newblock->base[i].velocity = newblock->values + (stride*i+1)*SDIM;
-    if ( one_sided_present )
-      newblock->base[i].raw_velocity = newblock->values + (stride*i+2)*SDIM;
-  }
+  newblock->values = (REAL*)temp_calloc(newblock->max,VGRAD_WIDTH*sizeof(REAL));
   newblock->top = 0;
   newblock->next = vgradbase;
   vgradbase = newblock;
   return newblock;
 } // end vgrad_room()
+
+/* Structure n of a block, with all numbers zero. */
+static struct volgrad *vgrad_clear(struct vgradblock *block, int n)
+{ struct volgrad *vg = block->base + n;
+  int width = VGRAD_WIDTH;
+
+  memset((char*)vg,0,sizeof(struct volgrad));
+  vg->grad = block->values + (size_t)n*width;
+  vg->velocity = vg->grad + SDIM;
+  if ( one_sided_present ) vg->raw_velocity = vg->velocity + SDIM;
+  memset((char*)vg->grad,0,width*sizeof(REAL));
+  return vg;
+} // end vgrad_clear()
 
 struct volgrad * new_vgrad()
 { struct vgradblock *block;
@@ -1541,17 +1610,19 @@ struct volgrad * new_vgrad()
   struct thread_data *data = threadflag ? GET_THREAD_DATA : NULL;
   if ( data && data->task_running )
   { if ( (data->vgrad_left == 0) || (data->vgrad_round != vgrad_round) )
-    { int n;
+    { int n,i,first;
       LOCK_WEB;
       block = vgrad_room();
       n = block->max - block->top;
       if ( n > VGRAD_CHUNK ) n = VGRAD_CHUNK;
-      data->vgrad_next = block->base + block->top;
+      first = block->top;
+      data->vgrad_next = block->base + first;
       data->vgrad_left = n;
       data->vgrad_round = vgrad_round;
       block->top += n;
       vgradtop += n;
       UNLOCK_WEB;
+      for ( i = 0 ; i < n ; i++ ) vgrad_clear(block,first+i);
     }
     data->vgrad_left--;
     return data->vgrad_next++;
@@ -1560,7 +1631,7 @@ struct volgrad * new_vgrad()
 
   block = vgrad_room();
   vgradtop++;
-  return block->base + block->top++;
+  return vgrad_clear(block,block->top++);
 
 }  // end new_vgrad()
 

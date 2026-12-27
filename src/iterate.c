@@ -886,6 +886,48 @@ void save_coords(
 
 /****************************************************************
 *
+*  Function: save_vertex()
+*
+*  Purpose:  Keep the coordinates of a vertex, or its parameters on a
+*            boundary, for restore_vertex().
+*/
+
+static struct oldcoord *thread_saver;  /* arguments for the threads */
+static int thread_saver_mode;
+
+static void save_vertex(
+  vertex_id v_id,
+  struct oldcoord *saver,
+  int mode /* whether to use _oldx */
+)
+{ REAL *to = (mode == SAVE_SEPARATE) ? saver->coord[loc_ordinal(v_id)]
+                                     : get_oldcoord(v_id);
+
+  if ( get_vattr(v_id) & BOUNDARY )
+    memcpy((char *)to,(char *)get_param(v_id),sizeof(REAL)*web.maxparam);
+  else
+    memcpy((char *)to,(char *)get_coord(v_id),sizeof(REAL)*SDIM);
+} /* end save_vertex() */
+
+#ifdef THREADS
+/****************************************************************
+*
+*  Functions: thread_save_coords(), thread_restore_coords()
+*
+*  Purpose:  One thread's part of saving and restoring the vertices.
+*/
+
+void thread_save_coords(void)
+{ FOR_ALL_RUNS(save_vertex(*idptr,thread_saver,thread_saver_mode))
+}
+
+void thread_restore_coords(void)
+{ FOR_ALL_RUNS(restore_vertex(*idptr,thread_saver,thread_saver_mode))
+}
+#endif
+
+/****************************************************************
+*
 *  Function: local_save_coords()
 *
 *  Purpose: Save current coordinates so they can be restored
@@ -909,29 +951,16 @@ void local_save_coords(
       temp_free((char *)saver->coord);    /* in case somebody forgot */
     saver->coord = (REAL (*)[MAXCOORD])temp_calloc(web.skel[VERTEX].max_ord+1,
                                                   sizeof(REAL)*MAXCOORD);
+  }
 
-    FOR_ALL_VERTICES(v_id)
-    { if ( get_vattr(v_id) & BOUNDARY )
-        memcpy((char *)(saver->coord+loc_ordinal(v_id)),(char *)get_param(v_id),
-                                           sizeof(REAL)*web.maxparam);
-      else
-        memcpy((char *)(saver->coord+loc_ordinal(v_id)),(char *)get_coord(v_id),
-                                           sizeof(REAL)*SDIM);
-    }
-
+  if ( threadflag )
+  { thread_saver = saver;
+    thread_saver_mode = mode;
+    thread_launch(TH_SAVE_COORDS,VERTEX);
   }
   else
-  {
     FOR_ALL_VERTICES(v_id)
-    { if ( get_vattr(v_id) & BOUNDARY )
-        memcpy((char *)(get_oldcoord(v_id)),(char *)get_param(v_id),
-                                           sizeof(REAL)*web.maxparam);
-      else
-        memcpy((char *)(get_oldcoord(v_id)),(char *)get_coord(v_id),
-                                           sizeof(REAL)*SDIM);
-    }
-
-  }
+      save_vertex(v_id,saver,mode);
 
   /* also save old energy and quantities */
   /* always saving separately since in-structure save being used elsewhere */
@@ -1015,8 +1044,14 @@ void local_restore_coords(
      }
   }
 
-  FOR_ALL_VERTICES(v_id)
-     restore_vertex(v_id,saver,mode);
+  if ( threadflag )
+  { thread_saver = saver;
+    thread_saver_mode = mode;
+    thread_launch(TH_RESTORE_COORDS,VERTEX);
+  }
+  else
+    FOR_ALL_VERTICES(v_id)
+      restore_vertex(v_id,saver,mode);
 
   web.total_energy = saver->energy;
 

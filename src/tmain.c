@@ -1048,6 +1048,11 @@ PROF_START(task_caller)
       case TH_CALC_FACET_VOLUME: thread_calc_facet_volume(); break;
       case TH_CALC_EDGE_CON_VOLUME: thread_calc_edge_con_volume(); break;
       case TH_CALC_EDGES: thread_calc_edges(); break;
+      case TH_BDRY_VOLGRADS: case TH_LEFTSIDE: case TH_RIGHTSIDE:
+      case TH_LAGRANGE_ADJUST: case TH_VOLUME_RESTORE:
+             thread_fixvol(thread_tasknum); break;
+      case TH_SAVE_COORDS: thread_save_coords(); break;
+      case TH_RESTORE_COORDS: thread_restore_coords(); break;
       default: sprintf(errmsg,"Invalid thread task: %d\n",thread_tasknum);
                kb_error(2192,errmsg,UNRECOVERABLE);
     }
@@ -1209,6 +1214,7 @@ void thread_launch(int task, int element_type)
   if ( runs )
   { runs_begin(element_type);
     if ( task == TH_MULTI_QUANT_GRADS ) gradient_shelves_ready();
+    if ( (task == TH_LEFTSIDE) || (task == TH_RIGHTSIDE) ) products_ready();
   }
   else if ( task == TH_CALC_FACET_FORCES ) force_bands_ready();
 

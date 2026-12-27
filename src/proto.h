@@ -175,6 +175,9 @@ void partner_hit_velocity_fix(void);
 void partner_hit_volgrad_fix(void);
 void detect_bdry_hits(void);
 void thread_move_vertices(void);
+void thread_fixvol(int);
+void thread_save_coords(void);
+void thread_restore_coords(void);
 void thread_calc_facet_volume(void);
 void thread_calc_edge_con_volume(void);
 void thread_calc_edges(void);
@@ -1048,6 +1051,14 @@ REAL *owned_force(vertex_id);
 void gradient_shelves_ready(void);
 void save_gradient(struct thread_data *,vertex_id,int,REAL *,REAL);
 void thread_add_gradients(void);
+#ifdef THREADS
+void products_ready(void);
+void save_product(struct thread_data *,int,int,REAL);
+void add_products(void (*)(int,int,REAL));
+#else
+#define save_product(data,row,col,value)
+#define add_products(add)
+#endif
 REAL *gradient_place(vertex_id,int);
 
 /* Add to a sum of a run and keep what the rounding loses.  Plain sums of a run
@@ -1150,7 +1161,7 @@ void local_calc_volgrads (int);
 void pressure_forces(void);
 void calc_lagrange(void);
 void lagrange_adjust(void);
-int local_lagrange_adjust(void);
+void local_lagrange_adjust(void);
 void volume_restore (REAL,int);
 void local_volume_restore (REAL,int);
 int graphgen (void );
