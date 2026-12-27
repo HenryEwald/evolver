@@ -503,6 +503,7 @@ char *list_realloc(
 #ifdef MEMSTRINGS
     sprintf(msg+strlen(msg),"Requested from %s line %d\n",file,line);
 #endif
+    LEAVE_MEM_MUTEX  /* kb_error does not return */
     kb_error(1360,errmsg,RECOVERABLE);
   }
 
@@ -638,7 +639,9 @@ void list_free_all(int type)  /* of list */
   ENTER_MEM_MUTEX
   for ( head = *listhead; head ; head = nexthead )
   { if ( head->type != type )
+    { LEAVE_MEM_MUTEX  /* kb_error does not return */
       kb_error(3905,"Internal error: corrupt memory list.\n",RECOVERABLE);
+    }
     if ( memdebug )
     { char memmsg[1000];
 #ifdef MEMSTRINGS

@@ -63,12 +63,12 @@ public:
             });
         });
     }
-    // Restoring must finish after Stop, so it ignores the caller's cancellation.
+    // Restoring must finish after Stop or a spent budget, so it ignores both.
     void command(const QString &text, bool restoring, Next next)
     {
         if (!owner || !w) { next("Session closed"); return; }
         if (w->generation() != generation || w->revision() != revision) { next("changed"); return; }
-        auto context = ctx; if (restoring) context.cancelled = [] { return false; };
+        auto context = ctx; if (restoring) { context.cancelled = [] { return false; }; context.undo = true; }
         // A command longer than the whole project allowance is refused (FIX-260).
         const double left = restoring ? std::min(kRestoreSeconds, sessions.policy.budget.jobHours * 3600) : std::max(0.1, timeout - clock.elapsed() / 1000.0); auto self = shared_from_this();
         runWorkspaceCommand(sessions, session, text, context, [self, next](const ToolResult &r) {

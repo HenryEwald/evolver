@@ -761,6 +761,10 @@ struct FamilyDriver : std::enable_shared_from_this<FamilyDriver> {
             if (self->job.cancelled()) self->run.stopOnFailure = false;   // Stop by the user is not a failure
             if (!failure.isEmpty()) L::failJob(self->run, j, failure.toStdString());
             else L::finishJob(self->run, j, s, !self->job.cancelled() && self->affordable(), ref.toStdString());
+            // Stop during the last open case leaves nothing for next() to cancel.
+            if (self->job.cancelled() && self->run.state == "done" && self->run.cases[j.index].status != "done") {
+                self->run.state = "cancelled"; self->run.reason = "Stopped by user";
+            }
             self->progress(); self->later();
         });
     }

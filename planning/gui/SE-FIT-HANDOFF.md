@@ -41,6 +41,9 @@ read-only isolation and destination preservation checks.
 E4 was rechecked with no project on 2026-12-24 (route `viewer`, D-EXP-10):
 saved frames no longer run their own commands.
 
+The branch was reviewed on 2026-12-24 before its merge to main. Ten defects
+were fixed, FIX-336 to FIX-345 ([checks](validation/se-fit-review/checks.txt)).
+
 ## Decisions still open
 
 - User visual sign-off, including Screen 05 trace order and the

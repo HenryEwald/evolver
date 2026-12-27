@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT review (2026-12-24). Branch reviewed for the merge to main; FIX-336 to FIX-345 fixed ([checks](validation/se-fit-review/checks.txt)).
+
 SE-FIT session 179 (2026-12-22). Study and export merged at `bcb405a5`.
 [Shared priorities](SE-FIT-HANDOFF.md) start with the unattended gate; B3, B4, B5, C1 to C5, D1 to D5 and E4 (no-project check) are delivered (D3 solving waits for scientific review).
 [Integration validation](validation/se-fit-integration/checks.txt) includes

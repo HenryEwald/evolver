@@ -533,6 +533,39 @@ int verifySequence(Shell &shell, Engine &, const QString &directory)
         check(shell.selectWorkspace(Shell::Workspace::Design) && shell.showDesignPanel("Results") && openTab("Sequence") &&
                   vp->showingExportPreview() && vp->exportPreviewChipText().contains("bubble_1.dmp"),
               "Design workspace, Results dock on the Sequence tab, frame 2 is the viewport content");
+        {
+            // The design under the preview is hidden, so a click or a handle press must not reach it.
+            const auto picked = vp->designPicked;
+            const auto started = vp->commandHandleStarted;
+            const auto handles = vp->commandHandles;
+            int picks = 0, starts = 0;
+            vp->designPicked = [&](const Fluid::DesignPick &) { ++picks; };
+            vp->commandHandleStarted = [&](int) { ++starts; return false; };
+            Fluid::CommandHandle handle;
+            handle.direction = {0, 0, 1};
+            handle.factor = 1;
+            auto press = [&] {
+                vp->commandHandles = {handle};
+                const QPoint grip = vp->commandHandlePixel(0).toPoint();
+                const bool inside = vp->rect().contains(grip);
+                QTest::mouseClick(vp, Qt::LeftButton, Qt::NoModifier, grip);
+                vp->commandHandles.clear();
+                QTest::mouseClick(vp, Qt::LeftButton, Qt::NoModifier, vp->rect().center());
+                return inside;
+            };
+            const bool inside = press();
+            const int hiddenPicks = picks, hiddenStarts = starts;
+            const bool report = openTab("Report") && !vp->showingExportPreview();
+            picks = starts = 0;
+            const bool insideLive = press();
+            check(inside && hiddenPicks == 0 && hiddenStarts == 0 && report && insideLive && picks >= 1 && starts == 1,
+                  QString("a click under the preview leaves the hidden design alone (preview %1 picks %2 handles; design %3 picks %4 handles)")
+                      .arg(hiddenPicks).arg(hiddenStarts).arg(picks).arg(starts));
+            vp->designPicked = picked;
+            vp->commandHandleStarted = started;
+            vp->commandHandles = handles;
+            check(openTab("Sequence") && (QTest::qWait(100), vp->showingExportPreview()), "the Sequence tab shows the frame again");
+        }
         const QSize size0 = shell.size();
         const auto original = Theme::current();
         const QSize client(1440, 900);

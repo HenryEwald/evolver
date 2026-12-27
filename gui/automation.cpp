@@ -260,7 +260,7 @@ bool AutomationRuntime::start(QString *error)
                     invoke();
                 };
             }
-            const bool solve=s.preferences.askSolve && QStringList{"design_solve","sweep_run","case_queue_run","critical_fill_find","limit_search_find","stability_check","point_classify","saddle_escape_start","engine_command","action_run","design_apply","replay_cli","oracle_solve","session_open"}.contains(tool);
+            const bool solve=s.preferences.askSolve && QStringList{"design_solve","sweep_run","case_queue_run","critical_fill_find","limit_search_find","limit_family_find","existence_find","regime_map_run","cold_branch_start","mesh_cleanup","mesh_loop","mesh_target_check","stability_check","point_classify","saddle_escape_start","engine_command","action_run","design_apply","replay_cli","oracle_solve","session_open"}.contains(tool);
             bool overwrite=false;
             if(s.preferences.askOverwrite && args.value("overwrite").toBool()) {
                 for(const auto &field:{"path","file","to_file","output","destination"}) if(args.value(field).isString()) {

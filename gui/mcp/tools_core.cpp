@@ -46,7 +46,7 @@ void runWorkspaceCommand(SessionManager &sessions,const QString &id,const QStrin
     if(!std::isfinite(timeout) || timeout<=0) { reply(failure("timeout_s must be positive")); return; }
     if(timeout>sessions.policy.budget.jobHours*3600) { reply({{{"needs_confirmation",true},{"kind","over_budget"}},"Timeout exceeds project budget",{},true}); return; }
     const double requestedTimeout=timeout;
-    if(!ctx.jobUsage && !usageTool.isEmpty() && sessions.remainingSeconds) {
+    if(!ctx.jobUsage && !ctx.undo && !usageTool.isEmpty() && sessions.remainingSeconds) {
         const double remaining=sessions.remainingSeconds();
         if(!(remaining>0)) { reply({{{"needs_confirmation",true},{"kind","over_budget"}},"Project job-hour budget exhausted",{},true}); return; }
         timeout=std::min(timeout,remaining);

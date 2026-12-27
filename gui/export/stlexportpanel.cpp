@@ -357,6 +357,7 @@ bool StlExportController::readRetained(const QString &path)
     scratch = std::make_shared<QTemporaryDir>(QDir(QDir::tempPath()).filePath("evolver-stl-retained-XXXXXX"));
     if (!scratch->isValid()) { scratch.reset(); return refuse("Cannot create a scratch folder for the saved-mesh reader"); }
     policy = std::make_shared<Mcp::Policy>();
+    policy->dataOnly = true;   // a saved mesh is data: its read section must not run
     policy->addRoot(scratch->path(), true);
     policy->addRoot(info.absolutePath(), false);
     headless = new Mcp::HeadlessWorkspace(program, scratch->path(), *policy, this);

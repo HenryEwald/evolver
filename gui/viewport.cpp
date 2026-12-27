@@ -892,7 +892,7 @@ void Viewport::updatePointer(const QPointF &at)
     if(commandHandleDragging || sectionDragging || designDragAxis>=0 || gesture==G::Orbit)shape=Qt::ClosedHandCursor;
     else if(gesture==G::Pan)shape=Qt::SizeAllCursor;
     else if(gesture==G::Zoom)shape=Qt::SizeVerCursor;
-    else if(gesture==G::BoxZoom || sketchController)shape=Qt::CrossCursor;
+    else if(gesture==G::BoxZoom || (sketchController && !designCovered()))shape=Qt::CrossCursor;
     else if(QGuiApplication::mouseButtons()!=Qt::NoButton)return;
     else if(cameraMode==CameraMode::Local && !designPlanePick && commandHandleAt(at)>=0)shape=Qt::OpenHandCursor;
     else if(sectionEnabled && (QLineF(at,sectionHandlePixel()).length()<=12 || sectionArcHit(at)))shape=Qt::OpenHandCursor;
@@ -907,7 +907,7 @@ void Viewport::updatePointer(const QPointF &at)
 // The translate arrow or rotate ring of the design gizmo within 8 px, else -1.
 int Viewport::designGizmoAxisAt(const QPointF &pixel) const
 {
-    if(cameraMode!=CameraMode::Local || designPlanePick || !commandHandles.isEmpty() || !designGizmoEnabled || designSelected.isEmpty())return -1;
+    if(cameraMode!=CameraMode::Local || designCovered() || designPlanePick || !commandHandles.isEmpty() || !designGizmoEnabled || designSelected.isEmpty())return -1;
     double p[3]={designAnchor.x,designAnchor.y,designAnchor.z};QPointF centre;projectPoint(p,&centre);
     double closest=8;int axis=-1;
     for(int k=0;k<3;++k) {
@@ -936,6 +936,7 @@ int Viewport::designGizmoAxisAt(const QPointF &pixel) const
 void Viewport::mousePressEvent(QMouseEvent *event)
 {
     const auto pointer=qScopeGuard([this,event]{updatePointer(event->position());});
+    const bool covered = coveredPress = designCovered();
     if (cameraMode == CameraMode::Local && !sketchController && !designPlanePick &&
         event->button() == Qt::LeftButton && event->modifiers() == Qt::NoModifier &&
         pressCommandHandle(event->position()))
@@ -947,7 +948,7 @@ void Viewport::mousePressEvent(QMouseEvent *event)
     dragged=false;
     const bool sketchOrbit=sketchController && event->button()==Qt::LeftButton && event->modifiers()==Qt::AltModifier;
     setProperty("sketchOrbit", sketchOrbit);
-    if (sketchController && event->button() == Qt::LeftButton && !sketchOrbit) {
+    if (sketchController && !covered && event->button() == Qt::LeftButton && !sketchOrbit) {
         setProperty("sketchDragDeferred", false);
         setProperty("sketchMoveMilliseconds", 0.0);
         const QPointF p = sketchCoordinate(event->position());
@@ -1008,8 +1009,9 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
         moveCommandHandle(event->position());
         return;
     }
+    const bool covered = event->buttons() ? coveredPress : designCovered();
     Fluid::DesignPick hoveredFace;
-    if ((designHoverPicked || designPlanePick) && !sketchController &&
+    if (!covered && (designHoverPicked || designPlanePick) && !sketchController &&
         cameraMode == CameraMode::Local && event->buttons() == Qt::NoButton) {
         hoveredFace=Fluid::pickDesign(designGeometry,projectionMatrix()*camera.modelView(),size(),event->position(),true);
         if(designHoverPicked) {
@@ -1018,7 +1020,7 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
         }
     }
     updateSketchScale();
-    if (sketchController && !(event->buttons() & ~Qt::LeftButton) && !property("sketchOrbit").toBool()) {
+    if (sketchController && !covered && !(event->buttons() & ~Qt::LeftButton) && !property("sketchOrbit").toBool()) {
         if (event->buttons().testFlag(Qt::LeftButton) && property("sketchDragDeferred").toBool()) {
             setProperty("sketchMoveMilliseconds", 0.0);
             return;
@@ -1071,7 +1073,7 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
     }
     const QPoint now=event->position().toPoint();
     if(designPlanePick && cameraMode==CameraMode::Local && !event->buttons()) {
-        const int plane=designFacePickOnly || sketchFaceTakesPriority(hoveredFace)?-1:designPlaneAt(event->position());
+        const int plane=covered || designFacePickOnly || sketchFaceTakesPriority(hoveredFace)?-1:designPlaneAt(event->position());
         if(plane!=designPlaneHover) {
             designPlaneHover=plane;
             update();
@@ -1111,7 +1113,7 @@ void Viewport::mouseReleaseEvent(QMouseEvent *event)
         update();
         return;
     }
-    if (sketchController && event->button() == Qt::LeftButton && sketchController->tool() == Fluid::SketchTool::Project) {
+    if (sketchController && !coveredPress && event->button() == Qt::LeftButton && sketchController->tool() == Fluid::SketchTool::Project) {
         // The existing design pick, not sketch geometry, takes the click.
         const auto pick = Fluid::pickDesign(designGeometry, projectionMatrix() * camera.modelView(), size(), event->position(), true);
         if (sketchFacePicked)
@@ -1120,7 +1122,7 @@ void Viewport::mouseReleaseEvent(QMouseEvent *event)
         update();
         return;
     }
-    if (sketchController && event->button() == Qt::LeftButton) {
+    if (sketchController && !coveredPress && event->button() == Qt::LeftButton) {
         const QPointF p = sketchCoordinate(event->position());
         if (std::isfinite(p.x()) && std::isfinite(p.y())) {
             if (property("sketchDragDeferred").toBool()) {
@@ -1137,7 +1139,7 @@ void Viewport::mouseReleaseEvent(QMouseEvent *event)
         update();
         return;
     }
-    if (sketchController && event->button() == Qt::RightButton && !dragged) {
+    if (sketchController && !coveredPress && event->button() == Qt::RightButton && !dragged) {
         navigation.cancelAnimation();
         if (sketchContextMenu)
             sketchContextMenu(event->globalPosition().toPoint());
@@ -1157,6 +1159,7 @@ void Viewport::mouseReleaseEvent(QMouseEvent *event)
         return;
     }
     if(activeScene().valid && !navigation.release(event) && event->button()==Qt::LeftButton) {
+        if(coveredPress || designCovered()) {dragged=false;return;}
         if(cameraMode==CameraMode::Local) {
             const bool facesOnly = designPlanePick || (designPickFacesOnly && designPickFacesOnly());
             const auto pick=Fluid::pickDesign(designGeometry,projectionMatrix()*camera.modelView(),size(),event->position(), facesOnly);
@@ -1502,7 +1505,7 @@ void Viewport::keyPressEvent(QKeyEvent *event)
 {
     if(sectionDragging && event->key()==Qt::Key_Escape){sectionCurrent=sectionDragStart;endSectionDrag(false);event->accept();return;}
     updateSketchScale();
-    if (sketchController && sketchController->key(event->key(), event->modifiers())) {
+    if (sketchController && !designCovered() && sketchController->key(event->key(), event->modifiers())) {
         event->accept();
         update();
         if (sketchChanged)

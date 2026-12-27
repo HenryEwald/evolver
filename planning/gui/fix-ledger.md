@@ -5075,6 +5075,166 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: probably the gap between a chord and the round wall; not confirmed. A 4 mm mesh with spin ran away too, after one refinement.
 - Status: Fixed (f29cb4bf, [solve stop checks](validation/fix-ledger/solve-stop/checks.txt))
 
+### FIX-336: STL export of a saved mesh ran the commands in that file
+
+- Date: 2026-12-24
+- Build: branch claude/admiring-dirac-vdqef6 at 678bab9c
+- Kind: gui
+- Class: product
+- Origin: SE-FIT E1
+- Tried: Read the saved-mesh reader after E4 fixed the same fault for sequences.
+- Observed: The reader started the engine without --data-only, so a dump's read section ran.
+- Expected: A saved mesh is read as data.
+- Error text: none
+- Workaround: open only trusted dumps
+- Session: Claude Code, 2026-12-24 (SE-FIT review)
+- Triage: found by the review before the merge to main.
+- Status: fixed (2367652d, [checks](validation/se-fit-review/checks.txt))
+
+### FIX-337: Case queue commands could write files and start programs
+
+- Date: 2026-12-24
+- Build: branch claude/admiring-dirac-vdqef6 at 678bab9c
+- Kind: broken
+- Class: product
+- Origin: SE-FIT B4
+- Tried: Compared the refused words with the engine grammar.
+- Observed: logfile, postscript, ooglfile, geompipe, parallel_exec, load_library, colorfile :=, a pipe to a string variable and the letters d, F and P were accepted.
+- Expected: The queue refuses every command that reaches another file or program.
+- Error text: none
+- Workaround: none
+- Session: Claude Code, 2026-12-24 (SE-FIT review)
+- Triage: found by the review before the merge to main.
+- Status: fixed (2367652d, [checks](validation/se-fit-review/checks.txt))
+
+### FIX-338: Ask before each solve skipped seven engine jobs
+
+- Date: 2026-12-24
+- Build: branch claude/admiring-dirac-vdqef6 at 678bab9c
+- Kind: gui
+- Class: product
+- Origin: SE-FIT
+- Tried: Compared the tool list behind the preference with the engine jobs.
+- Observed: limit_family_find, existence_find, regime_map_run, cold_branch_start, mesh_cleanup, mesh_loop and mesh_target_check started without the question.
+- Expected: Each engine job asks when the preference is on.
+- Error text: none
+- Workaround: none
+- Session: Claude Code, 2026-12-24 (SE-FIT review)
+- Triage: found by the review before the merge to main.
+- Status: fixed (2367652d, [checks](validation/se-fit-review/checks.txt))
+
+### FIX-339: A click under an export preview reached the hidden design
+
+- Date: 2026-12-24
+- Build: branch claude/admiring-dirac-vdqef6 at 678bab9c
+- Kind: gui
+- Class: product
+- Origin: SE-FIT E1
+- Tried: Pressed a command handle and clicked the viewport in Design with a preview shown.
+- Observed: The hidden handle, gizmo, sketch or face took the press.
+- Expected: Only camera controls respond while a preview is shown.
+- Error text: none
+- Workaround: leave the Export STL or Sequence tab first
+- Session: Claude Code, 2026-12-24 (SE-FIT review)
+- Triage: found by the review before the merge to main.
+- Status: fixed (2367652d, [checks](validation/se-fit-review/checks.txt))
+
+### FIX-340: Stopping a limit family in its last case recorded it as done
+
+- Date: 2026-12-24
+- Build: branch claude/admiring-dirac-vdqef6 at 678bab9c
+- Kind: broken
+- Class: product
+- Origin: SE-FIT 1b
+- Tried: Unit test: cancel at the sixth of six searches.
+- Observed: state done, reason "5 qualified, 1 unresolved".
+- Expected: state cancelled, reason "Stopped by user".
+- Error text: none
+- Workaround: none
+- Session: Claude Code, 2026-12-24 (SE-FIT review)
+- Triage: found by the review before the merge to main.
+- Status: fixed (2367652d, [checks](validation/se-fit-review/checks.txt))
+
+### FIX-341: Mesh cleanup could not restore its checkpoint once the hour budget was spent
+
+- Date: 2026-12-24
+- Build: branch claude/admiring-dirac-vdqef6 at 678bab9c
+- Kind: broken
+- Class: product
+- Origin: SE-FIT C2
+- Tried: Unit test: a restore command with no time left.
+- Observed: Refused as over_budget, which left the rejected trial mesh in the session.
+- Expected: The restore runs and is charged.
+- Error text: none
+- Workaround: load the checkpoint by hand
+- Session: Claude Code, 2026-12-24 (SE-FIT review)
+- Triage: found by the review before the merge to main.
+- Status: fixed (2367652d, [checks](validation/se-fit-review/checks.txt))
+
+### FIX-342: Two memory errors left the allocator lock held
+
+- Date: 2026-12-24
+- Build: branch claude/admiring-dirac-vdqef6 at 678bab9c
+- Kind: broken
+- Class: product
+- Origin: existing
+- Tried: Read list_realloc and list_free_all in src/utility.c.
+- Observed: ERROR 1360 and ERROR 3905 longjmp with mem_mutex locked, so another thread would wait forever.
+- Expected: The lock is released before the error.
+- Error text: none
+- Workaround: none
+- Session: Claude Code, 2026-12-24 (SE-FIT review)
+- Triage: found by the review before the merge to main.
+- Status: fixed (2367652d, [checks](validation/se-fit-review/checks.txt))
+
+### FIX-343: The viewport redraws without end when its controls are narrowed
+
+- Date: 2026-12-24
+- Build: branch claude/admiring-dirac-vdqef6 at 678bab9c
+- Kind: gui
+- Class: product
+- Origin: SE-FIT D3
+- Tried: Counted viewport frames with Results shown and nothing running.
+- Observed: About 200 frames a second. installSpinOverlay asked for an update on every overlay layout pass, and each frame ran another pass.
+- Expected: No frames while idle.
+- Error text: none
+- Workaround: widen the viewport
+- Session: Claude Code, 2026-12-24 (SE-FIT review)
+- Triage: found by the review before the merge to main.
+- Status: fixed (29307701, [checks](validation/se-fit-review/checks.txt))
+
+### FIX-344: Editing the design while the limit report is open can crash the application
+
+- Date: 2026-12-24
+- Build: branch claude/admiring-dirac-vdqef6 at 678bab9c
+- Kind: broken
+- Class: product
+- Origin: SE-FIT 1a
+- Tried: limit-search route with replaced panels deleted at once.
+- Observed: Access violation in BondInterval::paintEvent. The report repainted after its shared probe model was deleted.
+- Expected: The report closes and is rebuilt.
+- Error text: none
+- Workaround: return to the viewport before editing
+- Session: Claude Code, 2026-12-24 (SE-FIT review)
+- Triage: found by the review before the merge to main.
+- Status: fixed (29307701, [checks](validation/se-fit-review/checks.txt))
+
+### FIX-345: limit-search checked panels that were already replaced
+
+- Date: 2026-12-24
+- Build: branch claude/admiring-dirac-vdqef6 at 678bab9c
+- Kind: broken
+- Class: harness
+- Origin: SE-FIT
+- Tried: Ran the route on 678bab9c and on the review build.
+- Observed: Four checks failed on both. A direct panel change left the old panel alive until the next wait ended.
+- Expected: The route deletes replaced panels before it looks for the new ones.
+- Error text: none
+- Workaround: none
+- Session: Claude Code, 2026-12-24 (SE-FIT review)
+- Triage: found by the review before the merge to main.
+- Status: fixed (29307701, [checks](validation/se-fit-review/checks.txt))
+
 ### FIX-401: regression route `limit-search`: four preview, chooser and history checks fail at display scale 1.5
 
 - Date: 2026-12-24
