@@ -64,8 +64,8 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 7 Linear film loops | done | `af6d85f2`, `d6b69b15` | cube7 2.48 times as fast as the baseline; `validation/engine-overhaul/task-07-linear-film-loops/checks.txt` |
 | 8 Other models | done | `7b58fb6e` | cube7 2.77 and twointor5 2.08 times as fast as the baseline; phase C target met; `validation/engine-overhaul/task-08-other-models/checks.txt` |
 | 9 Formula values | done | `d6b6d8ec` | `scripts/formula-check.py`; all 323 formulas of the benchmark models compile; `validation/engine-overhaul/task-09-formula-values/checks.txt` |
-| 10 First derivatives | done | this commit | Same check, order 1; the plug wetting integrand costs 1.7 to 2.0 times its value tape, the content integrand 2.4 to 3.2; `validation/engine-overhaul/task-10-first-derivatives/checks.txt` |
-| 11 Second derivatives | todo | | |
+| 10 First derivatives | done | `49ced542` | Same check, order 1; the plug wetting integrand costs 1.7 to 2.0 times its value tape, the content integrand 2.4 to 3.2; `validation/engine-overhaul/task-10-first-derivatives/checks.txt` |
+| 11 Second derivatives | done | this commit | Same check, order 2; all 323 benchmark formulas compile at order 2, none refused; `validation/engine-overhaul/task-11-second-derivatives/checks.txt` |
 | 12 Engine hookup | todo | | |
 | 13 Vector integrals | todo | | |
 | 14 Constraints and gap | todo | | |
@@ -142,6 +142,11 @@ None.
 | 13 | A varying exponent on a base that is not positive is left to the tree | `power_partials()` looks at whether the gradient is zero at that point |
 | 13 | Where `eval_all()` has another value than `eval()`, `formula-check.py` also accepts the chain rule at the values of `eval()` | The two trees round `sinh`, `cosh` and negative powers differently; the tolerance is unchanged |
 | 13 | "At most twice" is judged by run time, on the wetting integrand | The root and the divisions are in the values, so instructions overstate the cost |
+| 14 | Second derivatives come from differentiating the values of the first ones, one triangle, in the same list | One set of rules; equal values stay shared |
+| 14 | A tape of order 2 fails where `eval_second()` does, also for its value and first derivatives | Derivatives that are always zero need no code; use an order 1 tape for the errors of `eval_all()` |
+| 14 | `x^y` with `1 < y < 2` at a zero base is always left to the tree, also where the base has zero gradient | `power_partials()` decides that at run time; the tree gives the value |
+| 14 | Constants and coordinates keep their registers; instructions take the lowest free one | Simple, and all benchmark formulas fit in 512 |
+| 14 | A global with stored derivatives (`gradhess`) is refused at order 1 and 2 | The tree would use them; they appear once a formula has assigned the global |
 
 ## Tried and dropped
 | Session | What | Result |

@@ -31,6 +31,10 @@
 *           needs no instruction.  A varying exponent on a base that is not
 *           positive is left to the tree.
 *
+*  Order 2: The derivatives are differentiated once more, one triangle only.
+*           The errors are then those of eval_second(), also when only the
+*           value or the first derivatives are asked for.
+*
 *  Threads: ef_compile() and ef_free() belong to the thread that runs
 *           commands.  ef_run() only reads the tape, so threads can share it.
 */
@@ -47,6 +51,8 @@ enum { EF_CONST, EF_COORD,
        EF_ADD, EF_SUB, EF_MUL, EF_DIV, EF_NEG, EF_INV, EF_INTPOW, EF_POW,
        /* powers in tapes with derivatives, and the two partials of a power */
        EF_POW_D, EF_POW_VARY, EF_POW_DX, EF_POW_DY,
+       /* the same with second derivatives, and the second partials */
+       EF_POW_D2, EF_POW_VARY2, EF_POW_XX, EF_POW_XY, EF_POW_YY,
        EF_MUL_D,  /* product that fails when it is too small to be accurate */
        EF_LT, EF_LE, EF_EQ, EF_NE, EF_NOT, EF_AND, EF_OR, EF_SELECT,
        EF_MAX, EF_MIN, EF_ABS, EF_SQRT, EF_EXP, EF_LOG,
@@ -57,7 +63,10 @@ enum { EF_CONST, EF_COORD,
        /* inverse, but 0 for 0: there sqrt has derivative 0 and a quotient fails */
        EF_INV_D,
        /* derivatives of abs, tanh and asinh */
-       EF_ABS_DX, EF_TANH_DX, EF_ASINH_DX };
+       EF_ABS_DX, EF_TANH_DX, EF_ASINH_DX,
+       EF_ONE_SQR,  /* 1-a^2, for the derivatives of asin, acos and atanh */
+       EF_SQRT_D2   /* fails for every negative number, as in eval_second() */
+     };
 
 struct ef_instr { unsigned short op,dst,a,b,c; };
 
@@ -73,6 +82,8 @@ struct ef_tape
   int *out;       /* register of each formula's value */
   int nslope;     /* derivatives that are not always zero */
   int *slope;     /* two numbers for each: its register and its place */
+  int ncurve;     /* second derivatives that are not always zero */
+  int *curve;     /* three for each: its register, its place and the mirrored one */
   struct ef_instr *instr;
 };
 
@@ -110,6 +121,9 @@ struct ef_build
 
 #define EF_NAN     (HUGE_VAL-HUGE_VAL)
 #define EF_FINITE(x) ((x)-(x) == 0.0)
+/* the power c can be divided by its base a twice without a loss of digits */
+#define EF_MODERATE(a,c) (fabs(a) > 1e-20 && fabs(a) < 1e20 && \
+                          fabs(c) > 1e-250 && fabs(c) < 1e250)
 
 /*****************************************************************
 *
@@ -158,6 +172,25 @@ static EF_INLINE REAL ef_apply(
       return b*pow(a,b-1);
     case EF_POW_DY:
       return a == 0.0 ? 0.0 : c*log(a);
+
+    case EF_POW_D2:    /* the same with order 2 */
+    case EF_POW_VARY2:
+      if ( a != a || b != b ) return EF_NAN;
+      if ( op == EF_POW_VARY2 && (a < 0.0 || (a == 0.0 && b < 2.0)) ) return EF_NAN;
+      if ( a < 0.0 && floor(b) != b ) return EF_NAN;
+      if ( a == 0.0 )
+        return b == 0.0 ? 1.0 : ((b < 2.0 && b != 1.0) ? EF_NAN : 0.0);
+      return pow(a,b);
+    case EF_POW_XX:
+      if ( a == 0.0 ) return b == 2.0 ? 2.0 : 0.0;
+      if ( b == 0.0 || b == 1.0 ) return 0.0;
+      if ( EF_MODERATE(a,c) ) return b*(b-1)*(c/a/a);
+      return b*(b-1)*pow(a,b-2);
+    case EF_POW_XY:
+      if ( a == 0.0 ) return 0.0;
+      return (EF_MODERATE(a,c) ? c/a : pow(a,b-1))*(1 + b*log(a));
+    case EF_POW_YY:
+      return a == 0.0 ? 0.0 : c*log(a)*log(a);
 
     case EF_MUL_D:
     { REAL y = a*b;
@@ -212,6 +245,8 @@ static EF_INLINE REAL ef_apply(
     case EF_ABS_DX: return a < 0.0 ? -1.0 : 1.0;
     case EF_TANH_DX: { REAL y = 1/cosh(a); return y*y; }
     case EF_ASINH_DX: return 1/hypot(1.0,a);
+    case EF_ONE_SQR: return (1 - a)*(1 + a);
+    case EF_SQRT_D2: return a < 0.0 ? EF_NAN : sqrt(a);
   }
   return EF_NAN;
 } /* end ef_apply() */
@@ -280,6 +315,20 @@ static int ef_const(
 
 static int ef_intpow (struct ef_build *,int,int);
 
+/* Number of operands of an operation */
+static int ef_operands(
+  int op
+)
+{ switch ( op )
+  { case EF_CONST: case EF_COORD: return 0;
+    case EF_SELECT: case EF_POW_DX: case EF_POW_DY:
+    case EF_POW_XX: case EF_POW_XY: case EF_POW_YY: return 3;
+    case EF_NEG: case EF_INV: case EF_NOT: return 1;
+    case EF_ATAN2: return 2;
+  }
+  return op >= EF_ABS ? 1 : 2;
+} /* end ef_operands() */
+
 #define IS_CONST(i)  (w->v[i].op == EF_CONST)
 #define IS_REAL(i,x) (IS_CONST(i) && w->v[i].real == (x))
 
@@ -296,12 +345,14 @@ static int ef_op(
   int op,
   int a, int b, int c
 )
-{ int operands = (op == EF_SELECT || op == EF_POW_DX || op == EF_POW_DY) ? 3 :
-       (op == EF_NEG || op == EF_INV || op == EF_NOT || (op >= EF_ABS && op != EF_ATAN2)) ? 1 : 2;
+{ int operands = ef_operands(op);
   int k;
 
   if ( w->order > 0 ) switch ( op )
-  { case EF_POW:   op = EF_POW_D; break;
+  { case EF_POW:   /* a constant base has no gradient that could fail */
+      op = (w->order > 1 && !IS_CONST(a)) ? EF_POW_D2 : EF_POW_D;
+      break;
+    case EF_SQRT:  if ( w->order > 1 ) op = EF_SQRT_D2; break;
     case EF_ASIN:  op = EF_ASIN_D; break;
     case EF_ACOS:  op = EF_ACOS_D; break;
     case EF_ACOSH: op = EF_ACOSH_D; break;
@@ -334,6 +385,7 @@ static int ef_op(
 
     case EF_POW:
     case EF_POW_D:
+    case EF_POW_D2:
       /* Small powers as products.  Not below -1: the product can overflow
          where the power is just a small number. */
       if ( !IS_CONST(b) ) break;
@@ -392,6 +444,7 @@ static int ef_intpow(
 
 static int ef_global(
   int name_id,
+  int order,
   REAL *value
 )
 { struct locallist_t *localbase = NULL;
@@ -402,6 +455,8 @@ static int ef_global(
   if ( g->flags & (ANY_TYPE|ARRAY_PARAM|STRINGVAL|DYNAMIC_LOAD_FUNC|CONSTRAINT_NAME|
         BOUNDARY_NAME|GLOB_LOCALVAR|FUNCTION_NAME|PROCEDURE_NAME|INTERNAL_NAME) )
     return 0;
+  /* A formula assigned it, so eval_all() and eval_second() give it derivatives. */
+  if ( order > 0 && g->attr.varstuff.gradhess ) return 0;
   *value = g->value.real;
   return 1;
 } /* end ef_global() */
@@ -442,7 +497,7 @@ static int ef_formula(
         break;
       case PUSHGLOBAL_NODE:
       case PUSH_PERM_GLOBAL_NODE:
-        if ( !ef_global(node->op1.name_id,&value) ) goto refuse;
+        if ( !ef_global(node->op1.name_id,w->order,&value) ) goto refuse;
         stack[++top] = ef_const(w,value);
         break;
       case PUSHPARAM_NODE:
@@ -706,7 +761,9 @@ static void ef_chain(
 *  function: ef_gradient()
 *
 *  purpose:  Finds the gradient of value i, whose operands have theirs.
-*            The rules are those of eval_all().
+*            The rules are those of eval_all(); those for the operations that
+*            only derivatives have give the second derivatives of
+*            eval_second().
 */
 
 static void ef_gradient(
@@ -738,6 +795,11 @@ static void ef_gradient(
       }
       ef_chain(w,i,a,b,b,a);
       return;
+    case EF_MUL_D:  /* checked again, as its factors can be small */
+      f = w->v[a].root < 0 ? one : ef_dmul_checked(w,b,w->v[a].slope);
+      k = w->v[b].root < 0 ? one : ef_dmul_checked(w,a,w->v[b].slope);
+      ef_join(w,i,-1,a,f,b,k);
+      return;
     case EF_DIV:
       if ( w->v[a].root < 0 && w->v[b].root < 0 ) return;
       f = ef_op(w,EF_INV_D,b,0,0);
@@ -753,10 +815,18 @@ static void ef_gradient(
 
     case EF_POW_D:
     case EF_POW_VARY:
-      if ( w->v[b].root >= 0 ) w->v[i].op = EF_POW_VARY;
+    case EF_POW_D2:
+    case EF_POW_VARY2:
+      if ( w->v[b].root >= 0 ) w->v[i].op = w->order > 1 ? EF_POW_VARY2 : EF_POW_VARY;
       if ( w->v[a].root < 0 && w->v[b].root < 0 ) return;
       f = w->v[a].root < 0 ? one : ef_op(w,EF_POW_DX,a,b,i);
       ef_chain(w,i,a,f,b,w->v[b].root < 0 ? one : ef_op(w,EF_POW_DY,a,b,i));
+      return;
+    case EF_POW_DX:
+    case EF_POW_DY:  /* c is the power, and has its own gradient from a and b */
+      f = w->v[a].root < 0 ? one : ef_op(w,op == EF_POW_DX ? EF_POW_XX : EF_POW_XY,a,b,c);
+      k = w->v[b].root < 0 ? one : ef_op(w,op == EF_POW_DX ? EF_POW_XY : EF_POW_YY,a,b,c);
+      ef_chain(w,i,a,f,b,k);
       return;
     case EF_ATAN2:
       if ( w->v[a].root < 0 && w->v[b].root < 0 ) return;
@@ -776,7 +846,7 @@ static void ef_gradient(
       return;
 
     case EF_CONST: case EF_LT: case EF_LE: case EF_EQ: case EF_NE:
-    case EF_NOT: case EF_AND: case EF_OR:
+    case EF_NOT: case EF_AND: case EF_OR: case EF_ABS_DX:
       return;
   }
 
@@ -786,6 +856,7 @@ static void ef_gradient(
   { case EF_MUL: break;  /* a power, see above */
     case EF_NEG: f = minus; break;
     case EF_INV:
+    case EF_INV_D:
       f = ef_dmul_checked(w,ef_dmul(w,i,w->v[a].slope),i);
       ef_link(w,i,w->v[a].root,ef_dmul(w,minus,f));
       return;
@@ -793,6 +864,7 @@ static void ef_gradient(
       f = ef_dmul(w,b,ef_intpow(w,a,(int)w->v[b].real - 1));
       break;
     case EF_SQRT:
+    case EF_SQRT_D2:
       f = ef_dmul(w,ef_const(w,0.5),ef_op(w,EF_INV_D,i,0,0));
       if ( w->v[w->v[a].root].op == EF_COORD ) break;
       /* For a length sqrt(x^2+y^2) these are quotients, often there already. */
@@ -813,13 +885,22 @@ static void ef_gradient(
     case EF_ASIN_D:
     case EF_ACOS_D:
     case EF_ATANH:
-      f = ef_op(w,EF_MUL,ef_op(w,EF_SUB,one,a,0),ef_op(w,EF_ADD,one,a,0),0);
+      f = ef_op(w,EF_ONE_SQR,a,0,0);
       if ( op != EF_ATANH ) f = ef_op(w,EF_SQRT,f,0,0);
       f = ef_op(w,EF_INV,f,0,0);
       if ( op == EF_ACOS_D ) f = ef_dmul(w,minus,f);
       break;
     case EF_TANH: f = ef_op(w,EF_TANH_DX,a,0,0); break;
     case EF_ASINH: f = ef_op(w,EF_ASINH_DX,a,0,0); break;
+    case EF_ONE_SQR: f = ef_dmul(w,ef_const(w,-2.0),a); break;
+    case EF_TANH_DX:
+      f = ef_dmul(w,ef_const(w,-2.0),ef_dmul(w,ef_op(w,EF_TANH,a,0,0),i));
+      break;
+    case EF_ASINH_DX:
+      /* a first: for a large a the cube alone would underflow */
+      f = ef_op(w,EF_MUL,ef_op(w,EF_MUL,ef_op(w,EF_MUL,a,i,0),i,0),i,0);
+      f = ef_dmul(w,minus,f);
+      break;
     case EF_ACOSH_D:
       f = ef_op(w,EF_SUB,ef_op(w,EF_MUL,a,a,0),one,0);
       f = ef_op(w,EF_INV,ef_op(w,EF_SQRT,f,0,0),0,0);
@@ -835,7 +916,8 @@ static void ef_gradient(
 *
 *  function: ef_mark()
 *
-*  purpose:  Marks the values that the outputs need, by reg = 0.
+*  purpose:  Marks the values that the outputs need, by reg = 0; the others
+*            get reg = -1.
 */
 
 static void ef_mark(
@@ -845,14 +927,84 @@ static void ef_mark(
 )
 { int i;
 
+  for ( i = 0 ; i < w->count ; i++ ) w->v[i].reg = -1;
   for ( i = 0 ; i < n ; i++ ) w->v[out[i]].reg = 0;
   for ( i = w->count-1 ; i >= 0 ; i-- )
   { struct ef_value *v = w->v + i;
-    if ( v->reg < 0 || v->op == EF_CONST || v->op == EF_COORD ) continue;
-    /* An unused operand is 0; using that value too costs one register. */
-    w->v[v->a].reg = w->v[v->b].reg = w->v[v->c].reg = 0;
+    int operands = ef_operands(v->op);
+    if ( v->reg < 0 ) continue;
+    if ( operands > 0 ) w->v[v->a].reg = 0;
+    if ( operands > 1 ) w->v[v->b].reg = 0;
+    if ( operands > 2 ) w->v[v->c].reg = 0;
   }
 } /* end ef_mark() */
+
+/*****************************************************************
+*
+*  function: ef_registers()
+*
+*  purpose:  Gives the marked values their registers and fills the tape's
+*            instructions.  Constants and coordinates come first and keep
+*            their registers.  An instruction takes the lowest register whose
+*            value is not needed after it, which can be one of its operands.
+*            Returns 0 if there are not enough registers.
+*/
+
+static int ef_registers(
+  struct ef_build *w,
+  struct ef_tape *t,
+  int *out,
+  int nout
+)
+{ int last[EF_MAXREGS];  /* last user of the value in each register */
+  int *user;             /* last user of each value */
+  int i,k,pass,reg = 0;
+  struct ef_instr *p = t->instr;
+
+  user = (int *)my_list_calloc(w->count,sizeof(int),ETERNAL_BLOCK);
+  for ( i = 0 ; i < w->count ; i++ )
+  { struct ef_value *v = w->v + i;
+    int operands = ef_operands(v->op);
+    if ( v->reg < 0 ) continue;
+    if ( operands > 0 ) user[v->a] = i;
+    if ( operands > 1 ) user[v->b] = i;
+    if ( operands > 2 ) user[v->c] = i;
+  }
+  for ( i = 0 ; i < nout ; i++ ) user[out[i]] = EF_MAXVALUES;
+
+  for ( pass = EF_CONST ; pass <= EF_COORD ; pass++ )
+    for ( i = 0 ; i < w->count ; i++ )
+    { struct ef_value *v = w->v + i;
+      if ( v->reg < 0 || v->op != pass ) continue;
+      if ( reg >= EF_MAXREGS ) goto failed;
+      if ( pass == EF_CONST ) t->consts[reg] = v->real;
+      else t->coords[reg - t->nconst] = v->a;
+      last[reg] = EF_MAXVALUES;
+      v->reg = reg++;
+    }
+  for ( i = 0 ; i < w->count ; i++ )
+  { struct ef_value *v = w->v + i;
+    int operands = ef_operands(v->op);
+    if ( v->reg < 0 || operands == 0 ) continue;
+    for ( k = t->nconst + t->ncoord ; k < reg && last[k] > i ; k++ ) ;
+    if ( k >= EF_MAXREGS ) goto failed;
+    if ( k == reg ) reg++;
+    p->op = (unsigned short)v->op;
+    p->dst = (unsigned short)k;
+    p->a = (unsigned short)w->v[v->a].reg;
+    p->b = (unsigned short)(operands > 1 ? w->v[v->b].reg : 0);
+    p->c = (unsigned short)(operands > 2 ? w->v[v->c].reg : 0);
+    p++;
+    last[k] = user[i];
+    v->reg = k;
+  }
+  list_free((char *)user,ETERNAL_BLOCK);
+  return 1;
+
+failed:
+  list_free((char *)user,ETERNAL_BLOCK);
+  return 0;
+} /* end ef_registers() */
 
 /*****************************************************************
 *
@@ -872,20 +1024,25 @@ int ef_compile(
 )
 { struct ef_build *w;
   struct ef_tape *tape;
-  int *out;
-  int i,k,nout,reg,pass,size;
+  int *out;     /* values, then first derivatives, then second derivatives */
+  int *second;  /* the part with second derivatives */
+  int i,j,k,m,nout,size;
 
   *t = NULL;
   ef_refused_node = 0;
   if ( n < 1 || pcount < 0 || order < 0 || order > EF_MAXORDER ) return 0;
+  /* This is also the limit of eval_second(), error 1009. */
   if ( order > 0 && pcount > EF_MAXPARAMS ) return 0;
 
   /* Blocks that a reload does not free, so that the owner always can. */
   w = (struct ef_build *)my_list_calloc(1,sizeof(struct ef_build),ETERNAL_BLOCK);
   w->order = order;
   w->pcount = pcount;
-  nout = order > 0 ? n*(1+pcount) : n;
+  nout = n;
+  if ( order > 0 ) nout += n*pcount;
+  if ( order > 1 ) nout += n*(pcount*(pcount+1)/2);
   out = (int *)my_list_calloc(nout,sizeof(int),ETERNAL_BLOCK);
+  second = out + n + n*pcount;
   for ( i = 0 ; i < n ; i++ )
     if ( (out[i] = ef_formula(w,ex[i])) < 0 ) goto failed;
   if ( order > 0 )
@@ -894,6 +1051,18 @@ int ef_compile(
     for ( i = 0 ; i < n ; i++ )
       for ( k = 0 ; k < pcount ; k++ )
         out[n+i*pcount+k] = ef_partial(w,out[i],k);
+    if ( order > 1 && !w->full )
+    { /* The first derivatives are values too.  Those they need get their
+         gradients in the same way. */
+      int slopes = w->count;
+      ef_mark(w,out,n+n*pcount);
+      for ( i = values ; i < slopes ; i++ )
+        if ( w->v[i].reg >= 0 ) ef_gradient(w,i);
+      for ( i = m = 0 ; i < n ; i++ )
+        for ( k = 0 ; k < pcount ; k++ )
+          for ( j = k ; j < pcount ; j++ )
+            second[m++] = ef_partial(w,out[n+i*pcount+k],j);
+    }
     if ( w->full ) goto failed;
   }
   ef_mark(w,out,nout);
@@ -911,7 +1080,6 @@ int ef_compile(
         case EF_COORD: tape->ncoord++; break;
         default: tape->ninstr++;
       }
-  if ( tape->nconst + tape->ncoord + tape->ninstr > EF_MAXREGS ) goto failed;
 
   size = tape->nconst > 0 ? tape->nconst : 1;
   tape->consts = (REAL *)my_list_calloc(size,sizeof(REAL),ETERNAL_BLOCK);
@@ -919,25 +1087,8 @@ int ef_compile(
   tape->coords = (int *)my_list_calloc(size,sizeof(int),ETERNAL_BLOCK);
   size = tape->ninstr > 0 ? tape->ninstr : 1;
   tape->instr = (struct ef_instr *)my_list_calloc(size,sizeof(struct ef_instr),ETERNAL_BLOCK);
+  if ( !ef_registers(w,tape,out,nout) ) goto failed;
 
-  /* Registers: the constants, the coordinates, then one per instruction. */
-  reg = 0;
-  for ( pass = EF_CONST ; pass <= EF_ADD ; pass++ )
-    for ( i = 0 ; i < w->count ; i++ )
-    { struct ef_value *v = w->v + i;
-      if ( v->reg < 0 || (v->op < EF_ADD ? v->op : EF_ADD) != pass ) continue;
-      v->reg = reg++;
-      if ( pass == EF_CONST ) tape->consts[v->reg] = v->real;
-      else if ( pass == EF_COORD ) tape->coords[v->reg - tape->nconst] = v->a;
-      else
-      { struct ef_instr *p = tape->instr + v->reg - tape->nconst - tape->ncoord;
-        p->op = (unsigned short)v->op;
-        p->dst = (unsigned short)v->reg;
-        p->a = (unsigned short)w->v[v->a].reg;
-        p->b = (unsigned short)w->v[v->b].reg;
-        p->c = (unsigned short)w->v[v->c].reg;
-      }
-    }
   if ( order > 0 )
   { tape->slope = (int *)my_list_calloc(2*n*pcount+1,sizeof(int),ETERNAL_BLOCK);
     for ( i = 0 ; i < n*pcount ; i++ )
@@ -946,6 +1097,18 @@ int ef_compile(
         tape->slope[2*tape->nslope+1] = i;
         tape->nslope++;
       }
+  }
+  if ( order > 1 )
+  { tape->curve = (int *)my_list_calloc(3*(nout-n-n*pcount)+1,sizeof(int),ETERNAL_BLOCK);
+    for ( i = m = 0 ; i < n ; i++ )
+      for ( k = 0 ; k < pcount ; k++ )
+        for ( j = k ; j < pcount ; j++, m++ )
+          if ( !IS_REAL(second[m],0.0) )
+          { int *c = tape->curve + 3*tape->ncurve++;
+            c[0] = w->v[second[m]].reg;
+            c[1] = (i*pcount+k)*pcount+j;
+            c[2] = (i*pcount+j)*pcount+k;
+          }
   }
   for ( i = 0 ; i < n ; i++ ) out[i] = w->v[out[i]].reg;
   list_free((char *)w,ETERNAL_BLOCK);
@@ -963,9 +1126,9 @@ failed:
 *
 *  function: ef_run()
 *
-*  purpose:  Values of the formulas at x, and their derivatives unless df is
-*            NULL.  Returns 0, with nothing set, when the trees have to be
-*            evaluated instead, or if the tape has no derivatives.
+*  purpose:  Values of the formulas at x, and their derivatives unless df or
+*            d2f is NULL.  Returns 0, with nothing set, when the trees have to
+*            be evaluated instead, or if the tape has no such derivatives.
 */
 
 int ef_run(
@@ -973,16 +1136,16 @@ int ef_run(
   const REAL *x,
   REAL *f,      /* one value for each formula */
   REAL *df,     /* derivatives, pcount for each formula */
-  REAL *d2f     /* not used, see EF_MAXORDER */
+  REAL *d2f     /* second derivatives, pcount*pcount for each formula */
 )
 { REAL r[EF_MAXREGS];
   const struct ef_instr *p = t->instr;
   const struct ef_instr *end = p + t->ninstr;
-  const int *slope = t->slope;
+  const int *slope = t->slope, *curve = t->curve;
   REAL bad = 0.0;  /* NaN if a result is not finite */
   int i;
 
-  if ( df && t->order < 1 ) return 0;
+  if ( (df && t->order < 1) || (d2f && t->order < 2) ) return 0;
   for ( i = 0 ; i < t->nconst ; i++ ) r[i] = t->consts[i];
   for ( i = 0 ; i < t->ncoord ; i++ ) r[t->nconst+i] = x[t->coords[i]];
   for ( ; p < end ; p++ )
@@ -991,11 +1154,18 @@ int ef_run(
   for ( i = 0 ; i < t->nform ; i++ ) bad += 0.0*r[t->out[i]];
   if ( df )
     for ( i = 0 ; i < t->nslope ; i++ ) bad += 0.0*r[slope[2*i]];
+  if ( d2f )
+    for ( i = 0 ; i < t->ncurve ; i++ ) bad += 0.0*r[curve[3*i]];
   if ( bad != 0.0 ) return 0;
   for ( i = 0 ; i < t->nform ; i++ ) f[i] = r[t->out[i]];
   if ( df )
   { for ( i = 0 ; i < t->nform*t->pcount ; i++ ) df[i] = 0.0;
     for ( i = 0 ; i < t->nslope ; i++ ) df[slope[2*i+1]] = r[slope[2*i]];
+  }
+  if ( d2f )
+  { for ( i = 0 ; i < t->nform*t->pcount*t->pcount ; i++ ) d2f[i] = 0.0;
+    for ( i = 0 ; i < t->ncurve ; i++ )
+      d2f[curve[3*i+1]] = d2f[curve[3*i+2]] = r[curve[3*i]];
   }
   return 1;
 } /* end ef_run() */
@@ -1015,6 +1185,7 @@ void ef_free(
   if ( t->coords ) list_free((char *)t->coords,ETERNAL_BLOCK);
   if ( t->instr ) list_free((char *)t->instr,ETERNAL_BLOCK);
   if ( t->slope ) list_free((char *)t->slope,ETERNAL_BLOCK);
+  if ( t->curve ) list_free((char *)t->curve,ETERNAL_BLOCK);
   if ( t->out ) list_free((char *)t->out,ETERNAL_BLOCK);
   list_free((char *)t,ETERNAL_BLOCK);
 } /* end ef_free() */

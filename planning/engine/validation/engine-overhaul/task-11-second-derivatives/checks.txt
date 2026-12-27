@@ -1,0 +1,38 @@
+Task 11: formula compiler, second derivatives and register reuse, 2026-12-26
+TDM-GCC 10.3.0, Release, headless. src/evalfast.c is not called by the engine yet (Task 12 does that).
+
+scripts/formula-check.py, build-native                                 12885 checks, 0 failed
+  second derivatives  1821196 points against eval_second(), at most 1e-13 of the largest term of the second-order chain rule
+               231502 of them errors in eval_second(): ef_run() returned 0 at each
+               724 left to the tree
+               12024 differ at extreme arguments: beyond 1e100 or 1e-100, or where a term or product of eval_second() passes
+               1e300 or falls below 1e-290 (it divides by the divisor twice, so its digits are lost there)
+               465 agree only at the values of eval(), as for the first derivatives
+               4 of 2400 random formulas are too large for order 2 (EF_MAXVALUES or EF_MAXREGS); the tree keeps those
+  values       a tape with derivatives must give the bits of the tape without them, so a wrongly reused register shows
+  models       all 323 formulas of the benchmark models compile at order 2; none is refused, so the ledger lists none
+  Seeds 2 to 5 with 48 files each (28800 more formulas)                no failure; 44 too large for order 2
+
+Tape length, instructions for values, first and second derivatives (limit: 512 registers)
+  plug and sleeve  wall formula 9, 14, 25; wetting 14, 33, 88; content 17, 64, 219
+  longest          spline gravity wall 135, 419, 919; tankring gravity wall 50, 153, 526. Both need the register reuse.
+
+Cost on the plug, ns for one run at a vertex, lower of 2 runs           tape order 0, 1, 2     eval(), eval_all(), eval_second()
+  wetting, all components                                              24, 53, 93             267, 397, 1363
+  content, all components                                              27, 71, 210            552, 444, 2513
+  wall formula                                                         19, 29, 39             56, 56, 305
+  Times vary between runs by up to a factor of 2.
+
+Found on the way, both fixed
+  asinh: the cube of 1/sqrt(1+a^2) underflows for a large a; multiplied in the order of the tree now.
+  quotient: the square of a small inverse underflowed inside a finite result; that product is checked again now.
+
+Does the check notice a fault? One change at a time in evalfast.c (failures)
+  mirrored element not copied 667; register freed too early 1641; outputs overwritten 3449; power below 2 at zero allowed 11, with
+  a varying exponent 28; x^2 at zero without curvature 18; mixed partial of a power 61; slope of 1-a^2 255; tanh 96; asinh by the
+  cube 1; constant base refused at zero 1; small products not checked again 1
+  Allowing sqrt of a small negative number changes nothing, since sqrt() gives NaN there too.
+  The first ten counts but x^2 were taken before the last two edits of the check, which only made it stricter.
+
+gate.ps1 -Level phase -Class identical, base = the T10 build            29 of 29 parts, 84 s
+  Run before those two edits, which are in scripts/formula-check.py and scripts/formula-probe.c only.

@@ -1,4 +1,4 @@
-"""Compare compiled formulas (src/evalfast.c) with eval() and eval_all().
+"""Compare compiled formulas (src/evalfast.c) with eval(), eval_all() and eval_second().
 
 py -3 scripts/formula-check.py <evolver CLI> --objects <evolver.dir> --cc <gcc>
 
@@ -12,11 +12,12 @@ moderate size, and vertices of the model.
   models     every constraint, boundary and method formula of the rows in scripts/perf/models.csv
 
 Values must agree to 1e-14 of the largest term, and where eval() raises an error ef_run() must return 0. First derivatives
-must agree with eval_all() to 1e-13 of the largest term of the chain rule, with the same rule for errors. The tape with
+must agree with eval_all() to 1e-13 of the largest term of the chain rule, with the same rule for errors, and so must second
+derivatives with eval_second(). Random formulas may be too large for second derivatives, model formulas not. The tape with
 derivatives of the wetting integrand of the plug may have at most 2.5 times the instructions of the one for values; it then
 takes less than twice as long, as the root and the quotients are in the values. --list prints the
 model formulas that do not compile, with the node that is not supported, and the instructions of each tape; with
-EVOLVER_FORMULA_TIME set also the ns for one run of tape, tape with derivatives, eval() and eval_all().
+EVOLVER_FORMULA_TIME set also the ns for one run of the three tapes, eval(), eval_all() and eval_second().
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -80,7 +81,8 @@ def model(formulas, extra=''):
     return text + BODY
 
 
-slope_totals = [0, 0, 0, 0, 0, 0]
+slope_totals = {'d': [0]*7, 's': [0]*7}
+unlisted = {}
 lengths = {}
 
 
@@ -89,21 +91,25 @@ def slopes(name, out, datafile):
     text = dict(re.findall(r'^quantity (q\d+) info_only.*\nscalar_integrand: (.*)', Path(datafile).read_text(errors='replace'), re.M))
     notes = re.findall(r'@! .* derivative .*', out)
     lengths[name] = [line.rsplit(None) for line in re.findall(r'@n (.*)', out)]
-    for line in re.findall(r'@d (.*)', out):
+    for kind, line in re.findall(r'@([ds]) (.*)', out):
         formula, good, node, points, worst, *counts = line.rsplit(' ', 10)
         errors, declined, hidden, extreme, steep, missed = map(int, counts)
         if not int(good):
+            if kind == 's' and node == 'size':
+                slope_totals[kind][6] += 1
+            if kind == 's' and name.startswith('model'):
+                unlisted.setdefault(name, []).append((formula, node))
             continue
-        check(float(worst) <= 1e-13 and missed == 0 and hidden == 0, f'{name}: derivatives of {formula} {text.get(formula.split("1_vertex")[0], "")}',
+        check(float(worst) <= 1e-13 and missed == 0 and hidden == 0, f'{name}: {"first" if kind == "d" else "second"} derivatives of {formula} {text.get(formula.split("1_vertex")[0], "")}',
               (worst, f'{missed} errors missed, {hidden} values where the tree has none',
                [n for n in notes if formula[:-2] in n][:6]))
         # An error in the branch that is not taken must not send the point to the tree.
         shown = text.get(formula.split('1_vertex')[0], '')
-        if name == 'edge cases' and not re.search(r'atan2|\^y|\^\(y|exp|\^\(-|sinh|none', shown.replace('(x*y+z)^(-1)', '')):
+        if name == 'edge cases' and not re.search(r'atan2|\^y|\^\(y|exp|\^\(-|sinh|none', shown.replace('(x*y+z)^(-1)', '').replace('none^1.5', '')):
             check(declined == 0, f'{name}: derivatives of {shown} left to the tree', declined)
         for i, n in enumerate([int(points), errors, declined, extreme, steep]):
-            slope_totals[i] += n
-        slope_totals[5] = max(slope_totals[5], float(worst))
+            slope_totals[kind][i] += n
+        slope_totals[kind][5] = max(slope_totals[kind][5], float(worst))
 
 
 def run(name, datafile, options=()):
@@ -115,7 +121,7 @@ def run(name, datafile, options=()):
         rows.append((name_, int(good), node, int(rest[0]), int(rest[1]), float(rest[2]), *map(int, rest[3:])))
     check('@done' in p.stdout, f'{name} runs to its end', p.stdout[-900:])
     slopes(name, p.stdout, datafile)
-    check(p.stdout.count('@d ') == len(rows), f'{name} has derivatives of all formulas')
+    check(p.stdout.count('@d ') == p.stdout.count('@s ') == len(rows), f'{name} has derivatives of all formulas')
     return rows, p.stdout
 
 
@@ -212,7 +218,9 @@ EDGES = ['x^0', '(1/x)^0', '(log(x))^none', 'x^none', 'x^(-1)', 'x^(-2)', 'x^(-9
          'abs(x)', 'abs(x-y)*z', 'maximum(x,y)', 'minimum(x*x,y)', 'maximum(2*x,x*x)', 'minimum(x,x)', '(x > y) ? x*x : y*z',
          '(x >= 0) ? x : -x', '(x > 0) ? x*y*(1/x) : z', '(x > 0) ? (x*y+z)^(-1) : 0', '(x > 0) ? sin(z + 1/x) : 0', 'abs(x)^1.5', 'x^1.5', 'x^2', 'x^0.5', 'abs(x)^y',
          '(x*x)^(y > 0)', '(asin(x) < 1) ? x : y', '(x^0.5 > 1) ? x : y', '(acosh(x) > 1) ? x : y', '(x > 0 && asin(x) < 1) ? x : y',
-         'asin(x > 0)', 'asin(pa)*x', 'acos(two)*x', 'none^half + x', 'sqrt(x*x + y*y)', 'x/sqrt(x*x + y*y)', 'x/(y*z)', '(x+y)/z', '(y+y)/(y+y)', '(x*y+z)/(x*y+z)', 'exp(x*y)/exp(x*y)', '1/exp(700+y)', 'x/3 - y/7']
+         'asin(x > 0)', 'asin(pa)*x', 'acos(two)*x', 'none^half + x', 'sqrt(x*x + y*y)', 'x/sqrt(x*x + y*y)', 'x/(y*z)', '(x+y)/z', '(y+y)/(y+y)', '(x*y+z)/(x*y+z)', 'exp(x*y)/exp(x*y)', '1/exp(700+y)', 'x/3 - y/7',
+         # errors and lost digits that only the second derivatives have
+         'none^1.5 + x', 'x^1.2', 'x^2.5', 'abs(x)^2.5', 'asinh(y^20)', 'asin(z)*acos(z)*atanh(z)', 'tanh(x*y)', 'atan2(y+3,z*z+1)', 'x*abs(x)']
 REFUSED = ['id', 'x + valence', 'floor(x)', 'ceil(x)', 'x % 2', 'x imod 2', 'x idiv 2', 'ellipticK(x/9)', 'ellipticE(x/9)',
            'incompleteEllipticF(x,0.1)', 'myattr*x', 'arr[2]*x', 'usr1', 'x*fun(y)', 'x + total_energy', 'x + q0.value',
            'vertex[1].x + y', 'original', '(x > 0) ? id : x', 'x*random']
@@ -278,7 +286,9 @@ with ThreadPoolExecutor(12) as pool:
         job.result()
     tables = [t.result() for t in tables]
 print(f'random: {totals[0]} formulas, {totals[1]} points, {totals[2]} errors, {totals[3]} values left to the tree')
-print('derivatives: %d points, %d errors, %d left to the tree, %d differ at extreme arguments, %d compared at the values of eval(); else at most %.2g' % tuple(slope_totals))
+for kind, title in ('d', 'first derivatives'), ('s', 'second derivatives'):
+    print(title + ': %d points, %d errors, %d left to the tree, %d differ at extreme arguments, %d compared at the values of eval(); else at most %.2g; %d formulas too large' % tuple(slope_totals[kind]))
+check(not unlisted, 'all model formulas compile with second derivatives', unlisted)
 if arg.list:
     for name, good, bad, errors, declined in tables:
         print(f'{name}: {good} formulas compiled, {bad} refused, {errors} errors, {declined} values left to the tree')
