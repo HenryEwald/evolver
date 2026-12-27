@@ -1,0 +1,29 @@
+Task 7: linear film loops on the topology cache, 2026-12-26
+TDM-GCC 10.3.0, Release, headless, one thread. T6 = the build of eb955c38.
+
+EVOLVER_PERF self seconds, cube7 (r 7; g 10)     T6      T7
+  CONTENT                                        3.71    1.12
+  ENERGY                                         1.90    0.78
+  VOLFIX (film_grad_l and vertex loops)          1.13    0.84
+  FORCE                                          0.60    0.33
+  SAVE_RESTORE, not converted: no links          0.31    0.30
+  whole ITERATE phase                            7.81    3.61
+
+bench.ps1, CPU time, ratio new/old
+  against build-baseline  cube7 0.403 (9.10 s to 3.67 s, 2.48 times as fast), cube7q 0.521,
+                          twointor5 0.863, plug 0.885, plugr 0.852, sleeve 0.874, enddrop 0.892
+  against T6, quick rows  geometric mean 0.937; cube5 0.536, column5 0.721, mound4 0.770;
+                          slowest grain2 1.026 (string model, does not use the cache)
+
+parity.py --class identical, T7 against T6, all 27 rows
+  EVOLVER_MESHCACHE=off                      27 of 27, printed text and dumps byte for byte
+  EVOLVER_MESHCACHE=on, --ignore-memory      27 of 27
+  EVOLVER_MESHCACHE=check, --ignore-memory   27 of 27, no error 8774 or 8775
+  With the cache on, "Total data memory" after "r" is a little larger, since the cache is counted.
+  Without --ignore-memory that line alone fails rows that refine (7 of the 20 quick rows).
+
+gate.ps1 -Level phase (roundoff, against build-baseline)   28 of 28 parts PASS
+
+Found on the way
+  The first version made twointor5 11% slower than T6: with symmetry the wraps are read from the
+  facetedges in any case, so the cache was read on top. It is now used only without symmetry.

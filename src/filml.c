@@ -14,6 +14,10 @@
 #include "include.h"
 REAL wee_area = 0.0;
 
+/* With symmetry the wraps are needed, so the facetedges are read in any case
+   and the topology cache would only cost time.  So the functions below use it
+   only without symmetry. */
+
 /*********************************************************************
 *
 *  Function: facet_energy_l()
@@ -42,7 +46,7 @@ void facet_energy_l(
   vertex_id v_id[FACET_VERTS];
   REAL ss,st,tt;
   REAL det;
-  int cached = mesh_cache_current();
+  int cached = mesh_cache_current() && !web.symmetry_flag;
 #ifdef THREADS
   struct thread_data *data = GET_THREAD_DATA;
 #endif
@@ -160,7 +164,7 @@ void facet_force_l(facet_id f_id)
   body_id b_id;
   REAL density = get_facet_density(f_id);
   vertex_id v_id[FACET_VERTS];
-  int cached = mesh_cache_current();
+  int cached = mesh_cache_current() && !web.symmetry_flag;
   REAL unwrap_x[FACET_VERTS][MAXCOORD];
   WRAPTYPE wraps[FACET_VERTS];
   REAL forces[FACET_VERTS][MAXCOORD];  /* total forces from this facet */
@@ -326,7 +330,7 @@ void facet_volume_l(facet_id f_id)
   body_id b_id0,b_id1;
   facetedge_id fe_id;
   REAL vol;
-  int cached = mesh_cache_current();
+  int cached = mesh_cache_current() && !web.symmetry_flag;
      
   if ( get_fattr(f_id) & NONCONTENT ) return;
 
@@ -350,7 +354,7 @@ void facet_volume_l(facet_id f_id)
   { REAL *x[FACET_VERTS];
     REAL xx[FACET_VERTS][MAXCOORD];
     int i;
-    if ( cached && !web.symmetry_flag )
+    if ( cached )
     { /* the coordinates can be used in place */
       vertex_id v[FACET_VERTS];
       mesh_get_facet_verts(f_id,v);
@@ -399,8 +403,8 @@ static void film_grad_facet_l(
   REAL normal[MAXCOORD];
   REAL *x[FACET_VERTS];  /* coordinates of vertices */
   REAL unwrap_x[FACET_VERTS][MAXCOORD];
-  int cached = mesh_cache_current();
-    WRAPTYPE wraps[3];
+  int cached = mesh_cache_current() && !web.symmetry_flag;
+  WRAPTYPE wraps[3];
 
     int_val = ordinal(get_original(f_id))+1;  /* for eval  of file parameters */
     bi_id = cached ? mesh_get_facet_body(f_id) : get_facet_body(f_id);
@@ -510,7 +514,7 @@ static void film_grad_facet_l(
     {
       vertex_id v[3];
       /* get side vectors */
-      if ( cached && !web.symmetry_flag )
+      if ( cached )
       { /* sides and heads, starting with the first edge */
         vertex_id vv[FACET_VERTS];
         mesh_get_facet_verts(f_id,vv);

@@ -60,8 +60,8 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 3 Benchmarks | done | `ddbae577` | `validation/engine-overhaul/baseline.md`; `scripts/perf/` |
 | 4 Accuracy gate | done | `812d3637` | `validation/engine-overhaul/task-04-accuracy-gate/checks.txt`; `scripts/perf/gate.ps1` |
 | 5 Link-time optimization | done | `771995ae` | 10.9% on the geometric mean; `validation/engine-overhaul/task-05-link-time-optimization/checks.txt` |
-| 6 Topology cache | done | `d8d34cd1` and this commit | `validation/engine-overhaul/task-06-topology-cache/` (`stamp-audit.md`, `checks.txt`); `scripts/meshcache-check.py` |
-| 7 Linear film loops | todo | | |
+| 6 Topology cache | done | `d8d34cd1`, `eb955c38` | `validation/engine-overhaul/task-06-topology-cache/` (`stamp-audit.md`, `checks.txt`); `scripts/meshcache-check.py` |
+| 7 Linear film loops | done | `af6d85f2` and this commit | cube7 2.48 times as fast as the baseline; `validation/engine-overhaul/task-07-linear-film-loops/checks.txt` |
 | 8 Other models | todo | | |
 | 9 Formula values | todo | | |
 | 10 First derivatives | todo | | |
@@ -123,6 +123,10 @@ None.
 | 9 | The cache arrays are eternal blocks | `reset_web()` frees ordinary blocks at a reload; the check script found the crash |
 | 9 | Simplex facets have `web.dimension+1` vertices, string facets none, Lagrange facets only their corners | These are what the live links give; Lagrange control points are already an array |
 | 9 | Edge wraps are not cached | `set_edge_wrap()` raises no stamp; Task 7 or 8 must add a bump if it caches them |
+| 10 | `parity.py` has `--ignore-memory`, off by default | The cache is counted in "Total data memory", which `r` prints; with the cache off that line is the same too |
+| 10 | Loops go through `MESH_FOR_ALL_FACETS`, which prefetches the facets due next | Most of the time was waiting for memory |
+| 10 | The film functions use the cache only without symmetry | Wraps need the facetedges in any case; `twointor5` got 11% slower |
+| 10 | Vertex loops in `fixvol.c` stay as they are | They follow no links |
 
 ## Tried and dropped
 | Session | What | Result |
