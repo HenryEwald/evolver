@@ -2812,9 +2812,17 @@ direction.
 <hr>
 <a name="solve"></a><h2>SOLVE</h2>
 <a href="#command language">Main prompt command</a>.
-Moves the surface toward an equilibrium with steps like those of
-<a href="#hessian_seek">hessian_seek</a>, and stops when the next step would
-lower the energy by a negligible amount.
+Moves the surface toward an equilibrium with Newton steps. It stops when the
+next step would lower the energy by a negligible amount and move no vertex
+noticeably, with volumes and constraints within their tolerances.
+Each step lowers the energy. Where the Hessian has negative eigenvalues, it is
+shifted until the step goes downhill. No vertex moves more than half the length
+of its shortest edge in one step, and no facet may turn over. After a step that
+the edges cut short, <tt>solve</tt> evens out the mesh of a soapfilm as
+<a href="single.htm#V">V</a> does, if that keeps at least half of the decrease.
+The steps follow <a href="toggle.htm#hessian_normal">hessian_normal</a>. With
+it on, many <a href="single.htm#g">g</a> steps can still lower the energy a
+little afterwards, because they also slide vertices along the surface.
 Syntax:
 <pre>
 SOLVE
@@ -2824,8 +2832,10 @@ where <em>expr</em> is an optional limit on the number of steps, a whole
 number. The default limit is 50. As with
 <a href="#hessian command">hessian</a>, do a few 'g' steps first, so the
 pressures are set.
-Each step prints a line like that of hessian_seek, and a last line tells how
-the command ended. The result is also in these read-only variables:
+Each step prints a line like that of <a href="#hessian_seek">hessian_seek</a>
+with the predicted energy decrease added, and a last line tells how
+the command ended. After an error the surface is that of the last finished
+step. The result is also in these read-only variables:
 <ul>
 <li><a name="solve_status"></a><tt>solve_status</tt>:
 0 converged and stable; 1 converged with gradient steps;

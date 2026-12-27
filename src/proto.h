@@ -455,6 +455,7 @@ void bk_AIJ_setup (int,struct linsys*);
 void bk_eigenprobe (struct linsys *);
 void bk_inverse_it (struct linsys *, REAL *);
 void sp_hessian_solve (struct linsys *,REAL *, REAL *,int);
+void add_pressures (void);
 void sp_hessian_solve_multi (struct linsys *,REAL **, REAL **,int);
 void sp_Hessian_solver (struct linsys *, REAL *, REAL **);
 void bk_constraint_setup (int, struct linsys *);
@@ -1256,6 +1257,7 @@ void hessian_menu(void);
 void hessian_auto(void);
 REAL hessian_seek (REAL);
 void solve_command (REAL);
+void solve_unwind (void);
 REAL hessian_line_seek (struct linsys *,REAL,REAL*);
 void set_facet_body (facet_id ,body_id );
 

@@ -1,4 +1,4 @@
-"""Check the solve command: syntax, printing, dumps, names of the user, and its variables.
+"""Check the solve command: syntax, printing, dumps, names of the user, its variables, convergence and errors.
 
 py -3 scripts/solve-check.py <evolver CLI>
 
@@ -241,6 +241,84 @@ def failed():
     m = marks(out)
     yield 'status 5 after an error', 'ERROR 1606' in out and m[0].startswith('s=5 n=0'), out
     yield 'and 0 when it then converges', m[1].startswith('s=0') and m[1].split()[2] == 'd=1', out
+
+
+# The energy of vertex 2 cannot be evaluated beyond x = LIMIT, and Newton steps go there.
+EDGE = '''string
+space_dimension 2
+quantity edge_of_range energy method vertex_scalar_integral
+scalar_integrand: 0.01*sqrt(LIMIT-x) - 3*x
+vertices
+1 0 0 fixed
+2 .5 .3 edge_of_range
+3 .6 .9
+4 2 0 fixed
+edges
+1 1 2
+2 2 3
+3 3 4
+'''
+
+
+@case
+def errors():
+    """An error inside a step must leave the last accepted surface, all settings and the conjugate gradient."""
+    start = 'convert_to_quantities\nconj_grad on\nm .001\ng 4\n'
+    state = 'printf "@%.17g %.17g %.17g %.17g %.17g@\\n",total_energy,vertex[2].x,vertex[2].y,vertex[3].x,scale\n'
+    first = EDGE.replace('LIMIT', '0.6')
+    out = run(first, start + state + 'solve\n' + state + SHOW + '\ng 3\n' + state, 'error1')
+    m = marks(out)
+    yield 'error in the first step', out.count('ERROR 1263') == 1 and len(m) == 4 and m[2].startswith('s=5 n=0'), out
+    yield 'nothing has changed', m[0] == m[1], out
+    yield 'g continues as without solve', m[3:] == marks(run(first, start + 'g 3\n' + state, 'error2')), out
+    out = run(EDGE.replace('LIMIT', '1.0'), start + 'solve\n' + state + SHOW, 'error3')
+    m, steps = marks(out), re.findall(r'energy: +(\S+)  scale: \S+  decrement', out)
+    yield 'error in a later step', out.count('ERROR 1263') == 1 and len(steps) > 3 and m[1].startswith('s=5 n=%d' % len(steps)), out
+    yield 'the last accepted surface is back', abs(float(m[0].split()[0]) - float(steps[-1])) < 1e-13, out
+
+
+def decrements(out):
+    return [float(x) for x in re.findall(r'decrement: (\S+)', out)]
+
+
+def fast(d):
+    """quadratic convergence of the last three steps, down to roundoff"""
+    return len(d) > 2 and all(b < 1e-15 or b < a/100 for a, b in zip(d[-3:], d[-2:]))
+
+
+@case
+def settings():
+    out = run((root/'fe'/'cube.fe').read_text(errors='replace'), 'r 3\ng 5\nm .123\nconj_grad on\nsolve\n%s\n'
+              'printf "@%%g %%g %%g@\\n",scale,conj_grad,hessian_normal' % SHOW, 'settings')
+    m = marks(out)
+    energy = [float(x) for x in re.findall(r'energy: +(\S+)  scale: \S+  decrement', out)]
+    yield 'converges fast', m[0].startswith('s=0') and fast(decrements(out)), out
+    yield 'the energy never rises', all(b <= a + 1e-13 for a, b in zip(energy, energy[1:])), out
+    yield 'step scale and toggles stay', m[1] == '0.123 1 1', out
+
+
+# Energy after g 10; g 2000 (T19 build), and by how much solve may be above it. Motion along the normals keeps the mesh, while g
+# also slides vertices along the film, which lowers the energy of a mesh without making it a better surface.
+FLUID = {
+    'plug': ('research/aae518-project5/submission/p5_AR1.5_th40_plug.fe', 0.456417646183525, 0),
+    'circleplug': ('research/jaron-2008/designs/circle-plug.fe', -1.06725758661375, 0),
+    'tankring': ('gui/fluid/templates/09-tank-ring.fe', 1.60606626236313, 0),
+    'sessile': ('gui/fluid/templates/01-sessile-drop.fe', 0.905637640478826, 1.2e-5),
+    'bridge': ('gui/fluid/templates/05-plate-bridge.fe', 1.80080336863558, 2e-6),
+}
+
+
+@case
+def fluid():
+    def one(name):
+        path, g2000, slack = FLUID[name]
+        return name, g2000 + slack, run((root/path).read_text(errors='replace'), 'g 10\nsolve\n' + SHOW, name)
+    with ThreadPoolExecutor(5) as inner:
+        for name, limit, out in inner.map(one, FLUID):
+            m = marks(out)
+            energy = float(m[0].split('e=')[1]) if m else 1e30
+            yield name + ' converges fast', bool(m) and m[0].startswith('s=0') and fast(decrements(out)), out
+            yield name + ' is not above g 2000', energy <= limit, '%.12g above %.12g\n' % (energy, limit) + out
 
 
 bad = 0

@@ -1480,6 +1480,37 @@ void cg_ritz(
 
 /************************************************************************
 *
+* function: add_pressures()
+*
+* purpose: add the Lagrange multipliers of the last sp_hessian_solve() to
+*          the pressures of bodies and quantities
+*
+*/
+
+void add_pressures()
+{ int i;
+  body_id b_id;
+
+  if ( ! everything_quantities_flag )
+  { FOR_ALL_BODIES(b_id)
+    { REAL p = get_body_pressure(b_id)+pressures[loc_ordinal(b_id)];
+      set_body_pressure(b_id,p);
+    }
+  }
+  for ( i = 0 ; i < gen_quant_count ; i++ )
+  { struct gen_quant *q = GEN_QUANT(i);
+    if ( q->flags & Q_DELETED ) continue;
+    if ( q->flags & (Q_FIXED|Q_CONSERVED) )
+    { q->pressure += pressures[everything_quantities_flag ? i :
+                web.skel[BODY].max_ord+1+i];
+      if ( valid_id(q->b_id) )
+        set_body_pressure(q->b_id,q->pressure);
+    }
+  }
+} /* end add_pressures() */
+
+/************************************************************************
+*
 * function: sp_hessian_solve()
 *
 * purpose: solve hessian with constraints
@@ -1495,8 +1526,6 @@ void sp_hessian_solve(
 { /* solve stuff */
   int i,j,ii,jj;
   REAL *T1,*T2,*T3;
-  body_id b_id;
-  struct gen_quant*q;
  
   if ( (S->CN > 0) && augmented_hessian_mode )
     { /* Kludge since volume deltas got in with wrong sign */
@@ -1559,23 +1588,7 @@ void sp_hessian_solve(
     }
 
     if ( set_pressure_flag == SET_PRESSURE )
-    {  if ( ! everything_quantities_flag )
-       { FOR_ALL_BODIES(b_id)
-         { REAL p = get_body_pressure(b_id)+pressures[loc_ordinal(b_id)];
-           set_body_pressure(b_id,p);
-         }
-       }
-       for ( i = 0 ; i < gen_quant_count ; i++ )
-       { q = GEN_QUANT(i);
-         if ( q->flags & Q_DELETED ) continue;
-         if ( q->flags & (Q_FIXED|Q_CONSERVED) )
-         { q->pressure += pressures[everything_quantities_flag ? i :
-                     web.skel[BODY].max_ord+1+i];
-           if ( valid_id(q->b_id) )
-           set_body_pressure(q->b_id,q->pressure);
-         }
-       }
-    }
+      add_pressures();
   }
   
   if ( hess_debug == 101010101 )  // disable all this printing

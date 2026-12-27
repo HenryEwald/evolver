@@ -1274,6 +1274,7 @@ bailout:
      or snapshot capture unwound by this error still has its callbacks
      installed. */
   graph_callbacks_unwind();
+  solve_unwind();
 
   if ( saved.coord ) 
   { restore_coords(&saved,SAVE_IN_ATTR); 

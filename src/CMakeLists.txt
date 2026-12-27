@@ -143,6 +143,7 @@ add_executable (evolver
   simplex.c
   skeleton.c
   softimag.c
+  solve.c
   sqcurve.c
   sqcurve2.c
   sqcurve3.c
