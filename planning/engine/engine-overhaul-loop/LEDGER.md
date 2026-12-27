@@ -58,7 +58,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 1 Branch and baseline | done | `100021f3` | |
 | 2 Phase timer | done | `123e4bf0` | `validation/engine-overhaul/task-02-phase-timer/checks.txt` |
 | 3 Benchmarks | done | `ddbae577` | `validation/engine-overhaul/baseline.md`; `scripts/perf/` |
-| 4 Accuracy gate | todo | | |
+| 4 Accuracy gate | done | this commit | `validation/engine-overhaul/task-04-accuracy-gate/checks.txt`; `scripts/perf/gate.ps1` |
 | 5 Link-time optimization | todo | | |
 | 6 Topology cache | todo | | |
 | 7 Linear film loops | todo | | |
@@ -110,6 +110,12 @@ None.
 | 6 | `grain2` runs `g 2000` unrefined instead of `r 2; g 20` | Two refines make its fixed scale unstable: energy 20 to 4563, 1.8 million vertices |
 | 6 | `determinism.ps1` takes the CLI only | `evolver-engine` exits with code 2 without `--bridge`; the October card assumed otherwise |
 | 6 | `bench.ps1` repeats short models up to 40 times and uses performance cores only | Five runs of 0.05 s cannot show a 3% change |
+| 7 | The roundoff class of `parity.py` runs shorter work on 8 rows (`roundoff` column of `models.csv`) | A 1e-15 nudge of the baseline alone grows to 5e-4 in the full work; the identical class still runs it all |
+| 7 | A result below 1e-12 of the model's largest one counts as zero in the roundoff class | Moments and pins that cancel are 1e-17 and have no relative accuracy |
+| 7 | `parity.py --perturb 1e-15` gives the roundoff proof that Global Constraints ask for | Run it with the old engine as both `--base` and `--new` |
+| 7 | Known-answer limits come from four baseline runs (as is, and nudged three times) | Two pressures and two heights depend on how far the solver converged |
+| 7 | `sessile-90` uses gradients only | `hessian` converts to named quantities, which would hide an error in the film gravity force |
+| 7 | Prism references pass on their audits, not their exit code | They never reached an equilibrium, also in their recorded runs |
 
 ## Tried and dropped
 | Session | What | Result |

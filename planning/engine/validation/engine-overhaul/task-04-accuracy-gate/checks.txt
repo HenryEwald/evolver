@@ -1,0 +1,48 @@
+Task 4: accuracy gate, 2026-12-26
+Engine: build-native/bin/evolver.exe, the same bytes as build-baseline/evolver.exe.
+
+gate.ps1 -Level phase -Class roundoff    27 of 27 parts PASS, 82 s
+gate.ps1 -Level phase -Class identical   27 of 27 parts PASS, 77 s
+gate.ps1 -Level quick                    3 of 3 parts PASS, 9 s, exit code 0
+  Parity covers all 27 models at phase level and 20 at quick level.
+
+Deliberate errors, each in its own scratch copy of the sources
+  film tension times 1+1e-9 (filml.c, energy and force)
+      parity roundoff    FAIL 5 of 5 models tried (pressure off by 1e-9)
+      parity identical   FAIL 5 of 5 models tried
+      gate.ps1 quick     FAIL, exit code 1
+  z part of the gravity force with the wrong sign (filml.c)
+      known answers      FAIL sessile-60, sessile-90
+  z part of the gravity_method gradient with the wrong sign (method3.c)
+      known answers      FAIL sessile-60, sessile-90q
+
+Roundoff alone, baseline against itself with free vertices moved by 1e-15
+  (parity.py --class roundoff --quick --perturb 1e-15)
+  With the full benchmark work, these rows leave the 1e-12 and 1e-10 limits:
+    knotty4 8.5e-10, sleeve 2.2e-9, sessile 1.2e-5, tankring 5.6e-5,
+    spline 4.8e-4 relative energy.
+  They grow a rounding error with every step, so a correct change would fail there.
+  The roundoff column of models.csv gives them shorter work (also column5, grain2 and
+  enddrop, for margin). With it all 20 quick rows PASS: values within 2e-13,
+  coordinates within 1e-12 of the model size.
+  The other seven rows PASS with g 10 and moves of 1e-15, -1e-15 and 3e-15.
+
+Known answers on the second mesh, absolute error (limit)
+  case            energy            pressure          other
+  cube-sphere     1.0e-3 (2e-3)     6.8e-4 (7e-4)
+  catenoid        3.2e-3 (4e-3)     1.3e-3 (2e-3)
+  cap-60          3.0e-4 (3e-4)     1.5e-4 (2e-4)
+  cap-120         8.1e-4 (9e-4)     5.7e-4 (6e-4)
+  plug            6.9e-3 (7e-3)     3.5e-8 (1e-6)
+  tube-meniscus   5.4e-3 (6e-3)     9.1e-8 (1e-6)     rim 3.1e-3 (4e-3)
+  slot-meniscus   9.0e-6 (1e-5)     1.5e-5 (2e-5)     rise 1.2e-5 (2e-5)
+  sessile-60      3.3e-4 (4e-4)     3.6e-4 (4e-4)     height 4.6e-5 (5e-5)
+  sessile-90      4.8e-4 (5e-4)     3.2e-4 (4e-4)     height 8.6e-6 (2e-5)
+  sessile-90q     4.8e-4 (5e-4)     3.3e-4 (4e-4)     height 1.4e-5 (2e-5)
+  Volumes are constraints and hold to 1e-12. Every other error falls when the mesh is
+  refined once, except the two pressures with limit 1e-6. Those are exact on every mesh,
+  and only the solver's convergence shows (2e-8 to 2e-7 in four nudged baseline runs).
+  Side drops: cap errors below 2e-4 (contact radius at 120 degrees 5e-4), both seeds agree.
+  Prisms: volume, moment, energy and wall audits PASS. As in their checks.txt, no prism
+  reaches an equilibrium, so energy-window, mesh-quality and zero-area findings after
+  relaxing are expected and do not fail the gate.

@@ -1,31 +1,34 @@
-name,datafile,options,setup,work,quick
-cube7,fe/cube.fe,,r 7,g 10,no
-cube7q,fe/cube.fe,-q,r 7,g 10,no
-cube5,fe/cube.fe,,r 5,g 10; r; g 5,yes
-mound6,fe/mound.fe,,r 6,g 20,no
-mound4,fe/mound.fe,,r 4,g 20,yes
-twointor5,fe/twointor.fe,,r 5,g 10,yes
-catbody6,fe/catbody.fe,,r 6,g 10,no
-column5,fe/column.fe,-q,r 5,g 20,yes
-quad6,fe/quad.fe,,r 6,g 10,no
-quad4,fe/quad.fe,,r 4,g 10,yes
+# note: roundoff holds shorter commands (setup and work) for the roundoff class of
+# note: parity.py. A 1e-15 change of the coordinates grows past its limits in the full
+# note: work of these rows, so there it would test the growth and not the engine.
+name,datafile,options,setup,work,quick,roundoff
+cube7,fe/cube.fe,,r 7,g 10,no,
+cube7q,fe/cube.fe,-q,r 7,g 10,no,
+cube5,fe/cube.fe,,r 5,g 10; r; g 5,yes,
+mound6,fe/mound.fe,,r 6,g 20,no,
+mound4,fe/mound.fe,,r 4,g 20,yes,
+twointor5,fe/twointor.fe,,r 5,g 10,yes,
+catbody6,fe/catbody.fe,,r 6,g 10,no,
+column5,fe/column.fe,-q,r 5,g 20,yes,r 5; g 10
+quad6,fe/quad.fe,,r 6,g 10,no,
+quad4,fe/quad.fe,,r 4,g 10,yes,
 # note: grain2 had setup r 2 and work g 20. The fixed scale of 100grain.fe is
 # note: unstable after two refines: energy grew from 20 to 4563 and the mesh to
 # note: 1.8 million vertices. Without refining it runs in large steps, as its header says.
-grain2,fe/100grain.fe,,,g 2000,yes
-knotty4,fe/knotty.fe,,r 4,g 20,yes
-simplex3,fe/simplex3.fe,,r 3,g 10,yes
-tankex5,fe/tankex.fe,,r 5,g 20,no
-plug,research/aae518-project5/submission/p5_AR1.5_th40_plug.fe,,,g 30,yes
-plugr,research/aae518-project5/submission/p5_AR1.5_th40_plug.fe,,r; g 3,g 5,no
-sleeve,research/aae518-project5/submission/p5_AR1.5_th40_sleeve.fe,,,g 15,yes
-enddrop,research/aae518-project5/submission/p5_AR1.5_th40_enddrop.fe,,,g 60,yes
-circleplug,research/jaron-2008/designs/circle-plug.fe,,,g 30,yes
-sessile,gui/fluid/templates/01-sessile-drop.fe,,,g 30,yes
-bridge,gui/fluid/templates/05-plate-bridge.fe,,,g 30,yes
-tankring,gui/fluid/templates/09-tank-ring.fe,,,g 30,yes
-twolayer,gui/fluid/templates/10-two-layer.fe,,,g 30,yes
-dbubble,gui/fluid/templates/12-double-bubble.fe,,,g 30,yes
-spline,gui/fluid/templates/13-spline-tank.fe,,,g 30,yes
-vane,gui/fluid/templates/15-zero-vane-tank.fe,,,g 30,yes
-tube,gui/fluid/templates/17-elliptic-tube.fe,,,g 30,yes
+grain2,fe/100grain.fe,,,g 2000,yes,g 200
+knotty4,fe/knotty.fe,,r 4,g 20,yes,r 2; g 2
+simplex3,fe/simplex3.fe,,r 3,g 10,yes,
+tankex5,fe/tankex.fe,,r 5,g 20,no,
+plug,research/aae518-project5/submission/p5_AR1.5_th40_plug.fe,,,g 30,yes,
+plugr,research/aae518-project5/submission/p5_AR1.5_th40_plug.fe,,r; g 3,g 5,no,
+sleeve,research/aae518-project5/submission/p5_AR1.5_th40_sleeve.fe,,,g 15,yes,g 5
+enddrop,research/aae518-project5/submission/p5_AR1.5_th40_enddrop.fe,,,g 60,yes,g 20
+circleplug,research/jaron-2008/designs/circle-plug.fe,,,g 30,yes,
+sessile,gui/fluid/templates/01-sessile-drop.fe,,,g 30,yes,g 5
+bridge,gui/fluid/templates/05-plate-bridge.fe,,,g 30,yes,
+tankring,gui/fluid/templates/09-tank-ring.fe,,,g 30,yes,g 5
+twolayer,gui/fluid/templates/10-two-layer.fe,,,g 30,yes,
+dbubble,gui/fluid/templates/12-double-bubble.fe,,,g 30,yes,
+spline,gui/fluid/templates/13-spline-tank.fe,,,g 30,yes,g 5
+vane,gui/fluid/templates/15-zero-vane-tank.fe,,,g 30,yes,
+tube,gui/fluid/templates/17-elliptic-tube.fe,,,g 30,yes,

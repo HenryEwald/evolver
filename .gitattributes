@@ -1,1 +1,2 @@
 scripts/sdd/*.sh text eol=lf
+scripts/perf/*.sh text eol=lf
