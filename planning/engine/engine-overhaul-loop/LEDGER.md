@@ -84,7 +84,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 27 Thread pool | done | see `git log --grep "T27 done"` | Same text as T26 in 194 of 194 cases at p 1 to 32 when the workers take turns (free runs of T26 do not repeat themselves); 200 runs at p8 without a hang, also with PTHREADS; phase gate 32 of 32; `validation/engine-overhaul/task-27-thread-pool/checks.txt` |
 | 28 Bands and sums | done | see `git log --grep "T28 done"` | `determinism.ps1 -Values` 27 of 27 at p 1, 2, 3, 4, 8, 16; p1 time 0.99 to 1.02 of T27; old order 20 of 20 the same bytes; phase gate 32 of 32; `validation/engine-overhaul/task-28-fixed-order/checks.txt` |
 | 29 Gradients | done | `d095848b`, `3c3168c2` | `determinism.ps1` with `g` 27 of 27 at p 1, 2, 3, 4, 8, 16; plugr at p8 1.35 to 1.40 times as fast as p1 with the volume projection in threads (`e2f3bae3`, `checks-vertex-loops.txt`), and 2.2 to 2.8 times (target 2) without writes to shared memory (D-289, same bytes as before at p1, `checks-launches.txt`); p1 1.02 to 1.04 of T28; phase gate 32 of 32; `validation/engine-overhaul/task-29-quantity-gradients/checks.txt` |
-| 30 Threaded Hessian | todo | | |
+| 30 Threaded Hessian | done | see `git log --grep "T30 done"` | `hessian`, `hessian_seek` and `solve` give the same digits at p 1, 2, 3, 4, 8, 16 on every model that has a Hessian (simplex3 has none), and the bits of the old p1; `HESS_FILL` at p8 against p1: cube6 `-q` 50 to 17 ms, plugr 10.6 to 6.3 ms; phase gate 32 of 32; `validation/engine-overhaul/task-30-threaded-hessian/checks.txt` |
 | 31 Other loops | todo | | |
 | 32 Thread phase check | todo | | |
 | 33 Documentation | todo | | |
@@ -212,6 +212,9 @@ None.
 | 32 | Runs of 256 elements with the rounding error kept (`run_sum()`), instead of one band for each thread | Bands from the thread count would change the digits; plain sums moved the step scale in its 11th digit |
 | 32 | Facet forces are calculated once for each band of vertices that the facet touches | No stages and no locks, and the order of the serial loop |
 | 32 | `u` runs in one thread | As fast at p8, and the threaded one gave another mesh |
+| 37 | Threads save their Hessian blocks by run and by band of rows, and a second task adds them in the order of the runs | Direct writes by band would need each shared element several times; a merge of hash tables by band changes the digits |
+| 37 | `area_hessian()`, `edge_energy_hessian()` and `body_hessian()` stay in one thread | Built-in energies are Task 31 |
+| 37 | `hessian-check.py --threads n` runs the old CLI at `-p1` | Threads must give the digits of one thread, and the old CLI at p8 is off by 2e-12 |
 
 ## Tried and dropped
 | Session | What | Result |

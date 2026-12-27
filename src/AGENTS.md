@@ -66,6 +66,9 @@ unfamiliar subsystem. The main routes are:
   (`sp_keep_blocks()` in `matrix.c`, `keep_order()` in `mindeg.c`). Fill it only through `sp_block_place()` or
   `sp_hash_search()`. Anything new that the elimination order depends on belongs in `same_order()`.
   `EVOLVER_HESS_REUSE=off` turns this off; `check` does both and compares.
+- In a worker thread `S->saver` is set and `sp_block_place()` returns zeros that are added later, in the serial order
+  (`add_saved_blocks()` in `runs.c`). So add each number of a block once per call, and never read the block. Only
+  `quant_hess_element()` runs this way. Check with `scripts/perf/determinism.ps1 -Quick -Work 'g 5; hessian; hessian'`.
 - The built-in gap energy and the method `gap_energy` share `gap_edge()` in `method4.c`, for value, gradient
   and Hessian. `gap_third()` gets the third derivative of the wall formula by a difference.
 - Get the value and gradient of a constraint at a vertex from `eval_constr()` in

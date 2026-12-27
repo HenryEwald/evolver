@@ -30,6 +30,8 @@
 *           and by band of the vertex; see save_gradient().  Then a thread
 *           takes a band and adds what was saved for it in the order of the
 *           runs, which is the order of the serial loop.
+*           Hessians of quantities are saved in the same way, by band of rows;
+*           see add_saved_blocks().
 *           Products.  For sums that have to keep the digits of the serial
 *           loop, the threads save each number with save_product(), and the
 *           main thread adds them in the order of the runs, which is again
@@ -170,12 +172,19 @@ static element_id *run_list_ready(int type, int *count)
 #ifdef THREADS
 /* Gradients that the threads have saved */
 struct saved_gradient { vertex_id v_id; int quant; REAL f[MAXCOORD]; };
-struct shelf { struct saved_gradient *part; int count; int alloc; };
+#define GRADIENT_SIZE ((int)(sizeof(struct saved_gradient)/sizeof(REAL)))
+/* Head of a block that a thread has saved; its numbers follow */
+struct saved_block { int row; int col; short rows; short cols; int place; };
+#define SAVED_HEAD \
+  ((int)((sizeof(struct saved_block)+sizeof(REAL)-1)/sizeof(REAL)))
+struct shelf { REAL *part; int count; int alloc; /* in REALs */
+               int calls; /* number of saved blocks that need a place */ };
 static struct {
   struct shelf *shelf[MAXPROCS];   /* of each thread, by band */
   int shelf_alloc[MAXPROCS];
   int bands;
-  int span;           /* number of vertices in a band, by ordinal */
+  int span;           /* number of vertices in a band, by ordinal, or of
+                         rows of the Hessian */
   int runs;
   int *worker;        /* which thread did a run, or -1 */
   int *before;        /* the run that this thread did before it, or -1 */
@@ -184,6 +193,9 @@ static struct {
   int runs_alloc;
   size_t end_alloc;
   volatile long next; /* band to be taken */
+  struct linsys *S;   /* where the saved blocks go */
+  REAL *rhs;
+  volatile int differ; /* whether blocks are not those of the last Hessian */
 } shelves;
 
 /* Numbers that the threads have saved */
@@ -532,18 +544,19 @@ REAL *owned_force(vertex_id v_id)
 
 /*****************************************************************
 *
-*  function: gradient_shelves_ready()
+*  function: shelves_ready()
 *
-*  purpose:  Prepare a pass that saves gradients, after runs_begin().
+*  purpose:  Prepare a pass that saves gradients or blocks, after
+*            runs_begin().
 */
 
-void gradient_shelves_ready(void)
+static void shelves_ready(int places /* vertices or rows */)
 { int i,n;
 
   shelves.next = 0;
   shelves.runs = run_now->runs;
   shelves.bands = 2*nprocs;  /* so that a slow processor can do fewer */
-  shelves.span = web.skel[VERTEX].max_ord/shelves.bands + 1;
+  shelves.span = places/shelves.bands + 1;
   if ( shelves.runs > shelves.runs_alloc )
   { shelves.runs_alloc = shelves.runs + shelves.runs/4;
     grow((void**)&shelves.worker,shelves.runs_alloc*sizeof(int));
@@ -562,10 +575,20 @@ void gradient_shelves_ready(void)
         (shelves.bands-shelves.shelf_alloc[i])*sizeof(struct shelf));
       shelves.shelf_alloc[i] = shelves.bands;
     }
-    for ( n = 0 ; n < shelves.bands ; n++ ) shelves.shelf[i][n].count = 0;
+    for ( n = 0 ; n < shelves.bands ; n++ )
+      shelves.shelf[i][n].count = shelves.shelf[i][n].calls = 0;
   }
   run_now->shelves = 1;
+} /* end shelves_ready() */
+
+void gradient_shelves_ready(void)
+{ shelves_ready(web.skel[VERTEX].max_ord);
 } /* end gradient_shelves_ready() */
+
+static void shelf_grow(struct shelf *s, int more)
+{ s->alloc = 2*s->alloc + 1000 + more;
+  grow((void**)&s->part,s->alloc*sizeof(REAL));
+} /* end shelf_grow() */
 
 /*****************************************************************
 *
@@ -581,11 +604,9 @@ void save_gradient(struct thread_data *data, vertex_id v_id, int quant,
   struct saved_gradient *p;
   int i;
 
-  if ( s->count >= s->alloc )
-  { s->alloc = 2*s->alloc + 200;
-    grow((void**)&s->part,s->alloc*sizeof(struct saved_gradient));
-  }
-  p = s->part + s->count++;
+  if ( s->count + GRADIENT_SIZE > s->alloc ) shelf_grow(s,GRADIENT_SIZE);
+  p = (struct saved_gradient *)(s->part + s->count);
+  s->count += GRADIENT_SIZE;
   p->v_id = v_id;
   p->quant = quant;
   for ( i = 0 ; i < SDIM ; i++ ) p->f[i] = c*grad[i];
@@ -598,25 +619,166 @@ void save_gradient(struct thread_data *data, vertex_id v_id, int quant,
 *  purpose:  One thread's part of adding the saved gradients.
 */
 
+/* What run n has saved for band b.  Returns 0 if nothing. */
+static int shelf_part(int n, int b, REAL **start, REAL **end)
+{ int w = shelves.worker[n];
+  int before = shelves.before[n];
+  REAL *part;
+
+  if ( w < 0 ) return 0;
+  part = shelves.shelf[w][b].part;
+  *end = part + shelves.end[(size_t)n*shelves.bands+b];
+  *start = (before < 0) ? part
+                : part + shelves.end[(size_t)before*shelves.bands+b];
+  return *start < *end;
+} /* end shelf_part() */
+
 void thread_add_gradients(void)
 { int b,n,i;
+  REAL *at,*end;
 
   while ( (b = (int)TAKE_NEXT(&shelves.next)) < shelves.bands )
-  { for ( n = 0 ; n < shelves.runs ; n++ )
-    { int w = shelves.worker[n];
-      int before = shelves.before[n];
-      struct saved_gradient *p,*end;
-      if ( w < 0 ) continue;
-      p = shelves.shelf[w][b].part;
-      end = p + shelves.end[(size_t)n*shelves.bands+b];
-      if ( before >= 0 ) p += shelves.end[(size_t)before*shelves.bands+b];
-      for ( ; p < end ; p++ )
-      { REAL *f = gradient_place(p->v_id,p->quant);
+    for ( n = 0 ; n < shelves.runs ; n++ )
+    { if ( !shelf_part(n,b,&at,&end) ) continue;
+      for ( ; at < end ; at += GRADIENT_SIZE )
+      { struct saved_gradient *p = (struct saved_gradient *)at;
+        REAL *f = gradient_place(p->v_id,p->quant);
         for ( i = 0 ; i < SDIM ; i++ ) f[i] += p->f[i];
       }
     }
-  }
 } /* end thread_add_gradients() */
+
+/*****************************************************************
+*
+*  functions: block_shelves_ready(), save_block()
+*
+*  purpose:  Say where the blocks of the next TH_MULTI_QUANT_HESS go, before
+*            its launch.  Give a worker a block of zeros instead of the one
+*            of sp_block_place(), or with col = -1 instead of a part of the
+*            right hand side.  Valid until the next call.
+*/
+
+void block_shelves_ready(struct linsys *S, REAL *rhs)
+{ shelves.S = S;
+  shelves.rhs = rhs;
+} /* end block_shelves_ready() */
+
+void row_shelves_ready(void)
+{ shelves_ready(shelves.S->A_rows);
+} /* end row_shelves_ready() */
+
+#define NEEDS_PLACE(row,col) (((col) >= 0) && \
+         (((col) < shelves.S->A_rows) || !shelves.S->con_columns))
+
+REAL *save_block(struct thread_data *data, int row, int col, int rows, int cols)
+{ struct shelf *s = shelves.shelf[data->worker_id] + row/shelves.span;
+  struct saved_block *p;
+  REAL *values;
+  int i,count = rows*cols;
+
+  if ( s->count + SAVED_HEAD + count > s->alloc )
+    shelf_grow(s,SAVED_HEAD + count);
+  p = (struct saved_block *)(s->part + s->count);
+  s->count += SAVED_HEAD + count;
+  p->row = row;  p->col = col;
+  p->rows = (short)rows;  p->cols = (short)cols;
+  if ( NEEDS_PLACE(row,col) ) s->calls++;
+  values = (REAL*)p + SAVED_HEAD;
+  for ( i = 0 ; i < count ; i++ ) values[i] = 0.0;
+  return values;
+} /* end save_block() */
+
+/*****************************************************************
+*
+*  functions: add_saved_blocks(), thread_match_blocks(), thread_add_blocks()
+*
+*  purpose:  Add the saved blocks to the Hessian and its right hand side.
+*            First each block gets its place.  The blocks go band by band
+*            and in the order of the runs, so on an unchanged mesh they
+*            repeat the list of the last Hessian (see sp_keep_blocks()), and
+*            the threads only compare.  Else the main thread makes or finds
+*            them.  Then the threads add, each to the rows of its bands.
+*            Since a block has only rows of one band, each number gets its
+*            parts in the order of the serial loop.
+*/
+
+#define FOR_SAVED_BLOCKS(b,p) \
+  for ( n = 0 ; n < shelves.runs ; n++ ) \
+    if ( shelf_part(n,b,&at,&end) ) \
+      for ( ; (at < end) && ((p = (struct saved_block *)at) != NULL) ; \
+              at += SAVED_HEAD + p->rows*p->cols )
+
+/* The number of blocks before those of band b that need a place */
+static int calls_before(int b)
+{ int i,k,count = 0;
+  for ( i = 0 ; i < nprocs ; i++ )
+    for ( k = 0 ; k < b ; k++ ) count += shelves.shelf[i][k].calls;
+  return count;
+} /* end calls_before() */
+
+void add_saved_blocks(void)
+{ struct linsys *S = shelves.S;
+  struct saved_block *p;
+  REAL *at,*end;
+  int b,n;
+  int calls = calls_before(shelves.bands);
+
+  if ( calls )
+  { shelves.next = 0;
+    shelves.differ = !S->place_count || (hess_reuse_mode == HESS_REUSE_CHECK);
+    if ( !shelves.differ ) thread_launch(TH_MATCH_BLOCKS,0);
+    if ( !shelves.differ ) S->place_at += calls;
+    else
+      for ( b = 0 ; b < shelves.bands ; b++ )
+        FOR_SAVED_BLOCKS(b,p)
+          if ( NEEDS_PLACE(p->row,p->col) )
+          { REAL *spot = sp_block_place(S,p->row,p->col,p->rows,p->cols);
+            p->place = (int)(spot - S->block_values);
+          }
+  }
+  shelves.next = 0;
+  thread_launch(TH_ADD_BLOCKS,0);
+} /* end add_saved_blocks() */
+
+void thread_match_blocks(void)
+{ struct saved_block *p;
+  REAL *at,*end;
+  int b,n;
+
+  while ( (b = (int)TAKE_NEXT(&shelves.next)) < shelves.bands )
+  { int call = calls_before(b);
+    FOR_SAVED_BLOCKS(b,p)
+    { if ( shelves.differ ) return;
+      if ( !NEEDS_PLACE(p->row,p->col) ) continue;
+      p->place = sp_block_again(shelves.S,call++,p->row,p->col,p->rows,p->cols);
+      if ( p->place < 0 ) shelves.differ = 1;
+    }
+  }
+} /* end thread_match_blocks() */
+
+void thread_add_blocks(void)
+{ struct linsys *S = shelves.S;
+  struct saved_block *p;
+  REAL *at,*end;
+  int b,n,i;
+
+  while ( (b = (int)TAKE_NEXT(&shelves.next)) < shelves.bands )
+    FOR_SAVED_BLOCKS(b,p)
+    { REAL *values = at + SAVED_HEAD;
+      if ( p->col < 0 )
+        for ( i = 0 ; i < p->rows ; i++ ) shelves.rhs[p->row+i] += values[i];
+      else if ( NEEDS_PLACE(p->row,p->col) )
+      { REAL *spot = S->block_values + p->place;
+        int count = p->rows*p->cols;
+        for ( i = 0 ; i < count ; i++ ) spot[i] += values[i];
+      }
+      else
+      { REAL *spot = S->con_columns + p->row*S->con_count + p->col - S->A_rows;
+        for ( i = 0 ; i < p->rows ; i++, spot += S->con_count )
+          *spot += values[i];
+      }
+    }
+} /* end thread_add_blocks() */
 
 /*****************************************************************
 *

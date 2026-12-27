@@ -1043,7 +1043,9 @@ PROF_START(task_caller)
       case TH_MULTI_CALC_QUANT: multi_calc_quants(m_type); break;
       case TH_MULTI_QUANT_GRADS: m_calc_quant_grads(m_type); break;
       case TH_FIX_GRADS: thread_add_gradients(); break;
-      case TH_MULTI_QUANT_HESS: m_calc_quant_hess(m_type,m_mode,m_rhs); break;
+      case TH_MULTI_QUANT_HESS: m_calc_quant_hess(m_type); break;
+      case TH_MATCH_BLOCKS: thread_match_blocks(); break;
+      case TH_ADD_BLOCKS: thread_add_blocks(); break;
       case TH_MOVE_VERTICES: thread_move_vertices(); break;
       case TH_CALC_FACET_VOLUME: thread_calc_facet_volume(); break;
       case TH_CALC_EDGE_CON_VOLUME: thread_calc_edge_con_volume(); break;
@@ -1074,6 +1076,8 @@ if(verbose_flag)
       case TH_MULTI_QUANT_GRADS: taskname="m_calc_quant_grads"; break;
       case TH_FIX_GRADS: taskname="thread_add_gradients"; break;
       case TH_MULTI_QUANT_HESS: taskname="m_calc_quant_hess"; break;
+      case TH_MATCH_BLOCKS: taskname="thread_match_blocks"; break;
+      case TH_ADD_BLOCKS: taskname="thread_add_blocks"; break;
       case TH_CALC_FACET_VOLUME: taskname="thread_calc_facet_volume"; break;
       case TH_CALC_EDGE_CON_VOLUME: taskname="thread_calc_edge_con_volume"; break;
       default: taskname="default";
@@ -1237,14 +1241,16 @@ static void report_worker_error(void)
 
 void thread_launch(int task, int element_type)
 { int runs = (task != TH_CALC_FACET_FORCES) && (task != TH_FIX_GRADS) &&
-             (task != TH_MULTI_QUANT_HESS);
+             (task != TH_MATCH_BLOCKS) && (task != TH_ADD_BLOCKS);
 
   PERF_BEGIN(PERF_THREAD_LAUNCH);
   PERF_COUNT(PERF_THREAD_LAUNCHES,1);
   if ( runs )
   { runs_begin(element_type);
     if ( task == TH_MULTI_QUANT_GRADS ) gradient_shelves_ready();
-    if ( (task == TH_LEFTSIDE) || (task == TH_RIGHTSIDE) ||
+    if ( task == TH_MULTI_QUANT_HESS ) row_shelves_ready();
+    if ( (task == TH_LEFTSIDE) || (task == TH_MULTI_QUANT_HESS) ||
+         (task == TH_RIGHTSIDE) ||
          (task == TH_CALC_FACET_ENERGY) || (task == TH_CALC_EDGE_CON_VOLUME) ||
          (task == TH_CALC_EDGE_ENERGY) ||
          (task == TH_GAP_ENERGY) ) products_ready();

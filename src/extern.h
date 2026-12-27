@@ -839,7 +839,6 @@ extern int check_pinning_flag;  /* for vertices changing constraints */
 extern int nprocs;     /* number of parallel processors */
 extern int *v_procnum; /* processors for vertex, index by ord */
 extern int procs_requested; /* number of processes desired */
-extern REAL proc_total_area[MAXPROCS]; /* for individual processes */
 extern REAL proc_real_ret[MAXPROCS]; /* for individual processes to return a real value */
 extern int proc_int_ret[MAXPROCS]; /* for individual processes to return an integer value */
 extern int web_checksum; /* to see if web needs sending */
@@ -1680,6 +1679,8 @@ struct linsys { int flags;  /* status bits, see below */
                                       of sp_block_place() */
                 int place_count,place_max; /* used and allocated */
                 int place_at;      /* next call, if they are repeated */
+                struct thread_data *saver; /* set if this is a worker's part,
+                                      which saves its blocks; see runs.c */
                 /* sparse storage of original matrix in upper triangle */
                 int *IA;    /* row starts (unpermuted) */
                 int *JA;    /* columns of each entry, starting on diag */
@@ -2303,6 +2304,8 @@ extern int element_unlocks;
 #define TH_RESTORE_COORDS  23
 #define TH_CALC_EDGE_ENERGY 24
 #define TH_GAP_ENERGY      25
+#define TH_MATCH_BLOCKS    26
+#define TH_ADD_BLOCKS      27
 
 #ifdef PTHREAD_LOG
 struct thread_event { /* for tracking thread events */
@@ -2441,11 +2444,7 @@ extern struct thread_data *default_thread_data_ptr;
 #endif
 
 /* global communication to threads */
-extern int m_hess_mode;
-extern int m_rhs_mode;
 extern int m_type;
-extern int m_mode;
-extern REAL *m_rhs;
 
 extern  double   cpu_speed;
 #if defined(_MSC_VER) && !defined(__BORLANDC__) && !(_IA64_==1)

@@ -180,7 +180,6 @@ int check_count;      /* number of errors returned by run_checks() */
 int itdebug;    /* flag for iteration debugging */
 int nprocs = 1;     /* number of parallel processors */
 int procs_requested = 1; /* number of processes desired */
-REAL proc_total_area[MAXPROCS]; /* for individual processes */
 REAL proc_real_ret[MAXPROCS]; /* for individual processes to return a real value */
 int proc_int_ret[MAXPROCS]; /* for individual processes to return a real value */
 int logfile_flag; /* whether logging in progress */
@@ -1564,11 +1563,7 @@ struct thread_data glutgraph_thread_data; /* for show eval() */
 
 
 /* global communication to threads */
-int m_hess_mode;
-int m_rhs_mode;
 int m_type;
-int m_mode;
-REAL *m_rhs;
 
 /* thread stages stuff */
 struct run_pass *run_now;  /* pass over the elements; see runs.c */

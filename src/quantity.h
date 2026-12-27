@@ -251,8 +251,6 @@ struct method_instance {
   REAL abstotal;     /* total of abs values of elements */
   REAL value_addends[MAXADDENDS];  /* for binary tree addition */
 #ifdef SHARED_MEMORY
-  REAL procvalue[MAXPROCS]; /* separate multiprocessor values */
-  REAL procabstotal[MAXPROCS]; /* separate multiprocessor values */
 #endif
   REAL stamp;      /* for coordination with eval_all() and eval_sec() */
   REAL **grad;  /* at current vertex, for compound quants */

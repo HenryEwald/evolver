@@ -10,8 +10,8 @@ Models without a Hessian must give the same error message in both engines.
 Numbers may differ by 1e-13 of the largest number in their row or column of the matrix. Rows in which everything
 cancels, as for motion inside a flat film, hold only roundoff: a row counts as at least 1% of the largest number.
 Constraint gradients are compared with the largest one of the constraint, the right hand side with its largest number.
-A number that is left out counts as zero. With --threads both engines run with -pN;
-then the g step itself changes in the last digits from run to run, so compare an engine with itself first.
+A number that is left out counts as zero. With --threads the new engine runs with
+-pN and the old one with -p1, since threads must give the digits of one thread.
 Exit code 1 if anything differs.
 """
 import argparse
@@ -107,9 +107,9 @@ def check(args):
     title = f'{name:12} normal {normal:3} {"quantities" if convert else "":10}'
     folder = work/f'{name}-{normal}-{convert}'
     folder.mkdir()
-    options = [*options.split(), f'-p{threads}']
-    errors = [run(old, options, datafile, commands, folder/'old'),
-              run(new, options, datafile, commands, folder/'new')]
+    options = options.split()
+    errors = [run(old, [*options, '-p1'], datafile, commands, folder/'old'),
+              run(new, [*options, f'-p{threads}'], datafile, commands, folder/'new')]
     if errors[0] or errors[1]:
         same = errors[0] == errors[1] and errors[0].startswith('ERROR')
         return same, f'{title} {"both: " + errors[0] if same else " | ".join(errors)}', False
@@ -128,7 +128,7 @@ def main():
     parser.add_argument('old')
     parser.add_argument('new')
     parser.add_argument('--only', default='')
-    parser.add_argument('--threads', type=int, default=1)
+    parser.add_argument('--threads', type=int, default=1, help='of the new CLI; the old one has 1')
     parser.add_argument('--all', action='store_true')
     options = parser.parse_args()
     with open(ROOT/'scripts/perf/models.csv', encoding='utf-8') as file:

@@ -1,0 +1,34 @@
+Task 30, Hessian assembly in threads. TDM-GCC 10.3.0, Release, headless, 20 processors, 2026-12-27.
+Old is the CLI of dcd53154.
+Result: Hessians of quantities have the same bits at every thread count, those of one thread before this task.
+
+Same digits at each thread count
+  determinism.ps1 -Quick -Threads 1,2,3,4,8,16 with -Work 'g 5; hessian; hessian; hessian', 'g 5; hessian_seek; hessian_seek'
+  and 'g 5; solve': 19 of 20 models each. simplex3 has no Hessian: error 1454 at -p1, too, before anything runs in threads.
+  determinism.ps1 -Threads 1,2,8 -Work 'g 2; hessian; hessian; hessian_seek; solve 2' on the 7 large models: 7 of 7.
+  The -Quick set ran before the last edit of quantity.c (how one thread adds values) and again after it at -Threads 1,2,8,16
+  without simplex3: 57 of 57. Everything else here ran on the final build, except the second time table.
+  threaded-hessian.cmake: pass, also with 30 runs per thread count, and in WSL with PTHREADS (phase gate).
+Same as the old CLI at -p1
+  30 cases (-q, all metrics, augmented, sparse constraints, Lagrange, torus, templates) at p 1, 2, 3 and 8, and at p8 with
+  EVOLVER_HESS_REUSE=off and check: 30 of 30, whole output.
+  hessian-check.py --threads 8: 100 of 100 matrices, difference 0. The old CLI at p8 is off by up to 2.1e-12 on twointor5.
+  hess-reuse-check.py --base <old>: 51 of 51.
+Others
+  gate.ps1 -Level phase: 32 of 32 in 89 s. thread-error-check.py and solve-check.py pass.
+
+Time in ms per Hessian (median, runs one after the other)
+                  HESS_FILL   QUANT_HESS   whole step
+  cube r 6 -q
+    old p1           48.7        45.9        297
+    old p8           81.1        74.1        296
+    new p1           50.4        47.5        300
+    new p8           17.3        14.3        232
+  plugr
+    old p1           10.4         6.6         21.5
+    old p8           13.5         8.2         22.1
+    new p1           10.6         6.8         21.6
+    new p8            6.3         2.3         14.8
+  An earlier round, new p1 / p2 / p4 / p8, HESS_FILL: cube 48.6 / 38.4 / 24.4 / 17.2, plugr 10.0 / 8.4 / 6.6 / 6.3,
+  cube r 3 -q 0.65 / 0.54 / 0.39 / 0.37 (old p8 2.1).
+  Still in one thread: area_hessian() and the edges (Task 31, built-in energies), packing, factoring.

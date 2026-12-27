@@ -252,6 +252,7 @@ REAL *sp_block_place(struct linsys *,int,int,int,int);
 void sp_con_columns(struct linsys *);
 void hess_reuse_init(void);
 void sp_keep_blocks(struct linsys *);
+int sp_block_again(struct linsys *,int,int,int,int,int);
 int two_split(facetedge_id,int);
 int vertex_degfree(vertex_id);
 int edge_degfree(edge_id);
@@ -498,8 +499,6 @@ void chebychev_ev (struct linsys *);
 void fill_self_entry (struct linsys *,vertex_id,REAL**);
 void fill_element_hess (struct linsys *,int,vertex_id *,REAL ****,REAL);
 void fill_constraint_grad (struct linsys *,struct hess_verlist *,REAL *,REAL,int);
-void project_hess (struct hess_verlist *,struct hess_verlist *,REAL **,
-    REAL [MAXCOORD][MAXCOORD]);
 void fill_grad (struct linsys *,struct hess_verlist *,REAL*,REAL *);
 int add_attribute (int,char*,int,int,int*,int,struct expnode *,int );
 int find_attribute (int,char*);
@@ -652,8 +651,7 @@ int find_hess_entries (struct linsys *, struct hess_verlist*,
 
 void area_hessian (struct linsys *,REAL *);
 void calc_quant_hess (struct linsys *,int,int,REAL *);
-void m_calc_quant_hess (int,int,REAL *);
-void m_fix_hess (struct linsys *S);
+void m_calc_quant_hess (int);
 void difference_hessian (struct linsys *,struct hess_verlist*,REAL *);
 void edge_energy_hessian (struct linsys *,REAL *);
 void simplex_hessian (struct linsys *,REAL *);
@@ -1058,6 +1056,12 @@ void thread_add_gradients(void);
 void products_ready(void);
 void save_product(struct thread_data *,int,int,REAL);
 void add_products(void (*)(int,int,REAL));
+void block_shelves_ready(struct linsys *,REAL *);
+void row_shelves_ready(void);
+REAL *save_block(struct thread_data *,int,int,int,int);
+void add_saved_blocks(void);
+void thread_match_blocks(void);
+void thread_add_blocks(void);
 #else
 #define save_product(data,row,col,value)
 #define add_products(add)
@@ -1121,9 +1125,7 @@ static __inline void add_total_area(REAL area)
                                         : &default_thread_data;
   if ( data->sums && data->sums->open )
     run_sum(&data->sums->area,&data->sums->area_rest,area);
-  else if ( data->task_running )  /* the Hessian, which has no runs */
-    proc_total_area[data->worker_id] += area;
-  else binary_tree_add(web.total_area_addends,area);
+  else if ( !data->task_running ) binary_tree_add(web.total_area_addends,area);
 }
 
 /* in thpool.c */

@@ -2026,8 +2026,9 @@ int gram_schmidt (
 *  kept, too.  It holds for the next Hessian if the same numbers are zero.
 *  xmd_factor() keeps the order of elimination in the same way.
 *
-*  Results have the same bits as without reuse.  Threads and single numbers
-*  from sp_hash_search() take the usual way.
+*  Results have the same bits as without reuse.  Single numbers from
+*  sp_hash_search() take the usual way.  Worker threads save their blocks,
+*  and compare them with the list later; see runs.c.
 *
 *  Switch:  EVOLVER_HESS_REUSE=off    search, sort and order each time
 *           EVOLVER_HESS_REUSE=on     the default
@@ -2230,8 +2231,7 @@ void sp_keep_blocks(struct linsys *S)
   int again = kept.valid && (kept.top == top_timestamp)
      && (kept.A_rows == S->A_rows) && (kept.total_rows == S->total_rows);
 
-  if ( (hess_reuse_mode == HESS_REUSE_OFF) || threadflag || (nprocs > 1) )
-    return;
+  if ( hess_reuse_mode == HESS_REUSE_OFF ) return;
   S->block_values = kept.values;
   S->block_max = kept.max;
   S->places = kept.places;
@@ -2305,6 +2305,9 @@ REAL *sp_block_place(
 )
 { int i;
 
+#ifdef THREADS
+  if ( S->saver ) return save_block(S->saver,row,col,rows,cols);
+#endif
   if ( S->block_keep == BLOCKS_AGAIN )
   { if ( S->place_at < S->place_count )
     { struct sp_block *b = BLOCK_AT(S,S->places[S->place_at]);
@@ -2336,6 +2339,35 @@ REAL *sp_block_place(
     S->places[S->place_count++] = i;
   }
   return S->block_values + i + BLOCK_HEAD;
+}
+
+/********************************************************************
+*
+* function: sp_block_again()
+*
+* purpose: For worker threads: whether a call of sp_block_place() would be
+*          the n-th one after the calls so far and repeat the last Hessian.
+*          Changes nothing.
+*
+* return:  place of the block in block_values, or -1.
+*/
+int sp_block_again(
+  struct linsys *S,
+  int n,
+  int row,
+  int col,
+  int rows,
+  int cols
+)
+{ struct sp_block *b;
+
+  n += S->place_at;
+  if ( (S->block_keep != BLOCKS_AGAIN) || (n >= S->place_count) ||
+       (hess_reuse_mode == HESS_REUSE_CHECK) ) return -1;
+  b = BLOCK_AT(S,S->places[n]);
+  if ( (b->row != row) || (b->col != col) || (b->rows != rows) ||
+       (b->cols != cols) ) return -1;
+  return S->places[n] + BLOCK_HEAD;
 }
 
 /********************************************************************

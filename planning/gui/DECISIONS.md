@@ -6771,3 +6771,16 @@ Second part of the rest of Task 29. Evidence is in
 - `facet_energy_q()` lost energy at p > 1, since all threads added to one variable (mound.fe with
   `M 2; g 10`: 4.466 instead of 4.400). It now goes through `add_plain_energy()`.
 - plugr at p8 is 2.2 to 2.8 times as fast as p1, so the target of Task 29 is met.
+
+## D-290 - Hessians in threads with the digits of one thread (2026-12-27)
+
+Task 30. Evidence is in
+`planning/engine/validation/engine-overhaul/task-30-threaded-hessian/checks.txt`.
+
+- One function, `quant_hess_element()`, does an element for one thread and for many. In a worker,
+  `sp_block_place()` gives a block of zeros on a shelf of the thread instead of the block of the matrix.
+- `add_saved_blocks()` (`runs.c`) then finds the place of each block, and the threads add, each for its
+  own bands of rows and in the order of the runs. That is the order of the serial loop.
+- The pattern kept from the last Hessian (`sp_keep_blocks()`) now serves threads, too: they compare
+  their blocks with the kept list. Only a changed pattern needs the main thread.
+- The hash tables of the threads, `procvalue`, `procabstotal` and `proc_total_area` are gone.

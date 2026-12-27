@@ -188,25 +188,6 @@ static void project_pair(
 
 /***********************************************************************
 *
-* function: project_hess()
-*
-* purpose: project_pair() for callers that keep their own list of entries.
-*/
-void project_hess(
-  struct hess_verlist *v1,
-  struct hess_verlist *v2,
-  REAL **h,
-  REAL out[MAXCOORD][MAXCOORD]
-)
-{ struct free_dirs f1,f2;
-
-  get_free_dirs(v1,&f1);
-  get_free_dirs(v2,&f2);
-  project_pair(&f1,&f2,h,0,out);
-}
-
-/***********************************************************************
-*
 * function: fill_pair()
 *
 * purpose: adds coeff times the second derivatives of a pair of vertices.
@@ -366,6 +347,15 @@ void fill_grad(
 
   if ( rhs_flag )
   { project_grad(v,grad,g);
+#ifdef THREADS
+    if ( S->saver )
+    { REAL *part;
+      if ( v->freedom <= 0 ) return;
+      part = save_block(S->saver,v->rownum,-1,v->freedom,1);
+      for ( k = 0 ; k < v->freedom ; k++ ) part[k] -= g[k];
+    }
+    else
+#endif
     for ( k = 0 ; k < v->freedom ; k++ )
       rhs[v->rownum+k] -= g[k];
   }
@@ -2369,8 +2359,8 @@ void hessian_init(
   S->P = (int *)temp_calloc(S->total_rows,sizeof(int));
   S->IP = (int *)temp_calloc(S->total_rows,sizeof(int));
 
-  /* initialize hash table; without threads only a few numbers go there */
-  sp_hash_init(S,(threadflag || (nprocs > 1)) ? 0 : 256);
+  /* initialize hash table; only a few numbers go there */
+  sp_hash_init(S,256);
   sp_con_columns(S);
   sp_keep_blocks(S);
 

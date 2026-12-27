@@ -9,8 +9,11 @@ time, and no more threads than processors unless one run needs more by itself.
 -Engine takes the CLI: evolver-engine starts only from the GUI (--bridge).
 -Values tests only the passes that find energies, areas, volumes and quantities:
 no g, one refinement if the setup has none, then recalc.
+-Work runs other commands after the setup of each model than those in models.csv.
 .EXAMPLE
 scripts/perf/determinism.ps1 -Quick -Threads 1,2,4
+.EXAMPLE
+scripts/perf/determinism.ps1 -Quick -Threads 1,2,8 -Work 'g 5; hessian; hessian'
 #>
 [CmdletBinding()]
 param(
@@ -18,6 +21,7 @@ param(
     [string[]]$Threads = @(1,2,3,4,6,8,12,16,32),
     [switch]$Quick,
     [switch]$Values,
+    [string]$Work,
     [string[]]$Models,
     [ValidateRange(1,100)][int]$Repeats = 1,
     [string]$Out,
@@ -42,6 +46,7 @@ $report = @(
 $queue = New-Object Collections.Generic.List[object]
 foreach ($row in $rows) {
     $commandFile = Join-Path $Out "$($row.name).cmd"
+    if ($Work) {$row.work = $Work}
     if ($Values) {
         $steps = @($row.setup -split ';' | ForEach-Object {$_.Trim()} | Where-Object {$_ -and $_ -notmatch '^g\b'})
         if (!$steps) {$steps = @('r')}
