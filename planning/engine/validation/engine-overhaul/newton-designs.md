@@ -36,3 +36,13 @@ so the times are only a guide.
   with status 2: `solve` slides vertices now, and more steps squeezed their facets. With one `solve` only, the plate bridge ended
   2.8e-7 and the spline tank 5.6e-4 above `gradient`.
 - Zero vanes: with `solve` the W4 ring used all steps in 5 rounds and ended at 5.636 instead of 5.620 (Task 23, not measured again).
+
+## Fluid routes
+
+Run on 2026-12-27 with the build of Task 22 (`regressions.ps1 -Build build-gui`), no retries. The user allowed the first group on the
+desktop. Each route passed every check; the number of checks is after its name.
+
+- With keyboard focus, one at a time: fluid-core 102, fluid-physics 170, fluid-multiphase 71, fluid-results 220, fluid-templates
+  332, fluid-walls 159, tank-reference 31, fluid-vanes 264.
+- Off the desktop, side by side: design-start 17, acceleration-ui 26, design-datafile 70, fluid-sweep 50, design-save-follow 51,
+  tank-family 59, planar-cavity 67, vane-profiles 74, fluid-gg 109, critical-fill 42, limit-search 1671.
