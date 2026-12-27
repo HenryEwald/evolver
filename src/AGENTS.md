@@ -82,6 +82,7 @@ Which check to run for which file is listed under "Validation and completion" in
   `EVOLVER_LEGACY_ORDER=1` gives one thread the order of sums used before.
 - With `-p` above 1, `threads_choose()` (`runs.c`) sets `threadflag` for each iteration, `recalc()` and Hessian: a surface
   with fewer than 1250 vertices, edges and facets (4500 without named quantities; more above 10 threads) uses one thread.
+  So does a model with a formula that reads a quantity value or body volume, since only the main thread can start a pass.
   `worker_threads` says whether the session has threads at all. Checks of threads on small surfaces need
   `EVOLVER_THREAD_LIMIT=0`; the check scripts set it. `py -3 scripts/perf/threads.py <evolver>` measures the limits.
 - `vertex_loop(action)` and `band_loop(FACET or EDGE, action)` (`runs.c`) run with one thread or many and give the same

@@ -1,9 +1,11 @@
-"""An expression error in a worker thread must return to the prompt (FIX-329).
+"""An expression error in a worker thread must return to the prompt (FIX-329),
+and a formula that starts a pass over the elements must not hang (FIX-472).
 
     py -3 -X utf8 scripts/thread-error-check.py EVOLVER [--repeat 10] [--jobs 6]
 
 Each case fails inside a threaded loop, repairs the model and calculates
-again.  Every run has a time limit.  A threaded run must report the same error
+again.  The "reads" cases have no error: a formula of the vertex loops reads the
+value of a quantity or a body volume, which can be out of date.  Every run has a time limit.  A threaded run must report the same error
 numbers and call trace, and print the same values, as the serial run.
 """
 import argparse, collections, concurrent.futures, os, pathlib, re, subprocess
@@ -64,6 +66,23 @@ SLOPE = """parameter shift = 2
 quantity qlog energy method vertex_scalar_integral global
 scalar_integrand: (z+shift)**0.5
 """
+# A drop on a table whose height depends on a quantity or a volume.
+MOUND = """quantity film info_only method facet_area global
+parameter unused = 0
+%s
+constraint 1
+formula: z = %s
+""" + CUBE.replace("1 0 0 0", "1 0 0 0 constraint 1").replace(
+    "2 1 0 0", "2 1 0 0 constraint 1").replace(
+    "3 1 1 0", "3 1 1 0 constraint 1").replace(
+    "4 0 1 0", "4 0 1 0 constraint 1").replace(
+    "1 1 2\n", "1 1 2 constraint 1\n").replace(
+    "2 2 3\n", "2 2 3 constraint 1\n").replace(
+    "3 3 4\n", "3 3 4 constraint 1\n").replace(
+    "4 4 1\n", "4 4 1 constraint 1\n").replace("6 -4 -3 -2 -1\n", "").replace(
+    "1 1 2 3 4 5 6 volume", "1 1 2 3 4 5 volume")
+LIFT = "define vertex attribute lift real"
+READS = ["r 3", "g 5", 'printf "VALUE %.10f %.10f\\n",film.value,total_energy']
 SHOW = 'printf "VALUE %.10f %.10f\\n",qlog.value,total_energy'
 slide = (repo / "fe" / "slidestr.fe").read_text()
 CASES = {
@@ -81,6 +100,14 @@ CASES = {
     "load": (FACET.replace("= 2", "= -0.5") + CUBE, [], [], ["1264"]),
     "exit": (FACET + CUBE, ["-x"], ["r", "r", "shift := -0.5", "recalc",
         'printf "VALUE after exit\\n"'], ["1264"]),
+    "reads-quantity": (MOUND % ("", "0.001*film.value"), [], READS, []),
+    "reads-function": (MOUND % (
+        "function real lift(real amount) { return amount*film.value; }",
+        "lift(0.001)"), [], READS, []),
+    "reads-attribute": (MOUND % (LIFT, "lift") + "read\n" + LIFT +
+        " function { self.lift := 0.001*film.value }\n", [], READS, []),
+    "reads-volume": (MOUND % (LIFT, "lift") + "read\n" + LIFT +
+        " function { self.lift := 0.001*body[1].volume }\n", [], READS, []),
 }
 
 

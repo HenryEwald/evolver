@@ -6376,3 +6376,35 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 29.1)
 - Triage: reproduced; the cause was read from the code, not traced
 - Status: open
+
+### FIX-472: with -p above 1, a constraint formula that reads a quantity value hangs
+
+- Date: 2026-12-27
+- Build: build-baseline/evolver.exe (frozen before the engine overhaul) and evolver.exe of 9c2f1b31
+- Kind: broken
+- Class: engine
+- Origin: upstream
+- Tried: mound.fe with `constraint 1 formula: x3 = 0.001*wq.value`, `-p4`, `r 4; g 10`
+- Observed: the program never answers. A worker thread that evaluates the formula starts a pass over the elements, which only the main thread can do. A body volume, or a function or attribute function that reads one of them, does the same.
+- Expected: the same digits as with `-p1`.
+- Workaround: `-p1`
+- Evidence: scripts/thread-error-check.py, the "reads" cases
+- Session: Claude Code, 2026-12-27 (engine overhaul relay, task 34)
+- Triage: reproduced; fixed in `threads_choose()` (src/runs.c), which uses one thread for such models
+- Status: fixed
+
+### FIX-473: an attribute function in the top of a datafile is refused
+
+- Date: 2026-12-27
+- Build: build-baseline/evolver.exe (frozen before the engine overhaul) and evolver.exe of 9c2f1b31
+- Kind: broken
+- Class: engine
+- Origin: upstream
+- Tried: the example of doc/datafile.htm, `define edge attribute bbb real function { self.bbb := self.x+self.y }`, in front of cube.fe
+- Observed: DATAFILE ERROR 2099, "Bad function definition for attribute bbb."
+- Expected: the attribute is defined, as the manual says.
+- Workaround: declare the attribute without a function in the top, and define the function in the read section.
+- Evidence: src/lexinit.c, the call of `exparse()` before error 2099
+- Session: Claude Code, 2026-12-27 (engine overhaul relay, task 34)
+- Triage: reproduced
+- Status: open

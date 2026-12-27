@@ -121,6 +121,82 @@ void runs_init(void)
 
 /*****************************************************************
 *
+*  functions: starts_pass(), formulas_start_pass()
+*
+*  purpose:  Whether a formula of the model reads the value of a quantity or
+*            method, or the volume of a body.  If that is out of date, its
+*            evaluation starts a pass over the elements, which a worker thread
+*            cannot do: passes begin and end in the main thread.  Compound
+*            quantities are left out, as the main thread evaluates them.
+*/
+
+#ifdef THREADS
+#define CALL_DEPTH 10  /* of functions; deeper ones count as reading */
+
+static int starts_pass(struct expnode *ex, int depth)
+{ struct treenode *node;
+
+  if ( (ex == NULL) || (ex->start == NULL) || (ex->root == NULL) ) return 0;
+  if ( depth > CALL_DEPTH ) return 1;
+  for ( node = ex->start+1 ; node <= ex->root ; node++ )
+    switch ( node->type )
+    { case PUSHQVALUE_NODE:
+      case PUSHMVALUE_NODE:
+      case VOLUME_NODE:
+      case GET_VOLUME_NODE:
+        return 1;
+      case FUNCTION_CALL_NODE:
+      case PROCEDURE_CALL_NODE:
+        if ( starts_pass(&globals(node->op1.name_id)->value.proc,depth+1) )
+          return 1;
+        break;
+    }
+  return 0;
+} /* end starts_pass() */
+
+static int formulas_start_pass(void)
+{ int i,j;
+
+  for ( i = 0 ; i < web.maxcon ; i++ )
+  { struct constraint *con = GETCONSTR(i);
+    if ( !(con->attr & IN_USE) ) continue;
+    if ( starts_pass(con->formula,0) ) return 1;
+    for ( j = 0 ; j < MAXCONCOMP ; j++ )
+      if ( starts_pass(con->envect[j],0) || starts_pass(con->convect[j],0) )
+        return 1;
+  }
+  for ( i = 0 ; i < web.bdrymax ; i++ )
+  { struct boundary *bdry = web.boundaries + i;
+    if ( !(bdry->attr & IN_USE) ) continue;
+    for ( j = 0 ; j < MAXCOORD ; j++ )
+      if ( starts_pass(bdry->coordf[j],0) || starts_pass(bdry->envect[j],0) ||
+           starts_pass(bdry->convect[j],0) ) return 1;
+  }
+  for ( i = LOW_INST ; i < meth_inst_count ; i++ )
+  { struct method_instance *mi = METH_INSTANCE(i);
+    if ( mi->flags & Q_DELETED ) continue;
+    for ( j = 0 ; j < MAXMEXPR ; j++ )
+      if ( starts_pass(mi->expr[j],0) ) return 1;
+  }
+  /* functions of attributes, which any of the formulas may read */
+  for ( i = 0 ; i < NUMELEMENTS ; i++ )
+    for ( j = 0 ; j < web.skel[i].extra_count ; j++ )
+      if ( starts_pass(&EXTRAS(i)[j].code,0) ) return 1;
+  if ( web.metric_flag )
+    for ( i = 0 ; i < SDIM ; i++ )
+      for ( j = 0 ; j < SDIM ; j++ )
+        if ( starts_pass(&web.metric[i][j],0) ) return 1;
+  if ( mobility_flag && starts_pass(&mobility_formula,0) ) return 1;
+  if ( mobility_tensor_flag )
+    for ( i = 0 ; i < SDIM ; i++ )
+      for ( j = 0 ; j < SDIM ; j++ )
+        if ( starts_pass(&mobility_tensor[i][j],0) ) return 1;
+  return 0;
+} /* end formulas_start_pass() */
+#endif
+
+/*****************************************************************
+*
 *  function: threads_choose()
 *
 *  purpose:  Decide whether the next passes use the worker threads.  On a
@@ -132,6 +208,8 @@ void runs_init(void)
 *            scripts/perf/threads.py --small.  There, 8 threads are about as
 *            fast as one, and 16 need a larger surface.  Quantities take
 *            longer for each element than the usual area and volume.
+*
+*            Models with formulas that can start a pass use one thread.
 */
 
 void threads_choose(void)
@@ -147,6 +225,7 @@ void threads_choose(void)
               ((worker_threads > 12) ? 375*worker_threads : 4500);
   threadflag = (web.skel[VERTEX].count + web.skel[EDGE].count +
                   web.skel[FACET].count >= limit);
+  if ( threadflag && formulas_start_pass() ) threadflag = 0;
 #endif
 } /* end threads_choose() */
 
