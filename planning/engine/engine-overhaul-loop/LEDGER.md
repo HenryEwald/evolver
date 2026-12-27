@@ -57,7 +57,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 |---|---|---|---|
 | 1 Branch and baseline | done | `100021f3` | |
 | 2 Phase timer | done | `123e4bf0` | `validation/engine-overhaul/task-02-phase-timer/checks.txt` |
-| 3 Benchmarks | done | this commit | `validation/engine-overhaul/baseline.md`; `scripts/perf/` |
+| 3 Benchmarks | done | `ddbae577` | `validation/engine-overhaul/baseline.md`; `scripts/perf/` |
 | 4 Accuracy gate | todo | | |
 | 5 Link-time optimization | todo | | |
 | 6 Topology cache | todo | | |
