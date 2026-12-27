@@ -1162,7 +1162,7 @@ void setup_q_info()
   q_info_init(q_info,METHOD_HESSIAN);
   
   // Worker threads
-  if ( threadflag )
+  if ( worker_threads )
   { int i;
     for ( i = 0 ; i < nprocs ; i++ )
     { q_info = &(thread_data_ptrs[i]->q_info);
@@ -1193,7 +1193,7 @@ void free_all_q_info()
   memset(q_info,0,sizeof(struct qinfo));
   
   // Worker threads
-  if ( threadflag )
+  if ( worker_threads )
   { int i;
     for ( i = 0 ; i < nprocs ; i++ )
     { q_info = &(thread_data_ptrs[i]->q_info);

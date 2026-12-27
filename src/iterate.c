@@ -180,6 +180,7 @@ void iterate()
 
   PERF_BEGIN(PERF_ITERATE);
   iterate_flag = 1;  /* for interrupt handler */
+  threads_choose();
   reuse_begin();
 
   if ( web.diffusion_flag ) 

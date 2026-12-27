@@ -36,6 +36,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+os.environ.setdefault('EVOLVER_THREAD_LIMIT', '0')  # threads on small meshes, too
 
 arg = argparse.ArgumentParser()
 arg.add_argument('evolver')

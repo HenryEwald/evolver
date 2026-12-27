@@ -2271,7 +2271,8 @@ extern pthread_mutex_t mem_mutex;
 #endif
 
 /* Multithreading with worker threads */
-extern int threadflag;   /* 1 if -p option used and worker threads in effect */
+extern int threadflag;   /* 1 while passes use the worker threads; see threads_choose() */
+extern int worker_threads; /* number of threads if -p asked for several, else 0 */
 extern int thread_task;  /* which task to do */
 extern int web_locks;  /* informational counters */
 extern int thread_locks;

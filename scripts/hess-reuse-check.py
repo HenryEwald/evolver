@@ -17,6 +17,7 @@ import re
 import subprocess
 import sys
 import tempfile
+os.environ.setdefault('EVOLVER_THREAD_LIMIT', '0')  # threads on small meshes, too
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOW = 'printf "energy %.17g\\n",total_energy; foreach body reuse_b do printf "%.17g %.17g\\n",reuse_b.volume,reuse_b.pressure'

@@ -270,6 +270,7 @@ int main(int argc,char *argv[])
                 /* One thread runs the serial code: worker setup and
                    stage partitioning only add overhead. */
                 threadflag = ( procs_requested > 1 );
+                worker_threads = threadflag ? procs_requested : 0;
 #endif
 #else
                 kb_error(1322,"-p option not effective.  This Evolver not compiled for multithreading.\n", WARNING);

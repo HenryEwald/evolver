@@ -1554,7 +1554,8 @@ pthread_t locking_thread;
 
 
 /* Multithreading with worker threads */
-int threadflag;   /* 1 if -p option used and worker threads in effect */
+int threadflag;   /* 1 while passes use the worker threads; see threads_choose() */
+int worker_threads; /* number of threads if -p asked for several, else 0 */
 int thread_task;  /* which task to do */
 struct thread_data **thread_data_ptrs;  /* one per thread to be allocated */
 struct thread_data default_thread_data; /* if threads not activated */

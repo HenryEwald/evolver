@@ -22,6 +22,7 @@
 
 void recalc()
 { 
+  threads_choose();
   global_timestamp++;  /* so INFO quantities will recalc later */
   if ( need_fe_reorder_flag )
   { /* straighten out facet order around edges */

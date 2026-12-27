@@ -3,6 +3,7 @@
 # Optional: -DEVOLVER_EXECUTABLE=<path> -DREPEAT=<runs per thread count>,
 # before -P. REPEAT looks for races, which show up in only some runs.
 cmake_minimum_required(VERSION 3.10)
+set(ENV{EVOLVER_THREAD_LIMIT} 0)  # the surface is small; use the threads anyway
 get_filename_component(repo "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 if(NOT DEFINED EVOLVER_EXECUTABLE)
   set(EVOLVER_EXECUTABLE "${repo}/bin/evolver")

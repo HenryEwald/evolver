@@ -2,6 +2,7 @@
 # Builds the CLI with PTHREADS in build-wsl and runs the smoke and threaded Hessian checks.
 # gate.ps1 starts it from the repository root: wsl -e bash scripts/perf/wsl-check.sh
 set -eo pipefail
+export EVOLVER_THREAD_LIMIT=0   # the checks have small surfaces
 build=build-wsl
 if [ ! -f $build/CMakeCache.txt ]; then
   cmake -S . -B $build -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release \

@@ -2384,6 +2384,7 @@ void hessian_fill(
   REAL *rhs = rhsptr ? *rhsptr : NULL;
 
   PERF_BEGIN(PERF_HESS_FILL);
+  threads_choose();
   #ifdef MPI_EVOLVER
   if ( this_task == 0 )
   { mpi_hessian_fill(S,rhsptr);

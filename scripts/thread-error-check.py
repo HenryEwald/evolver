@@ -8,6 +8,7 @@ numbers and call trace, and print the same values, as the serial run.
 """
 import argparse, collections, concurrent.futures, os, pathlib, re, subprocess
 import tempfile
+os.environ.setdefault('EVOLVER_THREAD_LIMIT', '0')  # threads on small meshes, too
 
 ap = argparse.ArgumentParser()
 ap.add_argument("evolver")

@@ -1040,6 +1040,7 @@ int facet_vector_integral_block_grad (struct quant_block *,struct quant_batch *)
 /* in runs.c */
 void runs_init(void);
 void runs_forget(void);
+void threads_choose(void);
 void runs_abort(void);
 void runs_begin(int);
 void runs_finish(void);

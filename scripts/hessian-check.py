@@ -23,6 +23,7 @@ import re
 import subprocess
 import sys
 import tempfile
+os.environ.setdefault('EVOLVER_THREAD_LIMIT', '0')  # threads on small meshes, too
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 1e-13

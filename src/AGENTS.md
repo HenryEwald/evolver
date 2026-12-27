@@ -59,6 +59,10 @@ unfamiliar subsystem. The main routes are:
   goes to `web.total_energy` itself uses `add_plain_energy()`, with `add_products()` after the launch.
   Other sums of a run go through `run_sum()`, which keeps the rounding error: the line search needs it.
   `EVOLVER_LEGACY_ORDER=1` gives one thread the order of sums used before.
+- With `-p` above 1, `threads_choose()` (`runs.c`) sets `threadflag` for each iteration, `recalc()` and Hessian: a surface
+  with fewer than 1250 vertices, edges and facets (4500 without named quantities; more above 10 threads) uses one thread.
+  `worker_threads` says whether the session has threads at all. Checks of threads on small surfaces need
+  `EVOLVER_THREAD_LIMIT=0`; the check scripts set it. `py -3 scripts/perf/threads.py <evolver>` measures the limits.
 - `vertex_loop(action)` and `band_loop(FACET or EDGE, action)` (`runs.c`) run with one thread or many and give the same
   digits. The action of `vertex_loop()` writes to its vertex only. That of `band_loop()` adds to vertices only through
   `OWNED_FORCE()` or after `OWNED_VERTEX()`, since elements between bands are calculated once for each band.

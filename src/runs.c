@@ -54,8 +54,12 @@
 *  Memory:  From malloc(), since these buffers outlive a surface, and worker
 *           threads extend theirs.
 *
-*  Switch:  EVOLVER_LEGACY_ORDER=1  one thread adds in the order used before
+*  Switches: EVOLVER_LEGACY_ORDER=1  one thread adds in the order used before
 *                    there were runs.  No effect on more threads.
+*           EVOLVER_THREAD_LIMIT=n  surfaces with fewer than n elements
+*                    (vertices, edges, facets) use one thread; see
+*                    threads_choose().  0 for checks of the threads on
+*                    small surfaces.
 */
 
 #include "include.h"
@@ -68,6 +72,8 @@
 #define SLOT_METHODS 2
 
 struct run_place { struct run_sums *sums; int first; int count; };
+
+static int thread_limit = -1;  /* EVOLVER_THREAD_LIMIT, or -1 */
 
 static struct run_pass passes[RUN_DEPTH];
 static struct run_place *places[RUN_DEPTH]; /* where the parts of a run are */
@@ -109,7 +115,40 @@ void runs_init(void)
 #ifdef MPI_EVOLVER
   canonical_order = 0;
 #endif
+  mode = getenv("EVOLVER_THREAD_LIMIT");
+  thread_limit = ( mode && *mode ) ? atoi(mode) : -1;
 } /* end runs_init() */
+
+/*****************************************************************
+*
+*  function: threads_choose()
+*
+*  purpose:  Decide whether the next passes use the worker threads.  On a
+*            small surface, waking and awaiting them takes longer than the
+*            work.  The results are the same either way.  Called where
+*            passes begin: iterate(), recalc(), hessian_fill().
+*
+*            The limits on vertices, edges and facets together are from
+*            scripts/perf/threads.py --small.  There, 8 threads are about as
+*            fast as one, and 16 need a larger surface.  Quantities take
+*            longer for each element than the usual area and volume.
+*/
+
+void threads_choose(void)
+{
+#ifdef THREADS
+  int limit = thread_limit;
+
+  if ( !worker_threads || run_now || (GET_THREAD_DATA != &default_thread_data) )
+    return;
+  if ( limit < 0 )
+    limit = (meth_inst_count > LOW_INST) ?
+              ((worker_threads > 10) ? 125*worker_threads : 1250) :
+              ((worker_threads > 12) ? 375*worker_threads : 4500);
+  threadflag = (web.skel[VERTEX].count + web.skel[EDGE].count +
+                  web.skel[FACET].count >= limit);
+#endif
+} /* end threads_choose() */
 
 static struct {
   int *owner;         /* band of each vertex, by ordinal, from 1 */

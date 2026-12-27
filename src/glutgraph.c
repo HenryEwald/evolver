@@ -2316,7 +2316,7 @@ void init_Oglz()
        SetThreadAffinityMask(GetCurrentThread(),1);
      if ( cpu_affinity_flag )
      {  DWORD_PTR  proc_affinity_mask,system_affinity_mask;
-        int want_cpu = threadflag ? (nprocs+1) : 1;  // 0-based cpu numbering
+        int want_cpu = worker_threads ? (nprocs+1) : 1;  // 0-based cpu numbering
         GetProcessAffinityMask(GetCurrentProcess(),&proc_affinity_mask,
             &system_affinity_mask);
         if ( proc_affinity_mask & (((size_t)1)<<want_cpu) )

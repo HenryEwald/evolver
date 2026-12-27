@@ -9,6 +9,8 @@ time, and no more threads than processors unless one run needs more by itself.
 -Engine takes the CLI: evolver-engine starts only from the GUI (--bridge).
 -Values tests only the passes that find energies, areas, volumes and quantities:
 no g, one refinement if the setup has none, then recalc.
+-ThreadLimit is EVOLVER_THREAD_LIMIT: surfaces with fewer elements use one thread.
+It is 0 here, so that small models test the threads. -1 takes the engine's own limits.
 -Work runs other commands after the setup of each model than those in models.csv.
 .EXAMPLE
 scripts/perf/determinism.ps1 -Quick -Threads 1,2,4
@@ -22,6 +24,7 @@ param(
     [switch]$Quick,
     [switch]$Values,
     [string]$Work,
+    [int]$ThreadLimit = 0,
     [string[]]$Models,
     [ValidateRange(1,100)][int]$Repeats = 1,
     [string]$Out,
@@ -43,6 +46,8 @@ $report = @(
     'foreach vertex perf_vertex do { printf "PERF_VERTEX %d", perf_vertex.id; for ( perf_axis := 1; perf_axis <= space_dimension; perf_axis += 1 ) printf " %.17g", perf_vertex.x[perf_axis]; printf "\n"; }'
 )
 
+$oldLimit = $env:EVOLVER_THREAD_LIMIT
+$env:EVOLVER_THREAD_LIMIT = "$ThreadLimit"  # child processes inherit it
 $queue = New-Object Collections.Generic.List[object]
 foreach ($row in $rows) {
     $commandFile = Join-Path $Out "$($row.name).cmd"
@@ -97,6 +102,7 @@ try {
         Start-Sleep -Milliseconds 10
     }
 } finally {
+    $env:EVOLVER_THREAD_LIMIT = $oldLimit
     foreach ($job in $running) {if (!$job.Run.Process.HasExited) {$job.Run.Process.Kill()}}
 }
 
