@@ -762,7 +762,8 @@ void project_all(
  
   /* enforce volume constraints also; keep conjugate gradient under control */
   if ( mode && fixed_constraint_flag ) 
-  { static int usual_count = 2;  /* calc_count at the end of the last one */
+  { static REAL last_rate = 0.0; /* diff/old_diff in the last round of the
+                                    last projection that needed one */
     int calc_count;
     REAL orig_diff = calc_content(Q_FIXED);
     REAL old_diff = orig_diff;
@@ -807,14 +808,14 @@ void project_all(
         break;
       }
       old_diff = diff;
-      /* Most likely the last round if the last projection needed no more.
-         Then calc_energy() wants the energy at these coordinates. */
-      energy_ahead_want(calc_count >= usual_count);
+      /* If this is likely the last round, calc_energy() will want the
+         energy at these coordinates. */
+      energy_ahead_want(diff*last_rate <= 1);
       diff = calc_content(Q_FIXED);
       energy_ahead_want(0);
       if ( itdebug ) printf("Next diff: %g\n",(double)diff);
     } while ( mode && (diff > 1) ); 
-    usual_count = calc_count;
+    if ( (old_diff > 1) && (diff <= old_diff) ) last_rate = diff/old_diff;
 
     unsave_coords(&psaved,SAVE_SEPARATE);
   } /* end enforcing volume constraints */
