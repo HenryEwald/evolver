@@ -925,12 +925,12 @@ static enum step_result gradient_steps(int count,struct progress *p)
   REAL *spacing = (REAL*)temp_calloc(n,sizeof(REAL));
   REAL *before = (REAL*)temp_calloc(n*SDIM,sizeof(REAL));
   REAL mean_edge = vertex_spacing(spacing);
-  REAL top_scale = 0.0;
+  REAL top_scale = web.scale;
   enum step_result result = STEP_TAKEN;
   vertex_id v_id;
-  int k;
+  int k,stuck = 0;
 
-  if ( !(web.scale > 0.0) ) web.scale = web.maxscale < 0.1 ? web.maxscale : 0.1;
+  if ( !(web.scale > 0.0) ) top_scale = web.scale = web.maxscale < 0.1 ? web.maxscale : 0.1;
   for ( k = 0 ; (k < count) && !user_stop() ; k++ )
   { REAL largest = 0.0,predicted;
 
@@ -954,22 +954,38 @@ static enum step_result gradient_steps(int count,struct progress *p)
     if ( breakflag == BREAKREPEAT ) break;  /* it did not move */
     p->scale = web.scale;
     if ( web.scale > top_scale ) top_scale = web.scale;
-    if ( !(web.scale > 0.0) ) { result = STEP_FAILED; break; }
 
-    /* a line search in the roundoff can end anywhere, also near 0 */
-    predicted = fabs(estimate_decrease())/2*(top_scale/web.scale);
-    FOR_ALL_VERTICES(v_id)
-    { REAL *x = get_coord(v_id), *y = before+SDIM*loc_ordinal(v_id);
-      REAL sum = 0.0;
-      int i;
-      for ( i = 0 ; i < SDIM ; i++ ) sum += (x[i]-y[i])*(x[i]-y[i]);
-      if ( !(sum <= largest) ) largest = sum;
+    /* A line search in the roundoff can end anywhere, also near 0, so take
+       the largest scale of these steps to judge what is left. */
+    if ( web.scale > 0.0 )
+    { stuck = 0;
+      predicted = fabs(estimate_decrease())/2*(top_scale/web.scale);
+      FOR_ALL_VERTICES(v_id)
+      { REAL *x = get_coord(v_id), *y = before+SDIM*loc_ordinal(v_id);
+        REAL sum = 0.0;
+        int i;
+        for ( i = 0 ; i < SDIM ; i++ ) sum += (x[i]-y[i])*(x[i]-y[i]);
+        if ( !(sum <= largest) ) largest = sum;
+      }
+      largest = sqrt(largest)*(top_scale/web.scale);
     }
-    largest = sqrt(largest)*(top_scale/web.scale);
+    else
+    { web.scale = top_scale;
+      predicted = fabs(estimate_decrease())/2;
+      FOR_ALL_VERTICES(v_id)
+      { REAL *v = get_velocity(v_id);
+        REAL sum = SDIM_dot(v,v);
+        if ( !(get_vattr(v_id) & FIXED) && !(sum <= largest) ) largest = sum;
+      }
+      largest = sqrt(largest)*top_scale;
+      if ( ++stuck > 1 ) result = STEP_FAILED;  /* also straight downhill */
+      reset_conj_grad();
+    }
     solve_decrement = predicted;
     if ( (predicted <= SMALL_ENERGY*p->energy_scale) &&
          (largest <= SMALL_MOVE*mean_edge) && (constraint_excess() <= 1.0) )
     { result = STEP_LAST; break; }
+    if ( result == STEP_FAILED ) break;
   }
   drop_surface(&run.step);
   temp_free((char*)before);

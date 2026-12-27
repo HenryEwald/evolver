@@ -1,0 +1,33 @@
+Task 21: fallback, contact changes and stability of solve, 2026-12-27
+TDM-GCC 10.3.0, Release, headless, -p1. T20 = the build of 43487054.
+
+What changed
+  1. hessian_refusal() (hessian.c) returns the reason; hessian_legal() raises it. quant_hessian_refusal() (quantity.c) finds methods
+     without a Hessian. Without a Hessian solve takes blocks of up to 20 conjugate gradient steps to the same stopping rule, status 1.
+  2. 5 gradient steps if the pressures are not set, 5 after 3 failed steps; after 3 such rounds only gradient steps.
+  3. After convergence one gradient step; if other vertices touch and the energy fell, Newton goes on, at most 10 times.
+  4. Near a stationary state the eigenvalues are counted with shifts of +-1e-7 of the mean diagonal: negative ones are left downhill,
+     at most 3 times, zero ones are only printed.
+  5. The lowest surface within the tolerances is kept and put back if the run ends higher (energy corrected for volume errors).
+  6. Ctrl-C, and the Stop of the GUI engine, end the run between steps with status 4.
+Added to the plan, each needed by one of the cases:
+  - During a move of solve a vertex stays on its one-sided constraint (keep_contacts_flag). Before, curvature and the volume
+    correction let it off, and the next step pushed it back through: a drop on a wall never converged.
+  - Vertices next to a one-sided constraint that block a whole step are put on it (touch_constraints()).
+  - The line search compares energies corrected for the volume error (pressure times error). Before, it took a smaller volume
+    within the tolerance for progress.
+
+solve-check.py  117 of 117. New cases: unstable (string on a ridge, wells, status 3), pressures, contacts (drop leaves a wall, sits on
+  it, falls onto it), no_hessian (knot, string with -a-), falls_back (kink), stops (real Ctrl-C). The knot has status 1 after 52 steps.
+  Not covered by a case: the cap of 10 contact rounds, and the Stop button of the GUI (only its code path was added).
+
+Models, g 10 then solve (limit 50)
+  All 15 models that converged with T20 have the same energy, steps and status (cat to twointor, plug, circleplug, tankring, ...).
+  vane         T20 6.658983 status 5 -> 6.446591 status 3 after 22 steps. An edge shrinks to nothing (3.5e-12) there, seen in an
+               earlier trial build, so there is no smooth minimum; the mesh needs a V, u or t first.
+  lagrange 3   status 2, still going down (4.8749; T20 4.8746). twolayer 2.046317 status 2, as T20. sleeve as T20.
+  knotty r 1   status 5, error 1823 (singular). g 10 itself takes the knot from length 24 to 1267.
+  EVOLVER_FORMULAS, _BLOCKS, _REUSE=check and -p2 on mound, vane, double bubble: no error. mound and double bubble agree; vane
+               ends at 6.446557 with -p2.
+
+gate.ps1 -Level phase -Class identical, against T20: 31 of 31 parts, 75 s

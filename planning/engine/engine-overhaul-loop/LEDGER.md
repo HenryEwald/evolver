@@ -75,7 +75,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 18 Gap second derivative | done | `394dd13c` | Seven walls agree with differences to 6e-10 (limit 1e-6); `hessian` converges on the plug in 3 steps without conversion; the same bits for `g` on 27 of 27; phase gate 30 of 30; `validation/engine-overhaul/task-18-gap-hessian/checks.txt` |
 | 19 `solve` command | done | `8ebbd59a`, `c6ed3f9a` | `solve-check.py` 74 of 74; `expression-check.py` 4664 of 4664; the same bits as Task 18; phase gate 31 of 31; GUI unit suite and 4 Editor routes; `validation/engine-overhaul/task-19-solve-command/checks.txt` |
 | 20 Newton driver | committed, question open | `43487054` | plug, circleplug, tankring, sessile, bridge converge fast in 14, 12, 26, 4, 4 steps. Two points of "Done when" are not met: sleeve pinches off, so it has no equilibrium; sessile and bridge end 1.1e-5 and 0.8e-6 (relative) above `g 2000`. `solve-check.py` 92 of 92; the same bits for other commands; phase gate 31 of 31; `validation/engine-overhaul/task-20-newton-driver/checks.txt` |
-| 21 Fallback, stability | todo | | |
+| 21 Fallback, stability | done | see `git log --grep "T21 done"` | `validation/engine-overhaul/task-21-fallback/checks.txt`; vane now moves on, but an edge collapses there |
 | 22 Known answers | todo | | |
 | 23 New fluid designs | todo | | |
 | 24 GUI and MCP action | todo | | |
@@ -185,6 +185,11 @@ None.
 | 23 | `solve` averages the vertices (as `V`) after a step that the edge limit cut, if at least half of the decrease stays | Not in the plan. Without it edges near moving contact lines shrink to nothing and sleeve and tankring stall |
 | 23 | The shift also grows while the step is more than 4 times over the edge limit | Else one soft mode cuts the whole step to 1e-3 |
 | 23 | No full-motion steps at the end to get below `g 2000` | They slide vertices along the film and collapse facets (bridge: area 2e-11); the plan asks for normal motion |
+| 24 | A step of `solve` keeps vertices on their one-sided constraints; only the gradient step after convergence lets go | Curvature and the volume correction let them off, and the steps zigzagged |
+| 24 | The line search uses the energy plus pressure times volume error | A volume that shrinks within its tolerance looked like progress |
+| 24 | One step without a Hessian is up to 20 conjugate gradient steps | The limit of 50 steps then means a useful amount of work |
+| 24 | Eigenvalues within 1e-7 of the mean diagonal count as zero | Free sliding gives them any sign |
+| 24 | A model at rest at an unstable state is left at once, without waiting for small moves | The AR 1.1 sleeve rested there for 30 steps |
 
 ## Tried and dropped
 | Session | What | Result |

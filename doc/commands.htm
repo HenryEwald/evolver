@@ -2829,9 +2829,31 @@ SOLVE
 SOLVE <em><a href="syntax.htm#expr">expr</a></em>
 </pre>
 where <em>expr</em> is an optional limit on the number of steps, a whole
-number. The default limit is 50. As with
-<a href="#hessian command">hessian</a>, do a few 'g' steps first, so the
-pressures are set.
+number. The default limit is 50.
+<p>
+<tt>solve</tt> takes gradient steps, like <a href="single.htm#g">g</a>, where
+Newton steps do not work:
+<ul>
+<li>5 at the start, if the pressures are not set yet.
+<li>5 after 3 failed Newton steps in a row. When this has happened 3 times,
+only gradient steps follow.
+<li>Only gradient steps, if the model has no Hessian. A line tells the reason.
+One step of <tt>solve</tt> is then up to 20 conjugate gradient steps.
+</ul>
+These gradient steps always look for the best scale, and never pop, chop or
+jiggle. Your settings are back at the end.
+<p>
+A vertex on a <a href="constrnt.htm#one-sided constraints">one-sided
+constraint</a> stays on it during Newton steps. After convergence one gradient
+step lets go of vertices that the constraint only holds back. If other
+vertices touch then, the Newton steps go on, at most 10 times. <br>
+If the Hessian has a negative eigenvalue at the end, the surface is not a
+minimum. <tt>solve</tt> moves it down along the eigenvector and goes on, at
+most 3 times. Zero eigenvalues, as for a drop that is free to slide, do not
+count as unstable; their number is printed. <br>
+The surface never ends higher than an earlier one within the volume and
+constraint tolerances. An interrupt ends <tt>solve</tt> after the current step.
+<p>
 Each step prints a line like that of <a href="#hessian_seek">hessian_seek</a>
 with the predicted energy decrease added, and a last line tells how
 the command ended. After an error the surface is that of the last finished
@@ -2840,14 +2862,14 @@ step. The result is also in these read-only variables:
 <li><a name="solve_status"></a><tt>solve_status</tt>:
 0 converged and stable; 1 converged with gradient steps;
 2 step limit reached; 3 stationary but unstable, so not a minimum;
-4 stopped by the user; 5 failed. Status 1 is not used yet.
+4 stopped by the user; 5 failed.
 <li><a name="solve_steps"></a><tt>solve_steps</tt>: the number of steps done.
 <li><a name="solve_decrement"></a><tt>solve_decrement</tt>: the energy
 decrease that was predicted at the start of the last step.
 </ul>
 Example:
 <pre>
-g 5; solve; if solve_status != 0 then print "not converged"
+solve; if solve_status > 1 then print "not converged"
 </pre>
 A procedure, function, variable or attribute of your own that is named
 <tt>solve</tt> takes the place of this command for as long as it exists.

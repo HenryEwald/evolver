@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -17,7 +18,7 @@ import tempfile
 root = Path(__file__).resolve().parents[1]
 exe = str(Path(sys.argv[1]).resolve())
 env = dict(os.environ, EVOLVERPATH=os.pathsep.join([str(root/'fe'), str(root/'doc')]))
-work = Path(tempfile.mkdtemp(prefix='evsolve'))
+work = Path(tempfile.mkdtemp(prefix='evsolve')) if '--interrupt' not in sys.argv else None
 
 # A bent string. Its minimum is straight, with energy 2.
 STRING = '''string
@@ -33,17 +34,48 @@ edges
 2 2 3
 3 3 4
 '''
-# A vertex at the top of a ridge: stationary but unstable.
-HILL = '''string
+# Vertex k sits between two wells of depth DEPTH[k]: stationary but unstable. The wells are at x = 1 and x = -1.
+def wells(depth):
+    n = len(depth)
+    return ('string\nspace_dimension 1\ndefine vertex attribute depth real\n'
+            'quantity well energy method vertex_scalar_integral global\nscalar_integrand: depth*(x^2-1)^2\nvertices\n'
+            + ''.join('%d 0 depth %g\n' % (k+1, d) for k, d in enumerate(depth))
+            + '%d 5 fixed\n%d 6 fixed\nedges\n1 %d %d tension 0\n' % (n+1, n+2, n+1, n+2))
+
+
+# A straight string over a ridge that pushes its middle to the side: energy 2 sqrt(1+y^2) - 3 y^2 + y^4.
+RIDGE = '''string
 space_dimension 2
-quantity hill energy method vertex_scalar_integral
-scalar_integrand: 3 - x^2 + y^2
+quantity ridge energy method vertex_scalar_integral
+scalar_integrand: -3*y^2 + y^4
 vertices
-1 0 0 hill
-2 5 0 fixed
-3 6 0 fixed
+1 -1 0 fixed
+2 0 0 ridge
+3 1 0 fixed
 edges
-1 2 3 tension 0
+1 1 2
+2 2 3
+'''
+# A drop of area 1 above the wall y = 0, which only holds from below.
+DROP = '''string
+space_dimension 2
+%s
+constraint 1 nonnegative
+formula: y = 0
+vertices
+1 0 0 constraint 1
+2 1 0 constraint 1
+3 1 1 constraint 1
+4 0 1 constraint 1
+edges
+1 1 2 constraint 1
+2 2 3 constraint 1
+3 3 4 constraint 1
+4 4 1 constraint 1
+faces
+1 1 2 3 4
+bodies
+1 1 volume 1 density %s
 '''
 SHOW = 'printf "@s=%g n=%g d=%d e=%.12f@\\n",solve_status,solve_steps,solve_decrement<1e-11,total_energy'
 STEP = re.compile(r' \d+\. (?:length|area):')
@@ -229,18 +261,147 @@ def variables():
         yield v + ' is read-only', 'ERROR 1414' in out, out
 
 
+def number(mark, name):
+    return float(re.search(r'\b%s=(\S+)' % name, mark).group(1))
+
+
 @case
 def unstable():
-    out = run(HILL, 'solve\n' + SHOW, 'hill')
-    yield 'status 3 on a hill', marks(out)[0].startswith('s=3 n=1'), out
+    out = run(RIDGE, 'solve\n%s\nprintf "@y=%%.12g@\\n",abs(vertex[2].y)' % SHOW, 'ridge')
+    # 2y/sqrt(1+y^2) - 6y + 4y^3 = 0
+    low, high = 0.5, 2.0
+    for _ in range(80):
+        y = (low+high)/2
+        low, high = (y, high) if 2/(1+y*y)**.5 - 6 + 4*y*y < 0 else (low, y)
+    m = marks(out)
+    yield 'a string leaves the ridge', m[0].startswith('s=0') and abs(number(m[1], 'y') - y) < 1e-6, out
+    yield 'and is lower', abs(number(m[0], 'e') - (2*(1+y*y)**.5 - 3*y*y + y**4)) < 1e-10, out
+    out = run(wells([1, 2, 3]), 'solve\n' + SHOW, 'wells3')
+    yield 'leaves three unstable states', marks(out)[0].startswith('s=0') and abs(number(marks(out)[0], 'e')) < 1e-10, out
+    # The way down gains 2.5e-9, which is less than the roundoff allowance at this energy.
+    out = run(wells([1]).replace('depth*(x^2-1)^2', '1e4 + x^4 - 1e-4*x^2'), 'solve\n' + SHOW, 'shallow')
+    yield 'status 3 where no way down shows', marks(out)[0].startswith('s=3 n=1') and 'not a minimum' in out, out
 
 
 @case
-def failed():
-    out = run((root/'fe'/'cube.fe').read_text(errors='replace'), 'solve\n%s\ng 5\nsolve\n%s' % (SHOW, SHOW), 'cube')
+def pressures():
+    out = run((root/'fe'/'cube.fe').read_text(errors='replace'), 'r\nsolve\n%s\ng 5\nsolve\n%s\nprintf "@vol=%%.12g@\\n",body[1].volume' % (SHOW, SHOW), 'cube')
     m = marks(out)
-    yield 'status 5 after an error', 'ERROR 1606' in out and m[0].startswith('s=5 n=0'), out
-    yield 'and 0 when it then converges', m[1].startswith('s=0') and m[1].split()[2] == 'd=1', out
+    yield 'needs no g before', clean(out) and m[0].startswith('s=0') and m[1].startswith('s=0'), out
+    yield 'the volume is right', abs(number(m[2], 'vol') - 1) < 1e-9, out
+    out = run((root/'fe'/'cube.fe').read_text(errors='replace'), 'solve 0\n%s\nhessian' % SHOW, 'cube0')
+    yield 'no steps with limit 0', marks(out)[0].startswith('s=2 n=0') and 'ERROR 1606' in out, out
+
+
+TOUCH = 'printf "@on=%d low=%.9g vol=%.9g@\\n",sum(vertex,y<1e-9),min(vertex,y),body[1].volume'
+
+
+@case
+def contacts():
+    """hessian_normal off, since a mesh that may only move along its normals has other minima on each side of a wall."""
+    free = run((DROP % ('', '0')).replace('constraint 1 nonnegative\nformula: y = 0\n', '').replace(' constraint 1', ''),
+               'hessian_normal off\nr 2\nsolve\n' + SHOW, 'free')
+    e0 = number(marks(free)[0], 'e')
+    yield 'counts the zero eigenvalues of a free drop', 'free to slide: 3' in free and marks(free)[0].startswith('s=0'), free
+    out = run(DROP % ('', '0'), 'hessian_normal off\nr 2\n%s\nsolve\n%s\n%s' % (TOUCH, SHOW, TOUCH), 'leaves')
+    m = marks(out)
+    yield 'a drop leaves the wall', m[1].startswith('s=0') and number(m[0], 'on') == 5 and number(m[2], 'on') <= 1, out
+    yield 'and is as free as without it', abs(number(m[1], 'e') - e0) < 1e-9, out
+    out = run(DROP % ('gravity_constant 1', '3'), 'hessian_normal off\nr 2\nsolve\n%s\n%s\ng 500\n%s' % (SHOW, TOUCH, SHOW), 'sits')
+    m = marks(out)
+    yield 'a heavy drop stays on it', m[0].startswith('s=0') and number(m[1], 'on') >= 2 and number(m[1], 'low') > -1e-9, out
+    yield 'g finds nothing lower', number(m[2], 'e') > number(m[0], 'e') - 1e-7, out
+    lifted = (DROP % ('gravity_constant 1', '3')).replace('2 1 0 c', '2 1 .2 c').replace('1 0 0 c', '1 0 .2 c').replace(
+        '3 1 1 c', '3 1 1.2 c').replace('4 0 1 c', '4 0 1.2 c')
+    out = run(lifted, 'hessian_normal off\nr 2\n%s\nsolve\n%s\n%s' % (TOUCH, SHOW, TOUCH), 'falls')
+    n = marks(out)
+    yield 'one above the wall reaches it', number(n[0], 'on') == 0 and n[1].startswith('s=0') and number(n[2], 'on') >= 2, out
+    yield 'in the same state', abs(number(n[1], 'e') - number(m[0], 'e')) < 1e-6, out
+
+
+@case
+def no_hessian():
+    out = run((root/'fe'/'knotty.fe').read_text(errors='replace'), 'set_insul\nset_hooke\ng 60\nsolve 200\n' + SHOW, 'knot')
+    m = marks(out)[-1]
+    yield 'knot converges with gradient steps', m.startswith('s=1') and 'converged with gradient steps' in out, out
+    yield 'says why in one line', out.count('Solve uses gradient steps: Method edge_knot_energy has no Hessian') == 1, out
+    out = run(STRING % '', 'scale := .3\nsolve\n%s\nprintf "@%%g %%d %%d@\\n",scale,conj_grad,'
+              'solve_steps' % SHOW, 'noconvert', flags=('-a-',))
+    m = marks(out)
+    yield 'string without conversion', m[0].startswith('s=1') and m[0].endswith('e=2.000000000000'), out
+    yield 'settings are back', m[1].startswith('0.3 0 '), out
+    out = run((root/'fe'/'knotty.fe').read_text(errors='replace'), 'set_insul\nset_hooke\ng 60\n%s\nsolve 3\n%s' % (SHOW, SHOW), 'knot2')
+    m = marks(out)[-2:]
+    yield 'step limit holds for gradient steps', m[1].startswith('s=2 n=3') and number(m[1], 'e') < number(m[0], 'e'), out
+
+
+# The energy has a kink at its minimum, where the Hessian says nothing about it.
+KINK = '''string
+space_dimension 2
+quantity kink energy method vertex_scalar_integral
+scalar_integrand: abs(x-.3) + .1*x^2 + y^2
+vertices
+1 .5 .4 kink
+2 5 0 fixed
+3 6 0 fixed
+edges
+1 2 3 tension 0
+'''
+
+
+@case
+def falls_back():
+    out = run(KINK, '%s\nsolve\n%s' % (SHOW, SHOW), 'kink')
+    m = marks(out)
+    yield 'gradient steps after three rounds', 'Newton steps do not lower the energy' in out, out
+    yield 'still ends near the minimum', number(m[1], 'e') < 0.05, out
+    yield 'never above the start', number(m[1], 'e') < number(m[0], 'e'), out
+
+
+def interrupted(model, commands, after):
+    """Run in the directory of model and press Ctrl-C when step `after` is printed. Runs in a process of its own: Windows sends
+    Ctrl-C to all processes of a console."""
+    windows = os.name == 'nt'
+    if windows:
+        import ctypes
+        ctypes.windll.kernel32.SetConsoleCtrlHandler(None, False)  # children inherit whether Ctrl-C is ignored
+    p = subprocess.Popen([exe, '-p1', model], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
+    p.stdin.write((commands + '\nq\nq\n').encode())
+    p.stdin.flush()
+    sent = False
+    for line in p.stdout:
+        sys.stdout.write(line.decode(errors='replace').replace('\r\n', '\n'))
+        if not sent and re.search(rb'(?:^| )%d\. (?:length|area):.*decrement' % after, line):
+            sent = True
+            if windows:
+                ctypes.windll.kernel32.SetConsoleCtrlHandler(None, True)
+                ctypes.windll.kernel32.GenerateConsoleCtrlEvent(0, 0)
+            else:
+                p.send_signal(signal.SIGINT)
+    p.stdin.close()
+    p.wait()
+
+
+@case
+def stops():
+    """The sleeve pinches off, so without a stop solve would go on."""
+    sleeve = root/'research/aae518-project5/submission/p5_AR1.5_th40_sleeve.fe'
+    state = 'recalc\nprintf "@e=%.12f vol=%d@\\n",total_energy,max(body where volfixed,abs(volume-target)/target) < 1e-4'
+    for after in (2, 6):
+        d = work/('stop%d' % after)
+        d.mkdir()
+        shutil.copy(sleeve, d/'m.fe')
+        p = subprocess.run([sys.executable, __file__, exe, '--interrupt', str(after),
+                            'g 10\nsolve 100000\n%s\n%s\nsolve 3\n%s' % (SHOW, state, SHOW)], stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True, cwd=d, timeout=60, errors='replace',
+                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        out, m = p.stdout, marks(p.stdout)
+        steps = re.findall(r'energy: +(\S+)  scale: \S+  decrement', out.split('Solve stopped')[0])
+        yield 'status 4 after step %d' % after, ('Solve stopped by the user' in out and len(m) == 3 and
+                                                 m[0].startswith('s=4 n=%d ' % len(steps)) and after <= len(steps) < after+20), out
+        yield 'the surface is that of the last step', len(m) == 3 and abs(number(m[1], 'e') - float(steps[-1])) < 1e-9 and \
+            m[1].endswith('vol=1'), out
+        yield 'and solve can go on', len(m) == 3 and m[2].startswith('s=2 n=3') and number(m[2], 'e') < number(m[1], 'e'), out
 
 
 # The energy of vertex 2 cannot be evaluated beyond x = LIMIT, and Newton steps go there.
@@ -321,6 +482,9 @@ def fluid():
             yield name + ' is not above g 2000', energy <= limit, '%.12g above %.12g\n' % (energy, limit) + out
 
 
+if '--interrupt' in sys.argv:
+    interrupted('m.fe', sys.argv[4], int(sys.argv[3]))
+    sys.exit()
 bad = 0
 with ThreadPoolExecutor(6) as pool:
     for name, found in zip(CASES, pool.map(lambda f: list(f()), CASES.values())):
