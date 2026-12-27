@@ -6327,3 +6327,19 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 18)
 - Triage: cause known. edge_content_hessian() in the same file has the missing term.
 - Status: open
+
+### FIX-469: solve stops at the step limit or at a collapsed edge on some fluid models
+
+- Date: 2026-12-27
+- Build: evolver.exe of task 22 of the engine overhaul
+- Kind: broken
+- Class: numerical
+- Origin: branch
+- Tried: `py -3 scripts/perf/solve-cases.py build-native/bin/evolver.exe --out build-native/t22/run --only AR3.0_plug,capsule-R4.5,simple-vanes`
+- Observed: AR3.0_plug ends at -0.731 after 4 x 50 steps, where g reaches -0.939. The first solve of the tanks spends its 50 steps on rounds of letting contact vertices go (5 Newton steps for each). simple-vanes and the prism capped-0.025 stay at edges that shrink to nothing (status 3 or 5).
+- Expected: solve ends no higher than g (Global Constraints of planning/engine/2026-12-25-engine-overhaul-plan.md).
+- Workaround: solve in short runs with u and V between them; `g 10; solve 20; u; V` 20 times gives -1.507 for AR3.0_plug.
+- Evidence: planning/engine/validation/engine-overhaul/solve.md
+- Session: Claude Code, 2026-12-27 (engine overhaul relay, task 22)
+- Triage: reproduced
+- Status: open

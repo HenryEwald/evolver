@@ -118,6 +118,7 @@ cmake -P scripts/smoke.cmake
   `py -3 scripts/expression-check.py <evolver>` (print, reload and compare values, seconds).
 - For changes to the `solve` command or how the lexer finds it (`solve_is_name()` in `datafile.lex`), run
   `py -3 scripts/solve-check.py <evolver>` (syntax, dumps, user names `solve`, status variables, seconds).
+  `py -3 scripts/perf/solve-cases.py <evolver> --out <dir>` compares it with `g` on known answers and research models (minutes).
 - For changes to `iterate.c`, `reuse.c` or the autopop code, run
   `py -3 scripts/iterate-check.py <evolver>` (step choice, rollback and volume passes left out, seconds).
 - For changes to `reverse_orientation`, string body assignment or facetedge links, run

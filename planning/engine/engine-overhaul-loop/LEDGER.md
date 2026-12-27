@@ -76,7 +76,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 19 `solve` command | done | `8ebbd59a`, `c6ed3f9a` | `solve-check.py` 74 of 74; `expression-check.py` 4664 of 4664; the same bits as Task 18; phase gate 31 of 31; GUI unit suite and 4 Editor routes; `validation/engine-overhaul/task-19-solve-command/checks.txt` |
 | 20 Newton driver | committed, question open | `43487054` | plug, circleplug, tankring, sessile, bridge converge fast in 14, 12, 26, 4, 4 steps. Two points of "Done when" are not met: sleeve pinches off, so it has no equilibrium; sessile and bridge end 1.1e-5 and 0.8e-6 (relative) above `g 2000`. `solve-check.py` 92 of 92; the same bits for other commands; phase gate 31 of 31; `validation/engine-overhaul/task-20-newton-driver/checks.txt` |
 | 21 Fallback, stability | done | see `git log --grep "T21 done"` | `validation/engine-overhaul/task-21-fallback/checks.txt`; vane now moves on, but an edge collapses there |
-| 22 Known answers | todo | | |
+| 22 Known answers, research | blocked: question to the user | see `git log --grep "known answers and research"` | `validation/engine-overhaul/solve.md`; 20 of 32 cases end 2e-7 to 5e-4 above `g`, AR 3.0 plug 22% |
 | 23 New fluid designs | todo | | |
 | 24 GUI and MCP action | todo | | |
 | 25 Block assembly | todo | | |
@@ -190,6 +190,8 @@ None.
 | 24 | One step without a Hessian is up to 20 conjugate gradient steps | The limit of 50 steps then means a useful amount of work |
 | 24 | Eigenvalues within 1e-7 of the mean diagonal count as zero | Free sliding gives them any sign |
 | 24 | A model at rest at an unstable state is left at once, without waiting for small moves | The AR 1.1 sleeve rested there for 30 steps |
+| 25 | A singular Hessian (error 1823) counts as indefinite inside `solve` (`singular_hessian_ok`) | The error ended the whole procedure of the user, where Task 21 promises gradient steps |
+| 25 | No full-motion or gradient steps were added at the end of `solve` | They cure small excesses but collapse facets in half of the models; the choice is the user's (question of T20 and T22) |
 
 ## Tried and dropped
 | Session | What | Result |
