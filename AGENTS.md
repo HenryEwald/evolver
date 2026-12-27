@@ -108,6 +108,7 @@ cmake -P scripts/smoke.cmake
 - For changes to threaded (`-p N`) code or the quantity Hessian, also run
   `cmake -P scripts/threaded-hessian.cmake`. It requires `-p1`, `-p2` and `-p4`
   to equal the serial run.
+  `py -3 scripts/perf/threads.py <evolver> --small` times small surfaces by thread count (a minute, run alone).
 - For changes to `dump.c` or number printing, run
   `py -3 scripts/dump-check.py <evolver> --objects <evolver.dir> --cc <gcc>`.
   `evolver.dir` is that build's CMake object folder; it enables the failed

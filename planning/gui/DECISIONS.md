@@ -6825,3 +6825,16 @@ listing it as a limit, since neither needs an exception. **The user has not conf
 - sessile and bridge now end below `g 2000`, so their exception in D-292 is no longer used. The one for the AR 1.5
   sleeve stays.
 - The price is time: the quick cases together take 5 times as long as before, circular side drops 13 times.
+
+## D-294 - Small surfaces use one thread (2026-12-27)
+
+Task 32 of the engine overhaul. Evidence is in
+`planning/engine/validation/engine-overhaul/task-32-thread-check/checks.txt`.
+
+- With `-p` above 1, `threads_choose()` (`src/runs.c`) decides at each iteration, `recalc` and Hessian whether the threads
+  are used. Below 1250 vertices, edges and facets together (4500 without named quantities, more above 10 threads) they
+  are not. The digits are the same either way. `EVOLVER_THREAD_LIMIT` sets another limit, for checks.
+- D-170: its bridge fixture gives the same digits without `-p` and at p 1 to 16, with no negative mode. D-243 had already
+  lifted the refusal; nothing changed.
+- **Open for the user:** the default thread count of GUI and MCP engines. Recommended is `-p8`, at most the number of
+  processors. Sweeps stay at `-p1`. The default is still `-p1`.

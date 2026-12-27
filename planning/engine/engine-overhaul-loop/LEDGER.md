@@ -86,7 +86,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 29 Gradients | done | `d095848b`, `3c3168c2` | `determinism.ps1` with `g` 27 of 27 at p 1, 2, 3, 4, 8, 16; plugr at p8 1.35 to 1.40 times as fast as p1 with the volume projection in threads (`e2f3bae3`, `checks-vertex-loops.txt`), and 2.2 to 2.8 times (target 2) without writes to shared memory (D-289, same bytes as before at p1, `checks-launches.txt`); p1 1.02 to 1.04 of T28; phase gate 32 of 32; `validation/engine-overhaul/task-29-quantity-gradients/checks.txt` |
 | 30 Threaded Hessian | done | see `git log --grep "T30 done"` | `hessian`, `hessian_seek` and `solve` give the same digits at p 1, 2, 3, 4, 8, 16 on every model that has a Hessian (simplex3 has none), and the bits of the old p1; `HESS_FILL` at p8 against p1: cube6 `-q` 50 to 17 ms, plugr 10.6 to 6.3 ms; phase gate 32 of 32; `validation/engine-overhaul/task-30-threaded-hessian/checks.txt` |
 | 31 Other loops | done | see `git log --grep "T31 done"` | cube7 `g 10` at p8 4.0 times as fast as p1 (target 3; 2.45 before), p16 5.3 times; `determinism.ps1` 27 of 27; bits of the old p1 in 92 more cases; p1 0.99 of T30 on 6 models, 1.015 on cube7; phase gate 32 of 32; `validation/engine-overhaul/task-31-remaining-loops/checks.txt` |
-| 32 Thread phase check | todo | | |
+| 32 Thread phase check | done | `18d70add`, `7ba317bd` | Mean of all models at p8 2.1 times p1; small surfaces use one thread; D-170 fixture has the same digits at p 1 to 16; p1 within 3% of phase G except spline (1.08, more trial steps after rounding); phase gate 32 of 32; default `-p8` recommended; `validation/engine-overhaul/task-32-thread-check/checks.txt` |
 | 33 Documentation | todo | | |
 | 34 Independent review | todo | | |
 
@@ -98,6 +98,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | C | 1.14 | 1.15 | 1.12 | 2.77 | not measured |
 | D | 3.97 | 3.07 | 3.52 | 2.78 | not measured |
 | F | 4.39 | 3.45 | 3.76 | 3.52 | 0.062 s for each step of `solve 5` after `r; g 3` |
+| H, one thread | 4.55 | 3.44 | 3.83 | 3.46 | not measured |
 
 ## Known failures at the baseline
 None.
@@ -222,6 +223,8 @@ None.
 | 41 | `solve` slides vertices with a guard on the height of facets, instead of ending above `g` (D-293, not confirmed by the user) | The user asked for a recommendation; this needs no exception |
 | 41 | 20 conjugate gradient steps before status 3, once in each run | A facet with no area gave the lowest eigenvalue and hid the way down; 3 rounds gave the same prisms and cost the solder column 6 s |
 | 41 | New designs end with `solve; solve`, without 40 gradient steps between | The steps squeezed facets that `solve` had slid, and three designs stopped at status 2 |
+| 43 | Small surfaces use one thread, by the count of vertices, edges and facets (1250 with quantities, 4500 without) | Vertices alone did not fit strings and films; the serial code is used, so p1 and pN are the same there |
+| 43 | Quantity formulas get their derivative tapes before the first pass over 200 or more elements | tankex5 was 6% slower at p1 than at the end of phase G |
 
 ## Tried and dropped
 | Session | What | Result |
