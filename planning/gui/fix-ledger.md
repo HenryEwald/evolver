@@ -6294,3 +6294,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-26 (engine overhaul relay, task 5)
 - Triage: read from the code and the warning; no wrong result seen.
 - Status: open
+
+### FIX-467: A fixed quantity defined by a function of a method instance stops g with error 3005
+
+- Date: 2026-12-27
+- Build: d6a13771, and the same in f393d677
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: fe/cube.fe with "method_instance part method facet_scalar_integral", "scalar_integrand: 0.2*z^2 + z/20" and "quantity keep fixed = 0.5 function part.value"; then r 2; g 3. Also "function 2*part.value + part.value^2".
+- Observed: no step is made. Without the body volume, g gives error 3004 instead: 0 degrees of freedom, 1 constraint.
+- Expected: the same steps as with "quantity keep fixed = 0.5 global_method part".
+- Error text: ERROR 3005: Constraint adjustment matrix singular.
+- Evidence: not traced; a gradient of zero for the compound quantity would explain the error.
+- Workaround: name the methods in the quantity instead of a function, where the function is linear.
+- Session: Claude Code, 2026-12-27 (engine overhaul relay, task 16)
+- Triage: reproduced in both builds; the cause is not known.
+- Status: open

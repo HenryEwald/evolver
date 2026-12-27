@@ -328,6 +328,7 @@ int main(int argc,char *argv[])
   mesh_cache_init();
   ef_init();
   quant_block_init();
+  reuse_init();
 
   if ( pause_flag )
   { 

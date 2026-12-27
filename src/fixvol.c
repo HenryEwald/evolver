@@ -1210,6 +1210,7 @@ void volume_restore (
   #endif
 
   partner_move();  /* in case doing partners */
+  coords_moved();
   
   if ( vol_deficit ) temp_free((char *)vol_deficit);  vol_deficit = NULL;
   if ( vol_restore ) temp_free((char *)vol_restore);  vol_restore = NULL;

@@ -1762,7 +1762,33 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
   PROF_FINISH(calc_quants)
 
   return energy;
-} /* end calc_quants() */ 
+} /* end calc_quants() */
+
+/*****************************************************************
+*
+*  function: quant_stamp()
+*
+*  purpose:  Sets the timestamps that calc_quants() sets, for quantities and
+*            methods whose values are known to be right.  Not for compound
+*            quantities.
+*/
+
+void quant_stamp(int mode)
+{ int j,k;
+
+  for ( k = LOW_INST ; k < meth_inst_count ; k++ )
+  { struct method_instance *mi = METH_INSTANCE(k);
+    if ( mi->flags & Q_DELETED ) continue;
+    for ( j = 0 ; j < MMAXQUANTS ; j++ )
+      if ( (mi->quants[j] != -1) && (GEN_QUANT(mi->quants[j])->flags & mode) )
+        mi->timestamp = global_timestamp;
+  }
+  for ( k = 0 ; k < gen_quant_count ; k++ )
+  { struct gen_quant *q = GEN_QUANT(k);
+    if ( !(q->flags & Q_DELETED) && (q->flags & mode) )
+      q->timestamp = global_timestamp;
+  }
+} /* end quant_stamp() */ 
 
 /********************************************************************
 *

@@ -45,6 +45,9 @@ unfamiliar subsystem. The main routes are:
   (`facet_vector_integral_block()` in `method2.c`). Keep them to the operations and the order of
   the usual functions, so that every bit is the same. `EVOLVER_BLOCKS=off` turns blocks off;
   `check` compares each result with the usual function.
+- `iterate()` leaves out a volume pass on coordinates that have not changed (`reuse.c`). Call
+  `coords_moved()` after any new code that moves vertices during a step. `EVOLVER_REUSE=off`
+  turns this off; `check` repeats the pass and compares every bit.
 - Get the value and gradient of a constraint at a vertex from `eval_constr()` in
   `cnstrnt.c`, which reuses the results of the last projection.
 - Register new energy methods in `basic_gen_methods[]` in `quantity.c`, keeping

@@ -4,6 +4,7 @@ py -3 scripts/iterate-check.py <evolver CLI>
 
 One free vertex starts at x = 0 with energy (x - m)^2/(2m). Its velocity is 1, so a step of scale s ends at x = s
 and the best scale is m. The rollback checks compare a rejected step with the surface before it.
+The reuse checks compare EVOLVER_REUSE=off, on and check (src/reuse.c), and count the volume passes left out.
 """
 from concurrent.futures import ThreadPoolExecutor
 import os
@@ -191,6 +192,49 @@ def jiggle(kind):
     return check
 
 
+CUBE = (root/'fe/cube.fe').read_text()
+# A string around a facet of fixed area.
+CELL = 'string\nspace_dimension 2\nvertices\n1 0 0\n2 2 0\n3 2 1\n4 0 1\nedges\n1 1 2\n2 2 3\n3 3 4\n4 4 1\n' \
+    'faces\n1 1 2 3 4\nbodies\n1 1 volume 2.2\n'
+# A fixed quantity whose integrand counts its evaluations.
+COUNTING = CUBE.replace('\nvertices', """
+parameter hh = 0
+method_instance counter method facet_scalar_integral
+scalar_integrand: `hh := hh + 1`, 0
+method_instance part method facet_scalar_integral
+scalar_integrand: 0.2*z^2 + z/20
+quantity keep fixed = 0.5 global_method counter global_method part
+vertices""", 1)
+# An integrand with a variable, and then also a quantity that is a formula of another one.
+VARIABLE = CUBE.replace('\nvertices', """
+parameter amp = 0.2
+quantity keep fixed = 0.5 method facet_scalar_integral global
+scalar_integrand: amp*z^2 + z/20
+vertices""", 1)
+COMPOUND = VARIABLE.replace('\nvertices', '\nquantity more info_only function 2*keep.value\nvertices', 1)
+
+
+def reuse(name, model, commands, left_out, options=()):
+    """left_out: the least number of passes left out, or 0 if there must be none."""
+    def check():
+        seen, passes = [], []
+        for mode in 'off', 'on', 'check':
+            folder = work/f'reuse-{name}-{mode}'
+            folder.mkdir()
+            (folder/'model.fe').write_text(model)
+            p = subprocess.run([exe, '-p1', *options, 'model.fe'], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=folder,
+                               input=commands + '\nv\nQ\nlist topinfo\nlist vertices\nlist bodies\ndump "after.dmp"\nq\nq\n', timeout=60,
+                               errors='replace', env=dict(env, EVOLVER_REUSE=mode, EVOLVER_PERF=str(folder/'perf')))
+            seen.append((p.returncode, p.stdout, (folder/'after.dmp').read_text()))
+            passes.append(int(re.search(r'CONTENT_PASSES (\d+)', (folder/'perf').read_text())[1]))
+        off, on, again = passes
+        saved = off - on
+        ok = seen[0][0] == 0 and seen[0] == seen[1] == seen[2] and off == again and 'ERROR' not in seen[0][1] \
+            and (saved >= left_out if left_out else saved == 0)
+        return ok, (passes, [a == seen[0] for a in seen], seen[2][1][-300:])
+    return check
+
+
 CHECKS = {
     'the best step at the limit is kept (FIX-262)': best(1, .5, 1, 1),
     'the same with a limit of 0.25': best(.25, .125, .25, .25),
@@ -215,6 +259,21 @@ CHECKS = {
     'check_increase sees the jiggled energy (FIX-266)': jiggle('rejected'),
     'a fixed step reports the jiggled energy (FIX-266)': jiggle('fixed'),
     'an optimizing step keeps its jiggle': jiggle('optimizing'),
+    'reuse: one volume pass less in each step': reuse('cube', CUBE, 'r 2\ng 6', 6),
+    'reuse: with named quantities': reuse('quantities', CUBE, 'r 2\ng 6', 6, ['-q']),
+    'reuse: a jiggled surface is measured': reuse('jiggle', CUBE, 'r 2\njiggle_temperature := 0.05\njiggle on\ng 6', 6),
+    'reuse: a popped surface is measured': reuse('pop', CUBE, 'r 2\nm .002\nautochop := .2; autochop on\nautopop on\ng 6', 6),
+    'reuse: rejected steps': reuse('rejected', CUBE, 'r 2\nm 3\ncheck_increase on\ng\nm .1\ng 3', 3),
+    'reuse: fixed steps with runge_kutta': reuse('kutta', CUBE, 'r 2\nm .1\nrunge_kutta on\ng 5', 5),
+    'reuse: volumes far from their targets': reuse('far', CUBE, 'r 2\ng 3\nbody[1].target := 3\ng 3\nm .5\ng 3', 9),
+    'reuse: coordinates written between steps': reuse('between', CUBE, 'r 2\ng 2\nvertex[1].x -= .2\ng 2\nvertex[2].x += .1\ng', 5),
+    'reuse: the ideal gas model': reuse('gas', VARIABLE.replace('\nvertices', '\npressure 1\nvertices', 1), 'r 2\ng 6', 1),
+    'reuse: a torus': reuse('torus', (root/'fe/twointor.fe').read_text(), 'r\ng 5', 5),
+    'reuse: a formula with a variable': reuse('variable', VARIABLE, 'r 2\ng 3\namp := .22\ng 3', 6),
+    'reuse: a variable that is optimized': reuse('optimized', VARIABLE.replace('parameter amp', 'optimizing_parameter amp'), 'r 2\ng 3', 1),
+    'reuse: none for a formula with side effects': reuse('counting', COUNTING, 'r 2\ng 5\nprint hh', 0),
+    'reuse: none for a compound quantity': reuse('compound', COMPOUND, 'r 2\ng 5', 0),
+    'reuse: none for strings around facets': reuse('string', CELL, 'r\ng 5', 0),
 }
 with ThreadPoolExecutor(8) as pool:
     results = list(pool.map(lambda c: c(), CHECKS.values()))

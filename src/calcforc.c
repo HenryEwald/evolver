@@ -665,6 +665,11 @@ REAL calc_content (
   mesh_cache_ready();
   ef_ready();
   PERF_BEGIN(PERF_CONTENT);
+  if ( content_known(mode) )
+  { quant_stamp(mode);
+    FOR_ALL_BODIES(b_id) ;  /* leaves b_id as below */
+    goto have_content;
+  }
   PERF_COUNT(PERF_CONTENT_PASSES,1);
 
   /* starting body volumes */
@@ -757,8 +762,9 @@ REAL calc_content (
   }
 
   web.vol_flag = 1;
+  content_done(mode);
 
-
+have_content:
   /* get total deviation from constraints */
   if ( !everything_quantities_flag && !web.pressure_flag ) 
   { FOR_ALL_BODIES(bi_id)

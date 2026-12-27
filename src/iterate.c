@@ -178,6 +178,7 @@ void iterate()
 
   PERF_BEGIN(PERF_ITERATE);
   iterate_flag = 1;  /* for interrupt handler */
+  reuse_begin();
 
   if ( web.diffusion_flag ) 
   { /* save_coords() comes later and does not keep the targets */
@@ -268,13 +269,17 @@ void iterate()
     autopop_detect(web.scale);
     changed = autopop_count || autochop_count;
     if ( changed )
-    { autopop_pop();
+    { reuse_end();  /* popping moves vertices in many places */
+      autopop_pop();
       autochop_chop();
+      reuse_begin();
     }
     autopop_cleanup();   
     if ( changed || (edges != web.skel[EDGE].count) ||
              (facets != web.skel[FACET].count) )
+    { coords_moved();
       recalc_energy();
+    }
   }
 
   if ( fixed_constraint_flag ) calc_content(Q_FIXED);
@@ -327,6 +332,7 @@ void iterate()
 #endif
   if ( !quiet_go_flag ) outstring(msg);
 
+  reuse_end();
   vgrad_end();
   unsave_coords(&saved,SAVE_IN_ATTR);
   update_display();
@@ -346,6 +352,7 @@ iterate_error_exit:
   if ( count_fixed_vol() || web.pressure_flag ) calc_content(Q_FIXED);
   calc_pressure();
   calc_energy();  /* energy after motion */
+  reuse_end();
   unsave_coords(&saved,SAVE_IN_ATTR);
   iterate_flag = old_flag; /* for interrupt handler */
   update_display();
@@ -589,6 +596,7 @@ void move_vertices(
   partner_move(); /* in case doing partners */
 
   center_arc_midpoints();
+  coords_moved();
   PERF_END(PERF_MOVE);
 
   project_all(1, mode);
@@ -747,6 +755,7 @@ void project_all(
 
   /* TESTING new feature */
   detect_bdry_hits();
+  coords_moved();
  
   /* enforce volume constraints also; keep conjugate gradient under control */
   if ( mode && fixed_constraint_flag ) 
@@ -1013,6 +1022,7 @@ void local_restore_coords(
     }
 
   global_timestamp++;
+  coords_moved();
 } /* end restore_coords() */
 
 /******************************************************************
@@ -1133,6 +1143,7 @@ void jiggle()
         for ( j = 0 ; j < SDIM ; j++ )
           x[j] += gaussian()*web.temperature*web.max_len*overall_size;
      }
+  coords_moved();
   outstring("One jiggle done.\n");
 } // end jiggle()
 
@@ -1258,6 +1269,7 @@ get_amp:
         for ( j = 0 ; j < SDIM ; j++ )
           x[j] += amp[j]*mag;
      }
+  coords_moved();
   outstring("One long jiggle done.\n");
 } /* end long_jiggle() */
 

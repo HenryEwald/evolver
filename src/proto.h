@@ -581,6 +581,7 @@ int new_quantity_alloc(void);
 void free_quantity(struct gen_quant *);
 void add_quantity (element_id,char*,char*);
 REAL calc_quants (int); 
+void quant_stamp (int);
 void graph_edge_transforms ( struct graphdata *, edge_id );
 void graph_facet_transforms ( struct graphdata *, facet_id );
 void other_stuff (struct treenode *,int*,int*,element_id,REAL*,struct locallist_t*);
@@ -974,6 +975,7 @@ void ef_init (void);
 void ef_ready (void);
 void ef_drop (struct expnode *);
 void ef_drop_all (void);
+int ef_state (REAL *);
 int ef_eval (struct expnode *,REAL *,int,int,REAL *,REAL *,REAL **);
 int ef_eval_at (struct expnode *,REAL *,vertex_id,REAL *,REAL *,int);
 void ef_check (struct expnode *,REAL *,int,int,REAL *,REAL *,REAL **);
@@ -987,6 +989,14 @@ void point_formulas (struct expnode **,REAL **,element_id,struct gauss_block *,
    int,int,int,int);
 void edge_formulas (struct expnode **,REAL *,REAL *,edge_id,struct edge_block *,
    int,int);
+
+/* in reuse.c */
+void reuse_init (void);
+void reuse_begin (void);
+void reuse_end (void);
+void coords_moved (void);
+int content_known (int);
+void content_done (int);
 
 /* in quantblk.c */
 void quant_block_init (void);

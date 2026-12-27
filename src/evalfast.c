@@ -1459,6 +1459,7 @@ struct ef_entry
   int nform;            /* above 1 for a group */
   struct treenode *keys[MAXCOORD]; /* the trees; keys[0] is key */
   int group;            /* entry of the group that the tree is in, or 0 */
+  int plain;            /* 1 if it can be compiled, -1 if not, 0 if unknown */
   int nglobals;
   int *globals;         /* name of each global variable in the formula */
   int refused[EF_ORDERS];
@@ -1477,6 +1478,7 @@ static int ef_room;
 static struct ef_entry *ef_table;  /* entry 0 is not used */
 static int ef_pass;                /* number of the present pass */
 static int ef_wanted;              /* whether ef_ready() may have to compile */
+static int ef_unlisted;            /* whether a formula of the model has no entry */
 
 #ifdef __GNUC__
 #define EF_COUNT(n,k) __atomic_add_fetch(&(n),(k),__ATOMIC_RELAXED)
@@ -1635,14 +1637,20 @@ static void ef_request(
   struct ef_entry *e;
   int n,count;
 
-  if ( ex == NULL || ex->start == NULL || !(ex->flag & USERCOPY) ||
-       ex->start[1].type != SETUP_FRAME_NODE ) return;
+  if ( ex == NULL || ex->start == NULL ) return;
+  if ( !(ex->flag & USERCOPY) || ex->start[1].type != SETUP_FRAME_NODE )
+  { ef_unlisted = 1;
+    return;
+  }
   n = ex->start[1].op1.intval;
   if ( n > 0 && n < ef_entries && ef_table[n].key == ex->start ) return;
 
   for ( node = ex->start+2, count = 0 ; node->type != FINISHED_NODE ; node++ )
     if ( node->type == PUSHGLOBAL_NODE || node->type == PUSH_PERM_GLOBAL_NODE )
-    { if ( (node->op1.name_id & ~GLOBMASK) == LOCALVAR ) return;
+    { if ( (node->op1.name_id & ~GLOBMASK) == LOCALVAR )
+      { ef_unlisted = 1;
+        return;
+      }
       count++;
     }
 
@@ -1725,6 +1733,7 @@ static void ef_scan(void)
 { int i,j;
 
   ef_unscanned = 0;
+  ef_unlisted = 0;
   for ( i = 0 ; i < web.maxcon ; i++ )
   { struct constraint *con = GETCONSTR(i);
     if ( !(con->attr & IN_USE) ) continue;
@@ -1845,6 +1854,48 @@ static void ef_make(
   s->tape = tape;
   e->recent[order] = k;
 } /* end ef_make() */
+
+/*****************************************************************
+*
+*  function: ef_state()
+*
+*  purpose:  Writes gravity and the global variables in the formulas of the
+*            model to the list and returns their number.  With these the same,
+*            the formulas give the same values at the same points.  Returns -1
+*            if that is not sure: every formula has to be one that can be
+*            compiled, which also means that it has no side effects.
+*            Only counts them if the list is NULL.  For the thread that runs
+*            commands, after ef_ready().
+*/
+
+int ef_state(
+  REAL *list
+)
+{ int n,i;
+  int count = 1;
+
+  if ( ef_mode == EF_TREE || ef_unscanned || ef_unlisted ) return -1;
+  if ( list ) list[0] = EF_GRAV;
+  for ( n = 1 ; n < ef_entries ; n++ )
+  { struct ef_entry *e = ef_table + n;
+    if ( e->key == NULL || e->nform > 1 ) continue;
+    if ( e->plain == 0 )
+    { struct expnode ex;
+      struct expnode *formula = &ex;
+      struct ef_tape *tape;
+      memset((char *)&ex,0,sizeof(ex));
+      ex.start = e->key;
+      e->plain = ef_compile(&formula,1,0,0,&tape) ? 1 : -1;
+      ef_free(tape);
+    }
+    if ( e->plain < 0 ) return -1;
+    if ( list == NULL ) count += e->nglobals;
+    else
+      for ( i = 0 ; i < e->nglobals ; i++, count++ )
+        if ( !ef_global(e->globals[i],0,list+count) ) return -1;
+  }
+  return count;
+} /* end ef_state() */
 
 /*****************************************************************
 *

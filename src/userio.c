@@ -1154,6 +1154,7 @@ void kb_error(
            its callbacks installed; put the screen device back. */
         graph_callbacks_unwind();
         perf_abort_all();
+        reuse_end();
         dump_unwind();
         if ( subshell_depth == 0 )
           temp_free_all();
@@ -1294,6 +1295,7 @@ bailout:
   }
   #endif
   perf_abort_all();
+  reuse_end();
   if ( subshell_depth == 0 )
      temp_free_all();      
   if ( list && (list != permlist) )
