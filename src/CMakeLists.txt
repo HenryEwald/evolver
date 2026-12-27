@@ -16,6 +16,26 @@ if (NOT WIN32 OR CYGWIN)
   set (allocaSource alloca.c)
 endif ()
 
+# Keep a*b+c as two rounded operations on every target processor.
+if (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+  set (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -ffp-contract=off")
+endif ()
+
+# Link-time optimization, in Release builds with GCC only.
+option(EVOLVER_LTO "Use link-time optimization in GCC Release builds" ON)
+set (ltoLaunch)
+if (EVOLVER_LTO AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
+  set (ltoFlag -flto)
+  if (CMAKE_GENERATOR MATCHES "Makefiles")
+    # GCC runs the parallel part of the link through make, which Windows kits
+    # call mingw32-make. A serial link takes six times as long.
+    set (ltoFlag -flto=8)
+    set (ltoLaunch "\"${CMAKE_COMMAND}\" -E env \"MAKE=${CMAKE_MAKE_PROGRAM}\"")
+  endif ()
+  # CMake passes the compile flags to the link step too.
+  set (CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} ${ltoFlag}")
+endif ()
+
 set (targetName evolver)
 
 include_directories (
@@ -144,6 +164,12 @@ add_executable (evolver
   zoom.c
 )
 
+if (ltoFlag)
+  # The checks that take --objects link these files without LTO.
+  target_compile_options(evolver PRIVATE $<$<CONFIG:Release>:-ffat-lto-objects>)
+  set_target_properties(evolver PROPERTIES RULE_LAUNCH_LINK "${ltoLaunch}")
+endif ()
+
 if (METIS_FOUND)
   add_definitions(-DMETIS)
   include_directories(${METIS_INCLUDE_DIR})
@@ -180,6 +206,9 @@ if (EVOLVER_BUILD_ENGINE)
   target_compile_definitions(evolver-engine PRIVATE EVOLVER_BRIDGE EVOLVER_HEADLESS
     CJSON_NESTING_LIMIT=16)
   target_link_libraries(evolver-engine ${CMAKE_THREAD_LIBS_INIT} ${METIS_LIBRARIES})
+  if (ltoFlag)
+    set_target_properties(evolver-engine PROPERTIES RULE_LAUNCH_LINK "${ltoLaunch}")
+  endif ()
   if (WIN32 AND NOT CYGWIN)
     target_link_libraries(evolver-engine ws2_32 shell32 psapi)
   elseif (UNIX)

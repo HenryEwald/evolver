@@ -6278,3 +6278,19 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-26 (fix-ledger relay, task 50)
 - Triage: Ctrl+End is a shortcut and needs the active window. second-order still had the 120 ms wait that FIX-460 replaced elsewhere; this cause was read from the code, not traced in the failed run.
 - Status: Fixed in 6cfef269, [checks](validation/fix-ledger/final/merge-main.txt)
+
+### FIX-466: delete_facet writes one element past its local array
+
+- Date: 2026-12-26
+- Build: 812d3637
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: a Release build of the engine with TDM-GCC 10.3.
+- Observed: GCC warns "iteration 2 invokes undefined behavior". The loop writes fe[3], and fe has 3 elements.
+- Expected: no write outside the array.
+- Evidence: src/trirevis.c:706
+- Workaround: none needed so far; deleting 655 facets of cube.fe gives the same dump with and without link-time optimization
+- Session: Claude Code, 2026-12-26 (engine overhaul relay, task 5)
+- Triage: read from the code and the warning; no wrong result seen.
+- Status: open

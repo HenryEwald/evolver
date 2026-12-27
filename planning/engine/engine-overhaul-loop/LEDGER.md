@@ -58,8 +58,8 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 1 Branch and baseline | done | `100021f3` | |
 | 2 Phase timer | done | `123e4bf0` | `validation/engine-overhaul/task-02-phase-timer/checks.txt` |
 | 3 Benchmarks | done | `ddbae577` | `validation/engine-overhaul/baseline.md`; `scripts/perf/` |
-| 4 Accuracy gate | done | this commit | `validation/engine-overhaul/task-04-accuracy-gate/checks.txt`; `scripts/perf/gate.ps1` |
-| 5 Link-time optimization | todo | | |
+| 4 Accuracy gate | done | `812d3637` | `validation/engine-overhaul/task-04-accuracy-gate/checks.txt`; `scripts/perf/gate.ps1` |
+| 5 Link-time optimization | done | this commit | 10.9% on the geometric mean; `validation/engine-overhaul/task-05-link-time-optimization/checks.txt` |
 | 6 Topology cache | todo | | |
 | 7 Linear film loops | todo | | |
 | 8 Other models | todo | | |
@@ -94,6 +94,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | Phase | plug | sleeve | enddrop | cube7 | plugr Newton step |
 |---|---|---|---|---|---|
 | A | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| B | 1.11 | 1.14 | 1.10 | 1.12 | not measured |
 
 ## Known failures at the baseline
 None.
@@ -116,6 +117,8 @@ None.
 | 7 | Known-answer limits come from four baseline runs (as is, and nudged three times) | Two pressures and two heights depend on how far the solver converged |
 | 7 | `sessile-90` uses gradients only | `hessian` converts to named quantities, which would hide an error in the film gravity force |
 | 7 | Prism references pass on their audits, not their exit code | They never reached an equilibrium, also in their recorded runs |
+| 8 | `EVOLVER_LTO` is ON by default for GCC Release, with a parallel link (`-flto=8`) | A serial link made the full rebuild 2.96 times as long, too near the limit of 3; now 1.35 times |
+| 8 | CLI objects also hold machine code, and the six `--objects` checks link with `-fno-lto` | Their probe links would each run a full LTO link |
 
 ## Tried and dropped
 | Session | What | Result |

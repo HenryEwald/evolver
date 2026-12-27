@@ -460,6 +460,11 @@ cmake -S . -B build-native-270 -G 'MinGW Makefiles' `
 cmake --build build-native-270 --parallel 2
 ```
 
+GCC Release builds use link-time optimization, which makes the engine about 10%
+faster with the same results. Add `-DEVOLVER_LTO=OFF` to turn it off, for example
+for quicker rebuilds. The link prints some `ltrans.o] Error 1 (ignored)` lines on
+Windows; they are harmless. Debug builds never use it.
+
 After building/deploying the Qt kit below, launch from the repository root:
 
 ```powershell

@@ -32,6 +32,10 @@ unfamiliar subsystem. The main routes are:
 - Register new energy methods in `basic_gen_methods[]` in `quantity.c`, keeping
   value, gradient, and Hessian implementations consistent.
 - Add new C files explicitly to `CMakeLists.txt`; the build does not glob sources.
+- GCC Release builds use link-time optimization (`EVOLVER_LTO`, default ON). Turn it
+  off with `cmake -S . -B <build> -DEVOLVER_LTO=OFF`. CLI objects also hold machine
+  code, so link them outside CMake with `-fno-lto`.
+- `-ffp-contract=off` is always set. Add no flag that changes floating-point results.
 
 ## Engine bridge
 

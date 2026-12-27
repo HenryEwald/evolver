@@ -219,7 +219,7 @@ def faults():
     suffix = '*.obj' if os.name == 'nt' else '*.o'
     listing = work/'objects.rsp'
     listing.write_text('\n'.join('"%s"' % f.as_posix() for f in objects.glob(suffix)))
-    p = subprocess.run([arg.cc, '-O1', str(root/'scripts'/'dump-fault.c'), '@' + str(listing), '-o', str(program),
+    p = subprocess.run([arg.cc, '-O1', '-fno-lto', str(root/'scripts'/'dump-fault.c'), '@' + str(listing), '-o', str(program),
                         *('-Wl,--wrap=' + w for w in wraps), *libs], capture_output=True, text=True, cwd=work)
     if p.returncode:
         check(False, 'the fault build links', p.stderr)
