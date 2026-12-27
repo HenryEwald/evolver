@@ -6797,3 +6797,13 @@ Task 31. Evidence is in
   of forces and gradients, forms to vectors (not with a metric), and the test for kept volumes.
 - Still in one thread: strings and simplices, the built-in Hessians, conjugate gradient sums.
 - cube7 at p8 is 4.0 times as fast as p1, so the target of phase H (3 times) is met.
+
+## D-292 - Exceptions accepted for the Newton driver (2026-12-27)
+
+Task 20. The user accepted the driver (`43487054`) with two exceptions to its "Done when":
+
+- `p5_AR1.5_th40_sleeve.fe` need not converge. It has no equilibrium: it pinches off into two end drops.
+- sessile and bridge may end above `g 2000` (1.1e-5 and 0.8e-6, relative). `solve` moves vertices along the
+  normals, as the plan requires, while `g` also slides them along the film.
+
+plug, circleplug and tankring meet both points. `scripts/solve-check.py` holds the accepted limits.
