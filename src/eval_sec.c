@@ -262,7 +262,7 @@ static void eval_second_nodes(
              { struct global *g = globals(node->op1.name_id);
                int i,j;
                if ( g->flags & FILE_VALUES )
-               (++stacktop)->value = g->value.file.values[int_val];
+               (++stacktop)->value = g->value.file.values[file_element];
                else if ( g->flags & STRINGVAL )
                (++stacktop)->value = 0.0;
                else

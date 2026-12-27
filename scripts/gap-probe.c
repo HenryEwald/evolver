@@ -134,12 +134,10 @@ void __wrap_do_dump(char *name)
       for ( i = 0 ; i < SDIM ; i++ ) { kept[a][i] = force[a][i]; force[a][i] = 0; }
     }
     constr_springs(edge);
-    { REAL plain_grad[2][MAXCOORD], before = web.spring_energy;
+    { REAL plain_grad[2][MAXCOORD], builtin = 0;
       REAL e = energy(x, plain_grad, NULL);
-      web.spring_energy = 0;
-      constr_spring_energy(edge);
-      if ( fabs(web.spring_energy - e) > worst_same ) worst_same = fabs(web.spring_energy - e);
-      web.spring_energy = before;
+      constr_spring_energy(edge, &builtin);
+      if ( fabs(builtin - e) > worst_same ) worst_same = fabs(builtin - e);
       if ( fabs(value - e) > worst_same ) worst_same = fabs(value - e);
       for ( a = 0 ; a < 2 ; a++ )
         for ( i = 0 ; i < SDIM ; i++ )

@@ -219,6 +219,7 @@ void read_parameter()
       }
       fclose(pfd);
       p->flags |= FILE_VALUES;
+      file_values_flag = 1;
       tok = yylex();
     }
     else

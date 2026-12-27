@@ -180,6 +180,8 @@ void thread_save_coords(void);
 void thread_restore_coords(void);
 void thread_calc_facet_volume(void);
 void thread_calc_edge_con_volume(void);
+void thread_calc_edge_energy(void);
+void thread_gap_energy(void);
 void thread_calc_edges(void);
 void torus_period_init(void);
 void set_eigenvalue_list_global(REAL*,int);
@@ -281,6 +283,7 @@ int myunlock_element(element_id);
 void thread_launch(int,int);
 void worker_error(int,char*,int);
 void run_task(struct thread_data *);
+void run_main_task(void);
 void thread_project_all(int);
 void thread_calc_facet_energy(void);
 void thread_calc_facet_forces(void);
@@ -907,7 +910,7 @@ REAL calc_content (int);
 void local_calc_content (int);
 int equal_constr (element_id ,element_id);
 void bdry_spring_energy (edge_id);
-void constr_spring_energy (edge_id);
+int constr_spring_energy (edge_id,REAL *);
 void torus_cells(void);
 void torus_edge_clip (struct graphdata *,int );                          
 void torus_arc_clip (struct graphdata *,int );                          
@@ -1099,6 +1102,20 @@ static __inline void add_total_energy(REAL energy)
   if ( s && s->open ) run_sum(&s->energy,&s->energy_rest,energy);
   else binary_tree_add(web.total_energy_addends,energy);
 }
+/* Add to the total itself and not to the sums of a run, as edge_energy_l() and
+   facet_energy_q() always did.  Threads save it for the main thread, which
+   has to call add_products() after such a pass. */
+static __inline void add_plain_energy(REAL energy)
+{
+#ifdef THREADS
+  struct thread_data *data = threadflag ? GET_THREAD_DATA : NULL;
+  if ( data && data->task_running )
+  { save_product(data,0,0,energy);
+    return;
+  }
+#endif
+  web.total_energy = web.total_energy + energy;
+}
 static __inline void add_total_area(REAL area)
 { struct thread_data *data = threadflag ? GET_THREAD_DATA
                                         : &default_thread_data;
@@ -1143,7 +1160,7 @@ void facet_energy_l (facet_id,int);
 void facet_force_l_hi_d (facet_id );
 void facet_energy_l_hi_d (facet_id);
 void facet_volume_l (facet_id );
-void facet_volume_energy_l (facet_id );
+void facet_volume_energy_l (facet_id, struct run_sums * );
 void film_grad_l (void );
 void film_bdry_grad (void );
 void film_constr_grad (void );

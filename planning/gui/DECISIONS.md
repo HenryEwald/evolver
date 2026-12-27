@@ -6753,3 +6753,21 @@ First part of the rest of Task 29. Evidence is in
   serial order (`add_products()`). Sums by run would change the digits of one thread as well.
 - The memory for constraint gradients stays from one step to the next and after the command.
 - plugr at p8 is now 1.35 to 1.40 times as fast as p1. The target of 2 stays with the second part.
+
+## D-289 - Threads without shared writes (2026-12-27)
+
+Second part of the rest of Task 29. Evidence is in
+`planning/engine/validation/engine-overhaul/task-29-quantity-gradients/checks-launches.txt`.
+
+- The launches were not the cost. At p8 the same work took 2 to 8 times the processor time of p1,
+  because the threads wrote to the same lines of memory for every facet: the global `int_val`, and
+  the sums of neighbouring threads. The element number for `PARAMETER_FILE` values is now
+  `file_element`, one per thread and written only if a model has such values.
+- Each thread first takes the same runs in every pass, then those that others have left.
+- The main thread is worker 0. It used to wait and keep a processor busy.
+- With threads, too, the last volume pass adds up the energy. Gap and edge energies run in threads.
+- Workers get the floating point settings of the main thread. Windows starts a thread with less x87
+  precision, which `pow()` of MinGW uses, so a formula with `x**1.5` had other last digits there.
+- `facet_energy_q()` lost energy at p > 1, since all threads added to one variable (mound.fe with
+  `M 2; g 10`: 4.466 instead of 4.400). It now goes through `add_plain_energy()`.
+- plugr at p8 is 2.2 to 2.8 times as fast as p1, so the target of Task 29 is met.

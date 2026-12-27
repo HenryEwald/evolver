@@ -592,7 +592,7 @@ void calc_constr_force_v(vertex_id v_id)
   int sign;
   REAL fval,deriv[MAXCOORD];
 
-  int_val = ordinal(get_original(v_id))+1;  /* for eval  of file parameters */
+  SET_FILE_ELEMENT(v_id);
   f = get_force(v_id);
   coord = get_coord(v_id);
   if ( get_vattr(v_id) & NEGBOUNDARY ) sign = -1;
@@ -633,7 +633,7 @@ void calc_constr_force_e(edge_id e_id)
   vertex_id headv,tailv;
   conmap_t *conmap;
 
-  int_val = ordinal(get_original(e_id))+1;  /* for eval  of file parameters */
+  SET_FILE_ELEMENT(e_id);
   if ( web.modeltype == QUADRATIC )
   { constr_edge_force_q(e_id);
     return;
@@ -693,7 +693,7 @@ void calc_constr_energy_v(vertex_id v_id)
   conmap_t *conmap = get_v_constraint_map(v_id);
   struct constraint *constr;
 
-  int_val = ordinal(get_original(v_id))+1;  /* for eval  of file parameters */
+  SET_FILE_ELEMENT(v_id);
   for ( j = 1 ;  j <= (int)conmap[0] ; j++ )
   { constr = get_constraint(conmap[j]);
     if ( !(constr->attr & CON_ENERGY) || (constr->compcount != 1) ) continue;
@@ -726,7 +726,7 @@ void calc_constr_energy_e(edge_id e_id)
   vertex_id headv,tailv;
   conmap_t *conmap;
 
-  int_val = ordinal(get_original(e_id))+1;  /* for eval  of file parameters */
+  SET_FILE_ELEMENT(e_id);
   if ( web.modeltype == QUADRATIC )
   { constr_edge_energy_q(e_id);
     return;
@@ -790,7 +790,7 @@ void calc_constr_content_v(vertex_id v_id)
 
   if ( !valid_id(e_id) ) return;  /* not on a cell */
 
-  int_val = ordinal(get_original(v_id))+1;  /* for eval  of file parameters */
+  SET_FILE_ELEMENT(v_id);
   conmap = get_v_constraint_map(v_id); /* only hit constraints */
   
   content_rank_range(conmap,1,&min_rank,&max_rank);
@@ -916,7 +916,7 @@ void calc_constr_content_e(edge_id e_id)
         RECOVERABLE);
 
 
-  int_val = ordinal(get_original(e_id))+1;  /* for eval  of file parameters */
+  SET_FILE_ELEMENT(e_id);
   conmap = get_e_constraint_map(e_id); 
   if ( get_eattr(e_id) & NEGBOUNDARY ) sign = -1;
   else sign = 1;
@@ -983,22 +983,21 @@ void calc_constr_content_e(edge_id e_id)
 *                forces; see gap_edge() in method4.c.
 */
 
-void constr_spring_energy(edge_id e_id)
+/* Returns 0 if the edge has none. */
+int constr_spring_energy(edge_id e_id, REAL *energy)
 {
-  REAL sprenergy;
   REAL s[MAXCOORD],*x[2];
   vertex_id v[2];
 
-  if ( !gap_applies(e_id) ) return;
+  if ( !gap_applies(e_id) ) return 0;
   v[0] = get_edge_tailv(e_id);
   v[1] = get_edge_headv(e_id);
   x[0] = get_coord(v[0]);
   x[1] = get_coord(v[1]);
   get_edge_side(e_id,s);
 
-  sprenergy = gap_edge(e_id,v,x,s,1,1.0,NULL,NULL);
-  add_total_energy(sprenergy);
-  web.spring_energy += sprenergy;
+  *energy = gap_edge(e_id,v,x,s,1,1.0,NULL,NULL);
+  return 1;
 
 } // end constr_spring_energy()
 
@@ -1052,7 +1051,7 @@ void constr_edge_energy_q(edge_id e_id)
   int sign;
   REAL gpt[MAXCOORD];
           
-  int_val = ordinal(get_original(e_id))+1;  /* for eval  of file parameters */
+  SET_FILE_ELEMENT(e_id);
   conmap = get_e_constraint_map(e_id);
   get_edge_side(e_id,side);
   if ( get_eattr(e_id) & NEGBOUNDARY ) sign = -1;
@@ -1120,7 +1119,7 @@ void constr_edge_force_q(edge_id e_id)
   REAL gpt[MAXCOORD];
   REAL *force[EDGE_CTRL];
           
-  int_val = ordinal(get_original(e_id))+1;  /* for eval  of file parameters */
+  SET_FILE_ELEMENT(e_id);
   conmap = get_e_constraint_map(e_id);
   get_edge_side(e_id,side);
   if ( get_eattr(e_id) & NEGBOUNDARY ) sign = -1;
@@ -1198,7 +1197,7 @@ void constr_edge_content_q(edge_id e_id)
   facetedge_id first_fe;
   int n,min_rank,max_rank;
           
-  int_val = ordinal(get_original(e_id))+1;  /* for eval  of file parameters */
+  SET_FILE_ELEMENT(e_id);
   conmap = get_e_constraint_map(e_id);
   get_edge_side(e_id,side);
   if ( get_eattr(e_id) & NEGBOUNDARY ) sign = -1;
@@ -1332,7 +1331,7 @@ void constr_vol_grad_q(edge_id e_id)
   REAL gpt[MAXCOORD];
   int min_rank,max_rank;
 
-  int_val = ordinal(get_original(e_id))+1;  /* for eval  of file parameters */
+  SET_FILE_ELEMENT(e_id);
   /* get basic edge data */          
   conmap = get_e_constraint_map(e_id);
   if ( get_eattr(e_id) & NEGBOUNDARY ) sign = -1;

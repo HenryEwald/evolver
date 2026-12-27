@@ -27,10 +27,54 @@ void thread_calc_facet_energy()
 } // end thread_calc_facet_energy()
 
 static void film_edge_energy(edge_id);
+static int content_ahead;  /* whether the content loops add up the energy too */
 
-static void thread_calc_edge_energy()
+void thread_calc_edge_energy()
 { FOR_ALL_EDGE_RUNS(film_edge_energy(*idptr))
 } // end thread_calc_edge_energy()
+
+#ifdef THREADS
+/* What add_plain_energy() saved in the threads */
+static void plain_energy(int row, int col, REAL energy)
+{ web.total_energy = web.total_energy + energy;
+}
+#endif
+
+/*******************************************************************
+*
+*  Functions: gap_energies(), thread_gap_energy()
+*
+*  Purpose:  The built-in gap energy of all edges on convex constraints.
+*            Threads save the energies, so that the sums stay those of the
+*            loop in one thread.
+*/
+
+static void add_gap_energy(int row, int col, REAL energy)
+{ add_total_energy(energy);
+  web.spring_energy += energy;
+}
+
+#ifdef THREADS
+void thread_gap_energy(void)
+{ REAL energy;
+  FOR_ALL_EDGE_RUNS(
+    if ( constr_spring_energy(*idptr,&energy) )
+      save_product(run_data,0,0,energy))
+} // end thread_gap_energy()
+#endif
+
+static void gap_energies(void)
+{ edge_id e_id;
+  REAL energy;
+
+  if ( threadflag )
+  { thread_launch(TH_GAP_ENERGY,EDGE);
+    add_products(add_gap_energy);
+  }
+  else
+    FOR_ALL_EDGES(e_id)
+      if ( constr_spring_energy(e_id,&energy) ) add_gap_energy(0,0,energy);
+} // end gap_energies()
 
 /* Whether the facet functions also add to variables that the threads share,
    the curvature of the vertices or the area without the metric. */
@@ -191,7 +235,9 @@ void local_calc_energy()
     if ( ahead )
       energy_ahead_film();
     else if ( threadflag && !FACETS_SHARE )
-      thread_launch(TH_CALC_FACET_ENERGY,FACET);
+    { thread_launch(TH_CALC_FACET_ENERGY,FACET);
+      add_products(plain_energy);
+    }
     else if ( USE_RUNS )
     { runs_begin(FACET);
       thread_calc_facet_energy();
@@ -205,6 +251,10 @@ void local_calc_energy()
     }
 
     if ( ahead ) ;
+    else if ( threadflag && !FACETS_SHARE )
+    { thread_launch(TH_CALC_EDGE_ENERGY,EDGE);
+      add_products(plain_energy);
+    }
     else if ( USE_RUNS )
     { runs_begin(EDGE);
       thread_calc_edge_energy();
@@ -239,8 +289,7 @@ void local_calc_energy()
     }
     if ( web.maxcon > 0 )
     { PERF_VISIT(EDGE);
-      FOR_ALL_EDGES(e_id)
-        constr_spring_energy(e_id);
+      gap_energies();
     }
     PERF_END(PERF_GAP);
   }
@@ -860,26 +909,18 @@ void  local_calc_content (
     { edge_id e_id;
 
       PERF_VISIT(FACET); PERF_VISIT(EDGE);
+      content_ahead = ahead;
       if ( threadflag )
         thread_launch(TH_CALC_FACET_VOLUME,FACET);
       else if ( USE_RUNS )
       { runs_begin(FACET);
-        if ( !ahead )
-          thread_calc_facet_volume();
-        else if ( (calc_facet_volume == facet_volume_l) && !web.wulff_flag &&
-             (calc_facet_energy == facet_energy_l) && !web.symmetry_flag )
-          FOR_ALL_FACET_RUNS(facet_volume_energy_l(*idptr))
-        else
-          FOR_ALL_FACET_RUNS(
-          { (*calc_facet_volume)(*idptr);
-            (*calc_facet_energy)(*idptr,ALL_ENERGIES);
-          })
+        thread_calc_facet_volume();
         runs_finish();
       }
       else if ( ahead )
       { if ( (calc_facet_volume == facet_volume_l) && !web.wulff_flag &&
              (calc_facet_energy == facet_energy_l) && !web.symmetry_flag )
-          MESH_FOR_ALL_FACETS(f_id,facet_volume_energy_l(f_id))
+          MESH_FOR_ALL_FACETS(f_id,facet_volume_energy_l(f_id,NULL))
         else
           MESH_FOR_ALL_FACETS(f_id,
         { (*calc_facet_volume)(f_id);
@@ -893,16 +934,15 @@ void  local_calc_content (
         (*calc_facet_volume)(f_id);
 
       if ( threadflag )
-        thread_launch(TH_CALC_EDGE_CON_VOLUME,EDGE);
+      { thread_launch(TH_CALC_EDGE_CON_VOLUME,EDGE);
+        if ( ahead )
+        { add_products(plain_energy);
+          energy_ahead_end();
+        }
+      }
       else if ( USE_RUNS )
       { runs_begin(EDGE);
-        if ( ahead )
-          FOR_ALL_EDGE_RUNS(
-          { film_edge_content(*idptr);
-            film_edge_energy(*idptr);
-          })
-        else
-          thread_calc_edge_con_volume();
+        thread_calc_edge_con_volume();
         runs_finish();
         if ( ahead ) energy_ahead_end();
       }
@@ -937,12 +977,21 @@ void  local_calc_content (
 *
 * function: thread_calc_facet_volume()
 *
-* purpose: thread-friendly calculation of classic facet volume.
+* purpose: thread-friendly calculation of classic facet volume, and of the
+*          energy if content_ahead is set.
 */
 
 void thread_calc_facet_volume()
-{
-  FOR_ALL_FACET_RUNS((*calc_facet_volume)(*idptr))
+{ if ( !content_ahead )
+    FOR_ALL_FACET_RUNS((*calc_facet_volume)(*idptr))
+  else if ( (calc_facet_volume == facet_volume_l) && !web.wulff_flag &&
+            (calc_facet_energy == facet_energy_l) && !web.symmetry_flag )
+    FOR_ALL_FACET_RUNS(facet_volume_energy_l(*idptr,run_data->sums))
+  else
+    FOR_ALL_FACET_RUNS(
+    { (*calc_facet_volume)(*idptr);
+      (*calc_facet_energy)(*idptr,ALL_ENERGIES);
+    })
 } // end thread_calc_facet_volume()
 
 
@@ -950,13 +999,18 @@ void thread_calc_facet_volume()
 *
 * function: thread_calc_edge_con_volume()
 *
-* purpose: thread-friendly calculation of classic edge volume integral.
+* purpose: thread-friendly calculation of classic edge volume integral, and of
+*          the energy if content_ahead is set.
 */
 
 void thread_calc_edge_con_volume()
-{
-
-  FOR_ALL_EDGE_RUNS(film_edge_content(*idptr))
+{ if ( !content_ahead )
+    FOR_ALL_EDGE_RUNS(film_edge_content(*idptr))
+  else
+    FOR_ALL_EDGE_RUNS(
+    { film_edge_content(*idptr);
+      film_edge_energy(*idptr);
+    })
 } // end thread_calc_edge_con_volume()
 
 /*************************************************************

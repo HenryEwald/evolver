@@ -1536,7 +1536,7 @@ static REAL eval_nodes (
           if ( g->flags & GLOB_LOCALVAR )
              *++stacktop = newstack[localstack+g->value.offset];
           else if ( g->flags & FILE_VALUES )
-             *++stacktop = g->value.file.values[int_val];
+             *++stacktop = g->value.file.values[file_element];
           else if ( g->flags & STRINGVAL )
           { int pp = (sizeof(REAL)+sizeof(char*)-1)/sizeof(char*);
             int nn; 

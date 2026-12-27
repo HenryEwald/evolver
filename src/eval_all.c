@@ -409,7 +409,7 @@ static void eval_all_nodes(
       case PUSHGLOBAL_NODE:
            { struct global *g = globals(node->op1.name_id);
              if ( g->flags & FILE_VALUES )
-             (++stacktop)->value = g->value.file.values[int_val];
+             (++stacktop)->value = g->value.file.values[file_element];
              else if ( g->flags & STRINGVAL )
              (++stacktop)->value = 0.0;
              else

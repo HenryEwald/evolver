@@ -78,7 +78,7 @@ void edge_energy_l(edge_id e_id)
     }
   }                    
 
-  web.total_energy = web.total_energy + energy;
+  add_plain_energy(energy);
 
 } // end edge_energy_l()
 
@@ -478,7 +478,7 @@ void string_constr_grad()
     if ( !valid_id(start_e) ) continue;
     if ( !get_vertex_vgrad(v_id) ) continue;
 
-    int_val = ordinal(get_original(v_id))+1;  /* for eval  of file parameters */
+    SET_FILE_ELEMENT(v_id);
     conmap = get_v_constraint_map(v_id); /* only hit constraints */
     content_rank_range(conmap,1,&min_rank,&max_rank);
 

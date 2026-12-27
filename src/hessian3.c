@@ -433,7 +433,7 @@ static void edge_content_hessian(
 
   if ( (attr & FIXED) || !(attr & CONSTRAINT) || !(attr & BDRY_CONTENT) )
     return;
-  int_val = ordinal(get_original(e_id))+1;  /* for eval of file parameters */
+  SET_FILE_ELEMENT(e_id);
   conmap = get_e_constraint_map(e_id);
   v[0] = get_edge_tailv(e_id);
   v[1] = get_edge_headv(e_id);

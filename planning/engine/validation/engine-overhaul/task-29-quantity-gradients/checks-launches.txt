@@ -1,0 +1,34 @@
+Task 29, second part of the rest: threads without shared writes.
+TDM-GCC 10.3.0, Release, headless, 20 processors. Old is the CLI of e2f3bae3.
+Result: plugr at p8 is 2.2 to 2.8 times as fast as p1 (target 2). g gives the same digits at each thread count.
+
+Same digits at each thread count, with g
+  determinism.ps1 -Threads 1,2,3,4,8,16: 27 of 27 models
+Same output as the old CLI
+  gate.ps1 -Level phase -Class identical -IgnoreMemory -Base <old>: 32 of 32 parts in 79 s
+  settings and cases that the models leave out, p 1, 2 and 8: at p1 the same as old, and p2 and p8 the same as p1, for
+  file values in a wall energy, edge densities (linear and quadratic), gravity and contact angle, torus, boundaries, one-sided
+  constraints, sparse constraints, volgrads_every, conjugate gradient, and EVOLVER_REUSE=check on mound, cube and plugr
+  Exceptions: tankex with hessian differs by thread count, as before (Task 30). EVOLVER_LEGACY_ORDER=1 differs by design.
+Errors and hangs
+  thread-error-check.py: pass. 150 runs at p8, 2 at a time: all end, one text for each model
+
+Two errors found on the way
+  mound.fe, r 2; M 2; g 10: energy 4.3998 at p1 but 4.466 at p8 in the old CLI (lost additions in facet_energy_q()). Now equal.
+  tankex.fe (formulas with **1.5): last digits differed between main thread and workers (x87 precision). Now equal.
+
+Time, plugr, g 40 (least of 6, wall, two rounds)
+  old  p1 0.362 s          p8 0.273 s
+  now  p1 0.342, 0.418 s   p8 0.155, 0.150 s
+  p1 alone, old and new in turn, 14 runs: least 0.370 and 0.364, median 0.423 and 0.413 s
+Other models, work minus setup (least of 5, seconds)
+                  old p1  old p8  now p1  now p8
+  cube r 5, g 30   0.256   0.323   0.218   0.132
+  cube r 6, g 15   0.680   0.728   0.683   0.316
+  mound r 6, g 15  0.557   0.610   0.559   0.282
+  mound r 4, g 60  0.094   0.141   0.094   0.061
+
+Processor time of the worker tasks, plugr, r; g 43, p8 (milliseconds, all workers)
+  facet energy 389 to 54 (180 passes); all tasks 1326 to 646. At p2 all tasks took 647 before.
+Still serial: film_grad(), film_constr_grad(), convert_forms_to_vectors(), gap forces.
+Not run: GUI routes, since no digits changed at p1.

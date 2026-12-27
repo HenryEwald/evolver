@@ -37,10 +37,9 @@
 *           If one more correction is needed they are not used.  The numbers
 *           have the same bits as those of two passes.
 *
-*  Digits:  With threads there is one more pass where one thread leaves it out.
-*           It may use a tape made since, whose last digits differ from those
-*           of the tree.  So only results found with tapes alone are used
-*           again; see ef_misses().
+*  Digits:  If the pass were done, it might use a tape made since, whose last
+*           digits differ from those of the tree.  So only results found with
+*           tapes alone are used again; see ef_misses().
 *
 *  Switch:  EVOLVER_REUSE=off    never leave out a pass
 *           EVOLVER_REUSE=on     the default
@@ -391,7 +390,7 @@ int content_known(
   home.wanted = 0;  /* only for the first pass */
   if ( same )
   { if ( reuse_mode == REUSE_ON ) content_put_back(mode);
-    else content.check = !threadflag;  /* threads add in a varying order */
+    else content.check = 1;
   }
   x = content.kept; content.kept = content.now; content.now = x;
   content.count = count;
@@ -489,7 +488,7 @@ int energy_ahead_begin(
   /* content.count is negative if a formula might have side effects */
   if ( !wanted || coord_stamp == 0 || content.count < 0 || content.adds_area )
     return 0;
-  if ( mode != Q_FIXED || threadflag || nprocs > 1 ) return 0;
+  if ( mode != Q_FIXED ) return 0;
   if ( ahead.missed != ef_misses() )
   { ahead.missed = ef_misses();
     return 0;
@@ -561,7 +560,7 @@ void energy_ahead_end(void)
 
 int energy_known(void)
 { return coord_stamp && (ahead.stamp == coord_stamp) &&
-         (ahead.top == top_timestamp) && !threadflag &&
+         (ahead.top == top_timestamp) &&
          (ahead.missed == ef_misses());
 } /* end energy_known() */
 

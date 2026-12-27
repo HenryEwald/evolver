@@ -178,6 +178,8 @@ static struct {
   int span;           /* number of vertices in a band, by ordinal */
   int runs;
   int *worker;        /* which thread did a run, or -1 */
+  int *before;        /* the run that this thread did before it, or -1 */
+  int last[MAXPROCS]; /* run of each thread, or -1 */
   int *end;           /* of a run in the shelves of its thread, by run and band */
   int runs_alloc;
   size_t end_alloc;
@@ -186,17 +188,24 @@ static struct {
 
 /* Numbers that the threads have saved */
 struct product { int row; int col; REAL value; };
-static struct { struct product *part; int count; int alloc; int done; }
-  products[MAXPROCS];
+static struct { struct product *part; int count; int alloc; int done;
+                char apart[THREADS_APART]; } products[MAXPROCS];
 static struct product_run { int worker; int first; int end; } *product_runs;
 static int product_runs_count;
 static int product_runs_alloc;
+
+/* The runs that each thread takes first.  They are the same ones in every
+   pass, so most of what it needs is still in the memory of its processor. */
+static struct { volatile long next; long end; char apart[THREADS_APART]; }
+  turns[MAXPROCS];
 
 static void shelve_run(struct thread_data *data, int n)
 { int b;
   for ( b = 0 ; b < shelves.bands ; b++ )
     shelves.end[(size_t)n*shelves.bands+b] = shelves.shelf[data->worker_id][b].count;
   shelves.worker[n] = data->worker_id;
+  shelves.before[n] = shelves.last[data->worker_id];
+  shelves.last[data->worker_id] = n;
 } /* end shelve_run() */
 #endif
 
@@ -253,6 +262,8 @@ void runs_begin(int type)
     { sums_ready(worker_sums+k,slots);
       worker_sums[k].body_slot = body_slot[depth];
       thread_data_ptrs[k]->sums = worker_sums + k;
+      turns[k].next = (long)((long long)p->runs*k/nprocs);
+      turns[k].end = (long)((long long)p->runs*(k+1)/nprocs);
     }
 #endif
   run_now = p;
@@ -269,8 +280,23 @@ void runs_begin(int type)
 int run_open(struct thread_data *data)
 { long n;
 
-  n = TAKE_NEXT(&run_now->next);
-  if ( n >= run_now->runs ) return -1;
+#ifdef THREADS
+  if ( data->task_running )
+  { int k,w = data->worker_id;
+    for ( k = 0 ; ; k++ )  /* its own runs, then those left by others */
+    { if ( k == nprocs ) return -1;
+      if ( turns[w].next < turns[w].end )
+      { n = TAKE_NEXT(&turns[w].next);
+        if ( n < turns[w].end ) break;
+      }
+      if ( ++w == nprocs ) w = 0;
+    }
+  }
+  else
+#endif
+  { n = TAKE_NEXT(&run_now->next);
+    if ( n >= run_now->runs ) return -1;
+  }
   data->sums->serial++;
   data->sums->touch_count = 0;
   data->sums->energy = data->sums->energy_rest = 0.0;
@@ -521,6 +547,7 @@ void gradient_shelves_ready(void)
   if ( shelves.runs > shelves.runs_alloc )
   { shelves.runs_alloc = shelves.runs + shelves.runs/4;
     grow((void**)&shelves.worker,shelves.runs_alloc*sizeof(int));
+    grow((void**)&shelves.before,shelves.runs_alloc*sizeof(int));
   }
   if ( (size_t)shelves.runs*shelves.bands > shelves.end_alloc )
   { shelves.end_alloc = (size_t)shelves.runs_alloc*shelves.bands;
@@ -528,7 +555,8 @@ void gradient_shelves_ready(void)
   }
   for ( n = 0 ; n < shelves.runs ; n++ ) shelves.worker[n] = -1;
   for ( i = 0 ; i < nprocs ; i++ )
-  { if ( shelves.bands > shelves.shelf_alloc[i] )
+  { shelves.last[i] = -1;
+    if ( shelves.bands > shelves.shelf_alloc[i] )
     { grow((void**)&shelves.shelf[i],shelves.bands*sizeof(struct shelf));
       memset((char*)(shelves.shelf[i]+shelves.shelf_alloc[i]),0,
         (shelves.bands-shelves.shelf_alloc[i])*sizeof(struct shelf));
@@ -574,15 +602,14 @@ void thread_add_gradients(void)
 { int b,n,i;
 
   while ( (b = (int)TAKE_NEXT(&shelves.next)) < shelves.bands )
-  { int done[MAXPROCS];  /* in the shelf of each thread */
-    for ( i = 0 ; i < nprocs ; i++ ) done[i] = 0;
-    for ( n = 0 ; n < shelves.runs ; n++ )
+  { for ( n = 0 ; n < shelves.runs ; n++ )
     { int w = shelves.worker[n];
+      int before = shelves.before[n];
       struct saved_gradient *p,*end;
       if ( w < 0 ) continue;
-      p = shelves.shelf[w][b].part + done[w];
-      done[w] = shelves.end[(size_t)n*shelves.bands+b];
-      end = shelves.shelf[w][b].part + done[w];
+      p = shelves.shelf[w][b].part;
+      end = p + shelves.end[(size_t)n*shelves.bands+b];
+      if ( before >= 0 ) p += shelves.end[(size_t)before*shelves.bands+b];
       for ( ; p < end ; p++ )
       { REAL *f = gradient_place(p->v_id,p->quant);
         for ( i = 0 ; i < SDIM ; i++ ) f[i] += p->f[i];

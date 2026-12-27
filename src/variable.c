@@ -490,6 +490,8 @@ int unit_normal_flag;
 REAL deturck_factor = 1.0;  /* weight for unit normal */
 
 int int_val;
+int file_values_flag;  /* whether there was a PARAMETER_FILE since the start */
+THREAD_LOCAL int file_element;  /* number of the element being done, for its values */
 REAL real_val;
 int attr_etype; /* for ATTRIBUTE parse */
 int subtype; /* for INDEXED_SUBTYPE parse */

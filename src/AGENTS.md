@@ -54,6 +54,9 @@ unfamiliar subsystem. The main routes are:
   functions use `add_total_energy()`, `add_total_area()`, `add_body_volume()` and `run_add_method()`, never
   `binary_tree_add()` on the totals, and write forces of facets through `OWNED_FORCE()`. `M_LOCK` does nothing, so do not add
   to shared vertex data from a thread otherwise. Check with `scripts/perf/determinism.ps1 -Values -Threads 1,2,3,4,8,16`.
+  An element function that runs in threads must not write to any global, not even one that nobody reads: that made
+  the facet energy 7 times as slow at p8. `SET_FILE_ELEMENT()` and `THREADS_APART` are there for this. An energy that
+  goes to `web.total_energy` itself uses `add_plain_energy()`, with `add_products()` after the launch.
   Other sums of a run go through `run_sum()`, which keeps the rounding error: the line search needs it.
   `EVOLVER_LEGACY_ORDER=1` gives one thread the order of sums used before.
 - The last volume pass of a move also adds up the energy. An energy added to the facet or edge

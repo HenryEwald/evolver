@@ -898,6 +898,12 @@ extern struct memhead *eternal_block_head;
 extern int tok;
 extern int unput_tok_count;  /* number of pushed-back tokens */
 extern int int_val;
+extern int file_values_flag;
+extern THREAD_LOCAL int file_element;
+/* Before the evaluation of formulas for an element.  It must not write to
+   memory that the threads share, since that takes longer than the element. */
+#define SET_FILE_ELEMENT(id) \
+  { if ( file_values_flag ) file_element = ordinal(get_original(id))+1; }
 extern REAL real_val;
 extern int attr_etype; /* for ATTRIBUTE parse */
 extern int subtype; /* for INDEXED_SUBTYPE parse */
@@ -2295,6 +2301,8 @@ extern int element_unlocks;
 #define TH_VOLUME_RESTORE  21
 #define TH_SAVE_COORDS     22
 #define TH_RESTORE_COORDS  23
+#define TH_CALC_EDGE_ENERGY 24
+#define TH_GAP_ENERGY      25
 
 #ifdef PTHREAD_LOG
 struct thread_event { /* for tracking thread events */
@@ -2321,6 +2329,9 @@ struct run_pass {
 extern struct run_pass *run_now;  /* NULL outside of passes */
 extern int canonical_order;  /* one thread adds in runs, too */
 #define USE_RUNS (canonical_order || threadflag)
+/* Bytes between what one thread writes and what another one uses, so that they
+   do not take the same line of memory from each other. */
+#define THREADS_APART 128
 /* what one run added to one sum, with the sum of absolute values */
 struct run_part { int slot; REAL sum; REAL rest; REAL abstotal; };
 struct run_sums {       /* of one thread */
@@ -2337,6 +2348,7 @@ struct run_sums {       /* of one thread */
   struct run_part *part;  /* of the runs done, one run after the other */
   int part_count;
   int part_alloc;
+  char apart[THREADS_APART]; /* the threads write to these all the time */
 };
 
 struct thread_data {  /* per thread data, pointed to by thread_data_key */

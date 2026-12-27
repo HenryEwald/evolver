@@ -1047,6 +1047,8 @@ PROF_START(task_caller)
       case TH_MOVE_VERTICES: thread_move_vertices(); break;
       case TH_CALC_FACET_VOLUME: thread_calc_facet_volume(); break;
       case TH_CALC_EDGE_CON_VOLUME: thread_calc_edge_con_volume(); break;
+      case TH_CALC_EDGE_ENERGY: thread_calc_edge_energy(); break;
+      case TH_GAP_ENERGY: thread_gap_energy(); break;
       case TH_CALC_EDGES: thread_calc_edges(); break;
       case TH_BDRY_VOLGRADS: case TH_LEFTSIDE: case TH_RIGHTSIDE:
       case TH_LAGRANGE_ADJUST: case TH_VOLUME_RESTORE:
@@ -1129,7 +1131,7 @@ void worker_error(
 * function: run_task()
 *
 * purpose: Run one task in a worker thread and come back even if it fails.
-*          Called by th_worker() in thpool.c.
+*          Called by th_worker() in thpool.c and by run_main_task().
 */
 
 void run_task(struct thread_data *data)
@@ -1167,6 +1169,34 @@ void run_task(struct thread_data *data)
 }
 #endif
 } // end run_task()
+
+/*****************************************************************************
+*
+* function: run_main_task()
+*
+* purpose: Do the part of worker 0 in the main thread, with the data of that
+*          worker.  The call trace of the main thread stays as it was.
+*/
+
+void run_main_task(void)
+{ struct treenode *trace[TRACEMAX+2];
+  int spot = eval_stack_trace_spot;
+
+  memcpy((char*)trace,(char*)eval_stack_trace,spot*sizeof(struct treenode *));
+#ifdef WINTHREADS
+  TlsSetValue(thread_data_key,(void*)thread_data_ptrs[0]);
+#else
+  pthread_setspecific(thread_data_key,(void*)thread_data_ptrs[0]);
+#endif
+  run_task(thread_data_ptrs[0]);
+#ifdef WINTHREADS
+  TlsSetValue(thread_data_key,(void*)&default_thread_data);
+#else
+  pthread_setspecific(thread_data_key,(void*)&default_thread_data);
+#endif
+  memcpy((char*)eval_stack_trace,(char*)trace,spot*sizeof(struct treenode *));
+  eval_stack_trace_spot = spot;
+} // end run_main_task()
 
 /*****************************************************************************
 *
@@ -1214,7 +1244,10 @@ void thread_launch(int task, int element_type)
   if ( runs )
   { runs_begin(element_type);
     if ( task == TH_MULTI_QUANT_GRADS ) gradient_shelves_ready();
-    if ( (task == TH_LEFTSIDE) || (task == TH_RIGHTSIDE) ) products_ready();
+    if ( (task == TH_LEFTSIDE) || (task == TH_RIGHTSIDE) ||
+         (task == TH_CALC_FACET_ENERGY) || (task == TH_CALC_EDGE_CON_VOLUME) ||
+         (task == TH_CALC_EDGE_ENERGY) ||
+         (task == TH_GAP_ENERGY) ) products_ready();
   }
   else if ( task == TH_CALC_FACET_FORCES ) force_bands_ready();
 

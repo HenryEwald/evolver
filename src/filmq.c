@@ -221,7 +221,7 @@ skip_from_metric:
        energy -= u*get_body_density(b_id)*web.grav_const;
   }
 
-  web.total_energy = web.total_energy + energy;
+  add_plain_energy(energy);
 
 }  /* end facet_energy_q() */
 

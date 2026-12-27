@@ -50,7 +50,7 @@ void facet_energy_l(
 #ifdef THREADS
   struct thread_data *data = GET_THREAD_DATA;
 #endif
-  int_val = ordinal(get_original(f_id))+1;  /* for eval  of file parameters */
+  SET_FILE_ELEMENT(f_id);
 
   /* get side vectors */
   for ( i = 0 ; i < FACET_EDGES ; i++ )
@@ -162,7 +162,7 @@ void facet_force_l(facet_id f_id)
   REAL ss,st,tt;
 
   memset((char*)forces,0,sizeof(forces));  /* set to 0 */
-  int_val = ordinal(get_original(f_id))+1;  /* for eval  of file parameters */
+  SET_FILE_ELEMENT(f_id);
   /* get side vectors */
   for ( i = 0 ; i < FACET_EDGES ; i++ )
   { x[i] = unwrap_x[i];
@@ -325,7 +325,7 @@ void facet_volume_l(facet_id f_id)
      
   if ( get_fattr(f_id) & NONCONTENT ) return;
 
-  int_val = ordinal(get_original(f_id))+1;  /* for eval  of file parameters */
+  SET_FILE_ELEMENT(f_id);
   b_id0 = cached ? mesh_get_facet_body(f_id) : get_facet_body(f_id);
   b_id1 = cached ? mesh_get_facet_body(facet_inverse(f_id))
                  : get_facet_body(facet_inverse(f_id));
@@ -373,11 +373,14 @@ void facet_volume_l(facet_id f_id)
 *  Function: facet_volume_energy_l()
 *
 *  Purpose: Does facet_volume_l() and facet_energy_l() with one look at the
-*           vertices, with the same bits.  Only with the mesh cache, one
-*           thread, and without symmetry, metric, Wulff energy and curvature.
+*           vertices, with the same bits.  Only with the mesh cache, and
+*           without symmetry, metric, Wulff energy and curvature.
 */
 
-void facet_volume_energy_l(facet_id f_id)
+void facet_volume_energy_l(
+  facet_id f_id,
+  struct run_sums *sums  /* of the thread, in a run, or NULL */
+)
 { REAL side[FACET_EDGES][MAXCOORD];
   REAL *x[FACET_VERTS];
   vertex_id v_id[FACET_VERTS];
@@ -385,11 +388,9 @@ void facet_volume_energy_l(facet_id f_id)
   body_id b_id1 = mesh_get_facet_body(facet_inverse(f_id));
   int content = !(get_fattr(f_id) & NONCONTENT);
   REAL energy,ss,st,tt,det;
-  struct run_sums *sums = default_thread_data.sums;
   int i,j;
 
-  if ( sums && !sums->open ) sums = NULL;
-  int_val = ordinal(get_original(f_id))+1;  /* for eval  of file parameters */
+  SET_FILE_ELEMENT(f_id);
   mesh_get_facet_verts(f_id,v_id);
   for ( i = 0 ; i < FACET_VERTS ; i++ ) x[i] = get_coord(v_id[i]);
   for ( i = 0 ; i < FACET_EDGES ; i++ )
@@ -469,7 +470,7 @@ static void film_grad_facet_l(
   int cached = mesh_cache_current();
   WRAPTYPE wraps[3];
 
-    int_val = ordinal(get_original(f_id))+1;  /* for eval  of file parameters */
+    SET_FILE_ELEMENT(f_id);
     bi_id = cached ? mesh_get_facet_body(f_id) : get_facet_body(f_id);
     bj_id = cached ? mesh_get_facet_body(facet_inverse(f_id))
                    : get_facet_body(facet_inverse(f_id));
@@ -744,7 +745,7 @@ static void film_constr_grad_edge(edge_id e_id)
   tailv = get_edge_tailv(e_id);
   tcoord = get_coord(tailv);
   hcoord = get_coord(headv);
-  int_val = ordinal(get_original(e_id))+1;  /* for eval  of file parameters */
+  SET_FILE_ELEMENT(e_id);
   for ( j = 0 ; j < SDIM ; j++ )
        side[j] = hcoord[j] - tcoord[j];
   if ( !(attr & BDRY_CONTENT) ) return;

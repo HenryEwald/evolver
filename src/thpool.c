@@ -8,7 +8,9 @@
 *
 *  Purpose: The worker threads.  th_pool_start() makes them once, and
 *           th_pool_run() lets each of them do one task, run_task() in
-*           tmain.c, and returns when all are finished.
+*           tmain.c, and returns when all are finished.  The main thread
+*           is worker 0: it would otherwise keep a processor busy with
+*           waiting.
 *
 *  Waiting: The workers and the main thread meet at a barrier before and
 *           after each task.  A thread that waits there first looks for a
@@ -24,6 +26,7 @@
 #include "include.h"
 
 #ifdef THREADS
+#include <fenv.h>
 
 #ifdef WINTHREADS
 typedef SRWLOCK th_mutex_t;
@@ -74,6 +77,11 @@ struct th_barrier
 };
 static struct th_barrier th_begin;  /* before a task */
 static struct th_barrier th_end;    /* after a task */
+
+/* The floating point settings of the main thread.  Windows starts a thread
+   with less precision in the x87 unit, which pow() of MinGW uses, so a
+   formula like x**1.5 would have other last digits in a worker thread. */
+static fenv_t th_float_settings;
 
 static void th_barrier_init(struct th_barrier *b, int parties)
 { b->parties = b->missing = parties;
@@ -135,6 +143,8 @@ static void *th_worker(void *arg)
   pthread_setspecific(thread_data_key,(void*)data);
 #endif
 
+  fesetenv(&th_float_settings);
+
   for (;;)
   { th_barrier_wait(&th_begin);
     run_task(data);
@@ -147,7 +157,8 @@ static void *th_worker(void *arg)
 *
 * function: th_pool_start()
 *
-* purpose: Make the worker threads, one for each entry of thread_data_ptrs[].
+* purpose: Make the worker threads, one for each entry of thread_data_ptrs[]
+*          but the first, which the main thread uses.
 *          Returns 0, or the error number of the system.
 */
 
@@ -165,9 +176,10 @@ int th_pool_start(int workers)
   /* Looking only delays the others if they need the same processor. */
   th_spin_limit = (workers > processors) ? 0 : TH_SPINS;
 
-  th_barrier_init(&th_begin,workers+1);
-  th_barrier_init(&th_end,workers+1);
-  for ( i = 0 ; i < workers ; i++ )
+  fegetenv(&th_float_settings);
+  th_barrier_init(&th_begin,workers);
+  th_barrier_init(&th_end,workers);
+  for ( i = 1 ; i < workers ; i++ )
   {
 #ifdef WINTHREADS
     HANDLE thread = CreateThread(NULL,0,th_worker,thread_data_ptrs[i],0,NULL);
@@ -175,15 +187,15 @@ int th_pool_start(int workers)
     if ( cpu_affinity_flag )
     { DWORD_PTR process_mask,system_mask;
       GetProcessAffinityMask(GetCurrentProcess(),&process_mask,&system_mask);
-      if ( (i+1 < (int)(8*sizeof(DWORD_PTR)))
-              && (process_mask & ((DWORD_PTR)2<<i)) )
-      { SetThreadAffinityMask(thread,(DWORD_PTR)2<<i);
-        sprintf(msg,"Set affinity of worker thread %d to cpu %d.\n",i+1,i+1);
+      if ( (i < (int)(8*sizeof(DWORD_PTR)))
+              && (process_mask & ((DWORD_PTR)1<<i)) )
+      { SetThreadAffinityMask(thread,(DWORD_PTR)1<<i);
+        sprintf(msg,"Set affinity of worker thread %d to cpu %d.\n",i,i);
         outstring(msg);
       }
       else
       { sprintf(errmsg,"Cannot set affinity of worker thread %d to cpu %d; \n  process affinity mask is 0x%llX.\n",
-                i+1,i+1,(unsigned long long)process_mask);
+                i,i,(unsigned long long)process_mask);
         kb_error(1932,errmsg,WARNING);
       }
     }
@@ -202,12 +214,14 @@ int th_pool_start(int workers)
 *
 * function: th_pool_run()
 *
-* purpose: Let every worker do thread_task once, and wait for all of them.
+* purpose: Let every worker do thread_task once, the main thread as worker 0,
+*          and wait for all of them.
 *          Called in the main thread only.
 */
 
 void th_pool_run(void)
 { th_barrier_wait(&th_begin);
+  run_main_task();
   th_barrier_wait(&th_end);
 } // end th_pool_run()
 
