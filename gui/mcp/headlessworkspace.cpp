@@ -39,7 +39,7 @@ HeadlessWorkspace::HeadlessWorkspace(QObject *parent):Workspace(parent)
     };
     timer.start();
 }
-HeadlessWorkspace::HeadlessWorkspace(const QString &path,const QString &work,Policy &p,QObject *parent):HeadlessWorkspace(parent)
+HeadlessWorkspace::HeadlessWorkspace(const QString &path,const QString &work,Policy &p,QObject *parent,int threads):HeadlessWorkspace(parent)
 {
     policy=&p; directory=QFileInfo(work).absoluteFilePath();
     QFile executable(path); QCryptographicHash hash(QCryptographicHash::Sha256);
@@ -52,7 +52,7 @@ HeadlessWorkspace::HeadlessWorkspace(const QString &path,const QString &work,Pol
     if(p.sandbox) extra<<"--sandbox";
     if(p.dataOnly) extra<<"--data-only";
     if(!extra.isEmpty()) engine.setExtraArguments(extra);
-    engine.options={"-p1"}; launched=true; engine.launch(path,{},directory);
+    engine.options={engineThreadOption(threads)}; launched=true; engine.launch(path,{},directory);
 }
 HeadlessWorkspace::~HeadlessWorkspace()
 {

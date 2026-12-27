@@ -68,7 +68,7 @@ void SessionManager::open(const QJsonObject &args,ToolContext ctx,ToolReply repl
         design=readDesignDocument(path,file.readAll(),&error);
         if(!design) { reply(failure(error.isEmpty()?"Invalid design document":error)); return; }
     }
-    auto *w=pool.acquire(&error);
+    auto *w=pool.acquire(&error,nullptr,true);
     if(w || !pool.settling()) { if(w) start(w,model,design,ctx,reply); else reply(failure(error)); return; }
     // FIX-407: an engine that is closing, after a job for example, still holds
     // its slot. It ends within the pool's 5 s deadline, so wait for it.
@@ -76,7 +76,7 @@ void SessionManager::open(const QJsonObject &args,ToolContext ctx,ToolReply repl
     connect(slot,&QTimer::timeout,this,[this,slot,waited,model,design,ctx,reply] {
         QString why; HeadlessWorkspace *w=nullptr;
         if(ctx.cancelled && ctx.cancelled()) why="Cancelled";
-        else if(!(w=pool.acquire(&why)) && pool.settling() && waited.elapsed()<10000) return;
+        else if(!(w=pool.acquire(&why,nullptr,true)) && pool.settling() && waited.elapsed()<10000) return;
         slot->stop(); slot->deleteLater();
         if(w) start(w,model,design,ctx,reply); else reply(failure(why));
     });

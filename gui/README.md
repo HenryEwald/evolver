@@ -1343,6 +1343,15 @@ The normal CLI defaults remain `EVOLVER_BUILD_CLI=ON`, `EVOLVER_BUILD_GUI=OFF`;
 no Qt search occurs in that configuration. Use the phase-02 engine commands in
 `../planning/gui/validation.md` and a separate native/WSL build directory.
 
+## Engine threads
+
+A new engine gets `-pN` from `kDefaultEngineThreads` in `engine.h`, now 1, and never more than the processors.
+It applies to the desktop window and to interactive MCP sessions (`evolver-mcp --engine-threads N`, 1 to 256,
+overrides it for one server). Sweeps, studies, searches, exports and CLI replays always run `-p1`: they already
+run many engines. In the window, **Worker threads** in the engine startup options changes the count at the next
+restart. Every count gives the same digits, and small surfaces stay on one thread. A new default also changes the
+text of the `threads` row in `startup.cpp`.
+
 ## CAD import component (D-259)
 
 For triangle meshes, recognition gives a ruled cylinder priority when the
@@ -1778,6 +1787,8 @@ It runs serially, because it needs keyboard focus. Shortcuts:
 | Console | Ctrl+L |
 
 ## Windows package (phase 23)
+
+The recorded package hashes are out of date; see `../packaging/windows/README.md`.
 
 **Help > About Surface Evolver** shows the desktop build and the connected
 engine version. **Copy system info** copies those values with the Windows
@@ -3065,7 +3076,8 @@ must be available on PATH (the Qt kit for development, packaged DLLs for release
 Use `--engine` and `--cli` for explicit executable paths when using another layout.
 Headless budgets accept `--engines` (integer 1..64), `--job-hours` (greater
 than 0, at most 10000), `--disk-gb` (greater than 0, at most 1000), and
-`--sweep-points` (integer 1..100000). Hours and GB must be finite. Defaults
+`--sweep-points` (integer 1..100000). `--engine-threads` sets the worker threads of interactive sessions
+("Engine threads" above). Hours and GB must be finite. Defaults
 are two thirds of the cores, from 3 engines on a 4-core PC to at most 13; 6 hours; 2 GB; and
 200 points. An engine count already saved in the window's preferences stays as it is. The user sets these launch options; agents must not edit client
 configuration to raise a budget. Attached mode uses the window's preferences.

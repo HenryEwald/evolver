@@ -4,7 +4,7 @@
 #include <QFile>
 namespace Mcp {
 EnginePool::EnginePool(QString path,QString work,Policy &p):policy(p),executablePath(path)
-{ launcher=[path,work,&p] { return new HeadlessWorkspace(path,work,p); }; }
+{ launcher=[this,path,work,&p] { return new HeadlessWorkspace(path,work,p,nullptr,launchThreads); }; }
 EnginePool::EnginePool(Policy &p,std::function<HeadlessWorkspace*()> factory):policy(p),launcher(std::move(factory)) {}
 EnginePool::~EnginePool() { const auto owned=active|closing; active.clear(); closing.clear(); for(auto *w:owned) delete w; }
 static QString executableHash(const QString &path)
@@ -20,9 +20,10 @@ bool EnginePool::matchesBuild(const QString &build) const
     return !build.isEmpty() && executableHash(executablePath)==build;
 }
 QString EnginePool::build() const { return executableHash(executablePath); }
-HeadlessWorkspace *EnginePool::acquire(QString *why,QString *pinnedBuild)
+HeadlessWorkspace *EnginePool::acquire(QString *why,QString *pinnedBuild,bool interactive)
 {
     why->clear();
+    launchThreads=!interactive?1:policy.engineThreads>0?policy.engineThreads:kDefaultEngineThreads;
     if(active.size()+closing.size()+processes>=policy.budget.engines) { *why="budget: engines"; return nullptr; }
     QString build;
     if(pinnedBuild) {

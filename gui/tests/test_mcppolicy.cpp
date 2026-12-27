@@ -1,3 +1,4 @@
+#include "../engine.h"
 #include "unit.h"
 #include "junction.h"
 #include "mcp/policy.h"
@@ -40,6 +41,8 @@ UNIT_SUITE(mcpPolicy)
     }
     u.check(options.engines==64 && options.jobHours==10000 && options.diskGb==1000 && options.sweepPoints==100000,"budget options set intended fields");
     u.check(!Mcp::applyBudgetOption(options,"unknown","1",&why) && why=="Invalid --unknown","unknown budget option refused");
+    u.check(engineThreadOption(0)=="-p1" && engineThreadOption(1)=="-p1" &&
+            engineThreadOption(100000)=="-p"+QString::number(std::max(1,QThread::idealThreadCount())),"engine threads within the processors");
     u.check(p.requiresConfirmation("overwrite") && p.requiresConfirmation("attach") && p.requiresConfirmation("over_budget") && !p.requiresConfirmation("read"),"confirmation kinds");
     u.check(!p.canRead(QString(),&why),"empty path denied");
     QFile f(dir.filePath("root/file")); f.open(QIODevice::WriteOnly); f.close();

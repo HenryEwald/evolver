@@ -11,11 +11,18 @@
 #include <QJsonObject>
 #include <QList>
 #include <QSet>
+#include <QThread>
+#include <algorithm>
 #include <functional>
 #include "selection.h"
 extern "C" {
 #include "protocol/protocol.h"
 }
+// Worker threads of a new engine in the GUI and in interactive MCP sessions,
+// never more than the processors. Sweeps and replays keep -p1.
+inline constexpr int kDefaultEngineThreads=1;
+inline QString engineThreadOption(int threads=kDefaultEngineThreads)
+{ return "-p"+QString::number(std::clamp(threads,1,std::max(1,QThread::idealThreadCount()))); }
 class Engine : public QObject
 {
     friend struct EngineFrameTest;
@@ -38,7 +45,7 @@ public:
     // parses them, placed before the datafile argument. A workspace records
     // this list and a restart applies it, so a session that was run with `-x`
     // or a different thread count is reproduced rather than described.
-    QStringList options{"-p1"};
+    QStringList options{engineThreadOption()};
     bool submit(const QString &text,const std::function<void()> &accepted={});
     quint64 requestId() const { return request; }
     quint64 executionId() const { return execution; }

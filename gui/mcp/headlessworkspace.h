@@ -7,7 +7,7 @@ namespace Mcp {
 class HeadlessWorkspace:public Workspace {
 public:
     explicit HeadlessWorkspace(QObject *parent=nullptr); // inert fake-launcher fixture
-    HeadlessWorkspace(const QString &enginePath,const QString &directory,Policy &,QObject *parent=nullptr);
+    HeadlessWorkspace(const QString &enginePath,const QString &directory,Policy &,QObject *parent=nullptr,int threads=1);
     ~HeadlessWorkspace() override;
     QString id() const override { return sessionId; }
     QString kind() const override { return "headless"; }
