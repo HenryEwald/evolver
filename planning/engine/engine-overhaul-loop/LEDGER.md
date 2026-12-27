@@ -56,8 +56,8 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | Task | State | Commit | Note |
 |---|---|---|---|
 | 1 Branch and baseline | done | `100021f3` | |
-| 2 Phase timer | done | this commit | `validation/engine-overhaul/task-02-phase-timer/checks.txt` |
-| 3 Benchmarks | todo | | |
+| 2 Phase timer | done | `123e4bf0` | `validation/engine-overhaul/task-02-phase-timer/checks.txt` |
+| 3 Benchmarks | done | this commit | `validation/engine-overhaul/baseline.md`; `scripts/perf/` |
 | 4 Accuracy gate | todo | | |
 | 5 Link-time optimization | todo | | |
 | 6 Topology cache | todo | | |
@@ -107,6 +107,9 @@ None.
 | 5 | `EVOLVER_PERF` lines also carry a `self` time, without nested phases | Nested phases overlap, so only self times can be added up |
 | 5 | `SOLVE_STEP` times `hessian` and `hessian_seek` for now | `solve` does not exist until Tasks 19 and 20; move the wrap to its step then |
 | 5 | `-p4` output is not compared byte for byte | The baseline gives a different last digit on every `-p4` run |
+| 6 | `grain2` runs `g 2000` unrefined instead of `r 2; g 20` | Two refines make its fixed scale unstable: energy 20 to 4563, 1.8 million vertices |
+| 6 | `determinism.ps1` takes the CLI only | `evolver-engine` exits with code 2 without `--bridge`; the October card assumed otherwise |
+| 6 | `bench.ps1` repeats short models up to 40 times and uses performance cores only | Five runs of 0.05 s cannot show a 3% change |
 
 ## Tried and dropped
 | Session | What | Result |
