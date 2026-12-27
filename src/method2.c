@@ -1158,12 +1158,13 @@ REAL facet_vector_integral_hess(struct qinfo *f_info)
         for ( q = 0 ; q < 3 ; q++ )
           second[p][q] += dd[p*SDIM+q]*f_info->normal[j];
     }
-    for ( r = 0 ; r < FACET_VERTS ; r++ )
-      for ( s = r ; s < FACET_VERTS ; s++ )
-      { REAL both = weight*gauss2Dpt[m][r]*gauss2Dpt[m][s];
-        for ( p = 0 ; p < 3 ; p++ )
-          for ( q = 0 ; q < 3 ; q++ )
-            curve[r][s][p][q] += both*second[p][q];
+    for ( p = 0 ; p < 3 ; p++ )
+      for ( q = 0 ; q < 3 ; q++ )
+      { if ( second[p][q] == 0.0 ) continue;  /* most of them */
+        for ( r = 0 ; r < FACET_VERTS ; r++ )
+          for ( s = r ; s < FACET_VERTS ; s++ )
+            curve[r][s][p][q] +=
+              weight*gauss2Dpt[m][r]*gauss2Dpt[m][s]*second[p][q];
       }
   }
 

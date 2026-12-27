@@ -1628,6 +1628,10 @@ typedef struct SepNodeType SepNodeType;
 struct sp_entry { int row,col;
                   REAL value;
                 };
+/* dense block of a sparse matrix under construction; see sp_block_place() */
+struct sp_block { int row,col;   /* upper left corner */
+                  short rows,cols;
+                };
 extern int blas_flag; /* whether to use BLAS */
 extern int augmented_hessian_flag; /* whether to use augmented Hessian */
                                    /* -1 for unset                     */
@@ -1650,6 +1654,17 @@ struct linsys { int flags;  /* status bits, see below */
                 int hashcount;   /* hash entries so far */
                 struct sp_entry *hashtable; /* the table itself */
                 int hash_extraprobes; /* for performance measure */
+                /* blocks, for filling of matrix by vertex pairs */
+                int *block_table; /* hash table on corners: place in
+                                     block_values or -1 */
+                int block_bits;  /* log2 of table size */
+                int block_count; /* blocks so far */
+                REAL *block_values; /* each struct sp_block, then its numbers */
+                int block_used;  /* part of block_values in use */
+                int block_max;   /* allocated */
+                REAL *con_columns; /* constraint gradients by row, then
+                                      constraint, if there are few */
+                int con_count;     /* numbers in a row of it */
                 /* sparse storage of original matrix in upper triangle */
                 int *IA;    /* row starts (unpermuted) */
                 int *JA;    /* columns of each entry, starting on diag */

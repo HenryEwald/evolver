@@ -6343,3 +6343,19 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 22)
 - Triage: reproduced
 - Status: open
+
+### FIX-470: hessian_menu option 8 crashes when constraint gradients are sparse
+
+- Date: 2026-12-27
+- Build: evolver.exe of tasks 24 and 25 of the engine overhaul
+- Kind: broken
+- Class: engine
+- Origin: upstream
+- Tried: p5_AR1.5_th40_plug.fe with `g 1`, then `hessian_menu`, 1, 8 and a file name
+- Observed: the process ends with a segmentation fault after the matrix is written; `write_hessian()` reads `S->C`, which exists only with `sparse_constraints off`.
+- Expected: the constraint gradients are written from `S->CA`.
+- Workaround: `sparse_constraints off` before `hessian_menu` (`scripts/hessian-check.py` does so).
+- Evidence: src/hessian.c, write_hessian()
+- Session: Claude Code, 2026-12-27 (engine overhaul relay, task 25)
+- Triage: reproduced
+- Status: open

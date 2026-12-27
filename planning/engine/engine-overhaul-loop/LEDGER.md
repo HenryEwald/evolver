@@ -79,7 +79,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 22 Known answers, research | blocked: question to the user | see `git log --grep "known answers and research"` | `validation/engine-overhaul/solve.md`; 20 of 32 cases end 2e-7 to 5e-4 above `g`, AR 3.0 plug 22% |
 | 23 New fluid designs | blocked: serial fluid routes not run | `5d061998` | `validation/engine-overhaul/newton-designs.md`; required designs converge below `gradient`; 17 of 17 fixed documents generate the same bytes; unit suites and off-desktop fluid routes |
 | 24 GUI and MCP action | done | see `git log --grep "T24 done"` | Phase F target met on the plug (13 times), not measurable on the sleeve; phase gate 31 of 31; 487 unit suites, 9 off-desktop routes; `validation/engine-overhaul/task-24-gui-action/checks.txt` |
-| 25 Block assembly | todo | | |
+| 25 Block assembly | done | see `git log --grep "T25 done"` | `HESS_FILL` on plugr 17.6 to 8.7 ms (2.03 times, one core, median of 9); matrix equal to 1e-13 in 124 of 124 cases (`hessian-check.py --all`); phase gate 31 of 31; `threaded-hessian.cmake` passes |
 | 26 Pattern reuse | todo | | |
 | 27 Thread pool | todo | | |
 | 28 Bands and sums | todo | | |
@@ -196,6 +196,11 @@ None.
 | 27 | `analysis.solve` is not in the list of actions that need pressures (`hessianRuns`), although the card asks for it | `solve` takes gradient steps first, so the rule would disable a command that works |
 | 27 | History replays `solve` when the engine publishes `solve_name_taken` false | It replaces the decision of session 22: the engine now tells whether a user name takes its place |
 | 27 | The `solve_*` fields are left out when no `solve` ran on the model | `solve_status` is 0 after loading, which would read as converged |
+| 28 | A Hessian is filled in dense blocks, found once for each vertex pair (`sp_block_place()`); constraint gradients go to full columns if there are at most 8 | Fewer searches; single numbers still go to the old hash table and are added at the end |
+| 28 | `area_hessian()` also does the facet part of the body volumes; `body_hessian()` keeps the edges | One projection and one search for each pair instead of two |
+| 28 | Numbers that cancel to exactly zero are left out of the matrix, but not on the diagonal | The old code left out only zeros that were added; the diagonal starts each row |
+| 28 | `hessian-check.py` counts a row as at least 1% of the largest number of the matrix | Rows of in-plane motion on a flat film hold only roundoff (cat) |
+| 28 | Threads keep their own hash tables | Task 30 replaces them |
 
 ## Tried and dropped
 | Session | What | Result |

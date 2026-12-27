@@ -1,0 +1,144 @@
+HESS_FILL on plugr, ms per fill, one performance core, 9 runs each (100 eigenprobe after r; g 3; hessian)
+before  min 17.50  median 17.62
+after   min  8.61  median  8.70
+
+threaded-hessian.cmake
+-p1: 5 runs equal serial
+-p2: 5 runs equal serial
+-p4: 5 runs equal serial
+Evolver threaded Hessian check passed
+
+gate.ps1 -Level phase
+31 of 31 parts pass (phase, roundoff) in 75 s
+
+hessian-check.py --all, T24 against T25
+   cube7        normal on             196610 rows  600844 numbers   1 constraints  difference 2.9e-14
+   cube7        normal on  quantities 196610 rows  600844 numbers   1 constraints  difference 2.4e-16
+   cube7        normal off            589830 rows 4435188 numbers   1 constraints  difference 5.7e-14
+   cube7        normal off quantities 589830 rows 4434666 numbers   1 constraints  difference 0.0e+00
+   cube7q       normal on             196610 rows  600844 numbers   1 constraints  difference 2.4e-16
+   cube7q       normal on  quantities 196610 rows  600844 numbers   1 constraints  difference 2.4e-16
+   cube7q       normal off            589830 rows 4434666 numbers   1 constraints  difference 0.0e+00
+   cube7q       normal off quantities 589830 rows 4434666 numbers   1 constraints  difference 0.0e+00
+   cube5        normal on              12290 rows   38976 numbers   1 constraints  difference 2.5e-14
+   cube5        normal on  quantities  12290 rows   38976 numbers   1 constraints  difference 2.3e-16
+   cube5        normal off             36870 rows  284596 numbers   1 constraints  difference 7.7e-15
+   cube5        normal off quantities  36870 rows  284700 numbers   1 constraints  difference 0.0e+00
+   mound6       normal on              41089 rows  127601 numbers   1 constraints  difference 3.9e-14
+   mound6       normal on  quantities  41089 rows  127601 numbers   1 constraints  difference 2.3e-16
+   mound6       normal off            123011 rows  926963 numbers   1 constraints  difference 4.1e-14
+   mound6       normal off quantities 123011 rows  923114 numbers   1 constraints  difference 0.0e+00
+   mound4       normal on               2593 rows    8561 numbers   1 constraints  difference 1.5e-14
+   mound4       normal on  quantities   2593 rows    8561 numbers   1 constraints  difference 2.5e-16
+   mound4       normal off              7715 rows   60313 numbers   1 constraints  difference 1.6e-14
+   mound4       normal off quantities   7715 rows   60818 numbers   1 constraints  difference 0.0e+00
+   twointor5    normal on              37250 rows  142604 numbers   1 constraints  difference 7.6e-32
+   twointor5    normal on  quantities  37250 rows  142604 numbers   1 constraints  difference 3.6e-31
+   twointor5    normal off            109446 rows  927091 numbers   1 constraints  difference 0.0e+00
+   twointor5    normal off quantities 109446 rows  927190 numbers   1 constraints  difference 0.0e+00
+   catbody6     normal on              48768 rows  194292 numbers   1 constraints  difference 6.7e-15
+   catbody6     normal on  quantities  48768 rows  194292 numbers   1 constraints  difference 3.0e-16
+   catbody6     normal off            146304 rows 1564388 numbers   1 constraints  difference 2.3e-14
+   catbody6     normal off quantities 146304 rows 1582853 numbers   1 constraints  difference 0.0e+00
+   column5      normal on              12096 rows   47988 numbers   1 constraints  difference 1.4e-16
+   column5      normal on  quantities  12096 rows   47988 numbers   1 constraints  difference 1.4e-16
+   column5      normal off             36288 rows  395302 numbers   1 constraints  difference 0.0e+00
+   column5      normal off quantities  36288 rows  395302 numbers   1 constraints  difference 0.0e+00
+   quad6        normal on               8065 rows   32005 numbers   0 constraints  difference 4.3e-16
+   quad6        normal on  quantities   8065 rows   32005 numbers   0 constraints  difference 0.0e+00
+   quad6        normal off             24195 rows  249209 numbers   0 constraints  difference 5.5e-15
+   quad6        normal off quantities  24195 rows  236338 numbers   0 constraints  difference 0.0e+00
+   quad4        normal on                481 rows    1861 numbers   0 constraints  difference 4.2e-16
+   quad4        normal on  quantities    481 rows    1861 numbers   0 constraints  difference 0.0e+00
+   quad4        normal off              1443 rows   14681 numbers   0 constraints  difference 1.5e-15
+   quad4        normal off quantities   1443 rows   14121 numbers   0 constraints  difference 0.0e+00
+   grain2       normal on                672 rows    2072 numbers   0 constraints  difference 0.0e+00
+   grain2       normal on  quantities    672 rows    2072 numbers   0 constraints  difference 0.0e+00
+   grain2       normal off               944 rows    3704 numbers   0 constraints  difference 0.0e+00
+   grain2       normal off quantities    944 rows    3704 numbers   0 constraints  difference 0.0e+00
+   knotty4      normal on               1280 rows  819840 numbers   1 constraints  difference 9.0e-16
+   knotty4      normal on  quantities   1280 rows  819840 numbers   1 constraints  difference 9.0e-16
+   knotty4      normal off              1920 rows 1844160 numbers   1 constraints  difference 0.0e+00
+   knotty4      normal off quantities   1920 rows 1844160 numbers   1 constraints  difference 0.0e+00
+   simplex3     normal on             both: ERROR 1454: Use Lagrange model for simplex volumes.
+   simplex3     normal on  quantities both: ERROR 1454: Use Lagrange model for simplex volumes.
+   simplex3     normal off            both: ERROR 1454: Use Lagrange model for simplex volumes.
+   simplex3     normal off quantities both: ERROR 1454: Use Lagrange model for simplex volumes.
+   tankex5      normal on               4224 rows   16640 numbers   1 constraints  difference 2.8e-16
+   tankex5      normal on  quantities   4224 rows   16640 numbers   1 constraints  difference 2.6e-16
+   tankex5      normal off             12416 rows  131705 numbers   1 constraints  difference 5.2e-16
+   tankex5      normal off quantities  12416 rows  131223 numbers   1 constraints  difference 9.9e-16
+   plug         normal on               1290 rows    4898 numbers   2 constraints  difference 2.5e-14
+   plug         normal on  quantities   1290 rows    4898 numbers   2 constraints  difference 2.2e-16
+   plug         normal off              3614 rows   36712 numbers   2 constraints  difference 2.5e-14
+   plug         normal off quantities   3614 rows   36712 numbers   2 constraints  difference 2.3e-16
+   plugr        normal on               4898 rows   19074 numbers   2 constraints  difference 1.6e-14
+   plugr        normal on  quantities   4898 rows   19074 numbers   2 constraints  difference 2.6e-16
+   plugr        normal off             14182 rows  149888 numbers   2 constraints  difference 2.0e-14
+   plugr        normal off quantities  14182 rows  149888 numbers   2 constraints  difference 3.7e-16
+   sleeve       normal on               2816 rows   11008 numbers   2 constraints  difference 3.0e-14
+   sleeve       normal on  quantities   2816 rows   11008 numbers   2 constraints  difference 2.5e-16
+   sleeve       normal off              8192 rows   87040 numbers   2 constraints  difference 3.1e-14
+   sleeve       normal off quantities   8192 rows   87040 numbers   2 constraints  difference 1.8e-15
+   enddrop      normal on                289 rows    1085 numbers   2 constraints  difference 5.3e-15
+   enddrop      normal on  quantities    289 rows    1085 numbers   2 constraints  difference 8.0e-16
+   enddrop      normal off               799 rows    8018 numbers   2 constraints  difference 6.4e-15
+   enddrop      normal off quantities    799 rows    8017 numbers   2 constraints  difference 9.7e-16
+   circleplug   normal on                966 rows    3690 numbers   2 constraints  difference 1.3e-14
+   circleplug   normal on  quantities    966 rows    3690 numbers   2 constraints  difference 7.7e-17
+   circleplug   normal off              2730 rows   28008 numbers   2 constraints  difference 1.8e-14
+   circleplug   normal off quantities   2730 rows   28008 numbers   2 constraints  difference 2.3e-16
+   sessile      normal on                561 rows    2201 numbers   1 constraints  difference 2.7e-16
+   sessile      normal on  quantities    561 rows    2201 numbers   1 constraints  difference 2.8e-16
+   sessile      normal off              1643 rows   17446 numbers   1 constraints  difference 0.0e+00
+   sessile      normal off quantities   1643 rows   17446 numbers   1 constraints  difference 0.0e+00
+   bridge       normal on                736 rows    2880 numbers   1 constraints  difference 5.5e-17
+   bridge       normal on  quantities    736 rows    2880 numbers   1 constraints  difference 8.3e-17
+   bridge       normal off              2144 rows   22624 numbers   1 constraints  difference 6.5e-17
+   bridge       normal off quantities   2144 rows   22624 numbers   1 constraints  difference 6.5e-17
+   tankring     normal on                441 rows    1638 numbers   1 constraints  difference 1.3e-14
+   tankring     normal on  quantities    441 rows    1638 numbers   1 constraints  difference 3.0e-16
+   tankring     normal off              1197 rows   11655 numbers   1 constraints  difference 1.7e-14
+   tankring     normal off quantities   1197 rows   11655 numbers   1 constraints  difference 3.5e-16
+   twolayer     normal on               1582 rows    6694 numbers   2 constraints  difference 2.7e-16
+   twolayer     normal on  quantities   1582 rows    6694 numbers   2 constraints  difference 2.7e-16
+   twolayer     normal off              4594 rows   50247 numbers   2 constraints  difference 0.0e+00
+   twolayer     normal off quantities   4594 rows   50246 numbers   2 constraints  difference 0.0e+00
+   dbubble      normal on                580 rows    2500 numbers   2 constraints  difference 3.2e-14
+   dbubble      normal on  quantities    580 rows    2500 numbers   2 constraints  difference 2.7e-16
+   dbubble      normal off              1686 rows   18627 numbers   2 constraints  difference 3.2e-14
+   dbubble      normal off quantities   1686 rows   18627 numbers   2 constraints  difference 0.0e+00
+   spline       normal on                361 rows    1396 numbers   1 constraints  difference 7.5e-17
+   spline       normal on  quantities    361 rows    1396 numbers   1 constraints  difference 1.3e-18
+   spline       normal off              1038 rows   10851 numbers   1 constraints  difference 5.9e-16
+   spline       normal off quantities   1038 rows   10850 numbers   1 constraints  difference 5.9e-16
+   vane         normal on                 31 rows     119 numbers   1 constraints  difference 2.8e-15
+   vane         normal on  quantities     31 rows     119 numbers   1 constraints  difference 3.5e-16
+   vane         normal off                80 rows     656 numbers   1 constraints  difference 2.0e-15
+   vane         normal off quantities     80 rows     656 numbers   1 constraints  difference 0.0e+00
+   tube         normal on                271 rows    1019 numbers   2 constraints  difference 2.4e-15
+   tube         normal on  quantities    271 rows    1019 numbers   2 constraints  difference 1.6e-15
+   tube         normal off               751 rows    7543 numbers   2 constraints  difference 8.8e-15
+   tube         normal off quantities    751 rows    7544 numbers   2 constraints  difference 1.4e-15
+   cat          normal on                720 rows    2772 numbers   0 constraints  difference 6.9e-15
+   cat          normal on  quantities    720 rows    2772 numbers   0 constraints  difference 0.0e+00
+   cat          normal off              2160 rows   21085 numbers   0 constraints  difference 2.4e-14
+   cat          normal off quantities   2160 rows   20551 numbers   0 constraints  difference 0.0e+00
+   twointor0    normal on                 50 rows     470 numbers   1 constraints  difference 0.0e+00
+   twointor0    normal on  quantities     50 rows     470 numbers   1 constraints  difference 0.0e+00
+   twointor0    normal off                78 rows     846 numbers   1 constraints  difference 0.0e+00
+   twointor0    normal off quantities     78 rows     846 numbers   1 constraints  difference 0.0e+00
+   phelanc      normal on                652 rows    4470 numbers   7 constraints  difference 2.5e-16
+   phelanc      normal on  quantities    652 rows    4470 numbers   7 constraints  difference 2.5e-16
+   phelanc      normal off              1404 rows   16884 numbers   7 constraints  difference 0.0e+00
+   phelanc      normal off quantities   1404 rows   16884 numbers   7 constraints  difference 0.0e+00
+   quadq        normal on                113 rows     421 numbers   0 constraints  difference 0.0e+00
+   quadq        normal on  quantities    113 rows     421 numbers   0 constraints  difference 0.0e+00
+   quadq        normal off               339 rows    3295 numbers   0 constraints  difference 0.0e+00
+   quadq        normal off quantities    339 rows    3295 numbers   0 constraints  difference 0.0e+00
+   lagrange3    normal on                434 rows    3890 numbers   1 constraints  difference 2.0e-16
+   lagrange3    normal on  quantities    434 rows    3890 numbers   1 constraints  difference 2.0e-16
+   lagrange3    normal off              1302 rows   33708 numbers   1 constraints  difference 0.0e+00
+   lagrange3    normal off quantities   1302 rows   33708 numbers   1 constraints  difference 0.0e+00
+128 cases, 124 with a matrix, 0 differ
+real	3m2.466s

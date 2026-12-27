@@ -92,6 +92,263 @@ REAL value  /* value to add */
 #endif
 
 /***********************************************************************
+*
+* Filling by vertex pairs.  The second derivatives H of a pair, in space
+* coordinates, become P1^T H P2 in the free directions of the vertices, and
+* all these numbers go to one block of the matrix.
+*/
+
+/* the free directions of a vertex, row by row */
+struct free_dirs { struct hess_verlist *v;
+                   int n;
+                   REAL dir[MAXCOORD][MAXCOORD];
+                 };
+
+static void get_free_dirs(
+  struct hess_verlist *v,
+  struct free_dirs *f
+)
+{ int a,k;
+
+  f->v = v;
+  f->n = v->freedom;
+  if ( v->proj && (SDIM == 3) )
+    for ( a = 0 ; a < f->n ; a++ )
+    { f->dir[a][0] = v->proj[0][a];
+      f->dir[a][1] = v->proj[1][a];
+      f->dir[a][2] = v->proj[2][a];
+    }
+  else if ( v->proj )
+    for ( k = 0 ; k < SDIM ; k++ )
+      for ( a = 0 ; a < f->n ; a++ )
+        f->dir[a][k] = v->proj[k][a];
+  else
+    for ( a = 0 ; a < f->n ; a++ )
+      for ( k = 0 ; k < SDIM ; k++ )
+        f->dir[a][k] = (a == k) ? 1.0 : 0.0;
+}
+
+/* The product for fixed numbers of free directions in space, so that the
+   compiler can unroll it.  With ONESELF only column <= row is needed. */
+#define PROJECT_FIXED(N1,N2,ONESELF) \
+  for ( a = 0 ; a < N1 ; a++ ) \
+  { REAL *d = f1->dir[a]; \
+    REAL h0 = d[0]*h[0][0] + d[1]*h[1][0] + d[2]*h[2][0]; \
+    REAL h1 = d[0]*h[0][1] + d[1]*h[1][1] + d[2]*h[2][1]; \
+    REAL h2 = d[0]*h[0][2] + d[1]*h[1][2] + d[2]*h[2][2]; \
+    for ( b = 0 ; b < ((ONESELF) ? a+1 : N2) ; b++ ) \
+      out[a][b] = h0*f2->dir[b][0] + h1*f2->dir[b][1] + h2*f2->dir[b][2]; \
+  }
+
+/***********************************************************************
+*
+* function: project_pair()
+*
+* purpose: second derivatives in the free directions of two vertices.
+*          If oneself is set, only the lower triangle is made.
+*/
+static void project_pair(
+  struct free_dirs *f1,
+  struct free_dirs *f2,
+  REAL **h,    /* in space coordinates */
+  int oneself,
+  REAL out[MAXCOORD][MAXCOORD]
+)
+{ int a,b,j,k;
+
+  if ( (SDIM == 3) && (f1->n <= 3) && (f2->n <= 3) )
+  { if ( oneself )
+      switch ( f1->n )
+      { case 1: PROJECT_FIXED(1,1,0); return;
+        case 2: PROJECT_FIXED(2,2,1); return;
+        case 3: PROJECT_FIXED(3,3,1); return;
+      }
+    switch ( 4*f1->n + f2->n )
+    { case  5: PROJECT_FIXED(1,1,0); return;
+      case  6: PROJECT_FIXED(1,2,0); return;
+      case  7: PROJECT_FIXED(1,3,0); return;
+      case  9: PROJECT_FIXED(2,1,0); return;
+      case 10: PROJECT_FIXED(2,2,0); return;
+      case 11: PROJECT_FIXED(2,3,0); return;
+      case 13: PROJECT_FIXED(3,1,0); return;
+      case 14: PROJECT_FIXED(3,2,0); return;
+      case 15: PROJECT_FIXED(3,3,0); return;
+    }
+  }
+  for ( a = 0 ; a < f1->n ; a++ )
+  { REAL half[MAXCOORD];
+    for ( k = 0 ; k < SDIM ; k++ )
+      for ( j = 0, half[k] = 0.0 ; j < SDIM ; j++ )
+        half[k] += f1->dir[a][j]*h[j][k];
+    for ( b = 0 ; b < (oneself ? a+1 : f2->n) ; b++ )
+      for ( k = 0, out[a][b] = 0.0 ; k < SDIM ; k++ )
+        out[a][b] += half[k]*f2->dir[b][k];
+  }
+}
+
+/***********************************************************************
+*
+* function: project_hess()
+*
+* purpose: project_pair() for callers that keep their own list of entries.
+*/
+void project_hess(
+  struct hess_verlist *v1,
+  struct hess_verlist *v2,
+  REAL **h,
+  REAL out[MAXCOORD][MAXCOORD]
+)
+{ struct free_dirs f1,f2;
+
+  get_free_dirs(v1,&f1);
+  get_free_dirs(v2,&f2);
+  project_pair(&f1,&f2,h,0,out);
+}
+
+/***********************************************************************
+*
+* function: fill_pair()
+*
+* purpose: adds coeff times the second derivatives of a pair of vertices.
+*/
+static void fill_pair(
+  struct linsys *S,
+  struct free_dirs *f1,
+  struct free_dirs *f2,
+  REAL **h,
+  REAL coeff,
+  int both   /* for a vertex paired with itself: add the transpose, too */
+)
+{ REAL out[MAXCOORD][MAXCOORD];
+  REAL *spot;
+  int a,b;
+  int n1 = f1->n, n2 = f2->n;
+
+  if ( (n1 <= 0) || (n2 <= 0) ) return;
+  if ( (n1 == 1) && (n2 == 1) && (SDIM == 3) )
+  { /* the usual case of motion along the normals */
+    int row = f1->v->rownum, col = f2->v->rownum;
+    REAL *d = f1->dir[0], *e = f2->dir[0];
+    REAL sum = (d[0]*h[0][0] + d[1]*h[1][0] + d[2]*h[2][0])*e[0]
+             + (d[0]*h[0][1] + d[1]*h[1][1] + d[2]*h[2][1])*e[1]
+             + (d[0]*h[0][2] + d[1]*h[1][2] + d[2]*h[2][2])*e[2];
+    if ( (row == col) && both ) sum *= 2;
+    *sp_block_place(S,row < col ? row : col,row < col ? col : row,1,1)
+        += coeff*sum;
+    return;
+  }
+  if ( f1->v == f2->v )
+  { project_pair(f1,f2,h,!both,out);
+    spot = sp_block_place(S,f1->v->rownum,f1->v->rownum,n1,n1);
+    for ( a = 0 ; a < n1 ; a++ )
+      for ( b = 0 ; b <= a ; b++ )
+        spot[b*n1+a] += coeff*(both ? out[a][b] + out[b][a] : out[a][b]);
+    return;
+  }
+  project_pair(f1,f2,h,0,out);
+  if ( f1->v->rownum < f2->v->rownum )
+  { spot = sp_block_place(S,f1->v->rownum,f2->v->rownum,n1,n2);
+    for ( a = 0 ; a < n1 ; a++ )
+      for ( b = 0 ; b < n2 ; b++ )
+        *(spot++) += coeff*out[a][b];
+  }
+  else
+  { spot = sp_block_place(S,f2->v->rownum,f1->v->rownum,n2,n1);
+    for ( b = 0 ; b < n2 ; b++ )
+      for ( a = 0 ; a < n1 ; a++ )
+        *(spot++) += coeff*out[a][b];
+  }
+}
+
+/***********************************************************************
+*
+* function: fill_element_hess()
+*
+* purpose: adds coeff times the second derivatives of an element to the
+*          matrix.  Reads hess[i][j] for i <= j only.  A vertex may be in
+*          the list more than once.
+*/
+void fill_element_hess(
+  struct linsys *S,
+  int vcount,
+  vertex_id *v_id,
+  REAL ****hess,  /* full dim values for each pair of vertices */
+  REAL coeff
+)
+{ struct free_dirs f[6],one,other;
+  struct free_dirs *f1 = &one,*f2 = &other;
+  int all = (vcount <= 6);
+  int i,j;
+
+  if ( all )
+    for ( i = 0 ; i < vcount ; i++ )
+      get_free_dirs(get_vertex_vhead(v_id[i]),f+i);
+  for ( i = 0 ; i < vcount ; i++ )
+  { if ( all ) f1 = f+i;
+    else get_free_dirs(get_vertex_vhead(v_id[i]),f1);
+    if ( f1->n <= 0 ) continue;
+    for ( j = i ; j < vcount ; j++ )
+    { if ( all ) f2 = f+j;
+      else get_free_dirs(get_vertex_vhead(v_id[j]),f2);
+      fill_pair(S,f1,f2,hess[i][j],coeff,i != j);
+    }
+  }
+}
+
+/***********************************************************************
+*
+* function: project_grad()
+*
+* purpose: gradient g in the free directions of a vertex.
+*/
+static void project_grad(
+  struct hess_verlist *v,
+  REAL *grad,   /* in space coordinates */
+  REAL *g
+)
+{ int k;
+
+  if ( !v->proj )
+    for ( k = 0 ; k < v->freedom ; k++ ) g[k] = grad[k];
+  else if ( SDIM == 3 )
+    for ( k = 0 ; k < v->freedom ; k++ )
+      g[k] = grad[0]*v->proj[0][k] + grad[1]*v->proj[1][k]
+                 + grad[2]*v->proj[2][k];
+  else vec_mat_mul(grad,v->proj,g,SDIM,v->freedom);
+}
+
+/***********************************************************************
+*
+* function: fill_constraint_grad()
+*
+* purpose: adds scale times the gradient of a body volume or a fixed
+*          quantity at a vertex to the column of that constraint.
+*/
+void fill_constraint_grad(
+  struct linsys *S,
+  struct hess_verlist *v,
+  REAL *grad,   /* in space coordinates */
+  REAL scale,
+  int col
+)
+{ REAL g[MAXCOORD];
+  REAL *spot;
+  int k;
+
+  if ( v->freedom <= 0 ) return;
+  project_grad(v,grad,g);
+  if ( S->con_columns )
+  { spot = S->con_columns + v->rownum*S->con_count + col - S->A_rows;
+    for ( k = 0 ; k < v->freedom ; k++, spot += S->con_count )
+      *spot += scale*g[k];
+    return;
+  }
+  spot = sp_block_place(S,v->rownum,col,v->freedom,1);
+  for ( k = 0 ; k < v->freedom ; k++ )
+    spot[k] += scale*g[k];
+}
+
+/***********************************************************************
 * 
 * function: fill_grad()
 *
@@ -108,22 +365,16 @@ void fill_grad(
   int k,a,b;
 
   if ( rhs_flag )
-  { if ( v->proj )
-    { vec_mat_mul(grad,v->proj,g,SDIM,v->freedom);
-      for ( k = 0 ; k < v->freedom ; k++ )
-          rhs[v->rownum+k] -= g[k];
-    }
-    else
-      for ( k = 0 ; k < v->freedom ; k++ )
-         rhs[v->rownum+k] -= grad[k];
+  { project_grad(v,grad,g);
+    for ( k = 0 ; k < v->freedom ; k++ )
+      rhs[v->rownum+k] -= g[k];
   }
 
-  if ( hess_flag && v->conhess )
-  { 
+  if ( hess_flag && v->conhess && (v->freedom > 0) )
+  { REAL *spot = sp_block_place(S,v->rownum,v->rownum,v->freedom,v->freedom);
     for ( a = 0 ; a < v->freedom ; a++ )
      for ( b = 0 ; b <= a ; b++ )
-       sp_hash_search(S,v->rownum+b,v->rownum+a,
-          SDIM_dot(grad,v->conhess[a][b]));
+       spot[b*v->freedom+a] += SDIM_dot(grad,v->conhess[a][b]);
   }
 } // end fill_grad()
  
@@ -139,25 +390,10 @@ void fill_self_entry(
   vertex_id v_id,
   REAL **self /* full dim values */
 )
-{ int j,k;
-  struct hess_verlist *v;
+{ struct free_dirs f;
 
-  v = get_vertex_vhead(v_id);
-
-  if ( v->proj )
-  { MAT2D(temp_mat,MAXCOORD,MAXCOORD);
-    MAT2D(temp_mat2,MAXCOORD,MAXCOORD);
-    tr_mat_mul(v->proj,self,temp_mat,SDIM,v->freedom,SDIM);
-    mat_mult(temp_mat,v->proj,temp_mat2,v->freedom,SDIM,v->freedom);
-    for ( j = 0 ; j < v->freedom ; j++ )
-      for ( k = 0 ; k <= j ; k++ )
-         sp_hash_search(S,v->rownum+k,v->rownum+j, temp_mat2[j][k]);
-  }
-  else 
-  { for ( j = 0 ; j < v->freedom ; j++ )
-      for ( k = 0 ; k <= j ; k++ )
-        sp_hash_search(S,v->rownum+k,v->rownum+j,self[j][k]);
-  }
+  get_free_dirs(get_vertex_vhead(v_id),&f);
+  fill_pair(S,&f,&f,self,1.0,0);
 } // end fill_self_entry()
 
 
@@ -174,39 +410,16 @@ void fill_mixed_entry(
   vertex_id v_id2,
   REAL **mixed /* full dim values */
 )
-{ int k,j;
-  REAL **oo;
-  MAT2D(temp_mat,MAXCOORD,MAXCOORD);
-  MAT2D(temp_mat2,MAXCOORD,MAXCOORD);
-  struct hess_verlist *v1,*v2;
-  
+{ struct free_dirs f1,f2;
+
   if ( equal_id(v_id1,v_id2) )
   { fill_self_entry(S,v_id1,mixed);
     return;
   }
-
-  v1 = get_vertex_vhead(v_id1); 
-  v2 = get_vertex_vhead(v_id2);
-  if ( v1->proj )
-  { tr_mat_mul(v1->proj,mixed,temp_mat,SDIM,v1->freedom,SDIM);
-    oo = temp_mat;
-  }
-  else oo = mixed;
-  if ( v2->proj )
-  { mat_mult(oo,v2->proj,temp_mat2,v1->freedom,SDIM,v2->freedom);
-    oo = temp_mat2;
-  }
-
-  if ( v1->rownum < v2->rownum )
-    for ( j = 0 ; j < v1->freedom ; j++ )
-     for ( k = 0 ; k < v2->freedom ; k++ )
-        sp_hash_search(S,v1->rownum+j,v2->rownum+k,oo[j][k]);
-  else 
-    for ( j = 0 ; j < v1->freedom ; j++ )
-      for ( k = 0 ; k < v2->freedom ; k++ )
-        sp_hash_search(S,v2->rownum+k,v1->rownum+j,oo[j][k]);
-
-} // end fill_mixed_entry(
+  get_free_dirs(get_vertex_vhead(v_id1),&f1);
+  get_free_dirs(get_vertex_vhead(v_id2),&f2);
+  fill_pair(S,&f1,&f2,mixed,1.0,0);
+} // end fill_mixed_entry()
 
 #ifdef OLDHASH
 /********************************************************************
@@ -2156,8 +2369,9 @@ void hessian_init(
   S->P = (int *)temp_calloc(S->total_rows,sizeof(int));
   S->IP = (int *)temp_calloc(S->total_rows,sizeof(int));
 
-  /* initialize hash table */
-  sp_hash_init(S,0);
+  /* initialize hash table; without threads only a few numbers go there */
+  sp_hash_init(S,(threadflag || (nprocs > 1)) ? 0 : 256);
+  sp_con_columns(S);
 
   /* tell solvers element data is appropriate */
   S->flags |= S_USE_ELEMENTS;

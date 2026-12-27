@@ -2498,6 +2498,35 @@ void calc_quant_grads(
 *
 */
 
+/* Room for the second derivatives of one element, with lots to spare.  Kept
+   between calls: it is large, and zerohess() clears what an element uses. */
+static REAL ****element_hess_room(void)
+{ static REAL ****room;
+  static int dim;
+  REAL *values;
+  REAL ***second;
+  REAL **third;
+  int pairs = MAXVCOUNT*MAXVCOUNT;
+  int i;
+
+  if ( room && (dim == SDIM) ) return room;
+  if ( room )
+  { list_free((char*)room[0][0][0],ETERNAL_BLOCK);
+    list_free((char*)room,ETERNAL_BLOCK);
+    room = NULL;
+  }
+  dim = SDIM;
+  values = (REAL*)my_list_calloc(pairs*dim*dim,sizeof(REAL),ETERNAL_BLOCK);
+  room = (REAL****)my_list_calloc(MAXVCOUNT+pairs+pairs*dim,sizeof(REAL***),
+     ETERNAL_BLOCK);
+  second = (REAL***)(room + MAXVCOUNT);
+  third = (REAL**)(second + pairs);
+  for ( i = 0 ; i < MAXVCOUNT ; i++ ) room[i] = second + i*MAXVCOUNT;
+  for ( i = 0 ; i < pairs ; i++ ) second[i] = third + i*dim;
+  for ( i = 0 ; i < pairs*dim ; i++ ) third[i] = values + i*dim;
+  return room;
+}
+
 #if defined(SHARED_MEMORY)
 /* Row offset of S's quantity constraints, for m_calc_quant_hess().
    Upstream 2.70a still assigns it only under SGI_MULTI, so threaded (-p)
@@ -2524,9 +2553,7 @@ void calc_quant_hess(
   struct method_instance  *mi;
   struct gen_quant_method *gm;
   int inum; 
-  REAL g[MAXCOORD],*ggg;
-  REAL **p1,**p2;
-  struct hess_verlist *va,*vb;
+  struct hess_verlist *va;
   int mode = Q_ENERGY|Q_FIXED|Q_CONSERVED;
   REAL coeff; /* net modulus, including pressure if fixed quant */
   REAL ccoeff=0.0; /* net modulus */
@@ -2645,9 +2672,7 @@ void calc_quant_hess(
   PERF_COUNT(PERF_QUANT_PASSES,1);
 
   /* set up matrices in qinfo with lots of room */
-  q_info->hess = dmatrix4(MAXVCOUNT,MAXVCOUNT,SDIM,SDIM);
-  p1 = dmatrix(0,MAXCOORD-1,0,MAXCOORD-1);
-  p2 = dmatrix(0,MAXCOORD-1,0,MAXCOORD-1);
+  q_info->hess = element_hess_room();
 
   if ( compound_quant_list_head >= 0 )
     {  
@@ -2849,26 +2874,10 @@ void calc_quant_hess(
 
              /* second derivatives */
              if ( hess_mode && (mode & (Q_FIXED|Q_ENERGY|Q_CONSERVED))  )
+             { fill_element_hess(S,q_info->vcount,q_info->v,q_info->hess,coeff);
                for ( i = 0 ; i < q_info->vcount ; i++ )
                  { va = get_vertex_vhead(q_info->v[i]);
                    if ( va->freedom == 0 ) continue;
-
-                   for ( j = i ; j < q_info->vcount ; j++ )
-                   { vb = get_vertex_vhead(q_info->v[j]);
-                     if ( vb->freedom == 0 ) continue;
-                     for ( n = 0 ; n < SDIM ; n++ )
-                       for ( m = 0 ; m < SDIM ; m++ )
-                         q_info->hess[i][j][m][n] *= coeff;
-                     fill_mixed_entry(S,q_info->v[i],q_info->v[j],q_info->hess[i][j]);
-
-                     if ( (i != j) && (q_info->v[i] == q_info->v[j]) ) /* also transpose */
-                     { MAT2D(transpose,MAXCOORD,MAXCOORD);
-                       for ( n = 0 ; n < SDIM ; n++ )
-                         for ( m = 0 ; m < SDIM ; m++ )
-                           transpose[m][n] = q_info->hess[i][j][n][m];
-                       fill_mixed_entry(S,q_info->v[i],q_info->v[j],transpose);
-                     }
-                   } /* end inner vertex loop */
 
                    /* fixed quantity gradients for left side */
                    for ( j = 0 ; j < MMAXQUANTS ; j++ )
@@ -2876,21 +2885,12 @@ void calc_quant_hess(
                        continue;
                      q = GEN_QUANT(mi->quants[j]);
                      if ( q->flags & (Q_FIXED|Q_CONSERVED) )
-                     { /* find entry */
-                       int currentrow;
-                       if ( va->proj )
-                       { vec_mat_mul(q_info->grad[i],va->proj,g,SDIM,
-                                    va->freedom);
-                         ggg = g;
-                       }
-                       else ggg = q_info->grad[i];
-                       currentrow = S->quanrowstart + mi->quants[j];
-                       ccoeff = sign*q->modulus*mi->modulus;
-                       for ( m = 0 ; m < va->freedom ; m++ )
-                         sp_hash_search(S,va->rownum+m,currentrow,ccoeff*ggg[m]);
-                     }
+                       fill_constraint_grad(S,va,q_info->grad[i],
+                         sign*q->modulus*mi->modulus,
+                         S->quanrowstart + mi->quants[j]);
                    }
-                 } /* end second derivatives */
+                 }
+             } /* end second derivatives */
                } /* end non-compound */
                METHOD_PROFILING_END(mi,hess);
             } /* end if */ 
@@ -2914,18 +2914,7 @@ void calc_quant_hess(
 
               /* fixed quantity gradients for left side */
               if ( (q->flags & (Q_FIXED|Q_CONSERVED)) && hess_mode )
-              { /* find entry */
-                int currentrow;
-                if ( va->proj )
-                { vec_mat_mul(grad,va->proj,g,SDIM, va->freedom);
-                  ggg = g;
-                }
-                else ggg = grad;
-                currentrow = S->quanrowstart + k;
-                for ( m = 0 ; m < va->freedom ; m++ )
-                { sp_hash_search(S,va->rownum+m,currentrow,q->modulus*ggg[m]);
-                }
-              }
+                fill_constraint_grad(S,va,grad,q->modulus,S->quanrowstart + k);
             }
 
             /* second derivatives */
@@ -2934,30 +2923,21 @@ void calc_quant_hess(
               for ( i = 0 ; i < q_info->vcount ; i++ )
               { REAL dummy[MAXCOORD];
                 REAL partials[MAXCOORD];
-                va = get_vertex_vhead(q_info->v[i]);
-                if ( va->freedom == 0 ) continue;
 
+                if ( get_vertex_vhead(q_info->v[i])->freedom == 0 ) continue;
                 for ( j = i ; j < q_info->vcount ; j++ )
-                { vb = get_vertex_vhead(q_info->v[j]);
-                  if ( vb->freedom == 0 ) continue;
+                { if ( get_vertex_vhead(q_info->v[j])->freedom == 0 ) continue;
                   comp_quant_vertexi = i; /* so eval_all knows */ 
                   comp_quant_vertexj = j; /* so eval_all knows */ 
                   eval_second(&q->expr,NULL,SDIM,dummy,partials,seconds,NULLID);
                   for ( n = 0 ; n < SDIM ; n++ )
                     for ( m = 0 ; m < SDIM ; m++ )
-                      q_info->hess[i][j][m][n] = q->modulus*seconds[m][n];
-                  fill_mixed_entry(S,q_info->v[i],q_info->v[j],q_info->hess[i][j]);
-
-                  if ( (i != j) && (q_info->v[i] == q_info->v[j]) ) /* also transpose */
-                  { MAT2D(transpose,MAXCOORD,MAXCOORD);
-                    for ( n = 0 ; n < SDIM ; n++ )
-                      for ( m = 0 ; m < SDIM ; m++ )
-                        transpose[m][n] = q_info->hess[i][j][n][m];
-                    fill_mixed_entry(S,q_info->v[i],q_info->v[j],transpose);
-                  }
-                } /* end inner vertex loop */
-
+                      q_info->hess[i][j][m][n] = seconds[m][n];
+                }
               } /* end second derivatives */
+              if ( hess_mode )
+                fill_element_hess(S,q_info->vcount,q_info->v,q_info->hess,
+                    q->modulus);
               compound_hess_flag = 0;
            }
          } /* end compound quantities */
@@ -2965,10 +2945,6 @@ void calc_quant_hess(
    }
   }  /* end single thread */
   
-  /* free stuff */
-  free_matrix4(q_info->hess);
-  free_matrix(p1);
-  free_matrix(p2);
 
   if ( compound_quant_list_head >= 0 )
   for ( k = LOW_INST ; k < meth_inst_count ; k++ )
@@ -3195,7 +3171,6 @@ void m_calc_quant_hess(
   int meth_offset = get_meth_offset(type); 
   int me = GET_THREAD_ID;
   int start,end,bin;
-  REAL **p1,**p2;
   REAL coeff,ccoeff=0.0;
   struct hess_verlist *va,*vb;
   REAL g[MAXCOORD],*ggg;
@@ -3217,8 +3192,6 @@ void m_calc_quant_hess(
     q_info_init(q_info,METHOD_HESSIAN);
 
   q_info->hess = dmatrix4(MAXVCOUNT,MAXVCOUNT,SDIM,SDIM);
-  p1 = dmatrix(0,MAXCOORD-1,0,MAXCOORD-1);
-  p2 = dmatrix(0,MAXCOORD-1,0,MAXCOORD-1);
 
   /* initialize local list */
   m_hess_hash_init();
@@ -3384,8 +3357,6 @@ void m_calc_quant_hess(
 
   /* free stuff */
   free_matrix4(q_info->hess);
-  free_matrix(p1);
-  free_matrix(p2);
 
 } // end m_calc_quant_hess()
 
@@ -3447,22 +3418,12 @@ void m_fill_mixed_entry(
   int tid /* thread id */
 )
 { int k,j;
-  REAL **oo;
-  MAT2D(temp_mat,MAXCOORD,MAXCOORD);
-  MAT2D(temp_mat2,MAXCOORD,MAXCOORD);
+  REAL oo[MAXCOORD][MAXCOORD];
   struct hess_verlist *v1,*v2;
   
   v1 = get_vertex_vhead(v_id1); 
   v2 = get_vertex_vhead(v_id2);
-  if ( v1->proj )
-     { tr_mat_mul(v1->proj,mixed,temp_mat,SDIM,v1->freedom,SDIM);
-        oo = temp_mat;
-     }
-  else oo = mixed;
-  if ( v2->proj )
-     { mat_mult(oo,v2->proj,temp_mat2,v1->freedom,SDIM,v2->freedom);
-        oo = temp_mat2;
-     }
+  project_hess(v1,v2,mixed,oo);
   if ( v1->rownum < v2->rownum )
   for ( j = 0 ; j < v1->freedom ; j++ )
     for ( k = 0 ; k < v2->freedom ; k++ )
@@ -4313,9 +4274,14 @@ void zerohess(struct qinfo *q_info)
         q_info->grad[m][j] = 0.0;
   for ( m = 0 ; m < q_info->vcount ; m++ )
     for ( i = 0 ; i < q_info->vcount ; i++ )
-     for ( j = 0 ; j < SDIM ; j++ ) 
-      for ( k = 0 ; k < SDIM ; k++ ) 
-          q_info->hess[m][i][j][k] = 0.0;
+    { REAL **h = q_info->hess[m][i];
+      if ( SDIM == 3 ) /* much faster than loops of unknown length */
+        for ( j = 0 ; j < 3 ; j++ )
+          h[j][0] = h[j][1] = h[j][2] = 0.0;
+      else
+        for ( j = 0 ; j < SDIM ; j++ ) 
+          for ( k = 0 ; k < SDIM ; k++ ) h[j][k] = 0.0;
+    }
 } // end zerohess()
 
 /*********************************************************************

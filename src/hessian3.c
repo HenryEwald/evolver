@@ -17,10 +17,156 @@
 
 /********************************************************************
 *
+* function: body_multipliers()
+*
+* purpose: pressures of the bodies with fixed volume, by ordinal: the
+*          coefficients of the Hessians of their volumes.  temp_calloc().
+*/
+
+static REAL *body_multipliers(void)
+{ REAL *Z = (REAL *)temp_calloc(web.skel[BODY].max_ord+1,sizeof(REAL));
+  body_id b_id;
+
+  FOR_ALL_BODIES(b_id) 
+     if ( get_battr(b_id) & FIXEDVOL )
+        Z[loc_ordinal(b_id)] = get_body_pressure(b_id);
+  return Z;
+} /* end body_multipliers() */
+
+static REAL side_dot(REAL *a, REAL *b, int dim)
+{ REAL sum = 0.0;
+  int k;
+  for ( k = 0 ; k < dim ; k++ ) sum += a[k]*b[k];
+  return sum;
+}
+
+/********************************************************************
+*
+* function: facet_area_hessian()
+*
+* purpose: adds the gradient and sets the second derivatives of the energy
+*          of one facet, for its vertices that are free to move.
+*/
+
+static void facet_area_hessian(
+  int dim,     /* of space; a constant 3 lets the compiler unroll loops */
+  REAL density,
+  REAL side[FACET_EDGES][MAXCOORD],
+  struct hess_verlist **v,
+  REAL grad[FACET_VERTS][MAXCOORD],
+  REAL second[FACET_VERTS][FACET_VERTS][MAXCOORD][MAXCOORD] /* for i <= j */
+)
+{ int i,j,k;
+  REAL ss[FACET_EDGES];      /* squares of sides */
+  REAL sd[FACET_EDGES];    /* dot of side with next side */
+  REAL inv;         /* 1/twice area of facet */
+  REAL first[FACET_VERTS][MAXCOORD]; /* first partials */
+
+  for ( i = 0 ; i < FACET_EDGES ; i++ )
+  { ss[i] = side_dot(side[i],side[i],dim);
+    sd[i] = -side_dot(side[(i+1)%FACET_EDGES],side[(i+2)%FACET_EDGES],dim);
+  }
+  inv = 1/sqrt(ss[1]*ss[2] - sd[0]*sd[0]);
+
+  /* first derivatives of area */
+  for ( i = 0 ; i < FACET_EDGES ; i++ )
+  { int ii = (i+2)%FACET_EDGES;  /* side previous vertex i */
+    int jj = (i+1)%FACET_EDGES;  /* side opposite vertex i, next vertex */
+
+    if ( v[i]->freedom <= 0 ) continue;
+    for ( k = 0 ; k < dim ; k++ )
+    { first[i][k] = (side[ii][k]*ss[jj] - sd[i]*(-side[jj][k]))/2*inv;
+      grad[i][k] += density*first[i][k];
+    }
+  }
+
+  /* second derivatives */
+  if ( hess_flag )
+    for ( i = 0 ; i < FACET_EDGES ; i++ )
+    { REAL self,other;
+      int ii = (i+2)%FACET_EDGES;
+      int jj = (i+1)%FACET_EDGES;
+
+      if ( v[i]->freedom <= 0 ) continue;
+
+      /* for now, all degrees of freedom are coordinate */
+      for ( j = 0 ; j < dim ; j++ )
+        for ( k = 0 ; k < dim ; k++ )
+        { self = -(side[jj][j]*side[jj][k])/2;
+          if ( j == k ) self += ss[jj]/2;
+          second[i][i][j][k] = 
+                    density*inv*(self - 2*first[i][j]*first[i][k]);
+          if ( v[jj]->freedom <= 0 ) continue;
+          other = -side[ii][j]*side[jj][k] - side[jj][j]*(-side[ii][k])/2;
+          if ( j == k ) other -= sd[i]/2;
+          other = density*inv*(other - 2*first[i][j]*first[jj][k]);
+          if ( i < jj ) second[i][jj][j][k] = other;
+          else second[jj][i][k][j] = other;
+        }
+    }
+} /* end facet_area_hessian() */
+
+/********************************************************************
+*
+* function: facet_volume_hessian()
+*
+* purpose: adds -coe/6 times the second derivatives of the volume of one
+*          facet, in the formula of web.symmetric_content.
+*/
+
+static void facet_volume_hessian(
+  REAL coe,
+  REAL **x,
+  struct hess_verlist **v,
+  REAL second[FACET_VERTS][FACET_VERTS][MAXCOORD][MAXCOORD] /* for i <= j */
+)
+{ REAL zsum = x[0][2] + x[1][2] + x[2][2];
+  int i,j,k;
+
+  coe /= 6; /* tetrahedron factor */
+  for ( i = 0 ; i < FACET_EDGES ; i++ )
+  { int jj = (i+1)%FACET_EDGES;  /* next vertex */
+    int ii = (i+2)%FACET_EDGES;  /* vertex previous vertex i */
+    REAL other[3][3];
+
+    if ( v[i]->freedom <= 0 ) continue;
+    other[0][0] = other[1][1] = other[2][2] = 0.0;
+    if ( web.symmetric_content )
+    { other[0][1] = -coe*x[ii][2];
+      other[1][0] =  coe*x[ii][2];
+      other[0][2] =  coe*x[ii][1];
+      other[2][0] = -coe*x[ii][1];
+      other[2][1] =  coe*x[ii][0];
+      other[1][2] = -coe*x[ii][0];
+    } 
+    else
+    { REAL a = -coe*(x[jj][1]-x[ii][1]);
+      REAL b = -coe*(x[ii][0]-x[jj][0]);
+      second[i][i][0][2] += a;
+      second[i][i][2][0] += a;
+      second[i][i][1][2] += b;
+      second[i][i][2][1] += b;
+      other[0][1] = -coe*zsum;
+      other[1][0] =  coe*zsum;
+      other[0][2] = a;
+      other[2][0] = -coe*(x[ii][1]-x[i ][1]);
+      other[1][2] = b;
+      other[2][1] = -coe*(x[i ][0]-x[ii][0]);
+    }
+    if ( v[jj]->freedom <= 0 ) continue;
+    for ( j = 0 ; j < 3 ; j++ )
+      for ( k = 0 ; k < 3 ; k++ )
+        if ( i < jj ) second[i][jj][j][k] += other[j][k];
+        else second[jj][i][k][j] += other[j][k];
+  }
+} /* end facet_volume_hessian() */
+
+/********************************************************************
+*
 * function: area_hessian()
 *
-* purpose: fill in hessian matrix with area derivatives
-*             also does volume constraints
+* purpose: fill in hessian matrix with the area and the volumes of all
+*          facets.  body_hessian() does the rest for the bodies.
 *
 */
 
@@ -29,85 +175,93 @@ void area_hessian(
   REAL *rhs
 )
 {
-  int i,j,k;
+  int i,j;
   facet_id f_id;
-  MAT2D(self2,MAXCOORD,MAXCOORD);
-  MAT2D(otherD,MAXCOORD,MAXCOORD);
-
-  /* fill in sparse matrix rows and volume constraint rows */
+  REAL *Z = (web.bodycount > web.full_flag) ? body_multipliers() : NULL;
+  int cached = mesh_cache_ready();
+  MAT4D(second,FACET_VERTS,FACET_VERTS,MAXCOORD,MAXCOORD);
 
   FOR_ALL_FACETS(f_id)
   {
     REAL side[FACET_EDGES][MAXCOORD];    /* 3 sides of facet */
-    REAL ss[FACET_EDGES];      /* squares of sides */
-    REAL sd[FACET_EDGES];    /* dot of side with next side */
+    REAL *x[FACET_VERTS];
+    REAL grad[FACET_VERTS][MAXCOORD];
     facetedge_id fe_id;         
     struct hess_verlist *v[FACET_VERTS];
-    REAL two_area;    /* twice area of facet */
-    REAL first[FACET_VERTS][MAXCOORD]; /* first partials */
-    REAL density = get_facet_density(f_id);
     vertex_id v_id[FACET_VERTS];
+    REAL density = get_facet_density(f_id);
+    REAL coe = 0.0;       /* pressure difference */
+    int column[2],columns = 0; /* of the volume constraints */
+    REAL sign[2];
 
-    if ( density == 0.0 ) continue;
-    fe_id = get_facet_fe(f_id);
-    for ( i = 0 ; i < FACET_EDGES ; i++ )
-    { v_id[i] = get_fe_tailv(fe_id);
-      v[i] = get_vertex_vhead(v_id[i]);
-      get_fe_side(fe_id,side[i]);
-      fe_id = get_next_edge(fe_id);
-    }
-
-    for ( i = 0 ; i < FACET_EDGES ; i++ )
-    { ss[i] = SDIM_dot(side[i],side[i]);
-      sd[i] = -SDIM_dot(side[(i+1)%FACET_EDGES],side[(i+2)%FACET_EDGES]);
-    }
-    two_area = sqrt(ss[1]*ss[2] - sd[0]*sd[0]);
-
-    /* first derivatives of area */
-    for ( i = 0 ; i < FACET_EDGES ; i++ )
-    {
-      int ii,jj;
-      REAL grad[MAXCOORD];
-
-      if ( v[i]->freedom <= 0 ) continue;
-      ii = (i+2)%FACET_EDGES;  /* side previous vertex i */
-      jj = (i+1)%FACET_EDGES;  /* side opposite vertex i, next vertex */
-      for ( k = 0 ; k < SDIM ; k++ )
-      { first[i][k] = (side[ii][k]*ss[jj] - sd[i]*(-side[jj][k]))/2/two_area;
-        grad[k] = density*first[i][k];
+    if ( Z && !(get_attr(f_id) & NONCONTENT) )
+      for ( i = 0 ; i < 2 ; i++ )
+      { facet_id ff_id = i ? inverse_id(f_id) : f_id;
+        body_id b_id = cached ? mesh_get_facet_body(ff_id)
+                              : get_facet_body(ff_id);
+        ATTR a;
+        if ( !valid_id(b_id) ) continue;
+        a = get_battr(b_id);
+        coe += i ? -Z[loc_ordinal(b_id)] : Z[loc_ordinal(b_id)];
+        if ( !(a & FIXEDVOL) || (a & REDUNDANT_BIT) ) continue;
+        column[columns] = S->bodyrowstart + loc_ordinal(b_id);
+        sign[columns++] = i ? -1.0 : 1.0;
       }
-      fill_grad(S,v[i],grad,rhs);
+    if ( (density == 0.0) && (columns == 0) && (coe == 0.0) ) continue;
+
+    if ( cached && !web.symmetry_flag ) mesh_get_facet_verts(f_id,v_id);
+    else
+    { fe_id = get_facet_fe(f_id);
+      for ( i = 0 ; i < FACET_EDGES ; i++ )
+      { v_id[i] = get_fe_tailv(fe_id);
+        get_fe_side(fe_id,side[i]);
+        fe_id = get_next_edge(fe_id);
+      }
     }
+    for ( i = 0 ; i < FACET_VERTS ; i++ )
+    { v[i] = get_vertex_vhead(v_id[i]);
+      x[i] = get_coord(v_id[i]);
+    }
+    if ( cached && !web.symmetry_flag )
+      for ( i = 0 ; i < FACET_EDGES ; i++ )
+        for ( j = 0 ; j < SDIM ; j++ )
+          side[i][j] = x[(i+1)%3][j] - x[i][j];
+    memset((char*)grad,0,sizeof(grad));
+    if ( density != 0.0 )
+    { if ( SDIM == 3 ) facet_area_hessian(3,density,side,v,grad,secondxJ);
+      else facet_area_hessian(SDIM,density,side,v,grad,secondxJ);
+    }
+    else if ( hess_flag ) memset((char*)secondxJ,0,sizeof(secondxJ));
 
-    /* second derivatives */
-    if ( hess_flag )
-     for ( i = 0 ; i < FACET_EDGES ; i++ )
-     { REAL self,other;
-       int ii,jj;
+    if ( columns )
+    { REAL zsum = x[0][2]+x[1][2]+x[2][2];
+      REAL ssum = side[0][0]*side[1][1] - side[0][1]*side[1][0];
+      for ( i = 0 ; i < FACET_VERTS ; i++ )
+      { REAL g[MAXCOORD];
+        int ii = (i+1)%3;
+        int iii = (i+2)%3;
 
-       if ( v[i]->freedom <= 0 ) continue;
-
-       ii = (i+2)%FACET_EDGES;  /* side previous vertex i */
-       jj = (i+1)%FACET_EDGES;  /* side opposite vertex i, next vertex */
-
-       /* for now, all degrees of freedom are coordinate */
-       for ( j = 0 ; j < SDIM ; j++ )
-          for ( k = 0 ; k < SDIM ; k++ )
-          { self = -(side[jj][j]*side[jj][k])/2;
-            if ( j == k ) self += ss[jj]/2;
-            self2[j][k] = 
-                      density*(self - 2*first[i][j]*first[i][k])/two_area;
-            if ( v[jj]->freedom <= 0 ) continue;
-            other = -side[ii][j]*side[jj][k] - side[jj][j]*(-side[ii][k])/2;
-            if ( j == k ) other -= sd[i]/2;
-            otherD[j][k] = 
-                    density*(other - 2*first[i][j]*first[jj][k])/two_area;
-          }
-          fill_self_entry(S,v_id[i],self2);
-          if ( v[jj]->freedom > 0 ) 
-            fill_mixed_entry(S,v_id[i],v_id[jj],otherD);
+        if ( web.symmetric_content )
+          cross_prod(x[ii],x[iii],g);
+        else
+        { g[0] = zsum*(x[ii][1]-x[iii][1]);
+          g[1] = zsum*(x[iii][0]-x[ii][0]);
+          g[2] = ssum;
         }
+        for ( j = 0 ; j < 3 ; j++ ) grad[i][j] -= coe*g[j]/6;
+        if ( hess_flag )
+          for ( j = 0 ; j < columns ; j++ )
+            fill_constraint_grad(S,v[i],g,sign[j]/6,column[j]);
+      }
+    }
+    if ( hess_flag && (coe != 0.0) )
+      facet_volume_hessian(coe,x,v,secondxJ);
+
+    for ( i = 0 ; i < FACET_VERTS ; i++ )
+      fill_grad(S,v[i],grad[i],rhs);
+    if ( hess_flag ) fill_element_hess(S,FACET_VERTS,v_id,second,1.0);
   }
+  if ( Z ) temp_free((char*)Z);
 }  /* end area_hessian() */
 
 
@@ -134,8 +288,13 @@ void edge_energy_hessian(
      {  
         struct hess_verlist *v[MAXCOORD];
         vertex_id *v_id = get_edge_vertices(e_id);
+        conmap_t *conmap = get_e_constraint_map(e_id);
+        int gap = web.convex_flag && (web.modeltype == LINEAR) &&
+                     gap_applies(e_id);
 
-        if ( ! get_e_constraint_map(e_id)[0] ) continue;
+        for ( j = 1 ; j <= (int)conmap[0] ; j++ )
+          if ( get_constraint(conmap[j])->attr & CON_ENERGY ) break;
+        if ( !gap && (j > (int)conmap[0]) ) continue;
 
         for ( i = 0 ; i < 2 ; i++ )
           v[i] = get_vertex_vhead(v_id[i]);
@@ -144,7 +303,7 @@ void edge_energy_hessian(
         memset((char*)second[0][0][0],0,sizeof(REAL)*2*2*MAXCOORD*MAXCOORD);
 
         edge_constr_hessian(S,e_id,first,second);
-        if ( web.convex_flag && (web.modeltype == LINEAR) && gap_applies(e_id) )
+        if ( gap )
         { REAL side[MAXCOORD],*x[2];
           x[0] = get_coord(v_id[0]);
           x[1] = get_coord(v_id[1]);
@@ -340,15 +499,8 @@ static void edge_content_hessian(
           continue;
         for ( a = 0 ; a < 2 ; a++ )
         { struct hess_verlist *vh = get_vertex_vhead(v[a]);
-          REAL g[MAXCOORD],*gg = first[a];
-
-          if ( vh->proj )
-          { vec_mat_mul(first[a],vh->proj,g,SDIM,vh->freedom);
-            gg = g;
-          }
-          for ( k = 0 ; k < vh->freedom ; k++ )
-            sp_hash_search(S,vh->rownum+k,S->bodyrowstart+loc_ordinal(b_id),
-               b ? -gg[k] : gg[k]);
+          fill_constraint_grad(S,vh,first[a],b ? -1.0 : 1.0,
+             S->bodyrowstart+loc_ordinal(b_id));
         }
       }
     } while ( valid_id(fe) && !equal_id(fe,start_fe) );
@@ -373,7 +525,8 @@ static void edge_content_hessian(
 *
 * function: body_hessian()
 *
-* purpose: fill in hessian matrix with body volume constraints
+* purpose: fill in hessian matrix with what body volumes have besides the
+*          facets, which area_hessian() does
 *
 * return: number of bodies that have volume constraints
 */
@@ -383,21 +536,11 @@ int body_hessian(
   REAL *rhs
 )
 {
-  int i,j;
+  int i;
   int count = 0;
-  facet_id f_id;
   edge_id e_id;
   body_id b_id;
-  REAL *Z;
-  REAL coe;
-  MAT2D(otherD,MAXCOORD,MAXCOORD);
-  MAT2D(self,MAXCOORD,MAXCOORD);
-  REAL zsum,ssum;
-
-  Z = (REAL *)temp_calloc(web.skel[BODY].max_ord+1,sizeof(REAL));
-  FOR_ALL_BODIES(b_id) 
-     if ( get_battr(b_id) & FIXEDVOL )
-        Z[loc_ordinal(b_id)] = get_body_pressure(b_id);
+  REAL *Z = body_multipliers();
   /* Z is vector of coefficients for adding constraint hessians */
 
   if ( hess_debug ) 
@@ -415,173 +558,11 @@ int body_hessian(
     }
   }
 
-  /* body volume constraints, linear part */
-  FOR_ALL_FACETS(f_id)
-  {
-    REAL side[FACET_EDGES][MAXCOORD];    /* 3 sides of facet */
-    facetedge_id fe_id;         
-    struct hess_verlist *v[FACET_VERTS];
-    REAL *x[FACET_VERTS];  /* for volume calculation */
-    body_id bb_id;
-    int do_b, do_bb; /* flags for whether bodies fixed */
-    ATTR a;
-
-    if ( get_attr(f_id) & NONCONTENT ) continue;
-
-    b_id = get_facet_body(f_id);
-    if ( valid_id(b_id) )
-    { a = get_battr(b_id);
-      do_b =  (a & FIXEDVOL) && !(a & REDUNDANT_BIT);
-    } else do_b = 0;
-
-    bb_id = get_facet_body(inverse_id(f_id));
-    if ( valid_id(bb_id) )
-    { a = get_battr(bb_id);
-      do_bb =  (a & FIXEDVOL) && !(a & REDUNDANT_BIT);
-    } else do_bb = 0;
-
-    if ( !do_b && !do_bb ) continue;
-
-    fe_id = get_facet_fe(f_id);
-    for ( i = 0 ; i < FACET_EDGES ; i++ )
-    { v[i] = get_vertex_vhead(get_fe_tailv(fe_id));
-      x[i] = get_coord(get_fe_tailv(fe_id));
-      get_fe_side(fe_id,side[i]);
-      fe_id = get_next_edge(fe_id);
-    }
-
-    coe = 0.0;
-    if ( valid_id(b_id) )
-       coe += Z[loc_ordinal(b_id)];
-    if ( valid_id(bb_id) )
-       coe -= Z[loc_ordinal(bb_id)];
-
-    zsum = (x[0][2]+x[1][2]+x[2][2]);
-    ssum = side[0][0]*side[1][1] - side[0][1]*side[1][0];
-
-    for ( i = 0 ; i < FACET_VERTS ; i++ )
-    {
-      int currentrow;
-      REAL g[MAXCOORD],gg[MAXCOORD],*ggg;
-      REAL grad[MAXCOORD];
-      int ii = (i+1)%3;
-      int iii = (i+2)%3;
-
-      if ( web.symmetric_content )
-          cross_prod(x[ii],x[iii],g);
-      else
-      { g[0] = zsum*(x[ii][1]-x[iii][1]);
-        g[1] = zsum*(x[iii][0]-x[ii][0]);
-        g[2] = ssum;
-      }
-
-      for ( j = 0 ; j < SDIM ; j++ )
-         grad[j] = -coe*g[j]/6;
-      fill_grad(S,v[i],grad,rhs);
-
-      if ( !hess_flag ) continue;
-
-      if ( v[i]->proj )
-      { vec_mat_mul(g,v[i]->proj,gg,SDIM,v[i]->freedom);
-        ggg = gg;
-      }
-      else ggg = g;
-
-      if ( do_b )
-      {
-        currentrow = S->bodyrowstart + loc_ordinal(b_id);
-        for ( j = 0 ; j < v[i]->freedom ; j++ )
-        { sp_hash_search(S,v[i]->rownum+j,currentrow,ggg[j]/6);
-        }
-      }
-         
-      if ( do_bb )
-      {
-        currentrow = S->bodyrowstart + loc_ordinal(bb_id);
-        for ( j = 0 ; j < v[i]->freedom ; j++ )
-        { sp_hash_search(S,v[i]->rownum+j,currentrow,-ggg[j]/6);
-        }
-      }
-    }
-  }
-
   /* volume between an edge and the wall */
   FOR_ALL_EDGES(e_id)
-    edge_content_hessian(S,e_id,Z,rhs);
+    if ( get_eattr(e_id) & BDRY_CONTENT )
+      edge_content_hessian(S,e_id,Z,rhs);
 
-  /* Now quadratic part */
-
-  otherD[0][0] = otherD[1][1] = otherD[2][2] = 0.0;
-  self[0][0] = self[1][1] = self[2][2] = 0.0;
-  self[0][1] = self[1][0] = 0.0;
-  /* now add constraint hessians to energy hessian */
-  if ( hess_flag )
-  { FOR_ALL_FACETS(f_id)
-     {
-        facetedge_id fe_id;         
-        struct hess_verlist *v[FACET_VERTS];
-        REAL *x[FACET_VERTS];  /* for volume calculation */
-        vertex_id v_id[FACET_VERTS];
-
-        if ( get_attr(f_id) & NONCONTENT ) continue;
-
-        coe = 0.0;
-        b_id = get_facet_body(f_id);
-        if ( valid_id(b_id) )
-          coe += Z[loc_ordinal(b_id)];
-        b_id = get_facet_body(inverse_id(f_id));
-        if ( valid_id(b_id) )
-          coe -= Z[loc_ordinal(b_id)];
-        coe /= 6; /* tetrahedron factor */
-        if ( coe == 0.0 ) continue;
-
-        fe_id = get_facet_fe(f_id);
-        for ( i = 0 ; i < FACET_EDGES ; i++ )
-        { v_id[i] = get_fe_tailv(fe_id);
-          v[i] = get_vertex_vhead(v_id[i]);
-          x[i] = get_coord(v_id[i]);
-          fe_id = get_next_edge(fe_id);
-        }
-        zsum = x[0][2] + x[1][2] + x[2][2];
-
-        /* second derivatives */
-        if ( hess_flag )
-         for ( i = 0 ; i < FACET_EDGES ; i++ )
-          { int ii,jj;
-
-             jj = (i+1)%FACET_EDGES;  /* next vertex */
-             ii = (i+2)%FACET_EDGES;  /* vertex previous vertex i */
-
-             if ( v[i]->freedom <= 0 ) continue;
-             if ( !web.symmetric_content )
-             {
-                self[0][2] = self[2][0] = -coe*(x[jj][1]-x[ii][1]);
-                self[1][2] = self[2][1] = -coe*(x[ii][0]-x[jj][0]);
-                fill_self_entry(S,v_id[i],self); 
-             }
-             if ( v[jj]->freedom <= 0 ) continue;
-
-             /* for now, all degrees of freedom are coordinate */
-             if ( web.symmetric_content )
-             { otherD[0][1] = -coe*x[ii][2];
-               otherD[1][0] =  coe*x[ii][2];
-               otherD[0][2] =  coe*x[ii][1];
-               otherD[2][0] = -coe*x[ii][1];
-               otherD[2][1] =  coe*x[ii][0];
-               otherD[1][2] = -coe*x[ii][0];
-             } 
-             else
-             { otherD[0][1] = -coe*zsum;
-               otherD[1][0] =  coe*zsum;
-               otherD[0][2] = -coe*(x[jj][1]-x[ii][1]);
-               otherD[2][0] = -coe*(x[ii][1]-x[i ][1]);
-               otherD[1][2] = -coe*(x[ii][0]-x[jj][0]);
-               otherD[2][1] = -coe*(x[i ][0]-x[ii][0]);
-             }
-             fill_mixed_entry(S,v_id[i],v_id[jj],otherD); 
-          }
-      }
-  }
   temp_free((char*)Z);
 
   count = 0;

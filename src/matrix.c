@@ -726,6 +726,20 @@ void mat_mult (
       free_matrix(temp);
     }
   }
+  else if ( kmax == 3 ) /* points in space: same sums without inner loops */
+  { for ( i = 0 ; i < imax ; i++ )
+    { REAL *aa = a[i];
+      REAL c0 = 0.0, c1 = 0.0, c2 = 0.0;
+      for ( j = 0 ; j < jmax ; j++ )
+      { REAL *bb = b[j];
+        if ( aa[j] == 0.0 ) continue;
+        c0 += aa[j]*bb[0];
+        c1 += aa[j]*bb[1];
+        c2 += aa[j]*bb[2];
+      }
+      c[i][0] = c0;  c[i][1] = c1;  c[i][2] = c2;
+    }
+  }
   else
   { for ( i = 0 ; i < imax ; i++ )
     { for ( k = 0 ; k < kmax ; k++ ) c[i][k] = 0.0;
@@ -1981,6 +1995,310 @@ int gram_schmidt (
 #define sp_hash(row,col)  ((abs((row)*97+(col)*SP_PRIME)) & 0x7FFFFFFF)
 
 /********************************************************************
+*
+*  Blocks.  A Hessian is filled by pairs of vertices, and all numbers of a
+*  pair lie in one dense block.  sp_block_place() finds the block once for
+*  the pair.  A system may also have single numbers from sp_hash_search();
+*  sp_hash_end() adds up what falls on the same row and column.
+*/
+
+#define block_hash(row,col,bits) \
+  ((((unsigned int)(row)*0x9E3779B1u + (unsigned int)(col))*0x85EBCA6Bu \
+        & 0xFFFFFFFFu) >> (32-(bits)))
+
+/* The head of a block and its numbers are together, for the cache. */
+#define BLOCK_HEAD ((int)((sizeof(struct sp_block)+sizeof(REAL)-1)/sizeof(REAL)))
+#define BLOCK_AT(S,spot) ((struct sp_block *)((S)->block_values+(spot)))
+#define BLOCK_SIZE(b)  (BLOCK_HEAD + (b)->rows*(b)->cols)
+
+/********************************************************************
+*
+* function: sp_block_free()
+*
+* purpose: Drops the blocks of a system.
+*/
+static void sp_block_free(struct linsys *S)
+{ if ( S->block_table ) temp_free((char*)S->block_table);
+  if ( S->block_values ) temp_free((char*)S->block_values);
+  S->block_table = NULL;
+  S->block_values = NULL;
+  if ( S->con_columns ) temp_free((char*)S->con_columns);
+  S->con_columns = NULL;
+  S->con_count = 0;
+  S->block_count = S->block_used = S->block_max = S->block_bits = 0;
+}
+
+/********************************************************************
+*
+* function: sp_block_grow()
+*
+* purpose: Makes the hash table of blocks, or doubles it.
+*/
+static void sp_block_grow(struct linsys *S)
+{ int i,size;
+
+  if ( S->block_table )
+  { S->block_bits++;
+    temp_free((char*)S->block_table);
+  }
+  else
+  { /* a linear film has a block for each vertex and edge; at most half full
+       saves searching */
+    double need = 2*((double)web.skel[VERTEX].count + web.skel[EDGE].count);
+    for ( S->block_bits = 8 ; (S->block_bits < 28) &&
+            ((double)(1 << S->block_bits) < need) ; S->block_bits++ ) ;
+  }
+  size = 1 << S->block_bits;
+  S->block_table = (int *)temp_calloc(size,sizeof(int));
+  for ( i = 0 ; i < size ; i++ ) S->block_table[i] = -1;
+  for ( i = 0 ; i < S->block_used ; i += BLOCK_SIZE(BLOCK_AT(S,i)) )
+  { struct sp_block *b = BLOCK_AT(S,i);
+    unsigned int spot = block_hash(b->row,b->col,S->block_bits);
+    while ( S->block_table[spot] >= 0 ) spot = (spot+1) & (size-1);
+    S->block_table[spot] = i;
+  }
+}
+
+/********************************************************************
+*
+* function: sp_block_new()
+*
+* purpose: Makes a block of zeros for sp_block_place().
+*/
+static REAL *sp_block_new(
+  struct linsys *S,
+  int row,
+  int col,
+  int rows,
+  int cols
+)
+{ struct sp_block *b;
+  unsigned int spot;
+  int i;
+  int size = BLOCK_HEAD + rows*cols;
+
+  if ( !S->block_table || (S->block_count >= (1 << S->block_bits)/4*3) )
+    sp_block_grow(S);
+  spot = block_hash(row,col,S->block_bits);
+  while ( S->block_table[spot] >= 0 )
+    spot = (spot+1) & ((1 << S->block_bits) - 1);
+
+  if ( S->block_used + size > S->block_max )
+  { int newmax = 2*S->block_max + size +
+       (BLOCK_HEAD+1)*(web.skel[VERTEX].count + web.skel[EDGE].count);
+    REAL *more = (REAL *)temp_calloc(newmax,sizeof(REAL));
+    if ( S->block_values )
+    { memcpy((char*)more,(char*)S->block_values,S->block_used*sizeof(REAL));
+      temp_free((char*)S->block_values);
+    }
+    S->block_values = more;
+    S->block_max = newmax;
+  }
+  i = S->block_table[spot] = S->block_used;
+  b = BLOCK_AT(S,i);
+  b->row = row;  b->col = col;
+  b->rows = (short)rows;  b->cols = (short)cols;
+  S->block_used += size;
+  S->block_count++;
+  return S->block_values + i + BLOCK_HEAD;
+}
+
+/********************************************************************
+*
+* function: sp_block_place()
+*
+* purpose: Finds the block with its upper left corner at (row,col), or makes
+*          one of zeros.  All calls for a corner must give the same size.
+*          Numbers below the diagonal of the matrix are not used.
+*
+* return:  the numbers, row by row; valid until the next call.
+*/
+REAL *sp_block_place(
+  struct linsys *S,
+  int row,
+  int col,
+  int rows,
+  int cols
+)
+{ if ( S->block_table )
+  { unsigned int spot = block_hash(row,col,S->block_bits);
+    int i;
+    while ( (i = S->block_table[spot]) >= 0 )
+    { struct sp_block *b = BLOCK_AT(S,i);
+      if ( (b->row == row) && (b->col == col) )
+        return (REAL*)b + BLOCK_HEAD;
+      spot = (spot+1) & ((1 << S->block_bits) - 1);
+    }
+  }
+  return sp_block_new(S,row,col,rows,cols);
+}
+
+/********************************************************************
+*
+* function: sp_con_columns()
+*
+* purpose: Gives a Hessian full columns for its constraints, if there are so
+*          few that most of the numbers will be used.
+*/
+void sp_con_columns(struct linsys *S)
+{ int count = S->total_rows - S->A_rows;
+
+  if ( (count <= 0) || (count > 8) || (S->A_rows <= 0) ) return;
+  S->con_count = count;
+  S->con_columns = (REAL *)temp_calloc((size_t)count*S->A_rows,sizeof(REAL));
+}
+
+/********************************************************************
+*
+* function: sp_put()
+*
+* purpose: Adds a number to a row of the packed matrix and keeps the row
+*          sorted.  Cheap for short rows or columns that come in order.
+*/
+static void sp_put(
+  struct linsys *S,
+  int *ends,   /* end of the filled part of each row */
+  int row,
+  int col,
+  REAL value
+)
+{ int start = S->IA[row];
+  int k = ends[row];
+  int m;
+
+  while ( (k > start) && (S->JA[k-1] > col) ) k--;
+  if ( (k > start) && (S->JA[k-1] == col) )
+  { S->A[k-1] += value;
+    return;
+  }
+  for ( m = ends[row] ; m > k ; m-- )
+  { S->JA[m] = S->JA[m-1];
+    S->A[m] = S->A[m-1];
+  }
+  S->JA[k] = col;
+  S->A[k] = value;
+  ends[row]++;
+}
+
+/********************************************************************
+*
+* function: sp_block_end()
+*
+* purpose: sp_hash_end() for a system with blocks.  Zeros are left out,
+*          except on the diagonal.
+*/
+static void sp_block_end(
+  struct linsys *S,
+  int rows,
+  int cols,
+  int index_start
+)
+{ int *ends = (int *)temp_calloc(S->maxN+1,sizeof(int));
+  int *order = NULL;
+  int items = S->block_count + S->hashcount;
+  struct sp_block *b;
+  struct sp_entry *e;
+  int i,j,k,n,sum,longest,next;
+  REAL *v;
+
+  for ( n = 0 ; n < S->block_used ; n += BLOCK_SIZE(b) )
+  { b = BLOCK_AT(S,n);
+    v = S->block_values + n + BLOCK_HEAD;
+    for ( j = b->row ; j < b->row + b->rows ; j++ )
+      for ( k = b->col ; k < b->col + b->cols ; k++, v++ )
+        if ( (k == j) || ((k > j) && (*v != 0.0)) ) ends[j]++;
+  }
+  if ( S->con_columns )
+    for ( i = 0, v = S->con_columns ; i < S->A_rows ; i++ )
+      for ( k = 0 ; k < S->con_count ; k++, v++ )
+        if ( *v != 0.0 ) ends[i]++;
+  /* close up the hash table of single numbers */
+  for ( i = 0, j = 0, e = S->hashtable ; i < S->table_size ; i++,e++ )
+    if ( e->row != HASHEMPTY )
+    { ends[e->row]++;
+      S->hashtable[j++] = *e;
+    }
+
+  /* long rows need blocks and single numbers in order of columns.  In the
+     order, a block has its place and a single number -1-index. */
+  for ( i = 0, longest = 0 ; i < rows ; i++ )
+    if ( ends[i] > longest ) longest = ends[i];
+  if ( longest > 50 )
+  { int *starts = (int *)temp_calloc(cols+1,sizeof(int));
+    order = (int *)temp_calloc(items,sizeof(int));
+    for ( n = 0 ; n < S->block_used ; n += BLOCK_SIZE(BLOCK_AT(S,n)) )
+      starts[BLOCK_AT(S,n)->col+1]++;
+    for ( n = 0 ; n < S->hashcount ; n++ ) starts[S->hashtable[n].col+1]++;
+    for ( i = 0 ; i < cols ; i++ ) starts[i+1] += starts[i];
+    for ( n = 0 ; n < S->block_used ; n += BLOCK_SIZE(BLOCK_AT(S,n)) )
+      order[starts[BLOCK_AT(S,n)->col]++] = n;
+    for ( n = 0 ; n < S->hashcount ; n++ )
+      order[starts[S->hashtable[n].col]++] = -1-n;
+    temp_free((char*)starts);
+  }
+
+  for ( i = 0, sum = 0 ; i < rows ; i++ )
+  { S->IA[i] = sum;
+    sum += ends[i];
+    ends[i] = S->IA[i];
+  }
+  S->IA[rows] = sum;
+  S->maxA = sum + S->maxN;  /* extra room for later expansion */
+  S->JA = (int *)temp_calloc(S->maxA,sizeof(int));
+  S->A = (REAL *)temp_calloc(S->maxA,sizeof(REAL));
+
+  for ( n = 0, next = 0 ; n < items ; n++ )
+  { if ( order ) i = order[n];
+    else if ( n < S->block_count )
+    { i = next;
+      next += BLOCK_SIZE(BLOCK_AT(S,i));
+    }
+    else i = -1-(n - S->block_count);
+    if ( i >= 0 )
+    { b = BLOCK_AT(S,i);
+      v = S->block_values + i + BLOCK_HEAD;
+      for ( j = b->row ; j < b->row + b->rows ; j++ )
+        for ( k = b->col ; k < b->col + b->cols ; k++, v++ )
+          if ( (k == j) || ((k > j) && (*v != 0.0)) ) sp_put(S,ends,j,k,*v);
+    }
+    else
+    { e = S->hashtable + (-1-i);
+      sp_put(S,ends,e->row,e->col,e->value);
+    }
+  }
+
+  if ( S->con_columns )
+    for ( i = 0, v = S->con_columns ; i < S->A_rows ; i++ )
+      for ( k = 0 ; k < S->con_count ; k++, v++ )
+        if ( *v != 0.0 ) sp_put(S,ends,i,S->A_rows+k,*v);
+
+  /* close the gaps left by numbers that were added up */
+  for ( i = 0, sum = 0 ; i < rows ; i++ )
+  { j = S->IA[i];
+    S->IA[i] = sum;
+    if ( j == sum ) sum = ends[i];
+    else for ( ; j < ends[i] ; j++, sum++ )
+    { S->JA[sum] = S->JA[j];
+      S->A[sum] = S->A[j];
+    }
+  }
+  S->IA[rows] = sum;
+
+  if ( index_start )
+  { for ( i = 0 ; i < sum ; i++ ) S->JA[i] += index_start;
+    for ( i = 0 ; i <= rows ; i++ ) S->IA[i] += index_start;
+  }
+
+  if ( !hessian_quiet_flag )
+  { sprintf(msg,"Sparse entries: %d  Blocks: %d  Single entries: %d\n",
+        sum,S->block_count,S->hashcount);
+    outstring(msg);
+  }
+  if ( order ) temp_free((char*)order);
+  temp_free((char*)ends);
+}
+
+/********************************************************************
 * 
 * function: sp_hash_init()
 *
@@ -2007,6 +2325,7 @@ void sp_hash_init (
      (struct sp_entry *)temp_calloc(S->table_size,sizeof(struct sp_entry));
   for ( i = 0 ; i < S->table_size ; i++ ) S->hashtable[i].row = HASHEMPTY;
   S->hash_extraprobes = 0;
+  sp_block_free(S);
 }
 
 /********************************************************************
@@ -2122,6 +2441,13 @@ int sp_hash_end (
   S->N = rows;
   S->maxN = rows > cols ? rows : cols;
   S->IA = (int *)temp_calloc(S->maxN+1,sizeof(int));
+  if ( S->block_count || S->con_columns )
+  { sp_block_end(S,rows,cols,index_start);
+    sp_block_free(S);
+    temp_free((char*)S->hashtable);
+    S->hashtable = NULL;
+    return S->IA[S->N] + S->IA[S->N]/3;
+  }
   counts = (int *)temp_calloc(3*cols+1,sizeof(int));
   starts = counts + cols;
   spots = starts + cols + 1;
