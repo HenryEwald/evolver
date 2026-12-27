@@ -6784,3 +6784,16 @@ Task 30. Evidence is in
 - The pattern kept from the last Hessian (`sp_keep_blocks()`) now serves threads, too: they compare
   their blocks with the kept list. Only a changed pattern needs the main thread.
 - The hash tables of the threads, `procvalue`, `procabstotal` and `proc_total_area` are gone.
+
+## D-291 - The remaining loops of an iteration in threads (2026-12-27)
+
+Task 31. Evidence is in
+`planning/engine/validation/engine-overhaul/task-31-remaining-loops/checks.txt`.
+
+- `vertex_loop()` and `band_loop()` (`runs.c`) take a function for one element and serve one thread and many.
+  They replace the tasks of single loops. All sums keep the serial order, so every thread count gives the
+  digits that one thread gave before.
+- Now in threads: volume gradients of facets and edges, edge and gap forces, prescribed pressure, clearing
+  of forces and gradients, forms to vectors (not with a metric), and the test for kept volumes.
+- Still in one thread: strings and simplices, the built-in Hessians, conjugate gradient sums.
+- cube7 at p8 is 4.0 times as fast as p1, so the target of phase H (3 times) is met.

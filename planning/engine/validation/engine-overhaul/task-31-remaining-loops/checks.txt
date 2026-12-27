@@ -1,0 +1,33 @@
+Task 31, remaining loops. TDM-GCC 10.3.0, Release, headless, 20 processors, 2026-12-27.
+Old is the CLI of d2711d2b (Task 30).
+Result: cube7 at p8 is 4.0 times as fast as p1 (target 3), and every thread count gives the bits of the old p1.
+
+cube7, seconds in ITERATE of g 10 (EVOLVER_PERF, least of 4 runs, run alone)
+        old p1..p16                      new
+  p1    2.570                            2.610
+  p2    1.732  1.48 times p1             1.603  1.63 times p1
+  p4    1.282  2.00                      0.973  2.68
+  p8    1.050  2.45                      0.651  4.01
+  p16   0.950  2.70                      0.491  5.31
+What the main thread still does alone at p8, in seconds of about 0.7 (three runs, all calls of a phase)
+  volume correction 0.023 in several parts, making band lists 0.024 (once for each mesh), save and restore 0.020
+  (clearing memory).  Each is about 3% or less, where the card says to stop.
+
+bench.ps1, wall time new/old (whole process)
+             cube5  mound4  column5   plug   plugr  sessile
+  -Threads 1 1.007   1.002    0.964  0.987   0.980    1.000
+  -Threads 8 0.657   0.876    0.879  0.891   0.928    0.997
+
+Same digits at each thread count
+  determinism.ps1 -Quick -Threads 1,2,3,4,8,16: 20 of 20.  The 7 large models at -Threads 1,2,8: 7 of 7.
+Same output as the old CLI at p1, new at p 1, 2, 8 and mostly 3
+  37 cases that the models leave out: 21 files of fe/, quadratic model with edge densities, prescribed pressure, area
+  normalization, effective area, symmetric content, normal motion, mean curvature, fixed vertices, small meshes; also with
+  EVOLVER_MESH_CACHE=off.  37 of 37.
+  30 cases with a Hessian: 30 of 30.  13 with odd settings: 13 of 13 (two name a setting that does not exist, so they test
+  plain steps).  12 with file values, densities, EVOLVER_REUSE=check: 12 of 12.
+  hess-reuse-check.py --base <old>: 50 of 51.  "messages" differs in a line on the size of the hash table of the volume
+  correction, which now gets one sum and not one number for each vertex.
+Others
+  gate.ps1 -Level phase -Class identical -IgnoreMemory -Base <old>: 32 of 32 in 86 s.
+  After these runs only comments and the place of helper functions changed; quick gate again.

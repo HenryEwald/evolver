@@ -85,7 +85,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 28 Bands and sums | done | see `git log --grep "T28 done"` | `determinism.ps1 -Values` 27 of 27 at p 1, 2, 3, 4, 8, 16; p1 time 0.99 to 1.02 of T27; old order 20 of 20 the same bytes; phase gate 32 of 32; `validation/engine-overhaul/task-28-fixed-order/checks.txt` |
 | 29 Gradients | done | `d095848b`, `3c3168c2` | `determinism.ps1` with `g` 27 of 27 at p 1, 2, 3, 4, 8, 16; plugr at p8 1.35 to 1.40 times as fast as p1 with the volume projection in threads (`e2f3bae3`, `checks-vertex-loops.txt`), and 2.2 to 2.8 times (target 2) without writes to shared memory (D-289, same bytes as before at p1, `checks-launches.txt`); p1 1.02 to 1.04 of T28; phase gate 32 of 32; `validation/engine-overhaul/task-29-quantity-gradients/checks.txt` |
 | 30 Threaded Hessian | done | see `git log --grep "T30 done"` | `hessian`, `hessian_seek` and `solve` give the same digits at p 1, 2, 3, 4, 8, 16 on every model that has a Hessian (simplex3 has none), and the bits of the old p1; `HESS_FILL` at p8 against p1: cube6 `-q` 50 to 17 ms, plugr 10.6 to 6.3 ms; phase gate 32 of 32; `validation/engine-overhaul/task-30-threaded-hessian/checks.txt` |
-| 31 Other loops | todo | | |
+| 31 Other loops | done | see `git log --grep "T31 done"` | cube7 `g 10` at p8 4.0 times as fast as p1 (target 3; 2.45 before), p16 5.3 times; `determinism.ps1` 27 of 27; bits of the old p1 in 92 more cases; p1 0.99 of T30 on 6 models, 1.015 on cube7; phase gate 32 of 32; `validation/engine-overhaul/task-31-remaining-loops/checks.txt` |
 | 32 Thread phase check | todo | | |
 | 33 Documentation | todo | | |
 | 34 Independent review | todo | | |
@@ -215,6 +215,10 @@ None.
 | 37 | Threads save their Hessian blocks by run and by band of rows, and a second task adds them in the order of the runs | Direct writes by band would need each shared element several times; a merge of hash tables by band changes the digits |
 | 37 | `area_hessian()`, `edge_energy_hessian()` and `body_hessian()` stay in one thread | Built-in energies are Task 31 |
 | 37 | `hessian-check.py --threads n` runs the old CLI at `-p1` | Threads must give the digits of one thread, and the old CLI at p8 is off by 2e-12 |
+| 38 | Volume gradients, edge forces and gap forces use the bands of the facet forces, now for edges, too (`band_loop()`) | The vertices get their parts in the serial order, and nothing is saved in between |
+| 38 | An edge between bands counts once as a missed evaluation (`band_guest`) | Tapes start after 200 evaluations; else they would start in another pass at more threads and change the digits |
+| 38 | Forms to vectors stay in one thread with a metric | That loop goes over all vertices for each vertex and changes its own counter |
+| 38 | `area_hessian()`, `edge_energy_hessian()` and `body_hessian()` stay in one thread | The card stops at 3% of cube7 `g`, which has no Hessian |
 
 ## Tried and dropped
 | Session | What | Result |

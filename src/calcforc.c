@@ -354,15 +354,7 @@ void calc_force()
   #endif
 } // end calc_force()
 
-/****************************************************************
-*
-*  Function: calc_force()
-*
-*  Purpose: calculates net force at triangulation vertices due
-*           to surface tension and constraints
-*
-*/
-
+/* Helpers of local_calc_force() */
 static void zero_force(vertex_id v_id)
 { REAL *f = get_force(v_id);
   int i;
@@ -374,6 +366,15 @@ static void gap_force(edge_id e_id)
 { bdry_force(e_id);
   constr_springs(e_id);
 } /* end gap_force() */
+
+/****************************************************************
+*
+*  Function: calc_force()
+*
+*  Purpose: calculates net force at triangulation vertices due
+*           to surface tension and constraints
+*
+*/
 
 void local_calc_force()  
 {

@@ -59,6 +59,9 @@ unfamiliar subsystem. The main routes are:
   goes to `web.total_energy` itself uses `add_plain_energy()`, with `add_products()` after the launch.
   Other sums of a run go through `run_sum()`, which keeps the rounding error: the line search needs it.
   `EVOLVER_LEGACY_ORDER=1` gives one thread the order of sums used before.
+- `vertex_loop(action)` and `band_loop(FACET or EDGE, action)` (`runs.c`) run with one thread or many and give the same
+  digits. The action of `vertex_loop()` writes to its vertex only. That of `band_loop()` adds to vertices only through
+  `OWNED_FORCE()` or after `OWNED_VERTEX()`, since elements between bands are calculated once for each band.
 - The last volume pass of a move also adds up the energy. An energy added to the facet or edge
   loop of `local_calc_energy()` belongs in that of `local_calc_content()` too, and a change of
   `facet_energy_l()` or `facet_volume_l()` in `facet_volume_energy_l()`.

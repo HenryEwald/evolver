@@ -276,17 +276,7 @@ void content_home_try(int wanted)
 { home.wanted = wanted;
 } /* end content_home_try() */
 
-/*****************************************************************
-*
-*  function: content_home()
-*
-*  purpose:  Whether the volumes kept from the end of the last step are those
-*            of the present coordinates.  If so, it puts the whole state in
-*            content.now.  Quantities and methods do not have to have the
-*            values kept: those of the gradient pass, which came after it,
-*            differ in the last digits, and the pass would replace them.
-*/
-
+/* Whether a vertex is where it was saved; for content_home() */
 static volatile int home_differs;
 
 static void home_vertex(vertex_id v_id)
@@ -299,6 +289,17 @@ static void home_vertex(vertex_id v_id)
   for ( j = 0 ; j < SDIM ; j++ )
     if ( x[j] != old[j] ) home_differs = 1;
 } /* end home_vertex() */
+
+/*****************************************************************
+*
+*  function: content_home()
+*
+*  purpose:  Whether the volumes kept from the end of the last step are those
+*            of the present coordinates.  If so, it puts the whole state in
+*            content.now.  Quantities and methods do not have to have the
+*            values kept: those of the gradient pass, which came after it,
+*            differ in the last digits, and the pass would replace them.
+*/
 
 static int content_home(
   int mode,  /* of calc_content() */

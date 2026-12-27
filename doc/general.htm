@@ -113,11 +113,12 @@ version reads the flag, so it has no visible effect.
 
 <dd>Forces use of n worker threads for an Evolver compiled in multi-processor
 mode, up to a compiled maximum of 64. The default is 1, which runs the
-ordinary serial code with no worker threads. Facet energies and forces,
-named quantities and their Hessians, vertex motion and constraint projection
-are divided among
-the threads; the other calculations stay serial, so the gain is modest and
-is seen only on large surfaces. Do not ask for more threads than there are
+ordinary serial code with no worker threads. Energies, forces, volumes
+and their gradients in the soap film model, named quantities and their
+Hessians, vertex motion and constraint projection are divided among
+the threads; the other calculations stay serial. The gain grows with the size
+of the surface: a cube of 200,000 facets evolves about 4 times as fast with 8
+threads, a small surface hardly faster. Do not ask for more threads than there are
 processors. Energies, forces, volumes, quantities and Hessians have the same
 digits at every thread count, and so do surfaces evolved with them.
 </dd>

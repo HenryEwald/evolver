@@ -1070,6 +1070,7 @@ void thread_add_blocks(void);
 #else
 #define save_product(data,row,col,value)
 #define add_products(add)
+#define sum_products(place) 0
 #endif
 REAL *gradient_place(vertex_id,int);
 
