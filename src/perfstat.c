@@ -33,7 +33,7 @@ static char *perf_phase_names[PERF_PHASES] = {
   "HESS_SOLVE", "THREAD_LAUNCH", "PARTITION" };
 
 static char *perf_counter_names[PERF_COUNTERS] = {
-  "QUANT_PASSES", "CONTENT_PASSES", "ENERGY_PASSES", "TREE_WALKS",
+  "QUANT_PASSES", "CONTENT_PASSES", "ENERGY_PASSES", "TREE_WALKS", "TAPE_RUNS",
   "ELEMENTS_VISITED", "THREAD_LAUNCHES", "MEM_MUTEX", "WEB_LOCKS",
   "WEB_UNLOCKS", "BIG_ELEMENTS" };
 
@@ -209,14 +209,16 @@ void perf_end(int phase)
 *
 *  Functions: perf_formula_begin(), perf_formula_end()
 *
-*  Purpose:  Time and count one walk of an expression tree.  Commands are
+*  Purpose:  Time and count one walk of an expression tree or run of a tape.  Commands are
 *            trees too, so a walk outside every phase is a command and is
 *            left out.
 */
 
-void perf_formula_begin(void)
+void perf_formula_begin(
+  int counter  /* PERF_TREE_WALKS or PERF_TAPE_RUNS */
+)
 { if ( perf_depth == 0 ) return;
-  perf_count(PERF_TREE_WALKS,1);
+  perf_count(counter,1);
   perf_begin(PERF_FORMULA);
 }
 

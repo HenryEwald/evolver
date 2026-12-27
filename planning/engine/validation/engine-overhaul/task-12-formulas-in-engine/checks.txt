@@ -1,0 +1,26 @@
+Task 12: compiled formulas in the engine, 2026-12-27
+TDM-GCC 10.3.0, Release, headless. EVOLVER_FORMULAS=fast is the default.
+
+parity.py --class roundoff against build-baseline                      27 of 27 models; values at most 8.9e-14, coordinates 1e-12
+the same with EVOLVER_FORMULAS=check                                   27 of 27 models
+Check mode, full setup and work of every row, then hessian_seek,
+  at -p1 and -p4 (54 runs)                                             no difference reported. 16 runs end at error 1604 (no Hessian
+                                                                       for the gap energy) and 2 at 1454 (simplex3), after the work
+gate.ps1 -Level phase -Class roundoff                                  29 of 29 parts, 76 s
+formula-check.py                                                       12975 checks, 0 failed
+  new part: 10 scenarios in the modes tree, fast and check, which must agree to 1e-12 (1e-10 with four threads): globals changed
+  between, in and during loops, gravity, an optimizing parameter, Newton steps, constraints redefined by replace_load and addload,
+  other models, dump and load, metric, a formula that assigns a global, four threads; undo through the bridge as in the GUI
+  (load of a dump); session memory after 20 and 200 loads: 200 blocks both times; after 5 and 25 redefinitions: the same
+
+Does the new part notice a fault? One change at a time in evalfast.c (failures of the engine part)
+  values of globals not compared 24; gravity not compared 3; no scan for formulas 10; tapes kept at a load 1; entries forgotten but
+  tapes not freed 11; list of globals not freed 1; entry kept by free_expr() 1; second derivatives copied wrongly 1; sine 3e-12
+  off 26; checked product 1e-11 off 18
+  Not noticed: stored derivatives of a global (gradhess) not looked at. A formula can only assign inside backquotes, and
+  eval_all() leaves those to eval(), which stores none. So the test is only a safeguard.
+  All but the first were run before the limit of two tapes in one pass was added; the other checks above are of the final build.
+
+CPU time, new / T11 build, one thread (bench.ps1)
+  plug 0.280 / 0.492 s = 0.57    sleeve 0.68    enddrop 0.58    tube 0.56    mound4 (no formulas) 1.00
+  plug, g 30: 8820333 tape runs, 4975 tree walks

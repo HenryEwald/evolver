@@ -37,6 +37,28 @@
 *
 *  Threads: ef_compile() and ef_free() belong to the thread that runs
 *           commands.  ef_run() only reads the tape, so threads can share it.
+*
+*  Use:     The second half of the file keeps the tapes of the model.  A tape
+*           belongs to the first node of its expression tree, whose setup node
+*           has the number of its entry in the table.  Copies of an expnode
+*           share the tree and so the tape.  free_expr() and reset_web() drop
+*           the entries.  Only formulas of constraints, boundaries, method
+*           instances, mobility and metric get an entry.
+*
+*           A tape is made once its formula has been evaluated EF_WORTH times
+*           from the tree since the last tape was made, so a short pass never
+*           pays for one.  Each evaluation compares the globals
+*           in the formula with the values the tape was made for.  Two tapes
+*           are kept for each order, so that a value can be switched back.
+*           A global that changes during a pass, as another formula assigns
+*           it, leaves its formulas to the tree after two tapes in that pass.
+*           With worker threads, ef_ready() makes the tapes between passes.
+*
+*  Switch:  EVOLVER_FORMULAS=tree   never use tapes
+*           EVOLVER_FORMULAS=fast   the default
+*           EVOLVER_FORMULAS=check  use the trees, and raise error 8776 where
+*                    a tape differs by more than a relative change of 1e-12
+*                    in each of its operations explains
 */
 
 #include "include.h"
@@ -118,6 +140,9 @@ struct ef_build
 #else
 #define EF_INLINE
 #endif
+
+/* Largest relative difference that EVOLVER_FORMULAS=check accepts. */
+#define EF_TOLERANCE 1e-12
 
 #define EF_NAN     (HUGE_VAL-HUGE_VAL)
 #define EF_FINITE(x) ((x)-(x) == 0.0)
@@ -1124,6 +1149,24 @@ failed:
 
 /*****************************************************************
 *
+*  function: ef_shake()
+*
+*  purpose:  Changes a number by the relative tolerance of check mode, up or
+*            down by a fixed pattern.  Numbers that a test gives, and other
+*            small integers, are exact and stay.
+*/
+
+static void ef_shake(
+  int *pattern,
+  REAL *x
+)
+{ *pattern = (int)((*pattern*1103515245u + 12345u) & 0x7fffffffu) | 1;
+  if ( fabs(*x) <= 16.0 && *x == floor(*x) ) return;
+  *x *= (*pattern & 0x10000) ? 1 + EF_TOLERANCE : 1 - EF_TOLERANCE;
+} /* end ef_shake() */
+
+/*****************************************************************
+*
 *  function: ef_run()
 *
 *  purpose:  Values of the formulas at x, and their derivatives unless df or
@@ -1131,7 +1174,8 @@ failed:
 *            be evaluated instead, or if the tape has no such derivatives.
 */
 
-int ef_run(
+static EF_INLINE int ef_run_any(
+  int shake,    /* 0, or the pattern of a disturbance of every operation */
   const struct ef_tape *t,
   const REAL *x,
   REAL *f,      /* one value for each formula */
@@ -1147,9 +1191,13 @@ int ef_run(
 
   if ( (df && t->order < 1) || (d2f && t->order < 2) ) return 0;
   for ( i = 0 ; i < t->nconst ; i++ ) r[i] = t->consts[i];
+  if ( shake )
+    for ( i = 0 ; i < t->nconst ; i++ ) ef_shake(&shake,r+i);
   for ( i = 0 ; i < t->ncoord ; i++ ) r[t->nconst+i] = x[t->coords[i]];
   for ( ; p < end ; p++ )
-    r[p->dst] = ef_apply(p->op,r[p->a],r[p->b],r[p->c]);
+  { r[p->dst] = ef_apply(p->op,r[p->a],r[p->b],r[p->c]);
+    if ( shake ) ef_shake(&shake,r+p->dst);
+  }
 
   for ( i = 0 ; i < t->nform ; i++ ) bad += 0.0*r[t->out[i]];
   if ( df )
@@ -1168,6 +1216,16 @@ int ef_run(
       d2f[curve[3*i+1]] = d2f[curve[3*i+2]] = r[curve[3*i]];
   }
   return 1;
+} /* end ef_run_any() */
+
+int ef_run(
+  const struct ef_tape *t,
+  const REAL *x,
+  REAL *f,
+  REAL *df,
+  REAL *d2f
+)
+{ return ef_run_any(0,t,x,f,df,d2f);
 } /* end ef_run() */
 
 /*****************************************************************
@@ -1202,3 +1260,447 @@ int ef_length(
 )
 { return t->ninstr;
 } /* end ef_length() */
+
+/*****************************************************************
+*
+*  The tapes of the model's formulas
+*/
+
+#define EF_TREE  0
+#define EF_FAST  1
+#define EF_CHECK 2
+#define EF_WORTH 200    /* evaluations from the tree before a tape is made */
+#define EF_ORDERS (EF_MAXORDER+1)
+#define EF_KEPT 2       /* tapes for each order */
+
+struct ef_slot
+{ struct ef_tape *tape;
+  int pcount;
+  REAL grav;
+  REAL *values;         /* of the globals */
+};
+
+struct ef_entry
+{ struct treenode *key; /* first node of the tree, or NULL if not in use */
+  int nglobals;
+  int *globals;         /* name of each global variable in the formula */
+  int refused[EF_ORDERS];
+  int misses[EF_ORDERS]; /* evaluations without a tape */
+  int pcount[EF_ORDERS]; /* at the last one */
+  int recent[EF_ORDERS]; /* slot used last */
+  int pass[EF_ORDERS];   /* in which the last tape was made */
+  int made[EF_ORDERS];   /* tapes made in that pass */
+  struct ef_slot slot[EF_ORDERS][EF_KEPT];
+};
+
+int ef_entries;    /* entries in the table, also the unused ones; 0 if no tapes */
+int ef_unscanned;  /* whether a formula was parsed since the last ef_scan() */
+static int ef_mode = EF_FAST;
+static int ef_room;
+static struct ef_entry *ef_table;  /* entry 0 is not used */
+static int ef_pass;                /* number of the present pass */
+static int ef_wanted;              /* whether ef_ready() may have to compile */
+
+#ifdef __GNUC__
+#define EF_COUNT(n) __atomic_add_fetch(&(n),1,__ATOMIC_RELAXED)
+#define EF_SET(n,v) __atomic_store_n(&(n),v,__ATOMIC_RELAXED)
+#define EF_GET(n)   __atomic_load_n(&(n),__ATOMIC_RELAXED)
+#else
+#define EF_COUNT(n) (++(n))
+#define EF_SET(n,v) ((n) = (v))
+#define EF_GET(n)   (n)
+#endif
+
+#define EF_GRAV (web.gravflag ? web.grav_const : 0.0)
+
+/*****************************************************************
+*
+*  function: ef_init()
+*
+*  purpose:  Reads EVOLVER_FORMULAS.  Called once at startup.
+*/
+
+void ef_init(void)
+{ char *mode = getenv("EVOLVER_FORMULAS");
+
+  ef_mode = EF_FAST;
+#ifdef PROF_EVALS
+  ef_mode = EF_TREE;  /* it counts and times the walks of each tree */
+#else
+  if ( (mode == NULL) || (mode[0] == '\0') || (strcmp(mode,"fast") == 0) ) return;
+  if ( strcmp(mode,"tree") == 0 ) ef_mode = EF_TREE;
+  else if ( strcmp(mode,"check") == 0 ) ef_mode = EF_CHECK;
+  else fprintf(stderr,"EVOLVER_FORMULAS must be tree, fast or check; using fast.\n");
+#endif
+} /* end ef_init() */
+
+/*****************************************************************
+*
+*  functions: ef_drop(), ef_drop_all()
+*
+*  purpose:  Forget the tapes of a tree that is about to be freed, or of all
+*            trees when the model goes.  ef_drop_all() does not look at the
+*            trees.
+*/
+
+static void ef_clear(
+  struct ef_entry *e
+)
+{ int i,k;
+
+  for ( i = 0 ; i < EF_ORDERS ; i++ )
+    for ( k = 0 ; k < EF_KEPT ; k++ )
+    { ef_free(e->slot[i][k].tape);
+      if ( e->slot[i][k].values )
+        list_free((char *)e->slot[i][k].values,ETERNAL_BLOCK);
+    }
+  if ( e->globals ) list_free((char *)e->globals,ETERNAL_BLOCK);
+  memset((char *)e,0,sizeof(struct ef_entry));
+} /* end ef_clear() */
+
+void ef_drop(
+  struct expnode *ex
+)
+{ int n;
+
+  if ( ef_entries == 0 || ex == NULL || ex->start == NULL ) return;
+  n = ex->start[1].op1.intval;
+  if ( n > 0 && n < ef_entries && ef_table[n].key == ex->start )
+    ef_clear(ef_table+n);
+} /* end ef_drop() */
+
+void ef_drop_all(void)
+{ int n;
+
+  for ( n = 1 ; n < ef_entries ; n++ ) ef_clear(ef_table+n);
+  ef_entries = 0;
+  ef_unscanned = 0;
+  ef_wanted = 0;
+} /* end ef_drop_all() */
+
+/*****************************************************************
+*
+*  function: ef_request()
+*
+*  purpose:  Makes an entry for the formula of a model, if it has none.
+*/
+
+static void ef_request(
+  struct expnode *ex
+)
+{ struct treenode *node;
+  struct ef_entry *e;
+  int i,n,count;
+
+  if ( ex == NULL || ex->start == NULL || !(ex->flag & USERCOPY) ||
+       ex->start[1].type != SETUP_FRAME_NODE ) return;
+  n = ex->start[1].op1.intval;
+  if ( n > 0 && n < ef_entries && ef_table[n].key == ex->start ) return;
+
+  for ( node = ex->start+2, count = 0 ; node->type != FINISHED_NODE ; node++ )
+    if ( node->type == PUSHGLOBAL_NODE || node->type == PUSH_PERM_GLOBAL_NODE )
+    { if ( (node->op1.name_id & ~GLOBMASK) == LOCALVAR ) return;
+      count++;
+    }
+
+  for ( n = 1 ; n < ef_entries ; n++ )
+    if ( ef_table[n].key == NULL ) break;
+  if ( n >= ef_entries )
+  { if ( ef_entries == 0 ) ef_entries = n = 1;
+    if ( n >= ef_room )
+    { int room = 2*ef_room + 32;
+      struct ef_entry *table = (struct ef_entry *)
+        my_list_calloc(room,sizeof(struct ef_entry),ETERNAL_BLOCK);
+      if ( ef_table )
+      { memcpy((char *)table,(char *)ef_table,ef_room*sizeof(struct ef_entry));
+        list_free((char *)ef_table,ETERNAL_BLOCK);
+      }
+      ef_table = table;
+      ef_room = room;
+    }
+    ef_entries = n+1;
+  }
+  e = ef_table + n;
+  if ( count )
+    e->globals = (int *)my_list_calloc(count,sizeof(int),ETERNAL_BLOCK);
+  for ( node = ex->start+2 ; node->type != FINISHED_NODE ; node++ )
+    if ( node->type == PUSHGLOBAL_NODE || node->type == PUSH_PERM_GLOBAL_NODE )
+    { for ( i = 0 ; i < e->nglobals ; i++ )
+        if ( e->globals[i] == node->op1.name_id ) break;
+      if ( i == e->nglobals ) e->globals[e->nglobals++] = node->op1.name_id;
+    }
+  e->key = ex->start;
+  ex->start[1].op1.intval = n;
+} /* end ef_request() */
+
+/*****************************************************************
+*
+*  function: ef_scan()
+*
+*  purpose:  Requests tapes for all formulas of the model.
+*/
+
+static void ef_scan(void)
+{ int i,j;
+
+  ef_unscanned = 0;
+  for ( i = 0 ; i < web.maxcon ; i++ )
+  { struct constraint *con = GETCONSTR(i);
+    if ( !(con->attr & IN_USE) ) continue;
+    ef_request(con->formula);
+    for ( j = 0 ; j < MAXCONCOMP ; j++ )
+    { ef_request(con->envect[j]);
+      ef_request(con->convect[j]);
+    }
+  }
+  for ( i = 0 ; i < web.bdrymax ; i++ )
+  { struct boundary *bdry = web.boundaries + i;
+    if ( !(bdry->attr & IN_USE) ) continue;
+    for ( j = 0 ; j < MAXCOORD ; j++ )
+    { ef_request(bdry->coordf[j]);
+      ef_request(bdry->envect[j]);
+      ef_request(bdry->convect[j]);
+    }
+  }
+  for ( i = LOW_INST ; i < meth_inst_count ; i++ )
+  { struct method_instance *mi = METH_INSTANCE(i);
+    if ( mi->flags & Q_DELETED ) continue;
+    for ( j = 0 ; j < MAXMEXPR ; j++ ) ef_request(mi->expr[j]);
+  }
+  if ( web.metric_flag )
+    for ( i = 0 ; i < SDIM ; i++ )
+      for ( j = 0 ; j < SDIM ; j++ )
+        if ( !web.conformal_flag || (i == 0 && j == 0) )
+          ef_request(&web.metric[i][j]);
+  if ( mobility_tensor_flag )
+  { for ( i = 0 ; i < SDIM ; i++ )
+      for ( j = 0 ; j < SDIM ; j++ ) ef_request(&mobility_tensor[i][j]);
+  }
+  else if ( mobility_flag ) ef_request(&mobility_formula);
+} /* end ef_scan() */
+
+/*****************************************************************
+*
+*  function: ef_find()
+*
+*  purpose:  The tape for the present values of the globals, or NULL.
+*/
+
+static EF_INLINE int ef_fits(
+  const struct ef_entry *e,
+  const struct ef_slot *s,
+  int order,
+  int pcount
+)
+{ REAL now;
+  int i;
+
+  if ( s->tape == NULL || s->pcount != pcount || s->grav != EF_GRAV ) return 0;
+  for ( i = 0 ; i < e->nglobals ; i++ )
+    if ( !ef_global(e->globals[i],order,&now) || now != s->values[i] ) return 0;
+  return 1;
+} /* end ef_fits() */
+
+static EF_INLINE struct ef_tape *ef_find(
+  struct ef_entry *e,
+  int order,
+  int pcount
+)
+{ int k = EF_GET(e->recent[order]);
+
+  if ( ef_fits(e,&e->slot[order][k],order,pcount) ) return e->slot[order][k].tape;
+  if ( !ef_fits(e,&e->slot[order][1-k],order,pcount) ) return NULL;
+  EF_SET(e->recent[order],1-k);
+  return e->slot[order][1-k].tape;
+} /* end ef_find() */
+
+/*****************************************************************
+*
+*  function: ef_make()
+*
+*  purpose:  Compiles a formula for the present values of the globals.  Not
+*            to be called while other threads evaluate formulas.
+*/
+
+static void ef_make(
+  struct ef_entry *e,
+  int order
+)
+{ struct expnode ex;
+  struct expnode *list[1];
+  struct ef_tape *tape;
+  struct ef_slot *s;
+  int i,k;
+
+  memset((char *)&ex,0,sizeof(ex));
+  ex.start = e->key;
+  list[0] = &ex;
+  e->misses[order] = 0;
+  if ( e->pass[order] != ef_pass ) e->made[order] = 0;
+  e->pass[order] = ef_pass;
+  e->made[order]++;
+  if ( !ef_compile(list,1,e->pcount[order],order,&tape) )
+  { e->refused[order] = 1;
+    return;
+  }
+  k = e->slot[order][0].tape ? 1 - e->recent[order] : 0;
+  s = &e->slot[order][k];
+  ef_free(s->tape);
+  s->tape = NULL;
+  if ( e->nglobals && s->values == NULL )
+    s->values = (REAL *)my_list_calloc(e->nglobals,sizeof(REAL),ETERNAL_BLOCK);
+  /* ef_compile() has accepted these globals */
+  for ( i = 0 ; i < e->nglobals ; i++ )
+    ef_global(e->globals[i],order,s->values+i);
+  s->pcount = e->pcount[order];
+  s->grav = EF_GRAV;
+  s->tape = tape;
+  e->recent[order] = k;
+} /* end ef_make() */
+
+/*****************************************************************
+*
+*  function: ef_ready()
+*
+*  purpose:  To be called by the thread that runs commands, before a pass.
+*            Finds new formulas, and makes the tapes that worker threads
+*            missed.
+*/
+
+void ef_ready(void)
+{ int n,i;
+
+  if ( ef_mode == EF_TREE ) return;
+  if ( ef_unscanned ) ef_scan();
+  ef_pass++;
+  if ( !ef_wanted ) return;
+  ef_wanted = 0;
+  for ( n = 1 ; n < ef_entries ; n++ )
+  { struct ef_entry *e = ef_table + n;
+    if ( e->key == NULL ) continue;
+    for ( i = 0 ; i < EF_ORDERS ; i++ )
+      if ( e->misses[i] >= EF_WORTH && !e->refused[i] )
+      { if ( ef_find(e,i,e->pcount[i]) ) e->misses[i] = 0;
+        else ef_make(e,i);
+      }
+  }
+} /* end ef_ready() */
+
+/*****************************************************************
+*
+*  function: ef_tape_for()
+*
+*  purpose:  The tape for one evaluation, or NULL if there is none.  This is
+*            the only place where an evaluation counts as missed.
+*/
+
+static struct ef_tape *ef_tape_for(
+  struct expnode *ex,
+  int pcount,
+  int order
+)
+{ int n = ex->start[1].op1.intval;
+  struct ef_entry *e;
+  struct ef_tape *tape;
+
+  if ( n <= 0 || n >= ef_entries ) return NULL;
+  e = ef_table + n;
+  if ( e->key != ex->start || e->refused[order] ) return NULL;
+  tape = ef_find(e,order,pcount);
+  if ( tape ) return tape;
+
+  EF_SET(e->pcount[order],pcount);
+  if ( EF_COUNT(e->misses[order]) < EF_WORTH && ef_mode != EF_CHECK ) return NULL;
+  if ( threadflag || GET_THREAD_DATA != &default_thread_data )
+  { EF_SET(ef_wanted,1);
+    return NULL;
+  }
+  if ( e->pass[order] == ef_pass && e->made[order] >= EF_KEPT ) return NULL;
+  ef_make(e,order);
+  return ef_find(e,order,pcount);
+} /* end ef_tape_for() */
+
+/*****************************************************************
+*
+*  function: ef_eval()
+*
+*  purpose:  Tries to answer eval(), eval_all() or eval_second(), for order
+*            0, 1 or 2, with a tape.  Returns 0 if the tree has to be used:
+*            also in check mode, for the debugger and to stop on an interrupt.
+*/
+
+int ef_eval(
+  struct expnode *ex,
+  REAL *x,
+  int pcount,
+  int order,
+  REAL *f,
+  REAL *df,
+  REAL **d2f
+)
+{ struct ef_tape *tape;
+  REAL flat[EF_MAXPARAMS*EF_MAXPARAMS];
+  int i,j,good;
+
+  if ( ef_mode != EF_FAST || breakflag || single_step_debugging ) return 0;
+  tape = ef_tape_for(ex,pcount,order);
+  if ( tape == NULL ) return 0;
+  if ( perf_enabled ) perf_formula_begin(PERF_TAPE_RUNS);
+  good = ef_run(tape,x,f,df,order > 1 ? flat : NULL);
+  if ( perf_enabled ) perf_formula_end();
+  if ( good && order > 1 )
+    for ( i = 0 ; i < pcount ; i++ )
+      for ( j = 0 ; j < pcount ; j++ ) d2f[i][j] = flat[i*pcount+j];
+  return good;
+} /* end ef_eval() */
+
+/*****************************************************************
+*
+*  function: ef_check()
+*
+*  purpose:  In check mode, compares the tape with an answer of the tree.
+*            Terms can cancel, as in a constraint at a point that is on it.
+*            So the tape also runs with every operation changed by the
+*            tolerance, and what that does to a result is allowed as well.
+*/
+
+void ef_check(
+  struct expnode *ex,
+  REAL *x,
+  int pcount,
+  int order,
+  REAL *f,
+  REAL *df,
+  REAL **d2f
+)
+{ struct ef_tape *tape;
+  REAL out[4+1][1+EF_MAXPARAMS+EF_MAXPARAMS*EF_MAXPARAMS];
+  int good[4+1];
+  int i,k,count;
+
+  if ( ef_mode != EF_CHECK ) return;
+  tape = ef_tape_for(ex,pcount,order);
+  if ( tape == NULL ) return;
+  for ( k = 0 ; k <= 4 ; k++ )
+  { REAL *row = out[k];
+    good[k] = ef_run_any(k,tape,x,row,order > 0 ? row+1 : NULL,
+                         order > 1 ? row+1+pcount : NULL);
+  }
+  if ( !good[0] ) return;  /* the tree would be used */
+  count = 1 + (order > 0 ? pcount : 0) + (order > 1 ? pcount*pcount : 0);
+  for ( i = 0 ; i < count ; i++ )
+  { REAL tree = i == 0 ? *f : i <= pcount ? df[i-1] :
+                d2f[(i-1-pcount)/pcount][(i-1-pcount)%pcount];
+    REAL allowed = EF_TOLERANCE*fabs(tree) + 1e-300;
+    REAL spread = 0.0;
+    for ( k = 1 ; k <= 4 ; k++ )
+      if ( good[k] && fabs(out[k][i]-out[0][i]) > spread )
+        spread = fabs(out[k][i]-out[0][i]);
+    if ( !(fabs(out[0][i]-tree) <= allowed + spread) )
+    { sprintf(errmsg,"Compiled formula of %.200s gives %.17g for %s %d, the tree %.17g.\n",
+        ex->name,(DOUBLE)out[0][i],i == 0 ? "value" : i <= pcount ? "derivative" :
+        "second derivative",i == 0 ? 0 : i <= pcount ? i : i-pcount,(DOUBLE)tree);
+      kb_error(8776,errmsg,RECOVERABLE);
+    }
+  }
+} /* end ef_check() */

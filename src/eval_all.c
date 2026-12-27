@@ -177,7 +177,7 @@ void power_partials(
 *
 */
 
-void eval_all(
+static void eval_all_nodes(
   struct expnode *ex,        /* expression tree */
   REAL *params,     /* vector of parameters */
   int  pcount,      /* number of variables */
@@ -205,7 +205,7 @@ void eval_all(
   if ( pcount > 2*MAXCOORD )
       kb_error(7009,"More variables than 2*MAXCOORD in eval_all().\n",RECOVERABLE);
 
-  if ( perf_enabled ) perf_formula_begin();
+  if ( perf_enabled ) perf_formula_begin(PERF_TREE_WALKS);
   for ( node = ex->start+1 ; ; node++ )
   {
     switch ( node->type )
@@ -1695,6 +1695,23 @@ void eval_all(
   partials[i] = stacktop->deriv[i]; 
   if ( perf_enabled ) perf_formula_end();
   return;
+} /* end eval_all_nodes() */
+
+/* eval_all() itself: the tape of the expression if there is one, else the tree */
+void eval_all(
+  struct expnode *ex, /* expression tree */
+  REAL *params,       /* vector of parameters */
+  int  pcount,        /* number of variables */
+  REAL *fval,         /* function value */
+  REAL *partials,     /* values of partials */
+  element_id q_id     /* reference element, if any */
+)
+{
+  int entry = EF_HAS_ENTRY(ex,params);
+
+  if ( entry && ef_eval(ex,params,pcount,1,fval,partials,NULL) ) return;
+  eval_all_nodes(ex,params,pcount,fval,partials,q_id);
+  if ( entry ) ef_check(ex,params,pcount,1,fval,partials,NULL);
 } /* end eval_all() */
 
 

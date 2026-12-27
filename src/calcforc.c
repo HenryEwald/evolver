@@ -102,6 +102,7 @@ void calc_energy()
   mpi_calc_energy();
 #else
   mesh_cache_ready();
+  ef_ready();
   PERF_BEGIN(PERF_ENERGY);
   PERF_COUNT(PERF_ENERGY_PASSES,1);
   local_calc_energy();
@@ -297,6 +298,7 @@ void calc_force()
   mpi_calc_force();
   #else
   mesh_cache_ready();
+  ef_ready();
   PERF_BEGIN(PERF_FORCE);
   local_calc_force();
   PERF_END(PERF_FORCE);
@@ -661,6 +663,7 @@ REAL calc_content (
   facet_id f_id;
 
   mesh_cache_ready();
+  ef_ready();
   PERF_BEGIN(PERF_CONTENT);
   PERF_COUNT(PERF_CONTENT_PASSES,1);
 

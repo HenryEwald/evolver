@@ -2702,6 +2702,14 @@ extern long mesh_cache_timestamp;
 #define MESH_CACHE_AUDIT \
   { if ( mesh_cache_mode == MESH_CACHE_CHECK ) mesh_cache_ready(); }
 
+/* Compiled formulas; see evalfast.c.  EF_HAS_ENTRY is quick, and true at
+   least for every tree that has one.  Trees without parameters may be
+   commands, which are never compiled. */
+extern int ef_entries;
+extern int ef_unscanned;
+#define EF_HAS_ENTRY(ex,params) \
+  (ef_entries && (params) && (ex) && (ex)->start && (ex)->start[1].op1.intval)
+
 /* Phase timing for EVOLVER_PERF; see perfstat.c, which has the names in the
    same order. */
 enum perf_phase { PERF_ITERATE, PERF_LINE_SEARCH, PERF_ENERGY, PERF_FORCE,
@@ -2710,7 +2718,7 @@ enum perf_phase { PERF_ITERATE, PERF_LINE_SEARCH, PERF_ENERGY, PERF_FORCE,
   PERF_GAP, PERF_FORMULA, PERF_SOLVE_STEP, PERF_HESS_FILL, PERF_HESS_FACTOR,
   PERF_HESS_SOLVE, PERF_THREAD_LAUNCH, PERF_PARTITION, PERF_PHASES };
 enum perf_counter { PERF_QUANT_PASSES, PERF_CONTENT_PASSES,
-  PERF_ENERGY_PASSES, PERF_TREE_WALKS, PERF_ELEMENTS_VISITED,
+  PERF_ENERGY_PASSES, PERF_TREE_WALKS, PERF_TAPE_RUNS, PERF_ELEMENTS_VISITED,
   PERF_THREAD_LAUNCHES, PERF_MEM_MUTEX, PERF_WEB_LOCKS, PERF_WEB_UNLOCKS,
   PERF_BIG_ELEMENTS, PERF_COUNTERS };
 extern int perf_enabled;

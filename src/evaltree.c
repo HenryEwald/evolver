@@ -6418,8 +6418,8 @@ the_exit:
 *
 * function: eval()
 *
-* purpose: Execute or evaluate an expression tree; eval_nodes() with phase
-*          timing.
+* purpose: Execute or evaluate an expression tree, or run its tape;
+*          eval_nodes() with phase timing.
 */
 
 REAL eval (
@@ -6430,9 +6430,17 @@ REAL eval (
 )
 { REAL value;
 
+  if ( EF_HAS_ENTRY(ex,params) )
+  { if ( ef_eval(ex,params,0,0,&value,NULL,NULL) ) return value;
+    if ( perf_enabled ) perf_formula_begin(PERF_TREE_WALKS);
+    value = eval_nodes(ex,params,self_id,parent_frame);
+    if ( perf_enabled ) perf_formula_end();
+    ef_check(ex,params,0,0,&value,NULL,NULL);
+    return value;
+  }
   if ( !perf_enabled ) return eval_nodes(ex,params,self_id,parent_frame);
 
-  perf_formula_begin();
+  perf_formula_begin(PERF_TREE_WALKS);
   value = eval_nodes(ex,params,self_id,parent_frame);
   perf_formula_end();
   return value;

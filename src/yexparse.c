@@ -137,6 +137,7 @@ int exparse(
   enode->flag = flag;
   if ( using_param_flag ) 
     enode->flag |= USING_PARAM_FLAG;
+  if ( flag == USERCOPY ) ef_unscanned = 1;
 
   retval = listtop*sizeof(struct treenode);
 
@@ -163,6 +164,7 @@ void free_expr(struct expnode *ex)
 { 
   if ( ex == NULL ) return;
   if ( ex->flag == NOUSERCOPY ) return;
+  ef_drop(ex);
   if ( ex->start )
   { 
    struct treenode *node;
@@ -212,6 +214,7 @@ void perm_free_expr(struct expnode *ex)
 
   if ( ex == NULL ) return;
   if ( ex->flag == NOUSERCOPY ) return;
+  ef_drop(ex);
   if ( ex->start )
   { for ( node = ex->start ; node != ex->root ; node ++  )
     if ( node->flags & HAS_STRING )

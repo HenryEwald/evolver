@@ -968,11 +968,19 @@ body_id mesh_get_facet_body (facet_id);
 vertex_id mesh_get_edge_tailv (edge_id);
 vertex_id mesh_get_edge_headv (edge_id);
 
+/* in evalfast.c */
+void ef_init (void);
+void ef_ready (void);
+void ef_drop (struct expnode *);
+void ef_drop_all (void);
+int ef_eval (struct expnode *,REAL *,int,int,REAL *,REAL *,REAL **);
+void ef_check (struct expnode *,REAL *,int,int,REAL *,REAL *,REAL **);
+
 /* in perfstat.c */
 void perf_init (void);
 void perf_begin (int);
 void perf_end (int);
-void perf_formula_begin (void);
+void perf_formula_begin (int);
 void perf_formula_end (void);
 void perf_count (int,long);
 void perf_set_counter (int,long);

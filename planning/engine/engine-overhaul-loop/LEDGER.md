@@ -65,8 +65,8 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 8 Other models | done | `7b58fb6e` | cube7 2.77 and twointor5 2.08 times as fast as the baseline; phase C target met; `validation/engine-overhaul/task-08-other-models/checks.txt` |
 | 9 Formula values | done | `d6b6d8ec` | `scripts/formula-check.py`; all 323 formulas of the benchmark models compile; `validation/engine-overhaul/task-09-formula-values/checks.txt` |
 | 10 First derivatives | done | `49ced542` | Same check, order 1; the plug wetting integrand costs 1.7 to 2.0 times its value tape, the content integrand 2.4 to 3.2; `validation/engine-overhaul/task-10-first-derivatives/checks.txt` |
-| 11 Second derivatives | done | this commit | Same check, order 2; all 323 benchmark formulas compile at order 2, none refused; `validation/engine-overhaul/task-11-second-derivatives/checks.txt` |
-| 12 Engine hookup | todo | | |
+| 11 Second derivatives | done | `e0c5ab6a` | Same check, order 2; all 323 benchmark formulas compile at order 2, none refused; `validation/engine-overhaul/task-11-second-derivatives/checks.txt` |
+| 12 Engine hookup | done | this commit | Roundoff parity 27 of 27, also in check mode; phase gate 29 of 29; plug 0.57, sleeve 0.68, enddrop 0.58, tube 0.56 of the T11 CPU time; `validation/engine-overhaul/task-12-formulas-in-engine/checks.txt` |
 | 13 Vector integrals | todo | | |
 | 14 Constraints and gap | todo | | |
 | 15 Phase D check | todo | | |
@@ -147,6 +147,13 @@ None.
 | 14 | `x^y` with `1 < y < 2` at a zero base is always left to the tree, also where the base has zero gradient | `power_partials()` decides that at run time; the tree gives the value |
 | 14 | Constants and coordinates keep their registers; instructions take the lowest free one | Simple, and all benchmark formulas fit in 512 |
 | 14 | A global with stored derivatives (`gradhess`) is refused at order 1 and 2 | The tree would use them; they appear once a formula has assigned the global |
+| 15 | Each evaluation compares the globals with the values its tape was made for, instead of only once before a pass | It also covers evaluations outside passes (projection, `foreach`), and no assignment site can be missed |
+| 15 | A tape is made after 200 evaluations from the tree, for the order that is evaluated | Small models and parameters that change at every step never pay for tapes that are hardly used |
+| 15 | A formula whose globals change during a pass goes back to the tree after two tapes in that pass, and is not refused for good | The value may be steady in the next pass |
+| 15 | The number of the table entry is in the setup node of the tree, and the entry has the address of the tree | No search in `eval()`; a copied or stale number fails the comparison |
+| 15 | Formulas are requested by one scan of constraints, boundaries, methods, mobility and metric after something was parsed | It covers every place that defines or redefines one |
+| 15 | Check mode also allows what a 1e-12 change of every operation does to the result | Terms cancel on a constraint, where a relative limit means nothing; a sine that is 3e-12 off is still reported |
+| 15 | A set `breakflag` sends formulas to the tree | `eval()` raises the interrupt error there |
 
 ## Tried and dropped
 | Session | What | Result |

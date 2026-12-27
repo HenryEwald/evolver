@@ -51,7 +51,7 @@ struct dstack *stacktop;
 *
 */
 
-void eval_second(
+static void eval_second_nodes(
   struct expnode *ex, /* expression tree */
   REAL *params,       /* vector of paramters */
   int  pcount,        /* number of variables */
@@ -72,7 +72,7 @@ void eval_second(
   if ( pcount > 2*MAXCOORD )
       kb_error(1009,"More variables than 2*MAXCOORD in eval_second().\n",RECOVERABLE);
 
-  if ( perf_enabled ) perf_formula_begin();
+  if ( perf_enabled ) perf_formula_begin(PERF_TREE_WALKS);
   stacktop->value = 0.0;  /* in case of empty expression */
   zero_seconds(pcount,stacktop);
 
@@ -1768,6 +1768,24 @@ void eval_second(
 
   if ( perf_enabled ) perf_formula_end();
   return;
+} /* end eval_second_nodes() */
+
+/* eval_second() itself: the tape of the expression if there is one, else the tree */
+void eval_second(
+  struct expnode *ex, /* expression tree */
+  REAL *params,       /* vector of parameters */
+  int  pcount,        /* number of variables */
+  REAL *fval,         /* function value */
+  REAL *partials,     /* values of partials */
+  REAL **seconds,     /* second derivatives */
+  element_id q_id     /* reference element, if any */
+)
+{
+  int entry = EF_HAS_ENTRY(ex,params);
+
+  if ( entry && ef_eval(ex,params,pcount,2,fval,partials,seconds) ) return;
+  eval_second_nodes(ex,params,pcount,fval,partials,seconds,q_id);
+  if ( entry ) ef_check(ex,params,pcount,2,fval,partials,seconds);
 } /* end eval_second() */
 
 

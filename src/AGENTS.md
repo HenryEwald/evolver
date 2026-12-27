@@ -33,6 +33,9 @@ unfamiliar subsystem. The main routes are:
 - Raise `top_timestamp` in every function that changes a link between elements, frees
   an element or reorders storage. The topology cache in `meshcache.c` relies on it;
   run with `EVOLVER_MESHCACHE=check` to compare the cache with the live links.
+- Free the trees of model formulas with `free_expr()`, which also drops their compiled
+  form (`evalfast.c`), and never change such a tree in place. `EVOLVER_FORMULAS=tree`
+  turns compiled formulas off; `check` compares each one with the tree.
 - Register new energy methods in `basic_gen_methods[]` in `quantity.c`, keeping
   value, gradient, and Hessian implementations consistent.
 - Add new C files explicitly to `CMakeLists.txt`; the build does not glob sources.

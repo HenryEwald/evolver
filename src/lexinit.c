@@ -33,6 +33,7 @@ void reset_web()
 
   
   bridge_model_reset();
+  ef_drop_all();
   unload_libraries(); /* unload dynamic libraries */
   dymemsize = 0;
   dymem = NULL; 

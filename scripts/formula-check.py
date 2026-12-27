@@ -10,6 +10,9 @@ moderate size, and vertices of the model.
              run-time powers (products here, pow() in the tree) and roots (the compiler uses two versions)
   refused    formulas with anything else must not compile
   models     every constraint, boundary and method formula of the rows in scripts/perf/models.csv
+  engine     the unchanged CLI, and evolver-engine beside it, with EVOLVER_FORMULAS=tree, fast and check: globals that
+             change between, in and during loops, redefined constraints, other models, a dump that is loaded again, the
+             load that Undo uses, worker threads, and the memory after 20 and 200 loads
 
 Values must agree to 1e-14 of the largest term, and where eval() raises an error ef_run() must return 0. First derivatives
 must agree with eval_all() to 1e-13 of the largest term of the chain rule, with the same rule for errors, and so must second
@@ -26,7 +29,9 @@ import os
 from pathlib import Path
 import random
 import re
+import socket
 import subprocess
+import sys
 import tempfile
 
 arg = argparse.ArgumentParser()
@@ -261,6 +266,207 @@ def benchmark(row):
         sum(r[6] for r in rows), sum(r[7] for r in rows)
 
 
+# ---- the engine with its tapes
+
+ENGINE_MODEL = """parameter rad = 1
+parameter amp = 0.2
+parameter ten = 0.3
+gravity_constant 1.5
+mobility: 1 + ten*x^2/10
+constraint 1
+formula: x^2 + y^2 + amp*z = rad^2
+energy:
+e1: -ten*y*z
+e2: ten*x*z
+e3: amp*sin(x)
+constraint 2 nonnegative
+formula: z + 2 + amp*x*y
+boundary arc parameters 1
+x1: 3 + rad*cos(p1)
+x2: rad*sin(p1)
+x3: amp*sin(2*p1)
+quantity weight energy method facet_vector_integral global
+vector_integrand:
+q1: 0
+q2: 0
+q3: G*z^2/2 + ten*z*x^2/10
+quantity pull energy method facet_scalar_integral global
+scalar_integrand: amp*(x + y*z)^2/(1 + ten*z^2)
+vertices
+1 1 0 0 constraint 1
+2 0 1 0 constraint 1
+3 -1 0 0 constraint 1
+4 0 -1 0 constraint 1
+5 0 0 0.3 constraint 2
+11 0 boundary arc fixed
+12 pi/2 boundary arc fixed
+13 3 0 0.4
+14 2 0 0 fixed
+edges
+1 1 2 constraint 1
+2 2 3 constraint 1
+3 3 4 constraint 1
+4 4 1 constraint 1
+5 5 1
+6 5 2
+7 5 3
+8 5 4
+11 11 12 boundary arc
+12 12 14 fixed
+13 14 11 fixed
+14 13 11
+15 13 12
+16 13 14
+faces
+1 5 1 -6
+2 6 2 -7
+3 7 3 -8
+4 8 4 -5
+11 14 11 -15
+12 15 12 -16
+13 16 13 -14
+"""
+# The same names with other formulas.
+OTHER_MODEL = ENGINE_MODEL.replace('amp*z = rad^2', '2*amp*z = 1.1*rad^2').replace('e1: -ten*y*z', 'e1: -2*ten*y*z') \
+    .replace('G*z^2/2', 'G*z^2/3').replace('x3: amp*', 'x3: 1.5*amp*').replace('10\nconstraint 1', '7\nconstraint 1')
+FREE_MODEL = ENGINE_MODEL.replace('parameter ten', 'optimizing_parameter ten')
+# One formula assigns a global that another one reads, so it changes at every facet.
+ASSIGNING_MODEL = ENGINE_MODEL.replace('parameter ten = 0.3', 'parameter ten = 0.3\nparameter hh = 0').replace(
+    'scalar_integrand: amp', 'scalar_integrand: `hh := x*y`, hh/5 + amp').replace(
+    'vertices\n', 'quantity push energy method facet_scalar_integral global\nscalar_integrand: (hh + z)^2/5\nvertices\n', 1)
+METRIC_MODEL = """string
+space_dimension 2
+parameter amp = 0.2
+conformal_metric
+1 + amp*x^2 + y^2
+vertices
+1 0 0 fixed
+2 1 2
+3 2 0 fixed
+edges
+1 1 2
+2 2 3
+"""
+SHOW = 'printf "S %.17g %.17g %.17g\\n", total_energy, sum(vertex,x*1.3+y*0.7), sum(vertex,x*y+x^2)\n'
+START = 'r 3\ng 3\n' + SHOW
+SCENARIOS = {
+    'globals between loops': ('model', START + ''.join(f'{c}; g 2\n{SHOW}' for c in
+        ['amp := 0.25', 'amp := 0.2', 'amp := 0.25; ten := 0.35', 'G 2', 'gravity off', 'gravity on', 'ten := 0'])),
+    'globals in loops': ('model', START + 'for ( ii := 0 ; ii < 6 ; ii++ ) { ten := 0.2 + 0.05*ii; g 1; amp := 0.2 + 0.05*(ii imod 2); g 1 }\n'
+        + SHOW + 'foreach vertex vv where vv.id < 5 do { ten := vv.id*0.1; recalc; ' + SHOW.strip() + ' }\ng 1\n' + SHOW),
+    'optimizing parameter': ('free', START + 'g 3\n' + SHOW + 'printf "S %.17g\\n", ten\n'),
+    'second derivatives': ('model', START + 'hessian_seek\n' + SHOW + 'ten := 0.31\nhessian_seek\n' + SHOW + 'convert_to_quantities\ng 2\n' + SHOW),
+    'constraint redefined': ('model', START + 'replace_load "other.fe"\ng 3\n' + SHOW + 'addload "model.fe"\ng 3\n' + SHOW),
+    'second model': ('model', (START + 'load "other.fe"\n')*2 + START + 'load "metric.fe"\nr 5\ng 5\n' + SHOW + 'load "model.fe"\n' + START),
+    'dump and reload': ('model', START + 'dump "MODE.fe"\nload "MODE.fe"\ng 2\n' + SHOW + 'ten := 0.4\ng 2\n' + SHOW),
+    'metric': ('metric', 'r 7\ng 5\n' + SHOW + 'amp := 0.4\ng 5\n' + SHOW),
+    'assigning formula': ('assigning', START + 'g 3\n' + SHOW),
+    'four threads': ('model', START + 'ten := 0.35\ng 3\n' + SHOW + 'hessian_seek\n' + SHOW),
+}
+
+
+def agree(name, a, b, limit=1e-12):
+    a, b = ([[float(v) for v in line.split()] for line in t] for t in (a, b))
+    gaps = [abs(x-y)/max(abs(x), abs(y), 1e-3) for p, q in zip(a, b) for x, y in zip(p, q)]
+    check(a and [len(p) for p in a] == [len(q) for q in b] and max(gaps) <= limit, name, (gaps and max(gaps), a[-3:], b[-3:]))
+
+
+def scenario(name):
+    """The three modes must agree, and the tapes must have been used."""
+    start, commands = SCENARIOS[name]
+    slug = name.replace(' ', '-')
+    shown = {}
+    for mode in 'tree', 'fast', 'check':
+        script, perf = f'{slug}-{mode}.cmd', work/f'{slug}-{mode}.perf'
+        (work/script).write_text(commands.replace('MODE', f'{slug}-{mode}') + 'q\nq\n')
+        p = subprocess.run([str(Path(arg.evolver).resolve()), '-x', '-p4' if 'threads' in name else '-p1', '-f', script, start + '.fe'], cwd=work,
+                           env=dict(env, EVOLVER_FORMULAS=mode, EVOLVER_PERF=str(perf)), stdin=subprocess.DEVNULL, text=True,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60, errors='replace')
+        shown[mode] = re.findall(r'^(?:.*: )?S (.*)', p.stdout, re.M)
+        check(p.returncode == 0 and len(shown[mode]) > 1, f'engine, {name}, {mode} runs to its end', p.stdout[-600:])
+        runs = perf.exists() and int(re.search(r'TAPE_RUNS (\d+)', perf.read_text()).group(1))
+        check((runs > 1000) == (mode == 'fast'), f'engine, {name}, {mode}: use of the tapes', runs)
+    # The order of the sums differs between runs with threads.
+    for mode in 'fast', 'check':
+        agree(f'engine, {name}, {mode} against tree', shown['tree'], shown[mode], 1e-10 if 'threads' in name else 1e-12)
+
+
+def memory():
+    """Blocks that a session keeps must not grow with the number of loads."""
+    def loads(n, extra=''): return (f'load "model.fe"\nr 2\ng 2\nten := 0.4\ng 2\nten := 0.5\ng 2\nhessian_seek\n')*n
+    (work/'cycles.cmd').write_text(loads(20) + 'verbose\nc\nverbose off\n' + loads(180) + 'verbose\nc\nq\nq\n')
+    p = subprocess.run([str(Path(arg.evolver).resolve()), '-x', '-p1', '-f', 'cycles.cmd', 'model.fe'], cwd=work, env=dict(env, EVOLVER_FORMULAS='fast'),
+                       stdin=subprocess.DEVNULL, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120, errors='replace')
+    def redefine(n): return 'replace_load "other.fe"\ng 2\nreplace_load "model.fe"\ng 2\n'*n
+    (work/'redefine.cmd').write_text('r 2\n' + redefine(5) + 'verbose\nc\nverbose off\n' + redefine(20) + 'verbose\nc\nq\nq\n')
+    q = subprocess.run([str(Path(arg.evolver).resolve()), '-x', '-p1', '-f', 'redefine.cmd', 'model.fe'], cwd=work, env=dict(env, EVOLVER_FORMULAS='fast'),
+                       stdin=subprocess.DEVNULL, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120, errors='replace')
+    kept = re.findall(r'Session: *(\d+) blocks, *(\d+) KB', q.stdout)
+    check(q.returncode == 0 and len(kept) == 2 and kept[0] == kept[1], 'engine, memory after 5 and 25 redefinitions', (kept, q.stdout[-300:]))
+    blocks = re.findall(r'Session: *(\d+) blocks, *(\d+) KB', p.stdout)
+    check(p.returncode == 0 and len(blocks) == 2 and blocks[0] == blocks[1], 'engine, memory after 20 and 200 loads', (blocks, p.stdout[-300:]))
+    return blocks
+
+
+def undo(mode, engine):
+    """What Undo in the GUI does: load the dump of an earlier state through the bridge."""
+    sys.path.insert(0, str(root/'gui/protocol'))
+    from client_fixture import Decoder, SESSION, frame, message
+    listener = socket.socket()
+    listener.bind(('127.0.0.1', 0))
+    listener.listen(1)
+    listener.settimeout(20)
+    output = work/f'undo-{mode}.txt'
+    p = subprocess.Popen([str(engine), '--bridge', str(listener.getsockname()[1]), SESSION, '-p1', 'model.fe'], cwd=work,
+                         env=dict(env, EVOLVER_FORMULAS=mode), stdin=subprocess.DEVNULL, stdout=open(output, 'wb'), stderr=subprocess.DEVNULL)
+    state = dict(sequence=0, generation=0)
+    outcomes = []
+    try:
+        peer = listener.accept()[0]
+        peer.settimeout(20)
+        decoder = Decoder()
+
+        def send(kind, payload, **fields):
+            state['sequence'] += 1
+            peer.sendall(frame(message(kind, state['sequence'], payload=payload, **fields)))
+
+        def finish():
+            while True:
+                data = peer.recv(65536)
+                if not data:
+                    raise OSError('the engine closed the connection')
+                done = False
+                for event in decoder.feed(data):
+                    state['generation'] = int(event.get('model_generation', state['generation']))
+                    if event['message_type'] == 'command_finished':
+                        outcomes.append(event['payload'].get('outcome'))
+                        done = True
+                if done:
+                    return
+
+        send('hello', {'role': 'client', 'versions': [1]})
+        finish()
+        saved = f'undo-{mode}.fe'
+        for i, line in enumerate(['r 3', 'g 3', f'dump "{saved}"', 'ten := 0.45', 'g 3', SHOW.strip(), f'load "{saved}"', SHOW.strip(), 'g 3', SHOW.strip(),
+                                  'ten := 0.45', 'g 3', SHOW.strip()]):
+            send('submit_input', dict(input_context='main', text=line, chunk_index='0', final=True), request_id=str(i+1),
+                 model_generation=str(state['generation']))
+            finish()
+        peer.close()
+    except (OSError, ValueError) as error:
+        outcomes.append(str(error))
+    finally:
+        p.kill()
+        p.wait()
+        listener.close()
+    check(all(o in ('ok', None) for o in outcomes) and len(outcomes) == 14, f'engine, undo, {mode} runs to its end', outcomes)
+    shown = re.findall(r'^S (.*)', output.read_text(errors='replace'), re.M)
+    check(len(shown) == 4 and shown[0] != shown[1], f'engine, undo, {mode} returns to the earlier state', shown)
+    return shown
+
+
+for name, text in ('model', ENGINE_MODEL), ('other', OTHER_MODEL), ('free', FREE_MODEL), ('assigning', ASSIGNING_MODEL), ('metric', METRIC_MODEL):
+    write(name, text)
 (work/'run.cmd').write_text('dump "@@formulas"\nq\nq\n')
 listing = work/'objects.rsp'
 listing.write_text('\n'.join('"%s"' % f.as_posix() for f in Path(arg.objects).resolve().glob('*.obj' if os.name == 'nt' else '*.o')))
@@ -278,13 +484,23 @@ with open(root/'scripts/perf/models.csv', newline='') as f:
         if (row['datafile'], row['options']) not in seen:
             seen.add((row['datafile'], row['options']))
             models.append(row)
+engine = Path(arg.evolver).resolve().with_name('evolver-engine' + Path(arg.evolver).suffix)
 with ThreadPoolExecutor(12) as pool:
+    lives = [pool.submit(scenario, name) for name in SCENARIOS]
+    cycles = pool.submit(memory)
+    undone = {mode: pool.submit(undo, mode, engine) for mode in ('tree', 'fast', 'check')} if engine.exists() else {}
     jobs = [pool.submit(randoms, i) for i in range(arg.files)] + [pool.submit(edges)]
     jobs += [pool.submit(refused, i, f) for i, f in enumerate(REFUSED)]
     tables = [pool.submit(benchmark, row) for row in models]
     for job in jobs:
         job.result()
     tables = [t.result() for t in tables]
+    for job in lives:
+        job.result()
+    for mode in list(undone)[1:]:
+        agree(f'engine, undo, {mode} against tree', undone['tree'].result(), undone[mode].result())
+print(f'engine: {len(SCENARIOS)} scenarios in 3 modes, 200 loads keep {cycles.result()[-1:]} blocks and KB, undo through the bridge '
+      + ('checked' if undone else 'not checked, as there is no evolver-engine beside the CLI'))
 print(f'random: {totals[0]} formulas, {totals[1]} points, {totals[2]} errors, {totals[3]} values left to the tree')
 for kind, title in ('d', 'first derivatives'), ('s', 'second derivatives'):
     print(title + ': %d points, %d errors, %d left to the tree, %d differ at extreme arguments, %d compared at the values of eval(); else at most %.2g; %d formulas too large' % tuple(slope_totals[kind]))
