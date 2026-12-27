@@ -1,0 +1,33 @@
+Task 29, quantity gradients. TDM-GCC 10.3.0, Release, headless, 20 processors. Old is the CLI of Task 28.
+Result: the digits are done. The speed target (plugr at least 2 times as fast at p8) is NOT met: 1.12 times.
+
+Same digits at each thread count, with g
+  determinism.ps1 -Threads 1,2,3,4,8,16: 27 of 27 models (20 quick, 7 large) print the same energies, bodies and coordinates
+
+Old order
+  EVOLVER_LEGACY_ORDER=1 at p1 against Task 28: the same output for cube, mound and plugr (only these three were compared)
+
+Time, plugr, g 40 (least of 6, wall)
+  Task 28  p1 0.405 s   p8 0.431 s
+  now      p1 0.433 s   p8 0.385 s
+  p1, new/old, whole process, wall (bench.ps1): plugr 1.039, plug 1.044, tube 1.022
+
+Where the time goes, plugr, r; g 43, EVOLVER_PERF (one run each, seconds)
+  phase                      p1      p8 before chunks   p8 now
+  ITERATE, all               0.582   0.590              0.516
+  QUANT_GRAD                 0.048   0.093              0.021
+  VOLFIX, self (serial)      0.107   0.169              0.167
+  SAVE_RESTORE (serial)      0.012   0.037              0.033
+  GAP, CONVERT, ITERATE self 0.033   0.037              0.037
+  THREAD_LAUNCH, self        -       0.292              0.225   (1881 launches, 0.12 ms each, work included)
+  contended web lock         -       140792             1102
+  The lock was in new_vgrad(), once for each vertex and constraint in each pass. A thread now takes 64 at once.
+  The loops that still run in one thread take 0.24 s at p8, more than at p1. 2 times needs 0.29 s in all, so these loops
+  (listed under Task 31) and the 0.225 s in the launches must both shrink.
+
+Other checks
+  gate.ps1 -Level phase -Class roundoff: 32 of 32 parts pass in 86 s
+  thread-error-check.py: pass. 200 runs at p8, 2 at a time: all end, one text for each model
+  GUI, off the desktop: 487 of 487 unit suites; routes state, startup, ide-port-integrands, -simplex and -attributes pass
+  with unchanged 17-digit literals. The route bridge was not run, since it takes the keyboard focus; the two cube energies
+  it expects are what the CLI prints.

@@ -6726,3 +6726,18 @@ Task 28 of the engine overhaul. Evidence is in
   there starts the next line search. The old engine gives 4.904619 to 4.904698 when the start
   coordinates change by 1e-15. Tests that compare 17 digits of it hold for one build only.
 - Edge flips run in one thread, since the result depends on their order.
+
+## D-287 - Quantity gradients in the order of the runs (2026-12-27)
+
+Task 29 of the engine overhaul. Evidence is in
+`planning/engine/validation/engine-overhaul/task-29-quantity-gradients/checks.txt`.
+
+- Threads save the gradients they find, by run and by band of vertices. Then each band is added by
+  one thread in the order of the runs, which is the serial order. So `g` on models with quantities
+  gives the same digits at every thread count. Compound quantities stay in one thread.
+- A compiled formula and its tree differ in the last digits, so one thread also compiles formulas
+  only at the start of a pass, and a pass is reused only if no formula missed its compiled form.
+  Models with quantities take 2 to 4% longer at p1. `EVOLVER_LEGACY_ORDER=1` keeps the old order.
+- Threads take the structures for constraint gradients 64 at a time, not one by one under a lock.
+- The speed target (plugr 2 times as fast at p8) is not met: 1.12 times. The volume projection and
+  the saving of coordinates still run in one thread (Task 31).

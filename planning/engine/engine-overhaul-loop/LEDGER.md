@@ -83,7 +83,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 26 Pattern reuse | done | see `git log --grep "T26 done"` | Phase G target missed: a Newton step on plugr 57.6 to 30.7 ms, 1.88 times (target 2); factoring 3.8 times as fast, the rest is projection. Same bits as T25 in modes off, on and check, 51 of 51 cases and 7 large models; phase gate 32 of 32; `validation/engine-overhaul/task-26-pattern-reuse/checks.txt` |
 | 27 Thread pool | done | see `git log --grep "T27 done"` | Same text as T26 in 194 of 194 cases at p 1 to 32 when the workers take turns (free runs of T26 do not repeat themselves); 200 runs at p8 without a hang, also with PTHREADS; phase gate 32 of 32; `validation/engine-overhaul/task-27-thread-pool/checks.txt` |
 | 28 Bands and sums | done | see `git log --grep "T28 done"` | `determinism.ps1 -Values` 27 of 27 at p 1, 2, 3, 4, 8, 16; p1 time 0.99 to 1.02 of T27; old order 20 of 20 the same bytes; phase gate 32 of 32; `validation/engine-overhaul/task-28-fixed-order/checks.txt` |
-| 29 Gradients | todo | | |
+| 29 Gradients | digits done, speed split off | `d095848b`, `3c3168c2` | `determinism.ps1` with `g` 27 of 27 at p 1, 2, 3, 4, 8, 16; plugr at p8 1.12 times as fast as p1 (target 2), since the volume projection runs in one thread; p1 1.02 to 1.04 of T28; phase gate 32 of 32; `validation/engine-overhaul/task-29-quantity-gradients/checks.txt` |
 | 30 Threaded Hessian | todo | | |
 | 31 Other loops | todo | | |
 | 32 Thread phase check | todo | | |
