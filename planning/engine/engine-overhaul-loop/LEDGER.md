@@ -70,7 +70,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 13 Vector integrals | done | `1c122295` | Plug `FORMULA` phase 5.2 times shorter than at the end of phase C; plug 0.76, sleeve 0.76, enddrop 0.79, tube 0.72 of the T12 CPU time; closed Hessian form equals the old loop to 3.2e-15; `validation/engine-overhaul/task-13-integrals/checks.txt` |
 | 14 Constraints and gap | done | `247a5ba9` | enddrop 0.86, tube 0.93, plug 0.86 of the T13 CPU time; roundoff parity 27 of 27, phase gate 29 of 29; `validation/engine-overhaul/task-14-constraints/checks.txt` |
 | 15 Phase D check | done | `f393d677` | Phase D target met: plug 4.0 times as fast as the baseline (target 2); block functions built (calls and gathering were 41% of the plug), plug 0.755 of the T14 CPU time; phase gate 29 of 29; `validation/engine-overhaul/task-15-phase-d/checks.txt` |
-| 16 Reuse results | todo | | |
+| 16 Reuse results | done | `3637f2ad` | One volume pass less in each `g` (plug 9.4 to 8.4); plug 0.94, cube7 0.96 of the T15 time; identical parity 27 of 27; `validation/engine-overhaul/task-16-reuse/checks.txt` |
 | 17 Combined passes | todo | | |
 | 18 Gap second derivative | todo | | |
 | 19 `solve` command | todo | | |
@@ -165,6 +165,9 @@ None.
 | 18 | Blocks are used only if all formulas of the pass on that element type are compiled | One that is not may assign a variable that the formulas on later elements read |
 | 18 | `EVOLVER_BLOCKS=off`, `on`, `check` | The switch the plan asks for; `check` raises error 8777 at the first different bit |
 | 18 | `m_calc_quant_grads()` now takes the quantity number from `quants[m]` | It used a leftover index; the serial loop was right |
+| 19 | Only `calc_content()` leaves out passes | The trace shows no repeated energy or force pass in any benchmark row |
+| 19 | A pass is left out only if all formulas can be compiled and volumes, quantities and variables have the same bits | Others may have side effects; `EVOLVER_FORMULAS=tree` therefore turns reuse off |
+| 19 | No reuse for strings with facets, compound quantities, or passes that add to the total area | Repeating such a pass can change a printed area or another value |
 
 ## Tried and dropped
 | Session | What | Result |

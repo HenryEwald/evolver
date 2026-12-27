@@ -1,0 +1,40 @@
+Task 16: do not recompute unchanged results, 2026-12-27
+TDM-GCC 10.3.0, Release, headless. T15 = the build of f393d677, now = the build of 3637f2ad.
+
+Method: a trace build printed each energy, volume, volume gradient and force pass inside iterate() with a hash of all coordinates.
+
+One g of the plug and of cube7 (the 5th; both have the same sequence). P0 is the surface before the step.
+  volume gradients, force     P0
+  trial, first scale          volume (moved), volume (corrected), energy (corrected)
+  trial, scale 0              volume (P0), volume (corrected), energy (corrected)
+  trial, twice the scale      volume (moved), volume (corrected), energy (corrected)
+  actual move                 volume (moved), volume (corrected), energy (corrected)
+  end of g                    volume (corrected)   <- the only pass on the coordinates of the last pass of its kind
+
+Passes for each g, mean of the benchmark work   before        after
+  plug  (30 g)   volume                          9.4           8.4
+                 energy / force / vol. gradient  4.2 / 1 / 1   the same
+  cube7 (10 g)   volume                          9.1           8.1
+                 energy / force / vol. gradient  4.1 / 1 / 1   the same
+Over all 27 rows no energy or force pass in a g repeats the last one, so only calc_content() leaves out passes. Volume
+gradients repeat twice in knotty4 (143 passes), when the volumes do not converge; not worth a second rule.
+One volume pass less in each g on 23 rows. None on quad4, quad6 and grain2 (no volume pass in g) and knotty4 (none repeats).
+
+Wall time, least of 9 runs, -p1
+  plug, g 300        T15 1.072 s   EVOLVER_REUSE=off 1.082   on 1.009   on / T15 0.942
+  cube7, r 7; g 10   T15 3.681 s   EVOLVER_REUSE=off 3.681   on 3.517   on / T15 0.955
+
+parity.py --class identical --ignore-memory, against T15    27 of 27 models
+  Without --ignore-memory three rows differ, only in "Total data memory" (1 KB more: mound6, catbody6, tankex5)
+All 27 rows, EVOLVER_REUSE=off, on and check, -p1           the same output and dump
+cube, plug, vane, twointor at -p4, on and check             no error
+iterate-check.py, EVOLVER_REUSE=off, on and check           37 of 37 in each mode (15 new cases, which compare all three modes)
+gate.ps1 -Level phase -Class identical -IgnoreMemory        29 of 29 parts, 60 s
+
+Does iterate-check.py notice a fault? One change at a time (number of failures)
+  no new stamp in volume_restore 12, in jiggle 1, in all movers 12; popping keeps the stamp 1; stamp kept after iterate() stops the
+  script; side effects ignored 1; compound quantities ignored 1; areas of string facets ignored 1
+  Without effect: no new stamp in move_vertices, project_all or restore_coords alone, since another one follows before the next volume pass;
+  volumes and quantities not compared, and absolute sum of a volume not put back, which only guard against writers that no test has.
+
+Recorded: FIX-467, error 3005 with a fixed quantity that is a function of a method instance. The baseline has it too.
