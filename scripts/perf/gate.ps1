@@ -61,7 +61,7 @@ if ($Level -eq 'quick') {
     foreach ($needed in $objects, $engine) {
         if (!(Test-Path -LiteralPath $needed)) {throw "The phase level needs $needed next to -New."}
     }
-    $withObjects = 'dump','power','inverse','constant','attribute','elliptic'
+    $withObjects = 'dump','power','inverse','constant','attribute','elliptic','formula'
     $plain = 'settings','expression','iterate','orientation','simplex','content','curvature','spring',
         'arc','element','corner','edge-delete','long-line','meshcache'
     $known = @($withObjects + $plain | ForEach-Object {"$_-check.py"}) + 'thread-error-check.py'

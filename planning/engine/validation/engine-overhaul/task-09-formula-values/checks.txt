@@ -1,0 +1,24 @@
+Task 9: formula compiler, values, 2026-12-26
+TDM-GCC 10.3.0, Release, headless. src/evalfast.c is not called by the engine yet (Task 12 does that).
+
+scripts/formula-check.py, build-native, 1.5 s                          6296 checks, 0 failed
+  random     2400 formulas, 1272000 points, 163666 of them errors in eval(): ef_run() returned 0 at each
+             1902 values left to the tree (0.15%): the sign of a zero in atan2, conditions on inf - inf
+  edge       zero, negative, huge and tiny arguments; 0^0, negative bases, exponents of 46000 and 3e9
+  refused    20 formulas with attributes, arrays, functions, element queries, elliptic integrals and so on
+  models     323 formulas in the 23 different models of models.csv; all compile, none is refused
+  Seeds 2 to 5 with 48 files each (28800 more formulas)                no failure
+  (run before two atan2 edge cases were added)
+
+Agreement
+  Same bits as eval() without run-time powers and roots.
+  Otherwise at most 1e-14 of the largest term. sqrt() differs by one unit in the last place, because GCC uses
+  the library function in one place and the processor instruction in the other.
+
+Does the check notice a fault? One change at a time in evalfast.c
+  0*a removed for every a                                              9 failed
+  maximum() drops a failed operand                                    28 failed
+  atan2() trusts the sign of a zero                                    2 failed
+  sqrt() refuses tiny negative numbers, -0 taken for 0                 3 failed
+
+gate.ps1 -Level phase -Class identical, base = the T8 build            29 of 29 parts, 77 s (formula-check.py is now one)

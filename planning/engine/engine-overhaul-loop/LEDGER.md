@@ -62,8 +62,8 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 5 Link-time optimization | done | `771995ae` | 10.9% on the geometric mean; `validation/engine-overhaul/task-05-link-time-optimization/checks.txt` |
 | 6 Topology cache | done | `d8d34cd1`, `eb955c38` | `validation/engine-overhaul/task-06-topology-cache/` (`stamp-audit.md`, `checks.txt`); `scripts/meshcache-check.py` |
 | 7 Linear film loops | done | `af6d85f2`, `d6b69b15` | cube7 2.48 times as fast as the baseline; `validation/engine-overhaul/task-07-linear-film-loops/checks.txt` |
-| 8 Other models | done | this commit | cube7 2.77 and twointor5 2.08 times as fast as the baseline; phase C target met; `validation/engine-overhaul/task-08-other-models/checks.txt` |
-| 9 Formula values | todo | | |
+| 8 Other models | done | `7b58fb6e` | cube7 2.77 and twointor5 2.08 times as fast as the baseline; phase C target met; `validation/engine-overhaul/task-08-other-models/checks.txt` |
+| 9 Formula values | done | this commit | `scripts/formula-check.py`; all 323 formulas of the benchmark models compile; `validation/engine-overhaul/task-09-formula-values/checks.txt` |
 | 10 First derivatives | todo | | |
 | 11 Second derivatives | todo | | |
 | 12 Engine hookup | todo | | |
@@ -132,6 +132,11 @@ None.
 | 11 | The cache now also serves models with symmetry (reverses a decision of session 10) | With the wraps cached no facetedge is read; `twointor5` takes 0.55 of its T7 time |
 | 11 | String, simplex, quadratic and Lagrange loops keep the old path; the cache is not built for strings and simplices | None of the models in card 8 uses them above 5% link time |
 | 11 | `gate.ps1` has `-IgnoreMemory`, off by default | It passes `--ignore-memory` to `parity.py`; the cache is counted in "Total data memory" |
+| 12 | A failed operation gives NaN and `ef_run` evaluates both branches of `?:`, `&&` and `\|\|` | No jumps, which Task 13 needs; an error in the branch that is not taken is dropped |
+| 12 | Globals and `G` are constants of the tape, taken when it is compiled | Task 12 rebuilds on a change; it must watch `web.grav_const` and `web.gravflag` too |
+| 12 | `atan2(0,b)` with `b <= 0` is left to the tree | Simplifying can change the sign of a zero, and only `atan2` shows it |
+| 12 | Run-time powers 0 to 8 and -1 become products; other negative ones use `pow()` | For `x^-2` the product overflows at 1e155, where the power is still a small number |
+| 12 | Built-in variables (`INTERNAL_NAME`) are refused | They can change during a pass; no benchmark formula uses one |
 
 ## Tried and dropped
 | Session | What | Result |

@@ -81,6 +81,7 @@ add_executable (evolver
   dump.c
   eval_all.c
   eval_sec.c
+  evalfast.c
   evalmore.c
   evaltree.c
   exprint.c
