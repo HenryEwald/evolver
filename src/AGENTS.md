@@ -11,6 +11,7 @@ unfamiliar subsystem. The main routes are:
 | Expression execution and derivatives | `evaltree.c`, `evalmore.c`, `eval_all.c`, `eval_sec.c`, `exprint.c` |
 | Compiled formulas | `evalfast.c`, `evalfast.h` |
 | Quantity methods on many elements | `quantblk.c` |
+| Worker threads (`-p`) | `thpool.c`; locks, partition and `thread_launch()` in `tmain.c` |
 | Energies and quantities | `quantity.c`, `method*.c`, `calcforc.c` |
 | Iteration, constraints, Hessians | `iterate.c`, `cnstrnt.c`, `fixvol.c`, `hessian*.c` |
 | Element storage and connectivity | `storage.h`, `skeleton.h`, `web.h`, `storage.c` |

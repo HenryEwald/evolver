@@ -278,9 +278,9 @@ int mylock_web(void);
 int myunlock_web(void);
 int mylock_element(element_id);
 int myunlock_element(element_id);
-element_id thread_next_element(void);
 void thread_launch(int,int);
 void worker_error(int,char*,int);
+void run_task(struct thread_data *);
 void thread_project_all(int);
 void thread_calc_facet_energy(void);
 void thread_calc_facet_forces(void);
@@ -1035,6 +1035,10 @@ int edge_vector_integral_block (struct quant_block *,struct quant_batch *);
 int edge_vector_integral_block_grad (struct quant_block *,struct quant_batch *);
 int facet_vector_integral_block (struct quant_block *,struct quant_batch *);
 int facet_vector_integral_block_grad (struct quant_block *,struct quant_batch *);
+
+/* in thpool.c */
+int th_pool_start(int);
+void th_pool_run(void);
 
 /* in perfstat.c */
 void perf_init (void);

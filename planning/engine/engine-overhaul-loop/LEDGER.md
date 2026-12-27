@@ -81,7 +81,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 24 GUI and MCP action | done | see `git log --grep "T24 done"` | Phase F target met on the plug (13 times), not measurable on the sleeve; phase gate 31 of 31; 487 unit suites, 9 off-desktop routes; `validation/engine-overhaul/task-24-gui-action/checks.txt` |
 | 25 Block assembly | done | see `git log --grep "T25 done"` | `HESS_FILL` on plugr 17.6 to 8.7 ms (2.03 times, one core, median of 9); matrix equal to 1e-13 in 124 of 124 cases (`hessian-check.py --all`); phase gate 31 of 31; `threaded-hessian.cmake` passes |
 | 26 Pattern reuse | done | see `git log --grep "T26 done"` | Phase G target missed: a Newton step on plugr 57.6 to 30.7 ms, 1.88 times (target 2); factoring 3.8 times as fast, the rest is projection. Same bits as T25 in modes off, on and check, 51 of 51 cases and 7 large models; phase gate 32 of 32; `validation/engine-overhaul/task-26-pattern-reuse/checks.txt` |
-| 27 Thread pool | todo | | |
+| 27 Thread pool | done | see `git log --grep "T27 done"` | Same text as T26 in 194 of 194 cases at p 1 to 32 when the workers take turns (free runs of T26 do not repeat themselves); 200 runs at p8 without a hang, also with PTHREADS; phase gate 32 of 32; `validation/engine-overhaul/task-27-thread-pool/checks.txt` |
 | 28 Bands and sums | todo | | |
 | 29 Gradients | todo | | |
 | 30 Threaded Hessian | todo | | |
@@ -205,6 +205,10 @@ None.
 | 29 | Exact zeros still leave the matrix, so on symmetric meshes the pattern can change and is then made again | Keeping zeros changes the elimination order, and the task is identical to T25 |
 | 29 | YSMP and METIS reuse the filling only, not their order | They are not the default |
 | 29 | The pattern stays in memory after the command | Later `hessian` commands reuse it; "Total data memory" grows (0.3 MB on a cube of 1536 facets) |
+| 30 | Old and new were compared in builds where the workers do a task one after the other | At more than one thread the T26 program gives other digits in every run, so free runs show nothing |
+| 30 | A waiting thread looks 20,000 times and then sleeps; with more workers than processors it sleeps at once | Looking would take the processor from the others |
+| 30 | The waits between stages (`THREAD_FOR_ALL_NEW`) still spin without limit | The card keeps the partition; Task 28 replaces the stages |
+| 30 | `thread_next_element()`, `THREAD_FOR_ALL_<type>` and `OLDTHNEXT` are removed | Nothing used them; October card 6 asks for it |
 
 ## Tried and dropped
 | Session | What | Result |

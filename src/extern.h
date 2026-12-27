@@ -2275,14 +2275,8 @@ extern pthread_mutex_t mem_mutex;
 #endif
 
 /* Multithreading with worker threads */
-#ifdef WIN32
-extern volatile LONG busythreads;  /* number of threads that have started on a task */
-#else
-extern int busythreads;  /* number of threads that have started on a task */
-#endif
 extern int threadflag;   /* 1 if -p option used and worker threads in effect */
 extern int thread_task;  /* which task to do */
-extern element_id global_id;   /* global iteration variable */
 extern int web_locks;  /* informational counters */
 extern int thread_locks;
 extern int element_locks;
@@ -2350,7 +2344,6 @@ extern long partition_timestamp;  /* last time partitioning done */
  
 struct thread_data {  /* per thread data, pointed to by thread_data_key */
          int worker_id;    /* number of created thread, 0 to nproc-1 */
-         int task_serial_number; 
          int task_state;  /* for debugging */
          int in_crit;  /* for debugging */
          int task_running; /* set while a worker thread runs a task */
@@ -2363,7 +2356,6 @@ struct thread_data {  /* per thread data, pointed to by thread_data_key */
          char error_text[ERRMSGSIZE];
          struct treenode *error_trace[TRACEMAX+2]; /* calls in progress */
          int error_trace_count;
-         element_id iteration_id;
          REAL total_energy;
          REAL total_area;
 
@@ -2388,7 +2380,7 @@ struct thread_data {  /* per thread data, pointed to by thread_data_key */
 extern struct thread_data **thread_data_ptrs;  /* one per thread to be allocated */
 extern struct thread_data glutgraph_thread_data; /* for show eval() */
 
-/* Note: all system-specific thread stuff is in tmain.c */
+/* Note: system-specific thread stuff is in tmain.c and thpool.c */
 
 /* in case some header file uses these, like windows.h */
 #undef LOCK_ELEMENT

@@ -1,0 +1,28 @@
+Task 27, thread pool. TDM-GCC 10.3.0, Release, headless, 20 processors. Old is the CLI of Task 26.
+
+Same output at each thread count
+The old program does not repeat its own digits at more than one thread: 8 equal runs gave 8 different results in 23 of
+24 cases (8 models at p 2, 4, 8), and 5 in the other. The order in which threads add to shared vertices is a race; Tasks 28
+and 29 remove it. So free runs cannot show identity. Old and new were both built with the same change for this test only:
+the workers do a task one after the other, by worker number, and do not wait for stages (extern.h, tmain.c).
+With it the old program repeats itself, and old and new print the same text, except "Total data memory", which is
+up to 1 KB lower because the list of thread handles is gone:
+  20 quick models at p 1, 2, 3, 4, 6, 8, 12, 16, 32 and 7 large models at p 2, 8: 194 of 194 cases the same.
+Without the test change, 27 models at p 1 (determinism.ps1 reports at 17 digits): the same bytes. At more threads the new
+program also varies from run to run, and the energies cover about the same range as with the old one.
+
+No hangs
+  200 short runs at p8 (cube, mound, knotty, slidestr; r; g 20; r; g 20), 2 at a time: all end, 8 s
+  WSL, PTHREADS: 200 short runs at p8 (cube, mound): all end; cube at p24, r 2; g 2000: ends
+  knotty, r 4; g 20: 20 runs at p8 and 20 at p32, all end; cube, r 5; g 2000 at p16: ends in 117 s
+
+Other checks
+  thread-error-check.py: PASS (120 of 120 runs)
+  gate.ps1 -Level phase -Class identical -Base <T26>: 32 of 32 parts pass in 78 s (includes the WSL build,
+  smoke and threaded Hessian checks)
+
+Time for the steps only, s, median of 5, old and new in turn
+  cube, r 2, g 3000   p1 0.352 0.351   p2 2.414 1.334   p4 3.775 1.801   p8 4.619 1.833   p16 6.120 1.347
+  cube, r 5, g 40     p1 0.374 0.365   p2 1.074 0.976   p4 1.565 1.466   p8 2.322 2.180   p16 not measured
+Launching is 1.8 to 4.5 times as fast on the small mesh. Threads are still slower than one thread on both meshes. Not
+measured why; the gradient still takes locks for each vertex (Task 29).

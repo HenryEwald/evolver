@@ -24,13 +24,7 @@
 
 void thread_calc_facet_energy()
 { 
-#ifdef OLDTHNEXT
-  facet_id f_id;
-  THREAD_FOR_ALL_FACETS(f_id)
-     (*calc_facet_energy)(f_id,ALL_ENERGIES);
-#else
   THREAD_FOR_ALL_NEW(FACET, {(*calc_facet_energy)(*idptr,ALL_ENERGIES);});
-#endif
   
 }  // end thread_calc_facet_energy()
 
@@ -44,15 +38,7 @@ void thread_calc_facet_energy()
 void thread_calc_facet_forces()
 { 
   
-#ifdef OLDTHNEXT
-  facet_id f_id;
-  THREAD_FOR_ALL_FACETS(f_id)
-  {  
-     (*calc_facet_forces)(f_id);
-  }
-#else
   THREAD_FOR_ALL_NEW(FACET,(*calc_facet_forces)(*idptr))
-#endif
 
 } // end thread_calc_facet_forces()
 
@@ -930,15 +916,7 @@ void  local_calc_content (
 void thread_calc_facet_volume()
 {
 
-#ifdef OLDTHNEXT
-  facet_id f_id;
-  THREAD_FOR_ALL_FACETS(f_id)
-  {
-     (*calc_facet_volume)(*idptr);
-  }
-#else
   THREAD_FOR_ALL_NEW(FACET,(*calc_facet_volume)(*idptr))
-#endif
 } // end thread_calc_facet_volume()
 
 
@@ -952,17 +930,6 @@ void thread_calc_facet_volume()
 void thread_calc_edge_con_volume()
 {
 
-#ifdef OLDTHNEXT
-  edge_id e_id;
-  THREAD_FOR_ALL_EDGES(e_id)
-  {
-      { ATTR attr = get_eattr(e_id);
-        if ( !(attr & BDRY_CONTENT) ) continue;
-        if ( attr & CONSTRAINT )
-          calc_constr_content_e(e_id);
-      }
-  }
-#else
   THREAD_FOR_ALL_NEW(EDGE,
       { ATTR attr = get_eattr(*idptr);
         if ( !(attr & BDRY_CONTENT) ) continue;
@@ -970,7 +937,6 @@ void thread_calc_edge_con_volume()
           calc_constr_content_e(*idptr);
       }
   )
-#endif
 } // end thread_calc_edge_con_volume()
 
 /*************************************************************

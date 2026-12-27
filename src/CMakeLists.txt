@@ -152,6 +152,7 @@ add_executable (evolver
   stringq.c
   symtable.c
   teix.c
+  thpool.c
   tmain.c
   tordup.c
   torus.c

@@ -1557,14 +1557,8 @@ pthread_t locking_thread;
 
 
 /* Multithreading with worker threads */
-#ifdef WIN32
-volatile LONG busythreads;  /* number of threads that have started on a task */
-#else
-int busythreads;  /* number of threads that have started on a task */
-#endif
 int threadflag;   /* 1 if -p option used and worker threads in effect */
 int thread_task;  /* which task to do */
-element_id global_id;   /* global iteration variable */
 struct thread_data **thread_data_ptrs;  /* one per thread to be allocated */
 struct thread_data default_thread_data; /* if threads not activated */
 struct thread_data *default_thread_data_ptr;

@@ -38,41 +38,24 @@ int just_lex_flag = 0;  /* for -l option */
 int cpu_affinity_flag = 0 ;  /* for -A option, fix thread affinities */
 
 /***********************************************************************/
-/* System-specific thread stuff is all in this file.                   */
+/* Locks and thread data.  The worker threads are in thpool.c.         */
 
 #ifdef WINTHREADS
 /* MS Windows multithreading */
-DWORD WINAPI winthread_worker( void * arg );
-CRITICAL_SECTION thread_cs;  /* main thread critical section */
 CRITICAL_SECTION element_cs;  /* per element critical section */
 CRITICAL_SECTION web_cs;  /* web structure critical section */
 LPCRITICAL_SECTION element_mutex_ptr = &element_cs; /* for use in other files */
 LPCRITICAL_SECTION web_mutex_ptr = &web_cs; /* for use in other files */
-HANDLE workthread_wakeup; /* worker thread wake-up event */
-HANDLE mainthread_wakeup; /* resume main thread event */
-HANDLE barrier_event;  /* for synchronizing worker threads */
-volatile LONG barrier_count;
-HANDLE *threadlist;   /* thread handles */
 DWORD thread_data_key;
 #endif
 #ifdef PTHREADS
 /* portable Unix multithreading */
-#include <semaphore.h>
-/*#include <asm/msr.h> */
-pthread_mutex_t thread_mutex;  /* main thread critical section */
 pthread_mutex_t element_mutex;  /* element modify critical section */
 pthread_mutex_t web_mutex;  /* web modify critical section */
 void *element_mutex_ptr = (void*)&element_mutex; /* for use in other files */
 void *web_mutex_ptr = (void*)&web_mutex; /* for use in other files */
-pthread_cond_t workthread_wakeup; /* worker thread wake-up event */
-pthread_cond_t mainthread_wakeup; /* resume main thread event */
-pthread_t *threadlist;   /* thread ids */
-void * pthread_worker ( void *);
 pthread_key_t thread_data_key;
-int task_serial_number; /* global */
 #endif
-
-int spincount = 0;  /* times to try spinlock before sleeping */
 
 /* End of thread stuff.                                                */
 /***********************************************************************/
@@ -386,74 +369,34 @@ int main(int argc,char *argv[])
   TlsSetValue(thread_data_key,(void*)&default_thread_data);  // for main thread
   if ( threadflag )
   { int i;
-    int retval;
+    int err;
     SYSTEM_INFO si;
     GetSystemInfo(&si);
-    workthread_wakeup = CreateEvent(NULL,TRUE,FALSE,NULL);
-    /* unsignaled, so startup waits until every worker is waiting */
-    mainthread_wakeup = CreateEvent(NULL,TRUE,FALSE,NULL);
-    barrier_event = CreateEvent(NULL,TRUE,TRUE,NULL);
-
-#if _WIN32_WINNT >= 0x0500  
-    { retval = InitializeCriticalSectionAndSpinCount(&thread_cs,spincount); 
-      retval = InitializeCriticalSectionAndSpinCount(&element_cs,spincount); 
-      retval = InitializeCriticalSectionAndSpinCount(&web_cs,spincount); 
-    }
-#else
-    { InitializeCriticalSection(&thread_cs); 
-      InitializeCriticalSection(&element_cs); 
-      InitializeCriticalSection(&web_cs); 
-    }
-#endif
-    if ( cpu_affinity_flag )  
+    InitializeCriticalSection(&element_cs);
+    InitializeCriticalSection(&web_cs);
+    if ( cpu_affinity_flag )
       SetThreadAffinityMask(GetCurrentThread(),1);
 
-    threadlist = (HANDLE*)my_list_calloc(procs_requested,sizeof(HANDLE),
-                       ETERNAL_BLOCK);
     thread_data_ptrs = (struct thread_data**)my_list_calloc(procs_requested,
                       sizeof(struct thread_data*),ETERNAL_BLOCK);
-    busythreads = procs_requested;
-    barrier_count = procs_requested;
-    ResetEvent(barrier_event);
     for ( i = 0 ; i < procs_requested ; i++ )
-    { DWORD tid;  /* dummy for thread id */
-      thread_data_ptrs[i] = 
+    { thread_data_ptrs[i] =
            (struct thread_data *)my_list_calloc(1,sizeof(struct thread_data),
                  ETERNAL_BLOCK);
       thread_data_ptrs[i]->worker_id = i;
-      threadlist[i] = CreateThread(NULL,0,winthread_worker,
-                         thread_data_ptrs[i],0,&tid);  
-      if ( threadlist[i] == NULL )
-      { FormatMessage( 
-           FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-           NULL, GetLastError(),
-           MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), /* Default language */
-           (LPTSTR) &errmsg, ERRMSGSIZE, NULL );
-        erroutstring("Cannot create worker threads.\n");
-        kb_error(2190,errmsg,UNRECOVERABLE);
-      }
-      if ( cpu_affinity_flag )
-      { DWORD_PTR  proc_affinity_mask,system_affinity_mask;
-        GetProcessAffinityMask(GetCurrentProcess(),&proc_affinity_mask,
-            &system_affinity_mask);
-        if ( proc_affinity_mask & (2<<i) )
-        { SetThreadAffinityMask(threadlist[i],2<<i);
-          sprintf(msg,"Set affinity of worker thread %d to cpu %d.\n",i+1,i);
-          outstring(msg);
-        }
-        else
-        { sprintf(errmsg,"Cannot set affinity of worker thread %d to cpu %d; \n  process affinity mask is 0x%X.\n",
-                  i+1,i+1,proc_affinity_mask);
-          kb_error(1932,errmsg,WARNING);
-        }
-      }
     }
-    WaitForSingleObject(mainthread_wakeup,INFINITE);
+    err = th_pool_start(procs_requested);
+    if ( err )
+    { FormatMessage(
+         FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+         NULL, err,
+         MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), /* Default language */
+         (LPTSTR) errmsg, ERRMSGSIZE, NULL );
+      erroutstring("Cannot create worker threads.\n");
+      kb_error(2190,errmsg,UNRECOVERABLE);
+    }
     sprintf(msg,"Created %d worker threads on %d processor machine.\n",
         procs_requested,si.dwNumberOfProcessors);
-    if ( si.dwNumberOfProcessors == 1 ) 
-       spincount = 1;  /* spin worthless on 1 cpu */
-    else spincount = 4000;
     outstring(msg);
   }
 #endif
@@ -465,32 +408,16 @@ int main(int argc,char *argv[])
   pthread_setspecific(thread_data_key,(void*)&default_thread_data); // for main thread
   if ( threadflag )
   { int i;
-    pthread_cond_init(&mainthread_wakeup,NULL);
-    pthread_cond_init(&workthread_wakeup,NULL);
-
-    pthread_mutex_init(&thread_mutex, NULL);
     pthread_mutex_init(&element_mutex, NULL);
-    threadlist = (pthread_t *)my_list_calloc(procs_requested+10,sizeof(int),
-              ETERNAL_BLOCK);
     thread_data_ptrs = (struct thread_data**)my_list_calloc(procs_requested,
                       sizeof(struct thread_data *),ETERNAL_BLOCK);
-    busythreads = procs_requested;  /* countdown barrier */
-    pthread_mutex_lock(&thread_mutex); 
     for ( i = 0 ; i < procs_requested ; i++ )
-    { int ret;  /* dummy for thread id */
-      thread_data_ptrs[i] = (struct thread_data *)my_list_calloc(1,
+    { thread_data_ptrs[i] = (struct thread_data *)my_list_calloc(1,
                 sizeof(struct thread_data),ETERNAL_BLOCK);
       thread_data_ptrs[i]->worker_id = i;
-      ret = pthread_create(threadlist+i,NULL,pthread_worker,
-               (void*)(thread_data_ptrs[i]));
-      if ( ret != 0 )
-      {
-        kb_error(2191,"Cannot create worker threads.\n",UNRECOVERABLE);
-      }
     }
-    /* wait for workers to begin waiting; */
-    pthread_cond_wait(&mainthread_wakeup,&thread_mutex);
-    pthread_mutex_unlock(&thread_mutex);
+    if ( th_pool_start(procs_requested) )
+      kb_error(2191,"Cannot create worker threads.\n",UNRECOVERABLE);
 
     sprintf(msg,"Created %d worker threads.\n", procs_requested);
     outstring(msg);
@@ -1203,10 +1130,19 @@ void worker_error(
 * function: run_task()
 *
 * purpose: Run one task in a worker thread and come back even if it fails.
+*          Called by th_worker() in thpool.c.
 */
 
-static void run_task(struct thread_data *data)
+void run_task(struct thread_data *data)
 {
+#ifdef PTHREAD_LOG
+{ /* log thread event */
+   rdtsc(data->events[data->eventcount].time_low,
+         data->events[data->eventcount].time_high);
+  data->events[data->eventcount].type = thread_task;
+  data->eventcount++;
+}
+#endif
   data->error_flag = 0;
   eval_stack_trace_spot = 0;
   data->stack_top = data->eval_stack;
@@ -1224,6 +1160,14 @@ static void run_task(struct thread_data *data)
     thread_stages[data->worker_id].stage = max_thread_stages+1;
   }
   data->task_running = 0;
+#ifdef PTHREAD_LOG
+{ /* log thread event */
+   rdtsc(data->events[data->eventcount].time_low,
+         data->events[data->eventcount].time_high);
+  data->events[data->eventcount].type = -thread_task;
+  data->eventcount++;
+}
+#endif
 } // end run_task()
 
 /*****************************************************************************
@@ -1252,98 +1196,6 @@ static void report_worker_error(void)
     return;
   }
 } // end report_worker_error()
-#endif
-
-#ifdef WINTHREADS
-/*****************************************************************************
-*
-* function: winthread_worker()
-*
-* purpose: Main winthread worker function.  Waits for wakeup call and
-*          then executes task.
-*
-*/
-
-DWORD WINAPI winthread_worker( void * arg )
-{ struct thread_data *data = (struct thread_data *)arg;
-
-  /* set per-thread data */
-  TlsSetValue(thread_data_key,(void*)data);
- 
-  /* Set affinity mask.  Actually seems to hurt. */ 
-  /*
-  SetThreadAffinityMask(threadlist[data->worker_id],1<<data->worker_id);
-  */
-  
-  /* Loop waiting for wakeup calls.  Use single event rather than event */
-  /* for each type of task since MAXIMUM_WAIT_OBJECTS is 64. */
-  /* Test the value InterlockedDecrement returns, not a second read:
-     two threads reading 0 would both signal, and a late signal can wake
-     the main thread during the next task. */
-  for (;;)
-  {
-    if ( InterlockedDecrement(&busythreads) == 0 )
-    {
-      ResetEvent(workthread_wakeup);
-      SetEvent(barrier_event);
-    }
-    WaitForSingleObject(barrier_event,INFINITE);
-    if ( InterlockedDecrement(&barrier_count) == 0 )
-       SetEvent(mainthread_wakeup);
-    WaitForSingleObject(workthread_wakeup,INFINITE);
-    run_task(data);
-  }
-} // end winthread_worker()
-#endif
-
-#ifdef PTHREADS
-/*****************************************************************************
-*
-* function: pthread_worker()
-*
-* purpose: Main pthreads worker function.  Waits for wakeup call and
-*          then executes task.
-*          arg is thread data area.
-*/
-
-void *pthread_worker( void * arg )
-{ struct thread_data *data = (struct thread_data *)arg;
-
-  /* set per-thread data */
-  pthread_setspecific(thread_data_key,(void*)data);
-  
-  for (;;)
-  { 
-    /* barrier song and dance to let main thread know workers are waiting */
-    pthread_mutex_lock(&thread_mutex);
-    busythreads--;
-    if ( busythreads == 0 )
-      pthread_cond_signal(&mainthread_wakeup);
-    pthread_cond_wait(&workthread_wakeup,&thread_mutex);
-    pthread_mutex_unlock(&thread_mutex);
-
-#ifdef PTHREAD_LOG
-{ /* log thread event */
-   rdtsc(data->events[data->eventcount].time_low,
-         data->events[data->eventcount].time_high);
-  data->events[data->eventcount].type = thread_task;
-  data->eventcount++;
-}
-#endif
-
-    run_task(data);
-
-#ifdef PTHREAD_LOG
-{ /* log thread event */
-   rdtsc(data->events[data->eventcount].time_low,
-         data->events[data->eventcount].time_high);
-  data->events[data->eventcount].type = -thread_task;
-  data->eventcount++;
-}
-#endif
-  }
-  return NULL;
-} /* end pthread_worker() */
 #endif
 
 #ifdef THREADS
@@ -1659,13 +1511,12 @@ void make_thread_lists()
 
 #endif
 
-#ifdef WINTHREADS
+#ifdef THREADS
 /**************************************************************************
 *
 * function: thread_launch()
 *
-* purpose: Send signal to launch worker threads, after initializing
-*          global iteration variable.
+* purpose: Let all worker threads do a task, and wait until they are done.
 */
 
 void thread_launch(int task, int element_type)
@@ -1679,22 +1530,24 @@ void thread_launch(int task, int element_type)
 
   PERF_BEGIN(PERF_THREAD_LAUNCH);
   PERF_COUNT(PERF_THREAD_LAUNCHES,1);
-  global_id = web.skel[element_type].used;  /* in case no threads */
-
   if ( partition_timestamp < top_timestamp )
     thread_stage_setup();
   for ( proc = 0 ; proc < nprocs ; proc++ )
     thread_stages[proc].stage = thread_stages[proc].spot = 0;
 
   thread_task = task; 
-  ResetEvent(mainthread_wakeup);  /* just to be sure */
-  busythreads = procs_requested;
-  ResetEvent(barrier_event);
-  barrier_count = procs_requested;
-  SetEvent(workthread_wakeup);
-  WaitForSingleObject(mainthread_wakeup,INFINITE);
+  th_pool_run();
   report_worker_error();
   PERF_END(PERF_THREAD_LAUNCH);
+
+#ifdef PTHREAD_LOG
+{ /* log thread event */
+   rdtsc(main_events[main_eventcount].time_low,
+         main_events[main_eventcount].time_high);
+  main_events[main_eventcount].type = 0;
+  main_eventcount++;
+}
+#endif
 
   /* Cleanup and amalgamation of data */
   switch ( task )
@@ -1731,71 +1584,6 @@ printf("thread_launch_end     %12I64X\n",thread_launch_end-thread_launch_start);
 } // end thread_launch()
 #endif
 
-#ifdef PTHREADS
-/**************************************************************************
-*
-* function: thread_launch()
-*
-* purpose: Send signal to launch worker threads, after initializing
-*          global iteration variable.
-* Note: Have to be very careful with timing, since wake up happens only
-* if thread is actually waiting when signal made; signal ignored if
-* made before wait starts.
-*/
-
-void thread_launch(int task, int element_type)
-{ int i,proc;
-
-  PERF_BEGIN(PERF_THREAD_LAUNCH);
-  PERF_COUNT(PERF_THREAD_LAUNCHES,1);
-  global_id = web.skel[element_type].used;
-  for ( i = 0 ; i < nprocs ; i++ )
-  { /* make sure we are starting with an actual element */
-    while ( valid_id(global_id) && !valid_element(global_id) )
-      global_id = elptr(global_id)->forechain;
- 
-    thread_data_ptrs[i]->iteration_id = global_id;
-    if ( valid_id(global_id) )
-      global_id = elptr(global_id)->forechain;
-     
-  }
-  if ( partition_timestamp < top_timestamp )
-    thread_stage_setup();
-  for ( proc = 0 ; proc < nprocs ; proc++ )
-    thread_stages[proc].stage = thread_stages[proc].spot = 0;
-
-  thread_task = task; 
-  pthread_mutex_lock(&thread_mutex);  /* wait for last thread to wait */
-  busythreads = procs_requested;
-  pthread_cond_broadcast(&workthread_wakeup);
-
-  /* wait for workers to begin waiting; */
-  pthread_cond_wait(&mainthread_wakeup,&thread_mutex);
-  pthread_mutex_unlock(&thread_mutex);
-  report_worker_error();
-  PERF_END(PERF_THREAD_LAUNCH);
-
-#ifdef PTHREAD_LOG
-{ /* log thread event */
-   rdtsc(main_events[main_eventcount].time_low,
-         main_events[main_eventcount].time_high);
-  main_events[main_eventcount].type = 0;
-  main_eventcount++;
-}
-#endif
-
-  /* Cleanup and amalgamation of data */
-  switch ( task )
-  { case TH_CALC_FACET_ENERGY:
-      for ( i = 0 ; i < nprocs ; i++ )
-      { web.total_energy += thread_data_ptrs[i]->total_energy;
-        web.total_area   += thread_data_ptrs[i]->total_area;
-      }
-      break;
-  }
-} // end thread_launch()
-#endif
-
 #ifndef THREADS
 void thread_launch(int task, int element_type)
 { sprintf(errmsg,"Internal error. Function thread_launch called in non-threaded Evolver. Task %d, type %d.\n",task,element_type);
@@ -1804,85 +1592,6 @@ void thread_launch(int task, int element_type)
 #endif
 
 
-
-#ifdef THREADS
-/**************************************************************************
-*
-* function: thread_next_element()
-*
-* purpose: Get next element on task list for a calling thread.
-*          Assumes global_id initialized to first element of 
-*          appropriate element list.  Goes until end of list, not
-*          sentinel, so to be used for functions that don't modify
-*          the element list.
-*
-*  Performance note: with two processors, get twice as many thread_locks
-*  as thread_unlocks!!  Get about half as many web_locks as web_unlocks.
-*/
-
-
-element_id thread_next_element()
-{ element_id id;
-  int proc,nextproc;
-  int eltype;
-  struct thread_stages_data *th;
-  struct thread_data *data;
-
-  long long int now=0;  /* for timing */
-
-
-  /* First, in case multithreading not being used */
-  if ( threadflag == 0 )
-  {
-    while ( valid_id(global_id) & !valid_element(global_id) )
-      global_id = elptr(global_id)->forechain;
-    if ( !valid_id(global_id) ) return NULLID;
-
-    id = global_id;
-    global_id = elptr(id)->forechain;
-    return id;
-  }
-
-  data = GET_THREAD_DATA;
-  proc = data->worker_id;
-  th = thread_stages + proc;
-  eltype = id_type(global_id);
-  for (;;)  /* loop just for case when starting new stage */
-  {
-    if ( th->spot < th->counts[eltype][th->stage] )
-    { id = th->blocks[eltype][th->stage][th->spot++];
-      break;
-    }
-    else
-    { th->stage++;  /* signify done */
-#ifdef _MSC_VER
-PROF_NOW(now);
-data->stageend[th->stage-1] = now;
-#endif
-      th->spot = 0;
-      if ( th->stage == ((proc==0) ? max_thread_stages+1 : max_thread_stages) )
-      { id = NULLID;
-        break;
-      }
-      else /* look for next stage */
-      { if ( th->stage < max_thread_stages )
-        {  nextproc = (proc == nprocs - 1) ? 0 : proc+1;
-           while ( thread_stages[nextproc].stage < th->stage ) ;  /* wait */
-        }
-        else /* proc 0 to do big elements */
-        { for ( nextproc = 1 ; nextproc < nprocs ; nextproc++ )
-           while ( thread_stages[nextproc].stage < th->stage ) ;  /* wait */
-        }  
-#ifdef _MSC_VER
-PROF_NOW(now);
-data->stagestart[th->stage] = now;
-#endif
-      }
-    }
-  } 
-  return id;
-} // end thread_next_element()
-#endif
 
 /***************************************************************************
 *

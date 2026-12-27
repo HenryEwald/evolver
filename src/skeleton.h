@@ -431,38 +431,6 @@ fe_id = feptr(fe_id)->forechain) \
 
 #endif
 
-#ifdef THREADS
-/* Thread version of these loops depend on initialization of
-   the iteration variable in thread_launch. 
-*/
-#define THR_ALL(id) for ( ; valid_id(id = thread_next_element()) ; ) 
-#define THREAD_FOR_ALL_ELEMENTS(type,id) \
-  for ( threadflag ? 0 : (global_id = web.skel[type].used) ; \
-          valid_id(id = thread_next_element()) ; )
-#define THREAD_FOR_ALL_VERTICES(v_id)    \
-  for ( threadflag ? 0 : (global_id = web.skel[VERTEX].used) ; \
-          valid_id(v_id = thread_next_element()) ; )
-#define THREAD_FOR_ALL_EDGES(e_id)      \
-  for ( threadflag ? 0 : (global_id = web.skel[EDGE].used) ; \
-          valid_id(e_id = thread_next_element()) ; )
-#define THREAD_FOR_ALL_FACETS(f_id)      \
-  for ( threadflag ? 0 : (global_id = web.skel[FACET].used) ; \
-          valid_id(f_id = thread_next_element()) ; )
-#define THREAD_FOR_ALL_BODIES(b_id)      \
-  for ( threadflag ? 0 : (global_id = web.skel[BODY].used) ; \
-          valid_id(b_id = thread_next_element()) ; )
-#define THREAD_FOR_ALL_FACETEDGES(fe_id) \
-  for ( threadflag ? 0 : (global_id = web.skel[FACETEDGE].used) ; \
-          valid_id(fe_id = thread_next_element()) ; )
-#else
-#define THREAD_FOR_ALL_ELEMENTS(type,id) FOR_ALL_ELEMENTS(type,id)
-#define THREAD_FOR_ALL_VERTICES(v_id) FOR_ALL_VERTICES(v_id)
-#define THREAD_FOR_ALL_EDGES(e_id) FOR_ALL_EDGES(e_id)
-#define THREAD_FOR_ALL_FACETS(f_id) FOR_ALL_FACETS(f_id)
-#define THREAD_FOR_ALL_BODIES(b_id) FOR_ALL_BODIES(b_id)
-#define THREAD_FOR_ALL_FACETEDGES(fe_id) FOR_ALL_FACETEDGES(fe_id)
-#endif
-
 
 /* These access functions are defined as macros, since they involve
     only one evaluation of the arguments */
