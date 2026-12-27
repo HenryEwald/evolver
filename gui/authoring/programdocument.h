@@ -290,7 +290,7 @@ struct Statement {
     // ---- 21ac1 ---------------------------------------------------------------
     // Runtime: `verb` is a runtimeCommands() word exactly as the engine
     // spells it (g, U, r, u, V, recalc, quiet, autodisplay, conj_grad,
-    // hessian_seek, reorder_storage, clipped); `condition` is the repeat
+    // hessian_seek, solve, reorder_storage, clipped); `condition` is the repeat
     // count of g, U, r, u and V, and `spelling` quiet's "on" or "off" (empty: bare,
     // which the engine reads as on).  Forms the action registry already
     // types (`g 5`, `r`, `conj_grad on`, `hessian_seek 2`) stay Action blocks.

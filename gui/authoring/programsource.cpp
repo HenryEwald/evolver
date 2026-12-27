@@ -817,15 +817,15 @@ struct Parser {
         };
         // ---- 21ac1: built-in runtime command forms with no registry
         // operation (src/command.yac SINGLE_LETTER_ [rexpr], RECALC_,
-        // TOGGLENAME_ [toggle], HESSIAN_SEEK_, REORDER_STORAGE_).  A form the
+        // TOGGLENAME_ [toggle], HESSIAN_SEEK_ (also solve), REORDER_STORAGE_).  A form the
         // registry types (g 5, r, conj_grad on, hessian_seek 2) is refused
-        // here so the action reads it; a letter the program defines is its
-        // command.
+        // here so the action reads it; a letter, or the word solve, that the
+        // program defines is its command.
         if(ident(p) && !is(p+1,":=") && !is(p+1,"::=") && !is(p+1,":::=") && !is(p+1,"(") && !is(p+1,"[") &&
            !is(p+1,".")) {
             const auto spelled=tok(p).text;
             const auto *command=ProgramDocument::runtimeCommand(spelled.size()==1?spelled:w);
-            const bool letterTaken=spelled.size()==1 &&
+            const bool letterTaken=(spelled.size()==1 || is(p,"solve")) &&
                                    (!callable(spelled,"command").isEmpty() || globals.contains(spelled.toLower()));
             if(command && !letterTaken) {
                 const int at=p;

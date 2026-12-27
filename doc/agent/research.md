@@ -96,7 +96,7 @@ first run; record a discrepancy rather than widening a failed gate. Include
 volume residuals, mesh convergence and all coefficient variants the target
 requires. See `evolver://guide/fluid-statics` for model intake and D-01.
 
-Hessian commands (`hessian`, `hessian_seek`, `eigenprobe`, `ritz`, `saddle`)
+Hessian commands (`hessian`, `hessian_seek`, `solve`, `eigenprobe`, `ritz`, `saddle`)
 include gap energy, the energy that a `CONVEX` constraint or a nonzero
 `gap_constant` adds, in the linear model. They still fail with ERROR 1604 for
 an edge on a `CONVEX` parametric boundary and in the quadratic and Lagrange

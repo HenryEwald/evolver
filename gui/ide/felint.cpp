@@ -338,7 +338,7 @@ QVector<LintIssue> lint(const QString &text,const FeIndex &ix)
     if(!noHessian.isEmpty()) for(int i=0;i<lines.size();++i) {
         const Region region=lines[i].begin.region;
         if(region!=Region::Read) continue;
-        for(const auto &x:wordsOf(lines[i])) if(x.kind==Tok::Command && (x.lower==u"hessian" || x.lower==u"hessian_seek"))
+        for(const auto &x:wordsOf(lines[i])) if(x.kind==Tok::Command && (x.lower==u"hessian" || x.lower==u"hessian_seek" || x.lower==u"solve"))
             issue(LintWarning,"IDE-L10",QString("%1 needs a Hessian from every energy, but %2 %3 none.")
                   .arg(x.text,noHessian.join(QStringLiteral(", ")),noHessian.size()==1?"has":"have"),Range{i,x.begin,i,x.end});
     }

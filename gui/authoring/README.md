@@ -1369,7 +1369,8 @@ Built-in runtime commands that no registry operation types are
 `Kind::Runtime`, from the catalog `ProgramDocument::runtimeCommands()`: `g`
 (one iteration), `U` and `U N` (flip conjugate gradient), `r N` (refine N
 times), `recalc`, `quiet`, `quiet on` and `quiet off`, and the bare forms
-`autodisplay`, `conj_grad`, `hessian_seek`, `reorder_storage` and `clipped`.
+`autodisplay`, `conj_grad`, `hessian_seek`, `reorder_storage` and `clipped`, and
+`solve` with an optional step limit.
 `verb` keeps the engine's spelling, `condition` the repeat count of U and r,
 and `spelling` quiet's on or off. Forms the action registry types (`g 5`,
 `r`, `conj_grad on`, `autodisplay off`, `hessian_seek 2`) stay operation

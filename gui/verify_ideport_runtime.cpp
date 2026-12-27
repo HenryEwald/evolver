@@ -283,13 +283,13 @@ int verifyIdePortRuntimeCommands(Shell &shell,Engine &active,const QString &engi
             const auto file=c.manual.section('#',0,0),anchor=c.manual.section('#',1);
             if(!ws || !ws->manualIndex().topic(file,anchor)) missing<<c.verb+" ("+c.manual+")";
         }
-        check(ws && missing.isEmpty() && ProgramDocument::runtimeCommands().size()==12,
-              "every one of the twelve runtime forms has its local manual section in the Editor's manual index"+
+        check(ws && missing.isEmpty() && ProgramDocument::runtimeCommands().size()==13,
+              "every one of the thirteen runtime forms has its local manual section in the Editor's manual index"+
               (missing.isEmpty()?QString():" (missing: "+missing.join(", ")+")"));
     }
     if(ws) {
         const QString visualText="g 1+1\nU 2\nr 1\nu 1\nV 1\nrecalc\nquiet off\nautodisplay\nconj_grad\nhessian_seek\n"
-                                 "reorder_storage\nclipped\n";
+                                 "solve 20\nreorder_storage\nclipped\n";
         const QString path=QDir(directory).absoluteFilePath("visual.cmd");
         save("visual.cmd",QByteArray());
         QString why;
@@ -305,7 +305,7 @@ int verifyIdePortRuntimeCommands(Shell &shell,Engine &active,const QString &engi
         QStringList allVerbs;
         for(const auto &c: ProgramDocument::runtimeCommands()) allVerbs<<c.verb;
         check(typed && visualImport.valid && visualImport.opaque.isEmpty() && visualVerbs==allVerbs,
-              "g 1+1, U 2, r 1, u 1, V 1, recalc, quiet off and the bare forms typed in the Editor import as twelve "
+              "g 1+1, U 2, r 1, u 1, V 1, recalc, quiet off and the bare forms typed in the Editor import as thirteen "
               "typed runtime blocks "+why);
         if(ed) ed->setModified(false);
     }

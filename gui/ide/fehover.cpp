@@ -363,7 +363,7 @@ HoverRecord hoverAt(const FeIndex &ix,const QString &text,int line,int column,co
     if(h.subtitle.isEmpty()) h.subtitle=QStringLiteral("manual");
     h.rows.append({QString(),topicExcerpt(*t)});
     // A requirement the manual states, checked against this file (card I).
-    if(word==u"hessian" || word==u"saddle" || word==u"hessian_seek" || word==u"ritz" || word==u"eigenprobe") {
+    if(word==u"hessian" || word==u"saddle" || word==u"hessian_seek" || word==u"solve" || word==u"ritz" || word==u"eigenprobe") {
         static const QRegularExpression method(QStringLiteral("\\bmethod\\s+(\\w+)"),QRegularExpression::CaseInsensitiveOption);
         for(const auto &s:ix.symbols) {
             if(s.kind!=SymbolKind::Quantity && s.kind!=SymbolKind::MethodInstance) continue;

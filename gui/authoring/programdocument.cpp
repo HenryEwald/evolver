@@ -1468,7 +1468,8 @@ const QStringList &ProgramDocument::reportVerbs()
 const QList<ProgramDocument::RuntimeCommand> &ProgramDocument::runtimeCommands()
 {
     // src/command.yac: SINGLE_LETTER_ [rexpr] (g, U, r, u, V), RECALC_, TOGGLENAME_
-    // [toggle] (a bare toggle is ON_), HESSIAN_SEEK_ and REORDER_STORAGE_.
+    // [toggle] (a bare toggle is ON_), HESSIAN_SEEK_ (hessian_seek, and solve
+    // [rexpr]) and REORDER_STORAGE_.
     // Effects measured on the CLI with fe/cube.fe and fe/twointor.fe
     // (planning/gui/validation/21ac1-runtime/engine-rules.txt).
     static const QList<RuntimeCommand> list={
@@ -1503,6 +1504,10 @@ const QList<ProgramDocument::RuntimeCommand> &ProgramDocument::runtimeCommands()
         {"hessian_seek","Hessian seek, bound 1 (hessian_seek)","none","commands.htm#hessian_seek",
          "A bare hessian_seek seeks along the Newton direction with the default bound 1 and prints an iteration "
          "line; Hessian seek... (hessian_seek bound) is the registry operation with a bound."},
+        {"solve","Solve (solve [step limit])","repeat","commands.htm#solve",
+         "solve takes Newton steps with an energy search until the predicted energy decrease is negligible, and "
+         "prints a line for each. The count is a limit on the steps (50 without one). Read solve_status after it: "
+         "0 is converged and stable."},
         {"reorder_storage","Reorder element storage (reorder_storage)","none","commands.htm#reorder_storage",
          "reorder_storage sorts element storage by the vertex_order_key, edge_order_key, facet_order_key, "
          "body_order_key and facetedge_order_key attributes (fe/reorder.cmd defines them); without them it is "
