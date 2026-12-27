@@ -2628,6 +2628,21 @@ extern __int64 thread_launch_end;
 
 #endif
 
+/* Facet, edge and body links in flat arrays; see meshcache.c */
+#define MESH_CACHE_OFF   0
+#define MESH_CACHE_ON    1
+#define MESH_CACHE_CHECK 2
+extern int mesh_cache_mode;       /* from EVOLVER_MESHCACHE */
+extern int mesh_facet_verts;
+extern int mesh_facet_edges;
+extern vertex_id *mesh_facet_vlist;
+extern edge_id *mesh_facet_elist;
+extern body_id *mesh_facet_blist;
+extern vertex_id *mesh_edge_vlist;
+/* At the start of a pass that does not use the cache itself */
+#define MESH_CACHE_AUDIT \
+  { if ( mesh_cache_mode == MESH_CACHE_CHECK ) mesh_cache_ready(); }
+
 /* Phase timing for EVOLVER_PERF; see perfstat.c, which has the names in the
    same order. */
 enum perf_phase { PERF_ITERATE, PERF_LINE_SEARCH, PERF_ENERGY, PERF_FORCE,

@@ -71,6 +71,7 @@ void calc_energy()
 #ifdef MPI_EVOLVER
   mpi_calc_energy();
 #else
+  MESH_CACHE_AUDIT
   PERF_BEGIN(PERF_ENERGY);
   PERF_COUNT(PERF_ENERGY_PASSES,1);
   local_calc_energy();
@@ -267,6 +268,7 @@ void calc_force()
   #ifdef MPI_EVOLVER
   mpi_calc_force();
   #else
+  MESH_CACHE_AUDIT
   PERF_BEGIN(PERF_FORCE);
   local_calc_force();
   PERF_END(PERF_FORCE);

@@ -29,6 +29,9 @@ unfamiliar subsystem. The main routes are:
 - Use the existing output and allocation wrappers. `kb_error` can `longjmp` on
   recoverable errors, bypassing later cleanup; use temporary allocation facilities
   for command-lifetime scratch storage.
+- Raise `top_timestamp` in every function that changes a link between elements, frees
+  an element or reorders storage. The topology cache in `meshcache.c` relies on it;
+  run with `EVOLVER_MESHCACHE=check` to compare the cache with the live links.
 - Register new energy methods in `basic_gen_methods[]` in `quantity.c`, keeping
   value, gradient, and Hessian implementations consistent.
 - Add new C files explicitly to `CMakeLists.txt`; the build does not glob sources.

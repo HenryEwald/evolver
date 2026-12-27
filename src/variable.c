@@ -1617,6 +1617,15 @@ double cpu_speed;
 
 int perf_enabled;  /* whether EVOLVER_PERF phase timing is on */
 
+/* see meshcache.c */
+int mesh_cache_mode;             /* MESH_CACHE_OFF, _ON or _CHECK */
+int mesh_facet_verts;            /* vertices per facet, 0 if none are kept */
+int mesh_facet_edges;            /* edges per facet, 0 if none are kept */
+vertex_id *mesh_facet_vlist;     /* mesh_facet_verts for each facet */
+edge_id *mesh_facet_elist;       /* mesh_facet_edges for each facet */
+body_id *mesh_facet_blist;       /* front and back body for each facet */
+vertex_id *mesh_edge_vlist;      /* tail and head for each edge */
+
 int mpi_debug;  /* to enable verbose MPI messages */
 int mpi_show_corona_flag; /* whether to display imported elements */
 

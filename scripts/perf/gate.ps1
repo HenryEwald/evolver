@@ -59,7 +59,7 @@ if ($Level -eq 'quick') {
     }
     $withObjects = 'dump','power','inverse','constant','attribute','elliptic'
     $plain = 'settings','expression','iterate','orientation','simplex','content','curvature','spring',
-        'arc','element','corner','edge-delete','long-line'
+        'arc','element','corner','edge-delete','long-line','meshcache'
     $known = @($withObjects + $plain | ForEach-Object {"$_-check.py"}) + 'thread-error-check.py'
     # A check added to AGENTS.md must be added here too.
     $named = [regex]::Matches((Get-Content -Raw -LiteralPath (Join-Path $root 'AGENTS.md')),

@@ -3444,7 +3444,6 @@ void reverse_orientation_facet(facet_id f_id)
   if ( web.representation == SIMPLEX )
   { /* an ordered vertex list, without facetedges */
     reverse_simplex_vertices(get_facet_vertices(f_id),web.dimension);
-    top_timestamp = ++global_timestamp;
     fptr(f_id)->attr ^= NEGBOUNDARY;
     return;
   }

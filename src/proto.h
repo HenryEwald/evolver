@@ -957,6 +957,15 @@ void dump_unwind (void);
 char *exact_real (REAL);
 REAL eval (struct expnode *,REAL *,element_id,struct eval_frame*);
 
+/* in meshcache.c */
+void mesh_cache_init (void);
+int mesh_cache_ready (void);
+void mesh_get_facet_verts (facet_id,vertex_id *);
+void mesh_get_facet_edges (facet_id,edge_id *);
+body_id mesh_get_facet_body (facet_id);
+vertex_id mesh_get_edge_tailv (edge_id);
+vertex_id mesh_get_edge_headv (edge_id);
+
 /* in perfstat.c */
 void perf_init (void);
 void perf_begin (int);

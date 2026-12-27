@@ -1474,6 +1474,7 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
   PROF_START(calc_quants);
 
   if ( calc_quant_flag ) return 0.0;
+  MESH_CACHE_AUDIT
   calc_quant_flag = 1; /* so no recursive evaluation */
   PERF_BEGIN(PERF_QUANT_VALUE);
 
@@ -2100,6 +2101,7 @@ void calc_quant_grads(
 #endif
 
   PROF_START(calc_quant_grads);
+  MESH_CACHE_AUDIT
   PERF_BEGIN(PERF_QUANT_GRAD);
 
   if ( q_info->grad == NULL )
@@ -2480,6 +2482,7 @@ void calc_quant_hess(
 #endif
 
   PROF_START(calc_quant_hess);
+  MESH_CACHE_AUDIT
   PERF_BEGIN(PERF_QUANT_HESS);
 
   if ( q_info->hess == NULL )

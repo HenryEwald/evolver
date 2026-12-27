@@ -1,0 +1,21 @@
+Task 6: topology cache and stamp audit, 2026-12-26
+TDM-GCC 10.3.0, Release, headless. Audit table: stamp-audit.md.
+
+scripts/meshcache-check.py build-native/bin/evolver.exe
+  23 of 23 cases pass, 211 steps, 4 s. EVOLVER_MESHCACHE=check against off: same output and same dumps.
+
+Scratch builds, script run on each
+  set_facet_body() bump removed (skeleton.c)     FAIL, error 8774 in string and linear-bodies
+  free_element() bump removed (storage.c)        FAIL, error 8774 in simplex-free
+  all bumps of d8d34cd1 reverted                 FAIL, error 1306 and 8774 in simplex-free
+  each of 42 other bumps removed, one at a time  pass: other bumps of the same operation cover them
+    (inline.h, skeleton.c, storage.c, simplex.c, modify.c, model.c; other files were not tried; one of
+     the 42, a second bump in reverse_orientation_facet(), was then dropped as not needed)
+
+Old bug fixed by the audit
+  "t" on a simplex model without bodies kept old facet lists around vertices: error 1306 "get_next_vertex_facet
+  failure" and a dump that did not load. free_element() now raises the stamp.
+
+gate.ps1 -Level phase -Class identical           28 of 28 parts PASS (new against build-baseline)
+
+No engine loop uses the cache. In the on and off modes no pass builds it.

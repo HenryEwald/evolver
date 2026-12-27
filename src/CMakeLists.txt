@@ -112,6 +112,7 @@ add_executable (evolver
   machine.c
   matrix.c
   meanint.c
+  meshcache.c
   method1.c
   method2.c
   method3.c

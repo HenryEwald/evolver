@@ -59,8 +59,8 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 2 Phase timer | done | `123e4bf0` | `validation/engine-overhaul/task-02-phase-timer/checks.txt` |
 | 3 Benchmarks | done | `ddbae577` | `validation/engine-overhaul/baseline.md`; `scripts/perf/` |
 | 4 Accuracy gate | done | `812d3637` | `validation/engine-overhaul/task-04-accuracy-gate/checks.txt`; `scripts/perf/gate.ps1` |
-| 5 Link-time optimization | done | this commit | 10.9% on the geometric mean; `validation/engine-overhaul/task-05-link-time-optimization/checks.txt` |
-| 6 Topology cache | todo | | |
+| 5 Link-time optimization | done | `771995ae` | 10.9% on the geometric mean; `validation/engine-overhaul/task-05-link-time-optimization/checks.txt` |
+| 6 Topology cache | done | `d8d34cd1` and this commit | `validation/engine-overhaul/task-06-topology-cache/` (`stamp-audit.md`, `checks.txt`); `scripts/meshcache-check.py` |
 | 7 Linear film loops | todo | | |
 | 8 Other models | todo | | |
 | 9 Formula values | todo | | |
@@ -119,6 +119,10 @@ None.
 | 7 | Prism references pass on their audits, not their exit code | They never reached an equilibrium, also in their recorded runs |
 | 8 | `EVOLVER_LTO` is ON by default for GCC Release, with a parallel link (`-flto=8`) | A serial link made the full rebuild 2.96 times as long, too near the limit of 3; now 1.35 times |
 | 8 | CLI objects also hold machine code, and the six `--objects` checks link with `-fno-lto` | Their probe links would each run a full LTO link |
+| 9 | `mesh_cache_ready()` is called only in check mode for now (`MESH_CACHE_AUDIT`) | No loop uses the cache, so building it would only cost time |
+| 9 | The cache arrays are eternal blocks | `reset_web()` frees ordinary blocks at a reload; the check script found the crash |
+| 9 | Simplex facets have `web.dimension+1` vertices, string facets none, Lagrange facets only their corners | These are what the live links give; Lagrange control points are already an array |
+| 9 | Edge wraps are not cached | `set_edge_wrap()` raises no stamp; Task 7 or 8 must add a bump if it caches them |
 
 ## Tried and dropped
 | Session | What | Result |

@@ -13,13 +13,12 @@ elements, `self_id`, `ibase`, `headvnum`, `modeltype`, `representation`).
 | `set_next_edge()`, `set_next_facet()` in `inline.h` | next links of a facetedge | Hidden, because callers also set the previous link |
 | `set_fe_facet()` in `skeleton.c` | facet of a facetedge | Hidden the same way |
 | `new_element()`, `unfree_element()` in `storage.c` | clears a slot that can have a used ordinal; first body turns on `get_facet_body()` | Hidden unless the caller sets a link |
-| `free_element()` in `storage.c` | vertices, edges and facetedges; only facets did it, through `set_facet_body()` | Lists of vertices and edges by thread kept freed elements until another bump |
+| `free_element()` in `storage.c` | frees a slot; only facets did it, through `set_facet_body()`, which returns at once if there are no bodies | **Stale** in `t` for a simplex model without bodies: error 1306, then a damaged surface. The bump fixes this old bug |
 | `free_element_lists()`, `reset_skeleton()` in `storage.c` | frees everything | Hidden, `initialize()` bumps later |
-| `reverse_orientation_facet()`, simplex model, in `modify.c` | raw write of the vertex list | **Stale** if both sides have the same body, as `set_facet_body()` then does nothing |
-| `reverse_orientation_edge()`, Lagrange model | raw write of interior points | Hidden, the end points use setters |
-| `refine_all_simplices()`, `simplex_long_edges()` in `simplex.c` | raw writes of vertex lists | Hidden or stale, only `dup_facet()` with bodies bumped |
+| `reverse_orientation_edge()` in `modify.c`, Lagrange model | raw write of interior points | Hidden, the end points use setters |
+| `refine_all_simplices()`, `simplex_long_edges()` in `simplex.c` | raw writes of vertex lists | Not stamped without bodies: only `dup_facet()` with bodies bumped |
 | `detorus_handle_facet()` in `tordup.c` | raw write of Lagrange facet points | Hidden |
-| `lagrange_to_linear()`, `lagrange_to_quad()`, `linear_to_lagrange()`, `quad_to_lagrange()` in `model.c` | raw swap of edge vertices, `headvnum`, model type | **Stale** if the order stays the same, as `lagrange_to_lagrange()` then returns at once |
+| `lagrange_to_linear()`, `lagrange_to_quad()`, `linear_to_lagrange()`, `quad_to_lagrange()` in `model.c` | raw swap of edge vertices, `headvnum`, model type | Not stamped if the order stays the same, as `lagrange_to_lagrange()` then returns at once. End points stay right; the position of midpoints changes |
 | `simplex_to_fe()` in `model.c` | representation | Hidden |
 
 "Hidden" means another bump in the same operation covered it.
@@ -31,7 +30,7 @@ elements, `self_id`, `ibase`, `headvnum`, `modeltype`, `representation`).
 | `popfilm.c`, `verpopst.c`, `evalmore.c`, `check.c`, `calcforc.c`, `trirevis.c` | Links are written with setters or in new elements |
 | `local_refine()`, `dup_*()`, `simplex_delete_edge()`, `create_facet` in `evalmore.c`, `lexinit.c` | Raw writes in the same operation as a new or freed element; no pass starts in between |
 | `simequi2.c` | Raw writes, already bumped if anything flipped |
-| `reorder_storage()`, `renumber_all()` | Already bumped |
+| `reorder_storage()`, `renumber_all()`, `reverse_simplex_vertices()` | Already bumped |
 | `free_discards()`, `extend()`, `move_to_free_front()` | Move only free elements |
 
 ## Links that do not bump, on purpose

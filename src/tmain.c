@@ -325,6 +325,7 @@ int main(int argc,char *argv[])
   }
 
   perf_init();
+  mesh_cache_init();
 
   if ( pause_flag )
   { 
@@ -786,6 +787,7 @@ int exec_commands(
       temp_free_all(); /* stray memory blocks */
       free_discards(DISCARDS_ALL); /* from previous cycle */
     }
+    MESH_CACHE_AUDIT
     if ( !basefd && !subshell_depth && commandfd == stdin )
       bridge_boundary("READY_MAIN");
     if ( (response = prompt_line(promptstring)) == NULL )
