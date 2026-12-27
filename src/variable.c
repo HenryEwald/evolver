@@ -464,6 +464,7 @@ int eigen_pos,eigen_neg,eigen_zero;  /* inertia of shifted hessian */
 int solve_status,solve_steps;  /* result of the last solve command */
 REAL solve_decrement;  /* predicted energy decrease at its last step */
 int keep_contacts_flag;  /* set while solve moves the surface */
+int singular_hessian_ok; /* set while solve takes Newton steps: no error 1823 */
 int pos_def_warning_flag; /* to suppress a proliferation of warnings */
 int make_pos_def_flag;    /* force hessian to positive definiteness */
 int mat_index; /* number of negatives on diagonal */

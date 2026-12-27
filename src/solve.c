@@ -211,7 +211,7 @@ static void begin_run(void)
 
 static void end_run(void)
 { run.active = 0;
-  keep_contacts_flag = 0;
+  keep_contacts_flag = singular_hessian_ok = 0;
   drop_surface(&run.step);
   drop_surface(&run.best);
   hmode = run.hmode;
@@ -737,6 +737,7 @@ static enum step_result newton_step(struct progress *p)
   hmode = hessian_normal_flag;
   hessian_init(&S,&rhs);
   run.in_hessian = 1;
+  singular_hessian_ok = 1;
   hess_flag = 1; rhs_flag = 1;
   hessian_fill(&S,&rhs);
   if ( hessian_linear_metric_flag )
@@ -846,6 +847,7 @@ static enum step_result newton_step(struct progress *p)
   LEAVE_GRAPH_MUTEX;
 
 step_exit:
+  singular_hessian_ok = 0;
   hessian_exit(X);
   run.in_hessian = 0;
   free_system(&S);

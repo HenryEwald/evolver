@@ -1858,6 +1858,7 @@ extern int eigen_pos,eigen_neg,eigen_zero;  /* inertia of shifted hessian */
 extern int solve_status,solve_steps;  /* result of the last solve command */
 extern REAL solve_decrement;  /* predicted energy decrease at its last step */
 extern int keep_contacts_flag; /* project_all() uses ADD_ONESIDEDNESS */
+extern int singular_hessian_ok; /* a singular Hessian counts as indefinite */
 /* values of solve_status */
 #define SOLVE_CONVERGED 0  /* and stable */
 #define SOLVE_GRADIENT  1  /* converged with gradient steps */

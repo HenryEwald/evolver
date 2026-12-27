@@ -699,6 +699,12 @@ void BK_hess_project_setup(struct linsys *S)
   con_index = mat_inv_sym(S->CHinvCinv,S->CN);
 
 
+ if ( (con_index < 0) && singular_hessian_ok )
+ { /* no error for solve, which goes on with a shift */
+   S->neg = S->N;
+   S->pos = S->zero = 0;
+   goto set_counts;
+ }
  if ( con_index < 0 )
      kb_error(1823,"Constraints not independent, or Hessian too singular.\n",
          RECOVERABLE);
