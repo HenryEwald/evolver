@@ -74,7 +74,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 17 Combined passes | done | `131650b0` | Phase E target missed: plug 1.10 times as fast as at the end of phase D (target 1.3), cube7 1.26; energy in the last volume pass, volumes at scale 0 kept from the last step; the same bits on 27 of 27; phase gate 29 of 29; `validation/engine-overhaul/task-17-combined/checks.txt` |
 | 18 Gap second derivative | done | `394dd13c` | Seven walls agree with differences to 6e-10 (limit 1e-6); `hessian` converges on the plug in 3 steps without conversion; the same bits for `g` on 27 of 27; phase gate 30 of 30; `validation/engine-overhaul/task-18-gap-hessian/checks.txt` |
 | 19 `solve` command | done | `8ebbd59a`, `c6ed3f9a` | `solve-check.py` 74 of 74; `expression-check.py` 4664 of 4664; the same bits as Task 18; phase gate 31 of 31; GUI unit suite and 4 Editor routes; `validation/engine-overhaul/task-19-solve-command/checks.txt` |
-| 20 Newton driver | todo | | |
+| 20 Newton driver | committed, question open | `43487054` | plug, circleplug, tankring, sessile, bridge converge fast in 14, 12, 26, 4, 4 steps. Two points of "Done when" are not met: sleeve pinches off, so it has no equilibrium; sessile and bridge end 1.1e-5 and 0.8e-6 (relative) above `g 2000`. `solve-check.py` 92 of 92; the same bits for other commands; phase gate 31 of 31; `validation/engine-overhaul/task-20-newton-driver/checks.txt` |
 | 21 Fallback, stability | todo | | |
 | 22 Known answers | todo | | |
 | 23 New fluid designs | todo | | |
@@ -182,8 +182,12 @@ None.
 | 22 | A user name defined after procedures that use the command changes them at the next dump and reload; the manual warns of it | There is no other spelling of the command, and only new files can do this |
 | 22 | `solve` is not in the list of commands that History can replay | A user name can replace it |
 | 22 | The program editor refuses `solve` as a variable name, as for all keywords; text that has it stays as written | The names come from the lexer tables |
+| 23 | `solve` averages the vertices (as `V`) after a step that the edge limit cut, if at least half of the decrease stays | Not in the plan. Without it edges near moving contact lines shrink to nothing and sleeve and tankring stall |
+| 23 | The shift also grows while the step is more than 4 times over the edge limit | Else one soft mode cuts the whole step to 1e-3 |
+| 23 | No full-motion steps at the end to get below `g 2000` | They slide vertices along the film and collapse facets (bridge: area 2e-11); the plan asks for normal motion |
 
 ## Tried and dropped
 | Session | What | Result |
 |---|---|---|
+| 23 | `solve` with `hessian_normal off` first, then on | plug, sleeve and tankring stall higher (0.458, 1.72, 1.60), with edges down to 1e-12 |
 | 11 | Packed array of vertex coordinates for each pass | mound6 5.2%, quad8 2.6%, twointor5 1.9%, cube7 0%; the card asks for two models above 5% |

@@ -1,0 +1,50 @@
+Task 20: the Newton driver, 2026-12-27
+TDM-GCC 10.3.0, Release, headless, -p1. T19 = the build of 7483a7db.
+
+What changed
+  1. src/solve.c holds solve_command() and the steps; hessian.c only loses it. hessian_seek has the same bits as before.
+  2. A step: factor H; with negative eigenvalues, or with a step more than 4 times over the edge limit, factor H + shift*M, the
+     shift times 4 until it is right, and divided by 4 after each accepted step. Then the edge limit, the energy test after the
+     projection (1e-4 of the prediction), at most 8 interpolations, and no facet turned over, all as in the plan.
+  3. Added to the plan: vertex averaging (as V) after a step that the edge limit cut, undone if it uses up more than half of the
+     decrease. Without it contact lines run into the vertices behind them: edges of sleeve and tankring shrank to 1e-4 and both
+     runs stalled, at 1.71 and 1.58.
+  4. solve_unwind() (userio.c, in the error handler) restores the last accepted surface, contact marks, pressures and settings.
+  5. add_pressures() in bk.c is split off sp_hessian_solve() without other changes.
+  6. Each line of solve ends with "decrement:", the predicted decrease of that step.
+
+"Done when" of the plan: g 10, solve, against g 10, g 2000 from the same start
+  model       g 2000 (E)       solve (E)        solve - g    steps  last three decrements       status
+  plug         0.456417646184   0.455239188065  -1.2e-3       14    2.2e-05 1.1e-09 2.0e-16     0
+  circleplug  -1.067257586614  -1.070237261760  -3.0e-3       12    3.1e-08 9.2e-14 6.1e-20     0
+  tankring     1.606066262363   1.489225386870  -1.2e-1       26    6.1e-11 1.3e-14 4.2e-18     0
+  sessile      0.905637640479   0.905647623586  +1.0e-5        4    2.0e-07 1.9e-15 3.4e-21     0
+  bridge       1.800803368636   1.800804735450  +1.4e-6        4    5.3e-05 1.5e-09 2.0e-17     0
+  sleeve       1.470493963894   1.004209730480  -4.7e-1       50    0.014, not converged        2
+  NOT MET in two points:
+  a. sleeve does not converge, and cannot: the header of p5_AR1.5_th40_sleeve.fe says it "pinches off into two end drops".
+     With solve 300 its energy keeps falling (0.574 at step 300 in a trial build). g 2000 is on the same way down.
+     p5_AR1.1_th40_sleeve.fe rests at 0.995811397 (steps 48 to 80, decrement down to 1e-15), an unstable state, leaves it
+     downhill, and is at 0.9734 and falling at step 100; g 2000 gives 1.3908.
+  b. sessile and bridge end above g 2000, by 1.1e-5 and 0.8e-6 of the energy. The plan asks for motion along the normals, which
+     ends where the normal force is zero. g also slides vertices along the film. That lowers the energy of the mesh, not of the
+     surface: in full motion bridge reaches 1.80058 with a facet of area 2e-11. g 2000 has edges of 3e-13 on plug, 1e-12 on
+     circleplug and 2e-8 on tankring; the shortest edges after solve are 0.043, 0.061 and 0.028.
+
+Other models, g 10 then solve (limit 50), T19 -> now; energy, status, steps
+  cat         17.243956 0  6 -> 17.237558 0 11     mound       3.865162 2 50 ->  3.850422 0  9
+  catbody      7.396776 0  6 ->  7.392741 0 13     tankex      1.594623 0  7 ->  1.546006 0 13
+  cube r 3     4.868279 2 50 ->  4.842512 0  9     tube       -1.022870 2 50 -> -1.795928 0 19
+  cube r 3 -q  4.867859 2 50 ->  4.842512 0  9     100grain   19.626578 5  4 -> 19.359410 0 43
+  column      10.552733 0  4 -> 10.552734 0  5     enddrop     0.285360 0  7 ->  0.282791 0 13
+  dbubble      5.738600 0  5 ->  5.738526 0  6     spline     -0.172233 0  4 -> -0.172254 0  9
+  quad         4.325105 0  2 ->  4.325105 0  2     twointor    3.343153 0  2 ->  3.343153 0  3
+  Not converged, before or now, and left for Task 21:
+  lagrange 3   4.885079 2 50 ->  4.874617 2 50     twolayer    2.244984 2 50 ->  2.046317 2 50
+  vane         6.658982 2 50 ->  6.658983 5  6     (the energy does not follow the predicted decrease)
+  knotty       5e-26 0 12    ->  115.416  5 19     (T19 blew the knot up; now the constraint projection does not converge)
+
+solve-check.py                 92 of 92, new: errors, settings, fluid
+  An error in the first step leaves all 17 digits, and the next g 3 with conj_grad on prints the same as without solve.
+All four EVOLVER_* modes on "check": no error, the same results to 11 digits. -p2: the same to 10 digits.
+gate.ps1 -Level phase -Class identical, T19: 31 of 31 parts, 78 s (43487054)
