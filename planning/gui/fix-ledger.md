@@ -6311,3 +6311,19 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 16)
 - Triage: reproduced in both builds; the cause is not known.
 - Status: open
+
+### FIX-468: hessian leaves out second derivatives of constraint energy integrands
+
+- Date: 2026-12-27
+- Build: 131650b0
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: a surface with constraint "x^2 + y^2 = 1" and "energy: e1: -y*z^2, e2: x*z^2, e3: 0"; hessian_normal off; ritz(-1000,3), then the same after convert_to_quantities and with hessian_diff on.
+- Observed: eigenvalues -3.0157, -2.9034, -2.6836 without conversion.
+- Expected: -2.9814, -2.8155, -2.5573, as after conversion and with hessian_diff.
+- Evidence: src/hessian3.c, edge_constr_hessian(): it uses only first derivatives of the integrand. Integrands linear in x, y and z are right.
+- Workaround: convert_to_quantities before hessian. Models with gap energy convert by themselves.
+- Session: Claude Code, 2026-12-27 (engine overhaul relay, task 18)
+- Triage: cause known. edge_content_hessian() in the same file has the missing term.
+- Status: open

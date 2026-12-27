@@ -1,0 +1,37 @@
+Task 18: second derivative of the gap energy, 2026-12-27
+TDM-GCC 10.3.0, Release, headless. T17 = the build of 131650b0, now = 394dd13c.
+
+What changed
+  1. gap_edge() in method4.c gives value, gradient and Hessian, for the method gap_energy and the built-in energy. The constant
+     and the forces are those of before, bit for bit. Errors 2001, 2002, 2148 and 2149 are raised as before, by the value only.
+     2149 now prints the whole edge name; it left out the first character.
+  2. gap_third(): third derivative of the wall formula, a central difference over 1e-4 of the edge length; one-sided at a seam.
+  3. The plug also has constraint content, which made hessian convert it. body_hessian() now has the Hessian of that content.
+  4. The sign of the vertex terms in body_hessian() was wrong. They cancel except at an open edge. A plug without gap energy:
+     lowest eigenvalue 0.0320 before, 0.0139 now and after convert_to_quantities.
+  5. Error 1604 stays for convex parametric boundaries, nonlinear and simplex models, and comes before any conversion.
+
+gap-check.py, 81 of 81, 2 s. Largest error relative to the largest entry, random edges on each wall:
+  wall       edges   gradient   Hessian    edges along the wall, Hessian there
+  cylinder    84     1.7e-12    2.6e-12    60, 4.8e-11
+  sphere     130     3.6e-12    4.4e-12
+  ellipse     71     5.6e-12    8.0e-12    61, 1.0e-09
+  cone        82     1.7e-12    2.3e-12    60, 8.6e-09
+  torus       84     1.5e-11    4.7e-11
+  root        91     3.9e-12    5.4e-10    60, 1.3e-10   (the AAE 518 formula)
+  rootcone    72     4.3e-12    2.9e-10    60, 2.2e-09
+  The limit is 1e-6. Of 200 random edges those with |s.g| below 0.01 |s||g| are left out, where the differences reach the kink.
+  Also: gap_constant 0, an edge of no length, a seam, eigenvalues with and without conversion (1e-8) and with hessian_diff (1e-4).
+
+Plug (AR 1.5, 40 degrees) after fluid_solve, hessian without conversion, energy after each step:
+  0.451324065572596 (g)  0.451322540813556  0.451322540792277  0.451322540792273  0.451322540792272
+  eigenprobe 0: 0 negative, 0 zero, 5659 positive. After only g 30 the Hessian is indefinite and plain hessian diverges, as is
+  usual that far from the answer; Task 20 handles that.
+
+parity.py --class identical against T17    27 of 27
+gate.ps1 -Level phase (roundoff)           30 of 30 parts, 92 s (gap-check is new)
+bench.ps1, now / T17, CPU                  plug 0.989, sleeve 0.995, tube 1.029
+
+Injected faults, failures in gap-check.py: no third derivative 8, sign from roundoff 9, seam not seen 5, mixed block 30,
+  volume sign 15, content curvature 10, gap left out of the built-in Hessian 20. At that time the script also failed 4 checks on
+  the right engine, from a wrong pattern in it that is corrected now; they are part of these counts.
