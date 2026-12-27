@@ -665,6 +665,7 @@ void refine_all_simplices()
 
   end_hash_table();
 
+  top_timestamp = ++global_timestamp;
   reflevel++;
 } // end refine_all_simplices()
 
@@ -1204,6 +1205,7 @@ int simplex_long_edges(REAL max_len)
      }
   temp_free((char*)we);
   temp_free((char*)fedge);
+  if ( divcount ) top_timestamp = ++global_timestamp;
   return divcount;
 } // end simplex_long_edges()
 

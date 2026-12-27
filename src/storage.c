@@ -382,6 +382,7 @@ void free_element_lists()
     memset(blocklist[type],0,blockmax[type]*sizeof(struct blocklist_struct));
     blockcount[type] = 0;
   }
+  top_timestamp = ++global_timestamp;
 }
 
 /************************************************************************
@@ -537,6 +538,9 @@ element_id new_element(
     }
   }
 
+  /* a used slot can come back with the same ordinal */
+  top_timestamp = ++global_timestamp;
+
   return newid;
 } /* end new_element() */
 
@@ -656,6 +660,7 @@ void free_element(element_id id)
 #endif
 
   web.skel[type].count--; 
+  top_timestamp = ++global_timestamp;
 
 } // end free_element()
 
@@ -693,6 +698,7 @@ void unfree_element(element_id id)
   web.skel[type].discard_count--;
 
   web.skel[type].count++;  
+  top_timestamp = ++global_timestamp;
 } // end unfree_element()
 
 /*****************************************************************
@@ -1045,6 +1051,7 @@ void reset_skeleton()
   web.skel[BODY].dimension = 3;
 
   LEAVE_GRAPH_MUTEX 
+  top_timestamp = ++global_timestamp;
 
   /* set up permanent attributes, empty to start with */
   /* have REAL attributes first, so can align on 8-byte */

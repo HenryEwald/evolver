@@ -786,6 +786,7 @@ void set_fe_facet(
 { facet_id oldf = get_fe_facet(fe_id);
 
   feptr(fe_id)->fe_facet_id = inverted(fe_id) ? inverse_id(f_id) : f_id;
+  top_timestamp = ++global_timestamp;
 
   if ( web.representation==STRING && everything_quantities_flag &&
         !equal_id(oldf,f_id) )

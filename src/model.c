@@ -53,6 +53,8 @@ void lagrange_to_linear()
   lagrange_to_lagrange(1);
   web.headvnum = 1;
   web.modeltype = LINEAR;
+  /* lagrange_to_lagrange() returns early if the order stays the same */
+  top_timestamp = ++global_timestamp;
   gauss_setup();    /* set up gaussian integration arrays */
   setup_q_info();
   recalc();
@@ -85,6 +87,8 @@ void lagrange_to_quad()
   }
   web.headvnum = 1;
   web.modeltype = QUADRATIC;
+  /* lagrange_to_lagrange() returns early if the order stays the same */
+  top_timestamp = ++global_timestamp;
   gauss_setup();    /* set up gaussian integration arrays */
   setup_q_info();
   LEAVE_GRAPH_MUTEX;
@@ -130,6 +134,8 @@ void linear_to_lagrange(int l_order)
 
   web.modeltype = LAGRANGE;
   web.lagrange_order = 1;
+  /* lagrange_to_lagrange() returns early if the order stays the same */
+  top_timestamp = ++global_timestamp;
   dim = (web.representation==STRING)? 1 : web.dimension-1;
   adjust_integration_orders(l_order);
   gauss_lagrange_setup(web.dimension,web.lagrange_order,web.gauss2D_order);
@@ -187,6 +193,8 @@ void quad_to_lagrange(int l_order)
   web.headvnum = 2;
   web.modeltype = LAGRANGE;
   web.lagrange_order = 2;
+  /* lagrange_to_lagrange() returns early if the order stays the same */
+  top_timestamp = ++global_timestamp;
   dim = (web.representation==STRING)? 1 : web.dimension-1;
   adjust_integration_orders(l_order);
   gauss_lagrange_setup(web.dimension,web.lagrange_order,web.gauss2D_order);
@@ -2683,6 +2691,7 @@ void simplex_to_fe()
 
   /* flip representation */
   web.representation = (web.dimension==1) ? STRING : SOAPFILM;
+  top_timestamp = ++global_timestamp;
 
   /* set links around edges */
   if ( web.representation == SOAPFILM )

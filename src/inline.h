@@ -121,6 +121,7 @@ facetedge_id fe_id,fe;
     }
   else
       feptr(fe_id)->nextedge[1] = fe;
+  top_timestamp = ++global_timestamp;
 }
 
 
@@ -148,6 +149,7 @@ facetedge_id fe_id,fe;
   }
   else
     feptr(fe_id)->nextfacet[1] = fe;
+  top_timestamp = ++global_timestamp;
 }
 
 

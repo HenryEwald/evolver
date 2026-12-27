@@ -1503,6 +1503,7 @@ void detorus_handle_facet(struct dt_facet *fs)
           }
         }
       }
+      top_timestamp = ++global_timestamp;
     }
 
     if ( fs->flags & COLORS_SWAPPED )
