@@ -77,7 +77,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 20 Newton driver | committed, question open | `43487054` | plug, circleplug, tankring, sessile, bridge converge fast in 14, 12, 26, 4, 4 steps. Two points of "Done when" are not met: sleeve pinches off, so it has no equilibrium; sessile and bridge end 1.1e-5 and 0.8e-6 (relative) above `g 2000`. `solve-check.py` 92 of 92; the same bits for other commands; phase gate 31 of 31; `validation/engine-overhaul/task-20-newton-driver/checks.txt` |
 | 21 Fallback, stability | done | see `git log --grep "T21 done"` | `validation/engine-overhaul/task-21-fallback/checks.txt`; vane now moves on, but an edge collapses there |
 | 22 Known answers, research | blocked: question to the user | see `git log --grep "known answers and research"` | `validation/engine-overhaul/solve.md`; 20 of 32 cases end 2e-7 to 5e-4 above `g`, AR 3.0 plug 22% |
-| 23 New fluid designs | todo | | |
+| 23 New fluid designs | blocked: serial fluid routes not run | `5d061998` | `validation/engine-overhaul/newton-designs.md`; required designs converge below `gradient`; 17 of 17 fixed documents generate the same bytes; unit suites and off-desktop fluid routes |
 | 24 GUI and MCP action | todo | | |
 | 25 Block assembly | todo | | |
 | 26 Pattern reuse | todo | | |
