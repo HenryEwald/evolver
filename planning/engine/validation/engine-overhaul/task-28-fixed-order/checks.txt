@@ -1,0 +1,31 @@
+Task 28, sums in fixed runs. TDM-GCC 10.3.0, Release, headless, 20 processors. Old is the CLI of Task 27.
+All results are for the final build unless a line says otherwise.
+
+Same digits at each thread count
+  determinism.ps1 -Values -Threads 1,2,3,4,8,16: 27 of 27 models print the same energies, areas, volumes, quantities and
+  coordinates at 17 digits
+  cube.fe, g 10; r; g 10: the same 17 digits at p 1, 2, 8; the old program gave three different ones
+  Not covered: g on models with quantities. Their gradients still depend on the thread count (Task 29).
+
+Old order
+  EVOLVER_LEGACY_ORDER=1 against the Task 27 source built with -fno-math-errno: 20 of 20 quick models the same bytes
+
+Accuracy of the sums
+  Plain sums in runs of 256 failed parity on bridge: gravity_Water 7.7e-12 off after g 5, where the old program moves by
+  1.0e-12 at most in 24 starts changed by 1e-15. The energy was 8 units of the last place off, the step scale 1.3e-11.
+  With the rounding error kept (run_sum()): 7e-14.
+  cube.fe, g 10; r; g 10: 4.9046537626605211, old 4.9046537626620408. Old and new both cover 4.90462 to 4.90470 when the start
+  changes by 1e-15 to 5e-15 (24 starts; new with plain sums), as the scale after g 10 is only roundoff.
+
+Time at p1, new/old, wall
+  twointor5 0.99 (mean of 12 starts changed by 1e-15), mound6 1.008 and 1.023 (two sessions)
+  just before the last edit, which only tests for infinite sums: cube7 1.000, cube7q 1.016, plugr 0.991
+  One start of twointor5 looked 4% slower: 77 volume passes against 72. Over 20 starts both need 77 on average
+  (old 77.35, new 77.15; plain sums), since roundoff decides when the volume projection stops.
+
+Other checks
+  gate.ps1 -Level phase: 32 of 32 parts pass in 85 s (with thread-error, iterate, hess-reuse, curvature, protocol)
+  200 runs at p8, 2 at a time: all end
+  GUI, off the desktop: 487 of 487 unit suites; routes state, startup, ide-port-integrands, -simplex and -attributes pass, with
+  new 17-digit literals (changes: startup 4e-10, inside the spread of the old program; the integrands 3e-14).
+  The route bridge was not run, since it takes the keyboard focus. Its literals are from the CLI.

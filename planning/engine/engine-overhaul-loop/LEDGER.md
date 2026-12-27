@@ -82,7 +82,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 25 Block assembly | done | see `git log --grep "T25 done"` | `HESS_FILL` on plugr 17.6 to 8.7 ms (2.03 times, one core, median of 9); matrix equal to 1e-13 in 124 of 124 cases (`hessian-check.py --all`); phase gate 31 of 31; `threaded-hessian.cmake` passes |
 | 26 Pattern reuse | done | see `git log --grep "T26 done"` | Phase G target missed: a Newton step on plugr 57.6 to 30.7 ms, 1.88 times (target 2); factoring 3.8 times as fast, the rest is projection. Same bits as T25 in modes off, on and check, 51 of 51 cases and 7 large models; phase gate 32 of 32; `validation/engine-overhaul/task-26-pattern-reuse/checks.txt` |
 | 27 Thread pool | done | see `git log --grep "T27 done"` | Same text as T26 in 194 of 194 cases at p 1 to 32 when the workers take turns (free runs of T26 do not repeat themselves); 200 runs at p8 without a hang, also with PTHREADS; phase gate 32 of 32; `validation/engine-overhaul/task-27-thread-pool/checks.txt` |
-| 28 Bands and sums | todo | | |
+| 28 Bands and sums | done | see `git log --grep "T28 done"` | `determinism.ps1 -Values` 27 of 27 at p 1, 2, 3, 4, 8, 16; p1 time 0.99 to 1.02 of T27; old order 20 of 20 the same bytes; phase gate 32 of 32; `validation/engine-overhaul/task-28-fixed-order/checks.txt` |
 | 29 Gradients | todo | | |
 | 30 Threaded Hessian | todo | | |
 | 31 Other loops | todo | | |
@@ -209,6 +209,9 @@ None.
 | 30 | A waiting thread looks 20,000 times and then sleeps; with more workers than processors it sleeps at once | Looking would take the processor from the others |
 | 30 | The waits between stages (`THREAD_FOR_ALL_NEW`) still spin without limit | The card keeps the partition; Task 28 replaces the stages |
 | 30 | `thread_next_element()`, `THREAD_FOR_ALL_<type>` and `OLDTHNEXT` are removed | Nothing used them; October card 6 asks for it |
+| 32 | Runs of 256 elements with the rounding error kept (`run_sum()`), instead of one band for each thread | Bands from the thread count would change the digits; plain sums moved the step scale in its 11th digit |
+| 32 | Facet forces are calculated once for each band of vertices that the facet touches | No stages and no locks, and the order of the serial loop |
+| 32 | `u` runs in one thread | As fast at p8, and the threaded one gave another mesh |
 
 ## Tried and dropped
 | Session | What | Result |

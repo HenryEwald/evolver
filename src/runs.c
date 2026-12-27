@@ -245,6 +245,11 @@ int run_open(struct thread_data *data)
   return (int)n;
 } /* end run_open() */
 
+/* The sum with what rounding lost, which is not a number if the sum is infinite. */
+static REAL run_total(REAL sum, REAL rest)
+{ return (rest - rest == 0.0) ? sum + rest : sum;
+}
+
 void run_close(struct thread_data *data, int n)
 { struct run_sums *s = data->sums;
   struct run_place *place = places[run_now-passes] + n;
@@ -259,16 +264,17 @@ void run_close(struct thread_data *data, int n)
   place->first = s->part_count;
   for ( k = 0 ; k < s->touch_count ; k++ )
   { s->part[s->part_count] = s->now[s->touched[k]];
-    s->part[s->part_count].sum += s->part[s->part_count].rest;
+    s->part[s->part_count].sum = run_total(s->part[s->part_count].sum,
+                                           s->part[s->part_count].rest);
     s->part_count++;
   }
   if ( s->energy != 0.0 )
   { s->part[s->part_count].slot = SLOT_ENERGY;
-    s->part[s->part_count++].sum = s->energy + s->energy_rest;
+    s->part[s->part_count++].sum = run_total(s->energy,s->energy_rest);
   }
   if ( s->area != 0.0 )
   { s->part[s->part_count].slot = SLOT_AREA;
-    s->part[s->part_count++].sum = s->area + s->area_rest;
+    s->part[s->part_count++].sum = run_total(s->area,s->area_rest);
   }
   place->count = s->part_count - place->first;  /* last, since an error leaves it 0 */
 } /* end run_close() */
