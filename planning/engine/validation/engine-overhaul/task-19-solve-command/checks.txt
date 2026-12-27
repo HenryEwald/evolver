@@ -1,0 +1,24 @@
+Task 19: the solve command, 2026-12-27
+TDM-GCC 10.3.0, Release, headless. T18 = the build of 394dd13c.
+
+What changed
+  1. "solve" is a command keyword with the token of hessian_seek and yylval.i = SOLVE_WORD (lex.h). The three grammar actions
+     test it. No parser table changed; datafile.lex and lexyy.c, command.yac and ytab.c have the same edits.
+  2. solve_is_name() in the lexer: a name "solve" of the user, a place where no command can start, or a following "=" or ":="
+     makes the word an identifier. In braces it reads ahead over a line break and puts the text back; elsewhere it only looks.
+     The keyword warning 2328 is not given for "solve", so -w still loads such a file.
+  3. SOLVE_NODE 10763 in yexparse.c, evalmore.c, exprint.c; solve_command() in hessian.c.
+  4. solve_status, solve_steps, solve_decrement. The decrement is |rhs.X|/2 of the Newton step, taken before the step.
+     Converged: decrement at most 1e-12 of the largest |energy| of the run. Status 1 and a real stop test wait for Task 21.
+  5. Default limit 50 steps; error 8780 for a limit that is not a whole number.
+
+solve-check.py                              74 of 74, 1 s (8ebbd59a)
+expression-check.py                         4664 of 4664
+gate.ps1 -Level phase -Class identical, T18 31 of 31 parts, 72 s (solve-check is new; parity has the same bits)
+GUI (c6ed3f9a), Qt 6.8.3, GCC 13.1.0
+  evolver-gui-unit                          484 suites, 16484 passed, 0 failed
+  ide-port-runtime-commands, -internals, -lexical, -macros   all pass (23, 18, 52, 40)
+  gui/mcp/python/test_mcp.py                11 groups pass
+  MCP upkeep: no new action, field or tool; the research guide names solve beside the other Hessian commands.
+
+Not tested: status 4 (stopped by the user) and status 1, which nothing returns yet. Task 21 covers both.

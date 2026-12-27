@@ -73,7 +73,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 16 Reuse results | done | `3637f2ad` | One volume pass less in each `g` (plug 9.4 to 8.4); plug 0.94, cube7 0.96 of the T15 time; identical parity 27 of 27; `validation/engine-overhaul/task-16-reuse/checks.txt` |
 | 17 Combined passes | done | `131650b0` | Phase E target missed: plug 1.10 times as fast as at the end of phase D (target 1.3), cube7 1.26; energy in the last volume pass, volumes at scale 0 kept from the last step; the same bits on 27 of 27; phase gate 29 of 29; `validation/engine-overhaul/task-17-combined/checks.txt` |
 | 18 Gap second derivative | done | `394dd13c` | Seven walls agree with differences to 6e-10 (limit 1e-6); `hessian` converges on the plug in 3 steps without conversion; the same bits for `g` on 27 of 27; phase gate 30 of 30; `validation/engine-overhaul/task-18-gap-hessian/checks.txt` |
-| 19 `solve` command | todo | | |
+| 19 `solve` command | done | `8ebbd59a`, `c6ed3f9a` | `solve-check.py` 74 of 74; `expression-check.py` 4664 of 4664; the same bits as Task 18; phase gate 31 of 31; GUI unit suite and 4 Editor routes; `validation/engine-overhaul/task-19-solve-command/checks.txt` |
 | 20 Newton driver | todo | | |
 | 21 Fallback, stability | todo | | |
 | 22 Known answers | todo | | |
@@ -178,6 +178,10 @@ None.
 | 21 | Error 1604 stays for convex parametric boundaries, nonlinear and simplex models, and comes before any conversion | Conversion drops the gap energy of boundaries |
 | 21 | The sign of the vertex terms in `body_hessian()` was wrong and is corrected | The content Hessian needs it; `hessian` changes only for unconverted models with a body open at a free edge and without `symmetric_content` |
 | 21 | An edge of no length gives no gap force | It was 0/0, not a number |
+| 22 | Inside `solve := { ... }` the word is the name, so using it there is an error, as before | A dump lists the name first, so the command inside would call itself after a reload |
+| 22 | A user name defined after procedures that use the command changes them at the next dump and reload; the manual warns of it | There is no other spelling of the command, and only new files can do this |
+| 22 | `solve` is not in the list of commands that History can replay | A user name can replace it |
+| 22 | The program editor refuses `solve` as a variable name, as for all keywords; text that has it stays as written | The names come from the lexer tables |
 
 ## Tried and dropped
 | Session | What | Result |
