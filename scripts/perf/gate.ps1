@@ -64,8 +64,8 @@ if ($Level -eq 'quick') {
     $withObjects = 'dump','power','inverse','constant','attribute','elliptic','formula','gap'
     $plain = 'settings','expression','iterate','orientation','simplex','content','curvature','spring',
         'arc','element','corner','edge-delete','long-line','meshcache','solve'
-    $known = @($withObjects + $plain | ForEach-Object {"$_-check.py"}) + 'thread-error-check.py'
-    # A check added to AGENTS.md must be added here too.
+    $known = @($withObjects + $plain | ForEach-Object {"$_-check.py"}) + 'thread-error-check.py','hess-reuse-check.py','hessian-check.py'
+    # A check added to AGENTS.md must be added here too. hessian-check.py needs the engine before the change; run it by hand.
     $named = [regex]::Matches((Get-Content -Raw -LiteralPath (Join-Path $root 'AGENTS.md')),
         '(?<=scripts/)[\w-]+-check\.py') | ForEach-Object Value | Sort-Object -Unique
     $missing = @($named | Where-Object {$known -notcontains $_})
@@ -74,6 +74,7 @@ if ($Level -eq 'quick') {
         Add-Part "$name-check" 'py' "-3 -X utf8 scripts/$name-check.py `"$New`" --objects `"$objects`" --cc `"$Compiler/gcc.exe`""
     }
     foreach ($name in $plain) {Add-Part "$name-check" 'py' "-3 -X utf8 scripts/$name-check.py `"$New`""}
+    Add-Part 'hess-reuse-check' 'py' "-3 -X utf8 scripts/hess-reuse-check.py `"$New`"" 8
     Add-Part 'thread-error-check' 'py' "-3 -X utf8 scripts/thread-error-check.py `"$New`"" 4
 
     Add-Part 'protocol-real-engine' 'py' "-3 -X utf8 gui/protocol/test_real_engine.py `"$engine`""

@@ -329,6 +329,7 @@ int main(int argc,char *argv[])
   ef_init();
   quant_block_init();
   reuse_init();
+  hess_reuse_init();
 
   if ( pause_flag )
   { 

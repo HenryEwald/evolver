@@ -134,7 +134,7 @@ void multiple_eliminate(struct linsys *);
 void region_absorb(struct linsys *);
 void clean_supernodes(struct linsys *);
 void merge_supernodes(struct linsys *);
-void traverse_region_tree(struct linsys *);
+void traverse_region_tree(struct linsys *,int);
 void mass_eliminate(struct linsys *,struct supernode*);
 void show_mindeg_state(struct linsys *);
 
@@ -1388,12 +1388,237 @@ void sparse_permute(struct linsys *S)
 
 /********************************************************************************
 *
+* Reuse of the order of elimination.  The order depends on the pattern of the
+* matrix and on the rows of each vertex, body and quantity, but not on the
+* numbers.  xmd_factor() keeps it for the matrix of a Hessian, and takes it
+* again if all of that is the same.  See sp_keep_blocks() for the switch.
+*/
+static struct
+{ int valid;
+  int N,A_rows,augmented,margin,min_region_size;  /* what the order is for */
+  int entries;
+  int *IA,*JA;
+  int vhead_count;
+  int *rows;           /* first row and freedom for each vhead */
+  int NSP;             /* the results */
+  int *ISP;            /* regions, with sorted lists of permuted vertices */
+  int regionstart,total_fill,passes;
+  int list_total;      /* of the lengths of all lists */
+  REAL total_flops;
+  int *P,*IP;
+  int *LIA;            /* start of each row in LA */
+  int *pIA,*pJA;
+  int *pspot;          /* place in A of each number of pA */
+  int IA_max,JA_max,rows_max,ISP_max,P_max,IP_max,LIA_max,pIA_max,pJA_max,
+      pspot_max;
+} kept_order;
+
+/********************************************************************************
+*
+* function: keep_copy()
+*
+* purpose: Copies integers to memory that outlasts commands.
+*/
+static void keep_copy(int **list,int *max,int *from,int count)
+{ if ( !*list || (count > *max) )
+  { if ( *list ) list_free((char*)*list,ETERNAL_BLOCK);
+    *list = NULL;
+    *max = count + count/8 + 1;
+    *list = (int *)my_list_calloc(*max,sizeof(int),ETERNAL_BLOCK);
+  }
+  memcpy((char*)*list,(char*)from,count*sizeof(int));
+}
+
+/********************************************************************************
+*
+* function: same_order()
+*
+* purpose: Whether the kept order is that of this matrix.
+*/
+static int same_order(struct linsys *S)
+{ int i;
+
+  if ( !kept_order.valid || (kept_order.N != S->N) ||
+       (kept_order.A_rows != S->A_rows) ||
+       (kept_order.augmented != augmented_hessian_mode) ||
+       (kept_order.margin != mindeg_margin) ||
+       (kept_order.min_region_size != mindeg_min_region_size) ||
+       (kept_order.vhead_count != vhead_count) ||
+       memcmp((char*)kept_order.IA,(char*)S->IA,(S->N+1)*sizeof(int)) ||
+       memcmp((char*)kept_order.JA,(char*)S->JA,
+                   kept_order.entries*sizeof(int)) )
+    return 0;
+  for ( i = 0 ; i < vhead_count ; i++ )
+    if ( (kept_order.rows[2*i] != vhead[i].rownum) ||
+         (kept_order.rows[2*i+1] != vhead[i].freedom) ) return 0;
+  return 1;
+}
+
+/********************************************************************************
+*
+* function: keep_order()
+*
+* purpose: Keeps the order of elimination, between sort_recur() and
+*          factor_recur().
+*/
+static void keep_order(struct linsys *S)
+{ int i,j;
+  int entries = S->IA[S->N] - A_OFF;
+  int *work;
+
+  kept_order.valid = 0;
+  kept_order.N = S->N;
+  kept_order.A_rows = S->A_rows;
+  kept_order.augmented = augmented_hessian_mode;
+  kept_order.margin = mindeg_margin;
+  kept_order.min_region_size = mindeg_min_region_size;
+  kept_order.entries = entries;
+  kept_order.vhead_count = vhead_count;
+  kept_order.NSP = S->NSP;
+  kept_order.regionstart = regionstart;
+  kept_order.total_fill = total_fill;
+  kept_order.total_flops = total_flops;
+  kept_order.passes = passes;
+  kept_order.list_total = IJA_base;
+  keep_copy(&kept_order.IA,&kept_order.IA_max,S->IA,S->N+1);
+  keep_copy(&kept_order.JA,&kept_order.JA_max,S->JA,entries);
+  keep_copy(&kept_order.ISP,&kept_order.ISP_max,S->ISP,S->NSP);
+  keep_copy(&kept_order.P,&kept_order.P_max,S->P,S->N);
+  keep_copy(&kept_order.IP,&kept_order.IP_max,S->IP,S->N);
+  keep_copy(&kept_order.LIA,&kept_order.LIA_max,S->LIA,S->N+1);
+  keep_copy(&kept_order.pIA,&kept_order.pIA_max,S->pIA,S->N+1);
+  keep_copy(&kept_order.pJA,&kept_order.pJA_max,S->pJA,entries);
+
+  work = (int *)temp_calloc(2*vhead_count,sizeof(int));
+  for ( i = 0 ; i < vhead_count ; i++ )
+  { work[2*i] = vhead[i].rownum;
+    work[2*i+1] = vhead[i].freedom;
+  }
+  keep_copy(&kept_order.rows,&kept_order.rows_max,work,2*vhead_count);
+  temp_free((char*)work);
+
+  /* a permuted row holds its columns in increasing order */
+  work = (int *)temp_calloc(entries,sizeof(int));
+  for ( i = 0 ; i < S->N ; i++ )
+    for ( j = S->IA[i]-A_OFF ; j < S->IA[i+1]-A_OFF ; j++ )
+    { int row = S->IP[i], col = S->IP[S->JA[j]-A_OFF];
+      int low,high;
+      if ( row > col ) { low = row; row = col; col = low; }
+      low = S->pIA[row];
+      high = S->pIA[row+1] - 1;
+      while ( low < high )
+      { int mid = low + (high-low)/2;
+        if ( S->pJA[mid] < col ) low = mid+1;
+        else high = mid;
+      }
+      work[low] = j;
+    }
+  keep_copy(&kept_order.pspot,&kept_order.pspot_max,work,entries);
+  temp_free((char*)work);
+  kept_order.valid = 1;
+}
+
+/********************************************************************************
+*
+* function: check_order()
+*
+* purpose: For EVOLVER_HESS_REUSE=check, compares the kept order with a new one.
+*/
+static void check_order(struct linsys *S)
+{ int entries = kept_order.entries;
+  int j,k,spot;
+  int bad = (kept_order.NSP != S->NSP)
+     || (kept_order.regionstart != regionstart)
+     || (kept_order.total_fill != total_fill)
+     || (kept_order.total_flops != total_flops)
+     || (kept_order.passes != passes)
+     || (kept_order.list_total != IJA_base)
+     || memcmp((char*)kept_order.P,(char*)S->P,S->N*sizeof(int))
+     || memcmp((char*)kept_order.IP,(char*)S->IP,S->N*sizeof(int))
+     || memcmp((char*)kept_order.LIA,(char*)S->LIA,(S->N+1)*sizeof(int))
+     || memcmp((char*)kept_order.pIA,(char*)S->pIA,(S->N+1)*sizeof(int))
+     || memcmp((char*)kept_order.pJA,(char*)S->pJA,entries*sizeof(int));
+
+  for ( j = 0 ; !bad && (j < entries) ; j++ )
+    bad = (S->pA[j] != S->A[kept_order.pspot[j]]) && (S->pA[j] == S->pA[j]);
+  /* each region is followed by its list */
+  for ( spot = 0 ; !bad && (spot < S->NSP) ; )
+  { struct region *a = (struct region *)(kept_order.ISP + spot);
+    struct region *b = REG(spot);
+    bad = (a->vercount != b->vercount) || (a->size != b->size) ||
+      (a->verlist != b->verlist) || (a->son != b->son) ||
+      (a->BROTHER != b->BROTHER) || (a->next != b->next);
+    for ( k = 0 ; !bad && (k < b->size) ; k++ )
+      bad = kept_order.ISP[a->verlist+k] != INT(b->verlist)[k];
+    spot += sizeof(struct region)/sizeof(int) + b->size;
+  }
+  if ( bad )
+    kb_error(8782,"EVOLVER_HESS_REUSE=check: the elimination order differs.\n",
+        RECOVERABLE);
+}
+
+/********************************************************************************
+*
+* function: use_order()
+*
+* purpose: Gives a system the kept order and its permuted matrix.
+*/
+static void use_order(struct linsys *S)
+{ int entries = kept_order.entries;
+  int j;
+
+  regionstart = kept_order.regionstart;
+  total_fill = kept_order.total_fill;
+  total_flops = kept_order.total_flops;
+  passes = kept_order.passes;
+  S->NSP = kept_order.NSP;
+  S->ISP = (int*)temp_realloc((char*)S->ISP,S->NSP*sizeof(int));
+  memcpy((char*)S->ISP,(char*)kept_order.ISP,S->NSP*sizeof(int));
+  memcpy((char*)S->P,(char*)kept_order.P,S->N*sizeof(int));
+  memcpy((char*)S->IP,(char*)kept_order.IP,S->N*sizeof(int));
+  memcpy((char*)S->LIA,(char*)kept_order.LIA,(S->N+1)*sizeof(int));
+
+  S->pIA = (int*)temp_realloc((char*)S->pIA,(S->N+1)*sizeof(int));
+  S->pJA = (int*)temp_realloc((char*)S->pJA,entries*sizeof(int));
+  S->pA = (REAL*)temp_realloc((char*)S->pA,entries*sizeof(REAL));
+  memcpy((char*)S->pIA,(char*)kept_order.pIA,(S->N+1)*sizeof(int));
+  memcpy((char*)S->pJA,(char*)kept_order.pJA,entries*sizeof(int));
+  for ( j = 0 ; j < entries ; j++ )
+    S->pA[j] = S->A[kept_order.pspot[j]];
+}
+
+/********************************************************************************
+*
+* function: sort_recur()
+*
+* purpose: Gives the regions their vertices in proper order, with permuted
+*          numbers.
+*/
+int vcompare(int*,int*);
+
+static void sort_recur(
+  struct linsys *S,
+  struct region *r
+)
+{ struct region *reg;
+  int j,son;
+
+  for ( son = r->son ; son >= 0 ; son = reg->BROTHER )
+  { reg = REG(son);
+    sort_recur(S,reg);
+  }
+  if ( r->size == r->vercount ) return;
+  for ( j = 0 ; j < r->size ; j++ )
+    INT(r->verlist)[j] = S->IP[INT(r->verlist)[j]];
+  qsort((char*)(INT(r->verlist)),r->size,sizeof(int), FCAST vcompare);
+}
+
+/********************************************************************************
+*
 * function: factor_recur()
 *
 * purpose: Traverse region tree, factoring supernode at each.
 */
-
-int vcompare(int*,int*);
 
 int vcompare(int *a, int *b)
 { return *a-*b;
@@ -1419,11 +1644,6 @@ void factor_recur(
   }
 
   if ( to_elim == 0 ) return;
-
-  /* get verlist in proper order with permuted numbers */
-  for ( j = 0 ; j < r->size ; j++ )
-    INT(r->verlist)[j] = S->IP[INT(r->verlist)[j]];
-  qsort((char*)(INT(r->verlist)),r->size,sizeof(int), FCAST vcompare);
 
   /* fill in full rows in scratch space */
   for ( i = 0, base = S->LA + S->LIA[K] ; i < to_elim ; i++ )
@@ -1674,31 +1894,50 @@ void factor_recur(
 *          Calls factor_recur().
 */
 
-void traverse_region_tree(struct linsys *S)
+void traverse_region_tree(
+  struct linsys *S,
+  int again   /* whether to use the kept order */
+)
 { struct region *r;
   int rnum,n;
   int fill;
 
-  /* allocate space */
-  for ( fill = 0, n = 0 ; n < S->N ; n++ )
-  { int tmp = S->LIA[n]; S->LIA[n] = fill; fill += tmp; }
-  S->LIA[S->N] = fill;
-  if ( fill != total_fill )
-  { sprintf(errmsg,"Internal error: fill %d  !=  total_fill %d\n",fill,total_fill);
-    kb_error(1836,errmsg,RECOVERABLE);
+  if ( again && (hess_reuse_mode != HESS_REUSE_CHECK) )
+  { use_order(S);
+    IJA_base = kept_order.list_total;
   }
+  else
+  {
+    /* allocate space */
+    for ( fill = 0, n = 0 ; n < S->N ; n++ )
+    { int tmp = S->LIA[n]; S->LIA[n] = fill; fill += tmp; }
+    S->LIA[S->N] = fill;
+    if ( fill != total_fill )
+    { sprintf(errmsg,"Internal error: fill %d  !=  total_fill %d\n",fill,total_fill);
+      kb_error(1836,errmsg,RECOVERABLE);
+    }
+
+    /* get tree traverse permutation order */
+    K = 0;
+    IJA_base = 0; /* for total LIJA entries */
+    for ( rnum = regionstart ; rnum >= 0 ; rnum = r->next )
+    { r = REG(rnum);
+      permute_recur(S,r);
+    }
+    sparse_permute(S);
+    for ( rnum = regionstart ; rnum >= 0 ; rnum = r->next )
+    { r = REG(rnum);
+      sort_recur(S,r);
+    }
+    if ( again ) check_order(S);
+    else if ( (S->flags & S_USE_ELEMENTS) &&
+              (hess_reuse_mode != HESS_REUSE_OFF) ) keep_order(S);
+  }
+
   xIL = (int*)temp_calloc(S->N,sizeof(int));
   xJL = (int*)temp_calloc(S->N,sizeof(int));
   for ( n = 0 ; n < S->N ; n++ ) xJL[n] = -1;  /* list terminators */
 
-  /* get tree traverse permutation order */
-  K = 0;
-  IJA_base = 0; /* for total LIJA entries */
-  for ( rnum = regionstart ; rnum >= 0 ; rnum = r->next )
-  { r = REG(rnum);
-    permute_recur(S,r);
-  }
-  sparse_permute(S);
   if ( hessian_linear_metric_flag && (S->lambda != 0.0) )
   { memcpy((char*)Met.P,(char*)S->P,S->N*sizeof(int));
     memcpy((char*)Met.IP,(char*)S->IP,S->N*sizeof(int));
@@ -2015,6 +2254,7 @@ void xmd_factor(struct linsys *S, int mtype)
 { int i,j;
   int rnum;
   struct region *r;
+  int again;   /* whether the kept order fits */
   
   if ( S->N <= 0 )
   { kb_error(1839,"Internal error: Empty linear system.\n",WARNING); 
@@ -2028,11 +2268,6 @@ void xmd_factor(struct linsys *S, int mtype)
   S->neg = S->zero = S->pos = 0;
   S->degencon = 0;
 
-  /* working storage */
-  S->NSP = 4*S->IA[S->N];
-  S->ISP = (int*)temp_realloc((char*)S->ISP,S->NSP*sizeof(int));
-  memset(S->ISP,0,S->NSP*sizeof(int));
-
   /* row magnitudes for nullity detection */
   S->rowmag = (REAL *)temp_realloc((char*)S->rowmag,S->N*sizeof(REAL));
   memset(S->rowmag,0,S->N*sizeof(REAL));
@@ -2045,7 +2280,22 @@ void xmd_factor(struct linsys *S, int mtype)
   }
   for ( i = 0 ; i < S->N ; i++ )
    S->rowmag[i] = sqrt(S->rowmag[i]);
-      
+
+  /* final lower triangular matrix storage */
+  S->psize = (int*)temp_realloc((char*)S->psize,S->N*sizeof(int));
+  S->LIA = (int*)temp_realloc((char*)S->LIA,(S->N+1)*sizeof(int));
+  memset((char*)S->psize,0,S->N*sizeof(int));
+  memset((char*)S->LIA,0,(S->N+1)*sizeof(int));
+
+  again = (hess_reuse_mode != HESS_REUSE_OFF) && (S->flags & S_USE_ELEMENTS)
+              && same_order(S);
+  if ( again ) PERF_COUNT(PERF_HESS_ORDER_KEPT,1)
+  if ( again && (hess_reuse_mode != HESS_REUSE_CHECK) ) goto factor;
+
+  /* working storage */
+  S->NSP = 4*S->IA[S->N];
+  S->ISP = (int*)temp_realloc((char*)S->ISP,S->NSP*sizeof(int));
+  memset(S->ISP,0,S->NSP*sizeof(int));
 
   md_vertex_setup(S);
   md_supernode_setup(S);
@@ -2054,13 +2304,7 @@ void xmd_factor(struct linsys *S, int mtype)
   /* space for lists */
   superheap = (struct supernode**)temp_calloc(supercount+1,
                   sizeof(struct supernode*));
-                  
-  /* final lower triangular matrix storage */
-  S->psize = (int*)temp_realloc((char*)S->psize,S->N*sizeof(int));
-  S->LIA = (int*)temp_realloc((char*)S->LIA,(S->N+1)*sizeof(int));
-  memset((char*)S->psize,0,S->N*sizeof(int));
-  memset((char*)S->LIA,0,(S->N+1)*sizeof(int));
-  
+
   L_total = 0;
   elim_count = 0;
 
@@ -2093,7 +2337,8 @@ void xmd_factor(struct linsys *S, int mtype)
   }
   compact_regions(S);
 
-  traverse_region_tree(S); 
+factor:
+  traverse_region_tree(S,again);
 
   eigen_pos = S->pos; 
   eigen_neg = S->neg;

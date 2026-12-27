@@ -1,0 +1,115 @@
+Task 26, reuse of the matrix pattern. TDM-GCC 10.3.0, Release, headless, -p1. T24 and T25 are the CLIs of those tasks.
+
+gate.ps1 -Level phase -Class identical -IgnoreMemory -Base <T25>
+32 of 32 parts pass (phase, identical) in 81 s
+-IgnoreMemory, because the kept pattern counts in "Total data memory".
+
+Phase G: one Newton step on the refined plug (p5_AR1.5_th40_plug, r; g 3), ms, one core, minimum of 6
+plugr, solve 6 ms per Newton step, minimum of 6
+  SOLVE_STEP   T24 57.61  T25 49.12  T26 30.66   T24/T26 1.88
+  HESS_FILL    T24 18.13  T25 8.95  T26 8.14   T24/T26 2.23
+  HESS_FACTOR  T24 22.33  T25 22.65  T26 5.85   T24/T26 3.81
+  HESS_SOLVE   T24 1.48  T25 1.47  T26 1.45   T24/T26 1.02
+  PROJECT      T24 16.69  T25 16.98  T26 16.24   T24/T26 1.03
+  ENERGY       T24 2.85  T25 2.81  T26 2.76   T24/T26 1.03
+  VOLFIX       T24 10.91  T25 10.97  T26 10.70   T24/T26 1.02
+plugr, 6 hessian ms per Newton step, minimum of 6
+  SOLVE_STEP   T24 34.54  T25 25.43  T26 19.66   T24/T26 1.76
+  HESS_FILL    T24 17.99  T25 8.90  T26 8.12   T24/T26 2.21
+  HESS_FACTOR  T24 7.58  T25 7.55  T26 2.94   T24/T26 2.57
+  HESS_SOLVE   T24 0.47  T25 0.47  T26 0.46   T24/T26 1.02
+  PROJECT      T24 10.82  T25 11.08  T26 10.85   T24/T26 1.00
+  ENERGY       T24 1.38  T25 1.36  T26 1.35   T24/T26 1.02
+  VOLFIX       T24 5.74  T25 5.71  T26 5.73   T24/T26 1.00
+Target 2 times against the end of phase F (T24): missed with solve (1.88) and hessian (1.76). Projection to the
+constraints (PROJECT) is now more than half of the step.
+
+Timing by mode, one core, minimum of 4 to 7
+plugr, 40 times the same matrix (eigenprobe)
+  HESS_FILL    ms per call: T25 8.57  off 8.71  on 7.74   on/T25 0.903
+  HESS_FACTOR  ms per call: T25 7.34  off 7.34  on 1.83   on/T25 0.249
+  SOLVE_STEP   ms per call: T25 26.50  off 26.89  on 26.77   on/T25 1.010
+plugr, solve 4
+  HESS_FILL    ms per call: T25 8.86  off 9.14  on 8.51   on/T25 0.960
+  HESS_FACTOR  ms per call: T25 7.22  off 6.98  on 1.97   on/T25 0.273
+  SOLVE_STEP   ms per call: T25 50.08  off 48.71  on 31.78   on/T25 0.634
+plug, solve
+  HESS_FILL    ms per call: T25 2.49  off 2.50  on 2.35   on/T25 0.945
+  HESS_FACTOR  ms per call: T25 1.69  off 1.67  on 0.31   on/T25 0.185
+  SOLVE_STEP   ms per call: T25 9.84  off 9.82  on 6.90   on/T25 0.700
+sessile r, solve
+  HESS_FILL    ms per call: T25 9.56  off 9.55  on 9.02   on/T25 0.943
+  HESS_FACTOR  ms per call: T25 2.84  off 2.88  on 1.18   on/T25 0.415
+  SOLVE_STEP   ms per call: T25 20.37  off 20.33  on 17.73   on/T25 0.871
+plugr, another pattern each time (20 matrices)
+  HESS_FILL    ms per call: T25 10.34  off 10.40  on 9.82   on/T25 0.950
+  HESS_FACTOR  ms per call: T25 17.55  off 17.55  on 18.36   on/T25 1.046
+In the last case nothing can be reused; keeping the pattern then costs 1% of filling and factoring together.
+"off" in the fill of the first case is 2% slower than T25.
+
+hessian-check.py T25 T26: 104 cases, 100 with a matrix, 0 differ; every difference is 0.0
+solve-check.py with EVOLVER_HESS_REUSE=check: all passed
+
+hess-reuse-check.py, modes off, on and check, and T25: the same output with 17 digits and the same dump in each case.
+Counts are of Hessians that took the blocks and the packed pattern, and of factorizations that took the order.
+solve to the end, or 49 steps, on the quick benchmark models:
+   solve-cube5        blocks 49, places 48, orders 147
+   solve-mound4       blocks 49, places 48, orders 136
+   solve-twointor5    blocks 4, places 0, orders 3
+   solve-column5      blocks 49, places 48, orders 140
+   solve-quad4        blocks 5, places 4, orders 6
+   solve-grain2       blocks 45, places 44, orders 162
+   solve-knotty4      blocks 49, places 48, orders 155
+   solve-simplex3     blocks 0, places 0, orders 0; all modes: ERROR 1454: Use Lagrange model for simplex volumes.
+   solve-circleplug   blocks 12, places 11, orders 21
+   solve-sessile      blocks 3, places 2, orders 4
+   solve-bridge       blocks 3, places 2, orders 4
+   solve-tankring     blocks 28, places 27, orders 68
+   solve-twolayer     blocks 49, places 48, orders 151
+   solve-dbubble      blocks 5, places 4, orders 6
+   solve-spline       blocks 9, places 8, orders 18
+   solve-vane         blocks 38, places 33, orders 159
+   solve-tube         blocks 19, places 18, orders 39
+   solve-plug         blocks 14, places 13, orders 31
+   solve-sleeve       blocks 49, places 48, orders 151
+   solve-enddrop      blocks 14, places 10, orders 27
+solve 3 on the large ones (exact zeros change between the first steps of cube7 and mound6, so the pattern is made again):
+   solve-cube7        blocks 2, places 0, orders 9
+   solve-cube7q       blocks 2, places 0, orders 9
+   solve-mound6       blocks 2, places 0, orders 9
+   solve-catbody6     blocks 2, places 1, orders 12
+   solve-quad6        blocks 2, places 1, orders 9
+   solve-tankex5      blocks 2, places 1, orders 10
+   solve-plugr        blocks 2, places 1, orders 10
+Changes between Hessians, and drops that reach and leave a one-sided wall (leaves, stays, falls, lets-go):
+   leaves             blocks 7, places 5, orders 22
+   stays              blocks 9, places 4, orders 16
+   falls              blocks 10, places 5, orders 19
+   falls-normal       blocks 21, places 18, orders 58
+   lets-go            blocks 26, places 14, orders 57
+   hessians           blocks 3, places 2, orders 3
+   three-ways         blocks 2, places 0, orders 0
+   switch-normal      blocks 3, places 0, orders 3
+   fix-vertices       blocks 5, places 2, orders 5
+   refine             blocks 6, places 3, orders 6
+   edge-swap          blocks 4, places 2, orders 4
+   volume-free        blocks 5, places 3, orders 4
+   conversion         blocks 4, places 2, orders 4
+   eigenvalues        blocks 6, places 5, orders 6
+   linear-metric      blocks 5, places 4, orders 5
+   star-metric        blocks 3, places 2, orders 3
+   seek               blocks 2, places 1, orders 1
+   saddle             blocks 3, places 2, orders 5
+   bunch-kaufman      blocks 3, places 2, orders 3
+   ysmp               blocks 4, places 3, orders 1
+   mindeg-margin      blocks 4, places 3, orders 4
+   augmented          blocks 6, places 5, orders 4
+   dense-constraints  blocks 3, places 1, orders 3
+   messages           blocks 2, places 1, orders 2
+   threads-between    blocks 0, places 0, orders 2
+   numeric            blocks 2, places 0, orders 1
+   quadratic          blocks 1, places 0, orders 2
+   lagrange           blocks 2, places 1, orders 2
+   catenoid           blocks 6, places 5, orders 7
+   knot               blocks 1, places 0, orders 2
+   reload             blocks 4, places 2, orders 5

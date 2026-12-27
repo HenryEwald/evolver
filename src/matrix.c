@@ -2013,15 +2013,99 @@ int gram_schmidt (
 
 /********************************************************************
 *
+*  Reuse of the pattern.  Newton steps on an unchanged mesh fill the same
+*  blocks in the same order.  So the blocks of the last Hessian are kept,
+*  with the list of places that sp_block_place() returned.  The next Hessian
+*  goes along that list instead of searching.  Each call is compared with
+*  the head of the block, so any change of the surface, its constraints or
+*  its quantities shows at the first call that differs.  From there on the
+*  blocks are searched and made as usual; those before it are the same
+*  ones, in the same order, as in a new list.
+*
+*  If all calls repeat, the place of each number in the packed matrix is
+*  kept, too.  It holds for the next Hessian if the same numbers are zero.
+*  xmd_factor() keeps the order of elimination in the same way.
+*
+*  Results have the same bits as without reuse.  Threads and single numbers
+*  from sp_hash_search() take the usual way.
+*
+*  Switch:  EVOLVER_HESS_REUSE=off    search, sort and order each time
+*           EVOLVER_HESS_REUSE=on     the default
+*           EVOLVER_HESS_REUSE=check  do both, and raise error 8782 where
+*                    they differ
+*/
+#define BLOCKS_TEMP  0   /* not kept */
+#define BLOCKS_NEW   1   /* places are being listed */
+#define BLOCKS_AGAIN 2   /* places so far are those of the last Hessian */
+
+static struct
+{ int valid;             /* blocks and places are of a finished Hessian */
+  long top;              /* top_timestamp */
+  int A_rows,total_rows;
+  REAL *values;          /* linsys.block_values */
+  int max,used,count;
+  int *places;           /* linsys.places */
+  int place_max,place_count;
+  int packed;            /* the following belongs to these blocks */
+  int rows,cols,index_start;
+  int entries;           /* in the packed matrix */
+  int *IA,*JA;
+  int *spots;            /* for each number of the blocks (and heads, not
+                            used), then of the constraint columns: */
+#define SPOT_UNUSED (-1)     /* below the diagonal */
+#define SPOT_ZERO   (-2)     /* left out, because it was zero */
+#define SPOT_DIAG(n) (-3-(n))  /* on the diagonal, at n; may be zero */
+                             /* else its place in A; may not be zero */
+  int IA_max,JA_max,spots_max;
+} kept;
+
+/********************************************************************
+*
+* function: hess_reuse_init()
+*
+* purpose: Reads EVOLVER_HESS_REUSE.  Called once at startup.
+*/
+void hess_reuse_init(void)
+{ char *mode = getenv("EVOLVER_HESS_REUSE");
+
+  hess_reuse_mode = HESS_REUSE_ON;
+#ifdef MPI_EVOLVER
+  hess_reuse_mode = HESS_REUSE_OFF;
+#else
+  if ( (mode == NULL) || (mode[0] == '\0') || (strcmp(mode,"on") == 0) ) return;
+  if ( strcmp(mode,"off") == 0 ) hess_reuse_mode = HESS_REUSE_OFF;
+  else if ( strcmp(mode,"check") == 0 ) hess_reuse_mode = HESS_REUSE_CHECK;
+  else fprintf(stderr,"EVOLVER_HESS_REUSE must be off, on or check; using on.\n");
+#endif
+}
+
+/********************************************************************
+*
+* function: keep_ints()
+*
+* purpose: Room for integers that outlasts commands.  Drops the old ones.
+*/
+static void keep_ints(int **list,int *max,int need)
+{ if ( *list && (need <= *max) ) return;
+  if ( *list ) list_free((char*)*list,ETERNAL_BLOCK);
+  *list = NULL;
+  *max = need + need/8 + 1;
+  *list = (int *)my_list_calloc(*max,sizeof(int),ETERNAL_BLOCK);
+}
+
+/********************************************************************
+*
 * function: sp_block_free()
 *
 * purpose: Drops the blocks of a system.
 */
 static void sp_block_free(struct linsys *S)
 { if ( S->block_table ) temp_free((char*)S->block_table);
-  if ( S->block_values ) temp_free((char*)S->block_values);
+  if ( S->block_values && !S->block_keep ) temp_free((char*)S->block_values);
   S->block_table = NULL;
   S->block_values = NULL;
+  S->places = NULL;
+  S->block_keep = S->place_count = S->place_max = S->place_at = 0;
   if ( S->con_columns ) temp_free((char*)S->con_columns);
   S->con_columns = NULL;
   S->con_count = 0;
@@ -2045,6 +2129,7 @@ static void sp_block_grow(struct linsys *S)
   { /* a linear film has a block for each vertex and edge; at most half full
        saves searching */
     double need = 2*((double)web.skel[VERTEX].count + web.skel[EDGE].count);
+    if ( need < 2*(double)S->block_count ) need = 2*(double)S->block_count;
     for ( S->block_bits = 8 ; (S->block_bits < 28) &&
             ((double)(1 << S->block_bits) < need) ; S->block_bits++ ) ;
   }
@@ -2063,9 +2148,10 @@ static void sp_block_grow(struct linsys *S)
 *
 * function: sp_block_new()
 *
-* purpose: Makes a block of zeros for sp_block_place().
+* purpose: Makes a block of zeros for sp_block_place(), and returns its
+*          place.  All of block_values after the last block is zero.
 */
-static REAL *sp_block_new(
+static int sp_block_new(
   struct linsys *S,
   int row,
   int col,
@@ -2086,10 +2172,18 @@ static REAL *sp_block_new(
   if ( S->block_used + size > S->block_max )
   { int newmax = 2*S->block_max + size +
        (BLOCK_HEAD+1)*(web.skel[VERTEX].count + web.skel[EDGE].count);
-    REAL *more = (REAL *)temp_calloc(newmax,sizeof(REAL));
+    REAL *more = S->block_keep ?
+        (REAL *)my_list_calloc(newmax,sizeof(REAL),ETERNAL_BLOCK)
+      : (REAL *)temp_calloc(newmax,sizeof(REAL));
     if ( S->block_values )
     { memcpy((char*)more,(char*)S->block_values,S->block_used*sizeof(REAL));
-      temp_free((char*)S->block_values);
+      if ( S->block_keep )
+        list_free((char*)S->block_values,ETERNAL_BLOCK);
+      else temp_free((char*)S->block_values);
+    }
+    if ( S->block_keep )
+    { kept.values = more;
+      kept.max = newmax;
     }
     S->block_values = more;
     S->block_max = newmax;
@@ -2100,7 +2194,96 @@ static REAL *sp_block_new(
   b->rows = (short)rows;  b->cols = (short)cols;
   S->block_used += size;
   S->block_count++;
-  return S->block_values + i + BLOCK_HEAD;
+  return i;
+}
+
+/********************************************************************
+*
+* function: sp_block_search()
+*
+* purpose: Finds the place of a block in the hash table, or returns -1.
+*/
+static int sp_block_search(struct linsys *S,int row,int col)
+{ unsigned int spot;
+  int i;
+
+  if ( !S->block_table ) return -1;
+  spot = block_hash(row,col,S->block_bits);
+  while ( (i = S->block_table[spot]) >= 0 )
+  { struct sp_block *b = BLOCK_AT(S,i);
+    if ( (b->row == row) && (b->col == col) ) return i;
+    spot = (spot+1) & ((1 << S->block_bits) - 1);
+  }
+  return -1;
+}
+
+/********************************************************************
+*
+* function: sp_keep_blocks()
+*
+* purpose: Lets a Hessian without entries use the blocks of the last one.
+*          They stay invalid until sp_hash_end(), in case of an error.
+*/
+void sp_keep_blocks(struct linsys *S)
+{ int n;
+  struct sp_block *b;
+  int again = kept.valid && (kept.top == top_timestamp)
+     && (kept.A_rows == S->A_rows) && (kept.total_rows == S->total_rows);
+
+  if ( (hess_reuse_mode == HESS_REUSE_OFF) || threadflag || (nprocs > 1) )
+    return;
+  S->block_values = kept.values;
+  S->block_max = kept.max;
+  S->places = kept.places;
+  S->place_max = kept.place_max;
+  S->place_at = 0;
+  if ( again )
+  { S->block_keep = BLOCKS_AGAIN;
+    S->block_used = kept.used;
+    S->block_count = kept.count;
+    S->place_count = kept.place_count;
+    for ( n = 0 ; n < S->block_used ; n += BLOCK_SIZE(b) )
+    { b = BLOCK_AT(S,n);
+      memset((char*)((REAL*)b + BLOCK_HEAD),0,b->rows*b->cols*sizeof(REAL));
+    }
+    if ( (hess_reuse_mode == HESS_REUSE_CHECK) && S->block_count )
+      sp_block_grow(S);
+  }
+  else
+  { S->block_keep = BLOCKS_NEW;
+    S->block_used = S->block_count = S->place_count = 0;
+    if ( kept.values )
+      memset((char*)kept.values,0,
+                 (kept.valid ? kept.used : kept.max)*sizeof(REAL));
+    kept.packed = 0;
+  }
+  kept.valid = 0;
+}
+
+/********************************************************************
+*
+* function: sp_blocks_differ()
+*
+* purpose: Drops the blocks that have not been used since sp_keep_blocks(),
+*          and goes on with the usual search.
+*/
+static void sp_blocks_differ(struct linsys *S)
+{ int i,n;
+  int last = -1,end = 0;
+
+  for ( i = 0 ; i < S->place_at ; i++ )
+    if ( S->places[i] > last ) last = S->places[i];
+  if ( last >= 0 ) end = last + BLOCK_SIZE(BLOCK_AT(S,last));
+  memset((char*)(S->block_values+end),0,(S->block_used-end)*sizeof(REAL));
+  S->block_used = end;
+  S->block_count = 0;
+  for ( n = 0 ; n < end ; n += BLOCK_SIZE(BLOCK_AT(S,n)) ) S->block_count++;
+  S->place_count = S->place_at;
+  S->block_keep = BLOCKS_NEW;
+  kept.packed = 0;
+  if ( S->block_table ) temp_free((char*)S->block_table);
+  S->block_table = NULL;
+  if ( S->block_count ) sp_block_grow(S);
 }
 
 /********************************************************************
@@ -2120,17 +2303,39 @@ REAL *sp_block_place(
   int rows,
   int cols
 )
-{ if ( S->block_table )
-  { unsigned int spot = block_hash(row,col,S->block_bits);
-    int i;
-    while ( (i = S->block_table[spot]) >= 0 )
-    { struct sp_block *b = BLOCK_AT(S,i);
-      if ( (b->row == row) && (b->col == col) )
+{ int i;
+
+  if ( S->block_keep == BLOCKS_AGAIN )
+  { if ( S->place_at < S->place_count )
+    { struct sp_block *b = BLOCK_AT(S,S->places[S->place_at]);
+      if ( (b->row == row) && (b->col == col)
+           && (b->rows == rows) && (b->cols == cols) )
+      { if ( (hess_reuse_mode == HESS_REUSE_CHECK) &&
+             (sp_block_search(S,row,col) != S->places[S->place_at]) )
+          kb_error(8782,"EVOLVER_HESS_REUSE=check: a block has another place.\n",
+              RECOVERABLE);
+        S->place_at++;
         return (REAL*)b + BLOCK_HEAD;
-      spot = (spot+1) & ((1 << S->block_bits) - 1);
+      }
     }
+    sp_blocks_differ(S);
   }
-  return sp_block_new(S,row,col,rows,cols);
+  i = sp_block_search(S,row,col);
+  if ( i < 0 ) i = sp_block_new(S,row,col,rows,cols);
+  if ( S->block_keep )
+  { if ( S->place_count >= S->place_max )
+    { int newmax = 2*S->place_max + 4*web.skel[EDGE].count + 100;
+      int *more = (int *)my_list_calloc(newmax,sizeof(int),ETERNAL_BLOCK);
+      if ( S->places )
+      { memcpy((char*)more,(char*)S->places,S->place_count*sizeof(int));
+        list_free((char*)S->places,ETERNAL_BLOCK);
+      }
+      S->places = kept.places = more;
+      S->place_max = kept.place_max = newmax;
+    }
+    S->places[S->place_count++] = i;
+  }
+  return S->block_values + i + BLOCK_HEAD;
 }
 
 /********************************************************************
@@ -2182,6 +2387,114 @@ static void sp_put(
 
 /********************************************************************
 *
+* function: sp_keep_packed()
+*
+* purpose: Keeps the pattern that sp_block_end() has made, and finds the
+*          place in it of each number of the blocks.
+*/
+static void sp_keep_packed(
+  struct linsys *S,
+  int rows,
+  int cols,
+  int index_start
+)
+{ int total = S->IA[rows] - index_start;
+  int cons = S->con_columns ? S->con_count*S->A_rows : 0;
+  struct sp_block *b;
+  int n,i,j,k,spot;
+  int *next;
+  REAL *v;
+
+  kept.packed = 0;
+  keep_ints(&kept.IA,&kept.IA_max,rows+1);
+  keep_ints(&kept.JA,&kept.JA_max,total);
+  keep_ints(&kept.spots,&kept.spots_max,S->block_used+cons);
+  memcpy((char*)kept.IA,(char*)S->IA,(rows+1)*sizeof(int));
+  memcpy((char*)kept.JA,(char*)S->JA,total*sizeof(int));
+
+  for ( n = 0 ; n < S->block_used ; n += BLOCK_SIZE(b) )
+  { b = BLOCK_AT(S,n);
+    v = S->block_values + n + BLOCK_HEAD;
+    next = kept.spots + n + BLOCK_HEAD;
+    for ( j = b->row ; j < b->row + b->rows ; j++ )
+      for ( k = b->col, spot = -1 ; k < b->col + b->cols ; k++, v++, next++ )
+      { if ( k < j ) { *next = SPOT_UNUSED; continue; }
+        if ( (k > j) && (*v == 0.0) ) { *next = SPOT_ZERO; continue; }
+        if ( spot >= 0 ) spot++;  /* the numbers of a row lie together */
+        else
+        { int low = S->IA[j] - index_start;
+          int high = S->IA[j+1] - index_start - 1;
+          while ( low < high )
+          { int mid = low + (high-low)/2;
+            if ( S->JA[mid] - index_start < k ) low = mid+1;
+            else high = mid;
+          }
+          spot = low;
+        }
+        *next = (k == j) ? SPOT_DIAG(spot) : spot;
+      }
+  }
+  if ( S->con_columns )
+  { next = kept.spots + S->block_used;
+    v = S->con_columns;
+    for ( i = 0 ; i < S->A_rows ; i++ )
+    { /* they are the last of their row */
+      spot = S->IA[i+1] - index_start;
+      for ( k = 0 ; k < S->con_count ; k++ ) if ( v[k] != 0.0 ) spot--;
+      for ( k = 0 ; k < S->con_count ; k++, v++, next++ )
+        *next = (*v != 0.0) ? spot++ : SPOT_ZERO;
+    }
+  }
+  kept.rows = rows;
+  kept.cols = cols;
+  kept.index_start = index_start;
+  kept.entries = total;
+  kept.packed = 1;
+}
+
+/********************************************************************
+*
+* function: sp_block_refill()
+*
+* purpose: Writes the numbers of the blocks to their kept places.
+*
+* return:  0 if the pattern changes, because other numbers are zero.
+*/
+static int sp_block_refill(struct linsys *S,REAL *A)
+{ struct sp_block *b;
+  int n,k,count,spot;
+  int *next;
+  REAL *v;
+
+  for ( n = 0 ; n < S->block_used ; n += BLOCK_HEAD + count )
+  { b = BLOCK_AT(S,n);
+    count = b->rows*b->cols;
+    v = S->block_values + n + BLOCK_HEAD;
+    next = kept.spots + n + BLOCK_HEAD;
+    for ( k = 0 ; k < count ; k++ )
+    { spot = next[k];
+      if ( spot >= 0 )
+      { if ( v[k] == 0.0 ) return 0;
+        A[spot] = v[k];
+      }
+      else if ( spot == SPOT_ZERO )
+      { if ( v[k] != 0.0 ) return 0; }
+      else if ( spot != SPOT_UNUSED ) A[SPOT_DIAG(spot)] = v[k];
+    }
+  }
+  if ( S->con_columns )
+  { count = S->con_count*S->A_rows;
+    next = kept.spots + S->block_used;
+    v = S->con_columns;
+    for ( k = 0 ; k < count ; k++ )
+      if ( (v[k] != 0.0) != (next[k] >= 0) ) return 0;
+      else if ( next[k] >= 0 ) A[next[k]] = v[k];
+  }
+  return 1;
+}
+
+/********************************************************************
+*
 * function: sp_block_end()
 *
 * purpose: sp_hash_end() for a system with blocks.  Zeros are left out,
@@ -2193,14 +2506,36 @@ static void sp_block_end(
   int cols,
   int index_start
 )
-{ int *ends = (int *)temp_calloc(S->maxN+1,sizeof(int));
+{ int *ends;
   int *order = NULL;
   int items = S->block_count + S->hashcount;
   struct sp_block *b;
   struct sp_entry *e;
   int i,j,k,n,sum,longest,next;
   REAL *v;
+  REAL *refilled = NULL;  /* the same numbers by the kept pattern */
 
+  if ( (S->block_keep == BLOCKS_AGAIN) && !S->hashcount && kept.packed &&
+       (kept.rows == rows) && (kept.cols == cols) &&
+       (kept.index_start == index_start) )
+  { refilled = (REAL *)temp_calloc(kept.entries+S->maxN,sizeof(REAL));
+    if ( sp_block_refill(S,refilled) ) PERF_COUNT(PERF_HESS_PLACES_KEPT,1)
+    else
+    { temp_free((char*)refilled);
+      refilled = NULL;
+    }
+    if ( refilled && (hess_reuse_mode != HESS_REUSE_CHECK) )
+    { sum = kept.entries;
+      S->A = refilled;
+      S->maxA = sum + S->maxN;
+      S->JA = (int *)temp_calloc(S->maxA,sizeof(int));
+      memcpy((char*)S->IA,(char*)kept.IA,(rows+1)*sizeof(int));
+      memcpy((char*)S->JA,(char*)kept.JA,sum*sizeof(int));
+      goto show;
+    }
+  }
+
+  ends = (int *)temp_calloc(S->maxN+1,sizeof(int));
   for ( n = 0 ; n < S->block_used ; n += BLOCK_SIZE(b) )
   { b = BLOCK_AT(S,n);
     v = S->block_values + n + BLOCK_HEAD;
@@ -2288,14 +2623,27 @@ static void sp_block_end(
   { for ( i = 0 ; i < sum ; i++ ) S->JA[i] += index_start;
     for ( i = 0 ; i <= rows ; i++ ) S->IA[i] += index_start;
   }
+  if ( order ) temp_free((char*)order);
+  temp_free((char*)ends);
 
+  if ( refilled )
+  { if ( (sum != kept.entries) ||
+         memcmp((char*)S->IA,(char*)kept.IA,(rows+1)*sizeof(int)) ||
+         memcmp((char*)S->JA,(char*)kept.JA,sum*sizeof(int)) ||
+         memcmp((char*)S->A,(char*)refilled,sum*sizeof(REAL)) )
+      kb_error(8782,"EVOLVER_HESS_REUSE=check: the packed matrix differs.\n",
+          RECOVERABLE);
+    temp_free((char*)refilled);
+  }
+  else if ( (S->block_keep == BLOCKS_AGAIN) && !S->hashcount )
+    sp_keep_packed(S,rows,cols,index_start);
+
+show:
   if ( !hessian_quiet_flag )
   { sprintf(msg,"Sparse entries: %d  Blocks: %d  Single entries: %d\n",
         sum,S->block_count,S->hashcount);
     outstring(msg);
   }
-  if ( order ) temp_free((char*)order);
-  temp_free((char*)ends);
 }
 
 /********************************************************************
@@ -2441,8 +2789,20 @@ int sp_hash_end (
   S->N = rows;
   S->maxN = rows > cols ? rows : cols;
   S->IA = (int *)temp_calloc(S->maxN+1,sizeof(int));
+  if ( (S->block_keep == BLOCKS_AGAIN) && (S->place_at < S->place_count) )
+    sp_blocks_differ(S);
+  if ( S->block_keep == BLOCKS_AGAIN ) PERF_COUNT(PERF_HESS_BLOCKS_KEPT,1)
   if ( S->block_count || S->con_columns )
   { sp_block_end(S,rows,cols,index_start);
+    if ( S->block_keep )
+    { kept.top = top_timestamp;
+      kept.A_rows = S->A_rows;
+      kept.total_rows = S->total_rows;
+      kept.used = S->block_used;
+      kept.count = S->block_count;
+      kept.place_count = S->place_count;
+      kept.valid = 1;
+    }
     sp_block_free(S);
     temp_free((char*)S->hashtable);
     S->hashtable = NULL;

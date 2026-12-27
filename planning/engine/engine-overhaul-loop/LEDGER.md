@@ -80,7 +80,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 23 New fluid designs | blocked: serial fluid routes not run | `5d061998` | `validation/engine-overhaul/newton-designs.md`; required designs converge below `gradient`; 17 of 17 fixed documents generate the same bytes; unit suites and off-desktop fluid routes |
 | 24 GUI and MCP action | done | see `git log --grep "T24 done"` | Phase F target met on the plug (13 times), not measurable on the sleeve; phase gate 31 of 31; 487 unit suites, 9 off-desktop routes; `validation/engine-overhaul/task-24-gui-action/checks.txt` |
 | 25 Block assembly | done | see `git log --grep "T25 done"` | `HESS_FILL` on plugr 17.6 to 8.7 ms (2.03 times, one core, median of 9); matrix equal to 1e-13 in 124 of 124 cases (`hessian-check.py --all`); phase gate 31 of 31; `threaded-hessian.cmake` passes |
-| 26 Pattern reuse | todo | | |
+| 26 Pattern reuse | done | see `git log --grep "T26 done"` | Phase G target missed: a Newton step on plugr 57.6 to 30.7 ms, 1.88 times (target 2); factoring 3.8 times as fast, the rest is projection. Same bits as T25 in modes off, on and check, 51 of 51 cases and 7 large models; phase gate 32 of 32; `validation/engine-overhaul/task-26-pattern-reuse/checks.txt` |
 | 27 Thread pool | todo | | |
 | 28 Bands and sums | todo | | |
 | 29 Gradients | todo | | |
@@ -201,6 +201,10 @@ None.
 | 28 | Numbers that cancel to exactly zero are left out of the matrix, but not on the diagonal | The old code left out only zeros that were added; the diagonal starts each row |
 | 28 | `hessian-check.py` counts a row as at least 1% of the largest number of the matrix | Rows of in-plane motion on a flat film hold only roundoff (cat) |
 | 28 | Threads keep their own hash tables | Task 30 replaces them |
+| 29 | The kept pattern is not dropped for a list of reasons; each use compares it (each block call, the zeros, the packed pattern, the rows of each vertex). Only `top_timestamp` and the sizes are asked first | Covers constraints, free directions and quantities, and cannot miss a cause |
+| 29 | Exact zeros still leave the matrix, so on symmetric meshes the pattern can change and is then made again | Keeping zeros changes the elimination order, and the task is identical to T25 |
+| 29 | YSMP and METIS reuse the filling only, not their order | They are not the default |
+| 29 | The pattern stays in memory after the command | Later `hessian` commands reuse it; "Total data memory" grows (0.3 MB on a cube of 1536 facets) |
 
 ## Tried and dropped
 | Session | What | Result |

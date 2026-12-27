@@ -2372,6 +2372,7 @@ void hessian_init(
   /* initialize hash table; without threads only a few numbers go there */
   sp_hash_init(S,(threadflag || (nprocs > 1)) ? 0 : 256);
   sp_con_columns(S);
+  sp_keep_blocks(S);
 
   /* tell solvers element data is appropriate */
   S->flags |= S_USE_ELEMENTS;

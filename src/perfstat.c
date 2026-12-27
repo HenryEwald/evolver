@@ -35,7 +35,8 @@ static char *perf_phase_names[PERF_PHASES] = {
 static char *perf_counter_names[PERF_COUNTERS] = {
   "QUANT_PASSES", "CONTENT_PASSES", "ENERGY_PASSES", "TREE_WALKS", "TAPE_RUNS",
   "ELEMENTS_VISITED", "THREAD_LAUNCHES", "MEM_MUTEX", "WEB_LOCKS",
-  "WEB_UNLOCKS", "BIG_ELEMENTS" };
+  "WEB_UNLOCKS", "BIG_ELEMENTS", "HESS_BLOCKS_KEPT", "HESS_PLACES_KEPT",
+  "HESS_ORDER_KEPT" };
 
 static char perf_path[1000];
 static long long perf_total[PERF_PHASES];  /* clock ticks, nested included */

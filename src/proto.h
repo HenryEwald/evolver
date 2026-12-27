@@ -247,6 +247,8 @@ void sp_hash_search(struct linsys *,int,int,REAL);
 int sp_hash_end(struct linsys *,int,int,int);
 REAL *sp_block_place(struct linsys *,int,int,int,int);
 void sp_con_columns(struct linsys *);
+void hess_reuse_init(void);
+void sp_keep_blocks(struct linsys *);
 int two_split(facetedge_id,int);
 int vertex_degfree(vertex_id);
 int edge_degfree(edge_id);

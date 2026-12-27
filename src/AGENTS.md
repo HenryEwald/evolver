@@ -51,6 +51,10 @@ unfamiliar subsystem. The main routes are:
 - The last volume pass of a move also adds up the energy. An energy added to the facet or edge
   loop of `local_calc_energy()` belongs in that of `local_calc_content()` too, and a change of
   `facet_energy_l()` or `facet_volume_l()` in `facet_volume_energy_l()`.
+- A Hessian takes the blocks, packed pattern and elimination order of the last one where they fit
+  (`sp_keep_blocks()` in `matrix.c`, `keep_order()` in `mindeg.c`). Fill it only through `sp_block_place()` or
+  `sp_hash_search()`. Anything new that the elimination order depends on belongs in `same_order()`.
+  `EVOLVER_HESS_REUSE=off` turns this off; `check` does both and compares.
 - The built-in gap energy and the method `gap_energy` share `gap_edge()` in `method4.c`, for value, gradient
   and Hessian. `gap_third()` gets the third derivative of the wall formula by a difference.
 - Get the value and gradient of a constraint at a vertex from `eval_constr()` in

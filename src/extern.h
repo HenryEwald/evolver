@@ -1632,6 +1632,10 @@ struct sp_entry { int row,col;
 struct sp_block { int row,col;   /* upper left corner */
                   short rows,cols;
                 };
+extern int hess_reuse_mode; /* EVOLVER_HESS_REUSE; see sp_keep_blocks() */
+#define HESS_REUSE_OFF   0
+#define HESS_REUSE_ON    1
+#define HESS_REUSE_CHECK 2
 extern int blas_flag; /* whether to use BLAS */
 extern int augmented_hessian_flag; /* whether to use augmented Hessian */
                                    /* -1 for unset                     */
@@ -1665,6 +1669,11 @@ struct linsys { int flags;  /* status bits, see below */
                 REAL *con_columns; /* constraint gradients by row, then
                                       constraint, if there are few */
                 int con_count;     /* numbers in a row of it */
+                int block_keep;    /* see sp_keep_blocks() */
+                int *places;       /* place in block_values for each call
+                                      of sp_block_place() */
+                int place_count,place_max; /* used and allocated */
+                int place_at;      /* next call, if they are repeated */
                 /* sparse storage of original matrix in upper triangle */
                 int *IA;    /* row starts (unpermuted) */
                 int *JA;    /* columns of each entry, starting on diag */
@@ -2749,7 +2758,8 @@ enum perf_phase { PERF_ITERATE, PERF_LINE_SEARCH, PERF_ENERGY, PERF_FORCE,
 enum perf_counter { PERF_QUANT_PASSES, PERF_CONTENT_PASSES,
   PERF_ENERGY_PASSES, PERF_TREE_WALKS, PERF_TAPE_RUNS, PERF_ELEMENTS_VISITED,
   PERF_THREAD_LAUNCHES, PERF_MEM_MUTEX, PERF_WEB_LOCKS, PERF_WEB_UNLOCKS,
-  PERF_BIG_ELEMENTS, PERF_COUNTERS };
+  PERF_BIG_ELEMENTS, PERF_HESS_BLOCKS_KEPT, PERF_HESS_PLACES_KEPT,
+  PERF_HESS_ORDER_KEPT, PERF_COUNTERS };
 extern int perf_enabled;
 #define PERF_BEGIN(phase) { if ( perf_enabled ) perf_begin(phase); }
 #define PERF_END(phase)   { if ( perf_enabled ) perf_end(phase); }
