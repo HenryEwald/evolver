@@ -10,6 +10,8 @@ writes a log to -Out. Prints one line per part; exit code 1 if any part fails.
 
 Compare a roundoff change with the frozen baseline (the default), and an
 identical change with a build of the previous commit (-Base).
+-IgnoreMemory leaves the "Total data memory" lines out of the identical class, for a
+change that uses more or less memory on purpose.
 .EXAMPLE
 scripts/perf/gate.ps1 -Level quick -Class identical
 #>
@@ -17,6 +19,7 @@ scripts/perf/gate.ps1 -Level quick -Class identical
 param(
     [Parameter(Mandatory)][ValidateSet('quick','phase')][string]$Level,
     [ValidateSet('identical','roundoff')][string]$Class = 'roundoff',
+    [switch]$IgnoreMemory,
     [string]$Base,
     [string]$New,
     [string]$Out,
@@ -43,6 +46,7 @@ function Add-Part([string]$Name, [string]$File, [string]$Arguments, [int]$Load =
 }
 
 $parity = "-3 $perf/parity.py --base `"$Base`" --new `"$New`" --class $Class"
+if ($IgnoreMemory) {$parity += ' --ignore-memory'}
 if ($Level -eq 'quick') {
     Add-Part 'parity' 'py' "$parity --quick" 8
 } else {

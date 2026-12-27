@@ -258,6 +258,8 @@ CASES = {
                              'reverse_orientation facets']),
     'simplex-3d': (sample('simplex3.fe'), ['r', 'u', *ORDER, 'reverse_orientation facets', 'l .5', 't .3', 'reload']),
     'torus': (sample('twointor.fe'), ['r', *ORDER, 'y 1', *FLIP, 'l .15', 't .15', 'reload', 'delete edges[5]']),
+    'torus-wraps': (sample('twointor.fe'), ['r', SAME + 'wrap_vertex(1,1)', SAME + 'wrap_vertex(9,2)', FREE,
+                                        SAME + 'set edges[3] wrap 1', 'reload']),
     'torus-open': (sample('twointor.fe'), ['r', FREE, BUMP, 'u', 'n .5', 'dissolve facets[3]', 'detorus']),
     'torus-quadratic': (sample('twointor.fe'), ['quadratic', 'r', 'y 2', *ORDER, *FLIP, 'reload']),
     'torus-lagrange': (sample('twointor.fe'), ['lagrange 3', FREE, *ORDER, *FLIP, 'y 3', 'reload']),

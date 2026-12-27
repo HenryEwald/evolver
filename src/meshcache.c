@@ -12,20 +12,24 @@
 *           ordinal of the element and holds IDs for its positive side:
 *
 *             facet  FACET_VERTS vertices and FACET_EDGES signed edges, in
-*                    the order of get_facet_verts(); front and back body
+*                    the order of get_facet_verts(); front and back body;
+*                    with symmetry in soap films, the wraps of the edges
 *             edge   tail and head vertex
 *
-*           mesh_facet_order lists the facets in the order of FOR_ALL_FACETS.
+*           mesh_facet_order lists the facets in the order of FOR_ALL_FACETS,
+*           and mesh_edge_order the edges in that of FOR_ALL_EDGES.
 *
 *           In the string model only edges and bodies are kept, since a
 *           facet can have any number of edges.  In the simplex model a facet
 *           has web.dimension+1 vertices and no edges.  Lagrange facets keep
 *           their corners; their control points are already an array, see
-*           get_facet_vertices().  Edge wraps are not kept.
+*           get_facet_vertices().
 *
 *           The cache is valid while top_timestamp and the largest ordinals
 *           stay the same.  So everything that changes a link, frees an
-*           element or reorders storage must raise top_timestamp.
+*           element or reorders storage must raise top_timestamp.  A new
+*           wrap changes no link, so set_edge_wrap() clears
+*           mesh_cache_valid instead.
 *
 *  Use:     The thread that runs commands calls mesh_cache_ready() before a
 *           pass over the elements starts, never inside one.  If it returns
@@ -43,6 +47,8 @@
 #include "include.h"
 
 static int mesh_cache_max_ord[NUMELEMENTS];
+static int mesh_cache_wraps;    /* whether mesh_facet_wlist is filled */
+#define MESH_WANT_WRAPS (web.symmetry_flag && (web.representation == SOAPFILM))
 
 /*****************************************************************
 *
@@ -128,6 +134,7 @@ static void mesh_cache_grow(
 
 static void mesh_cache_build(void)
 { static int vlist_alloc,elist_alloc,blist_alloc,edge_alloc,order_alloc;
+  static int edge_order_alloc,wlist_alloc;
   int fcount = web.skel[FACET].max_ord + 1;
   int ecount = web.skel[EDGE].max_ord + 1;
   int type;
@@ -152,6 +159,17 @@ static void mesh_cache_build(void)
   mesh_cache_grow(&mesh_facet_blist,&blist_alloc,2*fcount);
   mesh_cache_grow(&mesh_edge_vlist,&edge_alloc,2*ecount);
   mesh_cache_grow(&mesh_facet_order,&order_alloc,fcount);
+  mesh_cache_grow(&mesh_edge_order,&edge_order_alloc,ecount);
+  mesh_cache_wraps = MESH_WANT_WRAPS;
+  if ( mesh_cache_wraps && (fcount*FACET_EDGES > wlist_alloc) )
+  { int need = fcount*FACET_EDGES + fcount;
+    if ( mesh_facet_wlist ) list_free((char*)mesh_facet_wlist,ETERNAL_BLOCK);
+    mesh_facet_wlist = NULL;
+    wlist_alloc = 0;
+    mesh_facet_wlist = (WRAPTYPE*)my_list_calloc(need,sizeof(WRAPTYPE),
+                                                 ETERNAL_BLOCK);
+    wlist_alloc = need;
+  }
 
   mesh_facet_count = 0;
   FOR_ALL_FACETS(f_id)
@@ -159,9 +177,20 @@ static void mesh_cache_build(void)
     mesh_facet_order[mesh_facet_count++] = f_id;
     live_facet_links(f_id,mesh_facet_vlist + ord*mesh_facet_verts,
                      mesh_facet_elist + ord*mesh_facet_edges);
+    if ( mesh_cache_wraps )
+    { int i;
+      for ( i = 0 ; i < FACET_EDGES ; i++ )
+      { edge_id ee_id = mesh_facet_elist[ord*FACET_EDGES+i];
+        mesh_facet_wlist[ord*FACET_EDGES+i] = 
+                           valid_id(ee_id) ? get_edge_wrap(ee_id) : 0;
+      }
+    }
     mesh_facet_blist[2*ord] = get_facet_body(f_id);
     mesh_facet_blist[2*ord+1] = get_facet_body(inverse_id(f_id));
   }
+
+  mesh_edge_count = 0;
+  FOR_ALL_EDGES(e_id) mesh_edge_order[mesh_edge_count++] = e_id;
 
   /* the edge of a one-dimensional simplex surface is a single vertex */
   if ( (web.representation != SIMPLEX) || (web.dimension > 1) )
@@ -208,6 +237,13 @@ static void mesh_cache_compare(void)
         if ( !equal_id(v[i],vv[i]) ) what = "vertices";
       for ( i = 0 ; i < mesh_facet_edges ; i++ )
         if ( !equal_id(e[i],ee[i]) ) what = "edges";
+      if ( mesh_cache_wraps )
+      { WRAPTYPE w[FACET_EDGES];
+        mesh_get_facet_wraps(ff_id,w);
+        for ( i = 0 ; i < FACET_EDGES ; i++ )
+          if ( valid_id(e[i]) && (w[i] != get_edge_wrap(e[i])) )
+            what = "wraps";
+      }
       if ( !equal_id(get_facet_body(ff_id),mesh_get_facet_body(ff_id)) )
         what = "body";
       if ( what ) { bad_id = ff_id; break; }
@@ -217,6 +253,17 @@ static void mesh_cache_compare(void)
 
   if ( !what && (n != mesh_facet_count) )
   { what = "place in the order"; bad_id = mesh_facet_order[n]; }
+
+  if ( !what )
+  { n = 0;
+    FOR_ALL_EDGES(e_id)
+    { if ( (n >= mesh_edge_count) || !equal_id(mesh_edge_order[n],e_id) )
+      { what = "place in the order"; bad_id = e_id; break; }
+      n++;
+    }
+    if ( !what && (n != mesh_edge_count) )
+    { what = "place in the order"; bad_id = mesh_edge_order[n]; }
+  }
 
   if ( !what && ((web.representation != SIMPLEX) || (web.dimension > 1)) )
     FOR_ALL_EDGES(e_id)
@@ -244,7 +291,7 @@ static void mesh_cache_compare(void)
 *
 *  Function: mesh_cache_check_facet()
 *
-*  Purpose:  Compare the cached vertices of one facet with the live links.
+*  Purpose:  Compare the cached vertices and wraps of one facet with the live links.
 *            For check mode, where a function uses the cache outside of a
 *            pass.  Raises an error if they differ.
 */
@@ -252,12 +299,15 @@ static void mesh_cache_compare(void)
 void mesh_cache_check_facet(facet_id f_id)
 { vertex_id v[MAXCOORD+1],vv[MAXCOORD+1];
   edge_id e[FACET_EDGES];
+  WRAPTYPE w[FACET_EDGES];
   int i;
 
   live_facet_links(f_id,v,e);
   mesh_get_facet_verts(f_id,vv);
+  if ( mesh_cache_wraps ) mesh_get_facet_wraps(f_id,w);
   for ( i = 0 ; i < mesh_facet_verts ; i++ )
-    if ( !equal_id(v[i],vv[i]) )
+    if ( !equal_id(v[i],vv[i]) 
+         || (mesh_cache_wraps && (w[i] != get_edge_wrap(e[i]))) )
     { sprintf(errmsg,
         "Internal error: Mesh cache is out of date for facet %s.\n",
            ELNAME(f_id));
@@ -272,7 +322,8 @@ void mesh_cache_check_facet(facet_id f_id)
 *  Purpose:  Make the cache agree with the surface.  To be called by the
 *            thread that runs commands, before a pass starts.
 *
-*  Return:   1 if the cache can be used, 0 if it is off.
+*  Return:   1 if the cache can be used, 0 if it is off or the model is not
+*            a soap film.
 */
 
 int mesh_cache_ready(void)
@@ -280,9 +331,13 @@ int mesh_cache_ready(void)
   int stale;
 
   if ( mesh_cache_mode == MESH_CACHE_OFF ) return 0;
+  /* no string or simplex loop reads the cache, so do not pay for it */
+  if ( (web.representation != SOAPFILM) && (mesh_cache_mode != MESH_CACHE_CHECK) )
+    return 0;
   stale = !mesh_cache_valid || (mesh_cache_timestamp != top_timestamp);
   for ( type = 0 ; type < NUMELEMENTS ; type++ )
     if ( mesh_cache_max_ord[type] != web.skel[type].max_ord ) stale = 1;
+  if ( mesh_cache_wraps != MESH_WANT_WRAPS ) stale = 1;
   if ( stale ) mesh_cache_build();
   if ( mesh_cache_mode == MESH_CACHE_CHECK ) mesh_cache_compare();
   return 1;
@@ -326,6 +381,31 @@ void mesh_get_facet_edges(
   else
   { e[0] = list[0]; e[1] = list[1]; e[2] = list[2]; }
 } /* end mesh_get_facet_edges() */
+
+/*****************************************************************
+*
+*  Function: mesh_get_facet_wraps()
+*
+*  Purpose:  Get the wraps of the signed edges of an oriented facet, as
+*            get_fe_wrap() gives them.  Only with symmetry, in soap films.
+*/
+
+void mesh_get_facet_wraps(
+  facet_id f_id,
+  WRAPTYPE *w     /* FACET_EDGES of them */
+)
+{ WRAPTYPE *list = mesh_facet_wlist + ordinal(f_id)*FACET_EDGES;
+  int i;
+
+  if ( inverted(f_id) )
+  { edge_id e[FACET_EDGES];
+    mesh_get_facet_edges(f_id,e);
+    for ( i = 0 ; i < FACET_EDGES ; i++ ) 
+      w[i] = valid_id(e[i]) ? get_edge_wrap(e[i]) : 0;
+  }
+  else
+    for ( i = 0 ; i < FACET_EDGES ; i++ ) w[i] = list[i];
+} /* end mesh_get_facet_wraps() */
 
 /*****************************************************************
 *

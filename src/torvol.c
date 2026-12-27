@@ -16,11 +16,36 @@
 
 #include "include.h"
 
+/* one facet's part of the body volumes */
+static void torvol_facet(
+  facet_id f_id,
+  struct qinfo *f_info  /* for calling q_facet_torus_volume */
+)
+{ body_id b0_id,b1_id;    /* facet adjacent bodies */
+  REAL t;     /* accumulator for this facet */
+  int cached = mesh_cache_current();
+
+  if ( get_fattr(f_id) & NONCONTENT ) return;
+
+  /* find adjacent bodies */
+  b0_id = cached ? mesh_get_facet_body(f_id) : get_facet_body(f_id);
+  b1_id = cached ? mesh_get_facet_body(facet_inverse(f_id))
+                 : get_facet_body(facet_inverse(f_id));
+  if ( !valid_id(b0_id) && !valid_id(b1_id) ) return;
+
+  f_info->id = f_id;
+  q_facet_setup(NULL,f_info,NEED_SIDE|TORUS_MODULO_MUNGE|ORIENTABLE_METHOD);
+  t = q_facet_torus_volume(f_info);
+  if ( valid_id(b0_id) )
+    add_body_volume(b0_id,t);
+  if ( valid_id(b1_id) )
+    add_body_volume(b1_id,-t);
+} // end torvol_facet()
+
 void torvol()
 {
   facet_id f_id;    /* main facet iterator */
   body_id b_id;
-  body_id b0_id,b1_id;    /* facet adjacent bodies */
   struct qinfo *f_info = &(GET_THREAD_DATA->q_info); /* for calling q_facet_torus_volume */
 
   if ( f_info->xx == NULL )
@@ -34,26 +59,11 @@ void torvol()
       set_facet_area(f_id,0.0);
   }
 
-  FOR_ALL_FACETS(f_id)
-  {
-    REAL t;     /* accumulator for this facet */
-
-    if ( get_fattr(f_id) & NONCONTENT ) continue;
-
-    /* find adjacent bodies */
-    b0_id = get_facet_body(f_id);
-    b1_id = get_facet_body(facet_inverse(f_id));
-    if ( !valid_id(b0_id) && !valid_id(b1_id) ) continue;
-
-    f_info->id = f_id;
-    q_facet_setup(NULL,f_info,NEED_SIDE|TORUS_MODULO_MUNGE|ORIENTABLE_METHOD);
-    t = q_facet_torus_volume(f_info);
-    if ( valid_id(b0_id) )
-        add_body_volume(b0_id,t);
-    if ( valid_id(b1_id) )
-        add_body_volume(b1_id,-t);
-
-  }
+  if ( mesh_cache_current() )
+    MESH_FOR_ALL_FACETS(f_id,torvol_facet(f_id,f_info))
+  else
+    FOR_ALL_FACETS(f_id)
+      torvol_facet(f_id,f_info);
 } // end torvol()
 
 
@@ -96,9 +106,13 @@ REAL q_facet_torus_volume(struct qinfo *f_info)
   vol *= (u[0][2]+u[1][2]+u[2][2])/6;
 
   /* add corrections due to wraps */
-  fe = get_facet_fe(f_info->id);
-  for ( i = 0 ; i < FACET_EDGES ; i++, fe = get_next_edge(fe) )
-     w[i] = get_fe_wrap(fe);
+  if ( mesh_cache_current() )
+    mesh_get_facet_wraps(f_info->id,w);
+  else
+  { fe = get_facet_fe(f_info->id);
+    for ( i = 0 ; i < FACET_EDGES ; i++, fe = get_next_edge(fe) )
+      w[i] = get_fe_wrap(fe);
+  }
 
 if ( f_info->wraps[0] )
 { sprintf(errmsg,"Base vertex of facet %s has nonzero wrap in facet_torus_volume.\n",
@@ -204,9 +218,13 @@ REAL q_facet_torus_volume_grad(struct qinfo *f_info)
   ugrad[2][1] = zsum*(u[1][0]-u[0][0]);
   ugrad[2][2] = ssum/6;
   /* add corrections due to wraps */
-  fe = get_facet_fe(f_info->id);
-  for ( i = 0 ; i < FACET_EDGES ; i++, fe = get_next_edge(fe) )
-     w[i] = get_fe_wrap(fe);
+  if ( mesh_cache_current() )
+    mesh_get_facet_wraps(f_info->id,w);
+  else
+  { fe = get_facet_fe(f_info->id);
+    for ( i = 0 ; i < FACET_EDGES ; i++, fe = get_next_edge(fe) )
+      w[i] = get_fe_wrap(fe);
+  }
 
   allwrap = WR(w[0],2)+(WR(w[1],2)<<TWRAPBITS)+(WR(w[2],2)<<(2*TWRAPBITS));
   switch ( allwrap )

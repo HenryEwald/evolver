@@ -61,8 +61,8 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 4 Accuracy gate | done | `812d3637` | `validation/engine-overhaul/task-04-accuracy-gate/checks.txt`; `scripts/perf/gate.ps1` |
 | 5 Link-time optimization | done | `771995ae` | 10.9% on the geometric mean; `validation/engine-overhaul/task-05-link-time-optimization/checks.txt` |
 | 6 Topology cache | done | `d8d34cd1`, `eb955c38` | `validation/engine-overhaul/task-06-topology-cache/` (`stamp-audit.md`, `checks.txt`); `scripts/meshcache-check.py` |
-| 7 Linear film loops | done | `af6d85f2` and this commit | cube7 2.48 times as fast as the baseline; `validation/engine-overhaul/task-07-linear-film-loops/checks.txt` |
-| 8 Other models | todo | | |
+| 7 Linear film loops | done | `af6d85f2`, `d6b69b15` | cube7 2.48 times as fast as the baseline; `validation/engine-overhaul/task-07-linear-film-loops/checks.txt` |
+| 8 Other models | done | this commit | cube7 2.77 and twointor5 2.08 times as fast as the baseline; phase C target met; `validation/engine-overhaul/task-08-other-models/checks.txt` |
 | 9 Formula values | todo | | |
 | 10 First derivatives | todo | | |
 | 11 Second derivatives | todo | | |
@@ -95,6 +95,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 |---|---|---|---|---|---|
 | A | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
 | B | 1.11 | 1.14 | 1.10 | 1.12 | not measured |
+| C | 1.14 | 1.15 | 1.12 | 2.77 | not measured |
 
 ## Known failures at the baseline
 None.
@@ -127,7 +128,12 @@ None.
 | 10 | Loops go through `MESH_FOR_ALL_FACETS`, which prefetches the facets due next | Most of the time was waiting for memory |
 | 10 | The film functions use the cache only without symmetry | Wraps need the facetedges in any case; `twointor5` got 11% slower |
 | 10 | Vertex loops in `fixvol.c` stay as they are | They follow no links |
+| 11 | `set_edge_wrap()` clears `mesh_cache_valid` and leaves `top_timestamp` alone | A new wrap changes no link, so other lists need no rebuild |
+| 11 | The cache now also serves models with symmetry (reverses a decision of session 10) | With the wraps cached no facetedge is read; `twointor5` takes 0.55 of its T7 time |
+| 11 | String, simplex, quadratic and Lagrange loops keep the old path; the cache is not built for strings and simplices | None of the models in card 8 uses them above 5% link time |
+| 11 | `gate.ps1` has `-IgnoreMemory`, off by default | It passes `--ignore-memory` to `parity.py`; the cache is counted in "Total data memory" |
 
 ## Tried and dropped
 | Session | What | Result |
 |---|---|---|
+| 11 | Packed array of vertex coordinates for each pass | mound6 5.2%, quad8 2.6%, twointor5 1.9%, cube7 0%; the card asks for two models above 5% |

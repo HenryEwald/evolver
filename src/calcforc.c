@@ -61,6 +61,36 @@ void thread_calc_facet_forces()
 
 /*******************************************************************
 *
+*  Functions: film_edge_energy(), film_edge_force(), film_edge_content()
+*
+*  Purpose:  What one edge adds in the soap film model.  Most edges add
+*            nothing and are left after a look at their attributes.
+*/
+
+static void film_edge_energy(edge_id e_id)
+{ ATTR attr = get_eattr(e_id);
+  if ( (attr & BDRY_ENERGY) && (attr & CONSTRAINT) )
+    calc_constr_energy_e(e_id);
+  if ( attr & DENSITY )
+    (*calc_edge_energy)(e_id);  /* for triple line energies */
+}
+
+static void film_edge_force(edge_id e_id)
+{ ATTR attr = get_eattr(e_id);
+  if ( attr & DENSITY )
+    (*calc_edge_forces)(e_id);  /* for triple line energies */
+  if ( (attr & BDRY_ENERGY) && (attr & CONSTRAINT) )
+    calc_constr_force_e(e_id);
+}
+
+static void film_edge_content(edge_id e_id)
+{ ATTR attr = get_eattr(e_id);
+  if ( (attr & BDRY_CONTENT) && (attr & CONSTRAINT) )
+    calc_constr_content_e(e_id);
+}
+
+/*******************************************************************
+*
 *  Function: calc_energy()
 *
 *  Purpose:  Wrapper for total energy calculation.    
@@ -183,15 +213,11 @@ void local_calc_energy()
        (*calc_facet_energy)(f_id,ALL_ENERGIES);
     }
 
-    FOR_ALL_EDGES(e_id)
-    { ATTR attr = get_eattr(e_id);
-      if ( attr & BDRY_ENERGY ) 
-        { if ( attr & CONSTRAINT )
-              calc_constr_energy_e(e_id);
-        }
-      if ( attr & DENSITY )
-        (*calc_edge_energy)(e_id);  /* for triple line energies */
-    }
+    if ( mesh_cache_current() )
+      MESH_FOR_ALL_EDGES(e_id,film_edge_energy(e_id))
+    else
+      FOR_ALL_EDGES(e_id)
+        film_edge_energy(e_id);
   } /* end SOAPFILM */
 
   if ( VERTEX_CURV ) 
@@ -359,14 +385,11 @@ void local_calc_force()
   }
   else /* SOAPFILM */
   { PERF_VISIT(EDGE);
-    FOR_ALL_EDGES(e_id)
-    { ATTR attr = get_eattr(e_id);
-     if ( attr & DENSITY )
-       (*calc_edge_forces)(e_id);  /* for triple line energies */
-     if ( !(attr & BDRY_ENERGY) ) continue;
-     if ( attr & CONSTRAINT )
-       calc_constr_force_e(e_id);
-    }
+    if ( mesh_cache_current() )
+      MESH_FOR_ALL_EDGES(e_id,film_edge_force(e_id))
+    else
+      FOR_ALL_EDGES(e_id)
+        film_edge_force(e_id);
   }
 
   if ( web.representation == SIMPLEX )
@@ -833,13 +856,11 @@ void  local_calc_content (
 
       if ( threadflag )
         thread_launch(TH_CALC_EDGE_CON_VOLUME,EDGE);
+      else if ( mesh_cache_current() )
+        MESH_FOR_ALL_EDGES(e_id,film_edge_content(e_id))
       else
-      FOR_ALL_EDGES(e_id)
-      { ATTR attr = get_eattr(e_id);
-        if ( !(attr & BDRY_CONTENT) ) continue;
-        if ( attr & CONSTRAINT )
-          calc_constr_content_e(e_id);
-      }
+        FOR_ALL_EDGES(e_id)
+          film_edge_content(e_id);
     }
   }
 

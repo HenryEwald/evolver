@@ -3940,7 +3940,7 @@ void q_facet_setup(
     { for ( i = 0 ; i < FACET_VERTS ; i++ )
         f_info->x[i] = f_info->xx[i];
       get_facet_verts(f_info->id,f_info->x,f_info->wraps);  /* in tail order */
-      if ( mesh_cache_current() && !web.symmetry_flag )
+      if ( mesh_cache_current() )
         mesh_get_facet_verts(f_info->id,f_info->v);
       else for ( i = 0 ; i < FACET_EDGES ; i++ )
       { 

@@ -1627,6 +1627,9 @@ body_id *mesh_facet_blist;       /* front and back body for each facet */
 vertex_id *mesh_edge_vlist;      /* tail and head for each edge */
 facet_id *mesh_facet_order;      /* the facets as FOR_ALL_FACETS gives them */
 int mesh_facet_count;            /* how many there are */
+WRAPTYPE *mesh_facet_wlist;      /* wraps of the edges, with symmetry only */
+edge_id *mesh_edge_order;        /* edges in the order of FOR_ALL_EDGES */
+int mesh_edge_count;             /* how many there are */
 int mesh_cache_valid;            /* whether the arrays were ever complete */
 long mesh_cache_timestamp;       /* top_timestamp when they were filled */
 

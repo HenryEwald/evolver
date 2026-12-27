@@ -158,6 +158,7 @@ edge_id e_id;
 WRAPTYPE  wrap;
 {
  *EINT(e_id,E_WRAP_ATTR) =  inverted(e_id)  ? (*sym_inverse)(wrap) : wrap ;
+ mesh_cache_valid = 0;  /* it holds wraps; no link has changed */
 }
 
 INLINE WRAPTYPE get_edge_wrap(e_id)

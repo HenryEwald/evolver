@@ -46,7 +46,7 @@ void facet_energy_l(
   vertex_id v_id[FACET_VERTS];
   REAL ss,st,tt;
   REAL det;
-  int cached = mesh_cache_current() && !web.symmetry_flag;
+  int cached = mesh_cache_current();
 #ifdef THREADS
   struct thread_data *data = GET_THREAD_DATA;
 #endif
@@ -164,7 +164,7 @@ void facet_force_l(facet_id f_id)
   body_id b_id;
   REAL density = get_facet_density(f_id);
   vertex_id v_id[FACET_VERTS];
-  int cached = mesh_cache_current() && !web.symmetry_flag;
+  int cached = mesh_cache_current();
   REAL unwrap_x[FACET_VERTS][MAXCOORD];
   WRAPTYPE wraps[FACET_VERTS];
   REAL forces[FACET_VERTS][MAXCOORD];  /* total forces from this facet */
@@ -330,7 +330,7 @@ void facet_volume_l(facet_id f_id)
   body_id b_id0,b_id1;
   facetedge_id fe_id;
   REAL vol;
-  int cached = mesh_cache_current() && !web.symmetry_flag;
+  int cached = mesh_cache_current();
      
   if ( get_fattr(f_id) & NONCONTENT ) return;
 
@@ -354,7 +354,7 @@ void facet_volume_l(facet_id f_id)
   { REAL *x[FACET_VERTS];
     REAL xx[FACET_VERTS][MAXCOORD];
     int i;
-    if ( cached )
+    if ( cached && !web.symmetry_flag )
     { /* the coordinates can be used in place */
       vertex_id v[FACET_VERTS];
       mesh_get_facet_verts(f_id,v);
@@ -403,7 +403,7 @@ static void film_grad_facet_l(
   REAL normal[MAXCOORD];
   REAL *x[FACET_VERTS];  /* coordinates of vertices */
   REAL unwrap_x[FACET_VERTS][MAXCOORD];
-  int cached = mesh_cache_current() && !web.symmetry_flag;
+  int cached = mesh_cache_current();
   WRAPTYPE wraps[3];
 
     int_val = ordinal(get_original(f_id))+1;  /* for eval  of file parameters */
@@ -421,10 +421,14 @@ static void film_grad_facet_l(
       vertex_id v_ids[FACET_EDGES];
       
       /* get basic info */ 
-      fe = get_facet_fe(f_id);
-      for ( i = 0 ; i < FACET_EDGES ; i ++ )
-      { v_ids[i] = get_fe_tailv(fe);
-        fe = get_next_edge(fe);
+      if ( cached )
+        mesh_get_facet_verts(f_id,v_ids);
+      else
+      { fe = get_facet_fe(f_id);
+        for ( i = 0 ; i < FACET_EDGES ; i ++ )
+        { v_ids[i] = get_fe_tailv(fe);
+          fe = get_next_edge(fe);
+        }
       }
 
       f_info->id = f_id;
@@ -514,7 +518,7 @@ static void film_grad_facet_l(
     {
       vertex_id v[3];
       /* get side vectors */
-      if ( cached )
+      if ( cached && !web.symmetry_flag )
       { /* sides and heads, starting with the first edge */
         vertex_id vv[FACET_VERTS];
         mesh_get_facet_verts(f_id,vv);
@@ -645,15 +649,14 @@ void film_grad_l()
 
 /*******************************************************************
 *
-*  Function: film_constr_grad()
+*  Function: film_constr_grad_edge()
 *
-*  Purpose: Add cell volume gradients due to constraint integrals.
-*          And quantity integrals.
+*  Purpose: Add one edge's part to the cell volume gradients due to
+*          constraint integrals.
 */
 
-void film_constr_grad()
+static void film_constr_grad_edge(edge_id e_id)
 {
-  edge_id e_id;
   REAL side[MAXCOORD];
   REAL tgrad[MAXCOORD];  
   REAL hgrad[MAXCOORD];  
@@ -667,69 +670,85 @@ void film_constr_grad()
   vertex_id headv,tailv;
   int min_rank,max_rank;
 
-  FOR_ALL_EDGES(e_id)
-  {
-    vertex_id v[2];
-    REAL grads[2][MAXCOORD];
-    ATTR attr = get_eattr(e_id);
-    conmap_t *conmap = get_e_constraint_map(e_id); /* only hit constraints */
+  vertex_id v[2];
+  REAL grads[2][MAXCOORD];
+  ATTR attr = get_eattr(e_id);
+  conmap_t *conmap;
 
-    if ( attr & FIXED ) continue;
-    if ( !(attr & CONSTRAINT) ) continue;
+  if ( attr & FIXED ) return;
+  if ( !(attr & CONSTRAINT) ) return;
 
-    headv = get_edge_headv(e_id);
-    tailv = get_edge_tailv(e_id);
-    tcoord = get_coord(tailv);
-    hcoord = get_coord(headv);
-    int_val = ordinal(get_original(e_id))+1;  /* for eval  of file parameters */
-    for ( j = 0 ; j < SDIM ; j++ )
-         side[j] = hcoord[j] - tcoord[j];
-    if ( !(attr & BDRY_CONTENT) ) continue;
+  headv = get_edge_headv(e_id);
+  tailv = get_edge_tailv(e_id);
+  tcoord = get_coord(tailv);
+  hcoord = get_coord(headv);
+  int_val = ordinal(get_original(e_id))+1;  /* for eval  of file parameters */
+  for ( j = 0 ; j < SDIM ; j++ )
+       side[j] = hcoord[j] - tcoord[j];
+  if ( !(attr & BDRY_CONTENT) ) return;
 
-    if ( web.modeltype == QUADRATIC ) 
-    { constr_vol_grad_q(e_id);
-      continue;
-    }
-    else if ( web.modeltype == LAGRANGE )
-      kb_error(1036,"constr_vol_grad(): Cannot do LAGRANGE model.\n",RECOVERABLE);
-
-    if ( attr & NEGBOUNDARY ) sign = -1;
-    else sign = 1;
-    if ( inverted(e_id) ) sign = -sign;
-
-    content_rank_range(conmap,0,&min_rank,&max_rank);
-    v[0] = tailv; v[1] = headv;
-
-    for ( j = 1 ; j <= (int)conmap[0] ; j++ )
-    {
-      constr = get_constraint(conmap[j]);
-      if ( constr->compcount != SDIM ) continue;
-      if ( !(constr->attr & CON_CONTENT) ) continue;
-      for ( i = 0 ; i < SDIM ; i++ )
-        tgrad[i] = hgrad[i] = 0.0;
-      for ( m = 0 ; m <  gauss1D_num ; m++ )
-      {
-        for ( i = 0 ; i < SDIM ; i++ )
-           midpt[i] = gauss1Dpt[m]*hcoord[i] + (1 - gauss1Dpt[m])*tcoord[i];
-        for ( i = 0 ; i < SDIM ; i++ )
-           eval_all(constr->convect[i],midpt,SDIM,&green[i],
-                                     green_deriv[i],e_id);
-        for ( i = 0 ; i < SDIM ; i++ )
-        { 
-          for ( k = 0,grad = 0.0 ; k < SDIM ; k++ )
-            grad += side[k]*green_deriv[k][i];
-          tgrad[i] += sign*gauss1Dwt[m]*((1-gauss1Dpt[m])*grad - green[i]);
-          hgrad[i] += sign*gauss1Dwt[m]*(gauss1Dpt[m]*grad + green[i]);
-        }
-      }
-      for ( i = 0 ; i < SDIM ; i++ )
-      { grads[0][i] = tgrad[i];
-        grads[1][i] = hgrad[i];
-      }
-      add_content_grad(e_id,v,grads,2,constr->content_rank >= max_rank,
-          constr->content_rank <= min_rank);
-    }
-
+  if ( web.modeltype == QUADRATIC ) 
+  { constr_vol_grad_q(e_id);
+    return;
   }
+  else if ( web.modeltype == LAGRANGE )
+    kb_error(1036,"constr_vol_grad(): Cannot do LAGRANGE model.\n",RECOVERABLE);
+
+  if ( attr & NEGBOUNDARY ) sign = -1;
+  else sign = 1;
+  if ( inverted(e_id) ) sign = -sign;
+
+  conmap = get_e_constraint_map(e_id); /* only hit constraints */
+  content_rank_range(conmap,0,&min_rank,&max_rank);
+  v[0] = tailv; v[1] = headv;
+
+  for ( j = 1 ; j <= (int)conmap[0] ; j++ )
+  {
+    constr = get_constraint(conmap[j]);
+    if ( constr->compcount != SDIM ) continue;
+    if ( !(constr->attr & CON_CONTENT) ) continue;
+    for ( i = 0 ; i < SDIM ; i++ )
+      tgrad[i] = hgrad[i] = 0.0;
+    for ( m = 0 ; m <  gauss1D_num ; m++ )
+    {
+      for ( i = 0 ; i < SDIM ; i++ )
+         midpt[i] = gauss1Dpt[m]*hcoord[i] + (1 - gauss1Dpt[m])*tcoord[i];
+      for ( i = 0 ; i < SDIM ; i++ )
+         eval_all(constr->convect[i],midpt,SDIM,&green[i],
+                                   green_deriv[i],e_id);
+      for ( i = 0 ; i < SDIM ; i++ )
+      { 
+        for ( k = 0,grad = 0.0 ; k < SDIM ; k++ )
+          grad += side[k]*green_deriv[k][i];
+        tgrad[i] += sign*gauss1Dwt[m]*((1-gauss1Dpt[m])*grad - green[i]);
+        hgrad[i] += sign*gauss1Dwt[m]*(gauss1Dpt[m]*grad + green[i]);
+      }
+    }
+    for ( i = 0 ; i < SDIM ; i++ )
+    { grads[0][i] = tgrad[i];
+      grads[1][i] = hgrad[i];
+    }
+    add_content_grad(e_id,v,grads,2,constr->content_rank >= max_rank,
+        constr->content_rank <= min_rank);
+  }
+} /* end film_constr_grad_edge() */
+
+/*******************************************************************
+*
+*  Function: film_constr_grad()
+*
+*  Purpose: Add cell volume gradients due to constraint integrals.
+*          And quantity integrals.
+*/
+
+void film_constr_grad()
+{
+  edge_id e_id;
+
+  if ( mesh_cache_ready() )
+    MESH_FOR_ALL_EDGES(e_id,film_constr_grad_edge(e_id))
+  else
+    FOR_ALL_EDGES(e_id)
+      film_constr_grad_edge(e_id);
 }  /* end film_constr_grad() */
 

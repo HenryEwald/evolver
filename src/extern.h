@@ -2641,6 +2641,9 @@ extern body_id *mesh_facet_blist;
 extern vertex_id *mesh_edge_vlist;
 extern facet_id *mesh_facet_order;
 extern int mesh_facet_count;
+extern WRAPTYPE *mesh_facet_wlist;
+extern edge_id *mesh_edge_order;
+extern int mesh_edge_count;
 extern int mesh_cache_valid;
 extern long mesh_cache_timestamp;
 /* Whether the arrays agree with the links.  Can be asked from every thread. */
@@ -2684,6 +2687,18 @@ extern long mesh_cache_timestamp;
   } \
 }
 /* At the start of a pass that does not use the cache itself */
+/* Same for FOR_ALL_EDGES.  Only the attributes are fetched ahead, since most
+   edge loops skip nearly every edge after looking at them. */
+#define MESH_FOR_ALL_EDGES(e_id,action) \
+{ int mesh_n; \
+  for ( mesh_n = 0 ; mesh_n < mesh_edge_count ; mesh_n++ ) \
+  { if ( mesh_n + MESH_AHEAD < mesh_edge_count ) \
+      MESH_PREFETCH(&eptr(mesh_edge_order[mesh_n+MESH_AHEAD])->attr); \
+    e_id = mesh_edge_order[mesh_n]; \
+    action; \
+  } \
+}
+
 #define MESH_CACHE_AUDIT \
   { if ( mesh_cache_mode == MESH_CACHE_CHECK ) mesh_cache_ready(); }
 

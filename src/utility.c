@@ -2964,10 +2964,21 @@ void get_facet_verts(
     return;
   }
 
-  if ( !web.symmetry_flag && mesh_cache_current() && mesh_facet_edges )
+  if ( mesh_cache_current() && mesh_facet_edges )
   { vertex_id v[FACET_VERTS];
     if ( mesh_cache_mode == MESH_CACHE_CHECK ) mesh_cache_check_facet(f_id);
     mesh_get_facet_verts(f_id,v);
+    if ( web.symmetry_flag )
+    { WRAPTYPE w[FACET_EDGES];
+      mesh_get_facet_wraps(f_id,w);
+      wrap = 0;
+      for ( i = 0 ; i < FACET_VERTS ; i++ )
+      { if ( wraps ) wraps[i] = wrap;
+        (*sym_wrap)(get_coord(v[i]),verts[i],wrap);
+        if ( i < FACET_VERTS-1 ) wrap = (*sym_compose)(wrap,w[i]);
+      }
+      return;
+    }
     for ( i = 0 ; i < FACET_VERTS ; i++ )
     { x = get_coord(v[i]);
       for ( j = 0 ; j < SDIM ; j++ )

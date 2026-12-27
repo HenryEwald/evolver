@@ -1,0 +1,42 @@
+Task 8: other models and vertex data, 2026-12-26
+TDM-GCC 10.3.0, Release, headless, one thread. T7 = the build of d6b69b15.
+
+Where link time was above 5% (gprof in WSL, EVOLVER_PERF on Windows)
+  twointor5  facetedge walks and edge wraps, over 40% of the samples: now cached
+  mound6     sweeps over all edges to find the few on constraints: now use a cached order with prefetch
+  quad6, quad4   fe/quad.fe is a linear model; its loops were already on the cache
+  fluid (plug)   formulas take most of the time, link functions about 2%
+  No model in this list is quadratic, Lagrange or a string, so those loops keep the old path.
+
+EVOLVER_PERF seconds, least of 4 runs      T7      T8
+  twointor5 ITERATE                      1.562   0.843
+    CONTENT                              0.755   0.329
+    ENERGY                               0.346   0.177
+  mound6 ITERATE                         1.568   1.327
+    CONTENT                              0.595   0.385
+
+bench.ps1, CPU time, ratio new/old
+  against build-baseline  cube7 0.361, mound6 0.336, twointor5 0.481, quad6 0.734, plug 0.880, sleeve 0.869,
+                          enddrop 0.893
+  against T7              cube7 0.899, mound6 0.839, twointor5 0.553, catbody6 0.841, column5 0.983,
+                          tankex5 0.991, plug 0.992, grain2 0.984, simplex3 0.994
+  The build is no longer done for string and simplex models, which do not read the cache (grain2 was 1.021).
+  Only grain2 and simplex3 were timed after that last change; it does not touch soap film models.
+
+Phase C target: cube7 g 1.8 times as fast as the baseline in wall time. Measured 2.76 for the whole run.
+
+Packed array of vertex coordinates, filled before each energy and content pass: DROPPED
+  ITERATE seconds, least of 4 runs   without   with    gain
+    mound6                           1.320   1.252    5.2%
+    twointor5                        0.838   0.822    1.9%
+    quad8 (r 8)                      0.895   0.872    2.6%
+    cube7                            3.471   3.471    0.0%
+  The rule was to keep it only if two benchmark models gain more than 5%.
+
+Checks on the final build, against T7
+  gate.ps1 -Level phase -Class identical -IgnoreMemory -Base build-prev/evolver.exe    28 of 28 parts
+  parity.py --class identical, all 27 rows
+    EVOLVER_MESHCACHE=off                      27 of 27, also the memory lines
+    EVOLVER_MESHCACHE=check, --ignore-memory   27 of 27, no error 8774 or 8775
+  meshcache-check.py has a new case torus-wraps. A build without the line in set_edge_wrap() that
+  clears mesh_cache_valid fails it with error 8774.
