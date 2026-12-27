@@ -290,6 +290,7 @@ CHECKS = {
     'reuse: symmetric content': reuse('symmetric', HEAVY.replace('\nvertices', '\nsymmetric_content\nvertices', 1), WEIGHTS + 'g 6', 11, ahead=12),
     'reuse: weight on both sides of a facet': reuse('bubbles', (root/'gui/fluid/templates/12-double-bubble.fe').read_text(),
         'gravity_constant := 1; gravity on; body[1].density := .3; body[2].density := .7\ng 6', 11, ahead=12),
+    'reuse: other surfaces loaded in between': reuse('load', CUBE, 'r 2\ng 3\n' + 'load "model.fe"\nr\ng 3\nr\ng 3\n'*8, 60),
     'reuse: a changed command between steps': reuse('body', CUBE, 'r 2\n{ g; vertex[1].x -= .02 } 4\n{ g; set body[1] target body[1].target*1.01 } 3', 7),
     'reuse: g redefined': reuse('redefined', CUBE, "r 2\ng :::= { 'g'; vertex[1].x -= .02 }\ng 4", 4),
     'reuse: the metric of areas': reuse('norm', CUBE, 'r 2\narea_normalization on\nm .1\ng 4', 4, ahead=0),

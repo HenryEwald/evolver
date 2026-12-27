@@ -137,9 +137,9 @@ void reuse_begin(void)
   coord_stamp = ++last_stamp;
   if ( !repeat || count <= 0 ) return;
   if ( count > home.room )
-  { if ( home.state ) myfree((char *)home.state);
+  { if ( home.state ) list_free((char *)home.state,ETERNAL_BLOCK);
     home.room = 0;
-    home.state = (REAL *)mycalloc(count,sizeof(REAL));
+    home.state = (REAL *)my_list_calloc(count,sizeof(REAL),ETERNAL_BLOCK);
     home.room = count;
   }
   memcpy((char *)home.state,(char *)content.kept,count*sizeof(REAL));
@@ -213,11 +213,11 @@ static int content_state(
   FOR_ALL_BODIES(b_id) count += 3;
   count += 2*gen_quant_count + 2*meth_inst_count + variables;
   if ( count > content.room )
-  { REAL *block = (REAL *)mycalloc(count,2*sizeof(REAL));
+  { REAL *block = (REAL *)my_list_calloc(count,2*sizeof(REAL),ETERNAL_BLOCK);
     if ( content.block )
     { if ( content.count > 0 )
         memcpy((char *)block,(char *)content.kept,content.count*sizeof(REAL));
-      myfree((char *)content.block);
+      list_free((char *)content.block,ETERNAL_BLOCK);
     }
     content.block = content.kept = block;
     content.now = block + count;
