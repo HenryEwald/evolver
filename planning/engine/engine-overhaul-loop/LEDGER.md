@@ -71,7 +71,7 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 14 Constraints and gap | done | `247a5ba9` | enddrop 0.86, tube 0.93, plug 0.86 of the T13 CPU time; roundoff parity 27 of 27, phase gate 29 of 29; `validation/engine-overhaul/task-14-constraints/checks.txt` |
 | 15 Phase D check | done | `f393d677` | Phase D target met: plug 4.0 times as fast as the baseline (target 2); block functions built (calls and gathering were 41% of the plug), plug 0.755 of the T14 CPU time; phase gate 29 of 29; `validation/engine-overhaul/task-15-phase-d/checks.txt` |
 | 16 Reuse results | done | `3637f2ad` | One volume pass less in each `g` (plug 9.4 to 8.4); plug 0.94, cube7 0.96 of the T15 time; identical parity 27 of 27; `validation/engine-overhaul/task-16-reuse/checks.txt` |
-| 17 Combined passes | todo | | |
+| 17 Combined passes | done | `131650b0` | Phase E target missed: plug 1.10 times as fast as at the end of phase D (target 1.3), cube7 1.26; energy in the last volume pass, volumes at scale 0 kept from the last step; the same bits on 27 of 27; phase gate 29 of 29; `validation/engine-overhaul/task-17-combined/checks.txt` |
 | 18 Gap second derivative | todo | | |
 | 19 `solve` command | todo | | |
 | 20 Newton driver | todo | | |
@@ -168,6 +168,9 @@ None.
 | 19 | Only `calc_content()` leaves out passes | The trace shows no repeated energy or force pass in any benchmark row |
 | 19 | A pass is left out only if all formulas can be compiled and volumes, quantities and variables have the same bits | Others may have side effects; `EVOLVER_FORMULAS=tree` therefore turns reuse off |
 | 19 | No reuse for strings with facets, compound quantities, or passes that add to the total area | Repeating such a pass can change a printed area or another value |
+| 20 | The scale 0 trial uses the volumes of the last value pass, not those of the gradient pass | The same bits, and the film gradients need no values |
+| 20 | Volumes are kept between steps only inside `g N` | Other commands can change attributes that no comparison sees |
+| 20 | The last correction is predicted from the convergence rate | Counting rounds guessed wrong on the vane and cost 8% |
 
 ## Tried and dropped
 | Session | What | Result |

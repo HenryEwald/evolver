@@ -1,0 +1,37 @@
+Task 17: combined passes, 2026-12-27
+TDM-GCC 10.3.0, Release, headless. T15 = the build of f393d677 (end of phase D), T16 = 3637f2ad, now = 131650b0.
+
+What changed
+  1. The last volume pass of a move also adds up the energy of facets, edges and quantities. project_all() asks for it where the
+     convergence rate of the last projection says that no further correction is needed. calc_energy() then only adds the rest.
+  2. No value pass is left before a gradient pass. The gradient pass gives quantity values with other last digits, so the
+     values kept from the last value pass at the same coordinates are used instead.
+  3. In g N the trial at scale 0 starts from the volumes of the end of the last step, after comparing all coordinates.
+     Not after another command, with vertices on parametric boundaries, or if projecting moves a vertex (column5).
+  4. seek_scale(), the stopping rule and the limit of 10 rounds are unchanged.
+
+Passes for each g        volume, T15 / T16 / now    energy by itself, before / now
+  plug  (30 g)           9.5 / 8.5 / 7.5            4.2 / 0.03
+  cube7 (10 g)          10.0 / 9.0 / 8.1            4.9 / 0.9  (counts include setup)
+Volume and energy together stay separate for strings, quadratic, Lagrange and simplex models, a torus, ideal gas, area
+normalization, curvature energies, threads, formulas with side effects and compound quantities.
+
+Phase E target: plug g 30, 1.3 times as fast as the end of phase D. NOT MET: 1.10 times (CPU 0.1397 s to 0.1269 s).
+bench.ps1, now / T15, CPU: cube7 0.793, cube7q 0.798, cube5 0.780, sleeve 0.889, plug 0.908, enddrop 0.921, tube 0.954,
+  vane 1.077; now / T16: plug 0.922.
+  The plug has its energy quantity on edges and its fixed one on facets, so these two share no loop.
+  vane, g 30, repeated with 40 runs: 1.047 (2 ms), and 1.006 with EVOLVER_REUSE=off, so reuse costs more than it saves in that
+  short run of a small model. g 300: 0.111 s now, 0.115 s T15.
+
+All 27 rows, EVOLVER_REUSE=off, on, check, -p1     the same output and dump, so step scales have the same bits
+gate.ps1 -Level phase (roundoff, baseline)         29 of 29 parts, 73 s
+iterate-check.py                                   46 of 46 (9 new cases, and counts of energy passes)
+
+Faults found on the way, both fixed
+  Energies of dense edges go to the total and not to the partial sums, and were lost (new case "weight and densities").
+  Buffers from mycalloc() are freed when a surface is loaded; meshcache-check.py failed. Now ETERNAL_BLOCK; 6 of 6 runs pass.
+
+Injected faults, failures in iterate-check.py: edge totals dropped 2, volumes kept over other commands 1, area normalization 1,
+  gravity 1 and 3, symmetric content 2, never ahead 7, no repeat 8.
+  Without effect, so not tested: comparing coordinates and variables, putting back values and absolute sums, the stamp of the
+  energy, area of a fixed quantity, ideal gas.

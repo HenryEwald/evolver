@@ -48,6 +48,9 @@ unfamiliar subsystem. The main routes are:
 - `iterate()` leaves out a volume pass on coordinates that have not changed (`reuse.c`). Call
   `coords_moved()` after any new code that moves vertices during a step. `EVOLVER_REUSE=off`
   turns this off; `check` repeats the pass and compares every bit.
+- The last volume pass of a move also adds up the energy. An energy added to the facet or edge
+  loop of `local_calc_energy()` belongs in that of `local_calc_content()` too, and a change of
+  `facet_energy_l()` or `facet_volume_l()` in `facet_volume_energy_l()`.
 - Get the value and gradient of a constraint at a vertex from `eval_constr()` in
   `cnstrnt.c`, which reuses the results of the last projection.
 - Register new energy methods in `basic_gen_methods[]` in `quantity.c`, keeping
