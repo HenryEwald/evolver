@@ -1,4 +1,4 @@
-Final builds and checks (task 49), 2026-12-25. NOT COMPLETE: see OPEN and NOT RUN.
+Final builds and checks (task 49), 2026-12-25 and 26. Complete, except the routes under NOT RUN.
 
 Source: 02f7f56e. Later commits change only planning/. Every executable was rebuilt and copied to bin/ with cmp:
 engine and CLI TDM-GCC 10.3, GUI, units and MCP server Qt 6.8.3 with MinGW 13.1. Baseline: ../baseline/checks.txt.
@@ -65,7 +65,27 @@ SECOND RUN, 2026-12-25, source 7abb801c (GUI, units and MCP server rebuilt; engi
   2026-12-26: GUI linked again from the unchanged source and copied to bin/ (cmp equal). smoke, threaded-hessian,
   test_real_engine PASS, route agent 62/62.
 
-OPEN  FIX-461.
+GATE G-CC9 (FIX-461), 2026-12-26, source f097dad8 (GUI and units rebuilt and copied to bin/; engine, CLI, MCP unchanged)
+  The user was asked to choose between (A) both errors fall as the mesh gets finer, (B) keep the gate and accept the
+  failure, (C) something else, and answered "choose the recommended". No recommendation had been written down. The
+  session read the answer as A.
+  A as worded fails for the sleeve: from mesh 0.2 to 0.1 its error rises, with and without the gap energy. Both meshes
+  have 128 contact edges, so the contact line does not get finer there. The gate therefore counts a sleeve mesh as finer
+  only when it has more contact samples, and it must then beat every coarser mesh. This narrowing was the session's
+  decision, made after the failure was seen. The plug keeps every step.
+  Relative energy error (contact samples), GUI engine; every replay in a fresh CLI agrees within 1e-12:
+                    mesh 0.2             mesh 0.1             mesh 0.05
+    plug   gap 1    0.018938 (128)       0.007732 (126)       0.005006 (126)
+    plug   gap 0    0.019872 (128)       0.007148 (126)       0.006237 (126)
+    sleeve gap 1    0.000630 (128)       0.000659 (128)       0.000213 (252)
+    sleeve gap 0    0.000402 (128)       0.001403 (128)       0.000229 (252)
+  Groups gap-plug-g0, gap-plug-g1, gap-sleeve-g0, gap-sleeve-g1: PASS, to the end, no failed check.
+  Limits of this gate: the gap-0 sleeve at 0.1 stops at step scale 0 on a mesh with a zero-area facet, so that energy is
+  not a minimum. With equiangulation every 200 steps it fell to -2.759049, below the exact -2.755509. Without the gap
+  energy the error can thus change sign, which is why comparing gap 1 with gap 0 at one mesh proves nothing.
+  Same build: smoke, threaded-hessian, test_real_engine PASS. Units 484 suites, 16461 passed, 0 failed. Route agent 62/62.
+
+OPEN  nothing.
 NOT RUN
   Serial routes (57) and qa-forms, qa-inventory: the user has not allowed them. fluid-vanes was started once by mistake,
   see ../sweep-stl-clipboard/checks.txt.

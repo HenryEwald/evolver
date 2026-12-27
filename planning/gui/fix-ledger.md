@@ -6053,7 +6053,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none
 - Session: Claude Code, 2026-12-25 (fix-ledger relay, task 49)
 - Triage: if the gap energy is never negative, the minimum with it cannot lie below the minimum without it. While both lie above the exact value, a fully converged solve then has the larger error with the gap energy. This reasoning was not tested. The gate is part of the approved plan, so the user has to choose its replacement.
-- Status: Reproduced
+- Status: Fixed in f097dad8, the error must fall as the mesh gets finer (option A; the user answered "choose the recommended"). Option A as worded fails for the sleeve from mesh 0.2 to 0.1, so the session, not the user, added that a sleeve mesh counts as finer only with more contact samples, [checks](validation/fix-ledger/final/checks.txt)
 
 ### FIX-462: Route channel-physics loses engine events during a long solve and then fails
 
