@@ -461,7 +461,7 @@ static int select_v_constr(
 int project_v_constr(
   vertex_id v_id,
   int mode, /* TEST_MOVE or ACTUAL_MOVE */
-  int one_sided_reset /* whether to reset one-sidedness */
+  int one_sided_reset /* what to do with the marks of one-sided ones */
 )
 {
   REAL *x;
@@ -530,7 +530,7 @@ int project_v_constr(
         f[j] = -eval(con[j]->formula,x,v_id,NULL);
         have[j] = 0;
       }
-      if ( one_sided_reset == RESET_ONESIDEDNESS )
+      if ( one_sided_reset != KEEP_ONESIDEDNESS )
         clear_v_constraint_status(v_id);
     }
     for ( j = 0 ; j < oncount ; j++ )
@@ -540,7 +540,7 @@ int project_v_constr(
         if ( !(c & CON_HIT_BIT) ) new_hits++;
         set_attr(v_id,HIT_ONE_SIDED);
       }
-      if ( one_sided_reset == RESET_ONESIDEDNESS )
+      if ( one_sided_reset != KEEP_ONESIDEDNESS )
           set_v_constraint_status(v_id,c);
       walls++;
     }

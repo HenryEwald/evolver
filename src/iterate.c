@@ -729,7 +729,8 @@ void project_all(
   int mode2  /* TEST_MOVE or ACTUAL_MOVE */
 )
 { vertex_id v_id;
-  int one_sided_mode = (mode2==TEST_MOVE) ? KEEP_ONESIDEDNESS : RESET_ONESIDEDNESS;
+  int one_sided_mode = (mode2==TEST_MOVE) ? KEEP_ONESIDEDNESS :
+                         keep_contacts_flag ? ADD_ONESIDEDNESS : RESET_ONESIDEDNESS;
   /* project to constraints and boundaries */
 
   PERF_BEGIN(PERF_PROJECT);
@@ -836,7 +837,8 @@ void project_all(
 */
 
 void thread_project_all(int mode2)
-{ int one_sided_mode = (mode2==TEST_MOVE) ? KEEP_ONESIDEDNESS : RESET_ONESIDEDNESS;
+{ int one_sided_mode = (mode2==TEST_MOVE) ? KEEP_ONESIDEDNESS :
+                         keep_contacts_flag ? ADD_ONESIDEDNESS : RESET_ONESIDEDNESS;
   /* project to constraints and boundaries */ 
   THREAD_FOR_ALL_NEW(VERTEX,
     { ATTR attr = get_vattr(*idptr);

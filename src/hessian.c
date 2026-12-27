@@ -1582,117 +1582,137 @@ getkname:
 
 /**************************************************************************
 *
-*  function: gap_hessian_legal()
+*  function: gap_hessian_refusal()
 *
-*  purpose: refuse the Hessian for built-in gap energy without one.
+*  purpose: like hessian_refusal(), for built-in gap energy.
 */
-static void gap_hessian_legal()
-{ edge_id e_id;
+static char *gap_hessian_refusal(int *errnum)
+{ static char reason[200];
+  edge_id e_id;
 
+  *errnum = 1604;
   if ( (web.modeltype != LINEAR) || (web.representation == SIMPLEX) )
-    kb_error(1604,"Gap energy Hessian only for the LINEAR model of strings and soapfilms.\n",
-      RECOVERABLE);
+    return "Gap energy Hessian only for the LINEAR model of strings and soapfilms.\n";
   if ( web.bdrymax > 0 )
     FOR_ALL_EDGES(e_id)
     { struct boundary *bdry = get_edge_boundary(e_id);
       if ( bdry && (bdry->attr & B_CONVEX) && !(get_eattr(e_id) & FIXED) )
-      { sprintf(errmsg,
+      { sprintf(reason,
           "Cannot do gap energy Hessian for edge %s on a CONVEX boundary.\n",
             ELNAME(e_id));
-        kb_error(1604,errmsg,RECOVERABLE);
+        return reason;
       }
     }
-} // end gap_hessian_legal()
+  return NULL;
+} // end gap_hessian_refusal()
 
 /**************************************************************************
 *
-*  function: hessian_legal()
+*  function: hessian_refusal()
 *
-*  purpose: see if Hessian is legal for this surface.
+*  purpose: see if Hessian is legal for this surface.  Converts it to named
+*           quantities if that is needed and auto_convert is on.
+*
+*  return:  NULL, or the error message, with its number in *errnum.
 */
-void hessian_legal()
+char *hessian_refusal(int *errnum)
 { int i;
   body_id b_id;
 
+/* convert, or give the reason */
+#define NEED_QUANTITIES(num,text) \
+  { if ( !auto_convert_flag ) { *errnum = num; return text; } \
+    convert_to_quantities(); }
+
   if ( !quantities_only_flag )
   {
-     if ( web.convex_flag )
-       gap_hessian_legal();  /* before anything is converted */
+    if ( web.convex_flag )
+    { /* before anything is converted */
+      char *reason = gap_hessian_refusal(errnum);
+      if ( reason ) return reason;
+    }
 
-     if ( square_curvature_flag )
-     { if ( auto_convert_flag ) convert_to_quantities(); else
-       kb_error(2077,"The type of squared mean curvature in effect does not permit Hessian.\n", RECOVERABLE);
-     }
+    if ( square_curvature_flag )
+      NEED_QUANTITIES(2077,
+        "The type of squared mean curvature in effect does not permit Hessian.\n")
 
-     if ( optparamcount > 0 ) 
-     { if ( auto_convert_flag ) convert_to_quantities(); else
-     kb_error(2078,
-        "Hessian for optimizing parameters requires convert_to_quantities.\n",
-        RECOVERABLE);
-     }
+    if ( optparamcount > 0 )
+      NEED_QUANTITIES(2078,
+        "Hessian for optimizing parameters requires convert_to_quantities.\n")
 
-     if ( web.representation == SIMPLEX ) 
-     {  if ( auto_convert_flag ) convert_to_quantities(); else
-        kb_error(1597,"Hessian for simplex model requires convert_to_quantities.\n", RECOVERABLE);
-     }
+    if ( web.representation == SIMPLEX )
+      NEED_QUANTITIES(1597,
+        "Hessian for simplex model requires convert_to_quantities.\n")
 
     /* body_hessian() can do constraint content, but only models with gap
        energy use that, to leave the results of others as they were.
        edge_constr_hessian() leaves out second derivatives of integrands. */
     for ( i = 0 ; i < web.maxcon ; i++ )
-     if ( get_constraint(i)->attr & (web.convex_flag ? CON_ENERGY : CON_CONTENT) )
-     { if ( auto_convert_flag ) { convert_to_quantities(); break; }
-        else kb_error(1843,"Hessian for constraint content requires convert_to_quantities.\n",RECOVERABLE);
-     }
- 
+      if ( get_constraint(i)->attr & (web.convex_flag ? CON_ENERGY : CON_CONTENT) )
+      { NEED_QUANTITIES(1843,
+          "Hessian for constraint content requires convert_to_quantities.\n")
+        break;
+      }
+
     if ( web.symmetry_flag )
     { FOR_ALL_BODIES(b_id)
-      { if ( get_battr(b_id) & FIXEDVOL )
-        { if ( auto_convert_flag ) { convert_to_quantities(); break; }
-          else 
-            kb_error(1844,"Cannot do torus body volumes with hessian. Do convert_to_quantities.\n",RECOVERABLE);
+        if ( get_battr(b_id) & FIXEDVOL )
+        { NEED_QUANTITIES(1844,
+            "Cannot do torus body volumes with hessian. Do convert_to_quantities.\n")
+          break;
         }
-      }
     }
 
-     if ( web.modeltype != LINEAR )
-     { 
-          if ( auto_convert_flag ) convert_to_quantities(); else
-          kb_error(1598,"Hessian for non-LINEAR models requires convert_to_quantities.\n",
-            RECOVERABLE);
-     }
-     if ( web.representation == STRING ) 
-     {  if ( auto_convert_flag ) convert_to_quantities(); else
-        kb_error(1599,
-          "Hessian for string model requires convert_to_quantities.\n", 
-             RECOVERABLE);
-     }
+    if ( web.modeltype != LINEAR )
+      NEED_QUANTITIES(1598,
+        "Hessian for non-LINEAR models requires convert_to_quantities.\n")
 
-     if ( web.gravflag && (web.grav_const != 0.0))
-     {  if ( auto_convert_flag ) convert_to_quantities(); else
-        kb_error(1601,
-         "Hessian method for gravity requires convert_to_quantities.\n",
-          RECOVERABLE);
-     }
-     if ( web.pressflag ||  web.pressure_flag )
-     {  if ( auto_convert_flag ) convert_to_quantities(); else
-        kb_error(1602,"Hessian with pressure in energy requires convert_to_quantities.\n", RECOVERABLE);
-     }
+    if ( web.representation == STRING )
+      NEED_QUANTITIES(1599,
+        "Hessian for string model requires convert_to_quantities.\n")
 
-     if ( web.wulff_flag )
-     kb_error(1603,"Cannot do Hessian method with crystalline integrand.\n", RECOVERABLE);
+    if ( web.gravflag && (web.grav_const != 0.0) )
+      NEED_QUANTITIES(1601,
+        "Hessian method for gravity requires convert_to_quantities.\n")
 
-     if ( web.metric_flag )
-     {  if ( auto_convert_flag ) convert_to_quantities(); else
-        kb_error(1605,"Hessian with Riemannian metric requires convert_to_quantities.\n", RECOVERABLE);
-     }
-   }
+    if ( web.pressflag || web.pressure_flag )
+      NEED_QUANTITIES(1602,
+        "Hessian with pressure in energy requires convert_to_quantities.\n")
 
-  if ( count_fixed_vol() && !pressure_set_flag && !web.pressure_flag )
-      kb_error(1606,"Pressures invalid. Do regular iteration before Hessian to set pressures.\n",
-        RECOVERABLE);
+    if ( web.wulff_flag )
+    { *errnum = 1603;
+      return "Cannot do Hessian method with crystalline integrand.\n";
+    }
 
+    if ( web.metric_flag )
+      NEED_QUANTITIES(1605,
+        "Hessian with Riemannian metric requires convert_to_quantities.\n")
+  }
+#undef NEED_QUANTITIES
+
+  return NULL;
+} // end hessian_refusal()
+
+/**************************************************************************
+*
+*  function: hessian_legal()
+*
+*  purpose: raise an error if the Hessian is not legal for this surface.
+*/
+void hessian_legal()
+{ int errnum;
+  char *reason = hessian_refusal(&errnum);
+
+  if ( reason ) kb_error(errnum,reason,RECOVERABLE);
+  if ( pressures_missing() )
+    kb_error(1606,"Pressures invalid. Do regular iteration before Hessian to set pressures.\n",
+      RECOVERABLE);
 } // end hessian_legal()
+
+/* whether a gradient step has to find the pressures first */
+int pressures_missing()
+{ return count_fixed_vol() && !pressure_set_flag && !web.pressure_flag;
+} // end pressures_missing()
 
 /*****************************************************************************
 *

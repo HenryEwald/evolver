@@ -4272,6 +4272,31 @@ REAL null_q_grad(struct qinfo *q_info)
   return 0.0;
 } // end null_q_grad()
 
+/* Whether calc_quant_hess() would meet a method without a Hessian.
+   Returns the message or NULL. */
+char *quant_hessian_refusal()
+{ static char reason[200];
+  int k,j;
+
+  for ( k = LOW_INST ; k < meth_inst_count ; k++ )
+  { struct method_instance *mi = METH_INSTANCE(k);
+    struct gen_quant_method *gm = basic_gen_methods + mi->gen_method;
+    if ( (mi->flags & Q_DELETED) || (mi->modulus == 0.0) ) continue;
+    if ( gm->hessian && (gm->hessian != null_q_hess) ) continue;
+    for ( j = 0 ; j < MMAXQUANTS ; j++ )
+    { struct gen_quant *q;
+      if ( mi->quants[j] < 0 ) continue;
+      q = GEN_QUANT(mi->quants[j]);
+      if ( q->flags & (Q_REDUNDANT|Q_DELETED) ) continue;
+      if ( !(mi->flags & Q_COMPOUND) && ((q->modulus == 0.0) ||
+             !(q->flags & (Q_ENERGY|Q_FIXED|Q_CONSERVED))) ) continue;
+      sprintf(reason,"Method %.100s has no Hessian available.\n",gm->name);
+      return reason;
+    }
+  }
+  return NULL;
+} // end quant_hessian_refusal()
+
 REAL null_q_hess(struct qinfo *q_info)
 { sprintf(errmsg,"Quantity hessian function not implemented for %s.\n",
      basic_gen_methods[METH_INSTANCE(q_info->method)->gen_method].name);

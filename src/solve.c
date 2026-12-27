@@ -14,6 +14,12 @@
 *           the energy falls enough, measured after the projection to the
 *           constraints and volumes.
 *
+*  Between: Gradient steps (as g) find the first pressures, help out when
+*           Newton steps fail, and do it all if there is no Hessian.  A
+*           converged surface has to pass two tests: one gradient step, which
+*           lets go of one-sided constraints that pull, must not change what
+*           touches them, and the Hessian must not have negative eigenvalues.
+*
 *  Errors:  kb_error() jumps out of this file.  It calls solve_unwind(),
 *           which puts back the last accepted surface and all settings.
 */
@@ -31,17 +37,35 @@
 #define SMALL_ENERGY  1e-12  /* negligible, relative to the energy */
 #define SMALL_MOVE    1e-7   /* negligible, relative to the mean edge */
 #define NOISY_ENERGY  1e-9   /* predicted decrease that roundoff may hide */
+#define ZERO_EIGEN    1e-7   /* eigenvalues taken as 0, relative to the diagonal */
+#define MAXSADDLES    3      /* unstable states to leave */
+#define MAXCONTACTS   10     /* rounds with a new set of touching vertices */
+#define MAXROUNDS     3      /* rounds of gradient steps after failures */
+#define HELP_STEPS    5      /* gradient steps in such a round, and at the start */
+#define BLOCK_STEPS   20     /* gradient steps that count as one step */
+
+/* a surface to go back to */
+struct held
+{ int holding;
+  struct oldcoord coords;
+  conmap_t *hits;             /* constraint maps, with their hit bits */
+  ATTR *attrs;
+};
 
 /* the running command, for solve_unwind() */
 static struct
 { int active;
+  int in_iterate;
   int in_hessian;             /* between hessian_init() and hessian_exit() */
   int hmode,hess_flag,rhs_flag,iterate_flag;
   REAL scale,hessian_scale;
-  int holding;                /* whether the surface below is held */
-  struct oldcoord coords;
-  conmap_t *hits;             /* constraint maps, with their hit bits */
-  ATTR *attrs;
+  int motion_flag,jiggle_flag,diffusion_flag,autopop,autochop;
+  int check_increase,estimate,conj_grad,quiet_go;
+  REAL total_time;
+  struct held step;           /* before the current move */
+  struct held best;           /* lowest that met all tolerances */
+  REAL best_error,best_merit;
+  REAL error,merit;           /* of the last accepted surface */
 } run;
 
 /* what one step leaves for the next */
@@ -54,9 +78,13 @@ struct progress
   REAL scale;        /* of the last step */
   int limited;       /* whether short edges cut the last step */
   int negatives;     /* negative eigenvalues of H */
+  int unstable;      /* those that are not 0 but for roundoff */
+  int free_modes;    /* eigenvalues that are 0, as for a drop free to slide */
+  int saddles;       /* unstable states left so far */
 };
 
-enum step_result { STEP_TAKEN, STEP_FAILED, STEP_STATIONARY, STEP_LAST, STEP_NOISE };
+enum step_result { STEP_TAKEN, STEP_FAILED, STEP_STATIONARY, STEP_LAST,
+                   STEP_NOISE, STEP_SADDLE, STEP_CONTACT };
 
 /*************************************************************************
 *
@@ -68,48 +96,86 @@ enum step_result { STEP_TAKEN, STEP_FAILED, STEP_STATIONARY, STEP_LAST, STEP_NOI
 static int hit_count(void)
 { return EXTRAS(VERTEX)[V_CONSTR_LIST_ATTR].array_spec.datacount; }
 
-static void drop_surface(void)
-{ if ( !run.holding ) return;
-  run.holding = 0;
-  unsave_coords(&run.coords,SAVE_SEPARATE);
-  temp_free((char*)run.hits); run.hits = NULL;
-  temp_free((char*)run.attrs); run.attrs = NULL;
+static void drop_surface(struct held *h)
+{ if ( !h->holding ) return;
+  h->holding = 0;
+  unsave_coords(&h->coords,SAVE_SEPARATE);
+  temp_free((char*)h->hits); h->hits = NULL;
+  temp_free((char*)h->attrs); h->attrs = NULL;
 } // end drop_surface()
 
-static void hold_surface(void)
+static void hold_surface(struct held *h)
 { vertex_id v_id;
   int count = hit_count();
   int n = web.skel[VERTEX].max_ord+1;
 
-  drop_surface();
-  memset(&run.coords,0,sizeof(run.coords));
-  save_coords(&run.coords,SAVE_SEPARATE);
-  run.hits = (conmap_t*)temp_calloc(n*count+1,sizeof(conmap_t));
-  run.attrs = (ATTR*)temp_calloc(n+1,sizeof(ATTR));
+  drop_surface(h);
+  memset(&h->coords,0,sizeof(h->coords));
+  save_coords(&h->coords,SAVE_SEPARATE);
+  h->hits = (conmap_t*)temp_calloc(n*count+1,sizeof(conmap_t));
+  h->attrs = (ATTR*)temp_calloc(n+1,sizeof(ATTR));
   FOR_ALL_VERTICES(v_id)
   { int k = loc_ordinal(v_id);
     if ( count )
-      memcpy((char*)(run.hits+k*count),(char*)get_v_constraint_map(v_id),
+      memcpy((char*)(h->hits+k*count),(char*)get_v_constraint_map(v_id),
          count*sizeof(conmap_t));
-    run.attrs[k] = get_vattr(v_id) & (HIT_WALL|HIT_ONE_SIDED);
+    h->attrs[k] = get_vattr(v_id) & (HIT_WALL|HIT_ONE_SIDED);
   }
-  run.holding = 1;
+  h->holding = 1;
 } // end hold_surface()
 
-static void restore_surface(void)
+static void restore_surface(struct held *h)
 { vertex_id v_id;
   int count = hit_count();
 
   FOR_ALL_VERTICES(v_id)
   { int k = loc_ordinal(v_id);
     if ( count )
-      memcpy((char*)get_v_constraint_map(v_id),(char*)(run.hits+k*count),
+      memcpy((char*)get_v_constraint_map(v_id),(char*)(h->hits+k*count),
          count*sizeof(conmap_t));
     unset_attr(v_id,HIT_WALL|HIT_ONE_SIDED);
-    if ( run.attrs[k] ) set_attr(v_id,run.attrs[k]);
+    if ( h->attrs[k] ) set_attr(v_id,h->attrs[k]);
   }
-  restore_coords(&run.coords,SAVE_SEPARATE);
+  restore_coords(&h->coords,SAVE_SEPARATE);
 } // end restore_surface()
+
+/*************************************************************************
+*
+* function: contacts_changed()
+*
+* purpose: Tell whether other vertices touch one-sided constraints than on
+*          the held surface.
+*/
+static int contacts_changed(struct held *h)
+{ vertex_id v_id;
+  int count = hit_count();
+
+  if ( count == 0 ) return 0;
+  FOR_ALL_VERTICES(v_id)
+  { conmap_t *now = get_v_constraint_map(v_id);
+    conmap_t *old = h->hits + count*loc_ordinal(v_id);
+    int j;
+    for ( j = 1 ; j <= (int)now[0] ; j++ )
+      if ( ((now[j] ^ old[j]) & CON_HIT_BIT) &&
+             (get_constraint(now[j])->attr & (NONNEGATIVE|NONPOSITIVE)) )
+        return 1;
+  }
+  return 0;
+} // end contacts_changed()
+
+/*************************************************************************
+*
+* function: move_along()
+*
+* purpose: Move by t*X.  A vertex that touches a one-sided constraint stays
+*          on it.  A usual move would let it off wherever the constraint
+*          curves away from the step, though the film presses it on.
+*/
+static void move_along(REAL t,REAL *X)
+{ keep_contacts_flag = 1;
+  hessian_move(t,ACTUAL_MOVE,X);
+  keep_contacts_flag = 0;
+} // end move_along()
 
 /*************************************************************************
 *
@@ -125,29 +191,58 @@ static void begin_run(void)
   run.iterate_flag = hessian_iterate_flag;
   run.scale = web.scale;
   run.hessian_scale = last_hessian_scale;
+  run.motion_flag = web.motion_flag;
+  run.jiggle_flag = web.jiggle_flag;
+  run.diffusion_flag = web.diffusion_flag;
+  run.autopop = autopop_flag;
+  run.autochop = autochop_flag;
+  run.check_increase = check_increase_flag;
+  run.estimate = estimate_flag;
+  run.conj_grad = conj_grad_flag;
+  run.quiet_go = quiet_go_flag;
+  run.total_time = total_time;
   run.active = 1;
+  /* gradient steps only go downhill, on the same elements */
+  web.motion_flag = web.jiggle_flag = web.diffusion_flag = 0;
+  autopop_flag = autochop_flag = check_increase_flag = estimate_flag = 0;
+  conj_grad_flag = 0;
+  quiet_go_flag = 1;
 } // end begin_run()
 
 static void end_run(void)
 { run.active = 0;
-  drop_surface();
+  keep_contacts_flag = 0;
+  drop_surface(&run.step);
+  drop_surface(&run.best);
   hmode = run.hmode;
   hess_flag = run.hess_flag;
   rhs_flag = run.rhs_flag;
   hessian_iterate_flag = run.iterate_flag;
   web.scale = run.scale;
+  web.motion_flag = run.motion_flag;
+  web.jiggle_flag = run.jiggle_flag;
+  web.diffusion_flag = run.diffusion_flag;
+  autopop_flag = run.autopop;
+  autochop_flag = run.autochop;
+  check_increase_flag = run.check_increase;
+  estimate_flag = run.estimate;
+  conj_grad_flag = run.conj_grad;
+  quiet_go_flag = run.quiet_go;
+  total_time = run.total_time;
 } // end end_run()
 
 /* called by the error handler before it frees temporary memory */
 void solve_unwind()
 { if ( !run.active ) return;
   run.active = 0;  /* in case of an error in here */
-  if ( run.holding )
-  { restore_surface();
-    drop_surface();
-  }
+  if ( run.step.holding ) restore_surface(&run.step);
+  if ( run.best.holding && ((run.best_error < run.error) ||
+         ((run.best_error == run.error) && (run.best_merit < run.merit))) )
+    restore_surface(&run.best);
   if ( run.in_hessian ) hessian_cleanup();
   run.in_hessian = 0;
+  if ( run.in_iterate && saved.coord ) unsave_coords(&saved,SAVE_IN_ATTR);
+  run.in_iterate = 0;
   last_hessian_scale = run.hessian_scale;
   if ( solve_steps > 0 ) reset_conj_grad();  /* it belongs to the old surface */
   end_run();
@@ -182,6 +277,80 @@ static REAL constraint_excess(void)
   }
   return sum;
 } // end constraint_excess()
+
+/*************************************************************************
+*
+* function: tolerances_met()
+*
+* purpose: Tell whether volumes, quantities and all constraints of the
+*          vertices are within their tolerances.
+*/
+static int tolerances_met(void)
+{ vertex_id v_id;
+
+  if ( !(constraint_excess() <= 1.0) || !is_finite(web.total_energy) ) return 0;
+  FOR_ALL_VERTICES(v_id)
+  { conmap_t *conmap;
+    int j;
+    if ( !(get_vattr(v_id) & CONSTRAINT) || (get_vattr(v_id) & FIXED) ) continue;
+    conmap = get_v_constraint_map(v_id);
+    for ( j = 1 ; j <= (int)conmap[0] ; j++ )
+    { struct constraint *con = get_constraint(conmap[j]);
+      REAL value = eval(con->formula,get_coord(v_id),v_id,NULL);
+      if ( !(conmap[j] & CON_HIT_BIT) )
+      { if ( (con->attr & NONNEGATIVE) && (value > 0.0) ) continue;
+        if ( (con->attr & NONPOSITIVE) && (value < 0.0) ) continue;
+      }
+      if ( !(fabs(value) <= web.tolerance) ) return 0;
+    }
+  }
+  return 1;
+} // end tolerances_met()
+
+/*************************************************************************
+*
+* function: energy_at_targets()
+*
+* purpose: Energy without what the remaining errors of the fixed volumes and
+*          quantities change, so surfaces within tolerance can be compared.
+*/
+static REAL energy_at_targets(void)
+{ REAL energy = web.total_energy;
+  int k;
+
+  if ( !everything_quantities_flag && !web.pressure_flag )
+  { body_id b_id;
+    FOR_ALL_BODIES(b_id)
+      if ( get_battr(b_id) & FIXEDVOL )
+        energy += get_body_pressure(b_id)
+                    *(get_body_fixvol(b_id) - get_body_volume(b_id));
+  }
+  for ( k = 0 ; k < gen_quant_count ; k++ )
+  { struct gen_quant *q = GEN_QUANT(k);
+    if ( (q->flags & Q_DELETED) || !(q->flags & Q_FIXED) ) continue;
+    energy += q->pressure*(q->target - q->value);
+  }
+  return energy;
+} // end energy_at_targets()
+
+/* Keep the surface if it is the lowest so far.  While none has met the
+   tolerances, the one with the smallest error counts. */
+static void rate_surface(void)
+{ REAL excess = constraint_excess();
+  run.error = tolerances_met() ? 0.0 : (excess > 1.0) ? excess : 1.0;
+  if ( !is_finite(excess) || !is_finite(web.total_energy) ) run.error = 1e300;
+  run.merit = energy_at_targets();
+} // end rate_surface()
+
+static void note_surface(void)
+{ rate_surface();
+  if ( run.best.holding && ((run.error > run.best_error) ||
+         ((run.error == run.best_error) && !(run.merit < run.best_merit))) )
+    return;
+  hold_surface(&run.best);
+  run.best_error = run.error;
+  run.best_merit = run.merit;
+} // end note_surface()
 
 /*************************************************************************
 *
@@ -243,6 +412,25 @@ static REAL vertex_spacing(REAL *spacing)
   return count ? total/count : 0.0;
 } // end vertex_spacing()
 
+/* how far X moves a vertex */
+static void vertex_move(vertex_id v_id,REAL *X,REAL *move)
+{ struct hess_verlist *vc = get_vertex_vhead(v_id);
+  int i;
+
+  if ( get_vattr(v_id) & BOUNDARY )
+  { struct boundary *bdry = get_boundary(v_id);
+    REAL param[MAXPARAM];
+    for ( i = 0 ; i < bdry->pcount ; i++ )
+      param[i] = get_param(v_id)[i] + X[vc->rownum+i];
+    for ( i = 0 ; i < SDIM ; i++ )
+      move[i] = eval(bdry->coordf[i],param,v_id,NULL) - get_coord(v_id)[i];
+  }
+  else
+    for ( i = 0 ; i < SDIM ; i++ )
+      move[i] = vc->proj ? dot(vc->proj[i],X+vc->rownum,vc->freedom)
+                         : X[vc->rownum+i];
+} // end vertex_move()
+
 /*************************************************************************
 *
 * function: move_size()
@@ -260,21 +448,9 @@ static REAL move_size(REAL *X,REAL *spacing,REAL *ratio)
   FOR_ALL_VERTICES(v_id)
   { struct hess_verlist *vc = get_vertex_vhead(v_id);
     REAL move[MAXCOORD],size;
-    int i;
 
     if ( vc->freedom <= 0 ) continue;
-    if ( get_vattr(v_id) & BOUNDARY )
-    { struct boundary *bdry = get_boundary(v_id);
-      REAL param[MAXPARAM];
-      for ( i = 0 ; i < bdry->pcount ; i++ )
-        param[i] = get_param(v_id)[i] + X[vc->rownum+i];
-      for ( i = 0 ; i < SDIM ; i++ )
-        move[i] = eval(bdry->coordf[i],param,v_id,NULL) - get_coord(v_id)[i];
-    }
-    else
-      for ( i = 0 ; i < SDIM ; i++ )
-        move[i] = vc->proj ? dot(vc->proj[i],X+vc->rownum,vc->freedom)
-                           : X[vc->rownum+i];
+    vertex_move(v_id,X,move);
     size = sqrt(SDIM_dot(move,move));
     if ( !(size <= largest) ) largest = size;  /* also if not a number */
     if ( spacing[loc_ordinal(v_id)] > 0.0 )
@@ -415,6 +591,134 @@ static REAL projected_gradient(struct linsys *S,REAL *X)
 
 /*************************************************************************
 *
+* function: touch_constraints()
+*
+* purpose: Put on its one-sided constraints each vertex that the step t*X
+*          pushes through them.  After a failed step, t is small, so these
+*          vertices were next to the constraint and held up all others.
+*
+* return:  number of new contacts
+*/
+static int touch_constraints(REAL t,REAL *X)
+{ vertex_id v_id;
+  int count = 0;
+
+  if ( !one_sided_present ) return 0;
+  FOR_ALL_VERTICES(v_id)
+  { conmap_t *conmap;
+    REAL move[MAXCOORD],there[MAXCOORD];
+    int i,j,hits = 0;
+
+    if ( !(get_vattr(v_id) & CONSTRAINT) ) continue;
+    if ( get_vertex_vhead(v_id)->freedom <= 0 ) continue;
+    vertex_move(v_id,X,move);
+    for ( i = 0 ; i < SDIM ; i++ ) there[i] = get_coord(v_id)[i] + t*move[i];
+    conmap = get_v_constraint_map(v_id);
+    for ( j = 1 ; j <= (int)conmap[0] ; j++ )
+    { struct constraint *con = get_constraint(conmap[j]);
+      REAL value;
+      if ( !(con->attr & (NONNEGATIVE|NONPOSITIVE)) ) continue;
+      if ( conmap[j] & CON_HIT_BIT ) continue;
+      value = eval(con->formula,there,v_id,NULL);
+      if ( (con->attr & NONNEGATIVE) ? (value >= 0.0) : (value <= 0.0) ) continue;
+      set_v_constraint_status(v_id,conmap[j]);
+      hits++;
+    }
+    if ( hits )
+    { project_v_constr(v_id,ACTUAL_MOVE,ADD_ONESIDEDNESS);
+      count += hits;
+    }
+  }
+  if ( count ) coords_moved();
+  if ( itdebug && count )
+  { sprintf(msg,"new contacts with one-sided constraints: %d\n",count);
+    outstring(msg);
+  }
+  return count;
+} // end touch_constraints()
+
+/*************************************************************************
+*
+* function: count_eigenvalues()
+*
+* purpose: Count the negative and the zero eigenvalues of the unshifted H.
+*          A drop that is free to slide has some that are 0, and roundoff
+*          gives them any sign.
+*/
+static void count_eigenvalues(struct linsys *S,struct progress *p)
+{ REAL nil = first_shift(S)*(ZERO_EIGEN/SHIFT_START);
+
+  p->unstable = p->negatives > 0 ? factor_shifted(S,nil) : 0;
+  p->free_modes = factor_shifted(S,-nil) - p->unstable;
+  if ( p->free_modes < 0 ) p->free_modes = 0;
+} // end count_eigenvalues()
+
+/*************************************************************************
+*
+* function: leave_saddle()
+*
+* purpose: Move downhill along the eigenvector of the lowest eigenvalue, at
+*          most half of the shortest edges.
+*
+* return:  step along the eigenvector, 0 if none lowers the energy
+*/
+static REAL leave_saddle(
+  struct linsys *S,
+  REAL *spacing,
+  REAL mean_edge,
+  struct progress *p
+)
+{ REAL *X = (REAL*)temp_calloc(S->N+S->concount+1,sizeof(REAL));
+  REAL *normals = keep_normals();
+  REAL excess0 = constraint_excess();
+  REAL energy0,lowest,ratio,t,best = 0.0;
+  int k,sign;
+
+  lowest_eigenpair(S,X);
+  move_size(X,spacing,&ratio);
+  t = ratio > 0.0 ? 1/ratio : 1.0;
+  hold_surface(&run.step);
+  ENTER_GRAPH_MUTEX;
+  move_along(0.0,X);
+  energy0 = energy_at_targets();
+  restore_surface(&run.step);
+  lowest = energy0 - SMALL_ENERGY*p->energy_scale;
+  for ( k = 0 ; is_finite(t) && (k <= 2*MAXSHRINK) ; k++, t /= 2 )
+  { int lower = 0;
+    for ( sign = 1 ; sign >= -1 ; sign -= 2 )
+    { REAL excess,energy;
+      int sound;
+      move_along(sign*t,X);
+      excess = constraint_excess();
+      energy = energy_at_targets();
+      sound = is_finite(energy) && ((excess <= 1.0) || (excess <= excess0))
+                 && !turned_over(normals,mean_edge);
+      if ( itdebug )
+      { sprintf(msg,"scale %g  energy change %g%s\n",(DOUBLE)(sign*t),
+           (DOUBLE)(energy-energy0),sound ? "" : "  unsound");
+        outstring(msg);
+      }
+      if ( sound && (energy < lowest) )
+      { lowest = energy; best = sign*t; lower = 1; }
+      restore_surface(&run.step);
+    }
+    if ( (best != 0.0) && !lower ) break;
+  }
+  if ( best != 0.0 )
+    move_along(best,X);
+  LEAVE_GRAPH_MUTEX;
+  if ( itdebug )
+  { sprintf(msg,"unstable state  eigenvalue %g  scale %g  energy change %g\n",
+       (DOUBLE)last_eigenvalue,(DOUBLE)best,(DOUBLE)(best != 0.0 ? lowest-energy0 : 0.0));
+    outstring(msg);
+  }
+  if ( normals ) temp_free((char*)normals);
+  temp_free((char*)X);
+  return best;
+} // end leave_saddle()
+
+/*************************************************************************
+*
 * function: newton_step()
 *
 * purpose: One step of the solve command.  Sets solve_decrement.
@@ -422,8 +726,8 @@ static REAL projected_gradient(struct linsys *S,REAL *X)
 static enum step_result newton_step(struct progress *p)
 { struct linsys S;
   REAL *rhs=NULL,*X=NULL,*spacing,*normals;
-  REAL slope,energy0,energy,excess0,residual,mean_edge,largest,ratio,t;
-  int k,last;
+  REAL shortest,slope,energy0,energy,excess0,residual,mean_edge,largest,ratio,t;
+  int k,small,last;
   int metric_flag = hessian_linear_metric_flag || web.area_norm_flag;
   enum step_result result = STEP_FAILED;
 
@@ -452,47 +756,63 @@ static enum step_result newton_step(struct progress *p)
 
   slope = fabs(dot(rhs,X,S.A_rows));
   residual = projected_gradient(&S,X);
+  excess0 = constraint_excess();
+  small = (slope/2 <= SMALL_ENERGY*p->energy_scale) && (excess0 <= 1.0);
+  last = small && (largest <= SMALL_MOVE*mean_edge);
+  p->unstable = p->free_modes = 0;
+  if ( last || (small && (p->negatives > 0)) )
+  { count_eigenvalues(&S,p);
+    if ( p->unstable > 0 )
+    { /* Newton steps cannot lower the energy, but there is a way down */
+      p->unproven = 0;
+      solve_decrement = slope/2;
+      drop_surface(&run.step);
+      result = STEP_STATIONARY;
+      if ( p->saddles < MAXSADDLES )
+      { p->saddles++;
+        p->scale = leave_saddle(&S,spacing,mean_edge,p);
+        if ( p->scale != 0.0 ) result = STEP_SADDLE;
+      }
+      goto step_exit;
+    }
+  }
   if ( p->unproven && !(residual < p->residual) )
   { /* the last step did not help, and the energy cannot tell */
-    restore_surface();
+    if ( !last && (solve_decrement <= SMALL_ENERGY*p->energy_scale) )
+      count_eigenvalues(&S,p);
+    restore_surface(&run.step);
     result = STEP_NOISE;
     goto step_exit;
   }
   p->unproven = 0;
   p->residual = residual;
   solve_decrement = slope/2;
-  hold_surface();
+  hold_surface(&run.step);
   add_pressures();
 
   if ( !is_finite(slope) || !is_finite(largest) || !is_finite(ratio) )
-  { restore_surface();
-    goto step_exit;
-  }
-  excess0 = constraint_excess();
-  last = (solve_decrement <= SMALL_ENERGY*p->energy_scale)
-            && (largest <= SMALL_MOVE*mean_edge) && (excess0 <= 1.0);
-  if ( last && (p->negatives > 0) )
-  { restore_surface();
-    result = STEP_STATIONARY;
+  { restore_surface(&run.step);
     goto step_exit;
   }
 
   normals = keep_normals();
   ENTER_GRAPH_MUTEX;
   /* the energy to compare with, after the same projection */
-  hessian_move(0.0,ACTUAL_MOVE,X);
-  energy0 = web.total_energy;
-  restore_surface();
+  move_along(0.0,X);
+  energy0 = energy_at_targets();
+  restore_surface(&run.step);
   add_pressures();
 
   p->limited = (ratio > 1.0);
   t = p->limited ? 1/ratio : 1.0;
+  shortest = t;
   for ( k = 0 ; k <= MAXSHRINK ; k++ )
   { REAL excess;
     int sound;
 
-    hessian_move(t,ACTUAL_MOVE,X);
-    energy = web.total_energy;
+    shortest = t;
+    move_along(t,X);
+    energy = energy_at_targets();
     excess = constraint_excess();
     sound = is_finite(energy) && ((excess <= 1.0) || (excess <= excess0))
                && !turned_over(normals,mean_edge);
@@ -509,7 +829,7 @@ static enum step_result newton_step(struct progress *p)
       p->unproven = !last;
       break;
     }
-    restore_surface();
+    restore_surface(&run.step);
     add_pressures();
     if ( sound )
     { /* minimum of the parabola through both energies with this slope */
@@ -518,7 +838,10 @@ static enum step_result newton_step(struct progress *p)
     }
     else t /= 2;
   }
-  if ( result == STEP_FAILED ) restore_surface();
+  if ( result == STEP_FAILED )
+  { restore_surface(&run.step);
+    if ( touch_constraints(shortest,X) ) result = STEP_CONTACT;
+  }
   else p->scale = t;
   LEAVE_GRAPH_MUTEX;
 
@@ -532,7 +855,7 @@ step_exit:
   temp_free((char*)spacing);
   if ( normals ) temp_free((char*)normals);
   last_hessian_scale = p->scale;
-  if ( !p->unproven ) drop_surface();
+  if ( !p->unproven ) drop_surface(&run.step);
   PERF_END(PERF_SOLVE_STEP);
   return result;
 } // end newton_step()
@@ -551,7 +874,7 @@ static void even_mesh(REAL limit)
   REAL excess0 = constraint_excess(), energy0 = web.total_energy;
 
   if ( (web.representation != SOAPFILM) || (web.modeltype == LAGRANGE) ) return;
-  hold_surface();
+  hold_surface(&run.step);
   vertex_average(VOLKEEP);
   coords_moved();
   calc_all_grads(CALC_VOLGRADS);
@@ -566,10 +889,169 @@ static void even_mesh(REAL limit)
        (DOUBLE)(web.total_energy-energy0),(DOUBLE)(limit-energy0),sound ? "" : "  undone");
     outstring(msg);
   }
-  if ( !sound ) restore_surface();
-  drop_surface();
+  if ( !sound ) restore_surface(&run.step);
+  drop_surface(&run.step);
   recalc();
 } // end even_mesh()
+
+/*************************************************************************
+*
+* function: user_stop()
+*
+* purpose: Tell whether the user asked to stop.
+*/
+static int user_stop(void)
+{
+#ifdef EVOLVER_BRIDGE
+  if ( !breakflag )
+  { int level = bridge_cancel_point();
+    if ( level ) breakflag = level;
+  }
+#endif
+  return breakflag != 0;
+} // end user_stop()
+
+/*************************************************************************
+*
+* function: gradient_steps()
+*
+* purpose: Do steps of the g command, until one meets the conditions that
+*          also end the Newton steps.  Sets solve_decrement.
+*
+* return:  STEP_LAST if so, STEP_FAILED if one had to be undone
+*/
+static enum step_result gradient_steps(int count,struct progress *p)
+{ int n = web.skel[VERTEX].max_ord+1;
+  REAL *spacing = (REAL*)temp_calloc(n,sizeof(REAL));
+  REAL *before = (REAL*)temp_calloc(n*SDIM,sizeof(REAL));
+  REAL mean_edge = vertex_spacing(spacing);
+  REAL top_scale = 0.0;
+  enum step_result result = STEP_TAKEN;
+  vertex_id v_id;
+  int k;
+
+  if ( !(web.scale > 0.0) ) web.scale = web.maxscale < 0.1 ? web.maxscale : 0.1;
+  for ( k = 0 ; (k < count) && !user_stop() ; k++ )
+  { REAL largest = 0.0,predicted;
+
+    FOR_ALL_VERTICES(v_id)
+      memcpy((char*)(before+SDIM*loc_ordinal(v_id)),(char*)get_coord(v_id),
+        SDIM*sizeof(REAL));
+    hold_surface(&run.step);
+    run.in_iterate = 1;
+    iterate();
+    run.in_iterate = 0;
+    if ( (breakflag == BREAKREPEAT)
+#ifdef EVOLVER_BRIDGE
+          && !bridge_cancelled()
+#endif
+       )
+    { /* iterate() put the surface back and wants to end a repetition */
+      breakflag = 0;
+      result = STEP_FAILED;
+      break;
+    }
+    if ( breakflag == BREAKREPEAT ) break;  /* it did not move */
+    p->scale = web.scale;
+    if ( web.scale > top_scale ) top_scale = web.scale;
+    if ( !(web.scale > 0.0) ) { result = STEP_FAILED; break; }
+
+    /* a line search in the roundoff can end anywhere, also near 0 */
+    predicted = fabs(estimate_decrease())/2*(top_scale/web.scale);
+    FOR_ALL_VERTICES(v_id)
+    { REAL *x = get_coord(v_id), *y = before+SDIM*loc_ordinal(v_id);
+      REAL sum = 0.0;
+      int i;
+      for ( i = 0 ; i < SDIM ; i++ ) sum += (x[i]-y[i])*(x[i]-y[i]);
+      if ( !(sum <= largest) ) largest = sum;
+    }
+    largest = sqrt(largest)*(top_scale/web.scale);
+    solve_decrement = predicted;
+    if ( (predicted <= SMALL_ENERGY*p->energy_scale) &&
+         (largest <= SMALL_MOVE*mean_edge) && (constraint_excess() <= 1.0) )
+    { result = STEP_LAST; break; }
+  }
+  drop_surface(&run.step);
+  temp_free((char*)before);
+  temp_free((char*)spacing);
+  recalc();
+  if ( fabs(web.total_energy) > p->energy_scale )
+    p->energy_scale = fabs(web.total_energy);
+  return result;
+} // end gradient_steps()
+
+/*************************************************************************
+*
+* function: release_contacts()
+*
+* purpose: Do one gradient step from the converged surface.  It lets go of
+*          one-sided constraints that pull and can reach others.  Undone if
+*          the same vertices touch the same constraints afterwards.
+*
+* return:  1 if something changed
+*/
+static int release_contacts(struct progress *p)
+{ struct held converged;
+  REAL energy = web.total_energy, decrement = solve_decrement;
+  int changed;
+
+  if ( !one_sided_present ) return 0;
+  /* run.best has it too, except where the tolerances are not met */
+  note_surface();
+  memset(&converged,0,sizeof(converged));
+  hold_surface(&converged);
+  changed = (gradient_steps(1,p) != STEP_FAILED) && !breakflag
+      && contacts_changed(&converged)
+      && (web.total_energy < energy - SMALL_ENERGY*p->energy_scale);
+  solve_decrement = decrement;
+  if ( !changed )
+  { restore_surface(&converged);
+    drop_surface(&converged);
+    recalc();
+  }
+  else drop_surface(&converged);
+  if ( itdebug && changed ) outstring("other vertices touch one-sided constraints\n");
+  return changed;
+} // end release_contacts()
+
+/*************************************************************************
+*
+* function: solve_refusal()
+*
+* purpose: Find out why there can be no Newton steps on this surface.
+*          Converts it to named quantities if that is needed.
+*
+* return:  the reason, or NULL
+*/
+static char *solve_refusal(void)
+{ int errnum;
+  char *reason = hessian_refusal(&errnum);
+
+  if ( reason ) return reason;
+  if ( hessian_by_diff_flag ) return NULL;
+  if ( web.symmetry_flag && !web.torus_flag && !quantities_only_flag )
+  { if ( !auto_convert_flag )
+      return "Must do convert_to_quantities to do Hessian with symmetry group.\n";
+    convert_to_quantities();
+  }
+  return quant_hessian_refusal();
+} // end solve_refusal()
+
+/* the line for each step */
+static void print_step(struct progress *p)
+{
+#ifdef FLOAT128
+  sprintf(msg,"%3d.  energy: %#*.*Qg  scale: %#g  decrement: %#.3g\n",solve_steps,
+      DWIDTH,DPREC,web.total_energy,(DOUBLE)p->scale,(DOUBLE)solve_decrement);
+#elif defined(LONGDOUBLE)
+  sprintf(msg,"%3d.  energy: %#*.*Lg  scale: %#g  decrement: %#.3g\n",solve_steps,
+      DWIDTH,DPREC,web.total_energy,(DOUBLE)p->scale,(DOUBLE)solve_decrement);
+#else
+  sprintf(msg,"%3d. %s: %#17.15g energy: %#17.15g  scale: %#g  decrement: %#.3g\n",
+      solve_steps,areaname,web.total_area,web.total_energy,p->scale,solve_decrement);
+#endif
+  outstring(msg);
+} // end print_step()
 
 /**************************************************************
 *
@@ -582,7 +1064,9 @@ static void even_mesh(REAL limit)
 
 void solve_command(REAL steplimit)
 { struct progress p;
-  int failures = 0;
+  int failures = 0, rounds = 0, contacts = 0;
+  int gradient;   /* whether there are only gradient steps */
+  char *reason;
 
   if ( !(steplimit >= 0.0) || (steplimit > MAXINT) || (steplimit != floor(steplimit)) )
     kb_error(8780,"SOLVE: The step limit must be a whole number, 0 or more.\n",
@@ -592,16 +1076,41 @@ void solve_command(REAL steplimit)
   solve_steps = 0;
   solve_decrement = 0.0;
   memset(&p,0,sizeof(p));
+  /* this may add quantities, and held surfaces have room for those of now */
+  reason = solve_refusal();
+  gradient = (reason != NULL);
+  if ( gradient )
+  { sprintf(msg,"Solve uses gradient steps: %.900s",reason);
+    outstring(msg);
+  }
   p.energy_scale = fabs(web.total_energy);
   begin_run();
   hessian_iterate_flag = 1;  /* the user's break waits for the end of a step */
+  note_surface();
+
+  if ( !gradient && (steplimit > 0.0) && pressures_missing() )
+  { gradient_steps(HELP_STEPS,&p);
+    note_surface();
+  }
 
   for (;;)
   { enum step_result result;
     REAL energy = web.total_energy;
 
-    if ( breakflag ) { solve_status = SOLVE_STOPPED; break; }
+    if ( user_stop() ) { solve_status = SOLVE_STOPPED; break; }
     if ( solve_steps >= steplimit ) { solve_status = SOLVE_LIMIT; break; }
+
+    if ( gradient )
+    { conj_grad_flag = 1;
+      reset_conj_grad();  /* makes room for the last forces */
+      result = gradient_steps(BLOCK_STEPS,&p);
+      solve_steps++;
+      print_step(&p);
+      note_surface();
+      if ( result == STEP_LAST ) { solve_status = SOLVE_GRADIENT; break; }
+      if ( result == STEP_FAILED ) break;
+      continue;
+    }
 
     result = newton_step(&p);
     solve_steps++;
@@ -610,35 +1119,64 @@ void solve_command(REAL steplimit)
       even_mesh(web.total_energy + EVEN_SHARE*(energy - web.total_energy));
     if ( fabs(web.total_energy) > p.energy_scale )
       p.energy_scale = fabs(web.total_energy);
-#ifdef FLOAT128
-    sprintf(msg,"%3d.  energy: %#*.*Qg  scale: %#g  decrement: %#.3g\n",solve_steps,
-        DWIDTH,DPREC,web.total_energy,(DOUBLE)p.scale,(DOUBLE)solve_decrement);
-#elif defined(LONGDOUBLE)
-    sprintf(msg,"%3d.  energy: %#*.*Lg  scale: %#g  decrement: %#.3g\n",solve_steps,
-        DWIDTH,DPREC,web.total_energy,(DOUBLE)p.scale,(DOUBLE)solve_decrement);
-#else
-    sprintf(msg,"%3d. %s: %#17.15g energy: %#17.15g  scale: %#g  decrement: %#.3g\n",
-        solve_steps,areaname,web.total_area,web.total_energy,p.scale,solve_decrement);
-#endif
-    outstring(msg);
+    print_step(&p);
+    if ( !p.unproven ) note_surface();
 
-    if ( result == STEP_LAST ) { solve_status = SOLVE_CONVERGED; break; }
     if ( result == STEP_STATIONARY ) { solve_status = SOLVE_UNSTABLE; break; }
-    if ( result == STEP_NOISE )
+    if ( (result == STEP_NOISE) && (solve_decrement <= SMALL_ENERGY*p.energy_scale) )
     { /* roundoff ends the progress here */
-      if ( solve_decrement <= SMALL_ENERGY*p.energy_scale )
-        solve_status = p.negatives > 0 ? SOLVE_UNSTABLE : SOLVE_CONVERGED;
+      if ( p.unstable > 0 ) { solve_status = SOLVE_UNSTABLE; break; }
+      result = STEP_LAST;
+    }
+    if ( result == STEP_LAST )
+    { if ( (contacts < MAXCONTACTS) && release_contacts(&p) )
+      { contacts++;
+        note_surface();
+        failures = 0;
+        p.shift = 0.0;
+        p.force_shift = 0;
+        continue;
+      }
+      solve_status = breakflag ? SOLVE_STOPPED : SOLVE_CONVERGED;
       break;
     }
-    if ( result == STEP_FAILED )
-    { if ( ++failures >= MAXFAIL ) break;
+    if ( (result == STEP_FAILED) || (result == STEP_NOISE) )
+    { if ( ++failures >= MAXFAIL )
+      { failures = 0;
+        p.shift = 0.0;
+        p.force_shift = p.unproven = 0;
+        drop_surface(&run.step);
+        if ( ++rounds > MAXROUNDS )
+        { gradient = 1;
+          outstring("Solve uses gradient steps: Newton steps do not lower the energy.\n");
+        }
+        else
+        { gradient_steps(HELP_STEPS,&p);
+          note_surface();
+        }
+        continue;
+      }
+      p.unproven = 0;
       p.force_shift = 1;
       p.shift *= SHIFT_FACTOR;  /* if 0, find_direction() finds one */
     }
     else
     { failures = 0;
       p.force_shift = 0;
-      p.shift /= SHIFT_FACTOR;
+      p.shift = (result == STEP_SADDLE) ? 0.0 : p.shift/SHIFT_FACTOR;
+    }
+  }
+
+  /* never end above an earlier surface that met the tolerances */
+  if ( run.best.holding )
+  { REAL slack = (solve_status == SOLVE_CONVERGED) || (solve_status == SOLVE_GRADIENT)
+         || (solve_status == SOLVE_UNSTABLE) ? NOISY_ENERGY*p.energy_scale : 0.0;
+    rate_surface();
+    if ( (run.error > run.best_error) || ((run.error == run.best_error)
+            && !(run.merit <= run.best_merit + slack)) )
+    { restore_surface(&run.best);
+      recalc();
+      if ( (slack > 0.0) && (contacts < MAXCONTACTS) ) solve_status = SOLVE_FAILED;
     }
   }
   end_run();
@@ -646,6 +1184,8 @@ void solve_command(REAL steplimit)
   switch ( solve_status )
   { case SOLVE_CONVERGED: 
       sprintf(msg,"Solve converged.  Steps: %d\n",solve_steps); break;
+    case SOLVE_GRADIENT:
+      sprintf(msg,"Solve converged with gradient steps.  Steps: %d\n",solve_steps); break;
     case SOLVE_UNSTABLE:
       sprintf(msg,"Solve stopped at a state that is not a minimum.  Steps: %d\n",
          solve_steps); break;
@@ -658,5 +1198,10 @@ void solve_command(REAL steplimit)
          solve_steps); break;
   }
   outstring(msg);
+  if ( (solve_status == SOLVE_CONVERGED) && (p.free_modes > 0) )
+  { sprintf(msg,"Eigenvalues that are zero, as for a surface free to slide: %d\n",
+      p.free_modes);
+    outstring(msg);
+  }
 
 } // end solve_command()

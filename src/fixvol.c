@@ -1239,7 +1239,7 @@ void local_volume_restore(
     int ord = loc_ordinal(v_id);
     ATTR attr = get_vattr(v_id);
 
-	  if ( (attr & CONSTRAINT) && one_sided_present )
+	  if ( (attr & CONSTRAINT) && one_sided_present && !keep_contacts_flag )
       one_sided_volume_adjust(v_id);
 
     x = get_coord(v_id);
