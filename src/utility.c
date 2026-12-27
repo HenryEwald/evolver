@@ -2964,6 +2964,18 @@ void get_facet_verts(
     return;
   }
 
+  if ( !web.symmetry_flag && mesh_cache_current() && mesh_facet_edges )
+  { vertex_id v[FACET_VERTS];
+    if ( mesh_cache_mode == MESH_CACHE_CHECK ) mesh_cache_check_facet(f_id);
+    mesh_get_facet_verts(f_id,v);
+    for ( i = 0 ; i < FACET_VERTS ; i++ )
+    { x = get_coord(v[i]);
+      for ( j = 0 ; j < SDIM ; j++ )
+        verts[i][j] = x[j];
+    }
+    return;
+  }
+
   fe = get_facet_fe(f_id);
   if ( web.symmetry_flag )
   { wrap = 0;

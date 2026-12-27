@@ -15,6 +15,8 @@
 *                    the order of get_facet_verts(); front and back body
 *             edge   tail and head vertex
 *
+*           mesh_facet_order lists the facets in the order of FOR_ALL_FACETS.
+*
 *           In the string model only edges and bodies are kept, since a
 *           facet can have any number of edges.  In the simplex model a facet
 *           has web.dimension+1 vertices and no edges.  Lagrange facets keep
@@ -28,7 +30,8 @@
 *  Use:     The thread that runs commands calls mesh_cache_ready() before a
 *           pass over the elements starts, never inside one.  If it returns
 *           0, take the old path.  Else the mesh_*() functions can be called
-*           from every thread until a link changes.
+*           from every thread until a link changes.  A function that is also
+*           used outside of passes asks mesh_cache_current() instead.
 *
 *  Switch:  EVOLVER_MESHCACHE=off    never use the cache
 *           EVOLVER_MESHCACHE=on     the default
@@ -39,8 +42,6 @@
 
 #include "include.h"
 
-static int mesh_cache_valid;
-static long mesh_cache_timestamp;
 static int mesh_cache_max_ord[NUMELEMENTS];
 
 /*****************************************************************
@@ -126,7 +127,7 @@ static void mesh_cache_grow(
 */
 
 static void mesh_cache_build(void)
-{ static int vlist_alloc,elist_alloc,blist_alloc,edge_alloc;
+{ static int vlist_alloc,elist_alloc,blist_alloc,edge_alloc,order_alloc;
   int fcount = web.skel[FACET].max_ord + 1;
   int ecount = web.skel[EDGE].max_ord + 1;
   int type;
@@ -150,9 +151,12 @@ static void mesh_cache_build(void)
   mesh_cache_grow(&mesh_facet_elist,&elist_alloc,fcount*mesh_facet_edges);
   mesh_cache_grow(&mesh_facet_blist,&blist_alloc,2*fcount);
   mesh_cache_grow(&mesh_edge_vlist,&edge_alloc,2*ecount);
+  mesh_cache_grow(&mesh_facet_order,&order_alloc,fcount);
 
+  mesh_facet_count = 0;
   FOR_ALL_FACETS(f_id)
   { int ord = ordinal(f_id);
+    mesh_facet_order[mesh_facet_count++] = f_id;
     live_facet_links(f_id,mesh_facet_vlist + ord*mesh_facet_verts,
                      mesh_facet_elist + ord*mesh_facet_edges);
     mesh_facet_blist[2*ord] = get_facet_body(f_id);
@@ -189,9 +193,13 @@ static void mesh_cache_compare(void)
   element_id bad_id = NULLID;
   char *what = NULL;
   int i,side;
+  int n = 0;
 
   FOR_ALL_FACETS(f_id)
-  { for ( side = 0 ; side < 2 ; side++ )
+  { if ( (n >= mesh_facet_count) || !equal_id(mesh_facet_order[n],f_id) )
+    { what = "place in the order"; bad_id = f_id; break; }
+    n++;
+    for ( side = 0 ; side < 2 ; side++ )
     { facet_id ff_id = side ? inverse_id(f_id) : f_id;
       live_facet_links(ff_id,v,e);
       mesh_get_facet_verts(ff_id,vv);
@@ -206,6 +214,9 @@ static void mesh_cache_compare(void)
     }
     if ( what ) break;
   }
+
+  if ( !what && (n != mesh_facet_count) )
+  { what = "place in the order"; bad_id = mesh_facet_order[n]; }
 
   if ( !what && ((web.representation != SIMPLEX) || (web.dimension > 1)) )
     FOR_ALL_EDGES(e_id)
@@ -228,6 +239,31 @@ static void mesh_cache_compare(void)
     kb_error(8774,errmsg,RECOVERABLE);
   }
 } /* end mesh_cache_compare() */
+
+/*****************************************************************
+*
+*  Function: mesh_cache_check_facet()
+*
+*  Purpose:  Compare the cached vertices of one facet with the live links.
+*            For check mode, where a function uses the cache outside of a
+*            pass.  Raises an error if they differ.
+*/
+
+void mesh_cache_check_facet(facet_id f_id)
+{ vertex_id v[MAXCOORD+1],vv[MAXCOORD+1];
+  edge_id e[FACET_EDGES];
+  int i;
+
+  live_facet_links(f_id,v,e);
+  mesh_get_facet_verts(f_id,vv);
+  for ( i = 0 ; i < mesh_facet_verts ; i++ )
+    if ( !equal_id(v[i],vv[i]) )
+    { sprintf(errmsg,
+        "Internal error: Mesh cache is out of date for facet %s.\n",
+           ELNAME(f_id));
+      kb_error(8775,errmsg,RECOVERABLE);
+    }
+} /* end mesh_cache_check_facet() */
 
 /*****************************************************************
 *

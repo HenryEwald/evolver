@@ -20,6 +20,9 @@ model fails.
 
 --perturb 1e-15 moves the free vertices of the new run by that fraction first.
 With --base and --new the same engine it shows how far roundoff alone grows.
+
+--ignore-memory leaves the "Total data memory" lines out of the identical comparison,
+for a change that uses more or less memory on purpose.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -38,6 +41,7 @@ ROOT = Path(__file__).resolve().parents[2]
 VALUE_LIMIT = 1e-12
 POINT_LIMIT = 1e-10
 SLOTS = BoundedSemaphore(8)  # engines running at once
+MEMORY = re.compile(r"Total data memory: .*")
 ITERATION = re.compile(r"^\s*(\d+)\. .*?energy:\s*(\S+)\s+scale:\s*(\S+)", re.M)
 
 
@@ -193,7 +197,10 @@ def check(row, args, out):
     with ThreadPoolExecutor(2) as pool:
         base = pool.submit(collect, args.base, row, commands, folder / "base")
         new = pool.submit(collect, args.new, row, shift + commands, folder / "new")
-        return compare(args.kind, base.result(), new.result())
+        results = [base.result(), new.result()]
+        if args.ignore_memory:
+            results = [(MEMORY.sub("Total data memory", text), *rest) for text, *rest in results]
+        return compare(args.kind, *results)
 
 
 def main():
@@ -204,6 +211,7 @@ def main():
     parser.add_argument("--quick", action="store_true", help="only the rows marked quick")
     parser.add_argument("--models", default="", help="comma-separated row names")
     parser.add_argument("--perturb", type=float, default=0)
+    parser.add_argument("--ignore-memory", action="store_true", help="do not compare the reported memory use")
     parser.add_argument("--out", type=Path, help="keep transcripts and dumps in this folder")
     args = parser.parse_args()
     args.base, args.new = args.base.resolve(strict=True), args.new.resolve(strict=True)

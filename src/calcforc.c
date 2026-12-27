@@ -71,7 +71,7 @@ void calc_energy()
 #ifdef MPI_EVOLVER
   mpi_calc_energy();
 #else
-  MESH_CACHE_AUDIT
+  mesh_cache_ready();
   PERF_BEGIN(PERF_ENERGY);
   PERF_COUNT(PERF_ENERGY_PASSES,1);
   local_calc_energy();
@@ -176,6 +176,8 @@ void local_calc_energy()
     PERF_VISIT(FACET); PERF_VISIT(EDGE);
     if ( threadflag )
       thread_launch(TH_CALC_FACET_ENERGY,FACET);
+    else if ( mesh_cache_current() )
+      MESH_FOR_ALL_FACETS(f_id,(*calc_facet_energy)(f_id,ALL_ENERGIES))
     else
     { FOR_ALL_FACETS(f_id)
        (*calc_facet_energy)(f_id,ALL_ENERGIES);
@@ -268,7 +270,7 @@ void calc_force()
   #ifdef MPI_EVOLVER
   mpi_calc_force();
   #else
-  MESH_CACHE_AUDIT
+  mesh_cache_ready();
   PERF_BEGIN(PERF_FORCE);
   local_calc_force();
   PERF_END(PERF_FORCE);
@@ -389,6 +391,8 @@ void local_calc_force()
     PERF_VISIT(FACET);
     if ( threadflag )
       thread_launch(TH_CALC_FACET_FORCES,FACET);
+    else if ( mesh_cache_current() )
+      MESH_FOR_ALL_FACETS(f_id,(*calc_facet_forces)(f_id))
     else
       FOR_ALL_FACETS(f_id)
         (*calc_facet_forces)(f_id);
@@ -633,6 +637,7 @@ REAL calc_content (
   struct gen_quant *gq;
   facet_id f_id;
 
+  mesh_cache_ready();
   PERF_BEGIN(PERF_CONTENT);
   PERF_COUNT(PERF_CONTENT_PASSES,1);
 
@@ -820,6 +825,8 @@ void  local_calc_content (
       PERF_VISIT(FACET); PERF_VISIT(EDGE);
       if ( threadflag )
         thread_launch(TH_CALC_FACET_VOLUME,FACET);
+      else if ( mesh_cache_current() )
+        MESH_FOR_ALL_FACETS(f_id,(*calc_facet_volume)(f_id))
       else
       FOR_ALL_FACETS(f_id)
         (*calc_facet_volume)(f_id);

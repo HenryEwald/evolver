@@ -1474,7 +1474,7 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
   PROF_START(calc_quants);
 
   if ( calc_quant_flag ) return 0.0;
-  MESH_CACHE_AUDIT
+  mesh_cache_ready();
   calc_quant_flag = 1; /* so no recursive evaluation */
   PERF_BEGIN(PERF_QUANT_VALUE);
 
@@ -2101,7 +2101,7 @@ void calc_quant_grads(
 #endif
 
   PROF_START(calc_quant_grads);
-  MESH_CACHE_AUDIT
+  mesh_cache_ready();
   PERF_BEGIN(PERF_QUANT_GRAD);
 
   if ( q_info->grad == NULL )
@@ -2482,7 +2482,7 @@ void calc_quant_hess(
 #endif
 
   PROF_START(calc_quant_hess);
-  MESH_CACHE_AUDIT
+  mesh_cache_ready();
   PERF_BEGIN(PERF_QUANT_HESS);
 
   if ( q_info->hess == NULL )
@@ -3940,7 +3940,9 @@ void q_facet_setup(
     { for ( i = 0 ; i < FACET_VERTS ; i++ )
         f_info->x[i] = f_info->xx[i];
       get_facet_verts(f_info->id,f_info->x,f_info->wraps);  /* in tail order */
-      for ( i = 0 ; i < FACET_EDGES ; i++ )
+      if ( mesh_cache_current() )
+        mesh_get_facet_verts(f_info->id,f_info->v);
+      else for ( i = 0 ; i < FACET_EDGES ; i++ )
       { 
         f_info->v[i] = get_fe_tailv(fe_id);
         fe_id = get_next_edge(fe_id);

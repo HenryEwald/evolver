@@ -960,6 +960,7 @@ REAL eval (struct expnode *,REAL *,element_id,struct eval_frame*);
 /* in meshcache.c */
 void mesh_cache_init (void);
 int mesh_cache_ready (void);
+void mesh_cache_check_facet (facet_id);
 void mesh_get_facet_verts (facet_id,vertex_id *);
 void mesh_get_facet_edges (facet_id,edge_id *);
 body_id mesh_get_facet_body (facet_id);

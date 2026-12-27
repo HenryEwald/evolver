@@ -42,18 +42,23 @@ void facet_energy_l(
   vertex_id v_id[FACET_VERTS];
   REAL ss,st,tt;
   REAL det;
+  int cached = mesh_cache_current();
 #ifdef THREADS
   struct thread_data *data = GET_THREAD_DATA;
 #endif
   int_val = ordinal(get_original(f_id))+1;  /* for eval  of file parameters */
 
   /* get side vectors */
-  fe_id = get_facet_fe(f_id);
   for ( i = 0 ; i < FACET_EDGES ; i++ )
-  { 
-    v_id[i] = get_fe_tailv(fe_id);
     x[i] = unwrap_x[i];
-    fe_id = get_next_edge(fe_id);
+  if ( cached )
+    mesh_get_facet_verts(f_id,v_id);
+  else
+  { fe_id = get_facet_fe(f_id);
+    for ( i = 0 ; i < FACET_EDGES ; i++ )
+    { v_id[i] = get_fe_tailv(fe_id);
+      fe_id = get_next_edge(fe_id);
+    }
   }
 
   get_facet_verts(f_id,x,NULL);  /* in tail order */
@@ -114,10 +119,11 @@ skip_from_metric:
       zz = (z[0]*z[0]+z[1]*z[1]+z[2]*z[2]+z[0]*z[1]+z[1]*z[2]+z[0]*z[2])/6;
       u = zz*(side[0][0]*side[1][1]-side[0][1]*side[1][0])/2/2;  
           /* half for area, half from potential */
-      b_id = get_facet_body(f_id);
+      b_id = cached ? mesh_get_facet_body(f_id) : get_facet_body(f_id);
       if ( valid_id(b_id) )
       energy += u*get_body_density(b_id)*web.grav_const;
-      b_id = get_facet_body(facet_inverse(f_id));
+      b_id = cached ? mesh_get_facet_body(facet_inverse(f_id))
+                    : get_facet_body(facet_inverse(f_id));
       if ( valid_id(b_id) )
       energy -= u*get_body_density(b_id)*web.grav_const;
     }
@@ -154,7 +160,7 @@ void facet_force_l(facet_id f_id)
   body_id b_id;
   REAL density = get_facet_density(f_id);
   vertex_id v_id[FACET_VERTS];
-  edge_id    e_id[FACET_EDGES];
+  int cached = mesh_cache_current();
   REAL unwrap_x[FACET_VERTS][MAXCOORD];
   WRAPTYPE wraps[FACET_VERTS];
   REAL forces[FACET_VERTS][MAXCOORD];  /* total forces from this facet */
@@ -164,14 +170,18 @@ void facet_force_l(facet_id f_id)
   memset((char*)forces,0,sizeof(forces));  /* set to 0 */
   int_val = ordinal(get_original(f_id))+1;  /* for eval  of file parameters */
   /* get side vectors */
-  fe_id = get_facet_fe(f_id);
   for ( i = 0 ; i < FACET_EDGES ; i++ )
-  { 
-    e_id[i] = get_fe_edge(fe_id);
-    v_id[i] = get_edge_tailv(e_id[i]);
-    x[i] = unwrap_x[i];
+  { x[i] = unwrap_x[i];
     forceptr[i] = forces[i];
-    fe_id = get_next_edge(fe_id);
+  }
+  if ( cached )
+    mesh_get_facet_verts(f_id,v_id);
+  else
+  { fe_id = get_facet_fe(f_id);
+    for ( i = 0 ; i < FACET_EDGES ; i++ )
+    { v_id[i] = get_fe_tailv(fe_id);
+      fe_id = get_next_edge(fe_id);
+    }
   }
   get_facet_verts(f_id,x,wraps);  /* verts in tail order */
   for ( i = 0 ; i < FACET_EDGES ; i++ )
@@ -212,7 +222,7 @@ void facet_force_l(facet_id f_id)
   if ( area <= wee_area )
   { facetedge_id ffe;
       
-    ffe = fe_id;
+    ffe = get_facet_fe(f_id);
     sprintf(errmsg,"WARNING! Zero area for facet %s.\n",ELNAME(f_id));
     outstring(errmsg);
     if ( itdebug )
@@ -263,11 +273,12 @@ void facet_force_l(facet_id f_id)
      REAL gdensity;  /* net density difference of bodies across facet */
      REAL normz;     /* facet normal component in z direction */
      zz = (z[0]*z[0]+z[1]*z[1]+z[2]*z[2]+z[0]*z[1]+z[1]*z[2]+z[0]*z[2])/6;
-     b_id = get_facet_body(f_id);
+     b_id = cached ? mesh_get_facet_body(f_id) : get_facet_body(f_id);
      gdensity = 0.0;
      if ( valid_id(b_id) )
       gdensity += get_body_density(b_id);
-     b_id = get_facet_body(facet_inverse(f_id));
+     b_id = cached ? mesh_get_facet_body(facet_inverse(f_id))
+                   : get_facet_body(facet_inverse(f_id));
      if ( valid_id(b_id) )
       gdensity -= get_body_density(b_id);
      normz = side[0][0]*side[1][1] - side[0][1]*side[1][0];
@@ -281,16 +292,6 @@ void facet_force_l(facet_id f_id)
   }
 
 end_euclidean:
-  /* accumulate star area around each vertex and edge */
-   fe_id = get_facet_fe(f_id);
-   for ( i = 0 ; i < FACET_VERTS ; i++ )  /* vertex loop */
-     { edge_id ee_id;
-       vertex_id vv_id;
-       ee_id = get_fe_edge(fe_id);
-       vv_id = get_edge_headv(ee_id);
-       fe_id = get_next_edge(fe_id);
-     }
-
   /* add to totals, unwrapping if necessary */
   for ( i = 0 ; i < FACET_VERTS ; i++ )  /* vertex loop */
   { REAL *force; 
@@ -325,12 +326,14 @@ void facet_volume_l(facet_id f_id)
   body_id b_id0,b_id1;
   facetedge_id fe_id;
   REAL vol;
+  int cached = mesh_cache_current();
      
   if ( get_fattr(f_id) & NONCONTENT ) return;
 
   int_val = ordinal(get_original(f_id))+1;  /* for eval  of file parameters */
-  b_id0 = get_facet_body(f_id);
-  b_id1 = get_facet_body(facet_inverse(f_id));
+  b_id0 = cached ? mesh_get_facet_body(f_id) : get_facet_body(f_id);
+  b_id1 = cached ? mesh_get_facet_body(facet_inverse(f_id))
+                 : get_facet_body(facet_inverse(f_id));
   if ( !valid_id(b_id0) && !valid_id(b_id1) ) return;
      
   if ( web.symmetric_content )
@@ -344,8 +347,19 @@ void facet_volume_l(facet_id f_id)
     vol = triple_prod(get_coord(v1), get_coord(v2), get_coord(v3))/6;
   }
   else
-  { MAT2D(x,MAXCOORD,MAXCOORD);
-    get_facet_verts(f_id,x,NULL);
+  { REAL *x[FACET_VERTS];
+    REAL xx[FACET_VERTS][MAXCOORD];
+    int i;
+    if ( cached && !web.symmetry_flag )
+    { /* the coordinates can be used in place */
+      vertex_id v[FACET_VERTS];
+      mesh_get_facet_verts(f_id,v);
+      for ( i = 0 ; i < FACET_VERTS ; i++ ) x[i] = get_coord(v[i]);
+    }
+    else
+    { for ( i = 0 ; i < FACET_VERTS ; i++ ) x[i] = xx[i];
+      get_facet_verts(f_id,x,NULL);
+    }
     vol = (x[0][2]+x[1][2]+x[2][2])/6*
      ((x[1][0]-x[0][0])*(x[2][1]-x[0][1])-(x[1][1]-x[0][1])*(x[2][0]-x[0][0]));
   }
@@ -361,21 +375,22 @@ void facet_volume_l(facet_id f_id)
 
 /******************************************************************
 *    
-*  Function: film_grad_l()
+*  Function: film_grad_facet_l()
 *
-*  Purpose: Compute volume gradients for vertices on facets.
-*          Also fixed quantity gradients.
+*  Purpose: Add one facet's part to the volume gradients of its vertices.
 */
 
 #define NEWTORVOL
 
-void film_grad_l()
+static void film_grad_facet_l(
+  facet_id f_id,
+  struct qinfo *f_info  /* for calling q_facet_torus_volume */
+)
 {
   body_id bi_id;  /* identifier for body i */
   body_id bj_id;  /* identifier for body j */
   facetedge_id fe;
   vertex_id v_id;
-  facet_id f_id;
   facetedge_id fe_id;
   int i,k;
   volgrad *vgptr;
@@ -384,27 +399,16 @@ void film_grad_l()
   REAL normal[MAXCOORD];
   REAL *x[FACET_VERTS];  /* coordinates of vertices */
   REAL unwrap_x[FACET_VERTS][MAXCOORD];
-
-#ifdef NEWTORVOL
-  struct qinfo *f_info = &(GET_THREAD_DATA->q_info); /* for calling q_facet_torus_volume */
-
-  if ( f_info->grad == NULL )
-    q_info_init(f_info,METHOD_GRADIENT);
-#endif
-
-
-  if ( sym_flags & NEED_FORM_UNWRAPPING )
-     kb_error(1035,"Have to do convert_to_quantities with this symmetry group.\n",RECOVERABLE);
-
-  FOR_ALL_FACETS(f_id)
-  { 
+  int cached = mesh_cache_current();
     WRAPTYPE wraps[3];
+
     int_val = ordinal(get_original(f_id))+1;  /* for eval  of file parameters */
-    bi_id = get_facet_body(f_id);
-    bj_id = get_facet_body(facet_inverse(f_id));
+    bi_id = cached ? mesh_get_facet_body(f_id) : get_facet_body(f_id);
+    bj_id = cached ? mesh_get_facet_body(facet_inverse(f_id))
+                   : get_facet_body(facet_inverse(f_id));
     if ( (!valid_id(bi_id) || !(get_battr(bi_id) & (FIXEDVOL|PRESSURE)) )
      && (!valid_id(bj_id) || !(get_battr(bj_id) & (FIXEDVOL|PRESSURE)) ) )
-      continue;
+      return;
 
     if ( web.torus_flag )
     { 
@@ -506,8 +510,21 @@ void film_grad_l()
     {
       vertex_id v[3];
       /* get side vectors */
-      fe_id = get_facet_fe(f_id);
-      for ( i = 0 ; i < FACET_EDGES ; i++ )
+      if ( cached && !web.symmetry_flag )
+      { /* sides and heads, starting with the first edge */
+        vertex_id vv[FACET_VERTS];
+        mesh_get_facet_verts(f_id,vv);
+        for ( i = 0 ; i < FACET_EDGES ; i++ )
+        { v[i] = vv[(i+1)%FACET_VERTS];
+          x[i] = get_coord(v[i]);
+        }
+        for ( i = 0 ; i < FACET_EDGES ; i++ )
+        { REAL *tail = x[(i+2)%FACET_VERTS];
+          for ( k = 0 ; k < SDIM ; k++ )
+            side[i][k] = x[i][k] - tail[k];
+        }
+      }
+      else for ( i = 0, fe_id = get_facet_fe(f_id) ; i < FACET_EDGES ; i++ )
       { 
         get_fe_side(fe_id,side[i]);
         v[i] = get_fe_headv(fe_id);
@@ -532,15 +549,12 @@ void film_grad_l()
       if ( web.symmetric_content )
       {
          /* do each of the three vertices */
-         fe = get_facet_fe(f_id);
-         for ( k = 0 ; k < FACET_VERTS ; k++, fe = get_next_edge(fe) )
+         for ( k = 0 ; k < FACET_VERTS ; k++ )
          {
-           fe_id = get_next_edge(fe);
-           v_id = get_fe_headv(fe_id);
+           v_id = v[(k+1)%FACET_VERTS];
            if ( get_vattr(v_id) & FIXED ) continue;
 
-           cross_prod(get_coord(get_fe_tailv(fe)),
-               get_coord(get_fe_headv(fe)),normal);
+           cross_prod(get_coord(v[(k+2)%FACET_VERTS]),get_coord(v[k]),normal);
 
            if ( valid_id(bi_id) && (get_battr(bi_id) & (PRESSURE|FIXEDVOL)) )
            { 
@@ -570,11 +584,9 @@ void film_grad_l()
 
         /* now do each of the three vertices */
      
-        fe = get_facet_fe(f_id);
-        for ( k = 0 ; k < FACET_VERTS ; k++, fe = get_next_edge(fe) )
+        for ( k = 0 ; k < FACET_VERTS ; k++ )
         {
-          fe_id = get_next_edge(fe);
-          v_id = get_fe_headv(fe_id);
+          v_id = v[(k+1)%FACET_VERTS];
           if ( get_vattr(v_id) & FIXED ) continue;
 
           if ( valid_id(bi_id) && (get_battr(bi_id) & (PRESSURE|FIXEDVOL)) )
@@ -599,8 +611,32 @@ void film_grad_l()
 
     } /* end torus/nontorus */
 
-  } /* end facet loop */
-  
+} /* end film_grad_facet_l() */
+
+/******************************************************************
+*    
+*  Function: film_grad_l()
+*
+*  Purpose: Compute volume gradients for vertices on facets.
+*          Also fixed quantity gradients.
+*/
+
+void film_grad_l()
+{ facet_id f_id;
+  struct qinfo *f_info = &(GET_THREAD_DATA->q_info); /* for calling q_facet_torus_volume */
+
+  if ( f_info->grad == NULL )
+    q_info_init(f_info,METHOD_GRADIENT);
+
+  if ( sym_flags & NEED_FORM_UNWRAPPING )
+     kb_error(1035,"Have to do convert_to_quantities with this symmetry group.\n",RECOVERABLE);
+
+  if ( mesh_cache_ready() )
+    MESH_FOR_ALL_FACETS(f_id,film_grad_facet_l(f_id,f_info))
+  else
+    FOR_ALL_FACETS(f_id)
+      film_grad_facet_l(f_id,f_info);
+
 } /* end film_grad_l() */
 
 /*******************************************************************

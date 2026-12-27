@@ -2639,6 +2639,50 @@ extern vertex_id *mesh_facet_vlist;
 extern edge_id *mesh_facet_elist;
 extern body_id *mesh_facet_blist;
 extern vertex_id *mesh_edge_vlist;
+extern facet_id *mesh_facet_order;
+extern int mesh_facet_count;
+extern int mesh_cache_valid;
+extern long mesh_cache_timestamp;
+/* Whether the arrays agree with the links.  Can be asked from every thread. */
+#define mesh_cache_current() \
+  (mesh_cache_valid && (mesh_cache_timestamp == top_timestamp))
+
+#ifdef __GNUC__
+#define MESH_PREFETCH(ptr)  __builtin_prefetch(ptr)
+#else
+#define MESH_PREFETCH(ptr)
+#endif
+/* Ask for the memory of facets that are due soon: first the table entries,
+   then the vertices and the facet they point to. */
+#define MESH_AHEAD  12
+#define MESH_PREFETCH_FACET(n) \
+{ if ( (n) + 2*MESH_AHEAD < mesh_facet_count ) \
+  { int mp_ord = (int)(mesh_facet_order[(n)+2*MESH_AHEAD] & OFFSETMASK); \
+    MESH_PREFETCH(mesh_facet_vlist + mp_ord*mesh_facet_verts); \
+    MESH_PREFETCH(mesh_facet_blist + 2*mp_ord); \
+    MESH_PREFETCH(web.skel[FACET].ibase + mp_ord); \
+  } \
+  if ( (n) + MESH_AHEAD < mesh_facet_count ) \
+  { facet_id mp_f = mesh_facet_order[(n)+MESH_AHEAD]; \
+    vertex_id *mp_v = mesh_facet_vlist \
+                         + (int)(mp_f & OFFSETMASK)*mesh_facet_verts; \
+    int mp_i; \
+    MESH_PREFETCH(&fptr(mp_f)->attr); \
+    for ( mp_i = 0 ; mp_i < mesh_facet_verts ; mp_i++ ) \
+      MESH_PREFETCH(get_coord(mp_v[mp_i])); \
+  } \
+}
+/* Same facets in the same order as FOR_ALL_FACETS, after mesh_cache_ready()
+   has returned 1 in a model that keeps facet vertices.  The action must not
+   change links. */
+#define MESH_FOR_ALL_FACETS(f_id,action) \
+{ int mesh_n; \
+  for ( mesh_n = 0 ; mesh_n < mesh_facet_count ; mesh_n++ ) \
+  { MESH_PREFETCH_FACET(mesh_n) \
+    f_id = mesh_facet_order[mesh_n]; \
+    action; \
+  } \
+}
 /* At the start of a pass that does not use the cache itself */
 #define MESH_CACHE_AUDIT \
   { if ( mesh_cache_mode == MESH_CACHE_CHECK ) mesh_cache_ready(); }

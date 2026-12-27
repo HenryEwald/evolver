@@ -1625,6 +1625,10 @@ vertex_id *mesh_facet_vlist;     /* mesh_facet_verts for each facet */
 edge_id *mesh_facet_elist;       /* mesh_facet_edges for each facet */
 body_id *mesh_facet_blist;       /* front and back body for each facet */
 vertex_id *mesh_edge_vlist;      /* tail and head for each edge */
+facet_id *mesh_facet_order;      /* the facets as FOR_ALL_FACETS gives them */
+int mesh_facet_count;            /* how many there are */
+int mesh_cache_valid;            /* whether the arrays were ever complete */
+long mesh_cache_timestamp;       /* top_timestamp when they were filled */
 
 int mpi_debug;  /* to enable verbose MPI messages */
 int mpi_show_corona_flag; /* whether to display imported elements */
