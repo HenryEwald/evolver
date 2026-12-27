@@ -959,4 +959,40 @@ void add_products(void (*add)(int,int,REAL))
     }
   }
 } /* end add_products() */
+
+/*****************************************************************
+*
+*  function: sum_products()
+*
+*  purpose:  Like add_products(), for products that are just added to the
+*            number at place(row,col).  Quicker where most go to the same
+*            place, as the sum does not go through memory each time.
+*            Returns how many have the same row and column.
+*/
+
+int sum_products(REAL *(*place)(int,int))
+{ REAL *spot = NULL;
+  REAL sum = 0.0;
+  int row = -1, col = -1;
+  int n,k,diagonal = 0;
+
+  for ( n = 0 ; n < product_runs_count ; n++ )
+  { struct product *part = products[product_runs[n].worker].part;
+    for ( k = product_runs[n].first ; k < product_runs[n].end ; k++ )
+    { struct product *p = part + k;
+      if ( (k & 3) == 0 ) MESH_PREFETCH(p+PRODUCTS_AHEAD);
+      if ( (p->row != row) || (p->col != col) )
+      { if ( spot ) *spot = sum;
+        row = p->row;
+        col = p->col;
+        spot = (*place)(row,col);
+        sum = *spot;
+      }
+      sum += p->value;
+      diagonal += (row == col);
+    }
+  }
+  if ( spot ) *spot = sum;
+  return diagonal;
+} /* end sum_products() */
 #endif

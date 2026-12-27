@@ -1060,6 +1060,7 @@ void thread_band_loop(void);
 void products_ready(void);
 void save_product(struct thread_data *,int,int,REAL);
 void add_products(void (*)(int,int,REAL));
+int sum_products(REAL *(*)(int,int));
 void block_shelves_ready(struct linsys *,REAL *);
 void row_shelves_ready(void);
 REAL *save_block(struct thread_data *,int,int,int,int);

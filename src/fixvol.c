@@ -732,14 +732,17 @@ void calc_leftside()
 static REAL left_sums[LEFT_SUMS][LEFT_SUMS];   /* column not below row */
 static char left_used[LEFT_SUMS][LEFT_SUMS];
 
+static REAL *left_place(int bi, int bj)
+{ int row = (bi < bj) ? bi : bj;
+  int col = (bi < bj) ? bj : bi;
+  left_used[row][col] = 1;
+  return &left_sums[row][col];
+}
+
 static void add_leftside(int bi, int bj, REAL value)
 { if ( bi == bj ) degfree++;
   if ( sparse_constraints_flag && (fixcount <= LEFT_SUMS) )
-  { int row = (bi < bj) ? bi : bj;
-    int col = (bi < bj) ? bj : bi;
-    left_sums[row][col] += value;
-    left_used[row][col] = 1;
-  }
+    *left_place(bi,bj) += value;
   else if ( sparse_constraints_flag )
   { if ( bi < bj ) sp_hash_search(&LS,bi,bj,value);
     else sp_hash_search(&LS,bj,bi,value);
@@ -760,7 +763,9 @@ void local_calc_leftside()
   memset(left_used,0,sizeof(left_used));
   if ( threadflag )
   { thread_launch(TH_LEFTSIDE,VERTEX);
-    add_products(add_leftside);
+    if ( sparse_constraints_flag && (fixcount <= LEFT_SUMS) )
+      degfree += sum_products(left_place);
+    else add_products(add_leftside);
   }
   else
     FOR_ALL_VERTICES(v_id) leftside_vertex(v_id,NULL);
@@ -903,6 +908,10 @@ void calc_lagrange()
 *
 * purpose: local part of calculation of Lagrange multiplier right side.
 */
+static REAL *right_place(int bi, int unused)
+{ return rightside + bi;
+}
+
 static void add_rightside(int bi, int unused, REAL value)
 { rightside[bi] += value;
 }
@@ -915,7 +924,7 @@ void local_calc_rightside()
   /* generate right side of matrix equation */
   if ( threadflag )
   { thread_launch(TH_RIGHTSIDE,VERTEX);
-    add_products(add_rightside);
+    sum_products(right_place);
   }
   else
     FOR_ALL_VERTICES(v_id) rightside_vertex(v_id,NULL);
