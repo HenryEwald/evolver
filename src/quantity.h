@@ -56,6 +56,7 @@ struct qinfo {
 /* Formulas of a method instance at the Gauss points of an element, which
    gauss_formulas() evaluates in blocks if they are compiled. */
 #define GAUSS_BLOCK 8   /* an even number */
+#define EF_BLOCK_WORK (512*64+2)  /* EF_MAXREGS registers for QBLOCK elements */
 struct gauss_block {
     int block;       /* number of the present block; -1 before the first point */
     int many;        /* whether the results of the whole block are there */
@@ -77,6 +78,47 @@ struct edge_block {
     REAL x[GAUSS_BLOCK][MAXCOORD];
     };
 
+/* Many elements for the block functions of methods; see quantblk.c.  Arrays
+   over elements come last, so that loops over them are fast. */
+#define QBLOCK   64     /* elements in a block */
+#define QBATCHES 8      /* method instances in a block */
+#define QSLOTS   (4*QBLOCK) /* results in a block */
+#define BLOCK_VERTS 3   /* of a facet */
+struct block_geom {
+    REAL x[BLOCK_VERTS][MAXCOORD][QBLOCK];
+    REAL side[BLOCK_VERTS-1][MAXCOORD][QBLOCK];  /* from the first vertex */
+    REAL normal[3][QBLOCK];
+    REAL sign[QBLOCK];  /* -1 with NEGBOUNDARY */
+    };
+struct quant_batch {    /* the elements of one method instance */
+    int method;
+    int count;
+    int row[QBLOCK];    /* place of each element in the block */
+    int good;           /* whether there are results */
+    REAL value[QBLOCK];
+    REAL grad[BLOCK_VERTS][MAXCOORD][QBLOCK];
+    };
+struct quant_block {
+    int type;
+    int order;
+    int checking;
+    int count;          /* elements */
+    element_id id[QBLOCK];
+    vertex_id v[QBLOCK][BLOCK_VERTS];
+    int first[QBLOCK];  /* slot for the first method of each element */
+    int slots;
+    int slot_batch[QSLOTS];
+    int slot_place[QSLOTS];
+    int row,next,taken; /* element, next slot and slot of the last result */
+    int nbatch;
+    struct quant_batch batch[QBATCHES];
+    struct block_geom all,some,*geom;  /* geom is for the present batch */
+    REAL pt[MAXCOORD][QBLOCK];         /* work space of block_formulas() */
+    REAL f[MAXCOORD][QBLOCK];
+    REAL df[MAXCOORD*MAXCOORD][QBLOCK];
+    REAL work[EF_BLOCK_WORK];
+    };
+
 /* flags values */
 #define INCOMPLETE_STAR  1
 
@@ -91,6 +133,8 @@ typedef REAL (*VALUE_METHOD)(QINFO);
 typedef REAL (*GRAD_METHOD)(QINFO);
 typedef REAL (*HESS_METHOD)(QINFO);
 typedef void (*CLEANUP_METHOD) (void);
+/* results of all elements of a batch, or 0 if there are none */
+typedef int (*BLOCK_METHOD)(struct quant_block *,struct quant_batch *);
 
 /* structure for one quantity */
 #define QNAMESIZE 128
@@ -151,6 +195,8 @@ struct gen_quant_method {
   GRAD_METHOD  gradient; /* function for gradient on element */
   HESS_METHOD  hessian;  /* function for hessian on element */
   CLEANUP_METHOD cleanup; /* clean up any allocated memory, etc. */
+  BLOCK_METHOD block_value; /* optional: value on many elements, and */
+  BLOCK_METHOD block_grad;  /* gradient; both or neither.  See quantblk.c */
   };
 /* flags for needed element atributes */
 /* (low bits used in global_meth_inst_flags for Q_ENERGY etc.) */

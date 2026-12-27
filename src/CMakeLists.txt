@@ -131,6 +131,7 @@ add_executable (evolver
   pixgraph.c
   popfilm.c
   psgraph.c
+  quantblk.c
   quantity.c
   query.c
   quotient.c

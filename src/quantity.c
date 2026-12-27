@@ -77,7 +77,8 @@ struct gen_quant_method basic_gen_methods[] =
       edge_scalar_integral,edge_scalar_integral_grad,edge_scalar_integral_hess,NULL},
   {"edge_vector_integral",EDGE,NEED_SIDE|NEED_GAUSS|ORIENTABLE_METHOD,
       SPEC_VECTOR, NULL,
-      edge_vector_integral,edge_vector_integral_grad,edge_vector_integral_hess,NULL},
+      edge_vector_integral,edge_vector_integral_grad,edge_vector_integral_hess,NULL,
+      edge_vector_integral_block,edge_vector_integral_block_grad},
   {"edge_general_integral",EDGE,NEED_SIDE|NEED_GAUSS,
         SPEC_SCALAR|SPEC_EXTRADIM, edge_general_init, edge_general_value,
          edge_general_grad,edge_general_hess,NULL},
@@ -103,7 +104,8 @@ struct gen_quant_method basic_gen_methods[] =
   {"facet_vector_integral",FACET,NEED_SIDE|NEED_NORMAL|NEED_GAUSS
       |ORIENTABLE_METHOD,
       SPEC_VECTOR, facet_vector_integral_init, facet_vector_integral, 
-      facet_vector_integral_grad, facet_vector_integral_hess,NULL},
+      facet_vector_integral_grad, facet_vector_integral_hess,NULL,
+      facet_vector_integral_block, facet_vector_integral_block_grad},
   {"facet_2form_integral",FACET,NEED_SIDE|NEED_GAUSS|ORIENTABLE_METHOD,
       SPEC_2FORM, facet_2form_integral_init, 
       facet_2form_integral,facet_2form_integral_grad,facet_2form_integral_hess,NULL},
@@ -1369,6 +1371,7 @@ void multi_calc_quants(int type /* element type */)
   int meth_offset = EXTRAS(type)[web.meth_attr[type]].offset; 
   int me = GET_THREAD_ID;  /* which process I am */
   int global_needs;
+  struct quant_block *block;
 
 #ifdef THREADS
  long long int multi_calc_quants_elapsed_time = 0;
@@ -1384,6 +1387,7 @@ void multi_calc_quants(int type /* element type */)
 PROF_START(multi_calc_quants)
 
   global_needs = global_meth_needs(type);
+  block = quant_block_start(type,0);
 
   THREAD_FOR_ALL_NEW(type,   /* following block is macro argument! */
   { int setup_flag = 0;
@@ -1407,11 +1411,14 @@ PROF_START(multi_calc_quants)
       if ( (METH_INSTANCE(mi)->flags & Q_DOTHIS) 
                   && (METH_INSTANCE(mi)->type == type) )
       { 
-        if ( !setup_flag ) 
-        { (*q_setup[type])(NULL,q_info,needs); setup_flag = 1; }
         q_info->method = mi;
-        gm = basic_gen_methods + METH_INSTANCE(mi)->gen_method;
-        val = (*gm->value)(q_info);
+        if ( !block || !quant_block_take(block,q_info,idptr,maxelnum-elnum,&val) )
+        { if ( !setup_flag ) 
+          { (*q_setup[type])(NULL,q_info,needs); setup_flag = 1; }
+          gm = basic_gen_methods + METH_INSTANCE(mi)->gen_method;
+          val = (*gm->value)(q_info);
+          if ( block ) quant_block_check(block,q_info,val);
+        }
         if ( METH_INSTANCE(mi)->flags & ELEMENT_MODULUS_FLAG )
             val *= *(REAL*)get_extra(q_info->id,METH_INSTANCE(mi)->elmodulus);
         METH_INSTANCE(mi)->procvalue[me] += val;
@@ -1425,10 +1432,13 @@ PROF_START(multi_calc_quants)
       if ( (METH_INSTANCE(mi)->flags & Q_DOTHIS) 
              && (METH_INSTANCE(mi)->type == type) )
       {
-        if ( !setup_flag )  
-        { (*q_setup[type])(NULL,q_info,needs); setup_flag = 1; }
-        gm = basic_gen_methods + METH_INSTANCE(mi)->gen_method;
-        val = (*gm->value)(q_info);
+        if ( !block || !quant_block_take(block,q_info,idptr,maxelnum-elnum,&val) )
+        { if ( !setup_flag )  
+          { (*q_setup[type])(NULL,q_info,needs); setup_flag = 1; }
+          gm = basic_gen_methods + METH_INSTANCE(mi)->gen_method;
+          val = (*gm->value)(q_info);
+          if ( block ) quant_block_check(block,q_info,val);
+        }
         if ( METH_INSTANCE(mi)->flags & ELEMENT_MODULUS_FLAG )
             val *= *(REAL*)get_extra(q_info->id,METH_INSTANCE(mi)->elmodulus);
         METH_INSTANCE(mi)->procvalue[me] += (mm < 0 ) ? -val : val;
@@ -1569,6 +1579,7 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
     else
 #endif
   {
+    struct quant_block *block = quant_block_start(type,0);
     global_needs = global_meth_needs(type);
     FOR_ALL_ELEMENTS(type,q_info->id)
     { int setup_flag = 0;
@@ -1589,19 +1600,22 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
         mi = METH_INSTANCE(m);
         if ( (mi->flags & Q_DOTHIS) && (mi->type == type) )
         { q_info->method = m;
-          PROF_START(element_setup);
-          if ( !setup_flag ) 
-          { (*q_setup[type])(NULL,q_info,needs); setup_flag = 1; }
-          PROF_FINISH(element_setup);
-          mi = METH_INSTANCE(m);  /* may have changed */
-          METHOD_PROFILING_START(mi,value);
-          gm = basic_gen_methods + mi->gen_method;
-          value = (*gm->value)(q_info);
+          if ( !block || !quant_block_take(block,q_info,NULL,0,&value) )
+          { PROF_START(element_setup);
+            if ( !setup_flag ) 
+            { (*q_setup[type])(NULL,q_info,needs); setup_flag = 1; }
+            PROF_FINISH(element_setup);
+            mi = METH_INSTANCE(m);  /* may have changed */
+            METHOD_PROFILING_START(mi,value);
+            gm = basic_gen_methods + mi->gen_method;
+            value = (*gm->value)(q_info);
+            METHOD_PROFILING_END(mi,value);
+            if ( block ) quant_block_check(block,q_info,value);
+          }
            if ( mi->flags & ELEMENT_MODULUS_FLAG )
             value *= *(REAL*)get_extra(q_info->id,mi->elmodulus);
           binary_tree_add(mi->value_addends,value);
           mi->abstotal += fabs(value);
-          METHOD_PROFILING_END(mi,value);
         }
      }
       for ( k = 0 ; k < (int)e_ptr->method_count ; k++ )
@@ -1612,19 +1626,22 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
         mi = METH_INSTANCE(m);
         if ( (mi->flags & Q_DOTHIS) && (mi->type == type) )
         { gm = basic_gen_methods + mi->gen_method;
-          PROF_START(element_setup);
-          if ( !setup_flag ) 
-          { (*q_setup[type])(NULL,q_info,needs); setup_flag = 1; }
-          PROF_FINISH(element_setup);
-          mi = METH_INSTANCE(m);
-          METHOD_PROFILING_START(mi,value);
-          value =  (*gm->value)(q_info);
+          if ( !block || !quant_block_take(block,q_info,NULL,0,&value) )
+          { PROF_START(element_setup);
+            if ( !setup_flag ) 
+            { (*q_setup[type])(NULL,q_info,needs); setup_flag = 1; }
+            PROF_FINISH(element_setup);
+            mi = METH_INSTANCE(m);
+            METHOD_PROFILING_START(mi,value);
+            value =  (*gm->value)(q_info);
+            METHOD_PROFILING_END(mi,value);
+            if ( block ) quant_block_check(block,q_info,value);
+          }
            if ( mi->flags & ELEMENT_MODULUS_FLAG )
             value *= *(REAL*)get_extra(q_info->id,mi->elmodulus);
           if (mm < 0) value = -value;
           binary_tree_add(mi->value_addends,value);
           mi->abstotal += fabs(value);
-          METHOD_PROFILING_END(mi,value);
        }
       }
     }
@@ -1914,6 +1931,7 @@ void m_calc_quant_grads(int type /* element type */)
   int meth_offset = get_meth_offset(type); 
   int me = GET_THREAD_ID;
   int global_needs;
+  struct quant_block *block;
 
 #ifdef SIGUSR1
   signal(SIGUSR1,catcher);    /* to catch user interrupt */   
@@ -1927,6 +1945,7 @@ void m_calc_quant_grads(int type /* element type */)
 
 
   global_needs = global_meth_needs(type);
+  block = quant_block_start(type,1);
 
   THREAD_FOR_ALL_NEW(type,  /* following block is macro argument! */
   { int k;
@@ -1963,12 +1982,17 @@ void m_calc_quant_grads(int type /* element type */)
        { int m;
          REAL *p;
          REAL **pp;
+         int vcount = q_info->vcount;  /* other methods may need more */
          gm = basic_gen_methods + mi->gen_method;
-         if ( !setup_flag ) 
-         { (*q_setup[type])(NULL,q_info,needs); setup_flag = 1; }
-         for ( i = 0, pp = q_info->grad ; i < q_info->vcount ; i++,pp++ )
-           for ( j = 0, p = *pp ; j < SDIM ; j++,p++ ) *p = 0.0;
-         val = (*gm->gradient)(q_info);
+         if ( !block || !quant_block_take(block,q_info,idptr,maxelnum-elnum,&val) )
+         { if ( !setup_flag ) 
+           { (*q_setup[type])(NULL,q_info,needs); setup_flag = 1; }
+           vcount = q_info->vcount;
+           for ( i = 0, pp = q_info->grad ; i < q_info->vcount ; i++,pp++ )
+             for ( j = 0, p = *pp ; j < SDIM ; j++,p++ ) *p = 0.0;
+           val = (*gm->gradient)(q_info);
+           if ( block ) quant_block_check(block,q_info,val);
+         }
          mi = METH_INSTANCE(q_info->method);
          if ( mi->flags & ELEMENT_MODULUS_FLAG )
          { REAL emdls = *(REAL*)get_extra(q_info->id,mi->elmodulus);
@@ -2034,12 +2058,13 @@ RECOVERABLE);
              { M_LOCK(vgradbase);
                vgptr = get_bv_new_vgrad(q->fixnum,v);
                vgptr->bb_id = q->b_id;
-               vgptr->qnum = mi->quants[j];
+               vgptr->qnum = mi->quants[m];
                vector_add_smul(vgptr->grad,ff, c, SDIM);
                M_UNLOCK(vgradbase);
              }
            }
         } // end for quants loop
+        q_info->vcount = vcount;
      } // end if
    }
   }
@@ -2162,6 +2187,7 @@ void calc_quant_grads(
   for ( type = VERTEX ; type <= BODY ; type++ )
   if ( quant_flags[type] & mode )
   { int meth_offset = get_meth_offset(type); 
+    struct quant_block *block = quant_block_start(type,1);
   
     global_needs = global_meth_needs(type);
     PERF_VISIT(type);
@@ -2256,17 +2282,23 @@ void calc_quant_grads(
           if ( (mi->flags & Q_DOTHIS) && (mi->type == type) )
           { REAL c = 0;  /* net coefficient */
             REAL value;
+            int vcount = q_info->vcount;  /* other methods may need more */
             gm = basic_gen_methods + mi->gen_method;
-            PROF_START(element_setup);
-            if ( !setup_flag ) 
-            { (*q_setup[type])(NULL,q_info,needs); setup_flag = 1; }
-            PROF_FINISH(element_setup);
-            mi = METH_INSTANCE(q_info->method);
-            METHOD_PROFILING_START(mi,grad);
-            for ( i = 0 ; i < q_info->vcount ; i++ ) /* methods don't know */
-              for ( j = 0 ; j < SDIM ; j++ )          /* how many */
-                  q_info->grad[i][j] = 0.0;
-            value = (*gm->gradient)(q_info);
+            if ( !block || !quant_block_take(block,q_info,NULL,0,&value) )
+            { PROF_START(element_setup);
+              if ( !setup_flag ) 
+              { (*q_setup[type])(NULL,q_info,needs); setup_flag = 1; }
+              PROF_FINISH(element_setup);
+              vcount = q_info->vcount;
+              mi = METH_INSTANCE(q_info->method);
+              METHOD_PROFILING_START(mi,grad);
+              for ( i = 0 ; i < q_info->vcount ; i++ ) /* methods don't know */
+                for ( j = 0 ; j < SDIM ; j++ )          /* how many */
+                    q_info->grad[i][j] = 0.0;
+              value = (*gm->gradient)(q_info);
+              METHOD_PROFILING_END(mi,grad);
+              if ( block ) quant_block_check(block,q_info,value);
+            }
             if ( mi->flags & ELEMENT_MODULUS_FLAG )
             { REAL emdls = *(REAL*)get_extra(q_info->id,mi->elmodulus);
               value *= emdls;
@@ -2323,7 +2355,7 @@ void calc_quant_grads(
                   vector_add_smul(vgptr->grad,ff, sign*mi->modulus, SDIM);                 
               }
             }
-            METHOD_PROFILING_END(mi,grad);
+            q_info->vcount = vcount;
           }
         }
       }  /* end calculation of all method instances */

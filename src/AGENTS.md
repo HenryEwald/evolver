@@ -10,6 +10,7 @@ unfamiliar subsystem. The main routes are:
 | Language syntax and keywords | `command.yac`, `datafile.lex`, `yexparse.c` |
 | Expression execution and derivatives | `evaltree.c`, `evalmore.c`, `eval_all.c`, `eval_sec.c`, `exprint.c` |
 | Compiled formulas | `evalfast.c`, `evalfast.h` |
+| Quantity methods on many elements | `quantblk.c` |
 | Energies and quantities | `quantity.c`, `method*.c`, `calcforc.c` |
 | Iteration, constraints, Hessians | `iterate.c`, `cnstrnt.c`, `fixvol.c`, `hessian*.c` |
 | Element storage and connectivity | `storage.h`, `skeleton.h`, `web.h`, `storage.c` |
@@ -40,6 +41,10 @@ unfamiliar subsystem. The main routes are:
   `gauss_formulas()` in `quantity.c`, as `method2.c` does; it uses one compiled run
   for all points and components, or the trees. For a constraint integrand along a
   straight edge use `edge_formulas()` in `cnstrnt.c`.
+- A method can also have block functions, which `quantblk.c` calls for 64 elements at a time
+  (`facet_vector_integral_block()` in `method2.c`). Keep them to the operations and the order of
+  the usual functions, so that every bit is the same. `EVOLVER_BLOCKS=off` turns blocks off;
+  `check` compares each result with the usual function.
 - Get the value and gradient of a constraint at a vertex from `eval_constr()` in
   `cnstrnt.c`, which reuses the results of the last projection.
 - Register new energy methods in `basic_gen_methods[]` in `quantity.c`, keeping

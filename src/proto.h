@@ -978,12 +978,25 @@ int ef_eval (struct expnode *,REAL *,int,int,REAL *,REAL *,REAL **);
 int ef_eval_at (struct expnode *,REAL *,vertex_id,REAL *,REAL *,int);
 void ef_check (struct expnode *,REAL *,int,int,REAL *,REAL *,REAL **);
 int ef_eval_many (struct expnode **,int,REAL **,int,int,int,struct gauss_block *);
+int ef_block_ready (struct expnode **,int,int,int);
+int ef_eval_block (struct expnode **,int,int,int,int,struct quant_block *,
+   int *,const int **);
 void ef_check_many (struct expnode **,int,REAL *,int,int,struct gauss_block *);
 void gauss_formulas (struct qinfo *,struct gauss_block *,int,int,int,int);
 void point_formulas (struct expnode **,REAL **,element_id,struct gauss_block *,
    int,int,int,int);
 void edge_formulas (struct expnode **,REAL *,REAL *,edge_id,struct edge_block *,
    int,int);
+
+/* in quantblk.c */
+void quant_block_init (void);
+struct quant_block *quant_block_start (int,int);
+int quant_block_take (struct quant_block *,struct qinfo *,element_id *,int,REAL *);
+void quant_block_check (struct quant_block *,struct qinfo *,REAL);
+int edge_vector_integral_block (struct quant_block *,struct quant_batch *);
+int edge_vector_integral_block_grad (struct quant_block *,struct quant_batch *);
+int facet_vector_integral_block (struct quant_block *,struct quant_batch *);
+int facet_vector_integral_block_grad (struct quant_block *,struct quant_batch *);
 
 /* in perfstat.c */
 void perf_init (void);

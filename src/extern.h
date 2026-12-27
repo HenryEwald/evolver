@@ -2337,6 +2337,7 @@ struct thread_data {  /* per thread data, pointed to by thread_data_key */
          int frame_spot; /* start of topmost frame */
 
          struct qinfo q_info;  /* quantity calculation data */
+         struct quant_block *q_block;  /* see quantblk.c */
 
 #ifdef _MSC_VER
      __int64 stagestart[MAXTHREADSTAGES];

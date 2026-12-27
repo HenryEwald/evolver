@@ -987,6 +987,113 @@ REAL facet_vector_integral_grad(struct qinfo *f_info)
   return value/2;
 } // end facet_vector_integral_grad()
 
+/*********************************************************************
+*
+* functions: facet_vector_integral_block(), facet_vector_integral_block_grad()
+*
+* purpose:  facet_vector_integral() and its gradient on many facets, with the
+*           same order of operations.  Linear model.
+*/
+
+static void facet_block_points(
+  struct quant_block *q,
+  int m,       /* Gauss point */
+  int n
+)
+{ int i,j,k;
+
+  for ( j = 0 ; j < SDIM ; j++ )
+  { REAL *to = q->pt[j];
+    for ( k = 0 ; k < n ; k++ ) to[k] = 0.0;
+    for ( i = 0 ; i < FACET_VERTS ; i++ )
+    { REAL a = gpoly[m][i], *x = q->geom->x[i][j];
+      if ( a != 0.0 )
+        for ( k = 0 ; k < n ; k++ ) to[k] += a*x[k];
+    }
+  }
+} // end facet_block_points()
+
+int facet_vector_integral_block(
+  struct quant_block *q,
+  struct quant_batch *b
+)
+{ struct block_geom *g = q->geom;
+  struct method_instance *mi = METH_INSTANCE(b->method);
+  int n = b->count;
+  int m,i,k,nused;
+  const int *used;
+
+  for ( k = 0 ; k < n ; k++ ) b->value[k] = 0.0;
+  for ( m = 0 ; m < gauss2D_num ; m++ )
+  { REAL w = gauss2Dwt[m];
+    facet_block_points(q,m,n);
+    if ( !ef_eval_block(mi->expr,SDIM,n,SDIM,0,q,&nused,&used) ) return 0;
+    for ( i = 0 ; i < nused ; i++ )
+    { REAL *normal = g->normal[used[i]], *val = q->f[used[i]];
+      for ( k = 0 ; k < n ; k++ ) b->value[k] += normal[k]*(w*val[k]);
+    }
+  }
+  for ( k = 0 ; k < n ; k++ ) b->value[k] = g->sign[k]*b->value[k]/2;
+  return 1;
+} // end facet_vector_integral_block()
+
+int facet_vector_integral_block_grad(
+  struct quant_block *q,
+  struct quant_batch *b
+)
+{ struct block_geom *g = q->geom;
+  struct method_instance *mi = METH_INSTANCE(b->method);
+  int n = b->count;
+  int m,i,j,k,c,nused;
+  const int *used;
+  REAL total[QBLOCK];
+  REAL sum[3][QBLOCK],cross0[3][QBLOCK],cross1[3][QBLOCK];
+
+  for ( k = 0 ; k < n ; k++ ) b->value[k] = 0.0;
+  for ( i = 0 ; i < FACET_VERTS ; i++ )
+    for ( j = 0 ; j < SDIM ; j++ )
+      for ( k = 0 ; k < n ; k++ ) b->grad[i][j][k] = 0.0;
+  for ( m = 0 ; m < gauss2D_num ; m++ )
+  { REAL w = gauss2Dwt[m];
+    REAL a0 = gauss2Dpt[m][0], a1 = gauss2Dpt[m][1], a2 = gauss2Dpt[m][2];
+    facet_block_points(q,m,n);
+    if ( !ef_eval_block(mi->expr,SDIM,n,SDIM,1,q,&nused,&used) ) return 0;
+    for ( c = 0 ; c < 3 ; c++ )
+      for ( k = 0 ; k < n ; k++ ) sum[c][k] = cross0[c][k] = cross1[c][k] = 0.0;
+    for ( k = 0 ; k < n ; k++ ) total[k] = 0.0;
+    for ( j = 0 ; j < SDIM ; j++ )
+      for ( k = 0 ; k < n ; k++ ) total[k] += q->f[j][k]*g->normal[j][k];
+    for ( k = 0 ; k < n ; k++ ) b->value[k] += g->sign[k]*w*total[k];
+    for ( i = 0 ; i < nused ; i++ )
+    { int jj,jjj;
+      REAL *val;
+      j = used[i];
+      jj = (j+1)%3;
+      jjj = (j+2)%3;
+      val = q->f[j];
+      for ( c = 0 ; c < 3 ; c++ )
+      { REAL *d = q->df[j*SDIM+c];
+        for ( k = 0 ; k < n ; k++ ) sum[c][k] += d[k]*g->normal[j][k];
+      }
+      for ( k = 0 ; k < n ; k++ )
+      { cross0[jj][k] -= val[k]*g->side[0][jjj][k];
+        cross0[jjj][k] += val[k]*g->side[0][jj][k];
+        cross1[jj][k] -= val[k]*g->side[1][jjj][k];
+        cross1[jjj][k] += val[k]*g->side[1][jj][k];
+      }
+    }
+    for ( c = 0 ; c < 3 ; c++ )
+      for ( k = 0 ; k < n ; k++ )
+      { REAL weight = g->sign[k]*w;
+        b->grad[0][c][k] += weight*(a0*sum[c][k] + cross1[c][k] - cross0[c][k])/2;
+        b->grad[1][c][k] += weight*(a1*sum[c][k] - cross1[c][k])/2;
+        b->grad[2][c][k] += weight*(a2*sum[c][k] + cross0[c][k])/2;
+      }
+  }
+  for ( k = 0 ; k < n ; k++ ) b->value[k] = b->value[k]/2;
+  return 1;
+} // end facet_vector_integral_block_grad()
+
 
 /*********************************************************************
 *

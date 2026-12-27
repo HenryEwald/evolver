@@ -135,7 +135,7 @@ cmake -P scripts/smoke.cmake
   the same arguments (derivatives, forces and Newton steps, seconds).
 - For changes to elliptic integrals in `userfunc.c` or the same files, run `scripts/elliptic-check.py` with the same
   arguments (values, gradients and Hessians against quadrature, seconds).
-- For changes to `evalfast.c`, or to any operation in `eval()`, `eval_all()` or `eval_second()`, run `scripts/formula-check.py` with the
+- For changes to `evalfast.c`, `quantblk.c` or block functions of methods, or to any operation in `eval()`, `eval_all()` or `eval_second()`, run `scripts/formula-check.py` with the
   same arguments (compiled formulas against the tree, on random formulas and the benchmark models, seconds).
 - For changes to `sqcurve.c`, `sqcurve2.c` or the curvature toggles, run
   `py -3 scripts/curvature-check.py <evolver>` (forces against differences of the energy, a second).

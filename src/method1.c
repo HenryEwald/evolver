@@ -981,6 +981,84 @@ REAL edge_vector_integral_grad(struct qinfo *e_info)
 
 /*********************************************************************
 *
+* functions: edge_vector_integral_block(), edge_vector_integral_block_grad()
+*
+* purpose:  edge_vector_integral() and its gradient on many edges, with the
+*           same order of operations.  Linear model.
+*/
+
+int edge_vector_integral_block(
+  struct quant_block *q,
+  struct quant_batch *b
+)
+{ struct block_geom *g = q->geom;
+  struct method_instance *mi = METH_INSTANCE(b->method);
+  int n = b->count;
+  int m,i,j,k,nused;
+  const int *used;
+
+  for ( k = 0 ; k < n ; k++ ) b->value[k] = 0.0;
+  for ( m = 0 ; m < gauss1D_num ; m++ )
+  { REAL w = gauss1Dwt[m], p0 = gauss1poly[0][m], p1 = gauss1poly[1][m];
+    for ( j = 0 ; j < SDIM ; j++ )
+      for ( k = 0 ; k < n ; k++ )
+        q->pt[j][k] = p0*g->x[0][j][k] + p1*g->x[1][j][k];
+    if ( !ef_eval_block(mi->expr,SDIM,n,SDIM,0,q,&nused,&used) ) return 0;
+    for ( i = 0 ; i < nused ; i++ )
+    { j = used[i];
+      for ( k = 0 ; k < n ; k++ )
+        b->value[k] += g->side[0][j][k]*(w*q->f[j][k]);
+    }
+  }
+  for ( k = 0 ; k < n ; k++ ) b->value[k] *= g->sign[k];
+  return 1;
+} // end edge_vector_integral_block()
+
+int edge_vector_integral_block_grad(
+  struct quant_block *q,
+  struct quant_batch *b
+)
+{ struct block_geom *g = q->geom;
+  struct method_instance *mi = METH_INSTANCE(b->method);
+  int n = b->count;
+  int m,i,j,k,c,nused;
+  const int *used;
+  REAL sum[QBLOCK];
+
+  for ( k = 0 ; k < n ; k++ ) b->value[k] = 0.0;
+  for ( i = 0 ; i < 2 ; i++ )
+    for ( j = 0 ; j < SDIM ; j++ )
+      for ( k = 0 ; k < n ; k++ ) b->grad[i][j][k] = 0.0;
+  for ( m = 0 ; m < gauss1D_num ; m++ )
+  { REAL w = gauss1Dwt[m], p0 = gauss1poly[0][m], p1 = gauss1poly[1][m];
+    for ( j = 0 ; j < SDIM ; j++ )
+      for ( k = 0 ; k < n ; k++ )
+        q->pt[j][k] = p0*g->x[0][j][k] + p1*g->x[1][j][k];
+    if ( !ef_eval_block(mi->expr,SDIM,n,SDIM,1,q,&nused,&used) ) return 0;
+    for ( k = 0 ; k < n ; k++ ) sum[k] = 0.0;
+    for ( j = 0 ; j < SDIM ; j++ )
+      for ( k = 0 ; k < n ; k++ ) sum[k] += q->f[j][k]*g->side[0][j][k];
+    for ( k = 0 ; k < n ; k++ ) b->value[k] += w*sum[k];
+    for ( c = 0 ; c < SDIM ; c++ )
+    { REAL *val = q->f[c];
+      for ( k = 0 ; k < n ; k++ ) sum[k] = 0.0;
+      for ( i = 0 ; i < nused ; i++ )
+      { REAL *d = q->df[used[i]*SDIM+c], *side = g->side[0][used[i]];
+        for ( k = 0 ; k < n ; k++ ) sum[k] += d[k]*side[k];
+      }
+      for ( k = 0 ; k < n ; k++ )
+      { REAL weight = g->sign[k]*w;
+        b->grad[0][c][k] += weight*(-val[k] + p0*sum[k]);
+        b->grad[1][c][k] += weight*(val[k] + p1*sum[k]);
+      }
+    }
+  }
+  for ( k = 0 ; k < n ; k++ ) b->value[k] *= g->sign[k];
+  return 1;
+} // end edge_vector_integral_block_grad()
+
+/*********************************************************************
+*
 * function: edge_vector_integral_hess()
 *
 * purpose:  method gradient and hessian

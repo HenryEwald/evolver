@@ -327,6 +327,7 @@ int main(int argc,char *argv[])
   perf_init();
   mesh_cache_init();
   ef_init();
+  quant_block_init();
 
   if ( pause_flag )
   { 

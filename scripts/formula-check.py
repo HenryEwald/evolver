@@ -15,6 +15,7 @@ moderate size, and vertices of the model.
   engine     the unchanged CLI, and evolver-engine beside it, with EVOLVER_FORMULAS=tree, fast and check: globals that
              change between, in and during loops, redefined constraints, other models, a dump that is loaded again, the
              load that Undo uses, worker threads, and the memory after 20 and 200 loads
+  blocks     EVOLVER_BLOCKS=on and check (many elements at once, src/quantblk.c) must print the same digits as off
 
 Values must agree to 1e-14 of the largest term, and where eval() raises an error ef_run() must return 0. First derivatives
 must agree with eval_all() to 1e-13 of the largest term of the chain rule, with the same rule for errors, and so must second
@@ -414,6 +415,39 @@ edges
 1 1 2
 2 2 3
 """
+# For the blocks of quantblk.c: more instances than fit in one, some on few elements or backwards, extra vertices for one method,
+# and an angle that is left to the tree on the edge where y is 0.
+BLOCK_MODEL = ENGINE_MODEL.replace('\nvertices\n', ''.join(f'''
+method_instance part{i} method facet_vector_integral
+vector_integrand:
+q1: x*z/{20+i}
+q2: ten*sin(x + {i})/9
+q3: {i}*y^2/30
+quantity qpart{i} energy method part{i}''' for i in range(9)) + '''
+method_instance along method edge_vector_integral
+vector_integrand:
+q1: ten*y*z
+q2: 0
+q3: x^2*amp
+quantity qalong energy method along
+quantity rim energy method edge_vector_integral global
+vector_integrand:
+q1: ten*y*z + atan2(y^2,-1-x^2)/20
+q2: amp*x/9
+q3: x*z/20
+quantity held fixed = 0.1 method facet_vector_integral global
+vector_integrand:
+q1: x*y/9
+q2: 0
+q3: z/3 + x/20
+vertices
+''', 1).replace('5 5 1\n', '5 5 1 method along\n').replace('6 5 2\n', '6 5 2 method along -\n') \
+    .replace('1 5 1 -6\n', '1 5 1 -6 ' + ' '.join(f'method part{i}' for i in range(5)) + '\n') \
+    .replace('2 6 2 -7\n', '2 6 2 -7 ' + ' '.join(f'method part{i} {"-"*(i%2)}' for i in range(9)) + '\n') \
+    .replace('11 14 11 -15\n', '11 14 11 -15 method part7 -\n') \
+    .replace('14 2 0 0 fixed\n', '14 2 0 0 fixed\n15 0 0 1 fixed\n16 1 0 1.5 fixed\n').replace('16 13 14\n', '16 13 14\n17 15 16 fixed\n')
+# One formula assigns a variable that the integrand of another method reads on the same and the next elements.
+READING_MODEL = ASSIGNING_MODEL.replace('q1: 0\n', 'q1: hh*z/9\n', 1)
 SHOW = 'printf "S %.17g %.17g %.17g\\n", total_energy, sum(vertex,x*1.3+y*0.7), sum(vertex,x*y+x^2)\n'
 START = 'r 3\ng 3\n' + SHOW
 WALLS = START + 'amp := 0.21\ng 2\n' + SHOW + 'ten := 0.35; amp := 0.2\nu; V\ng 2\n' + SHOW + 'integral_order_1d := 20\ng 3\n' + SHOW \
@@ -436,6 +470,12 @@ SCENARIOS = {
     'walls with threads': ('wall', WALLS),
     'integrals with threads': ('linear', START + 'ten := 0.35\ng 3\n' + SHOW + 'hessian_seek\n' + SHOW),
     'four threads': ('model', START + 'ten := 0.35\ng 3\n' + SHOW + 'hessian_seek\n' + SHOW),
+}
+
+BLOCKS = {
+    'many integrals': ('block', START + 'ten := 0.35\nr\ng 5\n' + SHOW + 'integral_order_1d := 20\nintegral_order_2d := 8\ng 3\n' + SHOW + 'U\ng 4\n' + SHOW),
+    'many integrals with threads': ('block', START + 'ten := 0.35\nr\ng 5\n' + SHOW),
+    'assigned variable': ('reading', START + 'g 5\n' + SHOW),
 }
 
 
@@ -463,6 +503,26 @@ def scenario(name):
     # The order of the sums differs between runs with threads.
     for mode in 'fast', 'check':
         agree(f'engine, {name}, {mode} against tree', shown['tree'], shown[mode], 1e-10 if 'threads' in name else 1e-12)
+
+
+def element_blocks(name):
+    """Values and gradients of many elements at once (src/quantblk.c) must not change a bit, and must be used if they can be."""
+    start, commands = BLOCKS[name]
+    shown, runs = {}, {}
+    for mode in 'off', 'on', 'check':
+        slug = f'{name.replace(" ", "-")}-{mode}'
+        (work/f'{slug}.cmd').write_text(commands + 'q\nq\n')
+        p = subprocess.run([str(Path(arg.evolver).resolve()), '-x', '-p4' if 'threads' in name else '-p1', '-f', f'{slug}.cmd', start + '.fe'], cwd=work,
+                           env=dict(env, EVOLVER_FORMULAS='fast', EVOLVER_BLOCKS=mode, EVOLVER_PERF=str(work/f'{slug}.perf')), stdin=subprocess.DEVNULL,
+                           text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60, errors='replace')
+        shown[mode] = re.findall(r'^(?:.*: )?S (.*)', p.stdout, re.M)
+        check(p.returncode == 0 and len(shown[mode]) == commands.count('printf'), f'blocks, {name}, {mode} runs to its end', p.stdout[-600:])
+        runs[mode] = int(re.search(r'TAPE_RUNS (\d+)', (work/f'{slug}.perf').read_text()).group(1))
+        if 'threads' in name:
+            agree(f'blocks, {name}, {mode} against off', shown['off'], shown[mode], 1e-10)
+        else:
+            check(shown['off'] == shown[mode], f'blocks, {name}, {mode} has the bits of off', (shown['off'][-2:], shown[mode][-2:]))
+    check((runs['on'] < 0.9*runs['off'] and runs['check'] > runs['off']) == ('assigned' not in name), f'blocks, {name}: use of the blocks', runs)
 
 
 def memory():
@@ -539,7 +599,7 @@ def undo(mode, engine):
     return shown
 
 
-for name, text in ('model', ENGINE_MODEL), ('other', OTHER_MODEL), ('free', FREE_MODEL), ('assigning', ASSIGNING_MODEL), ('metric', METRIC_MODEL), ('wall', WALL_MODEL), \
+for name, text in ('model', ENGINE_MODEL), ('other', OTHER_MODEL), ('free', FREE_MODEL), ('assigning', ASSIGNING_MODEL), ('metric', METRIC_MODEL), ('wall', WALL_MODEL), ('block', BLOCK_MODEL), ('reading', READING_MODEL), \
         ('linear', LINEAR_MODEL):
     write(name, text)
 (work/'run.cmd').write_text('dump "@@formulas"\nq\nq\n')
@@ -561,7 +621,7 @@ with open(root/'scripts/perf/models.csv', newline='') as f:
             models.append(row)
 engine = Path(arg.evolver).resolve().with_name('evolver-engine' + Path(arg.evolver).suffix)
 with ThreadPoolExecutor(12) as pool:
-    lives = [pool.submit(scenario, name) for name in SCENARIOS]
+    lives = [pool.submit(scenario, name) for name in SCENARIOS] + [pool.submit(element_blocks, name) for name in BLOCKS]
     cycles = pool.submit(memory)
     undone = {mode: pool.submit(undo, mode, engine) for mode in ('tree', 'fast', 'check')} if engine.exists() else {}
     jobs = [pool.submit(randoms, i) for i in range(arg.files)] + [pool.submit(edges), pool.submit(vectors)]
@@ -574,7 +634,7 @@ with ThreadPoolExecutor(12) as pool:
         job.result()
     for mode in list(undone)[1:]:
         agree(f'engine, undo, {mode} against tree', undone['tree'].result(), undone[mode].result())
-print(f'engine: {len(SCENARIOS)} scenarios in 3 modes, 200 loads keep {cycles.result()[-1:]} blocks and KB, undo through the bridge '
+print(f'engine: {len(SCENARIOS)} scenarios in 3 modes, {len(BLOCKS)} with and without blocks, 200 loads keep {cycles.result()[-1:]} blocks and KB, undo through the bridge '
       + ('checked' if undone else 'not checked, as there is no evolver-engine beside the CLI'))
 print(f'blocks of points: {blocks[0]}, {blocks[1]} with an error; closed form of the Hessian: {len(closed)} integrals, {sum(c[1] for c in closed)} facets, '
       f'at most {max(c[0] for c in closed):.2g}')

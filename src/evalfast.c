@@ -1312,6 +1312,33 @@ static EF_INLINE int ef_pairs(
 
 /*****************************************************************
 *
+*  function: ef_steps()
+*
+*  purpose:  The instructions of a tape at n points, each operation for all
+*            points before the next one.  Register i is at r + i*width.
+*/
+
+static EF_INLINE void ef_steps(
+  const struct ef_tape *t,
+  REAL *r,
+  int width,
+  int n
+)
+{ const struct ef_instr *p = t->instr;
+  const struct ef_instr *end = p + t->ninstr;
+  int m;
+
+  for ( ; p < end ; p++ )
+  { REAL *d = r + p->dst*width;
+    const REAL *a = r + p->a*width, *b = r + p->b*width, *c = r + p->c*width;
+    if ( ef_pairs(p->op,d,a,b,n) ) continue;
+    for ( m = 0 ; m < n ; m++ ) d[m] = ef_apply(p->op,a[m],b[m],c[m]);
+    if ( n & 1 ) d[n] = d[n-1];
+  }
+} /* end ef_steps() */
+
+/*****************************************************************
+*
 *  function: ef_run_many()
 *
 *  purpose:  ef_run() at n points, at most EF_POINTS: each operation is done
@@ -1328,8 +1355,6 @@ int ef_run_many(
   REAL *d2f
 )
 { REAL r[EF_MAXREGS][EF_POINTS] EF_ALIGN;
-  const struct ef_instr *p = t->instr;
-  const struct ef_instr *end = p + t->ninstr;
   int slopes = t->nform*t->pcount;       /* for each point */
   int curves = slopes*t->pcount;
   int even = (n+1) & ~1;
@@ -1345,13 +1370,7 @@ int ef_run_many(
     for ( m = 0 ; m < n ; m++ ) c[m] = x[m][t->coords[i]];
     if ( n < even ) c[n] = c[n-1];
   }
-  for ( ; p < end ; p++ )
-  { REAL *d = r[p->dst];
-    const REAL *a = r[p->a], *b = r[p->b], *c = r[p->c];
-    if ( ef_pairs(p->op,d,a,b,n) ) continue;
-    for ( m = 0 ; m < n ; m++ ) d[m] = ef_apply(p->op,a[m],b[m],c[m]);
-    if ( n < even ) d[n] = d[n-1];
-  }
+  ef_steps(t,r[0],EF_POINTS,n);
 
   for ( i = 0 ; i < t->nform ; i++ )
   { const REAL *v = r[t->out[i]];
@@ -1421,6 +1440,9 @@ int ef_length(
 #define EF_TREE  0
 #define EF_FAST  1
 #define EF_CHECK 2
+#if EF_BLOCK_WORK < EF_MAXREGS*QBLOCK+2 || QBLOCK % 2
+#error EF_BLOCK_WORK is too small, or QBLOCK is odd
+#endif
 #define EF_WORTH 200    /* evaluations from the tree before a tape is made */
 #define EF_ORDERS (EF_MAXORDER+1)
 #define EF_KEPT 2       /* tapes for each order */
@@ -2026,6 +2048,76 @@ int ef_eval_many(
   g->used = tape->used;
   return good;
 } /* end ef_eval_many() */
+
+/*****************************************************************
+*
+*  functions: ef_block_ready(), ef_eval_block()
+*
+*  purpose:  Whether there is a tape for formulas now, and running it at the
+*            points q->pt of n elements, for the block functions of methods.
+*            Results go to q->f and, for order 1, q->df, with the elements in
+*            the last index and the bits of ef_run().  ef_eval_block()
+*            returns 0 if there is no tape or one point fails.
+*/
+
+int ef_block_ready(
+  struct expnode **ex,
+  int nform,
+  int pcount,
+  int order
+)
+{ if ( ef_mode != EF_FAST || breakflag || single_step_debugging ) return 0;
+  return ef_tape_for(ef_group_of(ex,nform),order > 0 ? pcount : 0,order,0) != NULL;
+} /* end ef_block_ready() */
+
+int ef_eval_block(
+  struct expnode **ex,
+  int nform,
+  int n,
+  int pcount,
+  int order,
+  struct quant_block *q,
+  int *nused,        /* formulas that are not always zero, */
+  const int **used   /* and which */
+)
+{ struct ef_tape *t;
+  /* on a multiple of 16 bytes, for ef_pairs() */
+  REAL *r = (REAL *)(((size_t)q->work + 15) & ~(size_t)15);
+  REAL bad = 0.0;
+  int i,m;
+
+  if ( !ef_block_ready(ex,nform,pcount,order) ) return 0;
+  t = ef_tape_for(ef_group_of(ex,nform),order > 0 ? pcount : 0,order,0);
+  if ( t == NULL ) return 0;
+  if ( perf_enabled ) perf_formula_begin(PERF_TAPE_RUNS);
+  for ( i = 0 ; i < t->nconst ; i++ )
+  { REAL *c = r + i*QBLOCK, value = t->consts[i];
+    for ( m = 0 ; m < QBLOCK ; m++ ) c[m] = value;
+  }
+  for ( i = 0 ; i < t->ncoord ; i++ )
+  { REAL *c = r + (t->nconst+i)*QBLOCK;
+    memcpy(c,q->pt[t->coords[i]],n*sizeof(REAL));
+    if ( n & 1 ) c[n] = c[n-1];
+  }
+  ef_steps(t,r,QBLOCK,n);
+  for ( i = 0 ; i < t->nform ; i++ )
+  { const REAL *v = r + t->out[i]*QBLOCK;
+    for ( m = 0 ; m < n ; m++ ) bad += 0.0*v[m];
+    memcpy(q->f[i],v,n*sizeof(REAL));
+  }
+  if ( order > 0 )
+  { for ( i = 0 ; i < t->nform*pcount ; i++ ) memset(q->df[i],0,n*sizeof(REAL));
+    for ( i = 0 ; i < t->nslope ; i++ )
+    { const REAL *v = r + t->slope[2*i]*QBLOCK;
+      for ( m = 0 ; m < n ; m++ ) bad += 0.0*v[m];
+      memcpy(q->df[t->slope[2*i+1]],v,n*sizeof(REAL));
+    }
+  }
+  if ( perf_enabled ) perf_formula_end();
+  *nused = t->nused;
+  *used = t->used;
+  return bad == 0.0;
+} /* end ef_eval_block() */
 
 /*****************************************************************
 *
