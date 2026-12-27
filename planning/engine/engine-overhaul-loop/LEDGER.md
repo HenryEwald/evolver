@@ -87,8 +87,8 @@ States: todo, doing, done, partial (list the open steps), dropped (say why).
 | 30 Threaded Hessian | done | see `git log --grep "T30 done"` | `hessian`, `hessian_seek` and `solve` give the same digits at p 1, 2, 3, 4, 8, 16 on every model that has a Hessian (simplex3 has none), and the bits of the old p1; `HESS_FILL` at p8 against p1: cube6 `-q` 50 to 17 ms, plugr 10.6 to 6.3 ms; phase gate 32 of 32; `validation/engine-overhaul/task-30-threaded-hessian/checks.txt` |
 | 31 Other loops | done | see `git log --grep "T31 done"` | cube7 `g 10` at p8 4.0 times as fast as p1 (target 3; 2.45 before), p16 5.3 times; `determinism.ps1` 27 of 27; bits of the old p1 in 92 more cases; p1 0.99 of T30 on 6 models, 1.015 on cube7; phase gate 32 of 32; `validation/engine-overhaul/task-31-remaining-loops/checks.txt` |
 | 32 Thread phase check | done | `18d70add`, `7ba317bd` | Mean of all models at p8 2.1 times p1; small surfaces use one thread; D-170 fixture has the same digits at p 1 to 16; p1 within 3% of phase G except spline (1.08, more trial steps after rounding); phase gate 32 of 32; default `-p8` recommended; `validation/engine-overhaul/task-32-thread-check/checks.txt` |
-| 33 Documentation | todo | | |
-| 34 Independent review | todo | | |
+| 33 Documentation | done | `762f19bb`, `9c2f1b31` | |
+| 34 Independent review | waits for the user | `d5426a2c` | `validation/engine-overhaul/review.md`, `summary.md`; FIX-472 found and fixed; clean builds, phase gate 32 of 32, 487 suites, 25 routes. Open: the eight serial fluid routes need permission |
 
 ## Speed against the frozen baseline
 | Phase | plug | sleeve | enddrop | cube7 | plugr Newton step |
