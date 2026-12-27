@@ -2188,18 +2188,6 @@ extern char lock_arena_name[]; /* for usinit() */
 #endif
 #endif
 
-/* for keeping multiprocessor force updates from conflicting */
-struct procforce { vertex_id v_id;
-                   int next;  /* link */
-                   int quant; /* fixed quantity, or -1 for the energy */
-                   REAL f[MAXCOORD];
-                 };
-extern struct procforce *pforce;
-extern int phead[MAXPROCS][MAXPROCS]; /* [owner][calculator] */
-extern struct procforce *pbase[MAXPROCS];  /* allocated to calculator */
-extern int ptop[MAXPROCS];    /* used per calculator */
-extern int pmax[MAXPROCS];    /* available per calculator */
-
 /* Graphing mutual exclusion for multi-threaded version */
 #define IMMEDIATE_TIMEOUT 0
 #define LONG_TIMEOUT 100000
@@ -2320,7 +2308,7 @@ struct run_pass {
   int runs;
   volatile long next;   /* run to be taken */
   int prefetch;         /* whether list is that of the mesh cache */
-  int divided;          /* each thread takes a fixed part of the runs */
+  int shelves;          /* whether the threads save gradients */
 };
 extern struct run_pass *run_now;  /* NULL outside of passes */
 extern int canonical_order;  /* one thread adds in runs, too */
@@ -2358,7 +2346,6 @@ struct thread_data {  /* per thread data, pointed to by thread_data_key */
          struct treenode *error_trace[TRACEMAX+2]; /* calls in progress */
          int error_trace_count;
          struct run_sums *sums;      /* see runs.c */
-         long runs_taken;            /* in a divided pass */
          int force_band;             /* that it does, 0 for all vertices */
          REAL spare_force[MAXCOORD]; /* for vertices of other bands */
 

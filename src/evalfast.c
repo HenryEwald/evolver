@@ -52,7 +52,10 @@
 *           are kept for each order, so that a value can be switched back.
 *           A global that changes during a pass, as another formula assigns
 *           it, leaves its formulas to the tree after two tapes in that pass.
-*           With worker threads, ef_ready() makes the tapes between passes.
+*           ef_ready() makes the tapes between passes.  A tape and its tree
+*           differ in the last digits, so all thread counts have to change
+*           over at the same evaluation.  For the same reason reuse.c asks
+*           ef_misses() whether a pass was done with tapes only.
 *
 *           The vector integrand of a method instance also has an entry of its
 *           own, a group, whose tape gives all components at all Gauss points
@@ -1478,6 +1481,7 @@ static int ef_room;
 static struct ef_entry *ef_table;  /* entry 0 is not used */
 static int ef_pass;                /* number of the present pass */
 static int ef_wanted;              /* whether ef_ready() may have to compile */
+static long ef_missed;             /* evaluations without a tape, of all formulas */
 static int ef_unlisted;            /* whether a formula of the model has no entry */
 
 #ifdef __GNUC__
@@ -1940,6 +1944,18 @@ void ef_ready(void)
 
 /*****************************************************************
 *
+*  function: ef_misses()
+*
+*  purpose:  A number that changes when a formula is evaluated without its
+*            tape.  The old order of one thread does not need it.
+*/
+
+long ef_misses(void)
+{ return canonical_order ? ef_missed : 0;
+} /* end ef_misses() */
+
+/*****************************************************************
+*
 *  function: ef_tape_for()
 *
 *  purpose:  The tape for one evaluation, or NULL if there is none.  This is
@@ -1959,8 +1975,10 @@ static struct ef_tape *ef_tape_for(
   if ( tape ) return tape;
 
   EF_SET(e->pcount[order],pcount);
+  if ( count ) EF_COUNT(ef_missed,count);
   if ( EF_COUNT(e->misses[order],count) < EF_WORTH && ef_mode != EF_CHECK ) return NULL;
-  if ( threadflag || GET_THREAD_DATA != &default_thread_data )
+  if ( (canonical_order && ef_mode != EF_CHECK) || threadflag ||
+       GET_THREAD_DATA != &default_thread_data )
   { EF_SET(ef_wanted,1);
     return NULL;
   }

@@ -25,6 +25,12 @@
 *           each vertex gets its parts in the order of the serial loop.
 *           Facets between bands are calculated once for each band.
 *
+*           Gradients.  A method can reach any vertex, so there are no lists
+*           by band.  The threads save the gradients that they find, by run
+*           and by band of the vertex; see save_gradient().  Then a thread
+*           takes a band and adds what was saved for it in the order of the
+*           runs, which is the order of the serial loop.
+*
 *  Use:     In the thread that runs commands:
 *
 *             runs_begin(type);
@@ -157,6 +163,31 @@ static element_id *run_list_ready(int type, int *count)
   return ls->id;
 } /* end run_list_ready() */
 
+#ifdef THREADS
+/* Gradients that the threads have saved */
+struct saved_gradient { vertex_id v_id; int quant; REAL f[MAXCOORD]; };
+struct shelf { struct saved_gradient *part; int count; int alloc; };
+static struct {
+  struct shelf *shelf[MAXPROCS];   /* of each thread, by band */
+  int shelf_alloc[MAXPROCS];
+  int bands;
+  int span;           /* number of vertices in a band, by ordinal */
+  int runs;
+  int *worker;        /* which thread did a run, or -1 */
+  int *end;           /* of a run in the shelves of its thread, by run and band */
+  int runs_alloc;
+  size_t end_alloc;
+  volatile long next; /* band to be taken */
+} shelves;
+
+static void shelve_run(struct thread_data *data, int n)
+{ int b;
+  for ( b = 0 ; b < shelves.bands ; b++ )
+    shelves.end[(size_t)n*shelves.bands+b] = shelves.shelf[data->worker_id][b].count;
+  shelves.worker[n] = data->worker_id;
+} /* end shelve_run() */
+#endif
+
 static void sums_ready(struct run_sums *s, int slots)
 { if ( slots > s->slots )
   { slots += slots/4;
@@ -190,7 +221,7 @@ void runs_begin(int type)
   p->list = run_list_ready(type,&p->count);
   p->runs = (p->count + RUN_LENGTH - 1)/RUN_LENGTH;
   p->next = 0;
-  p->divided = 0;
+  p->shelves = 0;
   p->prefetch = (web.representation == SOAPFILM) && mesh_cache_current();
   if ( p->runs > places_alloc[depth] )
   { places_alloc[depth] = p->runs + p->runs/4;
@@ -209,7 +240,6 @@ void runs_begin(int type)
     { sums_ready(worker_sums+k,slots);
       worker_sums[k].body_slot = body_slot[depth];
       thread_data_ptrs[k]->sums = worker_sums + k;
-      thread_data_ptrs[k]->runs_taken = -1;
     }
 #endif
   run_now = p;
@@ -226,17 +256,8 @@ void runs_begin(int type)
 int run_open(struct thread_data *data)
 { long n;
 
-  if ( run_now->divided && threadflag )
-  { long end = (long)((long long)run_now->runs*(data->worker_id+1)/nprocs);
-    if ( data->runs_taken < 0 )
-      data->runs_taken = (long)((long long)run_now->runs*data->worker_id/nprocs);
-    n = data->runs_taken++;
-    if ( n >= end ) return -1;
-  }
-  else
-  { n = TAKE_NEXT(&run_now->next);
-    if ( n >= run_now->runs ) return -1;
-  }
+  n = TAKE_NEXT(&run_now->next);
+  if ( n >= run_now->runs ) return -1;
   data->sums->serial++;
   data->sums->touch_count = 0;
   data->sums->energy = data->sums->energy_rest = 0.0;
@@ -256,6 +277,9 @@ void run_close(struct thread_data *data, int n)
   int k;
 
   s->open = 0;
+#ifdef THREADS
+  if ( run_now->shelves ) shelve_run(data,n);
+#endif
   if ( s->part_count + s->touch_count + 2 > s->part_alloc )
   { s->part_alloc = 2*(s->part_count + s->touch_count) + 100;
     grow((void**)&s->part,s->part_alloc*sizeof(struct run_part));
@@ -460,4 +484,91 @@ REAL *owned_force(vertex_id v_id)
     return data->spare_force;
   return get_force(v_id);
 } /* end owned_force() */
+
+/*****************************************************************
+*
+*  function: gradient_shelves_ready()
+*
+*  purpose:  Prepare a pass that saves gradients, after runs_begin().
+*/
+
+void gradient_shelves_ready(void)
+{ int i,n;
+
+  shelves.next = 0;
+  shelves.runs = run_now->runs;
+  shelves.bands = 2*nprocs;  /* so that a slow processor can do fewer */
+  shelves.span = web.skel[VERTEX].max_ord/shelves.bands + 1;
+  if ( shelves.runs > shelves.runs_alloc )
+  { shelves.runs_alloc = shelves.runs + shelves.runs/4;
+    grow((void**)&shelves.worker,shelves.runs_alloc*sizeof(int));
+  }
+  if ( (size_t)shelves.runs*shelves.bands > shelves.end_alloc )
+  { shelves.end_alloc = (size_t)shelves.runs_alloc*shelves.bands;
+    grow((void**)&shelves.end,shelves.end_alloc*sizeof(int));
+  }
+  for ( n = 0 ; n < shelves.runs ; n++ ) shelves.worker[n] = -1;
+  for ( i = 0 ; i < nprocs ; i++ )
+  { if ( shelves.bands > shelves.shelf_alloc[i] )
+    { grow((void**)&shelves.shelf[i],shelves.bands*sizeof(struct shelf));
+      memset((char*)(shelves.shelf[i]+shelves.shelf_alloc[i]),0,
+        (shelves.bands-shelves.shelf_alloc[i])*sizeof(struct shelf));
+      shelves.shelf_alloc[i] = shelves.bands;
+    }
+    for ( n = 0 ; n < shelves.bands ; n++ ) shelves.shelf[i][n].count = 0;
+  }
+  run_now->shelves = 1;
+} /* end gradient_shelves_ready() */
+
+/*****************************************************************
+*
+*  function: save_gradient()
+*
+*  purpose:  Keep c times a gradient for a vertex, to be added to
+*            gradient_place(v_id,quant).
+*/
+
+void save_gradient(struct thread_data *data, vertex_id v_id, int quant,
+  REAL *grad, REAL c)
+{ struct shelf *s = shelves.shelf[data->worker_id] + loc_ordinal(v_id)/shelves.span;
+  struct saved_gradient *p;
+  int i;
+
+  if ( s->count >= s->alloc )
+  { s->alloc = 2*s->alloc + 200;
+    grow((void**)&s->part,s->alloc*sizeof(struct saved_gradient));
+  }
+  p = s->part + s->count++;
+  p->v_id = v_id;
+  p->quant = quant;
+  for ( i = 0 ; i < SDIM ; i++ ) p->f[i] = c*grad[i];
+} /* end save_gradient() */
+
+/*****************************************************************
+*
+*  function: thread_add_gradients()
+*
+*  purpose:  One thread's part of adding the saved gradients.
+*/
+
+void thread_add_gradients(void)
+{ int b,n,i;
+
+  while ( (b = (int)TAKE_NEXT(&shelves.next)) < shelves.bands )
+  { int done[MAXPROCS];  /* in the shelf of each thread */
+    for ( i = 0 ; i < nprocs ; i++ ) done[i] = 0;
+    for ( n = 0 ; n < shelves.runs ; n++ )
+    { int w = shelves.worker[n];
+      struct saved_gradient *p,*end;
+      if ( w < 0 ) continue;
+      p = shelves.shelf[w][b].part + done[w];
+      done[w] = shelves.end[(size_t)n*shelves.bands+b];
+      end = shelves.shelf[w][b].part + done[w];
+      for ( ; p < end ; p++ )
+      { REAL *f = gradient_place(p->v_id,p->quant);
+        for ( i = 0 ; i < SDIM ; i++ ) f[i] += p->f[i];
+      }
+    }
+  }
+} /* end thread_add_gradients() */
 #endif

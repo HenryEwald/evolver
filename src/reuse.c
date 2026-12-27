@@ -37,6 +37,11 @@
 *           If one more correction is needed they are not used.  The numbers
 *           have the same bits as those of two passes.
 *
+*  Digits:  With threads there is one more pass where one thread leaves it out.
+*           It may use a tape made since, whose last digits differ from those
+*           of the tree.  So only results found with tapes alone are used
+*           again; see ef_misses().
+*
 *  Switch:  EVOLVER_REUSE=off    never leave out a pass
 *           EVOLVER_REUSE=on     the default
 *           EVOLVER_REUSE=check  do each pass, and raise error 8778 where it
@@ -66,6 +71,7 @@ static struct
   REAL *now;                   /* present state */
   REAL area;                   /* web.total_area before the pass */
   REAL addends[MAXADDENDS];    /* web.total_area_addends before the pass */
+  long missed;                 /* ef_misses() before the pass */
   int check;                   /* whether this pass has to repeat the last */
   int adds_area;               /* whether passes for volumes add to the area */
 } content;
@@ -87,6 +93,7 @@ static struct
 { int wanted;                  /* whether project_all() asks for the energy */
   long stamp;                  /* of the coordinates, or 0 if there is none */
   long top;
+  long missed;                 /* ef_misses() when last wanted */
   REAL quants;                 /* energy of the quantities */
   REAL old_area,old_energy;    /* totals and addends, to put back */
   REAL old_area_addends[MAXADDENDS];
@@ -394,6 +401,7 @@ int content_known(
     content.stamp = coord_stamp;
     return 1;
   }
+  content.missed = ef_misses();
   content.area = web.total_area;
   memcpy((char *)content.addends,(char *)web.total_area_addends,
     sizeof(content.addends));
@@ -416,6 +424,7 @@ void content_done(
   int count,k;
 
   if ( coord_stamp == 0 || content.count < 0 ) return;
+  if ( content.missed != ef_misses() ) return;
   count = content_state(mode);
   if ( count != content.count ) return;
   if ( content.check )
@@ -481,6 +490,10 @@ int energy_ahead_begin(
   if ( !wanted || coord_stamp == 0 || content.count < 0 || content.adds_area )
     return 0;
   if ( mode != Q_FIXED || threadflag || nprocs > 1 ) return 0;
+  if ( ahead.missed != ef_misses() )
+  { ahead.missed = ef_misses();
+    return 0;
+  }
   if ( web.representation != SOAPFILM || web.modeltype != LINEAR ||
        !mesh_cache_current() ) return 0;
   if ( web.torus_flag || web.torus_period || web.metric_flag ) return 0;
@@ -548,7 +561,8 @@ void energy_ahead_end(void)
 
 int energy_known(void)
 { return coord_stamp && (ahead.stamp == coord_stamp) &&
-         (ahead.top == top_timestamp) && !threadflag;
+         (ahead.top == top_timestamp) && !threadflag &&
+         (ahead.missed == ef_misses());
 } /* end energy_known() */
 
 void energy_ahead_film(void)

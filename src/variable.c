@@ -1532,10 +1532,6 @@ char lock_arena_name[] = "/tmp/lock_arena"; /* for usinit() */
 #endif
 
 /* for avoiding conflicts in force calculation */
-int phead[MAXPROCS][MAXPROCS]; /* [owner][calculator] */
-struct procforce *pbase[MAXPROCS];  /* allocated to calculator */
-int ptop[MAXPROCS];    /* used per calculator */
-int pmax[MAXPROCS];    /* available per calculator */
 
 #ifdef WIN32
 void * graphmutex;

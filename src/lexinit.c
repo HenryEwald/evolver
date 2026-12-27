@@ -133,8 +133,6 @@ void reset_web()
   warning_messages = NULL;
   warning_messages_max = 0;
   warning_messages_new = 0;
-  memset((char*)pbase,0,sizeof(pbase));
-  memset((char*)pmax,0,sizeof(pmax));
   vhead = NULL;
   vproj_base = NULL; 
   vproj_space = NULL;

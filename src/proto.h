@@ -270,7 +270,6 @@ REAL incompleteEllipticEdm (REAL,REAL);
 REAL incompleteEllipticEseconds (REAL,REAL,int,REAL*,REAL*,REAL*,REAL*,REAL*);
 int INDEX_TO_RGBA(int);
 void multi_calc_quants(int);
-void m_fix_grads(void);
 void m_calc_quant_grads(int);
 int mylock_web(void);
 int myunlock_web(void);
@@ -986,6 +985,7 @@ vertex_id mesh_get_edge_headv (edge_id);
 /* in evalfast.c */
 void ef_init (void);
 void ef_ready (void);
+long ef_misses (void);
 void ef_drop (struct expnode *);
 void ef_drop_all (void);
 int ef_state (REAL *);
@@ -1045,6 +1045,10 @@ void run_close(struct thread_data *,int);
 void run_add_method(struct thread_data *,int,REAL);
 void force_bands_ready(void);
 REAL *owned_force(vertex_id);
+void gradient_shelves_ready(void);
+void save_gradient(struct thread_data *,vertex_id,int,REAL *,REAL);
+void thread_add_gradients(void);
+REAL *gradient_place(vertex_id,int);
 
 /* Add to a sum of a run and keep what the rounding loses.  Plain sums of a run
    were several units of the last place off, enough to change the scale that

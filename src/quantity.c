@@ -1901,56 +1901,36 @@ REAL instance_attribute(
 /* SGI multiple processor stuff */
 void m_fill_grad(struct hess_verlist *, REAL *,REAL *, int);
 void m_fill_mixed_entry(vertex_id,vertex_id,REAL**,int);
-/***********************************************************************
-*
-*  function: quant_vgrad()
-*
-*  purpose:  The place for the gradient of a fixed quantity at a vertex.  Only
-*            the thread that owns the vertex may add there.
-*/
-
-static REAL *quant_vgrad(int quant, vertex_id v_id)
-{ volgrad *vgptr = get_bv_new_vgrad(GEN_QUANT(quant)->fixnum,v_id);
-  vgptr->bb_id = GEN_QUANT(quant)->b_id;
-  vgptr->qnum = quant;
-  return vgptr->grad;
-} /* end quant_vgrad() */
+#endif
 
 /***********************************************************************
 *
-*  function: m_calc_quant_grads()
+*  function: calc_quant_grad_runs()
 *
-*  purpose:  calculate gradients of quantities
-*            Called by calc_quant_grads()
-*
+*  purpose:  Calculates the values and gradients of all method instances on
+*            the elements of a type, in runs; see runs.c.  Each thread calls
+*            it, also if there is only one.  One thread adds the gradients to
+*            the vertices at once.  Several save them, and
+*            thread_add_gradients() adds them in the same order.
+*            Not for compound quantities.
 */
 
-void m_calc_quant_grads(int type /* element type */)
+static void calc_quant_grad_runs(int type /* element type */,
+  int mode /* kinds of quantities */)
 { int i,j;
   struct element *e_ptr;
   int flag;  /* 0 if doing global quantities, 1 for local */
-  vertex_id v;
   struct gen_quant_method *gm;
   struct method_instance  *mi;
   REAL val;
-  REAL *f;
   int inum;
   struct qinfo *q_info = &(GET_THREAD_DATA->q_info);  /* data passing structure */
   int meth_offset = get_meth_offset(type); 
-  int me = GET_THREAD_ID;
   int global_needs;
   struct quant_block *block;
 
-#ifdef SIGUSR1
-  signal(SIGUSR1,catcher);    /* to catch user interrupt */   
-#endif
-  signal(SIGINT,catcher);    /* to catch user interrupt */     
-  m_breakflag[me] = 0;
-  if ( setjmp(m_jumpbuf[me]) ) { return; }
-
   if ( q_info->grad == NULL )
     q_info_init(q_info,METHOD_GRADIENT);
-
 
   global_needs = global_meth_needs(type);
   block = quant_block_start(type,1);
@@ -1974,10 +1954,12 @@ void m_calc_quant_grads(int type /* element type */)
     }
 
     inum = global_meth_inst_count[type];
-    for ( flag = 0 ; flag < 2 ; flag++,inum = e_ptr->method_count,k=0 )
+    for ( flag = 0 ; flag < 2 ; flag++,inum = e_ptr->method_count )
      for ( k = 0 ; k < inum ; k++ )
      { int mm;
        int sign = 1;
+       int m;
+       int vcount;
        if ( flag ) 
        { mm = ((int*)((char*)e_ptr+meth_offset))[k];
          q_info->method = abs(mm);
@@ -1985,116 +1967,98 @@ void m_calc_quant_grads(int type /* element type */)
        }
        else  q_info->method = global_meth_inst[type][k];
        mi = METH_INSTANCE(q_info->method);
+       if ( !(mi->flags & Q_DOTHIS) || (mi->type != type) ) continue;
 
-       if ( (mi->flags & Q_DOTHIS) && (mi->type == type) )
-       { int m;
-         REAL *p;
-         REAL **pp;
-         int vcount = q_info->vcount;  /* other methods may need more */
-         gm = basic_gen_methods + mi->gen_method;
-         if ( !block || !quant_block_take(block,q_info,idptr,maxelnum-elnum,&val) )
-         { if ( !setup_flag ) 
-           { (*q_setup[type])(NULL,q_info,needs); setup_flag = 1; }
-           vcount = q_info->vcount;
-           for ( i = 0, pp = q_info->grad ; i < q_info->vcount ; i++,pp++ )
-             for ( j = 0, p = *pp ; j < SDIM ; j++,p++ ) *p = 0.0;
-           val = (*gm->gradient)(q_info);
-           if ( block ) quant_block_check(block,q_info,val);
-         }
-         mi = METH_INSTANCE(q_info->method);
-         if ( mi->flags & ELEMENT_MODULUS_FLAG )
-         { REAL emdls = *(REAL*)get_extra(q_info->id,mi->elmodulus);
-           val *= emdls;
-           for ( i = 0 ; i < q_info->vcount ; i++ )
-               for ( j = 0 ; j < SDIM ; j++ )
-                    q_info->grad[i][j] *= emdls;
-         }
-         run_add_method(run_data,q_info->method,sign*val);
-         if ( mi->flags & Q_COMPOUND )
-         { if ( q_info->vcount > MAXCOORD+2 )
-             kb_error(2181,
-"Too many vertices in method for compound quantity, due to lazy programmer.\n",
-RECOVERABLE);
-           for ( i = 0 ; i < q_info->vcount ; i++ )
-             for ( j = 0 ; j < SDIM ; j++ )
-               mi->grad[i][j] = q_info->grad[i][j];
+       vcount = q_info->vcount;  /* other methods may need more */
+       gm = basic_gen_methods + mi->gen_method;
+       if ( !block || !quant_block_take(block,q_info,idptr,BLOCK_REACH,&val) )
+       { if ( !setup_flag ) 
+         { (*q_setup[type])(NULL,q_info,needs); setup_flag = 1; }
+         vcount = q_info->vcount;
+         for ( i = 0 ; i < q_info->vcount ; i++ ) /* methods don't know */
+           for ( j = 0 ; j < SDIM ; j++ )         /* how many */
+             q_info->grad[i][j] = 0.0;
+         val = (*gm->gradient)(q_info);
+         if ( block ) quant_block_check(block,q_info,val);
+       }
+       mi = METH_INSTANCE(q_info->method);
+       if ( mi->flags & ELEMENT_MODULUS_FLAG )
+       { REAL emdls = *(REAL*)get_extra(q_info->id,mi->elmodulus);
+         val *= emdls;
+         for ( i = 0 ; i < q_info->vcount ; i++ )
+           for ( j = 0 ; j < SDIM ; j++ )
+             q_info->grad[i][j] *= emdls;
+       }
+       run_add_method(run_data,q_info->method,sign*val);
+
+       for ( i = 0 ; i < q_info->vcount ; i++ )
+       { REAL wforce[MAXCOORD];  /* unwrapped forces */
+         REAL *ff = q_info->grad[i];
+         vertex_id v = q_info->v[i];
+         if ( q_info->wraps[i] )
+         { (*sym_form_pullback)(q_info->x[i],wforce,q_info->grad[i],
+                              q_info->wraps[i]);
+           ff = wforce;
          }
          for ( m = 0 ; m < MMAXQUANTS ; m++ )
          { struct gen_quant *q;
-           if ( mi->quants[m] < 0 )
-              continue;
-           q = GEN_QUANT(mi->quants[m]);
-           if ( !(mi->flags & Q_COMPOUND) )
-           for ( i = 0 ; i < q_info->vcount ; i++ )
-           { REAL c;
-             REAL wforce[MAXCOORD];  /* unwrapped forces */
-             REAL *ff;
-             v = q_info->v[i];
-             if ( q_info->wraps[i] )
-             {  (*sym_form_pullback)(q_info->x[i],wforce,q_info->grad[i],
-                              q_info->wraps[i]);
-                ff = wforce;
-             }
-             else ff = q_info->grad[i];
-             
-             c = sign*mi->modulus*q->modulus;
-             { int procnum = v_procnum[loc_ordinal(v)]; 
-               if ( q->flags & Q_ENERGY ) c = -c;
-               if ( procnum == me )
-               { /* no conflicts */
-                 f = (q->flags & Q_ENERGY) ? get_force(v) :
-                                   quant_vgrad(mi->quants[m],v);
-                 vector_add_smul(f,ff, c, SDIM);
-               }
-               else /* have to save */
-               { int newp = ptop[me]++;
-                 struct procforce *pf;
-                 if ( newp >= pmax[me] )
-                 { pbase[me] = (struct procforce *)kb_realloc(
-                       (char*)(pbase[me]),2*pmax[me]*sizeof(struct procforce));
-                   pmax[me] = 2*pmax[me];
-                 }
-                 pf = pbase[me] + newp;
-                 pf->v_id = v;
-                 pf->quant = (q->flags & Q_ENERGY) ? -1 : mi->quants[m];
-                 pf->next = phead[procnum][me];
-                 phead[procnum][me] = newp;
-                 for ( j = 0 ; j < SDIM ; j++ )
-                    pf->f[j] = c*ff[j];
-               }
-             }
-           }
-        } // end for quants loop
-        q_info->vcount = vcount;
-     } // end if
-   }
+           REAL c;
+           int quant = mi->quants[m];
+           if ( quant < 0 ) continue;
+           q = GEN_QUANT(quant);
+           c = sign*mi->modulus*q->modulus;
+           if ( q->flags & Q_ENERGY & mode ) { quant = -1; c = -c; }
+           else if ( !(q->flags & (Q_FIXED|Q_CONSERVED) & mode) ) continue;
+#ifdef THREADS
+           if ( threadflag ) { save_gradient(run_data,v,quant,ff,c); continue; }
+#endif
+           vector_add_smul(gradient_place(v,quant),ff,c,SDIM);
+         }
+       }
+       q_info->vcount = vcount;
+     }
   }
- ) /* end of macro */
+) /* end FOR_ALL_RUNS macro */
 
-} /* m_calc_quant_grads */
+} /* end calc_quant_grad_runs() */
 
 /***********************************************************************
 *
-*  function: m_fix_grads()
+*  function: gradient_place()
 *
-*  purpose:  Processes add forces from other processes to own vertices.
+*  purpose:  Where to add the gradient of a quantity at a vertex: the force
+*            for energies (quant -1), else the constraint gradient.
 */
-void m_fix_grads()
-{ int me = GET_THREAD_ID;
-  int pnum;
-  int i,k;
-  struct procforce *p;
-  REAL *f;
 
-  for ( pnum = 0 ; pnum < nprocs ; pnum++ )
-  { for ( k = phead[me][pnum] ; k >= 0 ; k = p->next )
-     { p = pbase[pnum] + k;
-        f = (p->quant < 0) ? get_force(p->v_id) :
-                              quant_vgrad(p->quant,p->v_id);
-        for ( i = 0 ; i < SDIM ; i++ ) f[i] += p->f[i];
-     }
-  }
-} // end m_fix_grads()
+REAL *gradient_place(vertex_id v_id, int quant)
+{ volgrad *vgptr;
+  if ( quant < 0 ) return get_force(v_id);
+  vgptr = get_bv_new_vgrad(GEN_QUANT(quant)->fixnum,v_id);
+  vgptr->bb_id = GEN_QUANT(quant)->b_id;
+  vgptr->qnum = quant;
+  return vgptr->grad;
+} /* end gradient_place() */
+
+#ifdef THREADS
+/***********************************************************************
+*
+*  function: m_calc_quant_grads()
+*
+*  purpose:  A worker thread's part of calc_quant_grads().
+*/
+
+static int m_grad_mode; /* mode of calc_quant_grads() */
+
+void m_calc_quant_grads(int type /* element type */)
+{
+#ifdef SIGUSR1
+  signal(SIGUSR1,catcher);    /* to catch user interrupt */   
+#endif
+  signal(SIGINT,catcher);    /* to catch user interrupt */     
+  m_breakflag[GET_THREAD_ID] = 0;
+  if ( setjmp(m_jumpbuf[GET_THREAD_ID]) ) { return; }
+  calc_quant_grad_runs(type,m_grad_mode);
+} /* end m_calc_quant_grads() */
 #endif
 
 /***********************************************************************
@@ -2194,40 +2158,25 @@ void calc_quant_grads(
     global_needs = global_meth_needs(type);
     PERF_VISIT(type);
     
-#if defined(SHARED_MEMORY)
-    if ((compound_quant_list_head == -1) && ((nprocs > 1) || threadflag) ) 
-    { 
-      if ( el_list_timestamp[VERTEX] < top_timestamp )
-         make_el_list(VERTEX);  /* need for force */
-      for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
+    if ( (compound_quant_list_head == -1) && USE_RUNS )
+    { for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
       { mi = METH_INSTANCE(k); 
         if ( !(mi->flags & Q_DELETED) && (mi->type == type) )
           for ( i = 0 ; i < MAXADDENDS ; i++ ) mi->value_addends[i] = 0.0;
       }
-      for ( i = 0 ; i < nprocs ; i++ )
-      { int j;
-         ptop[i] = 0 ;
-         if ( pbase[i] == NULL )
-         { pmax[i] = 1000;
-           pbase[i] = (struct procforce *)mycalloc(pmax[i],
-              sizeof(struct procforce));
-         }
-         for ( j = 0 ; j < nprocs ; j++ ) phead[i][j] = -1;
-      }
-#ifdef SGI_MULTI
-      if ( mpflag == M_INACTIVE ) m_rele_procs();  /* resume parked procs */
-      mpflag = M_ACTIVE;
-      m_fork(m_calc_quant_grads,type,mode);
-      m_fork(m_fix_grads,0,0);
-      m_park_procs();
-      mpflag = M_INACTIVE; 
-#endif
 #ifdef THREADS
-      m_type = type;
-      thread_launch(TH_MULTI_QUANT_GRADS,type);
-      thread_launch(TH_FIX_GRADS,0);
+      if ( threadflag )
+      { m_type = type;
+        m_grad_mode = mode;
+        thread_launch(TH_MULTI_QUANT_GRADS,type);
+        thread_launch(TH_FIX_GRADS,0);
+      }
+      else
 #endif
-
+      { runs_begin(type);
+        calc_quant_grad_runs(type,mode);
+        runs_finish();
+      }
       for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
       { mi = METH_INSTANCE(k); 
         if ( mi->flags & Q_DELETED ) continue;
@@ -2237,9 +2186,6 @@ void calc_quant_grads(
       }
     }
     else
-#endif
-    /* Don't put anything here; non-shared falls through!! */
-    
     FOR_ALL_ELEMENTS(type,q_info->id)
     { int j;
       int setup_flag = 0;
