@@ -45,17 +45,12 @@ QVector<Statement> newtonStage(int iterations)
 {
     return {solve(), when(Failed, {go(iterations)})};
 }
-QVector<Statement> newtonFinish(const Authoring::ProgramDocument &program, const StudySettings &study, const QString &tolerance, bool plain)
+QVector<Statement> newtonFinish(const Authoring::ProgramDocument &program, const StudySettings &study, const QString &tolerance)
 {
-    QVector<Statement> slide{go(40)};
-    if (!plain) {
-        slide.prepend(action("evolve.conjugate_gradient", {{"state", "on"}}));
-        slide.append(action("evolve.conjugate_gradient", {{"state", "off"}}));
-    }
     auto loop = action("evolve.converge", {{"tolerance", tolerance}, {"limit", QString::number(study.convergenceIterations)}});
     loop.spelling = "letter";
     // Order matters: a later solve_status test must not see the fallback's result.
-    return {solve(), when("breakflag == 0", slide), solve(),
+    return {solve(), solve(),
         when("solve_status <= 1 and breakflag == 0", {assign(program, Flag, "1")}),
         when(Failed, {go(40), loop, assign(program, Energy, "total_energy"), go(1),
             when("abs(" + QString(Energy) + " - total_energy) <= (" + tolerance + ") and breakflag == 0", {assign(program, Flag, "1")})})};
@@ -73,13 +68,6 @@ void newtonVariables(Authoring::ProgramDocument &program)
 Statement newtonReset(const Authoring::ProgramDocument &program)
 {
     return assign(program, Flag, "0");
-}
-void newtonPlainSlide(QVector<Statement> &statements)
-{
-    for (auto &statement : statements) {
-        statement.body.removeIf([](const Statement &s) { return s.actionId == "evolve.conjugate_gradient"; });
-        newtonPlainSlide(statement.body);
-    }
 }
 QString solverConflict(const StudySettings &study)
 {

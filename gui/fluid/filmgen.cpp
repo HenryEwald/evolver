@@ -507,7 +507,7 @@ GeneratedStudy generateFilms(const FluidDesign &design)
         command.body.append(action("mesh.refine"));
     }
     if (newton) {
-        command.body += newtonFinish(out.program, design.study, emittedTolerance, false);
+        command.body += newtonFinish(out.program, design.study, emittedTolerance);
     } else {
         command.body.append(action("evolve.go", {{"count", "40"}}));
         auto converge = action("evolve.converge", {{"tolerance", emittedTolerance}, {"limit", QString::number(design.study.convergenceIterations)}});

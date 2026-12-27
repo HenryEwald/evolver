@@ -1311,8 +1311,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         command.body.append(action("evolve.fix_scale"));
     }
     if(newton) {
-        const bool tank=std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return c.wall->kind==FeatureKind::CylinderTank||c.wall->kind==FeatureKind::BoxTank;});
-        command.body+=newtonFinish(out.program,d.study,d.study.tolerance,tank);
+        command.body+=newtonFinish(out.program,d.study,d.study.tolerance);
     } else command.body.append(action("evolve.go",{{"count","40"}}));
     if(d.study.fixedScaleWindow) {
         using Statement=Authoring::Statement;
@@ -1616,7 +1615,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     for(const auto &program:programs)for(const auto &statement:program.statements)for(const auto &operation:statement.body)if(operation.actionId=="evolve.conjugate_gradient"&&operation.arguments.value("state")=="off")containerSolver=operation;
     for(const auto &program:programs)for(const auto &statement:program.statements)for(const auto &operation:statement.body)if(operation.actionId=="mesh.refine_selected"&&!selectors.contains(operation.arguments.value("selector"))){selectors.insert(operation.arguments.value("selector"));contactRefinements.append(operation);}
     for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command){statement.body.removeIf([](const Authoring::Statement &operation){return operation.actionId=="mesh.refine_selected";});statement.body=contactRefinements+statement.body;}
-    if(containerSolver)for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command){statement.body.removeIf([](const Authoring::Statement &operation){return operation.actionId=="evolve.conjugate_gradient";});statement.body.prepend(*containerSolver);newtonPlainSlide(statement.body);}
+    if(containerSolver)for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command){statement.body.removeIf([](const Authoring::Statement &operation){return operation.actionId=="evolve.conjugate_gradient";});statement.body.prepend(*containerSolver);}
     // Nested generators leave approach toggles to this merged schedule, so
     // the certification toggle cannot be mistaken for the D-165 container reset.
     if(d.study.conjugateGradient)for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command) {

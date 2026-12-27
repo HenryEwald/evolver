@@ -87,13 +87,13 @@ UNIT_SUITE(newtonSchedule) {
     u.check(text.indexOf("fluid_relax_converged := 0") < text.indexOf("solve;"), "the flag is cleared before any motion");
     u.check(text.contains("solve_status <= 1 and breakflag == 0") && text.contains("fluid_relax_converged := 1"), "the flag needs solve_status 0 or 1");
     u.check(text.count("'r'") == drop->study.refinements && text.contains("'u'") && text.contains("'V'"), "the mesh operations stay");
-    u.check(text.indexOf("conj_grad on") < text.indexOf("conj_grad off") && text.contains("conj_grad off"), "the slide returns to plain gradients");
+    u.check(!text.contains("conj_grad on"), "the schedule never turns conjugate gradients on");
     auto none = *drop;
     none.study.refinements = 0;
     u.check(solveText(none).count(QRegularExpression("\\n  solve;")) == 2, "no refinement leaves the final relaxation");
     if (auto tank = newtonTemplate("09-tank-ring")) {
         const auto body = solveText(*tank, &errors);
-        u.check(errors.isEmpty() && body.contains("conj_grad off") && !body.contains("conj_grad on"), "tank contacts slide with plain gradients (D-165)");
+        u.check(errors.isEmpty() && body.contains("conj_grad off") && !body.contains("conj_grad on"), "tank contacts keep plain gradients (D-165)");
         u.check(body.indexOf("gap_constant := 4") < body.indexOf("solve;") && body.lastIndexOf("gap_constant := 1") > body.lastIndexOf("solve;"), "gap constants are ramped as before");
     }
     if (auto tube = newtonTemplate("16-flattened-tube")) {
