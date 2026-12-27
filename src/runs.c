@@ -1,0 +1,453 @@
+/*************************************************************
+*  This file is part of the Surface Evolver source code.     *
+*************************************************************/
+
+/*****************************************************************
+*
+*  File: runs.c
+*
+*  Purpose: Passes over the elements that give the same digits at every
+*           thread count.
+*
+*           Sums.  The elements of a type, in the order of FOR_ALL_ELEMENTS,
+*           are cut into runs of RUN_LENGTH.  A thread takes a run, adds up
+*           what its elements give in its own struct run_sums, and leaves
+*           the sums of the run in a list.  When all runs are done,
+*           runs_finish() adds the lists in the order of the runs.  So the
+*           digits depend on the mesh only, not on which thread did what.
+*           One thread does the same, going through memory as always.
+*
+*           Forces.  force_bands_ready() gives each vertex to a band, and
+*           each band the list of facets that touch its vertices, in the
+*           order of FOR_ALL_FACETS.  A thread takes a band, calculates all
+*           of these facets, but adds only to the vertices of the band; see
+*           owned_force().  So no two threads write to the same vertex, and
+*           each vertex gets its parts in the order of the serial loop.
+*           Facets between bands are calculated once for each band.
+*
+*  Use:     In the thread that runs commands:
+*
+*             runs_begin(type);
+*             FOR_ALL_RUNS(action)   in this thread, or thread_launch() of a
+*                                    task with such a loop, which also does
+*                                    the two other calls
+*             runs_finish();
+*
+*           Within the loop, add_total_area(), add_total_energy(),
+*           add_body_volume() and run_add_method() add to the run.  Outside
+*           of it, the first three add to the totals as they always did.  A
+*           formula may start another pass from within a run.
+*
+*  Memory:  From malloc(), since these buffers outlive a surface, and worker
+*           threads extend theirs.
+*
+*  Switch:  EVOLVER_LEGACY_ORDER=1  one thread adds in the order used before
+*                    there were runs.  No effect on more threads.
+*/
+
+#include "include.h"
+
+#define RUN_DEPTH 4      /* passes within passes */
+
+/* Slots: 0 energy, 1 area, then method instances, then bodies */
+#define SLOT_ENERGY  0
+#define SLOT_AREA    1
+#define SLOT_METHODS 2
+
+struct run_place { struct run_sums *sums; int first; int count; };
+
+static struct run_pass passes[RUN_DEPTH];
+static struct run_place *places[RUN_DEPTH]; /* where the parts of a run are */
+static int places_alloc[RUN_DEPTH];
+static int body_slot[RUN_DEPTH];
+static struct run_sums main_sums[RUN_DEPTH];
+#ifdef THREADS
+static struct run_sums worker_sums[MAXPROCS];
+#endif
+
+struct run_list { element_id *id; int alloc; int count; int max_ord; long stamp; };
+static struct run_list lists[NUMELEMENTS];
+
+#ifdef _MSC_VER
+#define TAKE_NEXT(p) (InterlockedIncrement(p)-1)
+#else
+#define TAKE_NEXT(p) __atomic_fetch_add(p,1,__ATOMIC_RELAXED)
+#endif
+
+static void grow(void **block, size_t bytes)
+{ void *p = realloc(*block,bytes ? bytes : 1);
+  if ( p == NULL )
+    kb_error(8783,"Out of memory for the lists of a pass over the elements.\n",
+      UNRECOVERABLE);
+  *block = p;
+}
+
+/*****************************************************************
+*
+*  functions: runs_init(), runs_forget(), runs_abort()
+*
+*  purpose:  Read EVOLVER_LEGACY_ORDER, once at startup.  Make all lists
+*            anew at their next use.  End all passes, after an error.
+*/
+
+void runs_init(void)
+{ char *mode = getenv("EVOLVER_LEGACY_ORDER");
+  canonical_order = !( mode && (strcmp(mode,"1") == 0) );
+#ifdef MPI_EVOLVER
+  canonical_order = 0;
+#endif
+} /* end runs_init() */
+
+static struct {
+  int *owner;         /* band of each vertex, by ordinal, from 1 */
+  int owner_alloc;
+  facet_id *list;     /* the facets of band 1, of band 2, ... */
+  int list_alloc;
+  int *start;         /* in list, by band */
+  int bands;
+  int facets;
+  int max_ord;
+  long stamp;
+  volatile long next; /* band to be taken */
+} force;
+
+void runs_forget(void)
+{ int type;
+  for ( type = 0 ; type < NUMELEMENTS ; type++ ) lists[type].stamp = -1;
+  force.stamp = -1;
+} /* end runs_forget() */
+
+void runs_abort(void)
+{ int i;
+  for ( i = 0 ; i < RUN_DEPTH ; i++ ) main_sums[i].open = 0;
+  run_now = NULL;
+  default_thread_data.sums = NULL;
+} /* end runs_abort() */
+
+/*****************************************************************
+*
+*  function: run_list_ready()
+*
+*  purpose:  The elements of a type in the order of FOR_ALL_ELEMENTS.
+*/
+
+static element_id *run_list_ready(int type, int *count)
+{ struct run_list *ls = lists + type;
+  element_id id;
+
+  if ( mesh_cache_current() && ((type == FACET) || (type == EDGE)) )
+  { *count = (type == FACET) ? mesh_facet_count : mesh_edge_count;
+    return (type == FACET) ? mesh_facet_order : mesh_edge_order;
+  }
+  if ( (ls->stamp != top_timestamp) || (ls->max_ord != web.skel[type].max_ord)
+       || (ls->count != web.skel[type].count) )
+  { PERF_BEGIN(PERF_PARTITION);
+    ls->stamp = -1;
+    if ( web.skel[type].max_ord + 1 > ls->alloc )
+    { ls->alloc = web.skel[type].max_ord + 1 + web.skel[type].max_ord/4;
+      grow((void**)&ls->id,ls->alloc*sizeof(element_id));
+    }
+    ls->count = 0;
+    FOR_ALL_ELEMENTS(type,id) ls->id[ls->count++] = id;
+    ls->max_ord = web.skel[type].max_ord;
+    ls->stamp = top_timestamp;
+    PERF_END(PERF_PARTITION);
+  }
+  *count = ls->count;
+  return ls->id;
+} /* end run_list_ready() */
+
+static void sums_ready(struct run_sums *s, int slots)
+{ if ( slots > s->slots )
+  { slots += slots/4;
+    grow((void**)&s->now,slots*sizeof(struct run_part));
+    grow((void**)&s->touched,slots*sizeof(int));
+    grow((void**)&s->mark,slots*sizeof(long));
+    memset((char*)s->mark,0,slots*sizeof(long));
+    s->serial = 0;
+    s->slots = slots;
+  }
+  s->open = 0;
+  s->part_count = 0;
+} /* end sums_ready() */
+
+/*****************************************************************
+*
+*  function: runs_begin()
+*
+*  purpose:  Prepare a pass over the elements of a type.
+*/
+
+void runs_begin(int type)
+{ int depth = run_now ? (int)(run_now - passes) + 1 : 0;
+  struct run_pass *p;
+  int k,slots;
+
+  if ( depth >= RUN_DEPTH )
+    kb_error(8784,"Formulas start too many passes over the elements within each other.\n",
+      RECOVERABLE);
+  p = passes + depth;
+  p->list = run_list_ready(type,&p->count);
+  p->runs = (p->count + RUN_LENGTH - 1)/RUN_LENGTH;
+  p->next = 0;
+  p->divided = 0;
+  p->prefetch = (web.representation == SOAPFILM) && mesh_cache_current();
+  if ( p->runs > places_alloc[depth] )
+  { places_alloc[depth] = p->runs + p->runs/4;
+    grow((void**)&places[depth],places_alloc[depth]*sizeof(struct run_place));
+  }
+  for ( k = 0 ; k < p->runs ; k++ ) places[depth][k].count = 0;
+
+  body_slot[depth] = SLOT_METHODS + meth_inst_count;
+  slots = body_slot[depth] + web.skel[BODY].max_ord + 1;
+  sums_ready(main_sums+depth,slots);
+  main_sums[depth].body_slot = body_slot[depth];
+  default_thread_data.sums = main_sums + depth;
+#ifdef THREADS
+  if ( threadflag )
+    for ( k = 0 ; k < nprocs ; k++ )
+    { sums_ready(worker_sums+k,slots);
+      worker_sums[k].body_slot = body_slot[depth];
+      thread_data_ptrs[k]->sums = worker_sums + k;
+      thread_data_ptrs[k]->runs_taken = -1;
+    }
+#endif
+  run_now = p;
+} /* end runs_begin() */
+
+/*****************************************************************
+*
+*  functions: run_open(), run_close()
+*
+*  purpose:  Take the next run, and return its number or -1.  Keep the sums
+*            of a run.
+*/
+
+int run_open(struct thread_data *data)
+{ long n;
+
+  if ( run_now->divided && threadflag )
+  { long end = (long)((long long)run_now->runs*(data->worker_id+1)/nprocs);
+    if ( data->runs_taken < 0 )
+      data->runs_taken = (long)((long long)run_now->runs*data->worker_id/nprocs);
+    n = data->runs_taken++;
+    if ( n >= end ) return -1;
+  }
+  else
+  { n = TAKE_NEXT(&run_now->next);
+    if ( n >= run_now->runs ) return -1;
+  }
+  data->sums->serial++;
+  data->sums->touch_count = 0;
+  data->sums->energy = data->sums->area = 0.0;
+  data->sums->open = 1;
+  return (int)n;
+} /* end run_open() */
+
+void run_close(struct thread_data *data, int n)
+{ struct run_sums *s = data->sums;
+  struct run_place *place = places[run_now-passes] + n;
+  int k;
+
+  s->open = 0;
+  if ( s->part_count + s->touch_count + 2 > s->part_alloc )
+  { s->part_alloc = 2*(s->part_count + s->touch_count) + 100;
+    grow((void**)&s->part,s->part_alloc*sizeof(struct run_part));
+  }
+  place->sums = s;
+  place->first = s->part_count;
+  for ( k = 0 ; k < s->touch_count ; k++ )
+    s->part[s->part_count++] = s->now[s->touched[k]];
+  if ( s->energy != 0.0 )
+  { s->part[s->part_count].slot = SLOT_ENERGY;
+    s->part[s->part_count++].sum = s->energy;
+  }
+  if ( s->area != 0.0 )
+  { s->part[s->part_count].slot = SLOT_AREA;
+    s->part[s->part_count++].sum = s->area;
+  }
+  place->count = s->part_count - place->first;  /* last, since an error leaves it 0 */
+} /* end run_close() */
+
+/*****************************************************************
+*
+*  function: runs_finish()
+*
+*  purpose:  Add the sums of the runs to the totals, in the order of the
+*            runs, and end the pass.
+*/
+
+void runs_finish(void)
+{ int depth = (int)(run_now - passes);
+  int n,k;
+
+  for ( n = 0 ; n < run_now->runs ; n++ )
+  { struct run_place *place = places[depth] + n;
+    struct run_part *part;
+    if ( place->count == 0 ) continue;
+    part = place->sums->part + place->first;
+    for ( k = 0 ; k < place->count ; k++,part++ )
+    { if ( part->slot >= body_slot[depth] )
+      { struct body *b = (struct body *)
+                       web.skel[BODY].ibase[part->slot - body_slot[depth]];
+        binary_tree_add(b->volume_addends,part->sum);
+        b->abstotal += part->abstotal;
+      }
+      else if ( part->slot >= SLOT_METHODS )
+      { struct method_instance *mi = METH_INSTANCE(part->slot - SLOT_METHODS);
+        binary_tree_add(mi->value_addends,part->sum);
+        mi->abstotal += part->abstotal;
+      }
+      else binary_tree_add(part->slot == SLOT_ENERGY ?
+               web.total_energy_addends : web.total_area_addends,part->sum);
+    }
+  }
+  run_now = depth ? run_now - 1 : NULL;
+  default_thread_data.sums = depth ? main_sums + depth - 1 : NULL;
+} /* end runs_finish() */
+
+/*****************************************************************
+*
+*  function: run_add_method()
+*
+*  purpose:  Add to a method instance in a run.  For the energy, the area and
+*            bodies see proto.h.
+*/
+
+void run_add_method(struct thread_data *data, int method, REAL value)
+{ run_add(data->sums,SLOT_METHODS + method,value);
+} /* end run_add_method() */
+
+#ifdef THREADS
+/*****************************************************************
+*
+*  function: force_bands_ready()
+*
+*  purpose:  Give each vertex to a band and make the lists of facets.  Which
+*            band has a vertex does not matter for the forces, only for the
+*            number of facets on the lists of several bands.  So the bands
+*            are slices of the surface, with equal numbers of vertices, by a
+*            coordinate that is not along any likely symmetry plane.
+*/
+
+struct band_place { REAL place; int ord; };
+
+static int band_compare(const void *a, const void *b)
+{ REAL x = ((struct band_place*)a)->place, y = ((struct band_place*)b)->place;
+  if ( x < y ) return -1;
+  if ( x > y ) return 1;
+  return ((struct band_place*)a)->ord - ((struct band_place*)b)->ord;
+} /* end band_compare() */
+
+/* The bands that a facet touches; returns their number. */
+static int facet_bands(facet_id f_id, int *band)
+{ facetedge_id fe = get_facet_fe(f_id);
+  int i,k,m,count = 0;
+
+  for ( i = 0 ; i < FACET_EDGES ; i++, fe = get_next_edge(fe) )
+    for ( m = 0 ; m < (web.modeltype == QUADRATIC ? 2 : 1) ; m++ )
+    { vertex_id v_id = m ? get_fe_midv(fe) : get_fe_tailv(fe);
+      int b = force.owner[loc_ordinal(v_id)];
+      for ( k = 0 ; k < count && band[k] != b ; k++ ) ;
+      if ( k == count ) band[count++] = b;
+    }
+  return count;
+} /* end facet_bands() */
+
+void force_bands_ready(void)
+{ static REAL slant[4] = { 0.123458010988482,1.087072702850924,
+                           0.827769070277524,0.462988927027 };
+  struct band_place *order = NULL;
+  int *fill = NULL;
+  int band[2*FACET_EDGES];
+  facet_id *facets;
+  vertex_id v_id;
+  int facet_count,count = 0,total = 0;
+  int i,k,n;
+
+  force.next = 0;
+  facets = run_list_ready(FACET,&facet_count);
+  if ( (force.stamp == top_timestamp) && (force.facets == facet_count) &&
+       (force.max_ord == web.skel[VERTEX].max_ord) ) return;
+
+  PERF_BEGIN(PERF_PARTITION);
+  force.stamp = -1;
+  force.bands = 2*nprocs;  /* so that a slow processor can do fewer */
+  force.max_ord = web.skel[VERTEX].max_ord;
+  force.facets = facet_count;
+  if ( force.max_ord + 1 > force.owner_alloc )
+  { force.owner_alloc = force.max_ord + 1 + force.max_ord/4;
+    grow((void**)&force.owner,force.owner_alloc*sizeof(int));
+  }
+  grow((void**)&force.start,(force.bands+2)*sizeof(int));
+  grow((void**)&order,(force.max_ord+1)*sizeof(struct band_place));
+  FOR_ALL_VERTICES(v_id)
+  { REAL *x = get_coord(v_id);
+    order[count].place = 0.0;
+    for ( i = 0 ; i < SDIM ; i++ ) order[count].place += slant[i%4]*x[i];
+    order[count++].ord = loc_ordinal(v_id);
+  }
+  qsort((char*)order,count,sizeof(struct band_place),band_compare);
+  for ( i = 0 ; i < count ; i++ )
+    force.owner[order[i].ord] = 1 + (int)((long long)i*force.bands/count);
+  free(order);
+
+  for ( i = 0 ; i <= force.bands+1 ; i++ ) force.start[i] = 0;
+  for ( n = 0 ; n < facet_count ; n++ )
+  { k = facet_bands(facets[n],band);
+    total += k;
+    while ( k > 0 ) force.start[band[--k]+1]++;
+  }
+  for ( i = 1 ; i <= force.bands+1 ; i++ ) force.start[i] += force.start[i-1];
+  if ( total > force.list_alloc )
+  { force.list_alloc = total + total/4;
+    grow((void**)&force.list,force.list_alloc*sizeof(facet_id));
+  }
+  grow((void**)&fill,(force.bands+2)*sizeof(int));
+  memcpy((char*)fill,(char*)force.start,(force.bands+2)*sizeof(int));
+  for ( n = 0 ; n < facet_count ; n++ )
+  { k = facet_bands(facets[n],band);
+    while ( k > 0 ) force.list[fill[band[--k]]++] = facets[n];
+  }
+  free(fill);
+  force.stamp = top_timestamp;
+  if ( perf_enabled )
+    perf_set_counter(PERF_SHARED_FACETS,total-facet_count);
+  PERF_END(PERF_PARTITION);
+} /* end force_bands_ready() */
+
+/*****************************************************************
+*
+*  function: thread_calc_facet_forces()
+*
+*  purpose:  One thread's part of the facet forces.
+*/
+
+void thread_calc_facet_forces(void)
+{ struct thread_data *data = GET_THREAD_DATA;
+  int n,i;
+
+  while ( (n = (int)TAKE_NEXT(&force.next) + 1) <= force.bands )
+  { data->force_band = n;
+    for ( i = 0 ; i < MAXCOORD ; i++ ) data->spare_force[i] = 0.0;
+    for ( i = force.start[n] ; i < force.start[n+1] ; i++ )
+      (*calc_facet_forces)(force.list[i]);
+  }
+  data->force_band = 0;
+} /* end thread_calc_facet_forces() */
+
+/*****************************************************************
+*
+*  function: owned_force()
+*
+*  purpose:  Where to add to the force of a vertex: get_force(), or a place
+*            to throw it away, if another band does it.
+*/
+
+REAL *owned_force(vertex_id v_id)
+{ struct thread_data *data = GET_THREAD_DATA;
+  if ( data->force_band && (force.owner[loc_ordinal(v_id)] != data->force_band) )
+    return data->spare_force;
+  return get_force(v_id);
+} /* end owned_force() */
+#endif

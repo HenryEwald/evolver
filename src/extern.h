@@ -2191,6 +2191,7 @@ extern char lock_arena_name[]; /* for usinit() */
 /* for keeping multiprocessor force updates from conflicting */
 struct procforce { vertex_id v_id;
                    int next;  /* link */
+                   int quant; /* fixed quantity, or -1 for the energy */
                    REAL f[MAXCOORD];
                  };
 extern struct procforce *pforce;
@@ -2295,7 +2296,6 @@ extern int element_unlocks;
 #define TH_MOVE_VERTICES       9
 #define TH_CALC_FACET_VOLUME   10
 #define TH_CALC_EDGE_CON_VOLUME 11
-#define TH_EQUIANGULATE 12
 #define TH_VERTEX_AVERAGE 13
 #define TH_RAW_VERTEX_AVERAGE 14
 #define TH_RAWEST_VERTEX_AVERAGE 15
@@ -2312,36 +2312,37 @@ extern struct thread_event main_events[MAXTHREADEVENTS];
 extern int main_eventcount;
 #endif
 
-/* for controlling thread sweep blocks in disjoint stages */
-extern int v_partition_coord_attr; /* number of partitioning attribute */
-extern int e_partition_coord_attr; /* number of partitioning attribute */
-extern int f_partition_coord_attr; /* number of partitioning attribute */
-extern int b_partition_coord_attr; /* number of partitioning attribute */
-extern int fe_partition_coord_attr; /* number of partitioning attribute */
-extern int v_partition_stage_attr;  /* which stage element is in */
-extern int v_partition_proc_attr;   /* which processor element is assigned to */
-extern int e_partition_stage_attr;  /* which stage element is in */
-extern int e_partition_proc_attr;   /* which processor element is assigned to */
-extern int f_partition_stage_attr;  /* which stage element is in */
-extern int f_partition_proc_attr;   /* which processor element is assigned to */
-extern int b_partition_stage_attr;  /* which stage element is in */
-extern int b_partition_proc_attr;   /* which processor element is assigned to */
-extern int fe_partition_stage_attr;  /* which stage element is in */
-extern int fe_partition_proc_attr;   /* which processor element is assigned to */
-
-/* Extra stage in proc 0 will be for elements too big for one stage */
-#define MAXTHREADSTAGES 9
-struct thread_stages_data {
-     element_id *blocks[NUMELEMENTS][MAXTHREADSTAGES];
-     int counts[NUMELEMENTS][MAXTHREADSTAGES];
-     int allocated[NUMELEMENTS][MAXTHREADSTAGES];
-volatile   int stage; /* current stage, can be read by other procs */
-     int spot; /* in current block */
+/* Passes over the elements in runs; see runs.c */
+#define RUN_LENGTH 256
+struct run_pass {
+  element_id *list;     /* the elements in order */
+  int count;
+  int runs;
+  volatile long next;   /* run to be taken */
+  int prefetch;         /* whether list is that of the mesh cache */
+  int divided;          /* each thread takes a fixed part of the runs */
 };
-extern struct thread_stages_data *thread_stages;
-extern int max_thread_stages; /* actual number of stages to do */
-extern long partition_timestamp;  /* last time partitioning done */
- 
+extern struct run_pass *run_now;  /* NULL outside of passes */
+extern int canonical_order;  /* one thread adds in runs, too */
+#define USE_RUNS (canonical_order || threadflag)
+/* what one run added to one sum, with the sum of absolute values */
+struct run_part { int slot; REAL sum; REAL abstotal; };
+struct run_sums {       /* of one thread */
+  int open;             /* whether it is in a run */
+  REAL energy;          /* of the run */
+  REAL area;
+  int body_slot;        /* of the first body */
+  int slots;            /* allocated */
+  long serial;          /* of the run */
+  long *mark;           /* serial of the last run that used the slot */
+  struct run_part *now; /* by slot */
+  int *touched;         /* slots used in this run, in order of first use */
+  int touch_count;
+  struct run_part *part;  /* of the runs done, one run after the other */
+  int part_count;
+  int part_alloc;
+};
+
 struct thread_data {  /* per thread data, pointed to by thread_data_key */
          int worker_id;    /* number of created thread, 0 to nproc-1 */
          int task_state;  /* for debugging */
@@ -2356,8 +2357,10 @@ struct thread_data {  /* per thread data, pointed to by thread_data_key */
          char error_text[ERRMSGSIZE];
          struct treenode *error_trace[TRACEMAX+2]; /* calls in progress */
          int error_trace_count;
-         REAL total_energy;
-         REAL total_area;
+         struct run_sums *sums;      /* see runs.c */
+         long runs_taken;            /* in a divided pass */
+         int force_band;             /* that it does, 0 for all vertices */
+         REAL spare_force[MAXCOORD]; /* for vertices of other bands */
 
          /* stuff for single-stack-per-thread implementation of eval() */
          REAL *eval_stack;     /* stack start */
@@ -2368,10 +2371,6 @@ struct thread_data {  /* per thread data, pointed to by thread_data_key */
          struct qinfo q_info;  /* quantity calculation data */
          struct quant_block *q_block;  /* see quantblk.c */
 
-#ifdef _MSC_VER
-     __int64 stagestart[MAXTHREADSTAGES];
-     __int64 stageend[MAXTHREADSTAGES];
-#endif
 #ifdef PTHREAD_LOG
          int eventcount;  /* for timestamping events */
          struct thread_event events[MAXTHREADEVENTS];
@@ -2568,94 +2567,43 @@ extern long long int hessian_factor_elapsed_time;
 extern long long int hessian_CHinvC_elapsed_time;
 
 
-#ifdef _MSC_VER
-/* Elaborate macro to make element loop fast and local.
-   Usage:  THREAD_FOR_ALL_NEW(elementtype,action)
-   where action is executable code.  action should refer to
-   the element id as *idptr.
-   action can be extensive code block, but do not use
-   comma in declaration lists; comma ok in argument lists,
-   but if not in nested parentheses, then looks like end
-   of action argument.
-*/
-
-#define THREAD_FOR_ALL_NEW(elementtype,action)                       \
+/* One thread's part of a pass that runs_begin() has prepared; see runs.c.
+   The action refers to the element as *idptr, and to elnum and maxelnum,
+   its place in the run and the length of the run.  It can be a code block
+   with continue, but no commas in declaration lists; comma ok in argument
+   lists.  The first argument is done before it. */
+#define RUN_LOOP(before,action)                                      \
 { element_id *idptr;                                                 \
-  int proc,nextproc;                                                 \
-  struct thread_stages_data *th;                                     \
-  struct thread_data *data;                                          \
-  int maxstage;                                                      \
-  int elnum,maxelnum;                                                \
-  int waitproc;                                                      \
-  __int64 now;                                                       \
+  int elnum,maxelnum,run_n,run_first;                                \
+  int run_ahead = run_now->prefetch;                                 \
+  struct thread_data *run_data = GET_THREAD_DATA;                    \
                                                                      \
-  data = GET_THREAD_DATA;                                            \
-  proc = data->worker_id;                                            \
-  nextproc = (proc == nprocs - 1) ? 0 : proc+1;                      \
-  maxstage = (proc == 0) ? max_thread_stages+1 : max_thread_stages;  \
-  th = thread_stages + proc;                                         \
-                                                                     \
-  for ( th->stage = 0 ; th->stage < maxstage ; th->stage++ )         \
-  { /* wait for nextproc to reach same stage */                      \
-    while ( thread_stages[nextproc].stage < th->stage ) ;            \
-    /* proc 0's big elements touch every band: wait for all procs */ \
-    if ( th->stage == max_thread_stages )                            \
-      for ( waitproc = 1 ; waitproc < nprocs ; waitproc++ )          \
-        while ( thread_stages[waitproc].stage < max_thread_stages ) ; \
-                                                                     \
-    PROF_NOW(now);                                                   \
-    data->stagestart[th->stage] = now;                    \
-                                                                     \
-    /* do all elements in this stage */                              \
-    idptr = th->blocks[elementtype][th->stage];                      \
-    maxelnum = th->counts[elementtype][th->stage];                   \
+  while ( (run_n = run_open(run_data)) >= 0 )                        \
+  { run_first = run_n*RUN_LENGTH;                                    \
+    maxelnum = run_now->count - run_first;                           \
+    if ( maxelnum > RUN_LENGTH ) maxelnum = RUN_LENGTH;              \
+    idptr = run_now->list + run_first;                               \
     for ( elnum = 0 ; elnum < maxelnum ; elnum++,idptr++ )           \
-     action;                                                         \
-                                                                     \
-    PROF_NOW(now);                                                   \
-    data->stageend[th->stage] = now;                      \
+    { before                                                         \
+      action;                                                        \
+    }                                                                \
+    run_close(run_data,run_n);                                       \
   }                                                                  \
-}           
+}
+#define FOR_ALL_RUNS(action) RUN_LOOP(,action)
+/* These also ask for memory ahead, as MESH_FOR_ALL_FACETS does. */
+#define FOR_ALL_FACET_RUNS(action) \
+ RUN_LOOP(if ( run_ahead ) MESH_PREFETCH_FACET(run_first+elnum),action)
+#define FOR_ALL_EDGE_RUNS(action) \
+ RUN_LOOP(if ( run_ahead && \
+               (run_first+elnum+MESH_AHEAD < mesh_edge_count) ) \
+   MESH_PREFETCH(&eptr(mesh_edge_order[run_first+elnum+MESH_AHEAD])->attr);,\
+   action)
 
-/* end THREAD_FOR_ALL_NEW */
-
-extern __int64 thread_launch_start;
-extern __int64 thread_launch_end;
-
+#ifdef THREADS
+#define OWNED_FORCE(v_id) (threadflag ? owned_force(v_id) : get_force(v_id))
 #else
-#define THREAD_FOR_ALL_NEW(elementtype,action)                       \
-{ element_id *idptr;                                                 \
-  int proc,nextproc;                                                 \
-  struct thread_stages_data *th;                                     \
-  struct thread_data *data;                                          \
-  int maxstage;                                                      \
-  int elnum,maxelnum;                                                \
-  int waitproc;                                                      \
-                                                                     \
-  data = GET_THREAD_DATA;                                            \
-  proc = data->worker_id;                                            \
-  nextproc = (proc == nprocs - 1) ? 0 : proc+1;                      \
-  maxstage = (proc == 0) ? max_thread_stages+1 : max_thread_stages;  \
-  th = thread_stages + proc;                                         \
-                                                                     \
-  for ( th->stage = 0 ; th->stage < maxstage ; th->stage++ )         \
-  { /* wait for nextproc to reach same stage */                      \
-    while ( thread_stages[nextproc].stage < th->stage ) ;            \
-    /* proc 0's big elements touch every band: wait for all procs */ \
-    if ( th->stage == max_thread_stages )                            \
-      for ( waitproc = 1 ; waitproc < nprocs ; waitproc++ )          \
-        while ( thread_stages[waitproc].stage < max_thread_stages ) ; \
-                                                                     \
-    /* do all elements in this stage */                              \
-    idptr = th->blocks[elementtype][th->stage];                      \
-    maxelnum = th->counts[elementtype][th->stage];                   \
-    for ( elnum = 0 ; elnum < maxelnum ; elnum++,idptr++ )           \
-     action;                                                         \
-                                                                     \
-  }                                                                  \
-}           
-/* end THREAD_FOR_ALL_NEW */
-
+#define OWNED_FORCE(v_id) get_force(v_id)
 #endif
 
 /* Facet, edge and body links in flat arrays; see meshcache.c */
@@ -2750,7 +2698,7 @@ enum perf_phase { PERF_ITERATE, PERF_LINE_SEARCH, PERF_ENERGY, PERF_FORCE,
 enum perf_counter { PERF_QUANT_PASSES, PERF_CONTENT_PASSES,
   PERF_ENERGY_PASSES, PERF_TREE_WALKS, PERF_TAPE_RUNS, PERF_ELEMENTS_VISITED,
   PERF_THREAD_LAUNCHES, PERF_MEM_MUTEX, PERF_WEB_LOCKS, PERF_WEB_UNLOCKS,
-  PERF_BIG_ELEMENTS, PERF_HESS_BLOCKS_KEPT, PERF_HESS_PLACES_KEPT,
+  PERF_SHARED_FACETS, PERF_HESS_BLOCKS_KEPT, PERF_HESS_PLACES_KEPT,
   PERF_HESS_ORDER_KEPT, PERF_COUNTERS };
 extern int perf_enabled;
 #define PERF_BEGIN(phase) { if ( perf_enabled ) perf_begin(phase); }

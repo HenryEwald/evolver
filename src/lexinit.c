@@ -71,12 +71,7 @@ void reset_web()
   facet_alpha = 1;
   facet_alpha_flag = 0;
   opacity_attr = 0;
-  v_partition_stage_attr = -1;
-  e_partition_stage_attr = -1;
-  f_partition_stage_attr = -1;
-  v_partition_proc_attr = -1;
-  e_partition_proc_attr = -1;
-  f_partition_proc_attr = -1;
+  runs_forget();
   detorus_sticky = 1;
   suppress_erroutstring = 0;
   raw_velocity_attr = -1;
@@ -150,7 +145,6 @@ void reset_web()
   rleftside = NULL;
   ritzvecs = NULL;
   tgverts = NULL;
-  thread_stages = NULL;
   mpi_show_corona_flag = 0;
   edgeshow_flag = 1;
 

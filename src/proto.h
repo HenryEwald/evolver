@@ -33,7 +33,6 @@ void set_graphics_title(int, char*);
 void affinity_mongering(void); // Windows only
 void free_element_lists(void);
 element_id get_indexed_subtype(struct treenode *, int,element_id,struct expnode*);
-void make_thread_lists(void);
 edge_id facet_crosscut(facet_id,vertex_id,vertex_id);
 void check_edge_vol_methods(edge_id);
 void assure_v_constraints(vertex_id);
@@ -179,7 +178,6 @@ void thread_move_vertices(void);
 void thread_calc_facet_volume(void);
 void thread_calc_edge_con_volume(void);
 void thread_calc_edges(void);
-void thread_equiangulate(void);
 void torus_period_init(void);
 void set_eigenvalue_list_global(REAL*,int);
 void set_view_transforms_global(void);
@@ -1035,6 +1033,54 @@ int edge_vector_integral_block (struct quant_block *,struct quant_batch *);
 int edge_vector_integral_block_grad (struct quant_block *,struct quant_batch *);
 int facet_vector_integral_block (struct quant_block *,struct quant_batch *);
 int facet_vector_integral_block_grad (struct quant_block *,struct quant_batch *);
+
+/* in runs.c */
+void runs_init(void);
+void runs_forget(void);
+void runs_abort(void);
+void runs_begin(int);
+void runs_finish(void);
+int run_open(struct thread_data *);
+void run_close(struct thread_data *,int);
+void run_add_method(struct thread_data *,int,REAL);
+void force_bands_ready(void);
+REAL *owned_force(vertex_id);
+
+static __inline void run_add(struct run_sums *s, int slot, REAL value)
+{ struct run_part *now = s->now + slot;
+  if ( s->mark[slot] != s->serial )
+  { s->mark[slot] = s->serial;
+    s->touched[s->touch_count++] = slot;
+    now->slot = slot;
+    now->sum = now->abstotal = 0.0;
+  }
+  now->sum += value;
+  now->abstotal += fabs(value);
+} /* end run_add() */
+
+/* Add to the volume of a body in a run.  Returns 0 outside of a run. */
+static __inline int run_add_body(body_id b_id, REAL volume)
+{ struct run_sums *s = threadflag ? GET_THREAD_DATA->sums
+                                  : default_thread_data.sums;
+  if ( !s || !s->open ) return 0;
+  run_add(s,s->body_slot + loc_ordinal(b_id),volume);
+  return 1;
+}
+/* Add to the total energy or area, within a run or outside of one */
+static __inline void add_total_energy(REAL energy)
+{ struct run_sums *s = threadflag ? GET_THREAD_DATA->sums
+                                  : default_thread_data.sums;
+  if ( s && s->open ) s->energy += energy;
+  else binary_tree_add(web.total_energy_addends,energy);
+}
+static __inline void add_total_area(REAL area)
+{ struct thread_data *data = threadflag ? GET_THREAD_DATA
+                                        : &default_thread_data;
+  if ( data->sums && data->sums->open ) data->sums->area += area;
+  else if ( data->task_running )  /* the Hessian, which has no runs */
+    proc_total_area[data->worker_id] += area;
+  else binary_tree_add(web.total_area_addends,area);
+}
 
 /* in thpool.c */
 int th_pool_start(int);

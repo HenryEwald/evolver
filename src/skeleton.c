@@ -381,7 +381,7 @@ void add_body_volume(body_id b_id, REAL v)
 { /* uses binary tree add */ 
   
   struct body *b;
-  if ( !valid_id(b_id) ) return;
+  if ( !valid_id(b_id) || run_add_body(b_id,v) ) return;
   LOCK_ELEMENT(b_id);
   b = bptr(b_id);
   binary_tree_add(b->volume_addends,v);

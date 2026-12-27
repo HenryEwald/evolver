@@ -107,12 +107,7 @@ void facet_energy_l(
 
 skip_from_metric:
 
-#ifdef THREADS
-  if ( threadflag )
-    data->total_area = data->total_area + energy; /* Borland C bug */
-  else
-#endif
-  binary_tree_add(web.total_area_addends,energy);
+  add_total_area(energy);
 
   if ( get_fattr(f_id) & DENSITY )
      energy = energy * get_facet_density(f_id);  /* Borland C bug */
@@ -132,12 +127,7 @@ skip_from_metric:
       energy -= u*get_body_density(b_id)*web.grav_const;
     }
 
-#ifdef THREADS
-  if ( threadflag )
-    data->total_energy = data->total_energy + energy; /* Borland C bug */
-  else
-#endif
-  binary_tree_add(web.total_energy_addends,energy); 
+  add_total_energy(energy); 
 
 } /* end facet_energy_l() */
  
@@ -226,6 +216,7 @@ void facet_force_l(facet_id f_id)
   if ( area <= wee_area )
   { facetedge_id ffe;
       
+    if ( OWNED_FORCE(v_id[0]) != get_force(v_id[0]) ) return;
     ffe = get_facet_fe(f_id);
     sprintf(errmsg,"WARNING! Zero area for facet %s.\n",ELNAME(f_id));
     outstring(errmsg);
@@ -301,7 +292,7 @@ end_euclidean:
   { REAL *force; 
     REAL wforce[MAXCOORD];  /* unwrapped forces */
 
-    force = get_force(v_id[i]);
+    force = OWNED_FORCE(v_id[i]);
     if ( web.symmetry_flag )
     { (*sym_form_pullback)(get_coord(v_id[i]),wforce,forces[i],wraps[i]);
       for ( j = 0 ; j < SDIM ; j++ )
@@ -425,7 +416,7 @@ void facet_volume_energy_l(facet_id f_id)
   if ( det > 0.0 ) energy = sqrt(det)/2;
   else energy = 0.0;
   set_facet_area(f_id,energy);
-  binary_tree_add(web.total_area_addends,energy);
+  add_total_area(energy);
   if ( get_fattr(f_id) & DENSITY )
     energy = energy * get_facet_density(f_id);
 
@@ -438,7 +429,7 @@ void facet_volume_energy_l(facet_id f_id)
     if ( valid_id(b_id1) )
       energy -= u*get_body_density(b_id1)*web.grav_const;
   }
-  binary_tree_add(web.total_energy_addends,energy); 
+  add_total_energy(energy); 
 } /* end facet_volume_energy_l() */
 
 /******************************************************************

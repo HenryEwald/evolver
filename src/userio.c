@@ -1275,6 +1275,7 @@ bailout:
      installed. */
   graph_callbacks_unwind();
   solve_unwind();
+  runs_abort();
 
   if ( saved.coord ) 
   { restore_coords(&saved,SAVE_IN_ATTR); 

@@ -25,7 +25,7 @@ sleeve,research/aae518-project5/submission/p5_AR1.5_th40_sleeve.fe,,,g 15,yes,g 
 enddrop,research/aae518-project5/submission/p5_AR1.5_th40_enddrop.fe,,,g 60,yes,g 20
 circleplug,research/jaron-2008/designs/circle-plug.fe,,,g 30,yes,
 sessile,gui/fluid/templates/01-sessile-drop.fe,,,g 30,yes,g 5
-bridge,gui/fluid/templates/05-plate-bridge.fe,,,g 30,yes,
+bridge,gui/fluid/templates/05-plate-bridge.fe,,,g 30,yes,g 5
 tankring,gui/fluid/templates/09-tank-ring.fe,,,g 30,yes,g 5
 twolayer,gui/fluid/templates/10-two-layer.fe,,,g 30,yes,
 dbubble,gui/fluid/templates/12-double-bubble.fe,,,g 30,yes,

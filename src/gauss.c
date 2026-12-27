@@ -215,7 +215,7 @@ void sqgauss_energy()
     { struct gvert *vg = gverts + loc_ordinal(v_id);
       if ( get_vattr(v_id) & (FIXED|BOUNDARY) ) continue;
       gc = (wedge_angle(v_id) - vg->angle)/vg->area;
-      binary_tree_add(web.total_energy_addends,modulus*gc*gc*vg->star_area);
+      add_total_energy(modulus*gc*gc*vg->star_area);
     }
 
   temp_free((char*)gverts);
@@ -374,7 +374,7 @@ void sqgauss_force()
     { struct gvert *gv = gverts + loc_ordinal(v_id);
       if ( get_vattr(v_id) & (FIXED|BOUNDARY) ) continue;
       gc = (wedge_angle(v_id) - gv->angle)/gv->area;
-      binary_tree_add(web.total_energy_addends,modulus*gc*gc*gv->star_area);
+      add_total_energy(modulus*gc*gc*gv->star_area);
       gv->gc = gc;
 
       /* now self terms in derivative */

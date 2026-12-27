@@ -1573,24 +1573,8 @@ int m_mode;
 REAL *m_rhs;
 
 /* thread stages stuff */
-struct thread_stages_data *thread_stages;
-int max_thread_stages; /* actual number of stages to do */
-int v_partition_coord_attr; /* number of partitioning attribute */
-int e_partition_coord_attr; /* number of partitioning attribute */
-int f_partition_coord_attr; /* number of partitioning attribute */
-int b_partition_coord_attr; /* number of partitioning attribute */
-int fe_partition_coord_attr; /* number of partitioning attribute */
-int v_partition_stage_attr;  /* which stage element is in */
-int v_partition_proc_attr;   /* which processor element is assigned to */
-int e_partition_stage_attr;  /* which stage element is in */
-int e_partition_proc_attr;   /* which processor element is assigned to */
-int f_partition_stage_attr;  /* which stage element is in */
-int f_partition_proc_attr;   /* which processor element is assigned to */
-int b_partition_stage_attr;  /* which stage element is in */
-int b_partition_proc_attr;   /* which processor element is assigned to */
-int fe_partition_stage_attr;  /* which stage element is in */
-int fe_partition_proc_attr;   /* which processor element is assigned to */
-long partition_timestamp;  /* last time partitioning done */
+struct run_pass *run_now;  /* pass over the elements; see runs.c */
+int canonical_order = 1;  /* one thread adds in runs, too */
 
 /* temp storage for element id name strings */
 char elnames[10][30];
@@ -1636,8 +1620,6 @@ int mpi_debug;  /* to enable verbose MPI messages */
 int mpi_show_corona_flag; /* whether to display imported elements */
 
 #ifdef _MSC_VER
-__int64 thread_launch_start;
-__int64 thread_launch_end;
 #endif
 
 #ifdef  __cplusplus

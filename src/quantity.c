@@ -1350,17 +1350,23 @@ void make_el_list(int type  /* element type */ )
   el_list_timestamp[type] = top_timestamp;
 } // end make_el_list()
 
+#endif
+
 /***********************************************************************
 *
-*  function: multi_calc_quants()
+*  function: calc_quant_runs()
 *
-*  purpose:  calculate all values of quantities in parallel.
-*                This function called in parallel from calc_quants().
-*                m_next used to parcel out elements to processors.
-*
+*  purpose:  Calculates the values of all method instances on the elements
+*            of a type, in runs; see runs.c.  Each thread calls it, also if
+*            there is only one.
 */
 
-void multi_calc_quants(int type /* element type */)
+/* How far a block of elements can go ahead in the list.  Another thread may
+   take the next run, but one thread alone goes on with it. */
+#define BLOCK_REACH (threadflag ? maxelnum-elnum \
+                                : run_now->count-run_first-elnum)
+
+static void calc_quant_runs(int type /* element type */)
 {
   int k;
   struct element *e_ptr;
@@ -1368,28 +1374,14 @@ void multi_calc_quants(int type /* element type */)
   int mi;
   REAL val;
   struct qinfo *q_info = &(GET_THREAD_DATA->q_info);  /* data passing structure */
-  int meth_offset = EXTRAS(type)[web.meth_attr[type]].offset; 
-  int me = GET_THREAD_ID;  /* which process I am */
+  int meth_offset = get_meth_offset(type); 
   int global_needs;
   struct quant_block *block;
-
-#ifdef THREADS
- long long int multi_calc_quants_elapsed_time = 0;
-#endif
-  
-#ifdef SIGUSR1
-  signal(SIGUSR1,catcher);    /* to catch user interrupt */ 
-#endif
-  signal(SIGINT,catcher);    /* to catch user interrupt */     
-  m_breakflag[me] = 0;
-  if ( setjmp(m_jumpbuf[me]) ) { return; }
-
-PROF_START(multi_calc_quants)
 
   global_needs = global_meth_needs(type);
   block = quant_block_start(type,0);
 
-  THREAD_FOR_ALL_NEW(type,   /* following block is macro argument! */
+  FOR_ALL_RUNS(  /* following block is macro argument! */
   { int setup_flag = 0;
     int needs;  /* particular setup needs for current mode */
    
@@ -1412,7 +1404,7 @@ PROF_START(multi_calc_quants)
                   && (METH_INSTANCE(mi)->type == type) )
       { 
         q_info->method = mi;
-        if ( !block || !quant_block_take(block,q_info,idptr,maxelnum-elnum,&val) )
+        if ( !block || !quant_block_take(block,q_info,idptr,BLOCK_REACH,&val) )
         { if ( !setup_flag ) 
           { (*q_setup[type])(NULL,q_info,needs); setup_flag = 1; }
           gm = basic_gen_methods + METH_INSTANCE(mi)->gen_method;
@@ -1421,8 +1413,7 @@ PROF_START(multi_calc_quants)
         }
         if ( METH_INSTANCE(mi)->flags & ELEMENT_MODULUS_FLAG )
             val *= *(REAL*)get_extra(q_info->id,METH_INSTANCE(mi)->elmodulus);
-        METH_INSTANCE(mi)->procvalue[me] += val;
-        METH_INSTANCE(mi)->procabstotal[me] += fabs(val);
+        run_add_method(run_data,mi,val);
       }
     }
     for ( k = 0 ; k < e_ptr->method_count ; k++ )
@@ -1432,7 +1423,7 @@ PROF_START(multi_calc_quants)
       if ( (METH_INSTANCE(mi)->flags & Q_DOTHIS) 
              && (METH_INSTANCE(mi)->type == type) )
       {
-        if ( !block || !quant_block_take(block,q_info,idptr,maxelnum-elnum,&val) )
+        if ( !block || !quant_block_take(block,q_info,idptr,BLOCK_REACH,&val) )
         { if ( !setup_flag )  
           { (*q_setup[type])(NULL,q_info,needs); setup_flag = 1; }
           gm = basic_gen_methods + METH_INSTANCE(mi)->gen_method;
@@ -1441,19 +1432,30 @@ PROF_START(multi_calc_quants)
         }
         if ( METH_INSTANCE(mi)->flags & ELEMENT_MODULUS_FLAG )
             val *= *(REAL*)get_extra(q_info->id,METH_INSTANCE(mi)->elmodulus);
-        METH_INSTANCE(mi)->procvalue[me] += (mm < 0 ) ? -val : val;
-        METH_INSTANCE(mi)->procabstotal[me] += fabs(val);
+        run_add_method(run_data,mi,(mm < 0 ) ? -val : val);
       }
     }
   }
-) /* end THREAD_FOR_ALL_NEW macro */
+) /* end FOR_ALL_RUNS macro */
+} // end calc_quant_runs()
 
-PROF_FINISH(multi_calc_quants)
-/*
-  if ( verbose_flag )
-  { PROF_PRINT(multi_calc_quants)
-  }
+#ifdef THREADS
+/***********************************************************************
+*
+*  function: multi_calc_quants()
+*
+*  purpose:  A worker thread's part of calc_quants().
 */
+
+void multi_calc_quants(int type /* element type */)
+{
+#ifdef SIGUSR1
+  signal(SIGUSR1,catcher);    /* to catch user interrupt */ 
+#endif
+  signal(SIGINT,catcher);    /* to catch user interrupt */     
+  m_breakflag[GET_THREAD_ID] = 0;
+  if ( setjmp(m_jumpbuf[GET_THREAD_ID]) ) { return; }
+  calc_quant_runs(type);
 } // end multi_calc_quants()
 #endif
 
@@ -1534,50 +1536,16 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
   if ( quant_flags[type] & mode )
   { int meth_offset = get_meth_offset(type); 
     PERF_VISIT(type);
-#if defined(SHARED_MEMORY)
-    if ( (nprocs > 1) || threadflag ) 
-    { int i;
-      if ( el_list_timestamp[VERTEX] < top_timestamp )
-         make_el_list(VERTEX);  /* need for force */
-      if ( el_list_timestamp[type] < top_timestamp )
-         make_el_list(type);
-      for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
-      { mi = METH_INSTANCE(k); 
-        if ( mi->flags & Q_DELETED ) continue;
-        if ( mi->flags & Q_DOTHIS )
-          for ( i = 0 ; i < nprocs ; i++ )
-          {  mi->procvalue[i] = 0.0;
-             mi->procabstotal[i] = 0.0;
-          }
-      }
-      for ( i = 0 ; i < nprocs ; i++ ) proc_total_area[i] = 0.0;
-#ifdef SGI_MULTI
-      if ( mpflag == M_INACTIVE ) m_rele_procs();  /* resume parked procs */
-      mpflag = M_ACTIVE;
-      m_fork(multi_calc_quants,type,mode);
-      m_park_procs();
-      mpflag = M_INACTIVE; 
-#endif
-#ifdef THREADS
-      m_type = type;
+    if ( threadflag )
+    { m_type = type;
       thread_launch(TH_MULTI_CALC_QUANT,type);
-#endif
-
-      /* sum separate process values */
-      for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
-      { mi = METH_INSTANCE(k); 
-        if ( mi->flags & Q_DELETED ) continue;
-        if ( mi->flags & Q_DOTHIS )
-          for ( i = 0 ; i < nprocs ; i++ )
-          { mi->newvalue += mi->procvalue[i];
-            mi->abstotal += mi->procabstotal[i];
-          }
-      }
-      for ( i = 0 ; i < nprocs ; i++ )
-         web.total_area += proc_total_area[i];
+    }
+    else if ( canonical_order )
+    { runs_begin(type);
+      calc_quant_runs(type);
+      runs_finish();
     }
     else
-#endif
   {
     struct quant_block *block = quant_block_start(type,0);
     global_needs = global_meth_needs(type);
@@ -1935,6 +1903,21 @@ void m_fill_grad(struct hess_verlist *, REAL *,REAL *, int);
 void m_fill_mixed_entry(vertex_id,vertex_id,REAL**,int);
 /***********************************************************************
 *
+*  function: quant_vgrad()
+*
+*  purpose:  The place for the gradient of a fixed quantity at a vertex.  Only
+*            the thread that owns the vertex may add there.
+*/
+
+static REAL *quant_vgrad(int quant, vertex_id v_id)
+{ volgrad *vgptr = get_bv_new_vgrad(GEN_QUANT(quant)->fixnum,v_id);
+  vgptr->bb_id = GEN_QUANT(quant)->b_id;
+  vgptr->qnum = quant;
+  return vgptr->grad;
+} /* end quant_vgrad() */
+
+/***********************************************************************
+*
 *  function: m_calc_quant_grads()
 *
 *  purpose:  calculate gradients of quantities
@@ -1945,7 +1928,6 @@ void m_fill_mixed_entry(vertex_id,vertex_id,REAL**,int);
 void m_calc_quant_grads(int type /* element type */)
 { int i,j;
   struct element *e_ptr;
-  volgrad *vgptr;  /* constraint gradients */
   int flag;  /* 0 if doing global quantities, 1 for local */
   vertex_id v;
   struct gen_quant_method *gm;
@@ -1973,7 +1955,7 @@ void m_calc_quant_grads(int type /* element type */)
   global_needs = global_meth_needs(type);
   block = quant_block_start(type,1);
 
-  THREAD_FOR_ALL_NEW(type,  /* following block is macro argument! */
+  FOR_ALL_RUNS(  /* following block is macro argument! */
   { int k;
     int setup_flag = 0;
     int needs;
@@ -2027,8 +2009,7 @@ void m_calc_quant_grads(int type /* element type */)
                for ( j = 0 ; j < SDIM ; j++ )
                     q_info->grad[i][j] *= emdls;
          }
-         mi->procvalue[me] += sign*val;
-         mi->procabstotal[me] += fabs(val);
+         run_add_method(run_data,q_info->method,sign*val);
          if ( mi->flags & Q_COMPOUND )
          { if ( q_info->vcount > MAXCOORD+2 )
              kb_error(2181,
@@ -2057,12 +2038,13 @@ RECOVERABLE);
              else ff = q_info->grad[i];
              
              c = sign*mi->modulus*q->modulus;
-             if ( q->flags & Q_ENERGY )
              { int procnum = v_procnum[loc_ordinal(v)]; 
+               if ( q->flags & Q_ENERGY ) c = -c;
                if ( procnum == me )
                { /* no conflicts */
-                 f = get_force(v);
-                 vector_add_smul(f,ff,-c, SDIM);
+                 f = (q->flags & Q_ENERGY) ? get_force(v) :
+                                   quant_vgrad(mi->quants[m],v);
+                 vector_add_smul(f,ff, c, SDIM);
                }
                else /* have to save */
                { int newp = ptop[me]++;
@@ -2074,19 +2056,12 @@ RECOVERABLE);
                  }
                  pf = pbase[me] + newp;
                  pf->v_id = v;
+                 pf->quant = (q->flags & Q_ENERGY) ? -1 : mi->quants[m];
                  pf->next = phead[procnum][me];
                  phead[procnum][me] = newp;
                  for ( j = 0 ; j < SDIM ; j++ )
-                    pf->f[j] = -c*ff[j];
+                    pf->f[j] = c*ff[j];
                }
-             }
-             else 
-             { M_LOCK(vgradbase);
-               vgptr = get_bv_new_vgrad(q->fixnum,v);
-               vgptr->bb_id = q->b_id;
-               vgptr->qnum = mi->quants[m];
-               vector_add_smul(vgptr->grad,ff, c, SDIM);
-               M_UNLOCK(vgradbase);
              }
            }
         } // end for quants loop
@@ -2114,7 +2089,8 @@ void m_fix_grads()
   for ( pnum = 0 ; pnum < nprocs ; pnum++ )
   { for ( k = phead[me][pnum] ; k >= 0 ; k = p->next )
      { p = pbase[pnum] + k;
-        f = get_force(p->v_id);
+        f = (p->quant < 0) ? get_force(p->v_id) :
+                              quant_vgrad(p->quant,p->v_id);
         for ( i = 0 ; i < SDIM ; i++ ) f[i] += p->f[i];
      }
   }
@@ -2223,18 +2199,11 @@ void calc_quant_grads(
     { 
       if ( el_list_timestamp[VERTEX] < top_timestamp )
          make_el_list(VERTEX);  /* need for force */
-      if ( el_list_timestamp[type] < top_timestamp )
-         make_el_list(type);
       for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
       { mi = METH_INSTANCE(k); 
-        if ( mi->flags & Q_DELETED ) continue;
-        if ( mi->flags & Q_DOTHIS )
-          for ( i = 0 ; i < nprocs ; i++ )
-          {  mi->procvalue[i] = 0.0;
-             mi->procabstotal[i] = 0.0;
-          }
+        if ( !(mi->flags & Q_DELETED) && (mi->type == type) )
+          for ( i = 0 ; i < MAXADDENDS ; i++ ) mi->value_addends[i] = 0.0;
       }
-      for ( i = 0 ; i < nprocs ; i++ ) proc_total_area[i] = 0.0;
       for ( i = 0 ; i < nprocs ; i++ )
       { int j;
          ptop[i] = 0 ;
@@ -2259,18 +2228,13 @@ void calc_quant_grads(
       thread_launch(TH_FIX_GRADS,0);
 #endif
 
-      /* sum separate process values */
       for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
       { mi = METH_INSTANCE(k); 
         if ( mi->flags & Q_DELETED ) continue;
-        if ( mi->flags & Q_DOTHIS )
-          for ( i = 0 ; i < nprocs ; i++ )
-          { mi->newvalue += mi->procvalue[i];
-            mi->abstotal += mi->procabstotal[i];
-          }
+        if ( (mi->flags & Q_DOTHIS) && (mi->type == type) )
+          for ( i = 0 ; i < MAXADDENDS ; i++ )
+            mi->newvalue += mi->value_addends[i];
       }
-      for ( i = 0 ; i < nprocs ; i++ )
-         web.total_area += proc_total_area[i];
     }
     else
 #endif

@@ -7,6 +7,8 @@ coordinates at 17 digits, and compares them with the first thread count. Exit
 code 1 if any model differs or fails. Runs share the processors: at most 8 at a
 time, and no more threads than processors unless one run needs more by itself.
 -Engine takes the CLI: evolver-engine starts only from the GUI (--bridge).
+-Values tests only the passes that find energies, areas, volumes and quantities:
+no g, one refinement if the setup has none, then recalc.
 .EXAMPLE
 scripts/perf/determinism.ps1 -Quick -Threads 1,2,4
 #>
@@ -15,6 +17,7 @@ param(
     [string]$Engine,
     [string[]]$Threads = @(1,2,3,4,6,8,12,16,32),
     [switch]$Quick,
+    [switch]$Values,
     [string[]]$Models,
     [ValidateRange(1,100)][int]$Repeats = 1,
     [string]$Out,
@@ -39,6 +42,12 @@ $report = @(
 $queue = New-Object Collections.Generic.List[object]
 foreach ($row in $rows) {
     $commandFile = Join-Path $Out "$($row.name).cmd"
+    if ($Values) {
+        $steps = @($row.setup -split ';' | ForEach-Object {$_.Trim()} | Where-Object {$_ -and $_ -notmatch '^g\b'})
+        if (!$steps) {$steps = @('r')}
+        $row.setup = $steps -join '; '
+        $row.work = 'recalc; printf "PERF_STATE 0 area %.17g\n", total_area'
+    }
     Write-PerfCommand $row $commandFile $report
     foreach ($p in $counts) {
         foreach ($k in 1..$Repeats) {

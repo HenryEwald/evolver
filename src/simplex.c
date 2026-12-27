@@ -56,7 +56,7 @@ void calc_simplex_energy(
   set_facet_area(f_id,energy);
   if ( get_fattr(f_id) & DENSITY )
          energy *= get_facet_density(f_id);
-  binary_tree_add(web.total_energy_addends,energy);
+  add_total_energy(energy);
       
 } // end calc_simplex_energy()
 
@@ -817,7 +817,7 @@ void calc_simplex_edge_energy(
 
     }
 
-  binary_tree_add(web.total_energy_addends,
+  add_total_energy(
             energy/web.simplex_factorial*web.dimension);
  
 } // end calc_simplex_edge_energy()

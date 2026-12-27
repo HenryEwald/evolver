@@ -62,7 +62,7 @@ void kusner_energy()
 
       cos_th = (s1s2*s1t2 - s2t2*s1s1)/a1/a2;
 
-      binary_tree_add(web.total_energy_addends,
+      add_total_energy(
                      modulus*s1s1*(1 - cos_th)/(a1 + a2));
     }
 } // end kusner_energy()
@@ -922,7 +922,7 @@ void conf_edge_curv_energy()
          center[i] /= 2*det;
 
       r_square = SDIM_dot(center,center);
-      binary_tree_add(web.total_energy_addends,modulus/r_square*(a1+a2)/3);
+      add_total_energy(modulus/r_square*(a1+a2)/3);
     }
 
  free_matrix(mat);

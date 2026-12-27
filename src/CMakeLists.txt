@@ -16,9 +16,11 @@ if (NOT WIN32 OR CYGWIN)
   set (allocaSource alloca.c)
 endif ()
 
-# Keep a*b+c as two rounded operations on every target processor.
+# Keep a*b+c as two rounded operations on every target processor.  Take square
+# roots with the processor instruction: sqrt() of the MinGW library rounds
+# twice, so the same formula gave other digits in one file than in another.
 if (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-  set (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -ffp-contract=off")
+  set (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -ffp-contract=off -fno-math-errno")
 endif ()
 
 # Link-time optimization, in Release builds with GCC only.
@@ -138,6 +140,7 @@ add_executable (evolver
   quotient.c
   readline.c
   registry.c
+  runs.c
   sdrv.c
   simequi2.c
   simplex.c

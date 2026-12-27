@@ -689,7 +689,7 @@ void thread_move_vertices()
 { int i; 
   int dim = ackerman_flag ? 2*SDIM : SDIM;
   
-  THREAD_FOR_ALL_NEW(VERTEX,  /* following block is macro argument */
+  FOR_ALL_RUNS(  /* following block is macro argument */
   { vertex_id v_id = *idptr;
     REAL *velocity;
     REAL *x;
@@ -840,7 +840,7 @@ void thread_project_all(int mode2)
 { int one_sided_mode = (mode2==TEST_MOVE) ? KEEP_ONESIDEDNESS :
                          keep_contacts_flag ? ADD_ONESIDEDNESS : RESET_ONESIDEDNESS;
   /* project to constraints and boundaries */ 
-  THREAD_FOR_ALL_NEW(VERTEX,
+  FOR_ALL_RUNS(
     { ATTR attr = get_vattr(*idptr);
       if ( attr & CONSTRAINT )
          project_v_constr(*idptr,mode2,one_sided_mode);

@@ -699,9 +699,9 @@ void calc_constr_energy_v(vertex_id v_id)
     if ( !(constr->attr & CON_ENERGY) || (constr->compcount != 1) ) continue;
     e = eval(constr->envect[0],get_coord(v_id),v_id,NULL);  
     if ( get_vattr(v_id) & NEGBOUNDARY )
-      binary_tree_add(web.total_energy_addends,-e);
+      add_total_energy(-e);
     else
-      binary_tree_add(web.total_energy_addends,e);
+      add_total_energy(e);
   }
 } // end calc_constr_energy_v()
 
@@ -763,7 +763,7 @@ void calc_constr_energy_e(edge_id e_id)
 
   }
 
-  binary_tree_add(web.total_energy_addends,energy);
+  add_total_energy(energy);
 
 } // end calc_constr_energy_e()
 
@@ -997,7 +997,7 @@ void constr_spring_energy(edge_id e_id)
   get_edge_side(e_id,s);
 
   sprenergy = gap_edge(e_id,v,x,s,1,1.0,NULL,NULL);
-  binary_tree_add(web.total_energy_addends,sprenergy);
+  add_total_energy(sprenergy);
   web.spring_energy += sprenergy;
 
 } // end constr_spring_energy()
@@ -1089,7 +1089,7 @@ void constr_edge_energy_q(edge_id e_id)
     }
   }
      
-  binary_tree_add(web.total_energy_addends,energy);
+  add_total_energy(energy);
 
 }  // end constr_edge_energy_q()
  

@@ -427,7 +427,7 @@ void sqcurve_energy_end()
   int kind;
 
   if ( web.representation == STRING )
-  { binary_tree_add(web.total_energy_addends,total_sqcurve);
+  { add_total_energy(total_sqcurve);
     return; /* rest not needed for string */
   }
   if ( web.representation != SOAPFILM ) return;
@@ -444,7 +444,7 @@ void sqcurve_energy_end()
       { REAL density = vertex_curvature(v_id,kind,NULL);
         energy += density*v_curve[loc_ordinal(v_id)].a/3;
       }
-    binary_tree_add(web.total_energy_addends,energy*
+    add_total_energy(energy*
        globals(kind == CURV_MEAN ? mean_curvature_param
                                  : square_curvature_param)->value.real);
   }

@@ -213,13 +213,13 @@ void edge_energy_q(edge_id e_id)
       { z = 0.0;
         for ( j = 0 ; j < EDGE_CTRL ; j++ )
         z += gcombo[j][i]*x[j][1];
-        binary_tree_add(web.total_energy_addends,-0.5*density*z*z*etang[0]);
+        add_total_energy(-0.5*density*z*z*etang[0]);
       }                  
     }
   }
   set_edge_length(e_id,len);
 
-  binary_tree_add(web.total_energy_addends,len*get_edge_density(e_id));
+  add_total_energy(len*get_edge_density(e_id));
   if ( web.representation == STRING ) /* don't count triple junction as area */
       web.total_area    += len;
 } // end edge_energy_q()

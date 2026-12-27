@@ -112,10 +112,10 @@ void edge_energy_l_metric(edge_id e_id)
 
   if ( web.representation == STRING )
       /* don't count triple junction as area */
-      binary_tree_add(web.total_area_addends,energy);
+      add_total_area(energy);
 
   energy *= get_edge_density(e_id);
-  binary_tree_add(web.total_energy_addends,energy);
+  add_total_energy(energy);
 
 } // end edge_energy_l_metric()
 
@@ -166,11 +166,11 @@ void edge_energy_q_metric(edge_id e_id)
     len = gauss2wt[i]*sqrt(len);
     if ( web.representation == STRING )
     { /* don't count triple junction as area */
-      binary_tree_add(web.total_area_addends,len);
+      add_total_area(len);
     }
 
     len *= get_edge_density(e_id);
-    binary_tree_add(web.total_energy_addends,len);
+    add_total_energy(len);
   }
      
   return;
@@ -715,12 +715,7 @@ REAL metric_area_all(
   { if ( web.representation == STRING )
       set_edge_length(q_info->id,area);
      else set_facet_area(q_info->id,area);
-#ifdef SHARED_MEMORY
-     if ( nprocs > 1 ) 
-      proc_total_area[GET_THREAD_ID] += area;
-     else
-#endif
-     binary_tree_add(web.total_area_addends,area);
+     add_total_area(area);
   }
 
   free_matrix4(adjAdA);

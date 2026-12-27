@@ -374,7 +374,7 @@ void bdry_spring_energy(edge_id e_id)
   qq = SDIM_dot(q,q);
   sprenergy += web.spring_constant*ss*sqrt((ss - qq)/qq)/12;
 
-  binary_tree_add(web.total_energy_addends,sprenergy);
+  add_total_energy(sprenergy);
   web.spring_energy += sprenergy;
 } /* end bdry_spring_energy */
 

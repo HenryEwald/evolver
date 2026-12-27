@@ -14,36 +14,27 @@
 
 #include "include.h"
 
-#ifdef THREADS
 /******************************************************************
 *
-* function: thread_calc_facet_energy()
+* functions: thread_calc_facet_energy(), thread_calc_edge_energy()
 *
-* purpose: thread-friendly calculation of classic facet energy.
+* purpose: One thread's part of the classic energy of the soap film, in
+*          runs; see runs.c.
 */
 
 void thread_calc_facet_energy()
-{ 
-  THREAD_FOR_ALL_NEW(FACET, {(*calc_facet_energy)(*idptr,ALL_ENERGIES);});
-  
-}  // end thread_calc_facet_energy()
+{ FOR_ALL_FACET_RUNS((*calc_facet_energy)(*idptr,ALL_ENERGIES))
+} // end thread_calc_facet_energy()
 
-/******************************************************************
-*
-* function: thread_calc_facet_forces()
-*
-* purpose: thread-friendly calculation of classic facet forces.
-*/
+static void film_edge_energy(edge_id);
 
-void thread_calc_facet_forces()
-{ 
-  
-  THREAD_FOR_ALL_NEW(FACET,(*calc_facet_forces)(*idptr))
+static void thread_calc_edge_energy()
+{ FOR_ALL_EDGE_RUNS(film_edge_energy(*idptr))
+} // end thread_calc_edge_energy()
 
-} // end thread_calc_facet_forces()
-
-#endif
- /* endif THREADS */
+/* Whether the facet functions also add to variables that the threads share,
+   the curvature of the vertices or the area without the metric. */
+#define FACETS_SHARE (VERTEX_CURV || web.metric_flag)
 
 /*******************************************************************
 *
@@ -199,8 +190,13 @@ void local_calc_energy()
     if ( !ahead ) { PERF_VISIT(FACET); PERF_VISIT(EDGE); }
     if ( ahead )
       energy_ahead_film();
-    else if ( threadflag )
+    else if ( threadflag && !FACETS_SHARE )
       thread_launch(TH_CALC_FACET_ENERGY,FACET);
+    else if ( USE_RUNS )
+    { runs_begin(FACET);
+      thread_calc_facet_energy();
+      runs_finish();
+    }
     else if ( mesh_cache_current() )
       MESH_FOR_ALL_FACETS(f_id,(*calc_facet_energy)(f_id,ALL_ENERGIES))
     else
@@ -209,6 +205,11 @@ void local_calc_energy()
     }
 
     if ( ahead ) ;
+    else if ( USE_RUNS )
+    { runs_begin(EDGE);
+      thread_calc_edge_energy();
+      runs_finish();
+    }
     else if ( mesh_cache_current() )
       MESH_FOR_ALL_EDGES(e_id,film_edge_energy(e_id))
     else
@@ -254,15 +255,15 @@ quantities_only:
       && !quantities_only_flag )
     {
       if ( !equal_id(b_id,web.outside_body) )
-      { binary_tree_add(web.total_energy_addends,
+      { add_total_energy(
            -web.pressure*(fix*log(vol/fix)-(vol-fix)));
         if ( valid_id(web.outside_body) )
-          binary_tree_add(web.total_energy_addends,web.pressure*vol);
+          add_total_energy(web.pressure*vol);
         set_body_pressure(b_id,web.pressure*fix/vol);     
       }
     }
     else if ( (get_battr(b_id) & PRESSURE) && !quantities_only_flag )
-       binary_tree_add(web.total_energy_addends,-get_body_pressure(b_id)*vol);
+       add_total_energy(-get_body_pressure(b_id)*vol);
   }
 
   if ( ahead )
@@ -413,7 +414,7 @@ void local_calc_force()
   { /* tension forces */
     /* find each triangle's contribution to forces on its vertices */
     PERF_VISIT(FACET);
-    if ( threadflag )
+    if ( threadflag && !FACETS_SHARE )
       thread_launch(TH_CALC_FACET_FORCES,FACET);
     else if ( mesh_cache_current() )
       MESH_FOR_ALL_FACETS(f_id,(*calc_facet_forces)(f_id))
@@ -861,6 +862,20 @@ void  local_calc_content (
       PERF_VISIT(FACET); PERF_VISIT(EDGE);
       if ( threadflag )
         thread_launch(TH_CALC_FACET_VOLUME,FACET);
+      else if ( USE_RUNS )
+      { runs_begin(FACET);
+        if ( !ahead )
+          thread_calc_facet_volume();
+        else if ( (calc_facet_volume == facet_volume_l) && !web.wulff_flag &&
+             (calc_facet_energy == facet_energy_l) && !web.symmetry_flag )
+          FOR_ALL_FACET_RUNS(facet_volume_energy_l(*idptr))
+        else
+          FOR_ALL_FACET_RUNS(
+          { (*calc_facet_volume)(*idptr);
+            (*calc_facet_energy)(*idptr,ALL_ENERGIES);
+          })
+        runs_finish();
+      }
       else if ( ahead )
       { if ( (calc_facet_volume == facet_volume_l) && !web.wulff_flag &&
              (calc_facet_energy == facet_energy_l) && !web.symmetry_flag )
@@ -879,6 +894,18 @@ void  local_calc_content (
 
       if ( threadflag )
         thread_launch(TH_CALC_EDGE_CON_VOLUME,EDGE);
+      else if ( USE_RUNS )
+      { runs_begin(EDGE);
+        if ( ahead )
+          FOR_ALL_EDGE_RUNS(
+          { film_edge_content(*idptr);
+            film_edge_energy(*idptr);
+          })
+        else
+          thread_calc_edge_con_volume();
+        runs_finish();
+        if ( ahead ) energy_ahead_end();
+      }
       else if ( ahead )
       { MESH_FOR_ALL_EDGES(e_id,
         { film_edge_content(e_id);
@@ -915,8 +942,7 @@ void  local_calc_content (
 
 void thread_calc_facet_volume()
 {
-
-  THREAD_FOR_ALL_NEW(FACET,(*calc_facet_volume)(*idptr))
+  FOR_ALL_FACET_RUNS((*calc_facet_volume)(*idptr))
 } // end thread_calc_facet_volume()
 
 
@@ -930,13 +956,7 @@ void thread_calc_facet_volume()
 void thread_calc_edge_con_volume()
 {
 
-  THREAD_FOR_ALL_NEW(EDGE,
-      { ATTR attr = get_eattr(*idptr);
-        if ( !(attr & BDRY_CONTENT) ) continue;
-        if ( attr & CONSTRAINT )
-          calc_constr_content_e(*idptr);
-      }
-  )
+  FOR_ALL_EDGE_RUNS(film_edge_content(*idptr))
 } // end thread_calc_edge_con_volume()
 
 /*************************************************************

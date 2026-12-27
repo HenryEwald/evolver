@@ -313,6 +313,7 @@ int main(int argc,char *argv[])
   quant_block_init();
   reuse_init();
   hess_reuse_init();
+  runs_init();
 
   if ( pause_flag )
   { 
@@ -1015,8 +1016,6 @@ if ( heapcheck() < 0 )
     Multi-threading for multi-processing with shared memory.
 ****************************************************************************/
 
-void thread_stage_setup (void);
-
 /*****************************************************************************
 *
 * function: task_caller()
@@ -1032,9 +1031,6 @@ void task_caller(int thread_tasknum)
   data->task_state = 1;
 
 PROF_NOW(now);
-#ifdef _MSC_VER
-data->stagestart[0] = now;
-#endif
 
 PROF_START(task_caller)
   switch ( thread_tasknum )
@@ -1042,7 +1038,6 @@ PROF_START(task_caller)
       case TH_PROJECT_ALL_TEST: thread_project_all(TEST_MOVE); break;
       case TH_PROJECT_ALL_ACTUAL: thread_project_all(ACTUAL_MOVE); break;
       case TH_CALC_FACET_ENERGY:
-             data->total_energy = data->total_area = 0.0;
              thread_calc_facet_energy(); break;
       case TH_CALC_FACET_FORCES: thread_calc_facet_forces(); break;
       case TH_MULTI_CALC_QUANT: multi_calc_quants(m_type); break;
@@ -1052,7 +1047,6 @@ PROF_START(task_caller)
       case TH_MOVE_VERTICES: thread_move_vertices(); break;
       case TH_CALC_FACET_VOLUME: thread_calc_facet_volume(); break;
       case TH_CALC_EDGE_CON_VOLUME: thread_calc_edge_con_volume(); break;
-      case TH_EQUIANGULATE: thread_equiangulate(); break;
       case TH_CALC_EDGES: thread_calc_edges(); break;
       default: sprintf(errmsg,"Invalid thread task: %d\n",thread_tasknum);
                kb_error(2192,errmsg,UNRECOVERABLE);
@@ -1144,6 +1138,7 @@ void run_task(struct thread_data *data)
 }
 #endif
   data->error_flag = 0;
+  data->force_band = 0;
   eval_stack_trace_spot = 0;
   data->stack_top = data->eval_stack;
   data->frame_spot = 0;
@@ -1156,8 +1151,6 @@ void run_task(struct thread_data *data)
     if ( data->web_locked ) myunlock_web();
     if ( data->element_locked ) myunlock_element(NULLID);
     FPRESET;
-    /* Other workers wait until this one is past their stage. */
-    thread_stages[data->worker_id].stage = max_thread_stages+1;
   }
   data->task_running = 0;
 #ifdef PTHREAD_LOG
@@ -1201,343 +1194,29 @@ static void report_worker_error(void)
 #ifdef THREADS
 /**************************************************************************
 *
-* function: pcomp()
-*
-* purpose: comparison function for sorting partition coordinates.
-*/
-struct pcoord { REAL p_coord; vertex_id v_id; };
-
-int pcomp(struct pcoord *a, struct pcoord *b)
-{ int i;
-  REAL *xa,*xb;
-
-  if ( a->p_coord < b->p_coord ) return -1;
-  if ( a->p_coord > b->p_coord ) return  1;
-  /* Break ties with the other coordinates.  Vertices on a plane of
-     constant partition coordinate would otherwise land in arbitrary
-     bands, and their facets would span bands and run serially. */
-  xa = get_coord(a->v_id);
-  xb = get_coord(b->v_id);
-  for ( i = 1 ; i < SDIM ; i++ )
-  { if ( xa[i] < xb[i] ) return -1;
-    if ( xa[i] > xb[i] ) return  1;
-  }
-  return 0;
-} // end pcomp()
-
-/**************************************************************************
-*
-* function: thread_element_band()
-*
-* purpose: Pick the partition band whose stage handles an element.
-*          An element changes only its own vertices, so it is safe in
-*          the lower of two adjacent bands, or, on a symmetric surface,
-*          in the last band when it touches only the first and last bands.
-*          Returns -1 for an element left to proc 0's final stage.
-*/
-static int thread_element_band(
-  vertex_id *v,  /* all of the element's vertices */
-  int n
-)
-{ int i,vband;
-  int lowband = 1000000;
-  int topband = -1;
-  int lastband = nprocs*max_thread_stages - 1;
-  int inner = 0;  /* vertices in neither the first nor the last band */
-
-  for ( i = 0 ; i < n ; i++ )
-  { vband = *(int*)get_extra(v[i],v_partition_stage_attr)
-            + max_thread_stages*(*(int*)get_extra(v[i],v_partition_proc_attr));
-    if ( vband < lowband ) lowband = vband;
-    if ( vband > topband ) topband = vband;
-    if ( (vband != 0) && (vband != lastband) ) inner++;
-  }
-  if ( topband - lowband <= 1 ) return lowband;
-  if ( web.symmetry_flag && (inner == 0) ) return lastband;
-  return -1;
-} /* end thread_element_band() */
-
-/*******************************************************************************
-*
-* function: make_thread_lists()
-*
-* purpose: Construct per-stage element lists for all processors,
-*          based on the partition_proc and partition_stage attributes.
-*          Called by thread_stage_setup() or by the user command make_thread_lists.
-*/
-void make_thread_lists()
-{ int i,proc,stage;
-  vertex_id v_id;
-  edge_id e_id;
-  facet_id f_id;
-  struct thread_stages_data *th;
-
-   for ( proc = 0 ; proc < nprocs ; proc++ )
-    for ( stage = 0 ; stage < MAXTHREADSTAGES ; stage++ )
-      thread_stages[proc].counts[VERTEX][stage] = 0;
-
-   max_thread_stages = 0;
-
-   FOR_ALL_VERTICES(v_id) 
-   { proc = *(int*)get_extra(v_id,v_partition_proc_attr);
-     stage = *(int*)get_extra(v_id,v_partition_stage_attr);
-     if ( proc < 0 )
-     { sprintf(errmsg,"Illegal negative value of vertex %s v_partition_proc: %d\n",
-          ELNAME(v_id),proc);
-       kb_error(5991,errmsg,RECOVERABLE);
-     }
-     if ( proc >= nprocs )
-     { sprintf(errmsg,"Vertex %s v_partition_proc %d exceeds number of threads %d\n",
-          ELNAME(v_id),proc,nprocs);
-       kb_error(5992,errmsg,RECOVERABLE);
-     }
-     if ( stage < 0 )
-     { sprintf(errmsg,"Illegal negative value of vertex %s v_partition_stage: %d\n",
-          ELNAME(v_id),stage);
-       kb_error(5993,errmsg,RECOVERABLE);
-     }
-     if ( stage >= MAXTHREADSTAGES )
-     { sprintf(errmsg,"Vertex %s v_partition_stage %d exceeds allowed maximum %d\n",
-          ELNAME(v_id),proc,MAXTHREADSTAGES-1);
-       kb_error(5994,errmsg,RECOVERABLE);
-     }
-     if ( stage >= max_thread_stages )
-       max_thread_stages = stage+1;
-
-     th = thread_stages+proc;
-     if ( th->counts[VERTEX][stage] >= th->allocated[VERTEX][stage] )
-     { int newalloc = th->allocated[VERTEX][stage] + 10
-                 + 2*web.skel[VERTEX].count/(nprocs*max_thread_stages);
-       th->blocks[VERTEX][stage] = (element_id *)kb_realloc(
-            (char*)(th->blocks[VERTEX][stage]),newalloc*sizeof(element_id));
-       th->allocated[VERTEX][stage] = newalloc;
-     }
-     th->blocks[VERTEX][stage][th->counts[VERTEX][stage]++] = v_id;
-   }
-
-   for ( proc = 0 ; proc < nprocs ; proc++ )
-    for ( stage = 0 ; stage < max_thread_stages ; stage++ )
-      thread_stages[proc].counts[EDGE][stage] = 0;
-   thread_stages[0].counts[EDGE][max_thread_stages] = 0;
-
-   FOR_ALL_EDGES(e_id)
-   { /* all control points, so quadratic and Lagrange too */
-     int band = thread_element_band(get_edge_vertices(e_id),
-                                    web.skel[EDGE].ctrlpts);
-     if ( band >= 0 )
-     { proc = band/max_thread_stages;
-       stage = band % max_thread_stages;
-     }
-     else /* big element */
-       { proc = 0; stage = max_thread_stages; }
-
-     th = thread_stages+proc;
-     if ( th->counts[EDGE][stage] >= th->allocated[EDGE][stage] )
-     { int newalloc = th->allocated[EDGE][stage] + 10
-                 + 2*web.skel[EDGE].count/(nprocs*max_thread_stages);
-       th->blocks[EDGE][stage] = (element_id *)kb_realloc(
-            (char*)(th->blocks[EDGE][stage]),newalloc*sizeof(element_id));
-       th->allocated[EDGE][stage] = newalloc;
-     }
-     th->blocks[EDGE][stage][th->counts[EDGE][stage]++] = e_id;
-     *((int *)(get_extra(e_id,e_partition_proc_attr))) = proc;
-     *((int *)(get_extra(e_id,e_partition_stage_attr))) = stage;
-   }
-   thread_stages[0].counts[VERTEX][max_thread_stages] = 0;
-
-   for ( proc = 0 ; proc < nprocs ; proc++ )
-    for ( stage = 0 ; stage < max_thread_stages ; stage++ )
-      thread_stages[proc].counts[FACET][stage] = 0;
-   thread_stages[0].counts[FACET][max_thread_stages] = 0;
-
-   FOR_ALL_FACETS(f_id)
-   { facetedge_id fe = get_facet_fe(f_id);
-     vertex_id fverts[2*FACET_VERTS];
-     int band;
-
-     /* A simplex or Lagrange facet lists all its vertices; otherwise
-        walk the facetedges, adding quadratic edge midpoints. */
-     if ( (web.representation == SIMPLEX) || (web.modeltype == LAGRANGE) )
-       band = thread_element_band(get_facet_vertices(f_id),
-                                  web.skel[FACET].ctrlpts);
-     else
-     { int nverts = 0;
-       for ( i = 0 ; i < FACET_VERTS ; i++ )
-       { fverts[nverts++] = get_fe_headv(fe);
-         if ( web.modeltype == QUADRATIC )
-           fverts[nverts++] = get_fe_midv(fe);
-         fe = get_next_edge(fe);
-       }
-       band = thread_element_band(fverts,nverts);
-     }
-
-     if ( band >= 0 )
-     { proc = band/max_thread_stages;
-       stage = band % max_thread_stages;
-     }
-     else /* big element */
-     { proc = 0; stage = max_thread_stages; }
-
-     th = thread_stages+proc;
-     if ( th->counts[FACET][stage] >= th->allocated[FACET][stage] )
-     { int newalloc = th->allocated[FACET][stage] + 10
-                 + 2*web.skel[FACET].count/(nprocs*max_thread_stages);
-       th->blocks[FACET][stage] = (element_id *)kb_realloc(
-            (char*)(th->blocks[FACET][stage]),newalloc*sizeof(element_id));
-       th->allocated[FACET][stage] = newalloc;
-     }
-     th->blocks[FACET][stage][th->counts[FACET][stage]++] = f_id;
-     *((int *)(get_extra(f_id,f_partition_proc_attr))) = proc;
-     *((int *)(get_extra(f_id,f_partition_stage_attr))) = stage;
-   }
-
-
-  partition_timestamp = global_timestamp;
-}
-
-/**************************************************************************
-*
-* function: thread_stage_setup()
-*
-* purpose: Initialize element lists for thread stages.
-*/
-
-REAL oblique_coeff[MAXCOORD] = { 0.123458010988482,1.087072702850924,
-  0.827769070277524,0.462988927027};
-
-void thread_stage_setup()
-{ int i,pcount,pspot,perstage;
-  vertex_id v_id;
-  int proc,stage;
-  struct pcoord *pcoords;
-  int one = 1;
-
-  PERF_BEGIN(PERF_PARTITION);
-  max_thread_stages = 2;  /* simple 1-D partitioning */
-  
-  /* Make sure vertex partitioning coord exists */
-  v_partition_coord_attr = find_attribute(VERTEX,"v_partition_coord");
-  if ( v_partition_coord_attr < 0 )
-  { v_partition_coord_attr = add_attribute(VERTEX,"v_partition_coord",
-        REAL_TYPE,0,&one,0,NULL,MPI_NO_PROPAGATE);
-  }
-
-  /* default for now: use oblique coordinate as partition coordinate */
-  FOR_ALL_VERTICES(v_id)
-  { int i;
-    REAL sum = 0.0;
-    REAL *x = get_coord(v_id);
-    for ( i = 0 ; i < SDIM ; i++ )
-      sum += oblique_coeff[i]*x[i];
-    *((REAL*)(get_extra(v_id,v_partition_coord_attr))) = sum;
-  }
-  
-  v_partition_stage_attr = find_attribute(VERTEX,"v_partition_stage");
-  if ( v_partition_stage_attr < 0 )
-  { v_partition_stage_attr = add_attribute(VERTEX,"v_partition_stage",
-        INTEGER_TYPE,0,&one,0,NULL,MPI_NO_PROPAGATE);
-  }
-  v_partition_proc_attr = find_attribute(VERTEX,"v_partition_proc");
-  if ( v_partition_proc_attr < 0 )
-  { v_partition_proc_attr = add_attribute(VERTEX,"v_partition_proc",
-        INTEGER_TYPE,0,&one,0,NULL,MPI_NO_PROPAGATE);
-  }
-  
-  e_partition_stage_attr = find_attribute(EDGE,"e_partition_stage");
-  if ( e_partition_stage_attr < 0 )
-  { e_partition_stage_attr = add_attribute(EDGE,"e_partition_stage",
-        INTEGER_TYPE,0,&one,0,NULL,MPI_NO_PROPAGATE);
-  }
-  e_partition_proc_attr = find_attribute(EDGE,"e_partition_proc");
-  if ( e_partition_proc_attr < 0 )
-  { e_partition_proc_attr = add_attribute(EDGE,"e_partition_proc",
-        INTEGER_TYPE,0,&one,0,NULL,MPI_NO_PROPAGATE);
-  }
-  
-  f_partition_stage_attr = find_attribute(FACET,"f_partition_stage");
-  if ( f_partition_stage_attr < 0 )
-  { f_partition_stage_attr = add_attribute(FACET,"f_partition_stage",
-        INTEGER_TYPE,0,&one,0,NULL,MPI_NO_PROPAGATE);
-  }
-  f_partition_proc_attr = find_attribute(FACET,"f_partition_proc");
-  if ( f_partition_proc_attr < 0 )
-  { f_partition_proc_attr = add_attribute(FACET,"f_partition_proc",
-        INTEGER_TYPE,0,&one,0,NULL,MPI_NO_PROPAGATE);
-  }
-  
-  /* Find percentiles, for load balancing */
-  pcoords = (struct pcoord*)temp_calloc(web.skel[VERTEX].count,
-                 sizeof(struct pcoord));
-  pcount = 0;
-  FOR_ALL_VERTICES(v_id)
-  { pcoords[pcount].p_coord = *((REAL*)(get_extra(v_id,v_partition_coord_attr)));
-    pcoords[pcount].v_id = v_id;
-    pcount++;
-  } 
-  qsort((char*)pcoords,pcount,sizeof(struct pcoord),FCAST pcomp);
-  pspot = 0;
-  perstage = pcount/(nprocs*max_thread_stages) + 1;
-  for ( proc = 0 ; proc < nprocs ; proc++ )
-  {
-    for ( stage = 0 ; stage < max_thread_stages ; stage++ )
-    { 
-       for ( i = 0 ;  (i < perstage) && (pspot < pcount) ; i++,pspot++ )
-       { *((int *)(get_extra(pcoords[pspot].v_id,v_partition_proc_attr))) = proc;
-         *((int *)(get_extra(pcoords[pspot].v_id,v_partition_stage_attr))) = stage;
-       }
-    }
-  }
-  temp_free((char*)pcoords);
-
-  if ( thread_stages == NULL )
-    thread_stages = (struct thread_stages_data*)mycalloc(nprocs,
-                         sizeof(struct thread_stages_data));
-
-  /* set up all element's stage lists */
-  make_thread_lists();
-  if ( perf_enabled )
-    perf_set_counter(PERF_BIG_ELEMENTS,
-      thread_stages[0].counts[EDGE][max_thread_stages] +
-      thread_stages[0].counts[FACET][max_thread_stages]);
-  PERF_END(PERF_PARTITION);
-
-} /* end thread_stage_setup */
-
-#else
-
-void make_thread_lists()
-{ return; 
-}
-
-#endif
-
-#ifdef THREADS
-/**************************************************************************
-*
 * function: thread_launch()
 *
 * purpose: Let all worker threads do a task, and wait until they are done.
+*          Tasks with runs also have their sums added; see runs.c.
 */
 
 void thread_launch(int task, int element_type)
-{ int i,j,proc;
-#ifdef _MSC_VER
-  long long int now=0;
-
-  PROF_NOW(now);
-  thread_launch_start = now;
-#endif
+{ int runs = (task != TH_CALC_FACET_FORCES) && (task != TH_FIX_GRADS) &&
+             (task != TH_MULTI_QUANT_HESS);
 
   PERF_BEGIN(PERF_THREAD_LAUNCH);
   PERF_COUNT(PERF_THREAD_LAUNCHES,1);
-  if ( partition_timestamp < top_timestamp )
-    thread_stage_setup();
-  for ( proc = 0 ; proc < nprocs ; proc++ )
-    thread_stages[proc].stage = thread_stages[proc].spot = 0;
+  if ( runs )
+  { runs_begin(element_type);
+    /* the order in which it adds to a vertex depends on the thread */
+    run_now->divided = (task == TH_MULTI_QUANT_GRADS);
+  }
+  else if ( task == TH_CALC_FACET_FORCES ) force_bands_ready();
 
   thread_task = task; 
   th_pool_run();
   report_worker_error();
+  if ( runs ) runs_finish();
   PERF_END(PERF_THREAD_LAUNCH);
 
 #ifdef PTHREAD_LOG
@@ -1548,39 +1227,6 @@ void thread_launch(int task, int element_type)
   main_eventcount++;
 }
 #endif
-
-  /* Cleanup and amalgamation of data */
-  switch ( task )
-  { case TH_CALC_FACET_ENERGY:
-      for ( i = 0 ; i < nprocs ; i++ )
-      { web.total_energy += thread_data_ptrs[i]->total_energy;
-        web.total_area  += thread_data_ptrs[i]->total_area;
-      }
-      break;
-  }
-
-#ifdef _MSC_VER
-  PROF_NOW(now);
-  thread_launch_end = now;
-
-if ( verbose_flag )
-{
-/* print detailed clock timing */
-printf("thread_launch_start   %12I64X\n",thread_launch_start-thread_launch_start);
-for (i = 0 ; i <= max_thread_stages ; i++ )
-  printf("task 0 stage %d start: %12I64X end: %12I64X\n",i,
-    thread_data_ptrs[0]->stagestart[i]-thread_launch_start,
-    thread_data_ptrs[0]->stageend[i]-thread_launch_start);
-for ( j = 1; j < nprocs ; j++ )
-{ for (i = 0 ; i < max_thread_stages ; i++ )
-    printf("task 1 stage %d start: %12I64X end: %12I64X\n",i,
-      thread_data_ptrs[j]->stagestart[i]-thread_launch_start,
-      thread_data_ptrs[j]->stageend[i]-thread_launch_start);
-}
-printf("thread_launch_end     %12I64X\n",thread_launch_end-thread_launch_start);
-}
-#endif
-
 } // end thread_launch()
 #endif
 

@@ -125,7 +125,7 @@ cumforces:
   { REAL *f; 
     REAL wforce[MAXCOORD];  /* unwrapped forces */
 
-    f= get_force(v_id[i]);
+    f = OWNED_FORCE(v_id[i]);
     if ( web.symmetry_flag )
     { (*sym_form_pullback)(get_coord(v_id[i]),wforce,forces[i],wraps[i]);
       for ( j = 0 ; j < SDIM ; j++ )
@@ -194,7 +194,7 @@ skip_from_metric:
 
   if ( mode == AREA_ONLY ) return;
 
-  binary_tree_add(web.total_area_addends,energy);
+  add_total_area(energy);
      
   /* apportion area to vertices and midpoints to scale motion */
   /* Note apportionment ratios depend on equivalent test        */
@@ -512,12 +512,7 @@ REAL q_facet_tension_q(struct qinfo *f_info)
   value /= 2; /* triangle factor */
   if ( quantities_only_flag )
   { set_facet_area(f_info->id,value);
-#ifdef SHARED_MEMORY
-     if ( nprocs > 1 ) 
-      proc_total_area[GET_THREAD_ID] += value;
-     else
-#endif
-     binary_tree_add(web.total_area_addends,value);
+     add_total_area(value);
   }
   if ( METH_INSTANCE(f_info->method)->flags & USE_DENSITY )
       value *= get_facet_density(f_info->id);
@@ -683,12 +678,7 @@ REAL q_facet_tension_uq(struct qinfo *f_info)
   value = sqrt(value)/2;
   if ( quantities_only_flag )
   { set_facet_area(f_info->id,value);
-#ifdef SHARED_MEMORY
-     if ( nprocs > 1 ) 
-      proc_total_area[GET_THREAD_ID] += value;
-     else
-#endif
-     binary_tree_add(web.total_area_addends,value);
+     add_total_area(value);
   }
 
   if ( METH_INSTANCE(f_info->method)->flags & USE_DENSITY )

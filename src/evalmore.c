@@ -5248,15 +5248,7 @@ skip: ;
          break;
 
     case MAKE_THREAD_LISTS_NODE:
-         if ( !threadflag )
-           break;
-         if ( v_partition_stage_attr < 0 )
-         { sprintf(errmsg,"make_thread_lists: stage and proc attributes don't exist.\n"); 
-           sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
-                                file_names[node->file_no],node->line_no);
-            kb_error(5822,errmsg,RECOVERABLE);
-         }
-         make_thread_lists();
+         runs_forget();
          break;
 
     default:
