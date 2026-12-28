@@ -38484,6 +38484,86 @@
       "since": "D-297"
     },
     {
+      "id": "global.learnFilterClear",
+      "object": "learnFilterClear",
+      "workspace": "global",
+      "title": "Clear the filters",
+      "short": "Show every tutorial on this page again.",
+      "what": "On the Tools and Problems pages of the Learn window: sets the filters back when no tutorial matches them.",
+      "sources": [
+        "gui/learn/learnpages.cpp:learnFilterClear",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Clear. It shows only when nothing matches the filters. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnFilterLevel",
+      "object": "learnFilterLevel",
+      "workspace": "global",
+      "title": "Level filter",
+      "short": "Show only tutorials of one level.",
+      "what": "On the Tools and Problems pages of the Learn window: Basic, Intermediate or Advanced, drawn as one, two or three bars.",
+      "sources": [
+        "gui/learn/learnpages.cpp:learnFilterLevel",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose a level, or Any level for all of them. The arrow keys move the choice. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnFilterWorkspace",
+      "object": "learnFilterWorkspace",
+      "workspace": "global",
+      "title": "Workspace filter",
+      "short": "Show only tutorials for one workspace.",
+      "what": "On the Tools page of the Learn window: Evolve, Design or Editor.",
+      "sources": [
+        "gui/learn/learnpages.cpp:learnFilterWorkspace",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose a workspace, or All. The arrow keys move the choice. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnFindControl",
+      "object": "learnFindControl",
+      "workspace": "global",
+      "title": "Find a control",
+      "short": "Look for the quick guide of a button or field.",
+      "what": "On the Tools page of the Learn window: goes to the search field, where every control can be found by name.",
+      "sources": [
+        "gui/learn/learnpages.cpp:learnFindControl",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Find a control, then type the control's name. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.learnOpen",
       "object": "learnOpen",
       "workspace": "global",

@@ -88,6 +88,12 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
             scroll->setFocusPolicy(Qt::NoFocus);   // its cards take the focus, and it follows them
             scroll->setWidget(home_);
             column->addWidget(scroll, 1);
+        } else if (page.id == "tools" || page.id == "problems") {
+            auto catalog = new CatalogPage(page.id == "tools" ? "tool" : "problem");
+            catalog->chosen = home_->chosen;
+            catalog->findControl = [this] { search_->setFocus(); };
+            catalogs_ << catalog;
+            column->addWidget(catalog, 1);
         } else {
             column->addStretch();
         }
@@ -99,7 +105,7 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
         showId({});
     });
     rail_->setCurrentRow(0);
-    connect(&progress(), &Progress::changed, this, [this] { if (isVisible()) home_->refresh(); });
+    connect(&progress(), &Progress::changed, this, [this] { if (isVisible()) refreshPages(); });
     body->addWidget(rail_);
     body->addWidget(pages_, 1);
     root->addLayout(body, 1);
@@ -131,7 +137,7 @@ void LearnWindow::open(const QString &page, const QString &id)
 
     const QString wanted = page.isEmpty() && !id.isEmpty() ? pageOf(id) : page;
     showPage(wanted);
-    if (!isVisible()) home_->refresh();   // progress may have changed since it was hidden
+    if (!isVisible()) refreshPages();   // progress may have changed since it was hidden
     if (!id.isEmpty() || !wanted.isEmpty()) showId(id);
 
     if (!isVisible() && !placed_) {
@@ -163,6 +169,12 @@ void LearnWindow::showId(const QString &id)
         it.value()->setText(here ? text : QString());
         it.value()->setVisible(here);
     }
+}
+
+void LearnWindow::refreshPages()
+{
+    home_->refresh();
+    for (auto page : std::as_const(catalogs_)) page->refresh();
 }
 
 void LearnWindow::fitRail()

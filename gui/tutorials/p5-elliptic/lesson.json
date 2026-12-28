@@ -9,7 +9,7 @@
   "result": "The Problem 5 end drop at AR 1.5, 40° and V* = 0.5, solved in the live session from the datafile you completed.",
   "category": "problem",
   "group": "Tubes and channels",
-  "icon": "ev-shape-drop",
+  "icon": "ev-problem-p5-elliptic",
   "level": "intermediate",
   "minutes": 25,
   "skills": ["solve-tube-drop", "check-energy"],

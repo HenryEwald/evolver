@@ -29,6 +29,9 @@ void apply(QApplication &);               // QPalette + small style sheet
 double contrast(const QColor &a, const QColor &b);   // WCAG 2.x ratio
 QIcon icon(const QString &name);          // ":/icons/lucide/<name>.svg" or ":/icons/evolver/<name>.svg", recoloured to text
 QIcon icon(const QString &name, const QColor &color);
+// The same file as a picture of any size, in the text colour, with thinner
+// lines than an icon needs. Null when there is no such file.
+QPixmap drawing(const QString &name, int size, qreal dpr);
 // D-211 / VA-06, VA-20: panel and history selection. The yellow `selection`
 // token stays the viewport's selected-geometry colour.
 QColor selectedFill(Scheme);                  // accent blended over panel, opaque

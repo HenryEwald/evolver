@@ -3303,6 +3303,9 @@ switches to the dock.
   `problems`, `topics`, `fix`, `mine`). `learn/learncard.cpp` holds the cards and
   their grid (two to four columns), `learn/learnpages.cpp` the pages; Home shows
   Continue, Start here, four ways in and Next for you from `Learn::progress()`.
+  Tools and Problems are one class, `CatalogPage`: sections by `group` with
+  workspace and level filters. A problem card draws its `icon` large through
+  `Theme::drawing`.
   A progress record's `saved_at` says which tutorial was worked on last. Gate: `--verify-learn <directory>` (serial).
 - Learn walks (D-297): `verify_learnwalk.cpp` plays a bundled lesson from Start to
   Finish with the operations in `tests/data/learn-walks/<id>.json`. Gate:

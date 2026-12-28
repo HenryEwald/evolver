@@ -17,7 +17,8 @@ namespace Learn {
 class Card : public QAbstractButton
 {
 public:
-    Card(const QString &icon, const QString &title, const QString &text, QWidget *parent = nullptr);
+    static constexpr int IconSize = 20, DrawingSize = 56;
+    Card(const QString &icon, const QString &title, const QString &text, QWidget *parent = nullptr, int iconSize = IconSize);
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
@@ -52,7 +53,8 @@ protected:
 class LessonCard : public Card
 {
 public:
-    explicit LessonCard(const Entry &entry, QWidget *parent = nullptr);
+    // With DrawingSize the entry's icon is a drawing of the problem's shape.
+    explicit LessonCard(const Entry &entry, QWidget *parent = nullptr, int iconSize = IconSize);
     void refresh();
     QString lessonId() const { return entry_.id; }
     QString stateText() const;   // "", "Step 3 of 7" or "Finished"
@@ -65,15 +67,15 @@ private:
 // "Evolve", "8 min": the parts that a tutorial has.
 QStringList facts(const Entry &);
 
-// Equal columns, from two to four, as many as fit at MinCard pixels each.
+// Equal columns, from two to four, as many as fit at `minCard` pixels each.
 // Every card of a row is as tall as the tallest one.
 class CardGrid : public QLayout
 {
 public:
-    explicit CardGrid(QWidget *parent = nullptr);
+    explicit CardGrid(int minCard = MinCard);
     ~CardGrid() override;
-    static constexpr int MinCard = 250, Gap = 10;
-    static int columnsFor(int width);
+    static constexpr int MinCard = 250, WideCard = 300, Gap = 10;
+    static int columnsFor(int width, int minCard = MinCard);
     void addItem(QLayoutItem *item) override { items_ << item; invalidate(); }
     int count() const override { return int(items_.size()); }
     QLayoutItem *itemAt(int index) const override { return items_.value(index); }
@@ -88,6 +90,7 @@ public:
 private:
     int arrange(const QRect &rect, bool apply) const;
     QList<QLayoutItem *> items_;
+    int minCard_;
 };
 
 // A push button that Enter works on without being a dialog's default button,

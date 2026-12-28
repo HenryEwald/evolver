@@ -10,6 +10,7 @@
 #include "help/helpfilter.h"
 #include "learn/learncard.h"
 #include "learn/learnwindow.h"
+#include "learn/levelbadge.h"
 #include "learn/link.h"
 #include "learn/progress.h"
 #include "shell.h"
@@ -29,6 +30,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStackedWidget>
+#include <QPainter>
 #include <QTextStream>
 #include <QToolButton>
 #include <QtTest/QTest>
@@ -170,6 +172,20 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     };
     check(home && homeScroll && resume && area && next, "Home has its parts");
     if (!home || !homeScroll || !resume || !area || !next) { log << "RESULT FAIL\n"; return 1; }
+    auto uncut = [&](QWidget *in) {
+        bool whole = true;
+        for (auto b : in->findChildren<QAbstractButton *>()) {
+            if (!b->isVisible() || !dynamic_cast<Learn::Card *>(b)) continue;
+            for (auto label : b->findChildren<QLabel *>()) {
+                const int need = label->wordWrap() ? label->heightForWidth(label->width()) : label->sizeHint().height();
+                const bool ok = label->height() >= need && label->geometry().right() < b->width() && label->geometry().bottom() < b->height()
+                                && (label->wordWrap() || label->width() >= label->sizeHint().width());
+                if (!ok) log << "cut: " << b->objectName() << " \"" << label->text() << "\"\n";
+                whole &= ok;
+            }
+        }
+        return whole;
+    };
     auto picture = [&](const QString &state) {
         for (int width : {1400, 1080, 760}) {
             window->resize(width, 720);
@@ -178,18 +194,9 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
             check(homeScroll->horizontalScrollBar()->maximum() == 0 && home->width() <= homeScroll->viewport()->width(),
                   "Home needs no horizontal scroll bar" + at);
             QSet<int> lefts;
-            bool whole = true;
-            for (auto b : home->findChildren<QAbstractButton *>()) {
-                if (!b->isVisible() || !dynamic_cast<Learn::Card *>(b)) continue;
-                if (b->objectName().startsWith("learnWay_")) lefts << b->x();
-                for (auto label : b->findChildren<QLabel *>()) {
-                    const int need = label->wordWrap() ? label->heightForWidth(label->width()) : label->sizeHint().height();
-                    const bool ok = label->height() >= need && label->geometry().right() < b->width() && label->geometry().bottom() < b->height()
-                                    && (label->wordWrap() || label->width() >= label->sizeHint().width());
-                    if (!ok) log << "cut: " << b->objectName() << " \"" << label->text() << "\"\n";
-                    whole &= ok;
-                }
-            }
+            for (auto b : home->findChildren<QAbstractButton *>())
+                if (b->isVisible() && b->objectName().startsWith("learnWay_")) lefts << b->x();
+            const bool whole = uncut(home);
             check(lefts.size() >= 2 && lefts.size() <= 4 && lefts.size() == Learn::CardGrid::columnsFor(home->contentsRect().width() - 8),
                   QString("cards stand in %1 columns").arg(lefts.size()) + at);
             check(whole, "no card cuts its text" + at);
@@ -258,6 +265,122 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     check(next->isVisible() && follows && nextCards.size() == 1 && nextCards[0]->lessonId() == follows->id,
           "Next for you follows the tutorial being continued");
     picture("used");
+
+    // Task 14: Tools and Problems, with every filter against the index.
+    auto shownIn = [&](QWidget *page) {
+        QStringList ids;
+        for (auto section : page->findChildren<QWidget *>("learnSection"))
+            if (section->isVisible()) for (auto card : cards(section)) ids << card->lessonId();
+        return ids;
+    };
+    auto choose = [&](QWidget *page, const QString &filter, const QString &value) {
+        auto b = page->findChild<QToolButton *>(filter + "_" + value);
+        if (b && b->isVisible()) QTest::mouseClick(b, Qt::LeftButton);
+        return b && b->isChecked();
+    };
+    const QStringList levels = {"", "basic", "intermediate", "advanced"};
+    for (const QString pageId : {"tools", "problems"}) {
+        const bool isTools = pageId == "tools";
+        const QString category = isTools ? "tool" : "problem";
+        shell.showLearn(pageId);
+        QTest::qWait(60);
+        auto page = window->findChild<QWidget *>(isTools ? "learnTools" : "learnProblems");
+        check(page && page->isVisible() && bool(page->findChild<QWidget *>("learnFilterWorkspace")) == isTools, pageId + " has its filters");
+        if (!page) continue;
+        auto none = page->findChild<QWidget *>("learnFilterNone");
+        for (const QString &workspace : isTools ? QStringList{"", "Evolve", "Design", "Editor"} : QStringList{""})
+            for (int level = 0; level < 4; ++level) {
+                const bool set = (!isTools || choose(page, "learnFilterWorkspace", workspace)) && choose(page, "learnFilterLevel", QString::number(level));
+                QTest::qWait(20);
+                QStringList expected;
+                bool counts = true;
+                for (const auto &group : index.groups(category)) {
+                    int n = 0;
+                    for (const auto &e : index.entries())
+                        if (e.category == category && e.group == group && (workspace.isEmpty() || e.workspace == workspace)
+                            && (!level || e.level == levels[level])) { expected << e.id; ++n; }
+                    for (auto section : page->findChildren<QWidget *>("learnSection"))
+                        if (section->property("group").toString() == group)
+                            counts &= section->isVisible() == (n > 0)
+                                      && section->findChild<QLabel *>("learnSectionCount")->text() == QString::number(n);
+                }
+                check(set && counts && shownIn(page) == expected && none->isVisible() == expected.isEmpty(),
+                      QString("%1 filtered by \"%2\" and level %3 shows the %4 of the index").arg(pageId, workspace).arg(level).arg(expected.size()));
+            }
+        // Nothing is an advanced Editor tool or a basic problem yet; when one is, this says so.
+        if (isTools) choose(page, "learnFilterWorkspace", "Editor");
+        choose(page, "learnFilterLevel", isTools ? "3" : "1");
+        const auto filtered = shownIn(page);
+        shell.showLearn("topics");
+        window->hide();
+        shell.showLearn(pageId);
+        QTest::qWait(30);
+        check(filtered.isEmpty() && shownIn(page).isEmpty() && none->isVisible(), pageId + " keeps its filters after another page and a close");
+        Verify::captureWindow(window, out, pageId + "-none");
+        auto clear = page->findChild<QPushButton *>("learnFilterClear");
+        clear->setFocus();
+        QTest::keyClick(clear, Qt::Key_Return);
+        QTest::qWait(30);
+        int all = 0;
+        for (const auto &e : index.entries()) all += e.category == category;
+        check(all && shownIn(page).size() == all && !none->isVisible() && window->isVisible()
+                  && qobject_cast<QToolButton *>(window->focusWidget()), pageId + ": Clear shows all and leaves the focus on a filter");
+        QTest::keyClick(window->focusWidget(), Qt::Key_Right);
+        check(shownIn(page).size() < all, pageId + ": an arrow key moves the choice");
+        choose(page, isTools ? "learnFilterWorkspace" : "learnFilterLevel", isTools ? "" : "0");
+        if (isTools) {
+            QTest::mouseClick(page->findChild<QPushButton *>("learnFindControl"), Qt::LeftButton);
+            check(window->focusWidget() == search, "Find a control goes to the search field");
+        }
+        auto scroll = page->findChild<QScrollArea *>(page->objectName() + "Scroll");
+        for (int width : {1400, 760}) {
+            window->resize(width, 720);
+            QTest::qWait(60);
+            bool inside = true;
+            for (auto b : page->findChildren<QAbstractButton *>())
+                if (b->isVisible() && b->objectName().startsWith("learnFi"))
+                    inside &= page->rect().contains(QRect(b->mapTo(page, QPoint()), b->size())) && b->width() >= b->sizeHint().width();
+            check(window->width() == width && inside && scroll->horizontalScrollBar()->maximum() == 0 && uncut(page),
+                  pageId + QString(" fits at %1 px").arg(width));
+            for (int theme : {1, 2}) {
+                if (auto scheme = shell.findChild<QAction *>("themeScheme" + QString::number(theme))) scheme->trigger();
+                QTest::qWait(120);
+                const QString name = theme == 1 ? "dark" : "light";
+                bool follows = true;
+                for (int level = 1; level < 4; ++level)
+                    follows &= page->findChild<QToolButton *>("learnFilterLevel_" + QString::number(level))->icon().pixmap(Learn::LevelIcon).toImage()
+                               == Learn::levelIcon(level).pixmap(Learn::LevelIcon).toImage();
+                if (!isTools)
+                    for (auto card : cards(page)) {
+                        const auto picture = card->findChildren<QLabel *>().value(0)->pixmap();
+                        const auto wanted = Theme::drawing(index.find(card->lessonId())->icon, Learn::Card::DrawingSize, card->devicePixelRatioF());
+                        follows &= !wanted.isNull() && picture.toImage() == wanted.toImage();
+                    }
+                check(follows, pageId + QString(" pictures follow the %1 theme at %2 px").arg(name).arg(width));
+                Verify::captureWindow(window, out, QString("%1-%2-%3").arg(pageId).arg(width).arg(name));
+            }
+        }
+    }
+    // Every drawing on one sheet, also those whose tutorials are not written yet.
+    QStringList drawings = {"ev-shape-drop", "ev-shape-bridge", "ev-shape-plug", "ev-tank", "ev-bubble", "ev-film"};
+    for (const auto &f : QDir(":/icons/evolver").entryList({"ev-problem-*.svg"})) drawings << QFileInfo(f).completeBaseName();
+    check(drawings.size() == 17, "each of the 17 problem types has a drawing");
+    for (int theme : {1, 2}) {
+        if (auto scheme = shell.findChild<QAction *>("themeScheme" + QString::number(theme))) scheme->trigger();
+        QTest::qWait(60);
+        QImage sheet(9 * 130, 2 * 130, QImage::Format_RGB32);
+        sheet.fill(Theme::tokens(Theme::current()).panel);
+        QPainter g(&sheet);
+        bool drawn = true;
+        for (int i = 0; i < drawings.size(); ++i) {
+            const auto one = Theme::drawing(drawings[i], Learn::Card::DrawingSize, 2);
+            drawn &= !one.isNull();
+            g.drawPixmap(9 + i % 9 * 130, 9 + i / 9 * 130, one);
+        }
+        g.end();
+        check(drawn && sheet.save(out.filePath(QString("drawings-%1.png").arg(theme == 1 ? "dark" : "light"))), "the drawings render");
+    }
+    shell.showLearn("home");
 
     // A card and Continue open the tutorial by click, Enter and Space.
     auto lessonOpen = [&](const QString &id) {

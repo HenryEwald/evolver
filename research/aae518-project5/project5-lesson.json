@@ -9,7 +9,7 @@
   "result": "A completed and repaired copy of the plug datafile, five before-and-after reports, and a physical interpretation of the plug pressure, end drop, sleeve neck and sharp-ended plug.",
   "category": "problem",
   "group": "Tubes and channels",
-  "icon": "graduation-cap",
+  "icon": "ev-shape-plug",
   "level": "advanced",
   "minutes": 60,
   "skills": ["read-generated-datafile", "judge-results"],

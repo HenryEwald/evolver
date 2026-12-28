@@ -13,6 +13,10 @@ prerequisites and practice source of each planned lesson.
 - A last step of kind `recap` that names the next tutorial.
 - `format_version` 3, with `category`, `group`, `icon`, `level`, `minutes`,
   `skills` and `tools`. `minutes` is a learner's time, not the walk's.
+- A problem's `icon` is the drawing on its card: `ev-shape-drop` (`sessile`),
+  `ev-shape-bridge` (`bridge`), `ev-shape-plug` (`aae518`), `ev-tank` (`tank`),
+  `ev-bubble` (`bubble`), `ev-film` (`catenoid`), and `ev-problem-<id>` for the
+  other problems in the plan's catalogue.
 
 ## Which kind of step
 

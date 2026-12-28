@@ -2,6 +2,7 @@
 #include "unit.h"
 #include "learn/index.h"
 
+#include <QFile>
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -66,7 +67,11 @@ UNIT_SUITE(learnIndex)
                         && !e->workspace.isEmpty() && e->minutes > 0 && e->steps > 0 && !e->skills.isEmpty()
                         && !e->tools.isEmpty() && e->runsOn == QStringList{"practice"},
                     "a bundled lesson has its details: " + id);
-            if (e) for (const auto &p : e->problems)
+            if (!e) continue;
+            u.check((e->category != "problem" && QFile::exists(":/icons/lucide/" + e->icon + ".svg"))
+                        || (e->icon.startsWith("ev-") && QFile::exists(":/icons/evolver/" + e->icon + ".svg")),
+                    id + " has an icon that exists, and a problem has a drawing: " + e->icon);
+            for (const auto &p : e->problems)
                 u.check(index.find(p), id + " prepares for a tutorial that exists: " + p);
         }
         u.check(problems.isEmpty() && index.topics().size() == 8, "the bundled index has eight topics and no problem");

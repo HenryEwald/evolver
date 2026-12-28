@@ -13,6 +13,7 @@ class QStackedWidget;
 
 namespace Learn {
 
+class CatalogPage;
 class HomePage;
 
 class LearnWindow : public QDialog
@@ -43,6 +44,7 @@ protected:
 private:
     void showPage(const QString &page);
     void showId(const QString &id);
+    void refreshPages();
     void fitRail();
     void recolour();
     void saveGeometryNow();
@@ -51,6 +53,7 @@ private:
     QListWidget *rail_ = nullptr;
     QStackedWidget *pages_ = nullptr;
     HomePage *home_ = nullptr;
+    QList<CatalogPage *> catalogs_;   // Tools and Problems
     QHash<QString, QLabel *> subject_;   // page id to the line that names currentId()
     QPointer<QWidget> returnFocus_;
     QString id_;

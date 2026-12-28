@@ -467,18 +467,37 @@ static QByteArray inkedFor(QByteArray svg, const QColor &ink)
     return (out + text.mid(from)).toUtf8();
 }
 
+// The icon's file with its colours set for `color`; empty when there is none.
+static QByteArray inkedSvg(const QString &name, const QColor &color)
+{
+    QString path = ":/icons/lucide/" + name + ".svg";
+    if (!QFile::exists(path)) path = ":/icons/evolver/" + name + ".svg";
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    QByteArray svg = inkedFor(file.readAll(), color);
+    return svg.replace("currentColor", color.name().toLatin1());
+}
+
+QPixmap Theme::drawing(const QString &name, int size, qreal dpr)
+{
+    QSvgRenderer renderer(inkedSvg(name, tokens(current()).text).replace("stroke-width=\"1.6\"", "stroke-width=\"1.1\""));
+    if (!renderer.isValid()) return {};
+    QPixmap pixmap(QSize(size, size) * dpr);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    renderer.render(&painter);
+    painter.end();
+    pixmap.setDevicePixelRatio(dpr);
+    return pixmap;
+}
+
 QIcon Theme::icon(const QString &name, const QColor &color)
 {
     static QHash<QString, QIcon> cache;
     const QString key = name + color.name();
     if (auto it = cache.find(key); it != cache.end()) return *it;
-    QString path = ":/icons/lucide/" + name + ".svg";
-    if (!QFile::exists(path)) path = ":/icons/evolver/" + name + ".svg";
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) return QIcon();
-    QByteArray svg = file.readAll();
-    svg = inkedFor(svg, color);
-    svg.replace("currentColor", color.name().toLatin1());
+    const QByteArray svg = inkedSvg(name, color);
+    if (svg.isEmpty()) return {};
     QSvgRenderer renderer(svg);
     if (!renderer.isValid()) return {};
 

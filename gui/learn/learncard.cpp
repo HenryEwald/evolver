@@ -14,8 +14,6 @@
 namespace Learn {
 
 namespace {
-constexpr int IconSize = 20;
-
 void drawPanel(QPainter &g, const QRect &rect, const QColor &border, qreal pen, const QColor &fill)
 {
     g.setPen(QPen(border, pen));
@@ -26,7 +24,7 @@ void drawPanel(QPainter &g, const QRect &rect, const QColor &border, qreal pen, 
 bool isEnter(const QKeyEvent *e) { return e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter; }
 }
 
-Card::Card(const QString &icon, const QString &title, const QString &text, QWidget *parent)
+Card::Card(const QString &icon, const QString &title, const QString &text, QWidget *parent, int iconSize)
     : QAbstractButton(parent), iconName_(icon)
 {
     setFocusPolicy(Qt::StrongFocus);
@@ -44,8 +42,8 @@ Card::Card(const QString &icon, const QString &title, const QString &text, QWidg
     head_ = new QHBoxLayout;
     head_->setSpacing(6);
     icon_ = new QLabel;
-    icon_->setFixedSize(IconSize, IconSize);
-    head_->addWidget(icon_);
+    icon_->setFixedSize(iconSize, iconSize);
+    head_->addWidget(icon_, 0, Qt::AlignTop);
     head_->addStretch();
     column_->addLayout(head_);
     auto name = new QLabel(title);
@@ -75,7 +73,9 @@ QLabel *Card::muted(const QString &text)
 
 void Card::recolour()
 {
-    icon_->setPixmap(Theme::icon(iconName_).pixmap(QSize(IconSize, IconSize), devicePixelRatioF()));
+    const int size = icon_->width();
+    icon_->setPixmap(size > IconSize ? Theme::drawing(iconName_, size, devicePixelRatioF())
+                                     : Theme::icon(iconName_).pixmap(QSize(size, size), devicePixelRatioF()));
     // A palette on the label would lose to the application's style sheet.
     const QString rule = "color: " + Theme::tokens(Theme::current()).mutedText.name() + ";";
     for (auto label : std::as_const(muted_))
@@ -124,15 +124,15 @@ QStringList facts(const Entry &e)
     return list;
 }
 
-LessonCard::LessonCard(const Entry &entry, QWidget *parent)
-    : Card(entry.icon.isEmpty() ? QString("graduation-cap") : entry.icon, entry.title, entry.summary, parent), entry_(entry)
+LessonCard::LessonCard(const Entry &entry, QWidget *parent, int iconSize)
+    : Card(entry.icon.isEmpty() ? QString("graduation-cap") : entry.icon, entry.title, entry.summary, parent, iconSize), entry_(entry)
 {
     setObjectName("learnCard_" + entry.id);
     setProperty(Help::HelpObjectProperty, "learnCard");
     state_ = new QLabel;
     state_->setObjectName("learnCardState");
     state_->setTextFormat(Qt::PlainText);
-    head_->addWidget(state_);
+    head_->addWidget(state_, 0, Qt::AlignTop);
     auto row = new QHBoxLayout;
     row->setContentsMargins(0, 4, 0, 0);
     if (levelNumber(entry.level)) row->addWidget(new LevelBadge(entry.level));
@@ -158,11 +158,11 @@ void LessonCard::refresh()
     setAccessibleDescription(said.join(". "));
 }
 
-CardGrid::CardGrid(QWidget *parent) : QLayout(parent) { setContentsMargins(0, 0, 0, 0); }
+CardGrid::CardGrid(int minCard) : minCard_(minCard) { setContentsMargins(0, 0, 0, 0); }
 
 CardGrid::~CardGrid() { qDeleteAll(items_); }
 
-int CardGrid::columnsFor(int width) { return qBound(2, (width + Gap) / (MinCard + Gap), 4); }
+int CardGrid::columnsFor(int width, int minCard) { return qBound(2, (width + Gap) / (minCard + Gap), 4); }
 
 QLayoutItem *CardGrid::takeAt(int index)
 {
@@ -188,7 +188,7 @@ int CardGrid::arrange(const QRect &rect, bool apply) const
     for (auto *item : items_)
         if (!item->isEmpty()) shown << item;
     if (shown.isEmpty()) return 0;
-    const int columns = columnsFor(rect.width()), width = (rect.width() - (columns - 1) * Gap) / columns;
+    const int columns = columnsFor(rect.width(), minCard_), width = (rect.width() - (columns - 1) * Gap) / columns;
     int y = rect.y();
     for (int first = 0; first < shown.size(); first += columns) {
         const int last = qMin(first + columns, int(shown.size()));
