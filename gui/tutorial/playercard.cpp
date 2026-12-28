@@ -133,6 +133,7 @@ void Player::buildCard()
     card_->onPause = [this] {
         if (session_.state() == Session::State::Active || session_.state() == Session::State::Paused) togglePause();
     };
+    card_->onRestore = [this] { askRestore(false, false); };
     card_->onMap = [this] { toggleMap(); };
     card_->onLink = [this](const QString &url) {
         if (auto open = openUrl) open(url);
@@ -141,9 +142,7 @@ void Player::buildCard()
         if (auto ask = askAgent) ask();
     };
     card_->onLeave = [this](bool toLearn) {
-        const QString id = session_.lesson().id;
-        close();   // it keeps the learner's place
-        if (auto back = backToLearn; toLearn && back) back(id);
+        leave(toLearn);
     };
     map_ = new LessonMap(host_.window);
     map_->onRow = [this](int index) {
@@ -465,8 +464,11 @@ void Player::renderCard()
         if (!lesson.result.isEmpty()) parts << "<b>Expected result:</b> " + rich(lesson.result);
         card_->setText(parts.join("<br><br>"));
         card_->setPrimary(startButton_->text(), true);
-        primaryAction_ = [this] { start(false); };
-        if (resumeIndex_ >= 0) {
+        primaryAction_ = [this] { startPressed(); };
+        if (ownRefused_ && lesson.runsOn.contains("practice")) {
+            help << "Try again";
+            helpActions_ << [this] { start(askedResume_, askedFrom_, RunOn::Own); };
+        } else if (resumeIndex_ >= 0 && !ownRefused_) {
             help << QString("Resume at step %1").arg(resumeIndex_ + 1);
             helpActions_ << [this] { start(true); };
         }
@@ -478,8 +480,9 @@ void Player::renderCard()
         QStringList lines;
         for (const auto &l : recapLines(session_)) lines << l.toHtmlEscaped();
         if (const QString byWorkspace = workspaceRecap(session_); !byWorkspace.isEmpty()) lines << "<b>" + byWorkspace.toHtmlEscaped() + "</b>";
+        if (own_) lines << "<br>Your model from before the tutorial is in the checkpoint \"" + ownLabel_.toHtmlEscaped() + "\".";
         card_->setText(lines.join("<br>"));
-        card_->setPrimary("Finish", true);
+        card_->setPrimary(own_ ? "Keep the changes" : "Finish", true);
         primaryAction_ = [this] { close(); };
         card_->setBack(false, false);
     } else if (s) {
@@ -513,7 +516,7 @@ void Player::renderCard()
         case Context::Target:
             fbState = Card::Feedback::Info;
             fbText = rich(contextLabel_->text());
-            card_->setPrimary(contextButton_->text(), !(context_ == Context::Model && lesson.practiceModel.isEmpty()));
+            card_->setPrimary(contextButton_->text(), !(context_ == Context::Model && practiceCopy().isEmpty()));
             primaryAction_ = [this] { runContext(); };
             break;
         case Context::None:
@@ -612,7 +615,7 @@ void Player::renderCard()
                     };
                 } else {
                     card_->setPrimary("Run to compare", false);
-                    help << (s->predict.retry == "fresh" && !lesson.practiceModel.isEmpty() ? "Predict again (fresh copy)"
+                    help << (s->predict.retry == "fresh" && !practiceCopy().isEmpty() ? "Predict again (fresh copy)"
                                                                                            : "Predict again");
                     helpActions_ << [this] { retryPrediction(); };
                 }
@@ -697,7 +700,7 @@ void Player::renderCard()
                 if (tryChecked_ && tryPassed_) {
                     card_->setPrimary("Next", current);
                     primaryAction_ = [this] { continueStep(); };
-                } else if (tryChecked_ && !s->tryIt.checkpoint.isEmpty()) {
+                } else if (tryChecked_ && !tryCheckpoint(*s).isEmpty()) {
                     card_->setPrimary("Retry from " + s->tryIt.checkpoint, current);
                     primaryAction_ = [this] { retryTry(); };
                 } else {
@@ -727,7 +730,7 @@ void Player::renderCard()
                 // Show me rings the right control (and types a console command, unsent).
                 help << "Show me";
                 helpActions_ << [this] { showMe(); };
-                if (tryChecked_ && !s->tryIt.checkpoint.isEmpty()) {
+                if (tryChecked_ && !tryCheckpoint(*s).isEmpty()) {
                     help << "Check again";
                     helpActions_ << [this] { checkTry(); };
                 }
@@ -757,6 +760,15 @@ void Player::renderCard()
             actHelp_->hide();
         }
     }
+    if (const QString busy = busyText(); !busy.isEmpty()) {
+        fbState = Card::Feedback::Info;
+        fbText = busy;
+        card_->setPrimary(saving_ ? "Saving a checkpoint" : "Putting your model back", false);
+        card_->setBack(false, false);
+        help.clear();
+        helpActions_.clear();
+    }
+    card_->setRestore(own_ && !restoring_ && state == Session::State::Finished);
     card_->setReach(reach_.isEmpty() ? QString() : "<b>How to reach it:</b> " + rich(reach_));
     card_->setHelp(help);
     card_->setFeedback(fbState, fbText);

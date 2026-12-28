@@ -157,6 +157,7 @@ tutorial-p5
 tutorial-se-fit
 learn
 learn-review
+learn-own
 learn-walk-current
 motion
 ui-sweep

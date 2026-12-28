@@ -50,6 +50,7 @@ public:
     QString feedbackText() const;
     void setPrimary(const QString &text, bool enabled);
     void setBack(bool visible, bool enabled);
+    void setRestore(bool visible);   // D-297 Task 21: Put my model back
     void setHelp(const QStringList &labels);   // up to three link buttons
     // 360 dp by default, clamped to 300-420.
     void setCardWidth(int dp);
@@ -58,6 +59,7 @@ public:
     void fitHeight(int limit);
 
     std::function<void()> onPrimary, onBack, onMap, onPause;
+    std::function<void()> onRestore;    // D-297 Task 21
     std::function<void()> onAskAgent;   // D-258 Task 17
     std::function<void(bool toLearn)> onLeave;   // D-297 Task 16
     std::function<void(const QString &url)> onLink;   // D-275 Task 30: a link in the step text
@@ -100,7 +102,7 @@ private:
     int limit_ = 0;
     QVBoxLayout *slot_ = nullptr;
     QPointer<QWidget> activity_;
-    QPushButton *back_ = nullptr, *primary_ = nullptr;
+    QPushButton *back_ = nullptr, *restore_ = nullptr, *primary_ = nullptr;
     QList<QPushButton *> help_;
     Feedback feedback_ = Feedback::None;
     bool styling_ = false;

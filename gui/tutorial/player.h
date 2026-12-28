@@ -58,6 +58,10 @@ struct PresentationScope {
     bool had = false;
 };
 
+// D-297 Task 21: a fresh practice copy, or the model the user has open. Own
+// saves a checkpoint first and can put the model back from it afterwards.
+enum class RunOn { Practice, Own };
+
 class Player : public QObject
 {
 public:
@@ -107,6 +111,13 @@ public:
         // that moves with each frame that carried one.
         std::function<QJsonObject()> liveProgress;
         std::function<quint64()> liveProgressFrames;
+        // D-297 Task 21: the shell's own checkpoint and restore. `done` is
+        // called once, in a later turn, with the manifest (or the restore's
+        // note) or the reason. modelName describes the live model for the
+        // user; modelInstance changes whenever another model is loaded.
+        std::function<void(const QString &label, const std::function<void(bool ok, const QString &manifestOrReason)> &done)> saveCheckpoint;
+        std::function<void(const QString &manifest, const std::function<void(bool ok, const QString &note)> &done)> restoreCheckpoint;
+        std::function<QString()> modelName, modelInstance;
     };
 
     explicit Player(Host host, QObject *parent = nullptr);
@@ -127,9 +138,21 @@ public:
     void showWhere(const Help::Entry &control);
     bool guiding() const { return guide_; }
     // Starts (or resumes) the open lesson. With a practice model, a fresh
-    // learner-owned copy is opened first; false if the host refused it.
-    bool start(bool resume = false, int from = 0);
+    // learner-owned copy is opened first; false if the host refused it. On the
+    // user's own model no practice model or design is opened: true means the
+    // checkpoint was begun, and the first step shows once it is written.
+    // Without `on`, a resume goes on as the run began, and a lesson that runs
+    // on both starts on a practice copy.
+    bool start(bool resume = false, int from = 0, std::optional<RunOn> on = std::nullopt);
     void close();
+    // The user's way out. On their own model it first asks whether to put the
+    // model back or keep the changes.
+    void leave(bool toLearn);
+    void askRestore(bool toLearn, bool leaving);
+    bool onOwnModel() const { return own_; }
+    bool savingCheckpoint() const { return saving_; }
+    bool restoringModel() const { return restoring_; }
+    QString ownCheckpoint() const { return ownManifest_; }   // manifest path, kept after the lesson closes
 
     // Outcome events from the shell.
     void workspaceShown(const QString &name);
@@ -386,6 +409,19 @@ private:
     ChallengeProgress challenge_;
     QString challengeNote_;
     bool author_ = false, preview_ = false, guide_ = false;
+    // D-297 Task 21.
+    bool own_ = false, saving_ = false, restoring_ = false, ownRefused_ = false;
+    bool askedResume_ = false;        // the start that was refused
+    int askedFrom_ = 0;
+    quint64 ownToken_ = 0;            // a late answer for an earlier lesson is ignored
+    QString ownManifest_, ownLabel_, ownName_, ownInstance_;
+    bool startOwn(bool resuming, int from);
+    bool begin(bool resuming, int from);
+    void startPressed();
+    void closeTo(bool toLearn);
+    void restoreOwn(bool toLearn);
+    QString startText() const, busyText() const;
+    QString tryCheckpoint(const Step &) const;   // empty on the user's own model
     bool present(const Lesson &lesson);
     QString lessonPath_;
     void resetPractice();

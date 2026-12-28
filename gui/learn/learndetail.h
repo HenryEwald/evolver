@@ -12,6 +12,7 @@
 class QHBoxLayout;
 class QLabel;
 class QPushButton;
+class QRadioButton;
 class QScrollArea;
 
 namespace Learn {
@@ -47,11 +48,14 @@ public:
     void refresh();                       // reads progress()
     QWidget *mainButton() const override; // Resume when there is a run to resume, else Start
 
-    std::function<void(const Entry &, bool resume)> start;
+    // `runsOn` is the choice under Work on: "practice", "own", or empty when there is none.
+    std::function<void(const Entry &, bool resume, const QString &runsOn)> start;
 
 private:
     Entry entry_;
+    QString runsOn() const;
     QPointer<QLabel> state_;                       // rebuilt with the contents
+    QPointer<QRadioButton> practice_, own_;
     QList<QPointer<class BeforeRow>> before_;
     QPushButton *start_ = nullptr, *resume_ = nullptr;
 };

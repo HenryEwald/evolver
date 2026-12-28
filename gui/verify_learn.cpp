@@ -662,7 +662,7 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     shell.showLearn();
     settle();
     auto own2 = detail->findChild<QRadioButton *>("learnRunsOnOwn"), copy = detail->findChild<QRadioButton *>("learnRunsOnPractice");
-    check(own2 && copy && copy->isVisible() && copy->isChecked() && !own2->isEnabled(), "two models: a practice copy is chosen, the open model is not ready yet");
+    check(own2 && copy && copy->isVisible() && copy->isChecked() && own2->isEnabled(), "two models: a practice copy is chosen, the open model can be");
     auto beforeRow = [&](const QString &id) { return detail->findChild<QAbstractButton *>("learnBefore_" + id); };
     auto beforeState = [&](const QString &id) { auto b = beforeRow(id); return b ? b->findChild<QLabel *>("learnBeforeState")->text() : QString(); };
     check(beforeState("evolve-first-run") == "Finished" && beforeState("evolve-predict") == stepText && beforeState("design-tour") == "Not started",
@@ -1046,7 +1046,7 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     shell.selectWorkspace(Shell::Workspace::Evolve);
     settle();
     // A tutorial that is running closes first and can be resumed.
-    window->startLesson(*index.find("design-tour"), false);
+    window->startLesson(*index.find("design-tour"), false, {});
     settle();
     const bool ran = player.active() && player.session().lesson().id == "design-tour";
     check(ran && shows(refineId) && Learn::resumeStep(*index.find("design-tour"), Learn::progress()) >= 0

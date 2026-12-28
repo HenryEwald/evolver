@@ -145,7 +145,7 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
             home_ = new HomePage;
             home_->chosen = choose;
             home_->resume = [this](const QString &id) {
-                if (const Entry *entry = bundled().find(id); entry && startLesson) startLesson(*entry, true);
+                if (const Entry *entry = bundled().find(id); entry && startLesson) startLesson(*entry, true, {});
             };
             home_->showPage = [this](const QString &to) { showPage(to); };
             scrolled(home_);
@@ -190,7 +190,7 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
         showId({});
     });
     detail_ = new DetailPane;
-    detail_->start = [this](const Entry &entry, bool resume) { if (startLesson) startLesson(entry, resume); };
+    detail_->start = [this](const Entry &entry, bool resume, const QString &runsOn) { if (startLesson) startLesson(entry, resume, runsOn); };
     detail_->chosen = choose;
     detail_->back = [this] { closeDetail(); };
     detail_->hide();

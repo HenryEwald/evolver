@@ -221,6 +221,14 @@ Card::Card(QWidget *window) : QFrame(window)
         });
     }
     foot->addStretch(1);
+    restore_ = new QPushButton("Put my model back");
+    restore_->setObjectName("coachRestore");
+    restore_->setFlat(true);
+    restore_->hide();
+    foot->addWidget(restore_);
+    connect(restore_, &QPushButton::clicked, this, [this] {
+        if (onRestore) onRestore();
+    });
     primary_ = new QPushButton;
     primary_->setObjectName("tutorialCardPrimary");
     foot->addWidget(primary_);
@@ -345,6 +353,11 @@ void Card::setBack(bool visible, bool enabled)
     back_->setVisible(visible);
     back_->setEnabled(enabled);
     back_->setToolTip(enabled ? "Return to the previous stop or step" : "Already at the first stop of the first step");
+}
+
+void Card::setRestore(bool visible)
+{
+    restore_->setVisible(visible);
 }
 
 void Card::setHelp(const QStringList &labels)

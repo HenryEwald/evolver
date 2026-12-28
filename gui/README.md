@@ -3323,6 +3323,12 @@ switches to the dock.
   A progress record's `saved_at` says which tutorial was worked on last. Gate: `--verify-learn <directory>` (parallel).
   `--verify-learn-review <directory>` (parallel) saves every page at 1400 and 900 px in both themes; set `QT_SCALE_FACTOR` to see another scale.
   The rail's counts come from `Learn::countOn`; `RailRow` in `learnwindow.cpp` draws it.
+- Tutorials on the open model (D-297): `Player::start(resume, from, RunOn::Own)`
+  asks the host for a checkpoint (`Host::saveCheckpoint`, the Checkpoints panel's
+  own `beginCheckpoint`) and shows step 1 when it is written. `practiceCopy()` is
+  empty in such a run, so no practice model, fresh copy or lesson checkpoint is
+  offered. `leave` and the last card ask before `restoreCheckpoint`. Gate:
+  `--verify-learn-own <directory>` (serial).
 - Learn walks (D-297): `verify_learnwalk.cpp` plays a bundled lesson from Start to
   Finish with the operations in `tests/data/learn-walks/<id>.json`. Gate:
   `--verify-learn-walk-current <directory>` (serial) plays the seven lessons

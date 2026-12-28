@@ -34,6 +34,7 @@
 #include <QSignalBlocker>
 #include <QStatusBar>
 #include <QTabWidget>
+#include <QTimer>
 #include <QTreeWidget>
 #include <algorithm>
 
@@ -59,6 +60,27 @@ void Shell::buildTutorials(QMenu *help)
         // lesson only starts once the engine has taken the command.
         if (workspace() != Workspace::Evolve) selectWorkspace(Workspace::Evolve, WorkspaceReason::Programmatic);
         return openModel(path, "Tutorial practice");
+    };
+    // D-297 Task 21: a tutorial on the user's own model. Both are the
+    // Checkpoints panel's own operations; `done` always comes in a later turn.
+    host.modelName = [this] { return modelOriginText(); };
+    host.modelInstance = [this] {
+        return engine ? engine->session + ':' + QString::number(engine->stateGeneration) : QString();
+    };
+    using Done = std::function<void(bool, const QString &)>;
+    auto later = [this](const Done &done) -> Done {
+        return [this, done](bool ok, const QString &text) { QTimer::singleShot(0, this, [done, ok, text] { done(ok, text); }); };
+    };
+    host.saveCheckpoint = [this, later](const QString &label, const Done &done) {
+        QString why;
+        if (beginCheckpoint(label, false, &why)) pendingCheckpoint.done = later(done);
+        else later(done)(false, why);
+    };
+    host.restoreCheckpoint = [this, later](const QString &manifest, const Done &done) {
+        QString why;
+        if (!beginRestore(manifest, &why)) later(done)(false, why);
+        else if (restorePending) pendingRestore.done = later(done);
+        else later(done)(restoreReport.loaded && restoreReport.withinFidelity, restoreReport.note);
     };
     // Milestone 3: practice documents open in the real Editor as ordinary
     // documents; the exercise check uses the session engine's executable in a

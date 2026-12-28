@@ -43,7 +43,7 @@ public:
 
     // Start (or Start over), Resume and Continue. The shell hides this window
     // and starts the tutorial.
-    std::function<void(const Entry &, bool resume)> startLesson;
+    std::function<void(const Entry &, bool resume, const QString &runsOn)> startLesson;
     // Shows what a tutorial is about, on the page that is open.
     void showEntry(const Entry &entry);
     // The quick guide to a control, on the page that is open.

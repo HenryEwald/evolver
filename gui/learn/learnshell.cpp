@@ -46,11 +46,13 @@ void Shell::showLearn(const QString &page, const QString &id)
 {
     if (!learnWindow) {
         learnWindow = new Learn::LearnWindow(this);
-        learnWindow->startLesson = [this](const Learn::Entry &entry, bool resume) {
+        learnWindow->startLesson = [this](const Learn::Entry &entry, bool resume, const QString &runsOn) {
             const QString path = entry.path;   // closing may drop the page's entry
             learnWindow->hide();   // it would cover the coach card
             // When the start is refused, the first panel stays, with the reason.
-            if (openTutorial(path)) tutorial->start(resume);
+            std::optional<Tutorial::RunOn> on;
+            if (!runsOn.isEmpty()) on = runsOn == "own" ? Tutorial::RunOn::Own : Tutorial::RunOn::Practice;
+            if (openTutorial(path)) tutorial->start(resume, 0, on);
         };
         learnWindow->showWhere = [this](const Help::Entry &control) {
             const auto &running = tutorial->session();

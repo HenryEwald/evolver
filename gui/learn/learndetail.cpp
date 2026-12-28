@@ -151,14 +151,16 @@ DetailPane::DetailPane(QWidget *parent) : SidePane("learnDetail", "learnDetailBa
 {
     resume_ = new EnterButton("Resume");
     resume_->setObjectName("learnResume");
-    connect(resume_, &QPushButton::clicked, this, [this] { if (start) start(Entry(entry_), true); });
+    connect(resume_, &QPushButton::clicked, this, [this] { if (start) start(Entry(entry_), true, runsOn()); });
     foot_->addWidget(resume_);
     start_ = new EnterButton("Start");
     start_->setObjectName("learnStart");
-    connect(start_, &QPushButton::clicked, this, [this] { if (start) start(Entry(entry_), false); });
+    connect(start_, &QPushButton::clicked, this, [this] { if (start) start(Entry(entry_), false, runsOn()); });
     foot_->addWidget(start_);
     foot_->addStretch();
 }
+
+QString DetailPane::runsOn() const { return !own_ ? QString() : own_->isChecked() ? "own" : "practice"; }
 
 QWidget *DetailPane::mainButton() const { return resume_->isHidden() ? start_ : resume_; }
 
@@ -218,15 +220,17 @@ void DetailPane::setEntry(const Entry &entry)
         auto choices = new QVBoxLayout(box);
         choices->setContentsMargins(0, 0, 0, 0);
         choices->setSpacing(4);
-        auto practice = new QRadioButton("A practice copy");
-        practice->setObjectName("learnRunsOnPractice");
-        practice->setChecked(true);
-        choices->addWidget(practice);
-        auto own = new QRadioButton("My open model");
-        own->setObjectName("learnRunsOnOwn");
-        own->setEnabled(false);   // Task 21 makes it work
-        choices->addWidget(own);
-        auto note = wrapped("Your files stay as they are. Working on your open model is not available yet.");
+        practice_ = new QRadioButton("A practice copy");
+        practice_->setObjectName("learnRunsOnPractice");
+        choices->addWidget(practice_);
+        own_ = new QRadioButton("My open model");
+        own_->setObjectName("learnRunsOnOwn");
+        choices->addWidget(own_);
+        // An unfinished run goes on where it was, unless the user chooses otherwise.
+        const bool there = resumeStep(entry_, progress()) >= 0 && progress().record(entry_.id).value("runs_on").toString() == "own";
+        (there ? own_ : practice_)->setChecked(true);
+        auto note = wrapped("On your open model the tutorial saves a checkpoint first, and you can put your model back from it. "
+                            "A practice copy does not change your files, but it takes the place of the model in the window.");
         note->setProperty("mutedNote", true);
         choices->addWidget(note);
         column->addWidget(box);

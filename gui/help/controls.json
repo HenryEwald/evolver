@@ -38564,6 +38564,67 @@
       "since": "D-297"
     },
     {
+      "id": "global.coachRestore",
+      "object": "coachRestore",
+      "workspace": "global",
+      "title": "Put my model back",
+      "short": "Return your model to how it was before the tutorial.",
+      "what": "On the last card of a tutorial that ran on your open model: loads the checkpoint that the tutorial saved when it started.",
+      "sources": [
+        "gui/tutorial/card.cpp:coachRestore",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it and confirm. The tutorial's changes are lost. If another model was loaded meanwhile, the question names both. The checkpoint stays in the Checkpoints panel.",
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "engine-checkpoint",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnRunsOnOwn",
+      "object": "learnRunsOnOwn",
+      "workspace": "global",
+      "title": "Work on my open model",
+      "short": "Do the tutorial on the model you have open.",
+      "what": "In the details of a tutorial that can run on two models: the tutorial uses the model open in Evolve and loads no other.",
+      "sources": [
+        "gui/learn/learndetail.cpp:learnRunsOnOwn",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it, then Start. A checkpoint is saved first, so the engine must be ready. At the end, or when you leave, you can put your model back or keep the changes.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnRunsOnPractice",
+      "object": "learnRunsOnPractice",
+      "workspace": "global",
+      "title": "Work on a practice copy",
+      "short": "Do the tutorial on a fresh copy of its own model.",
+      "what": "In the details of a tutorial that can run on two models: Start opens the tutorial's practice model.",
+      "sources": [
+        "gui/learn/learndetail.cpp:learnRunsOnPractice",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it, then Start. The practice copy takes the place of the model in the window; your files do not change.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.tutorialCardLeave",
       "object": "tutorialCardLeave",
       "workspace": "global",
@@ -38575,7 +38636,7 @@
         "gui/user-guide.html#tutorials"
       ],
       "act": "trigger",
-      "how": "Choose the cross, then where to go. Both choices keep the step you reached. Nothing is sent to the engine.",
+      "how": "Choose the cross, then where to go. Both choices keep the step you reached. On your own open model it then asks whether to put the model back or keep the changes.",
       "effects": [
         "none"
       ],

@@ -1037,6 +1037,8 @@ public:
         qint64 deadline=0;
         int row=-1,errors=0;
         QString firstError;
+        // D-297 Task 21: told once how it ended, with the manifest or the reason.
+        std::function<void(bool ok,const QString &manifestOrReason)> done;
     };
     CheckpointRequest pendingCheckpoint;
     void observeCheckpointDiagnostic(const QString &severity,const QString &text,quint64 execution);
@@ -1058,6 +1060,7 @@ public:
         quint64 generationBefore=0,loadSession=0;
         int loadRow=-1;
         bool recovering=false;
+        std::function<void(bool ok,const QString &note)> done;   // D-297 Task 21
     };
     RestoreRequest pendingRestore;
     static QString checkpointPinProblem(const RestoreRequest &,const Checkpoint &);
