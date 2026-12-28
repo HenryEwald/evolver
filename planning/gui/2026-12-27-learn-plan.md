@@ -1,7 +1,6 @@
 # Learn: implementation plan
 
-Status: proposed 2026-12-27. The mockup is approved ([design note](2026-12-27-learn-design.md), [mockup](learn-mockups/learn-mockup.html)). No card has started.
-Run the cards with the [prompts file](2026-12-27-learn-prompts.md).
+Status: in progress; the decision is D-297 and Task 1 is done. The mockup is approved ([design note](2026-12-27-learn-design.md), [mockup](learn-mockups/learn-mockup.html)). Run the cards with the [prompts file](2026-12-27-learn-prompts.md).
 
 Learn replaces the flat Help > Tutorials menu with one window where a user picks a tool, a problem, a topic or a symptom. It adds a maker for new tutorials, gives an attached agent access to the content on request, and grows the catalog from 9 lessons and one tour to 67 tutorials. The player, coach card, ring and dimmed window stay.
 
@@ -207,7 +206,7 @@ Read: this plan's Goals, Design and Before Task 1; `rg -n "^## D-28" planning/gu
 3. Add the next free decision number (D-285 when this was written): Learn window, format version 3, own-work rule, JSON shared file, agent access, SE-FIT tutorial name dropped. If the number is not D-285, use the new one in every later card.
 4. Add a Learn row to `planning/gui/STATUS.md`.
 
-Commit: `D-285: record the Learn decision and baseline`
+Commit: `D-297: record the Learn decision and baseline`
 
 ## Phase 1: Format, index and checks
 
@@ -223,7 +222,7 @@ Read: `gui/tutorial/lesson.h`; `gui/tutorial/lesson.cpp` `lessonFields`, `stepFi
 - Document the fields in `gui/tutorials/README.md`, one table.
 
 Tests: `tutorialLoad`, `tutorialSchema`, new suite `tutorialFormat3` (each field, each wrong value, a version 2 file unchanged).
-Commit: `D-285 Task 2: lesson format version 3`
+Commit: `D-297 Task 2: lesson format version 3`
 
 ### Task 3: One control locator
 
@@ -243,7 +242,7 @@ QWidget *findControl(QWidget *window, const Entry &);
 `AgentOverlay::resolve` calls it for catalog ids and keeps its dynamic forms.
 
 Routes: `agent-overlay`. Its checks must not change.
-Commit: `D-285 Task 3: share the control locator`
+Commit: `D-297 Task 3: share the control locator`
 
 ### Task 4: Any control as a lesson target
 
@@ -257,7 +256,7 @@ Read: `gui/tutorial/lesson.cpp` `parameterisedTarget`, `events`; `gui/tutorial/p
 - `agentGuard` also covers `control:` targets.
 
 Tests: `tutorialFormat3` additions; extend route `tutorial-coach` with a throwaway lesson that uses a list, a tick box and a number field.
-Commit: `D-285 Task 4: catalog controls as lesson targets`
+Commit: `D-297 Task 4: catalog controls as lesson targets`
 
 ### Task 5: Live values and "How to reach it"
 
@@ -269,7 +268,7 @@ Read: `gui/tutorial/activity.h` expression functions; `gui/tutorial/player.cpp` 
 - When the target does not exist or cannot be raised, the card shows a "How to reach it" line with the catalog entry's `how`, object name `coachReach`. Recheck on `QEvent::Show` of a new window or form and then ring the control.
 
 Tests: suite `tutorialValues`; route `tutorial-coach`: a control inside a closed dialog shows the line, and is ringed once the dialog opens.
-Commit: `D-285 Task 5: live values and how to reach a control`
+Commit: `D-297 Task 5: live values and how to reach a control`
 
 ### Task 6: Index, topics and current lessons
 
@@ -300,7 +299,7 @@ const Index &bundled();
 
 Tests: suite `learnIndex`, including "every bundled lesson loads with no problem reported".
 Routes: `tutorial tutorial-p5`.
-Commit: `D-285 Task 6: Learn index, topics and lesson details`
+Commit: `D-297 Task 6: Learn index, topics and lesson details`
 
 ### Task 7: Search
 
@@ -310,7 +309,7 @@ Read: `gui/settings/settingssearch.{h,cpp}`; `gui/tests/test_settingssearch.cpp`
 `Learn::search(const QString &text, const Index &, int limit)` returns `QList<Match>` with `struct Match { enum Kind { Tutorial, Control, Manual } kind; QString id, title, summary; int score; QList<QPair<int,int>> titleSpans; };`. Search title, summary, group, skills text, control titles and `what`. Rank title words first, then tools and skills, then summary. Join plural forms and a short synonym table kept in `topics.json` (`"synonyms"`), such as wetting = contact angle, blow up = energy goes up. Tutorials come before controls, controls before manual pages.
 
 Tests: suite `learnSearch` with 20 real questions, among them "hessian", "drop falls", "leak", "my volume drifts", "contact angel". Budget: under 20 ms over the full catalog.
-Commit: `D-285 Task 7: Learn search`
+Commit: `D-297 Task 7: Learn search`
 
 ### Task 8: Progress and skills
 
@@ -322,7 +321,7 @@ Read: `gui/tutorial/session.cpp` `progress`, `resumeIndex`; `gui/tutorial/player
 - Finished stays finished after a lesson's content changes.
 
 Tests: suite `learnProgress` with a temporary settings file.
-Commit: `D-285 Task 8: progress and skills`
+Commit: `D-297 Task 8: progress and skills`
 
 ### Task 9: Quick guides
 
@@ -332,7 +331,7 @@ Read: `gui/help/controlhelp.h` `Entry`; three catalog entries with `act` trigger
 `Learn::QuickGuide quickGuide(const Help::Entry &, const Index &)` gives title, where it is, what it does, how to use it (split into steps at sentence ends), when to use it, inputs with limits, undo in words, command and shortcut, manual link, related controls and tutorials that teach it. Undo text maps `none`, `design-stack` and longer texts to plain sentences. `Tutorial::Lesson quickLesson(const Help::Entry &)` gives a one-step lesson that rings the control, used by "Show me where".
 
 Tests: suite `learnQuickGuide`: every one of the catalog's entries gives a guide with a title, a place and at least one step, and no empty heading.
-Commit: `D-285 Task 9: quick guides from the help catalog`
+Commit: `D-297 Task 9: quick guides from the help catalog`
 
 ### Task 10: Walk harness and authoring guide
 
@@ -346,7 +345,7 @@ Read: `gui/assist/agentdrive.h`; `gui/verify_tutorialcoach.cpp:1-120`; `gui/veri
 - `gui/tutorials/AUTHORING.md`, 120 lines at most: how to choose a kind of step, wording rules, tolerances, the walk file, and the two list files to edit (`files.cmake`, `topics.json`).
 
 Routes: `learn-walk-current`; `planning/gui/validation/route-inventory.ps1` reports 0 errors.
-Commit: `D-285 Task 10: walk lessons in the real window`
+Commit: `D-297 Task 10: walk lessons in the real window`
 
 ## Phase 2: Learn window
 
@@ -360,7 +359,7 @@ Read: `gui/theme.h` `Tokens`; `gui/theme.cpp:20-60`; `gui/tests/test_theme.cpp`;
 - Add the missing Lucide icons from the same release as the vendored ones: plus, wrench, route, download, upload, circle-stop, trash-2, undo-2. Record them where the icon licence list is kept.
 
 Tests: `themeContrast` checks 4.5:1 for each level token on window, panel and raised in both themes.
-Commit: `D-285 Task 11: level badge and icons`
+Commit: `D-297 Task 11: level badge and icons`
 
 ### Task 12: Window frame and ways in
 
@@ -373,7 +372,7 @@ Read: `gui/shell.cpp` at `showSettingsWindow`, `agentChip`; `gui/settings/settin
 - Esc closes, focus returns to where it was. The window never blocks the main window.
 
 Tests: `learnLinks`. New route `learn` (`gui/verify_learn.cpp`): each way in opens the right page at 1400 and 760 px width.
-Commit: `D-285 Task 12: Learn window and ways in`
+Commit: `D-297 Task 12: Learn window and ways in`
 
 ### Task 13: Cards and Home
 
@@ -385,7 +384,7 @@ Read: `gui/learn/index.h`, `gui/learn/progress.h`; `gui/tutorial/cardstyle.h`; t
 - Flow layout that fits two to four columns without a horizontal scroll bar.
 
 Route `learn`: Home new, Home with one unfinished and one finished tutorial, both themes.
-Commit: `D-285 Task 13: lesson cards and Home`
+Commit: `D-297 Task 13: lesson cards and Home`
 
 ### Task 14: Tools and Problems pages
 
@@ -397,7 +396,7 @@ Read: `gui/learn/learncard.h`; the mockup's Tools and Problems screens.
 - Filters are kept while the window is open. "Nothing matches these filters." has a Clear button.
 
 Route `learn`: filter by each level and workspace, counts match the index.
-Commit: `D-285 Task 14: Tools and Problems pages`
+Commit: `D-297 Task 14: Tools and Problems pages`
 
 ### Task 15: Topics, Fix something and My tutorials
 
@@ -409,7 +408,7 @@ Read: `gui/learn/learnpages.cpp`; `gui/tutorial/lessonmap.h`; the mockup's Topic
 - My tutorials: entries of origin Library, with Edit, Share and Delete hidden until Phase 6. The empty state has "Make one", hidden until Phase 6, and "Ask the agent", hidden when no agent is attached.
 
 Route `learn`: each page, an empty and a filled library folder.
-Commit: `D-285 Task 15: Topics, fixes and My tutorials`
+Commit: `D-297 Task 15: Topics, fixes and My tutorials`
 
 ### Task 16: Detail pane and Start
 
@@ -421,7 +420,7 @@ Read: `gui/tutorial/tutorialshell.cpp` `openTutorial`; `gui/tutorial/player.cpp`
 - Leaving a tutorial from the coach card offers Back to Learn.
 
 Route `learn`: start, leave at step 2, resume at step 2, start over.
-Commit: `D-285 Task 16: tutorial details and Start`
+Commit: `D-297 Task 16: tutorial details and Start`
 
 ### Task 17: Search in the window
 
@@ -431,7 +430,7 @@ Read: `gui/learn/search.h`; `gui/settings/settingswindow.cpp` where results repl
 Typing shows results in place of the page, in three sections: Tutorials, Quick guides for controls, Manual. Up and Down move, Enter opens, Esc clears. Matching words are marked. The last row is "Ask the agent" when one is attached, sending the text through the existing `askAgentAbout` route. Results update within one frame at the full catalog.
 
 Route `learn`: "hessian" gives the stability tutorial first once it exists, and the Classify point guide; no result state.
-Commit: `D-285 Task 17: search in Learn`
+Commit: `D-297 Task 17: search in Learn`
 
 ### Task 18: Quick guide page and help card
 
@@ -442,7 +441,7 @@ Read: `gui/learn/quickguide.h`; `gui/help/helpcard.{h,cpp}` footer; `gui/help/he
 - Help card: button `helpCardGuide` "Quick guide" and up to three links to tutorials from `Index::teaching`. Forward `onLearn(id)` as `onAskAgent` is forwarded. The card keeps its width and its order of keyboard focus.
 
 Routes: `learn control-help`.
-Commit: `D-285 Task 18: quick guides from the help card`
+Commit: `D-297 Task 18: quick guides from the help card`
 
 ### Task 19: Menu, start card and action search
 
@@ -456,7 +455,7 @@ Read: `gui/tutorial/tutorialshell.cpp:175-240`; `gui/actionform.cpp:520-545,630-
 - Update catalog entries whose text says where a tutorial opens.
 
 Routes: `tutorial tutorial-author learn actions`.
-Commit: `D-285 Task 19: build the tutorial menu from the index`
+Commit: `D-297 Task 19: build the tutorial menu from the index`
 
 ### Task 20: Learn window review
 
@@ -468,7 +467,7 @@ Tier: C
 - Save six screenshots under `build-regression/learn/` and list them in the report.
 
 **Stop for the user's approval of the screenshots.**
-Commit: `D-285 Task 20: Learn window complete`
+Commit: `D-297 Task 20: Learn window complete`
 
 ## Phase 3: Own work, skipping and fix offers
 
@@ -484,7 +483,7 @@ Read: `gui/checkpoints.cpp` at `beginCheckpoint`, `beginRestore`, and where `che
 - The checkpoint stays in the list either way.
 
 Tests: new route `learn-own` (Serial): energy and coordinates before and after agree to 1e-12; refusal while running; model replaced during the lesson; the app closed during the lesson leaves the checkpoint usable.
-Commit: `D-285 Task 21: tutorials on the open model`
+Commit: `D-297 Task 21: tutorials on the open model`
 
 ### Task 22: Run on my open design
 
@@ -494,7 +493,7 @@ Read: `gui/shell.h` `designUndo`; `rg -n "designUndo" gui/shell.cpp gui/fluid/de
 Remember `designUndo.index()` and the document at start. "Undo the tutorial's changes" calls `setIndex` with it. If the document changed or the stack no longer holds that position, the button is replaced by a line saying why. Applying to Evolve inside such a lesson follows today's unsaved-work prompt.
 
 Route `learn-own`: a Design lesson with three edits returns to byte-identical JSON.
-Commit: `D-285 Task 22: tutorials on the open design`
+Commit: `D-297 Task 22: tutorials on the open design`
 
 ### Task 23: Skip what you know, and what comes next
 
@@ -506,7 +505,7 @@ Read: `gui/learn/progress.h`; `gui/tutorial/player.cpp` `stepChanged`, `recap`; 
 - Recap: skills gained, the next tutorial (`coachNextLesson`) from the current topic or `Index::after`, and Back to Learn.
 
 Tests: `tutorialSession` additions; route `tutorial-coach`.
-Commit: `D-285 Task 23: skip known steps and suggest the next tutorial`
+Commit: `D-297 Task 23: skip known steps and suggest the next tutorial`
 
 ### Task 24: Fix guides in error notices
 
@@ -518,7 +517,7 @@ Read: `gui/feedback.h` `ErrorBanner`; `rg -n "showError\(" gui --glob "*.cpp"`; 
 - Only existing notices are used. No new monitoring of energy or volume.
 
 Tests: suite `learnFixOffer` with a throwaway index; route `learn`: a failed command shows the button with a matching test guide and not without one.
-Commit: `D-285 Task 24: offer fix guides in error notices`
+Commit: `D-297 Task 24: offer fix guides in error notices`
 
 ## Phase 4: Split the SE-FIT tour
 
@@ -533,7 +532,7 @@ Read: `gui/tutorials/se-fit/lesson.json` steps `apply`, `mesh.*`, `stl`, `spin.*
 - Carry over the old route's checks that the walk does not cover (Outdated and Incomplete verdicts, STL units file) into the walk's `expect`.
 
 Route: new `learn-walk-split`.
-Commit: `D-285 Task 25: mesh target, spin and solid export tutorials`
+Commit: `D-297 Task 25: mesh target, spin and solid export tutorials`
 
 ### Task 26: Limits, study families, saved sequences
 
@@ -545,7 +544,7 @@ Read: the same lesson's steps `limit.*`, `family`, `queue`, `sequence`, `bubble`
 - `study-family` teaches with the smallest run that still shows a bracket and an unresolved row, or a saved result opened from a file if no run finishes in under two minutes. Say which was chosen and why in the commit. The case queue is a read step, since only an agent saves one.
 
 Route `learn-walk-split`, with the long searches in one place so the route has a known time.
-Commit: `D-285 Task 26: limit, study family and sequence tutorials`
+Commit: `D-297 Task 26: limit, study family and sequence tutorials`
 
 ### Task 27: Tank form and cavity, and remove the tour
 
@@ -558,7 +557,7 @@ Read: the same lesson's steps `workshop`, `tank`, `cavity`, `leak`; `rg -n "se-f
 - A saved progress record for `se-fit` is ignored.
 
 Routes: `learn-walk-split tutorial learn`; unit `tutorialBundled learnIndex mcpDrift`.
-Commit: `D-285 Task 27: tank form and cavity tutorials; remove the combined tour`
+Commit: `D-297 Task 27: tank form and cavity tutorials; remove the combined tour`
 
 ### Task 28: Stage 1 check
 
@@ -567,7 +566,7 @@ Tier: C
 Run every tutorial and Learn route and the unit target. Update STATUS, README and the user guide. Copy the build to `bin/`. Report the 17 tutorials with their walk times and what the user should try.
 
 **Stop for the user to try stage 1.**
-Commit: `D-285 Task 28: stage 1 complete`
+Commit: `D-297 Task 28: stage 1 complete`
 
 ## Phase 5: First content
 
@@ -580,7 +579,7 @@ Lessons: `converge`, `refine`.
 Read: `doc/` pages on `g`, `r`, `u`, `V`, `K`, `t` (find with `rg -l "equiangulat" doc`); the mesh and convergence controls (`rg -n '"id": "(evolve.converge|mesh\.|evolve.mesh)' gui/help/controls.json`).
 
 `converge` has the learner predict whether ten more iterations change the energy in the fourth digit, then use Run to convergence. `refine` compares energy at three meshes, then equiangulates and averages; a `try` step asks for a shortest edge above a stated limit. Both `runs_on` practice and own.
-Commit: `D-285 Task 29: convergence and mesh tutorials`
+Commit: `D-297 Task 29: convergence and mesh tutorials`
 
 ### Task 30: Hessian and stability
 
@@ -589,7 +588,7 @@ Lessons: `stability`, `hessian-step`, `eigenmodes`.
 Read: `doc/` pages for hessian, eigenprobe, ritz and saddle; Stability panel controls (`rg -n '"id": "[a-z]+\.[A-Za-z_]*([Cc]lassif|[Ee]igen|[Hh]essian|stability\.)' gui/help/controls.json`); `reference/collicott-guide/README.md` index.
 
 State plainly: classification is valid only near equilibrium; a positive lowest eigenvalue shows a local minimum for the constraints in force; a Hessian step far from a minimum may go to a saddle. `eigenmodes` uses a practice model with a known unstable mode, and the walk records the eigenvalue count before and after.
-Commit: `D-285 Task 30: stability tutorials`
+Commit: `D-297 Task 30: stability tutorials`
 
 ### Task 31: Fix guides for Evolve, part 1
 
@@ -598,7 +597,7 @@ Lessons: `fix-up`, `fix-vol`, `fix-spike`.
 Read: `gui/tutorials/AUTHORING.md`; `rg -n "motion scale|volume" doc -il`.
 
 Form of a fix guide: is this your symptom, check the likely cause, change one thing, confirm on your model, and where to go next. 3 to 6 steps, `runs_on` own and practice, with a practice model that shows the fault. The confirm step is a `try` on the user's own published values. Add `offer_on` where the engine reports a matching message; take the text from the source call (`rg -n "kb_error" src`), not from memory.
-Commit: `D-285 Task 31: first fix guides for Evolve`
+Commit: `D-297 Task 31: first fix guides for Evolve`
 
 ### Task 32: Fix guides for Evolve and Editor
 
@@ -607,7 +606,7 @@ Lessons: `fix-hess`, `fix-refine`, `fix-load`.
 Read: as Task 31, and `gui/tutorials/editor-repair.json`.
 
 `fix-load` works on a practice datafile with two errors, first error first, and explains why later errors may vanish. It has `offer_on` for `load-error` and `editor-problem`. `fix-refine` ends with a short table of the learner's own energies at three meshes, using `{value:}`.
-Commit: `D-285 Task 32: Hessian, refinement and load fix guides`
+Commit: `D-297 Task 32: Hessian, refinement and load fix guides`
 
 ### Task 33: Fix guides for Design
 
@@ -616,7 +615,7 @@ Lessons: `fix-gen`, `fix-wall`.
 Read: `gui/fluid/designchecks.h`; `rg -n "blocks|cannot generate" gui/fluid/designchecks.cpp`.
 
 Use the check texts Design shows today for `offer_on`. `fix-wall` separates its two causes: a missing wall constraint, and a coarse mesh near a curved wall.
-Commit: `D-285 Task 33: fix guides for Design`
+Commit: `D-297 Task 33: fix guides for Design`
 
 ### Task 34: Sessile drop and soap film
 
@@ -625,7 +624,7 @@ Lessons: `sessile`, `catenoid`.
 Read: templates `01-sessile-drop.fe` header, `fe/cat.fe`; collicott guide index entries for sessile drops and catenoids.
 
 `sessile` compares the zero-gravity height with the spherical-cap formula and then adds gravity. `catenoid` raises the ring spacing in steps and has the learner predict what happens past the known limit; the limit's value cites its source.
-Commit: `D-285 Task 34: sessile drop and soap film tutorials`
+Commit: `D-297 Task 34: sessile drop and soap film tutorials`
 
 ### Task 35: Liquid bridge and hanging drop
 
@@ -634,7 +633,7 @@ Lessons: `bridge`, `pendant`.
 Read: templates 02, 05, 06 and 07 headers; collicott guide entries for bridges and pendant drops.
 
 `bridge` offers three starting shapes (plates, rods, spheres) and reads the force on one end. `pendant` brackets the load where no stable shape is found, and says a failed solve alone is not proof that the drop falls: use the lowest eigenvalue.
-Commit: `D-285 Task 35: liquid bridge and hanging drop tutorials`
+Commit: `D-297 Task 35: liquid bridge and hanging drop tutorials`
 
 ### Task 36: Propellant tank, and stage 2 check
 
@@ -645,7 +644,7 @@ Read: template 09 header; `gui/tutorials/tank-form/lesson.json`; collicott guide
 Fill fraction, contact angle and Bond number, with a quiz on where the liquid sits. Then run every walk route, complete the Start here and Results you can trust topics, update STATUS and copy to `bin/`.
 
 **Stop for the user to try stage 2.**
-Commit: `D-285 Task 36: tank tutorial; stage 2 complete`
+Commit: `D-297 Task 36: tank tutorial; stage 2 complete`
 
 ## Phase 6: Maker
 
@@ -657,7 +656,7 @@ Read: `gui/tutorial/lesson.h`; `gui/tutorial/lesson.cpp` `load`, `FileReader`; `
 `Learn::Draft` holds the lesson as JSON plus its files in memory: `addStep(kind, at)`, `removeStep`, `moveStep`, `duplicateStep`, `setField(step, path, value)`, `setLessonField`, `addFile(path, bytes)`, `check()` returning `QList<Tutorial::Diagnostic>` from the real loader over an in-memory reader, `toJson()`, `fromLesson(path)`. Every change is a `QUndoCommand`; typing in one field merges. Modules used by a bundled lesson are flattened when it is copied into a draft. Unknown fields survive a load and save.
 
 Tests: suite `learnDraft`: each of the ten kinds starts as a valid step once its required fields are set; every bundled lesson goes through `fromLesson` and `check` with no problem.
-Commit: `D-285 Task 37: tutorial draft document`
+Commit: `D-297 Task 37: tutorial draft document`
 
 ### Task 38: Library folder and shared file
 
@@ -668,7 +667,7 @@ Read: the plan's Shared file section; `rg -n "writeAtomic|QSaveFile" gui/atomicw
 - `Learn::Package`: `write(Draft) -> bytes`, `read(bytes, Draft *, QStringList *problems, QStringList *warnings)`. Checks as in the plan. A lesson id that is already taken gets a new one on import; a bundled lesson is never replaced.
 
 Tests: suite `learnPackage`: round trip of every bundled lesson; refused: `../x`, `C:\x`, `con.fe`, wrong checksum, 201 files, too large, wrong type, truncated JSON; warned: a datafile with `system`, `exec` or a pipe in its commands, and not for the same word in a comment.
-Commit: `D-285 Task 38: tutorial library and shared file`
+Commit: `D-297 Task 38: tutorial library and shared file`
 
 ### Task 39: Maker dock
 
@@ -681,7 +680,7 @@ Read: the mockup's Tutorial maker screen; `gui/tutorial/lessonmap.h`; `gui/tutor
 - Closing with unsaved changes asks once: Save, Discard, Cancel. An autosaved draft is offered after a crash.
 
 Route: new `learn-maker` (Serial).
-Commit: `D-285 Task 39: tutorial maker dock`
+Commit: `D-297 Task 39: tutorial maker dock`
 
 ### Task 40: Forms for read, action, tour and recap
 
@@ -691,7 +690,7 @@ Read: `gui/learn/draft.h`; `gui/tutorial/lesson.cpp` `events`; `gui/tutorials/de
 `Learn::StepForm` base with fields shared by all kinds: title, text, control, hints (up to three), solution, note after success, manual page, skill. Choices for "Done when" are plain sentences from `EventInfo` and are limited to those valid for the chosen control and workspace. Tour has a list of stops, each with a control and text. A hidden Advanced section holds card size, dimming and agent hints.
 
 Route `learn-maker`: make one of each by keyboard only.
-Commit: `D-285 Task 40: maker forms for reading, actions and tours`
+Commit: `D-297 Task 40: maker forms for reading, actions and tours`
 
 ### Task 41: Pick on screen
 
@@ -703,7 +702,7 @@ Read: `gui/help/controllocator.h`; `gui/help/helpfilter.h` `entryFor`, `entryFor
 - Wheel or Up selects the parent, Down the child.
 
 Route `learn-maker`: pick a button, a menu item, a number field, an Inspector row, an Editor line and a Design shape. After each, the app state and undo stacks are unchanged. Use synthetic Qt events to the widgets only.
-Commit: `D-285 Task 41: pick a control on screen`
+Commit: `D-297 Task 41: pick a control on screen`
 
 ### Task 42: Forms for quiz and predict
 
@@ -713,7 +712,7 @@ Read: `gui/tutorial/activity.h` quiz structs; `gui/tutorial/practice.h` `Predict
 Quiz types: one answer, several, number with tolerance and units, click a place, fill in. Each wrong choice has a "Why not" field. Predict: which value (a list of values published now, with their current value), choices, explanation for each result.
 
 Route `learn-maker`: build each type, test it, answer wrong then right.
-Commit: `D-285 Task 42: maker forms for quizzes and predictions`
+Commit: `D-297 Task 42: maker forms for quizzes and predictions`
 
 ### Task 43: Forms for blank and repair
 
@@ -723,7 +722,7 @@ Read: `gui/tutorial/exercise.h`; `gui/tutorials/editor-first-datafile.json`, `gu
 Blank: open the practice datafile in the Editor, select text, "Make this a blank" (`makerBlank`). Set accepted answers, or have the engine check it. Repair: edit the practice copy to add the fault; the form stores the faulty file and takes the problem pattern from the entry the Problems list shows. "Check with the engine" runs the existing disposable check on both the unanswered and the solved text, and expects them to differ.
 
 Route `learn-maker`.
-Commit: `D-285 Task 43: maker forms for blanks and repairs`
+Commit: `D-297 Task 43: maker forms for blanks and repairs`
 
 ### Task 44: Forms for try and challenge
 
@@ -733,7 +732,7 @@ Read: `gui/tutorial/activity.h` try criteria; `gui/tutorial/practice.h` `Challen
 Try: a goal and rows "VALUE is near / below / above NUMBER". The value list shows what the engine and design publish now. "Use the current value" fills the number and suggests a tolerance, labelled as a suggestion. Event rows come from the outcomes seen since Record or Test started. Challenge: an ordered list of operations.
 
 Route `learn-maker`.
-Commit: `D-285 Task 44: maker forms for goals and challenges`
+Commit: `D-297 Task 44: maker forms for goals and challenges`
 
 ### Task 45: Type on the card and test from here
 
@@ -745,7 +744,7 @@ Read: `gui/tutorial/card.h`; `gui/tutorial/player.cpp` `openForAuthor`, `start` 
 - After Test, the maker returns to the step where testing stopped.
 
 Route `learn-maker`: edit on the card, test, stop at step 3.
-Commit: `D-285 Task 45: edit on the card and test`
+Commit: `D-297 Task 45: edit on the card and test`
 
 ### Task 46: Check tab
 
@@ -755,7 +754,7 @@ Read: `gui/learn/draft.h` `check`; `gui/tutorial/catalogview.h`; `gui/fluid/plac
 Checks in plain words, each with a link to its field: format errors, controls that cannot be found in the running app, values not published now, missing files, steps without text, no step decided by the learner's own result, no recap, long text, long tutorial, a solution that does not pass. Errors block Share. Advice does not. Save always works.
 
 Tests: suite `learnDraftAdvice`; route `learn-maker`.
-Commit: `D-285 Task 46: check a tutorial`
+Commit: `D-297 Task 46: check a tutorial`
 
 ### Task 47: Recorder
 
@@ -768,7 +767,7 @@ Read: `gui/workflow.cpp:640-680` (`commandSent`), `gui/shell.cpp` at `commandFin
 - The Record bar shows the count, Pause and Stop. Recording stops when a tutorial is started or the app closes.
 
 Tests: suite `learnRecorder` on event lists; route `learn-maker`: record six actions in three workspaces, then Test passes with the walk harness.
-Commit: `D-285 Task 47: record steps from actions`
+Commit: `D-297 Task 47: record steps from actions`
 
 ### Task 48: Import and share
 
@@ -778,7 +777,7 @@ Read: `gui/learn/package.h`; the mockup's My tutorials screen.
 Share writes a `.evtutorial` file with a sheet listing contents and size, and a warning when a file holds an absolute path or the user name. Import from My tutorials, File > Open and dropping the file on the window shows title, level, steps, files and warnings, then Add. Nothing starts by itself. Open lesson file still opens plain JSON.
 
 Route `learn-maker`: share, delete, import, play. Import of a datafile with `system` asks first, and Cancel writes nothing.
-Commit: `D-285 Task 48: import and share tutorials`
+Commit: `D-297 Task 48: import and share tutorials`
 
 ### Task 49: Maker review
 
@@ -787,7 +786,7 @@ Tier: C
 Make one tutorial of each category from an empty start with the maker alone, and record the number of clicks. Fix what gets in the way. Write the user guide section "Make a tutorial" and extend `gui/tutorials/README.md`. Check both themes, 100% and 150% scale and keyboard-only use.
 
 **Stop for the user's approval.**
-Commit: `D-285 Task 49: maker complete`
+Commit: `D-297 Task 49: maker complete`
 
 ## Phase 7: Agent
 
@@ -801,7 +800,7 @@ Read: `gui/mcp/hosttools.cpp:80-130`; `gui/CMakeLists.txt` where `evolver-mcp` g
 Serve `evolver://learn/index` (one line per tutorial, 100 bytes on average, under 10 KB) and the template `evolver://learn/{id}`. Both work without the desktop app, from the bundled resources; with the app attached, the user's library is listed under its own heading. The content is marked as data, not instructions. For a tutorial that is running, quiz answers, accepted blanks and solutions are left out. Serve quick guides as `evolver://learn/control/{id}`.
 
 Tests: `mcpDrift`, `assistTools`; new checks for size and for the hidden answers.
-Commit: `D-285 Task 50: Learn resources for agents`
+Commit: `D-297 Task 50: Learn resources for agents`
 
 ### Task 51: learn_search
 
@@ -811,7 +810,7 @@ Read: `gui/mcp/tools_assist.cpp` `manual_lookup`; `gui/learn/search.h`; `gui/mcp
 `learn_search {query, kind?, level?, limit?}` returns kind, id, title, one line, level, minutes and the resource address, 8 at most and 4 KB at most. Works without the desktop app. Description in two sentences. Effect `Inspect`.
 
 Tests: `mcpDrift`, and the 20 questions from Task 7 through the tool.
-Commit: `D-285 Task 51: learn_search`
+Commit: `D-297 Task 51: learn_search`
 
 ### Task 52: lesson_draft
 
@@ -821,7 +820,7 @@ Read: `gui/learn/draft.h`; `gui/mcp/assisthost.h`; `gui/assist/assisthostimpl.cp
 `lesson_draft {lesson, files?}` runs `Draft::check` and the Task 46 advice, and returns problems with the step, field and a fix. `lesson` is 64 KB at most. `files` holds at most four text files, `.fe` or `.evfd`, 256 KB each. Practice may also name a bundled file by its lesson id, or `own`. With the app attached it also checks that each control can be found and each value is published. Without it, the reply says those were not checked. Nothing is stored or shown. Effect `Inspect`.
 
 Tests: suite `assistTools`: a good lesson, each kind of problem, a datafile with `system` is refused.
-Commit: `D-285 Task 52: check an agent's tutorial`
+Commit: `D-297 Task 52: check an agent's tutorial`
 
 ### Task 53: lesson_offer
 
@@ -834,7 +833,7 @@ Read: `gui/assist/chatqueue.h`; `gui/assist/chatpanel.cpp` where plan cards are 
 - Agent guard, Check answer rule and help counting work as in a bundled lesson.
 
 Route: new `learn-agent` (Serial) with a scripted MCP client: search, read, draft with one mistake, fix, offer; the user starts it; the agent's attempt to act on the step's control is refused.
-Commit: `D-285 Task 53: offer an agent-made tutorial`
+Commit: `D-297 Task 53: offer an agent-made tutorial`
 
 ### Task 54: Agent guide and stage 4 check
 
@@ -846,7 +845,7 @@ Read: `doc/agent/tutorials.md`; `gui/mcp/version.cpp:15-32`; `.claude/skills/evo
 - Try it with a real agent on ten questions, among them "how do I use the Hessian tools on my drop?". Record in `planning/gui/validation/learn/agent-trial.md` what it read, the size of what it read and whether the lesson passed. Mark this step as not run if no agent is available.
 
 Tests: `mcpDrift`, `mcpVersion`; route `learn-agent`.
-Commit: `D-285 Task 54: agent guide for tutorials`
+Commit: `D-297 Task 54: agent guide for tutorials`
 
 ## Phase 8: Remaining content
 
@@ -857,14 +856,14 @@ Each card works like those of Phase 5. Try the maker first; if a lesson has to b
 Tier: B
 Lessons: `undo-check`, `select`, `view`. Route `learn-walk-evolve`.
 `undo-check` explains that a checkpoint and Undo are different things and shows both. All three run on practice or own model.
-Commit: `D-285 Task 55: undo, selection and view tutorials`
+Commit: `D-297 Task 55: undo, selection and view tutorials`
 
 ### Task 56: Export, settings and console
 
 Tier: B
 Lessons: `export`, `settings`, `console`. Route `learn-walk-evolve`.
 `settings` changes a harmless setting and undoes it. `console` ends with the learner's own procedure that runs without error, checked with an event criterion with a `command` pattern.
-Commit: `D-285 Task 56: export, settings and console tutorials`
+Commit: `D-297 Task 56: export, settings and console tutorials`
 
 ### Task 57: Hessian settings and topology
 
@@ -872,28 +871,28 @@ Tier: C
 Lessons: `hessian-opts`, `topology`. Route `learn-walk-evolve`.
 Read: `doc/` pages for hessian_normal, linear_metric and the factorizers; pop and popfilm.
 `hessian-opts` compares the lowest eigenvalue with and without the metric at two meshes, so the learner sees which one depends on the mesh.
-Commit: `D-285 Task 57: Hessian settings and topology tutorials`
+Commit: `D-297 Task 57: Hessian settings and topology tutorials`
 
 ### Task 58: Sketch, solids and parameters
 
 Tier: B
 Lessons: `sketch`, `solid`, `params`. Route `learn-walk-design`.
 Practice designs start empty or from a template copy. Checks read `design:` values. `sketch` needs a closed profile before it passes.
-Commit: `D-285 Task 58: sketch, solid and parameter tutorials`
+Commit: `D-297 Task 58: sketch, solid and parameter tutorials`
 
 ### Task 59: Fluid, loads and CAD walls
 
 Tier: B
 Lessons: `fluid`, `loads`, `cad`. Route `learn-walk-design`.
 `loads` computes a Bond number by hand in a numeric quiz and compares it with the panel. `cad` uses a small bundled STEP file made for the lesson.
-Commit: `D-285 Task 59: fluid, loads and CAD tutorials`
+Commit: `D-297 Task 59: fluid, loads and CAD tutorials`
 
 ### Task 60: Sweeps, results and regime maps
 
 Tier: C
 Lessons: `sweep`, `results`, `regime`. Route `learn-walk-study` (long).
 Sweeps run in parallel (D-280). Pick cases that finish in under a minute each and say in the lesson how long the run takes, measured on the walk. `results` names the source of each value: engine, formula or estimate.
-Commit: `D-285 Task 60: sweep, results and regime tutorials`
+Commit: `D-297 Task 60: sweep, results and regime tutorials`
 
 ### Task 61: Editor tutorials
 
@@ -901,14 +900,14 @@ Tier: C
 Lessons: `editor-nav`, `constraints`, `quantities`. Route `learn-walk-editor`.
 Read: `doc/` pages for constraints, energy integrands and named quantities; collicott guide notes on wall integrals.
 `constraints` has the learner fill in the contact-angle energy integrand and its volume content. The engine checks both by value, not by spelling, and the gradient is compared with a finite difference in the walk.
-Commit: `D-285 Task 61: datafile physics tutorials`
+Commit: `D-297 Task 61: datafile physics tutorials`
 
 ### Task 62: More drops and joints
 
 Tier: C
 Lessons: `inclined`, `layers`, `solder`. Route `learn-walk-problems`.
 Practice from templates 03, 10 and 08. `inclined` says that the model has no contact angle hysteresis unless it is added, so a drop on a tilted plate needs a pinned line or a side limit.
-Commit: `D-285 Task 62: inclined drop, layers and solder tutorials`
+Commit: `D-297 Task 62: inclined drop, layers and solder tutorials`
 
 ### Task 63: Channels and corners
 
@@ -916,21 +915,21 @@ Tier: C
 Lessons: `channel`, `corner`. Route `learn-walk-problems`.
 Read: collicott guide on Concus-Finn and interior corners; `fe/channel-stadium.fe` head.
 `corner` has the learner compute the critical angle before running, then test one case on each side.
-Commit: `D-285 Task 63: channel and corner tutorials`
+Commit: `D-297 Task 63: channel and corner tutorials`
 
 ### Task 64: Bubbles and vanes in tanks
 
 Tier: C
 Lessons: `bubble`, `vanes`. Route `learn-walk-problems`.
 Practice from the gas-in-tank design and templates 09 and 15. Where a result is not validated for flight use, the lesson says so.
-Commit: `D-285 Task 64: tank bubble and vane tutorials`
+Commit: `D-297 Task 64: tank bubble and vane tutorials`
 
 ### Task 65: Bubbles, foam and rotation
 
 Tier: C
 Lessons: `double`, `foam`, `spinning`. Route `learn-walk-problems`.
 `double` measures the 120 degree junction. `foam` uses `fe/twointor.fe`. `spinning` uses a new practice datafile with the rotational energy written as a named quantity, because Design's steady spin cannot be applied yet; check it against the known shape of a rotating drop before writing the lesson.
-Commit: `D-285 Task 65: bubble, foam and rotation tutorials`
+Commit: `D-297 Task 65: bubble, foam and rotation tutorials`
 
 ### Task 66: Agent and research, and stage 5 check
 
@@ -940,7 +939,7 @@ Read: `doc/agent/research.md`; `gui/assist/chatpanel.h`.
 Steps that need an attached agent check for one, and say how to connect if there is none. Then complete all eight topics, remove every `planned` entry, and confirm the index holds 67 tutorials with the appendix's levels.
 
 **Stop for the user's approval of the content.**
-Commit: `D-285 Task 66: agent and research tutorials; content complete`
+Commit: `D-297 Task 66: agent and research tutorials; content complete`
 
 ## Phase 9: Finish
 
@@ -948,25 +947,25 @@ Commit: `D-285 Task 66: agent and research tutorials; content complete`
 
 Tier: B
 Every Learn and maker control has an accessible name, a visible focus mark and a sensible Tab order. Check 100, 150 and 200% scale, a 1280 x 720 window and reduced motion. Extend the `learn` and `learn-maker` routes.
-Commit: `D-285 Task 67: Learn accessibility`
+Commit: `D-297 Task 67: Learn accessibility`
 
 ### Task 68: Speed and size
 
 Tier: B
 Measure app start (no index is built then), first opening of Learn, typing in search, and the size of the bundled resources. Targets: start time unchanged within noise, first opening under 300 ms, each key under 50 ms. Record before and after in `planning/gui/validation/learn/performance.txt`.
-Commit: `D-285 Task 68: Learn performance`
+Commit: `D-297 Task 68: Learn performance`
 
 ### Task 69: Documents
 
 Tier: A
 Bring the decision, `gui/ARCHITECTURE.md`, `gui/README.md`, `gui/user-guide.html`, `gui/tutorials/README.md`, `gui/mcp/AGENTS.md`, impact map and ownership files up to date. Run `tools/development/layout.ps1`, move finished plan files to `planning/gui/archive/` and mark the plan done.
-Commit: `D-285 Task 69: Learn documents`
+Commit: `D-297 Task 69: Learn documents`
 
 ### Task 70: Full regression and package
 
 Tier: C
 Run the unit target and every route. Compare with Task 1's baseline and explain each difference. Build the package and record its hashes. Copy executables to `bin/` and verify. Report open ledger entries that this work added.
-Commit: `D-285 Task 70: Learn final checks`
+Commit: `D-297 Task 70: Learn final checks`
 
 ## Stage 6, later
 

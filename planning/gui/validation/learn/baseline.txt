@@ -1,0 +1,27 @@
+Learn baseline, 2026-12-27. Source 65b38a1c, build-gui with bin/evolver-engine.exe, before any Learn change.
+Raw evidence is in build-regression/learn-baseline and learn-baseline2 (not committed).
+
+Nine routes, 8 in parallel:
+RUN 20261227-213243-eb0371ab run-20261227-213243-eb0371ab.manifest.txt sha256-at-end 8e3a21c982b484711379b129711c5465424af634e897434d13851acd871d784e
+tutorial PASS 61/61 17s exit=0
+tutorial-exercise PASS 64/64 10s exit=0
+tutorial-tube PASS 61/61 15s exit=0
+tutorial-practice PASS 70/70 9s exit=0
+tutorial-author PASS 29/29 8s exit=0
+tutorial-coach PASS 148/148 31s exit=0
+tutorial-p5 FAIL 59/60 33s exit=1 exit 1
+    FAIL 48. E* equals the CLI reference (p5-reference.txt) to 1e-9
+tutorial-se-fit FAIL 86/87 197s exit=1 exit 1
+    FAIL 43. four rows, 4 with a lower bound
+settings PASS 173/173 45s exit=0
+TOTAL 9 routes, 7 PASS, 2 FAIL, 0 FLAKY, retry 0, 349s, parallel 8, PARTIAL
+
+The two failures, run alone:
+RUN 20261227-213838-de9b3f55 run-20261227-213838-de9b3f55.manifest.txt sha256-at-end 96de69fddb8734734e9e4567ed5c6f631423dac3593a1e076ba3408c32ed0579
+tutorial-p5 FAIL 59/60 32s exit=1 exit 1
+    FAIL 48. E* equals the CLI reference (p5-reference.txt) to 1e-9
+tutorial-se-fit FAIL 86/87 196s exit=1 exit 1
+    FAIL 43. four rows, 4 with a lower bound
+TOTAL 2 routes, 0 PASS, 2 FAIL, 0 FLAKY, retry 0, 228s, parallel 1, PARTIAL
+
+Both failures repeat alone: FIX-475 and FIX-476 in planning/gui/fix-ledger.md.

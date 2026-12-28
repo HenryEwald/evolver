@@ -6859,3 +6859,18 @@ Settles the question D-294 left open.
   at most 8. The digits are the same at every count, so sweep evidence does not change.
 - Studies, searches, exports and replays keep `-p1`.
 - The Threads setting's default is the same count, so a new window has no change waiting for a restart.
+
+## D-297 - Learn: one window for tutorials (2026-12-27)
+
+The [design note](2026-12-27-learn-design.md) and [plan](2026-12-27-learn-plan.md) hold the detail.
+
+- A Learn window replaces the flat Help > Tutorials menu as the place to choose: by tool, problem, topic or symptom.
+  The player, coach card, ring and dimmed window stay.
+- Lesson format version 3 adds optional fields only. Version 1 and 2 files load and play as before.
+- Tool tutorials and fix guides may run on the user's open model. Evolve saves a checkpoint first and Design remembers
+  the undo position. Problem tutorials use their own model.
+- A shared tutorial is one `.evtutorial` JSON file. It can hold datafiles that run programs, so import names those
+  and asks first.
+- An agent reads Learn content only on request and may offer a tutorial. The learner starts it and does every step.
+- The SE-FIT tour is split into small tutorials and no user-facing text names SE-FIT.
+- No change to protocol v1, the engine or `src/`.

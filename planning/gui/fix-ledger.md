@@ -6408,6 +6408,28 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 34)
 - Triage: reproduced
 
+### FIX-475: tutorial-p5: the solved energy no longer matches the CLI reference
+
+- Date: 2026-12-27
+- Build: build-gui at 65b38a1c, bin/evolver-engine.exe
+- Kind: broken
+- Tried: route `tutorial-p5`, alone and with 8 in parallel
+- Observed: check 48 fails: E* 0.293542504658, reference 0.2935424927 (difference 1.2e-8, limit 1e-9)
+- Expected: E* within 1e-9 of `validation/tutorial-coach/p5-reference.txt`, or a reference regenerated for the current solver (cause not examined)
+- Workaround: none
+- Status: open
+
+### FIX-476: tutorial-se-fit: the limit study family brackets all four rows
+
+- Date: 2026-12-27
+- Build: build-gui at 65b38a1c, bin/evolver-engine.exe
+- Kind: broken
+- Tried: route `tutorial-se-fit`, alone and with 8 in parallel
+- Observed: check 43 fails: "four rows, 4 with a lower bound"
+- Expected: 2 rows with a lower bound, per `gui/verify_tutorialsefit.cpp` (cause not examined)
+- Workaround: none
+- Status: open
+
 ### FIX-474: unit suite mcpPoolLaunchFailure fails now and then
 
 - Date: 2026-12-27
