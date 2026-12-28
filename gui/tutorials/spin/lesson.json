@@ -1,0 +1,132 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "spin",
+  "title": "Add steady spin",
+  "summary": "Turn a design about an axis, see the axis in the view, and learn why Apply refuses it.",
+  "objective": "Set a steady spin and say what the program does with it today.",
+  "requires": "Start opens a practice design in Design. If your Design document has unsaved changes, you are asked first. The live model is not changed.",
+  "result": "A practice design with its spin axis drawn, and then with the spin off again.",
+  "category": "tool",
+  "group": "Set up physics",
+  "icon": "rotate-3d",
+  "level": "intermediate",
+  "minutes": 5,
+  "skills": [
+    "set-spin"
+  ],
+  "tools": [
+    "design.spinEnabled",
+    "design.spinSpeed",
+    "design.spinAxis",
+    "design.spinUnit"
+  ],
+  "practice": {
+    "design": "gas-in-tank.evfd"
+  },
+  "modules": [
+    "on",
+    "speed",
+    "axis",
+    "apply",
+    "decide",
+    "off",
+    "recap"
+  ],
+  "library": {
+    "on": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.spinEnabled",
+      "complete": "target.changed",
+      "title": "Turn on steady spin",
+      "text": "Steady spin turns the whole tank at a constant rate. It is a preview: you can set it and save it, but not solve it. In Fluid setup, turn on Steady spin.",
+      "hints": [
+        "Steady spin is below the gravity and tide fields. Scroll down."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#acceleration",
+        "label": "User guide: Acceleration"
+      },
+      "success": "Spin is on with speed zero, so it has no effect yet."
+    },
+    "speed": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.spinSpeed",
+      "complete": "target.changed",
+      "title": "Set the speed",
+      "text": "Set Angular speed to 2 and press Enter.",
+      "hints": [
+        "The sign only turns the arrow round. The equilibrium does not depend on it."
+      ],
+      "success": "A dashed axis with a turning arrow appears in the view. In the turning tank the pressure in the liquid rises away from the axis."
+    },
+    "axis": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.spinAxis",
+      "complete": "target.changed",
+      "title": "Turn the axis",
+      "text": "The axis is Model Z. Choose Model X in Axis and watch the view.",
+      "hints": [
+        "Custom takes three components for any other direction."
+      ],
+      "success": "The axis now lies along X. It passes through the origin you can set below."
+    },
+    "apply": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "design.applyOpenEvolve",
+      "complete": "target.activated",
+      "title": "Try to apply it",
+      "text": "The panel says Preview only. See what that means: choose Apply and open Evolve.",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "Apply is refused, and a notice says why. Nothing is loaded. The spin's effect on the shape has not been validated, so the program does not solve with it."
+    },
+    "decide": {
+      "kind": "quiz",
+      "workspace": "Design",
+      "title": "What now?",
+      "text": "Your design has a spin of 2, and you want to work on its surface in Evolve today.",
+      "quiz": {
+        "type": "single",
+        "question": "What do you do?",
+        "choices": [
+          {
+            "text": "Turn Steady spin off, then apply.",
+            "correct": true
+          },
+          {
+            "text": "Choose Apply again.",
+            "feedback": "Nothing has changed, so it is refused again."
+          },
+          {
+            "text": "Save the design, which makes the spin valid.",
+            "feedback": "Saving keeps the spin in the design. Apply still refuses it."
+          }
+        ],
+        "explanation": "The surface in Evolve is then the one without spin. Do not read it as the turning tank."
+      }
+    },
+    "off": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.spinEnabled",
+      "complete": "target.changed",
+      "title": "Turn the spin off",
+      "text": "Turn Steady spin off. Apply is refused while it is on with a speed.",
+      "hints": [
+        "It is the same tick box in Fluid setup."
+      ],
+      "success": "The design can be applied again. The speed and axis are kept for when you turn spin back on."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Spin is a preview",
+      "text": "You set a spin, turned its axis and saw why Apply refuses it. Next, Reach a mesh target works on the same design without spin."
+    }
+  }
+}

@@ -5,7 +5,8 @@
 //   {"lesson": ID, "steps": {"<step id>": {"before": [...], "do": [...], "expect": {...}}}}
 // `before` runs ahead of the check that the step is still open, `do` is the
 // learner's work, and `expect` maps a published value or expression to a try
-// criterion (equals and tolerance, below, above or text). The operations, and
+// criterion (equals and tolerance, below, above or text), or a label, field or
+// file to the text it must hold. The operations, and
 // how to write the file, are in gui/tutorials/AUTHORING.md.
 //
 // On every step: the target is on screen after Show target; the card is in the
@@ -16,6 +17,8 @@
 #include "appsettings.h"
 #include "assist/agentdrive.h"
 #include "engine.h"
+#include "export/stlexportpanel.h"
+#include "feedback.h"
 #include "help/controlhelp.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
@@ -29,6 +32,7 @@
 #include <Qsci/qsciscintillabase.h>
 #include <QAbstractButton>
 #include <QAction>
+#include <QComboBox>
 #include <QDir>
 #include <QDockWidget>
 #include <QElapsedTimer>
@@ -132,7 +136,8 @@ private:
     void backAndReturn(int step);
     bool checkAnswer(const QString &kind);     // Check, then whether the step may go on
     void logTry();
-    void expect(const QString &name, const QJsonObject &values);
+    void expect(const QString &name, QJsonObject values);
+    bool readPlace(const QString &place, QString *text) const;
     bool operate(int step, const QJsonObject &op, QString *why);
     bool answer(const Step &, const QJsonValue &, QString *why);
     bool edit(const QJsonObject &, QString *why);
@@ -239,8 +244,59 @@ bool Walk::checkAnswer(const QString &kind)
     return false;   // an action or a challenge moves on by itself
 }
 
-void Walk::expect(const QString &name, const QJsonObject &values)
+// What the engine does not publish: label:OBJECT, field:OBJECT, file:NAME,
+// drawn:PROPERTY of the viewport, or notice: for the newest notice.
+bool Walk::readPlace(const QString &place, QString *text) const
 {
+    const QString what = place.section(':', 0, 0), id = place.section(':', 1);
+    if (what == "file") {
+        QFile file(QDir(player->practiceRoot + "/" + lessonId).filePath(id));
+        if (!file.open(QIODevice::ReadOnly)) return false;
+        *text = QString::fromUtf8(file.readAll());
+        return true;
+    }
+    if (what == "notice") {
+        const bool any = shell.notices && !shell.notices->history().isEmpty();
+        if (any) *text = shell.notices->history().first().text;
+        return any;
+    }
+    if (what == "drawn") {
+        shell.viewport->update();
+        QTest::qWait(60);
+        *text = shell.viewport->property(id.toUtf8().constData()).toBool() ? "yes" : "no";
+        return true;
+    }
+    if (what == "label") {
+        auto *l = shell.findChild<QLabel *>(id);
+        if (l) *text = l->text();
+        return l;
+    }
+    auto *w = shell.findChild<QWidget *>(id);
+    if (auto *line = qobject_cast<QLineEdit *>(w)) *text = line->text();
+    else if (auto *list = qobject_cast<QComboBox *>(w)) *text = list->currentText();
+    else if (auto *b = qobject_cast<QAbstractButton *>(w); b && b->isCheckable()) *text = b->isChecked() ? "on" : "off";
+    else return false;
+    return true;
+}
+
+void Walk::expect(const QString &name, QJsonObject values)
+{
+    static const QRegularExpression places("^(label|field|file|drawn|notice):");
+    for (const auto &place : values.keys()) {
+        if (!places.match(place).hasMatch()) continue;
+        const QString wanted = values.take(place).toString();
+        QString text;
+        // A panel is written after the state it shows, and the STL panel waits
+        // for an idle engine before it reads: seconds, so the time is logged.
+        QElapsedTimer t;
+        t.start();
+        const bool ok = !wanted.isEmpty() && wait([&] {
+            text.clear();
+            return readPlace(place, &text) && (place.startsWith("field:") ? text == wanted : text.contains(wanted));
+        }, 20000);
+        if (t.elapsed() > 1000) note(QString("%1 took %2 s").arg(place).arg(t.elapsed() / 1000.0, 0, 'f', 1));
+        check(ok, QString("%1: %2 holds \"%3\"").arg(name, place, wanted) + (ok ? QString() : ", but reads \"" + text.left(200) + "\""));
+    }
     if (values.isEmpty()) return;
     QJsonArray criteria;
     for (auto it = values.begin(); it != values.end(); ++it) {
@@ -388,6 +444,19 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         ok = b && b->isVisible() && b->isEnabled();
         if (ok) QTest::mouseClick(b, Qt::LeftButton);
         else *why = target + " is not a button that can be clicked now";
+    } else if (op.contains("type")) {
+        // The keys a learner presses: a value set by code commits nothing.
+        const QString target = op.value("type").toString();
+        auto *line = qobject_cast<QLineEdit *>(player->resolve(target));
+        ok = line && line->isVisible() && line->isEnabled() && !line->isReadOnly();
+        if (ok) {
+            line->setFocus();
+            line->selectAll();
+            QTest::keyClicks(line, op.value("text").toString());
+            QTest::keyClick(line, Qt::Key_Return);
+        } else {
+            *why = target + " is not a field that can be typed in now";
+        }
     } else if (op.contains("console")) {
         auto *input = shell.findChild<QLineEdit *>("consoleInput");
         if (input && !input->isVisible() && shell.consoleDock) {   // behind another tab
@@ -575,6 +644,10 @@ int walkLessons(Shell &shell, Engine &engine, const QString &directory, const QS
     // The learner agrees to replace a design and to save before Apply.
     shell.editorWorkspace->askYesNo = [](const QString &) { return true; };
     shell.confirmDiscard = [](const QString &) { return true; };
+    // Save STL takes the name it suggests, when that is in the practice folder.
+    StlExportController::of(&shell)->choosePath = [root = QDir(shell.tutorial->practiceRoot).absolutePath() + "/"](const QString &suggested) {
+        return QFileInfo(suggested).absoluteFilePath().startsWith(root) ? suggested : QString();
+    };
     for (const auto &id : ids) walk.play(id);
     log << (walk.passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return walk.passed ? 0 : 1;
@@ -587,4 +660,10 @@ int verifyLearnWalkCurrent(Shell &shell, Engine &engine, const QString &director
     return walkLessons(shell, engine, directory,
                        {"walk-harness", "design-tour", "evolve-first-run", "evolve-predict", "evolve-transfer",
                         "editor-first-datafile", "editor-repair", "tube-first-step"});
+}
+
+// The lessons on mesh target, steady spin and STL export, on a gas sphere in a tank.
+int verifyLearnWalkSplit(Shell &shell, Engine &engine, const QString &directory)
+{
+    return walkLessons(shell, engine, directory, {"mesh-target", "spin", "export-solid"});
 }

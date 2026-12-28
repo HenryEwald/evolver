@@ -97,12 +97,17 @@ A step's id is its library name, or `module/step` for a step inside a module.
 Steps of kind `read`, `tour` and `recap` need no entry; every other step does.
 `before` runs ahead of the check that the step is still open, so a near miss
 belongs there. `do` is the work. `expect` maps a value or expression to a number,
-a text, or an object with `equals` and `tolerance`, `below` or `above`.
+a text, or an object with `equals` and `tolerance`, `below` or `above`. What the engine
+does not publish is read from the window or the disk, as a text it must contain:
+`label:OBJECT` for a label, `field:OBJECT` for the value of a field, list or tick box
+(`on` or `off`), `file:NAME` for a file in the practice folder, `notice:` for the newest
+notice, and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 
 | Operation | Does |
 | --- | --- |
 | `{"act": ID, "value": V}` | Operates a help catalog control. `action` is optional |
 | `{"click": TARGET}` | Clicks a target whose catalog entry has no `act` |
+| `{"type": TARGET, "text": TEXT}` | Types into a field and presses Enter, which `target.changed` needs |
 | `{"console": TEXT}` | Types a command into the console |
 | `{"open": "practice"}` | Chooses the practice model in File > Open recent |
 | `{"edit": {"find": A, "replace": B}}` | Replaces text that occurs once in the practice document |

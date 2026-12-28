@@ -1,0 +1,179 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "mesh-target",
+  "title": "Reach a mesh target",
+  "summary": "Say how fine the mesh must be, check it, refine it and check again within a facet budget.",
+  "objective": "Refine a surface until its longest free edge is below a target, within a facet cap.",
+  "requires": "Start opens a practice design in Design. If your Design document has unsaved changes, you are asked first. The first step replaces the live model.",
+  "result": "A mesh that passes its target, and a check that says when the budget is spent.",
+  "category": "tool",
+  "group": "Set up physics",
+  "icon": "ruler",
+  "level": "intermediate",
+  "minutes": 6,
+  "skills": [
+    "check-mesh-target"
+  ],
+  "tools": [
+    "design.meshTargetCheck",
+    "design.meshTargetValue",
+    "design.meshTargetCap",
+    "evolve.refine"
+  ],
+  "practice": {
+    "design": "gas-in-tank.evfd"
+  },
+  "modules": [
+    "apply",
+    "check.first",
+    "refine",
+    "check.again",
+    "cap",
+    "budget",
+    "recap"
+  ],
+  "library": {
+    "apply": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "title": "Load the practice model",
+      "text": "The practice design is a gas sphere of radius 0.4 inside a spherical tank of radius 1. It has no uniform gravity, only a weak orbital tide. Choose Apply and open Evolve.",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "The engine holds the gas surface, with {value:counts.facets} facets."
+    },
+    "check.first": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "control:design.meshTargetCheck",
+      "title": "Check the coarse mesh",
+      "text": "In the Mesh panel, under Mesh target, set Target to 0.1 and Facet cap to 5000. Then choose Check mesh target.\n\nThe check relaxes the surface first and then measures it. It never refines.",
+      "hints": [
+        "The target is the longest free edge you accept.",
+        "The Mesh panel is under MESH > SIZING in the ribbon.",
+        "If the button is off, its tooltip says why."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#mesh-target",
+        "label": "User guide: Mesh target"
+      },
+      "try": {
+        "goal": "One finished mesh check.",
+        "criteria": [
+          {
+            "label": "Mesh check finished",
+            "event": "engine.commandSucceeded",
+            "command": "gui_converge_previous",
+            "wrong": "No mesh check has finished yet. Choose Check mesh target and wait for its verdict."
+          }
+        ]
+      },
+      "success": "The verdict is Incomplete: the energy has settled, but some free edges are longer than 0.1. The bars show how many."
+    },
+    "refine": {
+      "kind": "action",
+      "workspace": "Evolve",
+      "target": "evolve.refine",
+      "complete": "engine.refineSucceeded",
+      "title": "Refine once",
+      "text": "Choose Refine. It splits every edge in two, so the longest edge becomes about half as long.",
+      "hints": [
+        "Refine is on the Workflow toolbar. Ctrl+R refines from the keyboard."
+      ],
+      "success": "The mesh has {value:counts.facets} facets now. The last check measured another mesh, so the panel reads Outdated."
+    },
+    "check.again": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "control:design.meshTargetCheck",
+      "title": "Check the finer mesh",
+      "text": "The Mesh panel says the model changed after the check. Choose Check mesh target again, with the same target and cap.",
+      "hints": [
+        "An outdated check is not a result. Only a new check describes this mesh.",
+        "If the verdict is over the cap, set Facet cap back to 5000."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#mesh-target",
+        "label": "User guide: Compare two checks"
+      },
+      "try": {
+        "goal": "A finished check of the refined mesh.",
+        "criteria": [
+          {
+            "label": "Mesh check finished",
+            "event": "engine.commandSucceeded",
+            "command": "gui_converge_previous",
+            "wrong": "No mesh check has finished on this step yet. Choose Check mesh target."
+          },
+          {
+            "label": "Facets of the refined mesh",
+            "value": "counts.facets",
+            "above": 1000,
+            "wrong": "The mesh has {value} facets, so it is not refined. Choose Refine in Evolve, then check again."
+          }
+        ]
+      },
+      "success": "The verdict is Complete: the energy and the longest edge both pass. Outlined bars show the check before this one."
+    },
+    "cap": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "control:design.meshTargetCheck",
+      "title": "Set a smaller budget",
+      "text": "Facet cap is your budget: more facets take longer to solve. Set it to 1000, below the {value:counts.facets} facets of this mesh, and choose Check mesh target.",
+      "hints": [
+        "Only the cap changes. Leave Target at 0.1."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#mesh-target",
+        "label": "User guide: Mesh target"
+      },
+      "try": {
+        "goal": "A finished check with the smaller cap.",
+        "criteria": [
+          {
+            "label": "Mesh check finished",
+            "event": "engine.commandSucceeded",
+            "command": "gui_converge_previous",
+            "wrong": "No mesh check has finished on this step yet. Set Facet cap to 1000 and choose Check mesh target."
+          }
+        ]
+      },
+      "success": "The verdict is Incomplete again, although the edges are short enough. A mesh over its cap does not pass."
+    },
+    "budget": {
+      "kind": "quiz",
+      "workspace": "Design",
+      "title": "Plan a finer mesh",
+      "text": "This mesh has {value:counts.facets} facets, and Refine makes four of each: {value:4*counts.facets}. Its longest edge is a little under 0.1.",
+      "quiz": {
+        "type": "single",
+        "question": "You set Target to 0.05 and Facet cap to 5000, refine once and check. What is the verdict?",
+        "choices": [
+          {
+            "text": "Complete, because the edges are about 0.05.",
+            "feedback": "The edges may pass, but compare the new number of facets with the cap."
+          },
+          {
+            "text": "Incomplete, because the mesh is over the cap.",
+            "correct": true
+          },
+          {
+            "text": "The check refines until the target passes.",
+            "feedback": "The check relaxes and measures. It never refines."
+          }
+        ],
+        "explanation": "One more refine costs four times the facets, which is more than 5000. Raise the cap or accept a longer edge."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Mesh target reached",
+      "text": "You set a target and a budget, read a verdict, refined, and checked again. Next, Export a solid STL writes this kind of surface to a file."
+    }
+  }
+}

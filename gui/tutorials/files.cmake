@@ -19,6 +19,12 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/p5-elliptic/lesson.json
     tutorials/p5-elliptic/fixtures/p5-enddrop-seed.fe
     tutorials/p5-elliptic/fixtures/p5-enddrop-exercise.fe
+    tutorials/mesh-target/lesson.json
+    tutorials/mesh-target/gas-in-tank.evfd
+    tutorials/spin/lesson.json
+    tutorials/spin/gas-in-tank.evfd
+    tutorials/export-solid/lesson.json
+    tutorials/export-solid/gas-in-tank.evfd
     tutorials/se-fit/lesson.json
     tutorials/se-fit/se-fit-practice.evfd
     tutorials/se-fit/se-fit-workshop.evfd

@@ -297,7 +297,8 @@ UNIT_SUITE(tutorialBundled)
 {
     // Every lesson shipped in gui/tutorials loads with no diagnostic.
     const QStringList lessons = {":/tutorials/evolve-first-run.json", ":/tutorials/design-tour.json",
-                                 ":/tutorials/p5-elliptic/lesson.json", ":/tutorials/se-fit/lesson.json"};
+                                 ":/tutorials/p5-elliptic/lesson.json", ":/tutorials/se-fit/lesson.json",
+                                 ":/tutorials/mesh-target/lesson.json", ":/tutorials/spin/lesson.json", ":/tutorials/export-solid/lesson.json"};
     for (const auto &path : lessons) {
         QList<Diagnostic> d;
         const auto lesson = load(path, &d);

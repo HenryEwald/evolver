@@ -388,7 +388,8 @@ private:
     QWidget *targetControl(const QString &targetId) const;
     QString targetLabel(const QString &targetId) const;   // empty when it has no name
     void revealControl(const QString &targetId);
-    void seekDesignPanel(const QString &targetId, int index, quint64 token);
+    // `tab` is the page of the panel's own tabs to try; below 0 the panel as it is.
+    void seekDesignPanel(const QString &targetId, int index, quint64 token, int tab = -1, int firstTab = 0);
     QString howToReach(const QString &targetId) const;
     QString reach_, revealFailed_;    // the line shown; the target Show target could not raise
     bool reachCheck_ = false;         // a check after a window or form appeared is queued

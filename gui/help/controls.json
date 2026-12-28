@@ -39185,6 +39185,66 @@
       "since": "D-258"
     },
     {
+      "id": "global.tutorialOpen.mesh-target",
+      "object": "tutorialOpen.mesh-target",
+      "workspace": "global",
+      "title": "Reach a mesh target",
+      "short": "Open the tutorial: Reach a mesh target",
+      "what": "Opens a tutorial from Learn: \"Reach a mesh target\". Say how fine the mesh must be, check it, refine it and check again within a facet budget.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.spin",
+      "object": "tutorialOpen.spin",
+      "workspace": "global",
+      "title": "Add steady spin",
+      "short": "Open the tutorial: Add steady spin",
+      "what": "Opens a tutorial from Learn: \"Add steady spin\". Turn a design about an axis, see the axis in the view, and learn why Apply refuses it.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.export-solid",
+      "object": "tutorialOpen.export-solid",
+      "workspace": "global",
+      "title": "Export a solid STL",
+      "short": "Open the tutorial: Export a solid STL",
+      "what": "Opens a tutorial from Learn: \"Export a solid STL\". Write one body as a closed STL file, with its unit recorded beside it.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.tutorialOpen.tube-first-step",
       "object": "tutorialOpen.tube-first-step",
       "workspace": "global",

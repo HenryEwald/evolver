@@ -1870,10 +1870,11 @@ void Player::revealControl(const QString &targetId)
     });
 }
 
-void Player::seekDesignPanel(const QString &targetId, int index, quint64 token)
+void Player::seekDesignPanel(const QString &targetId, int index, quint64 token, int tab, int firstTab)
 {
     // A Design panel builds its controls when first shown, and the catalog
     // does not name the panel: open each unopened one until the control exists.
+    // Results builds each of its tabs when first shown, so those are tried too.
     static const QStringList panels = {"designFluidDock", "designMeshDock", "designStudyDock", "designResultsDock",
                                        "designResearchDock"};
     if (index >= panels.size()) {
@@ -1889,12 +1890,22 @@ void Player::seekDesignPanel(const QString &targetId, int index, quint64 token)
     const bool hidden = dock->isHidden();
     if (host_.revealDock) host_.revealDock(dock);
     else { dock->show(); dock->raise(); }
+    auto *pages = dock->findChild<QTabWidget *>();
+    if (tab >= 0 && pages) pages->setCurrentIndex(tab);
     // The panel renders on the turn after its tab becomes the visible one.
-    QTimer::singleShot(60, this, [this, targetId, index, token, dock, hidden] {
+    QTimer::singleShot(60, this, [this, targetId, index, token, dock, hidden, tab, firstTab] {
         if (token != session_.token() || targetId != viewedTarget()) return;
         if (targetControl(targetId)) {
             revealControl(targetId);
             return;
+        }
+        if (auto *pages = dock ? dock->findChild<QTabWidget *>() : nullptr) {
+            const int first = tab < 0 ? pages->currentIndex() : firstTab;
+            if (tab + 1 < pages->count()) {
+                seekDesignPanel(targetId, index, token, tab + 1, first);
+                return;
+            }
+            pages->setCurrentIndex(first);
         }
         if (dock && hidden) dock->hide();
         seekDesignPanel(targetId, index + 1, token);

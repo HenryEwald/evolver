@@ -6475,6 +6475,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Status: open
 
+### FIX-480: Export STL can take seconds to read a small surface
+
+- Date: 2026-12-28
+- Build: branch claude/learn, the Task 25 build
+- Kind: poor
+- Class: product
+- Origin: Learn Task 25 (export-solid tutorial)
+- Tried: regressions.ps1 -Routes learn-walk-split, alone. After Apply, Show target opens Results > Export STL for a surface of 408 facets.
+- Observed: Selection still reads All facets and the preview is empty for more than 8 s (8.4 s after the tour's last stop). Then the read ends and Body 1 is selected.
+- Expected: A surface this small is read in well under a second, or the panel says what it waits for.
+- Workaround: Wait. The tutorial says the read can take a few seconds.
+- Triage: cause not examined. `StlExportController::pump` waits for `engineIdle`, so another reader may hold the engine.
+- Status: open
+
 ### FIX-474: unit suite mcpPoolLaunchFailure fails now and then
 
 - Date: 2026-12-27
