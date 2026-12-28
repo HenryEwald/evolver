@@ -685,11 +685,11 @@ public:
         card->setStyleSheet(frameRule("QFrame#evolveStartCard",16)+
             primaryButtonRule("QPushButton#evolveStartCube")+
             QString("QFrame#evolveStartCard QLabel { background: transparent; border: none; }"
-                    "QPushButton#evolveStartOpen, QPushButton#evolveStartTutorial { background: %1;"
+                    "QPushButton#evolveStartOpen, QPushButton#evolveStartTutorial, QPushButton#evolveStartBrowse { background: %1;"
                     " border: 1px solid %2; border-radius: 12px; padding: 0; }"
-                    "QPushButton#evolveStartOpen:hover, QPushButton#evolveStartTutorial:hover { background: %3;"
+                    "QPushButton#evolveStartOpen:hover, QPushButton#evolveStartTutorial:hover, QPushButton#evolveStartBrowse:hover { background: %3;"
                     " border-color: %4; }"
-                    "QPushButton#evolveStartOpen:focus, QPushButton#evolveStartTutorial:focus { border: 2px solid %4; }"
+                    "QPushButton#evolveStartOpen:focus, QPushButton#evolveStartTutorial:focus, QPushButton#evolveStartBrowse:focus { border: 2px solid %4; }"
                     "QPushButton#evolveStartCube { padding: 0; }"
                     "QFrame#evolveStartDivider { background: %2; border: none; }")
                 .arg(rgba(withAlpha(t.raised,0.7)),rgba(withAlpha(t.text,0.12)),rgba(t.raised),
@@ -741,9 +741,13 @@ private:
         if(!card) return;
         // Measure with every line shown, then fold the secondary lines when
         // the full card would not fit with a 16 px margin.
-        for(auto w:secondary) w->setVisible(true);
-        const bool fits=card->sizeHint().height()+32<=height();
-        for(auto w:secondary) w->setVisible(fits);
+        // Each button is then as low as its one line allows.
+        const auto show=[this](bool all) {
+            for(auto w:secondary) w->setVisible(all);
+            for(auto b:card->findChildren<QPushButton *>()) b->setMinimumHeight(all?56:36);
+        };
+        show(true);
+        if(card->sizeHint().height()+32>height()) show(false);
     }
 };
 }
@@ -841,17 +845,24 @@ QWidget *Shell::buildEvolveStartPanel()
     connect(lesson,&QPushButton::clicked,this,[this] {
         findChild<QAction *>("tutorialOpen.evolve-first-run")->trigger();
     });
-    auto divider=new QFrame(card);
+    content->addSpacing(8);
+    auto browse=choice("evolveStartBrowse","graduation-cap","Browse tutorials","All tutorials, by tool, problem and topic",false);
+    connect(browse,&QPushButton::clicked,this,[this] { showLearn("home"); });
+    // In one widget, so that folding also takes its spacing away.
+    auto footer=new QWidget(card);
+    auto last=new QVBoxLayout(footer);
+    last->setContentsMargins(0,18,0,0);
+    last->setSpacing(12);
+    auto divider=new QFrame(footer);
     divider->setObjectName("evolveStartDivider");
     divider->setFixedHeight(1);
-    auto hint=label("Or drop a .fe or .dmp file anywhere on this view","muted",card);
+    auto hint=label("Or drop a .fe or .dmp file anywhere on this view","muted",footer);
     hint->setAlignment(Qt::AlignHCenter);
     hint->setWordWrap(true);
-    content->addSpacing(18);
-    content->addWidget(divider);
-    content->addSpacing(12);
-    content->addWidget(hint);
-    panel->secondary<<divider<<hint;
+    last->addWidget(divider);
+    last->addWidget(hint);
+    content->addWidget(footer);
+    panel->secondary<<footer;
     panel->restyle();
 
     layout->addStretch();

@@ -1,7 +1,7 @@
 // Guided tutorials (planning/gui/tutorial-preview/tutorial-system-plan.md,
 // milestone 2): the native player in the real window against the real engine.
 //
-//   1. Help > Tutorials lists the bundled lessons and Open lesson file.
+//   1. Help > Tutorials lists the first lessons and Open lesson file.
 //   2. Every catalog target resolves to a visible production control in its
 //      workspace, inside the window.
 //   3. An invalid lesson does not start; the dock names file, module and field.
@@ -96,8 +96,8 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
     if (menu) for (auto *a : menu->actions()) if (!a->isSeparator()) entries << a->text();
     log << "Help > Tutorials: " << entries.join(" | ") << '\n';
     check(menu && entries.contains("First run in Evolve") && entries.contains("Tour of the Design workspace")
-              && entries.contains("Open lesson file..."),
-          "Help > Tutorials lists both bundled lessons and Open lesson file");
+              && entries.contains("Open lesson file...") && entries.value(0) == "Open Learn",
+          "Help > Tutorials lists Open Learn, the first lessons and Open lesson file");
     // The engine attach retitles Help's information row; it once retitled
     // the first row, which hid the Tutorials submenu under that text.
     log << "Help > Tutorials title: " << (menu ? menu->menuAction()->text() : QString()) << '\n';
@@ -114,7 +114,7 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
             rows << results->item(i)->data(Qt::UserRole).toString();
         log << "search tutorial first run: " << rows.join(" | ") << '\n';
         check(rows.contains("tutorial:tutorialOpen.evolve-first-run"),
-              "the action search lists a bundled lesson as a Help > Tutorials row");
+              "the action search lists a bundled lesson");
         search->close();
     } else check(false, "the action search opens");
 

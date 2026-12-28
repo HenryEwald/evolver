@@ -5,6 +5,7 @@
 #include "../appsettings.h"
 #include "../settings/settingsstore.h"
 #include "tutorial/player.h"
+#include "learn/index.h"
 #include "learn/learnwindow.h"
 #include "assist/chatpanel.h"
 #include "tutorial/catalogview.h"
@@ -191,47 +192,24 @@ void Shell::buildTutorials(QMenu *help)
 
     auto menu = help->addMenu("&Tutorials");
     menu->setObjectName("tutorialMenu");
-    const QStringList bundled = {":/tutorials/evolve-first-run.json", ":/tutorials/design-tour.json",
-                                  ":/tutorials/editor-first-datafile.json", ":/tutorials/tube-first-step.json"};
-    for (const auto &path : bundled) {
-        const auto lesson = Tutorial::load(path, nullptr);
-        auto a = menu->addAction(lesson.valid() ? lesson.title : QFileInfo(path).completeBaseName());
-        a->setObjectName("tutorialOpen." + QFileInfo(path).completeBaseName());
-        if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
-        connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
+    auto learn = menu->addAction("Open Learn");
+    learn->setObjectName("tutorialOpenLearn");
+    learn->setToolTip("All tutorials, by tool, problem and topic");
+    connect(learn, &QAction::triggered, this, [this] { showLearn(); });
+    menu->addSeparator();
+    // D-297 Task 19: every bundled tutorial has an action, which the action
+    // search and the start card use. The menu holds only the Start here topic.
+    const auto &index = Learn::bundled();
+    for (const auto &entry : index.entries()) {
+        auto a = new QAction(entry.title, this);
+        a->setObjectName(Learn::openActionName(entry));
+        a->setToolTip(entry.summary);
+        connect(a, &QAction::triggered, this, [this, path = entry.path] { openTutorial(path); });
     }
-    for (const auto &path : {QString(":/tutorials/evolve-predict.json"), QString(":/tutorials/editor-repair.json"),
-                             QString(":/tutorials/evolve-transfer.json")}) {   // milestone 5
-        const auto lesson = Tutorial::load(path, nullptr);
-        auto a = menu->addAction(lesson.valid() ? lesson.title : QFileInfo(path).completeBaseName());
-        a->setObjectName("tutorialOpen." + QFileInfo(path).completeBaseName());
-        if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
-        connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
-    }
-    {   // Overlay coach (D-251): the Problem 5 lesson, a folder with its own fixtures.
-        const QString path = ":/tutorials/p5-elliptic/lesson.json";
-        const auto lesson = Tutorial::load(path, nullptr);
-        auto a = menu->addAction(lesson.valid() ? lesson.title : QString("Problem 5"));
-        a->setObjectName("tutorialOpen.p5-elliptic");
-        if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
-        connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
-    }
-    {   // SE-FIT: every new feature by hand, with sample files.
-        const QString path = ":/tutorials/se-fit/lesson.json";
-        const auto lesson = Tutorial::load(path, nullptr);
-        auto a = menu->addAction(lesson.valid() ? lesson.title : QString("SE-FIT features"));
-        a->setObjectName("tutorialOpen.se-fit");
-        if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
-        connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
-    }
-    {   // AAE 518 Project 5 course, bundled from research/aae518-project5 with its five datafiles.
-        const QString path = ":/tutorials/aae518-project5/project5-lesson.json";
-        const auto lesson = Tutorial::load(path, nullptr);
-        auto a = menu->addAction(lesson.valid() ? lesson.title : QString("Project 5 course"));
-        a->setObjectName("tutorialOpen.aae518-project5");
-        if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
-        connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
-    }
+    for (const auto &topic : index.topics())
+        if (topic.id == "start")
+            for (const auto &id : topic.lessons)
+                if (const auto *entry = index.find(id)) menu->addAction(findChild<QAction *>(Learn::openActionName(*entry)));
     menu->addSeparator();
     auto file = menu->addAction("Open lesson file...");
     file->setObjectName("tutorialOpenFile");

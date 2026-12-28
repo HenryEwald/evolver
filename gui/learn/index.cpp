@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <algorithm>
@@ -241,6 +242,13 @@ const Index &bundled()
         return built;
     }();
     return index;
+}
+
+QString openActionName(const Entry &entry)
+{
+    const QFileInfo file(entry.path);
+    const QString folder = file.path().section('/', -1);
+    return "tutorialOpen." + (folder == "tutorials" ? file.completeBaseName() : folder);
 }
 
 QList<Entry> libraryEntries(const QString &folder, const Index &bundled, QStringList *problems)

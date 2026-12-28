@@ -1086,6 +1086,69 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     check(window->isVisible() && window->currentId() == "evolve-predict" && again->text() == "Resume at step 3" && again->isVisible(),
           "Back to Learn shows the continued tutorial");
     window->hide();
+
+    // Task 19: the menu, the actions and the action search come from the index.
+    shell.tutorial->close();
+    QStringList names, expected{"tutorialOpenLearn", ""};
+    for (const auto &topic : index.topics())
+        if (topic.id == "start")
+            for (const auto &id : topic.lessons) expected << Learn::openActionName(*index.find(id));
+    expected << "" << "tutorialOpenFile" << "tutorialValidatePreview" << "tutorialAuthorCatalog";
+    if (auto *menu = shell.findChild<QMenu *>("tutorialMenu")) {
+        for (auto *a : menu->actions()) names << a->objectName();
+        menu->popup(shell.mapToGlobal(QPoint(200, 60)));
+        QTest::qWait(150);
+        menu->grab().save(out.filePath("tutorial-menu.png"));
+        menu->hide();
+    }
+    check(names == expected && expected.size() > 6, "Help > Tutorials: " + names.join(' '));
+    shell.findChild<QAction *>("tutorialOpenLearn")->trigger();
+    check(window->isVisible(), "Open Learn opens the window");
+    window->hide();
+    QStringList wrong;
+    for (const auto &e : index.entries()) {
+        auto *open = shell.findChild<QAction *>(Learn::openActionName(e));
+        if (open && open->parent() == &shell) open->trigger();
+        if (!open || open->parent() != &shell || shell.tutorial->session().lesson().id != e.id) wrong << e.id;
+        shell.tutorial->close();
+    }
+    check(wrong.isEmpty(), "every tutorial has its own action: " + wrong.join(' '));
+    shell.openActionSearch();
+    settle();
+    auto *finder = shell.findChild<QDialog *>("actionSearch");
+    auto *filter = finder ? finder->findChild<QLineEdit *>("actionSearchFilter") : nullptr;
+    auto *rows = finder ? finder->findChild<QListWidget *>("actionSearchResults") : nullptr;
+    check(filter && rows, "the action search opens");
+    if (filter && rows) {
+        auto row = [&](const QString &name) {
+            for (int i = 0; i < rows->count(); ++i)
+                if (rows->item(i)->data(Qt::UserRole).toString() == "tutorial:" + name) return rows->item(i);
+            return static_cast<QListWidgetItem *>(nullptr);
+        };
+        filter->setText("tutorial");
+        wrong.clear();
+        for (const auto &e : index.entries()) {
+            auto *item = row(Learn::openActionName(e));
+            const int level = Learn::levelNumber(e.level);
+            if (!item || !item->text().contains(e.title) || !item->text().endsWith("   Learn")
+                || (level && !item->text().contains(Learn::levelWord(level) + " tutorial"))) wrong << e.id;
+        }
+        check(wrong.isEmpty(), "the action search lists every tutorial with its level and place: " + wrong.join(' '));
+        check(row("tutorialOpenFile") && row("tutorialAuthorCatalog"), "it also lists the author's menu rows");
+        settle();
+        finder->grab().save(out.filePath("action-search.png"));
+        // One that is not in the menu.
+        filter->setText("diagnose repair");
+        auto *repair = row("tutorialOpen.editor-repair");
+        check(repair, "a tutorial outside the menu is found");
+        if (repair) {
+            rows->setCurrentItem(repair);
+            QTest::keyClick(rows, Qt::Key_Return);
+            settle();
+            check(shell.tutorial->session().lesson().id == "editor-repair", "Enter opens it");
+        } else finder->close();
+        shell.tutorial->close();
+    }
     log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return passed ? 0 : 1;
 }

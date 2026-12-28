@@ -55,7 +55,7 @@ model; Edit > Preferences > Start in switches between Design (default) and Explo
 Evolve. `--model` and every route keep the Explore start (RD-17, D-174).
 
 When Evolve reaches the file-name prompt with no model, **Start evolving**
-offers **Try the cube**, **Open a model**, and **Start the tutorial**. The
+offers **Try the cube**, **Open a model**, **Start the tutorial** and **Browse tutorials**. The
 cube opens the bundled `cube.fe` through the usual model-opening path. The
 tutorial opens the **First run in Evolve** lesson introduction. The panel
 gives way to the viewport as soon as the engine accepts the load.
@@ -3159,7 +3159,9 @@ command text and parsers are pure functions in `criticalpoint.cpp` (namespace
 
 ## Guided tutorials
 
-Help > Tutorials opens a lesson in the Tutorial dock (milestone 2 of
+Help > Tutorials lists the Start here topic; every bundled tutorial has an action
+`tutorialOpen.<file or folder name>`, made from the index behind Learn, which the
+action search lists. A tutorial opens on the coach card or in the Tutorial dock (milestone 2 of
 `planning/gui/tutorial-preview/tutorial-system-plan.md`, D-246). The lesson
 format and the target and event catalog are described in `tutorials/README.md`.
 The loader, validator and session controller are pure logic in `tutorial/`

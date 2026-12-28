@@ -38870,14 +38870,14 @@
       "object": "tutorialOpen.aae518-project5",
       "workspace": "global",
       "title": "Project 5 course",
-      "short": "Open the lesson: Project 5 course",
-      "what": "Help > Tutorials: opens the bundled lesson \"Project 5 course\". Learn the zero-gravity capillary problem, read the submitted plug datafile line by line, run it, and solve and interpret all five Project 5 cases.",
+      "short": "Open the tutorial: Project 5 course",
+      "what": "Opens a tutorial from Learn: \"Project 5 course\". Learn the zero-gravity capillary problem, read the submitted plug datafile line by line, run it, and solve and interpret all five Project 5 cases.",
       "sources": [
-        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/learn/index.cpp:tutorialOpen",
         "gui/user-guide.html#tutorials"
       ],
       "act": "trigger",
-      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "how": "Choose it in Learn. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -38890,14 +38890,14 @@
       "object": "tutorialOpen.design-tour",
       "workspace": "global",
       "title": "Tour of the Design workspace",
-      "short": "Open the lesson: Tour of the Design workspace",
-      "what": "Help > Tutorials: opens the bundled lesson \"Tour of the Design workspace\". Find the parts of Design that build a fluid model.",
+      "short": "Open the tutorial: Tour of the Design workspace",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"Tour of the Design workspace\". Find the parts of Design that build a fluid model.",
       "sources": [
-        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/learn/index.cpp:tutorialOpen",
         "gui/user-guide.html#tutorials"
       ],
       "act": "trigger",
-      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -38910,14 +38910,14 @@
       "object": "tutorialOpen.editor-first-datafile",
       "workspace": "global",
       "title": "Complete a cube datafile",
-      "short": "Open the lesson: Complete a cube datafile",
-      "what": "Help > Tutorials: opens the bundled lesson \"Complete a cube datafile\". Fill in two blanks in a practice datafile and check it with a disposable engine.",
+      "short": "Open the tutorial: Complete a cube datafile",
+      "what": "Opens a tutorial from Learn: \"Complete a cube datafile\". Fill in two blanks in a practice datafile and check it with a disposable engine.",
       "sources": [
-        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/learn/index.cpp:tutorialOpen",
         "gui/user-guide.html#tutorials"
       ],
       "act": "trigger",
-      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "how": "Choose it in Learn. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -38930,14 +38930,14 @@
       "object": "tutorialOpen.editor-repair",
       "workspace": "global",
       "title": "Diagnose and repair a datafile",
-      "short": "Open the lesson: Diagnose and repair a datafile",
-      "what": "Help > Tutorials: opens the bundled lesson \"Diagnose and repair a datafile\". Find a broken vertex reference with the Problems list, fix it, and recheck it in a disposable engine.",
+      "short": "Open the tutorial: Diagnose and repair a datafile",
+      "what": "Opens a tutorial from Learn: \"Diagnose and repair a datafile\". Find a broken vertex reference with the Problems list, fix it, and recheck it in a disposable engine.",
       "sources": [
-        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/learn/index.cpp:tutorialOpen",
         "gui/user-guide.html#tutorials"
       ],
       "act": "trigger",
-      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "how": "Choose it in Learn. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -38950,14 +38950,14 @@
       "object": "tutorialOpen.evolve-first-run",
       "workspace": "global",
       "title": "First run in Evolve",
-      "short": "Open the lesson: First run in Evolve",
-      "what": "Help > Tutorials: opens the bundled lesson \"First run in Evolve\". Load a practice cube, take one iteration and run ten more.",
+      "short": "Open the tutorial: First run in Evolve",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"First run in Evolve\". Load a practice cube, take one iteration and run ten more.",
       "sources": [
-        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/learn/index.cpp:tutorialOpen",
         "gui/user-guide.html#tutorials"
       ],
       "act": "trigger",
-      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -38970,14 +38970,14 @@
       "object": "tutorialOpen.evolve-predict",
       "workspace": "global",
       "title": "Predict, run, explain",
-      "short": "Open the lesson: Predict, run, explain",
-      "what": "Help > Tutorials: opens the bundled lesson \"Predict, run, explain\". Predict how the energy of a practice cube changes, run it, and compare with what the engine reports.",
+      "short": "Open the tutorial: Predict, run, explain",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"Predict, run, explain\". Predict how the energy of a practice cube changes, run it, and compare with what the engine reports.",
       "sources": [
-        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/learn/index.cpp:tutorialOpen",
         "gui/user-guide.html#tutorials"
       ],
       "act": "trigger",
-      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -38990,14 +38990,14 @@
       "object": "tutorialOpen.evolve-transfer",
       "workspace": "global",
       "title": "Refine and run on your own",
-      "short": "Open the lesson: Refine and run on your own",
-      "what": "Help > Tutorials: opens the bundled lesson \"Refine and run on your own\". Refine and run a cube with guidance, then repeat it on a fresh cube with the labels hidden.",
+      "short": "Open the tutorial: Refine and run on your own",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"Refine and run on your own\". Refine and run a cube with guidance, then repeat it on a fresh cube with the labels hidden.",
       "sources": [
-        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/learn/index.cpp:tutorialOpen",
         "gui/user-guide.html#tutorials"
       ],
       "act": "trigger",
-      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -39010,14 +39010,14 @@
       "object": "tutorialOpen.p5-elliptic",
       "workspace": "global",
       "title": "Problem 5: an end drop in an elliptic tube",
-      "short": "Open the lesson: Problem 5: an end drop in an elliptic tube",
-      "what": "Help > Tutorials: opens the bundled lesson \"Problem 5: an end drop in an elliptic tube\". Set up the AR 1.5, 40 degree elliptic tube, complete its datafile, solve the end drop at V* = 0.5 and check it against the Problem 5 report.",
+      "short": "Open the tutorial: Problem 5: an end drop in an elliptic tube",
+      "what": "Opens a tutorial from Learn: \"Problem 5: an end drop in an elliptic tube\". Set up the AR 1.5, 40 degree elliptic tube, complete its datafile, solve the end drop at V* = 0.5 and check it against the Problem 5 report.",
       "sources": [
-        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/learn/index.cpp:tutorialOpen",
         "gui/user-guide.html#tutorials"
       ],
       "act": "trigger",
-      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "how": "Choose it in Learn. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -39030,20 +39030,40 @@
       "object": "tutorialOpen.tube-first-step",
       "workspace": "global",
       "title": "From design to first iteration",
-      "short": "Open the lesson: From design to first iteration",
-      "what": "Help > Tutorials: opens the bundled lesson \"From design to first iteration\". Take a tube design through Design, Editor and Evolve, and run its first iteration.",
+      "short": "Open the tutorial: From design to first iteration",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"From design to first iteration\". Take a tube design through Design, Editor and Evolve, and run its first iteration.",
       "sources": [
-        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/learn/index.cpp:tutorialOpen",
         "gui/user-guide.html#tutorials"
       ],
       "act": "trigger",
-      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
       "undo": "none",
       "manual": "../gui/user-guide.html#tutorials",
       "since": "D-258"
+    },
+    {
+      "id": "global.tutorialOpenLearn",
+      "object": "tutorialOpenLearn",
+      "workspace": "global",
+      "title": "Open Learn",
+      "short": "Open tutorials and help for every tool.",
+      "what": "Opens the Learn window from Help > Tutorials. The menu lists only the first tutorials; Learn has them all.",
+      "sources": [
+        "gui/tutorial/tutorialshell.cpp:tutorialOpenLearn",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Help > Tutorials > Open Learn. Esc closes the window. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
     },
     {
       "id": "global.tutorialOpenFile",

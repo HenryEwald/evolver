@@ -64,6 +64,11 @@ private:
 // Every lesson under :/tutorials, built at first use. Problems are logged.
 const Index &bundled();
 
+// The main window's action that opens a bundled tutorial, "tutorialOpen." and
+// its file's name, or its folder's when it has one of its own. For the course
+// and Problem 5 this differs from the id.
+QString openActionName(const Entry &entry);
+
 // The user's own tutorials, <folder>/<id>/lesson.json, by title. Read from disk
 // on each call. One that does not load, or has the id of a bundled or earlier
 // one, is left out: `problems` says why, or the log does, once for each fault.

@@ -138,7 +138,7 @@ int verifyTutorialSeFit(Shell &shell, Engine &engine, const QString &directory)
     constexpr int evolve = 0, design = 1;
 
     // 1. Start: the design opens and the sample files sit beside it.
-    check(shell.findChild<QAction *>("tutorialOpen.se-fit") != nullptr, "Help > Tutorials lists the lesson");
+    check(shell.findChild<QAction *>("tutorialOpen.se-fit") != nullptr, "the main window has the lesson's action");
     if (!check(player->open(":/tutorials/se-fit/lesson.json"), "the bundled lesson opens")) return finish();
     QTest::qWait(300);
     QTest::mouseClick(primary, Qt::LeftButton);

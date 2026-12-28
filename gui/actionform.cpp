@@ -10,6 +10,8 @@
 #include "actions.h"
 #include "theme.h"
 #include "engine.h"
+#include "learn/index.h"
+#include "learn/levelbadge.h"
 #include "shell.h"
 #include "feedback.h"
 #include "motionstyle.h"
@@ -523,21 +525,28 @@ ActionSearch::ActionSearch(Shell *owner,QWidget *parent)
             results->addItem(item);
         }
         // Guided tutorials are GUI-local, not engine operations, so they are
-        // not registry actions; their Help > Tutorials rows are listed after
-        // the registry hits and run the same menu action.
+        // not registry actions. They come after the registry hits, from the
+        // index behind Learn, then the other Help > Tutorials rows.
         auto menu=shell?shell->findChild<QMenu *>("tutorialMenu"):nullptr;
         const auto terms=filter->text().simplified().toLower().split(' ',Qt::SkipEmptyParts);
-        for(auto entry : menu?menu->actions():QList<QAction *>()) {
-            if(entry->isSeparator() || !entry->objectName().startsWith("tutorial")) continue;
-            const auto title=QString(entry->text()).remove('&');
-            const auto haystack=(title+' '+entry->toolTip()+" tutorial lesson help").toLower();
-            bool all=true;
-            for(const auto &term : terms) if(!haystack.contains(term)) { all=false; break; }
-            if(!all) continue;
-            auto item=new QListWidgetItem(QString("%1   [Tutorial]   Help > Tutorials").arg(title));
-            item->setData(Qt::UserRole,"tutorial:"+entry->objectName());
-            item->setToolTip(entry->toolTip().isEmpty()?title:entry->toolTip());
+        auto tutorialRow=[&](const QString &name,const QString &title,const QString &tip,
+                             const QString &kind,const QString &place) {
+            const auto haystack=(title+' '+tip+' '+kind+" tutorial lesson learn help").toLower();
+            for(const auto &term : terms) if(!haystack.contains(term)) return;
+            auto item=new QListWidgetItem(QString("%1   [%2]   %3").arg(title,kind,place));
+            item->setData(Qt::UserRole,"tutorial:"+name);
+            item->setToolTip(tip.isEmpty()?title:tip);
             results->addItem(item);
+        };
+        for(const auto &entry : Learn::bundled().entries()) {
+            const int level=Learn::levelNumber(entry.level);
+            tutorialRow(Learn::openActionName(entry),entry.title,entry.summary,
+                        level?Learn::levelWord(level)+" tutorial":QString("Tutorial"),"Learn");
+        }
+        for(auto entry : menu?menu->actions():QList<QAction *>()) {
+            const auto name=entry->objectName();
+            if(name.startsWith("tutorial") && !name.startsWith("tutorialOpen."))
+                tutorialRow(name,QString(entry->text()).remove('&'),entry->toolTip(),"Tutorial","Help > Tutorials");
         }
         // D-275 Task 25: settings after the operations, under a "Settings"
         // header, ranked by the Settings window's search. A Bool row toggles
