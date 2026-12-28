@@ -38247,7 +38247,7 @@
       "workspace": "global",
       "title": "Context action",
       "short": "Show target, open a workspace or a practice copy.",
-      "what": "Shown when the step cannot go on as things are. Its text says what it does: Show target, Open a workspace, Open the practice model, Open a fresh practice copy or Return to the current step.",
+      "what": "Shown when the step cannot go on as things are. Its text says what it does: Show target, Open a workspace, Open the practice model, Open a fresh practice copy, Skip a step you already know or Return to the current step.",
       "sources": [
         "gui/tutorial/player.cpp:tutorialContextButton",
         "gui/user-guide.html#tutorials"
@@ -38556,6 +38556,86 @@
         "gui/user-guide.html#tutorials"
       ],
       "how": "Click it, or press Enter while it has the focus, to see its details. You can start a tutorial without doing the earlier ones. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.coachSkip",
+      "object": "coachSkip",
+      "workspace": "global",
+      "title": "Skip a known step",
+      "short": "Pass a step that teaches what you already know.",
+      "what": "On a tutorial step whose skills you have shown before: passes the step, or the whole part of the tutorial it begins. The last card lists it as skipped, known.",
+      "sources": [
+        "gui/tutorial/card.cpp:coachSkip",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it to go on after the known part. Choose Do it anyway to see the step as usual. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialSkipAnyway",
+      "object": "tutorialSkipAnyway",
+      "workspace": "global",
+      "title": "Do it anyway",
+      "short": "Do a step although you already know it.",
+      "what": "In the Tutorial panel, on a step whose skills you have shown before: shows the step as usual.",
+      "sources": [
+        "gui/tutorial/player.cpp:tutorialSkipAnyway",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it to do the step. The Skip button above it passes the step instead. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.coachNextLesson",
+      "object": "coachNextLesson",
+      "workspace": "global",
+      "title": "Next tutorial",
+      "short": "See the tutorial that comes next.",
+      "what": "On the last card of a tutorial: names the next one in its topic, or another you are ready for.",
+      "sources": [
+        "gui/tutorial/playercard.cpp:coachNextLesson",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it to open Learn at that tutorial, where you can start it. After a tutorial on your own model or design it first asks whether to put your work back.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.coachBackToLearn",
+      "object": "coachBackToLearn",
+      "workspace": "global",
+      "title": "Back to Learn",
+      "short": "Close the finished tutorial and open Learn.",
+      "what": "On the last card of a tutorial: closes the tutorial and opens the Learn window.",
+      "sources": [
+        "gui/tutorial/playercard.cpp:coachBackToLearn",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it to look for another tutorial. After a tutorial on your own model or design it first asks whether to put your work back.",
       "effects": [
         "none"
       ],

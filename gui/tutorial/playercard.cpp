@@ -6,6 +6,7 @@
 #include "tutorial/player.h"
 #include "../appsettings.h"
 #include "tutorial/card.h"
+#include "learn/index.h"
 #include "tutorial/coach.h"
 #include "tutorial/lessonmap.h"
 #include "tutorial/quizview.h"
@@ -134,6 +135,7 @@ void Player::buildCard()
         if (session_.state() == Session::State::Active || session_.state() == Session::State::Paused) togglePause();
     };
     card_->onRestore = [this] { askRestore(false, false); };
+    card_->onSkip = [this] { skipKnown(); };
     card_->onMap = [this] { toggleMap(); };
     card_->onLink = [this](const QString &url) {
         if (auto open = openUrl) open(url);
@@ -335,7 +337,7 @@ void Player::updateChip()
     if (!host_.lessonChip) return;
     const auto &l = session_.lesson();
     const bool show = cardOpen_ && !guide_ && l.valid() && session_.state() != Session::State::Exited;
-    host_.lessonChip(l.title, session_.completedCount(), int(l.steps.size()), show);
+    host_.lessonChip(l.title, session_.passedCount(), int(l.steps.size()), show);
 }
 
 void Player::renderPill()
@@ -387,6 +389,7 @@ void Player::renderCard()
             const StepHelp h = session_.help(i);
             if (r.current && session_.state() == Session::State::Active) r.state = "current";
             else if (session_.completed(i)) r.state = h.retries > 0 ? "retried" : session_.assisted(i) ? "with help" : "done";
+            else if (session_.skipped(i)) r.state = "skipped";
             r.reachable = session_.state() != Session::State::Intro && i <= session_.current();
             rows << r;
         }
@@ -425,6 +428,7 @@ void Player::renderCard()
         actNextBlank_ = actProblem_ = actRestore_ = nullptr;
         actQuiz_ = nullptr;
         actTry_ = nullptr;
+        actNext_ = nullptr;
         predictChoice_.clear();
     }
     QWidget *activity = rebuild ? new QWidget : card_->activity();
@@ -485,7 +489,25 @@ void Player::renderCard()
         if (onDesign_) lines << "<br>" + (!back.changed ? QString("Your design is as it was before the tutorial.") : back.why.isEmpty()
                                           ? QString("Undo the tutorial's changes takes them back all at once. Redo in Design brings them back.") : back.why.toHtmlEscaped());
         else if (own_) lines << "<br>Your model from before the tutorial is in the checkpoint \"" + ownLabel_.toHtmlEscaped() + "\".";
+        if (const auto skills = gainedSkills(); !skills.isEmpty())
+            lines << "<br><b>Skills from this tutorial</b>" << skills.join("\n").toHtmlEscaped().split('\n');
         card_->setText(lines.join("<br>"));
+        const auto *next = nextLesson();
+        if (rebuild) {
+            // What comes next: Learn, at the next tutorial or at this one.
+            actNext_ = cardButton("coachNextLesson", QString());
+            connect(actNext_, &QPushButton::clicked, this, [this] {
+                if (const auto *e = nextLesson()) leave(true, e->id);
+            });
+            layout->addWidget(actNext_, 0, Qt::AlignLeft);
+            auto *learn = cardButton("coachBackToLearn", "Back to Learn");
+            connect(learn, &QPushButton::clicked, this, [this] { leave(true); });
+            layout->addWidget(learn, 0, Qt::AlignLeft);
+        }
+        if (actNext_) {
+            actNext_->setText(next ? "Next: " + QString(next->title).replace('&', "&&") : QString());
+            actNext_->setVisible(next);
+        }
         if (own_) restore = !onDesign_ ? "Put my model back" : back.changed && back.why.isEmpty() ? "Undo the tutorial's changes" : "";
         card_->setPrimary(own_ && (!onDesign_ || back.changed) ? "Keep the changes" : "Finish", true);
         primaryAction_ = [this] { close(); };
@@ -493,7 +515,7 @@ void Player::renderCard()
     } else if (s) {
         // A tour's stops fill its step's share of the progress bar.
         const double share = current && !s->stops.isEmpty() ? double(session_.stop()) / s->stops.size() : 0;
-        card_->setStep(session_.viewed() + 1, total, kind, (session_.completedCount() + share) / qMax(1, total));
+        card_->setStep(session_.viewed() + 1, total, kind, (session_.passedCount() + share) / qMax(1, total));
         if (guide_) card_->setStepLabel("Quick guide");
         card_->setTitle(s->title);
         card_->setText(rich(filled(s->text)));
@@ -515,6 +537,12 @@ void Player::renderCard()
             primaryAction_ = [this] {
                 if (const auto *step = session_.currentStep()) host_.selectWorkspace(step->workspace);
             };
+            break;
+        case Context::Known:
+            fbState = Card::Feedback::Info;
+            fbText = skipText();
+            card_->setPrimary("Do it anyway", true);
+            primaryAction_ = [this] { doAnyway(); };
             break;
         case Context::Model:
         case Context::Document:
@@ -722,7 +750,7 @@ void Player::renderCard()
             }
         }
         // Progressive help: hints, then the manual, then the solution.
-        if (current) {
+        if (current && context_ != Context::Known) {
             if (!s->hints.isEmpty() && session_.hintsShown() < s->hints.size()) {
                 help << (session_.hintsShown() > 0 ? "Another hint" : "Hint");
                 helpActions_ << [this] { showHint(); };
@@ -773,6 +801,7 @@ void Player::renderCard()
         help.clear();
         helpActions_.clear();
     }
+    card_->setSkip(s && context_ == Context::Known);
     card_->setRestore(restoring_ ? QString() : restore);
     card_->setReach(reach_.isEmpty() ? QString() : "<b>How to reach it:</b> " + rich(reach_));
     card_->setHelp(help);

@@ -76,6 +76,19 @@ UNIT_SUITE(learnProgress)
         h.nextHint();
         h.continueStep();
         u.check(Learn::earnedSkills(h, 0) == QStringList{"first"}, "a hint does not take the skill away");
+        Session k(l);
+        k.start();
+        k.skip(1);
+        u.check(Learn::earnedSkills(k, 0).isEmpty(), "a skipped step shows no skill");
+        k.continueStep();
+        k.skip(1);
+        u.check(Learn::earnedSkills(k, 2) == l.skills, "skipping the last step still finishes the lesson");
+        u.check(Learn::shownSkills(k) == QStringList({"whole", "third", "second"}),
+                "the last card names only the skills that were shown");
+        Session all(l);
+        all.start();
+        all.skip(3);
+        u.check(all.state() == Session::State::Finished && Learn::shownSkills(all).isEmpty(), "a lesson that was only skipped shows none");
     }
 
     // Finished, then edited, then started again.

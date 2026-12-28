@@ -10,7 +10,7 @@ prerequisites and practice source of each planned lesson.
 - One goal, stated in `objective`, and 4 to 9 steps.
 - At least one step that the learner's own result decides: `try`, `challenge`,
   `predict` or `quiz`.
-- A last step of kind `recap` that names the next tutorial.
+- A last step of kind `recap` that names the next tutorial. The last card adds the skills shown and a button for the next tutorial by itself.
 - `format_version` 3, with `category`, `group`, `icon`, `level`, `minutes`,
   `skills` and `tools`. `minutes` is a learner's time, not the walk's.
 - A problem's `icon` is the drawing on its card: `ev-shape-drop` (`sessile`),

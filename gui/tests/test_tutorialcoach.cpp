@@ -184,13 +184,23 @@ UNIT_SUITE(tutorialFormat3)
             "skills, tools, problems, prerequisites and runs_on are read");
     u.check(l.offerOn.size() == 1 && l.offerOn[0].source == "engine-error" && l.offerOn[0].match == "singular.*matrix",
             "offer_on is read");
-    u.check(!l.steps.isEmpty() && l.steps[0].skill == "a" && l.steps[0].skipIf == QStringList({"b", "c"}),
+    u.check(!l.steps.isEmpty() && l.steps[0].skill == "a" && l.steps[0].skips.size() == 1
+                && l.steps[0].skips[0].id == "s" && l.steps[0].skips[0].skills == QStringList({"b", "c"}),
             "a step's skill and skip_if are read");
     const QString group = R"({"skip_if": ["g"], "steps": [{"id": "one", "kind": "read", "title": "T", "text": "x", "skip_if": ["h", "g"]},
                              {"id": "two", "kind": "read", "title": "T", "text": "x"}]})";
     l = loadV(QString(), group, &d);
-    u.check(l.valid() && l.steps.size() == 2 && l.steps[0].skipIf == QStringList({"g", "h"})
-                && l.steps[1].skipIf == QStringList{"g"}, "a group's skip_if covers its steps");
+    u.check(l.valid() && l.steps.size() == 2 && l.steps[0].skips.size() == 2 && l.steps[0].skips[0].id == "s"
+                && l.steps[0].skips[0].skills == QStringList{"g"} && l.steps[0].skips[1].skills == QStringList({"h", "g"})
+                && l.steps[1].skips.size() == 1 && l.steps[1].skips[0].id == "s", "a group's skip_if covers its steps");
+    for (const char *complete : {"model.loaded", "design.detachedDocumentOpened", "evolve.appliedDocumentShown", "evolve.appliedPracticeShown"}) {
+        l = loadV(QString(), QString(R"({"kind": "action", "title": "T", "text": "x", "complete": "%1", "skip_if": ["a"]})").arg(complete), &d);
+        u.check(!l.valid() && says(d, "skip_if", "later steps depend"), QString("skip_if is refused on a step that opens a document: %1").arg(complete));
+    }
+    l = loadV(QString(), R"({"skip_if": ["g"], "steps": [{"id": "one", "kind": "read", "title": "T", "text": "x"},
+                             {"id": "two", "kind": "predict", "title": "T", "text": "x", "complete": "prediction.explained",
+                              "predict": {"question": "q", "value": "total_energy", "answer": "decrease"}}]})", &d);
+    u.check(!l.valid() && says(d, "skip_if", "prediction"), "a group with a prediction cannot be skipped");
     auto on = [&](const char *workspace) {
         return loadV(QString(), QString(R"({"steps": [{"id": "one", "kind": "read", "title": "T", "text": "x"},
                      {"id": "two", "kind": "read", "title": "T", "text": "x", "workspace": "%1"}]})").arg(workspace), &d).onDesign();
@@ -203,7 +213,7 @@ UNIT_SUITE(tutorialFormat3)
         l = loadV(QString(), step, &d, version);
         u.check(l.valid() && l.formatVersion == version && l.category.isEmpty() && l.minutes == 0 && l.skills.isEmpty()
                     && l.offerOn.isEmpty() && l.runsOn == QStringList{"practice"} && l.steps[0].skill.isEmpty()
-                    && l.steps[0].skipIf.isEmpty(), QString("a version %1 file is unchanged").arg(version));
+                    && l.steps[0].skips.isEmpty(), QString("a version %1 file is unchanged").arg(version));
         for (const auto &f : version3LessonFields()) {
             l = loadV("\"" + f + "\": 1,", step, &d, version);
             u.check(!l.valid() && says(d, f, needs), QString("a version %1 file cannot use %2").arg(version).arg(f));

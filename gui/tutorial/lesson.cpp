@@ -304,7 +304,7 @@ struct Loader {
     QStringList order;                   // every file read, in order
     QCryptographicHash hash{QCryptographicHash::Sha256};
     QStringList stack;                   // module keys being expanded
-    QStringList skipStack;               // skip_if of the groups being expanded
+    QList<SkipScope> skipStack;          // skip_if of the groups being expanded
     QSet<QString> instanceIds;
     Lesson lesson;
 
@@ -510,13 +510,12 @@ struct Loader {
             if (version < 3 && o.contains(f))
                 error(path, moduleId, instance, f,
                       QString("needs format_version 3 (this file is version %1)").arg(version));
-        s.skipIf = skipStack;
+        s.skips = skipStack;
         if (version >= 3) {
             s.skill = str("skill", false);
             if (o.contains("skill") && o.value("skill").isString() && s.skill.trimmed().isEmpty())
                 error(path, moduleId, instance, "skill", "must not be empty");
-            s.skipIf << stringList(o, "skip_if", path, moduleId, instance);
-            s.skipIf.removeDuplicates();
+            if (o.contains("skip_if")) s.skips << SkipScope{instance, stringList(o, "skip_if", path, moduleId, instance)};
         }
         if (version >= 2) {
             s.kind = str("kind", true);
@@ -919,7 +918,7 @@ struct Loader {
             if (version < 3)
                 error(path, id, QString(), "skip_if",
                       QString("needs format_version 3 (this file is version %1)").arg(version));
-            else skipStack << stringList(o, "skip_if", path, id, QString());
+            else skipStack << SkipScope{instance, stringList(o, "skip_if", path, id, QString())};
         }
         int n = 0;
         for (const auto item : steps.toArray()) {
@@ -1038,7 +1037,20 @@ Lesson load(const QString &lessonPath, QList<Diagnostic> *diagnostics, const Fil
     // Milestone 4: events and exercises that depend on an earlier step or on
     // the practice design, checked once the order of the steps is known.
     bool detachedBefore = false, exerciseBefore = false;
+    const Step *lastExercise = nullptr;
+    // D-297 Task 23: a step the learner may skip must leave nothing that later steps need.
+    auto needed = [&](const Step &s, const QString &why) {
+        if (!s.skips.isEmpty()) loader.error(s.source, s.moduleId, s.instanceId, "skip_if", "later steps depend on this step: " + why);
+    };
+    static const QStringList opening = {"model.loaded", "design.detachedDocumentOpened", "evolve.appliedDocumentShown",
+                                        "evolve.appliedPracticeShown"};
     for (const auto &s : lesson.steps) {
+        if (!s.tryIt.checkpoint.isEmpty()) needed(s, "it uses a checkpoint");
+        if (s.predict.present()) needed(s, "its prediction runs the model");
+        if (opening.contains(s.complete)) needed(s, "\"" + s.complete + "\" opens a document or model");
+        if (s.complete == "evolve.appliedPracticeShown" && lastExercise)
+            needed(*lastExercise, "its practice copy is applied in \"" + s.instanceId + "\"");
+        if (s.exercise.present()) lastExercise = &s;
         if (s.complete == "design.detachedDocumentOpened" && lesson.practiceDesign.isEmpty())
             loader.error(s.source, s.moduleId, s.instanceId, "complete",
                          "\"design.detachedDocumentOpened\" needs the lesson's practice.design");

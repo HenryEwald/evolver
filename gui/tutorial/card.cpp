@@ -229,6 +229,14 @@ Card::Card(QWidget *window) : QFrame(window)
     connect(restore_, &QPushButton::clicked, this, [this] {
         if (onRestore) onRestore();
     });
+    skip_ = new QPushButton("Skip");
+    skip_->setObjectName("coachSkip");
+    skip_->setFlat(true);
+    skip_->hide();
+    foot->addWidget(skip_);
+    connect(skip_, &QPushButton::clicked, this, [this] {
+        if (onSkip) onSkip();
+    });
     primary_ = new QPushButton;
     primary_->setObjectName("tutorialCardPrimary");
     foot->addWidget(primary_);
@@ -359,6 +367,11 @@ void Card::setRestore(const QString &text)
 {
     if (!text.isEmpty()) restore_->setText(text);
     restore_->setVisible(!text.isEmpty());
+}
+
+void Card::setSkip(bool visible)
+{
+    skip_->setVisible(visible);
 }
 
 void Card::setHelp(const QStringList &labels)

@@ -60,7 +60,10 @@ const Entry *latestFinished(const Index &, const Progress &);
 
 // The skills shown by completing `step`, asked just after the session took its
 // completion: the step's own unless its solution or answer was shown, and the
-// lesson's when that finished it.
+// lesson's when that finished it. A skipped step shows none of its own, and a
+// lesson that was only skipped shows none either.
 QStringList earnedSkills(const Tutorial::Session &, int step);
+// All of them for a finished run, for the last card.
+QStringList shownSkills(const Tutorial::Session &);
 
 } // namespace Learn

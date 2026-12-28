@@ -184,6 +184,11 @@ void Player::build()
     contextButton_->setObjectName("tutorialContextButton");
     Theme::setRole(contextButton_, "command", "target");
     v->addWidget(contextButton_, 0, Qt::AlignLeft);
+    anywayButton_ = new QPushButton("Do it anyway");
+    anywayButton_->setObjectName("tutorialSkipAnyway");
+    Theme::setRole(anywayButton_, "command", "play");
+    connect(anywayButton_, &QPushButton::clicked, this, [this] { doAnyway(); });
+    v->addWidget(anywayButton_, 0, Qt::AlignLeft);
     notes_ = new QListWidget;
     notes_->setObjectName("tutorialNotes");
     notes_->setAccessibleName("Explanations for the highlighted controls");
@@ -470,6 +475,9 @@ void Player::runContext()
     case Context::Review:
         returnToCurrent();
         break;
+    case Context::Known:
+        skipKnown();
+        return;
     case Context::None:
         break;
     }
@@ -680,6 +688,7 @@ bool Player::begin(bool resuming, int from)
     session_ = Session(lesson);
     if (resuming) session_.restore(saved);
     if (session_.state() != Session::State::Active) session_.start(qBound(0, from, int(lesson.steps.size()) - 1));
+    if (!resumeExercise_.isEmpty()) session_.declineSkip();   // the learner was working on it
     resumeIndex_ = -1;
     setFeedback(QString());
     stepChanged();
@@ -772,14 +781,15 @@ QString Player::tryCheckpoint(const Step &s) const
 
 void Player::closeTo(bool toLearn)
 {
-    const QString id = session_.lesson().id;
+    const QString id = next_.isEmpty() ? session_.lesson().id : next_;
     close();   // it keeps the learner's place
     if (auto back = backToLearn; toLearn && back) back(id);
 }
 
-void Player::leave(bool toLearn)
+void Player::leave(bool toLearn, const QString &next)
 {
     if (restoring_) return;
+    next_ = next;
     // An own design that is as it was needs no question.
     if (own_ && active() && !(onDesign_ && !designBack(true).changed)) { askRestore(toLearn, true); return; }
     closeTo(toLearn);
@@ -1003,7 +1013,10 @@ void Player::stepChanged()
     handoffToken_ = 0;
     revealFailed_.clear();
     resetPractice();
-    prepareExercise();
+    // An author's preview and a quick guide show every step.
+    skipOffer_ = preview_ || guide_ ? 0 : session_.skippable([](const QString &skill) { return Learn::progress().knows(skill); });
+    if (skipOffer_) dropExercise();   // its practice copy opens on Do it anyway
+    else prepareExercise();
     saveProgress();
     connectTarget();
     render();
@@ -1018,6 +1031,39 @@ bool Player::completeStep(const QString &event, quint64 token)
     if (!preview_)
         for (const auto &skill : Learn::earnedSkills(session_, step))
             Learn::progress().learn(skill, session_.lesson().id);
+    return true;
+}
+
+QString Player::skipText() const
+{
+    return skipOffer_ == 1 ? QString("You already know this.") : QString("You already know this. Skip passes %1 steps.").arg(skipOffer_);
+}
+
+const Learn::Entry *Player::nextLesson() const
+{
+    if (preview_ || session_.state() != Session::State::Finished) return nullptr;
+    return Learn::bundled().after(session_.lesson().id, Learn::progress().finishedIds());
+}
+
+bool Player::skipKnown()
+{
+    if (!skipOffer_ || !session_.skip(skipOffer_)) return false;
+    if (session_.state() == Session::State::Finished)
+        for (const auto &skill : Learn::earnedSkills(session_, session_.current()))
+            Learn::progress().learn(skill, session_.lesson().id);
+    setFeedback(QString());
+    stepChanged();
+    return true;
+}
+
+bool Player::doAnyway()
+{
+    if (!skipOffer_) return false;
+    session_.declineSkip();
+    skipOffer_ = 0;
+    prepareExercise();
+    render();
+    refresh();
     return true;
 }
 
@@ -1928,7 +1974,7 @@ void Player::refresh()
     feedFloating(s);
     // A hotspot quiz takes the clicks on its target until it is answered.
     const auto *cur = session_.currentStep();
-    overlay_->setCapture(cur && !session_.reviewing() && cur->quiz.type == "hotspot" && !quizPassed_);
+    overlay_->setCapture(cur && !session_.reviewing() && cur->quiz.type == "hotspot" && !quizPassed_ && !skipOffer_);
     if (coachMode()) {
         // The coach rings the settled target (the workspace button during a
         // hop) and dims the rest; feedCoach settles it and places the card.
@@ -1999,7 +2045,10 @@ void Player::render()
         title_->setText((preview_ ? "Preview complete: " : "Lesson complete: ") + lesson.title);
         // Milestone 5: which steps were done independently and with what help.
         const QString byWorkspace = workspaceRecap(session_);
-        intro_->setText("What you did:\n" + recapLines(session_).join("\n") + (byWorkspace.isEmpty() ? QString() : "\n" + byWorkspace));
+        QString text = "What you did:\n" + recapLines(session_).join("\n") + (byWorkspace.isEmpty() ? QString() : "\n" + byWorkspace);
+        if (const auto skills = gainedSkills(); !skills.isEmpty()) text += "\n\nSkills from this tutorial:\n" + skills.join("\n");
+        if (const auto *next = nextLesson()) text += "\n\nNext tutorial: " + next->title;
+        intro_->setText(text);
     } else {
         title_->setText((preview_ ? "Preview: " : QString()) + lesson.title);
     }
@@ -2030,7 +2079,7 @@ void Player::render()
     outline_->setVisible(running || finished);
     outline_->clear();
     for (int i = 0; i < total; ++i) {
-        const QString mark = session_.completed(i) ? "✓ " : i == session_.current() && running ? "▸ " : "   ";
+        const QString mark = session_.completed(i) ? "✓ " : session_.skipped(i) ? "– " : i == session_.current() && running ? "▸ " : "   ";
         auto *item = new QListWidgetItem(mark + QString::number(i + 1) + ". " + lesson.steps[i].title);
         if (i > session_.current() || intro) item->setFlags(item->flags() & ~Qt::ItemIsEnabled);
         if (i == session_.viewed()) {
@@ -2068,7 +2117,11 @@ void Player::render()
         contextLabel_->setText("You are reviewing an earlier step. Its action is not replayed.");
         contextButton_->setText("Return to the current step");
     } else if (state == Session::State::Active && c) {
-        if (!c->workspace.isEmpty() && host_.workspace && host_.workspace() != c->workspace) {
+        if (skipOffer_) {
+            context_ = Context::Known;
+            contextLabel_->setText(skipText());
+            contextButton_->setText("Skip");
+        } else if (!c->workspace.isEmpty() && host_.workspace && host_.workspace() != c->workspace) {
             context_ = Context::Workspace;
             contextLabel_->setText("This step is in the " + c->workspace + " workspace.");
             contextButton_->setText("Open " + c->workspace);
@@ -2100,6 +2153,8 @@ void Player::render()
     contextLabel_->setVisible(context_ != Context::None || !reach_.isEmpty());
     contextButton_->setVisible(context_ != Context::None
                                && !(context_ == Context::Model && practiceCopy().isEmpty()));
+
+    anywayButton_->setVisible(context_ == Context::Known);
 
     // Before the start it says why the start was refused.
     const QString busy = busyText();
@@ -2199,6 +2254,10 @@ void Player::render()
     pauseButton_->setText(state == Session::State::Paused ? "Resume" : "Pause");
     exitButton_->setVisible(!finished);
     exitButton_->setText(running ? "Exit" : "Close");
+    if (context_ == Context::Known)   // the step's own controls come with Do it anyway
+        for (QWidget *w : std::initializer_list<QWidget *>{continueButton_, exerciseBox_, predictBox_, challengeBox_, tryBox_, quizBox_,
+                                                           hintButton_, manualButton_, solutionButton_})
+            w->hide();
     // One filled action at a time (D-253): once Continue shows, Check answer
     // steps back to a command.
     const QString checkRole = !continueButton_->isHidden() && exerciseStep ? "command" : "primary";
@@ -2795,6 +2854,15 @@ bool Player::openManual()
     return !manualUrl_.isEmpty();
 }
 
+QStringList Player::gainedSkills() const
+{
+    QStringList lines;
+    if (preview_) return lines;
+    for (const auto &skill : Learn::shownSkills(session_))
+        if (const QString text = Learn::bundled().skillText(skill); !text.isEmpty()) lines << text;
+    return lines;
+}
+
 QStringList Player::recap() const
 {
     return recapLines(session_);
@@ -2842,7 +2910,7 @@ QJsonObject Player::agentState() const
             checkpoints.append(it.key());
     return {{"active", true}, {"lesson", QJsonObject{{"id", session_.lesson().id}, {"title", session_.lesson().title}}},
             {"state", states[int(session_.state())]}, {"steps", session_.lesson().steps.size()},
-            {"done", session_.completedCount()}, {"reviewing", session_.reviewing()},
+            {"done", session_.completedCount()}, {"skipped", session_.skippedCount()}, {"reviewing", session_.reviewing()},
             {"step", step}, {"checkpoints", checkpoints}};
 }
 
@@ -2864,7 +2932,7 @@ QString Player::agentGuard(const QString &helpId, const QString &objectName) con
     if (!s || (session_.state() != Session::State::Active && session_.state() != Session::State::Paused)) return {};
     // The learner's own controls that move the lesson on (D-246).
     static const QStringList moving = {"tutorialContinue", "tutorialCardPrimary", "tutorialCheck", "tutorialQuizCheck",
-                                       "tutorialTryCheck", "tutorialPredictRecord"};
+                                       "tutorialTryCheck", "tutorialPredictRecord", "coachSkip"};
     const QString object = objectName.isEmpty() ? helpId.section('.', 1) : objectName;
     if (moving.contains(object) || object.startsWith("tutorialQuizChoice") || object.startsWith("tutorialPredict_"))
         return "the lesson's own control: the learner presses it";

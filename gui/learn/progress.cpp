@@ -152,10 +152,19 @@ QStringList earnedSkills(const Tutorial::Session &session, int step)
 {
     QStringList skills;
     const auto &lesson = session.lesson();
-    if (!session.completed(step) || step < 0 || step >= lesson.steps.size()) return skills;
+    if (step < 0 || step >= lesson.steps.size() || !(session.completed(step) || session.skipped(step))) return skills;
     const QString own = lesson.steps[step].skill;
-    if (!own.isEmpty() && !session.help(step).solution) skills << own;
-    if (session.state() == Tutorial::Session::State::Finished) skills << lesson.skills;
+    if (session.completed(step) && !own.isEmpty() && !session.help(step).solution) skills << own;
+    if (session.state() == Tutorial::Session::State::Finished && session.completedCount() > 0) skills << lesson.skills;
+    skills.removeDuplicates();
+    return skills;
+}
+
+QStringList shownSkills(const Tutorial::Session &session)
+{
+    QStringList skills;
+    if (session.state() != Tutorial::Session::State::Finished) return skills;
+    for (int i = 0; i < session.lesson().steps.size(); ++i) skills << earnedSkills(session, i);
     skills.removeDuplicates();
     return skills;
 }

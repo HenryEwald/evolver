@@ -27,7 +27,7 @@ public:
         int index = 0;
         QString workspace;     // "Evolve", "Editor", "Design"; "Start" or "Finish" for steps with none
         QString kind, title;
-        QString state;         // "done", "with help", "retried", "current" or empty
+        QString state;         // "done", "with help", "retried", "skipped", "current" or empty
         bool current = false, reachable = true;
     };
     explicit LessonMap(QWidget *window);

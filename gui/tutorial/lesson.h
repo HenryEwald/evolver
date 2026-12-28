@@ -36,6 +36,13 @@ namespace Tutorial {
 // metadata the same way.
 constexpr int FormatVersion = 3;
 
+// D-297 Task 23: a skip_if and the steps it covers. Every step of a group has
+// the group's scope under the same id; a step's own scope has the step's id.
+struct SkipScope {
+    QString id;
+    QStringList skills;
+};
+
 struct Step {
     QString instanceId;   // unique in the lesson: the module path, e.g. "evolve.tour/step"
     QString moduleId;     // the library id the step came from
@@ -71,7 +78,7 @@ struct Step {
     // Format version 3 (D-297): the skill completing this step shows, and the
     // skills that let the player offer to skip it (its groups' first).
     QString skill;
-    QStringList skipIf;
+    QList<SkipScope> skips;   // outermost group first, the step's own last
     // An answer step's Show solution reveals the answer (recap "revealed").
     bool answerStep() const { return exercise.present() || predict.present() || quiz.present(); }
 };

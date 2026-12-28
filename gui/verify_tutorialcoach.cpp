@@ -28,6 +28,8 @@
 #include "tutorial/coach.h"
 #include "tutorial/lessonmap.h"
 #include "tutorial/player.h"
+#include "learn/learnwindow.h"
+#include "learn/progress.h"
 #include "verifycapture.h"
 #include "verify_workspacecommon.h"
 #include "ide/editorworkspace.h"
@@ -1237,6 +1239,76 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
     check(card->textLabel()->text().contains("Lower the energy — with help, after 2 retries"),
           "the recap marks the retried try");
     QTest::mouseClick(primary, Qt::LeftButton);
+
+    // ---- D-297 Task 23: known steps, and what comes next ------------------------
+    {
+        const QString path = out.filePath("known.json");
+        QFile f(path);
+        if (f.open(QIODevice::WriteOnly)) {
+            f.write(R"({"format_version":3,"id":"verify-known","title":"Known","skills":["search-actions"],
+              "modules":["one","group","last"],"library":{
+                "one":{"kind":"read","title":"One","text":"x","skip_if":["run-iterations"]},
+                "group":{"skip_if":["predict-energy"],"steps":[
+                  {"id":"a","kind":"read","workspace":"Editor","title":"A","text":"x"},{"id":"b","kind":"read","title":"B","text":"x"}]},
+                "last":{"kind":"read","title":"Last","text":"x","skill":"switch-workspaces","skip_if":["run-iterations"]}
+              }})");
+            f.close();
+        }
+        auto &skills = Learn::progress();
+        for (const char *s : {"run-iterations", "predict-energy", "search-actions", "switch-workspaces"}) skills.forget(s);
+        auto button = [&](const char *name) {
+            auto *b = card->findChild<QPushButton *>(name);
+            return b && b->isVisible() ? b : nullptr;
+        };
+        auto at = [&](int step) { return player->session().state() == Tutorial::Session::State::Active && player->session().current() == step; };
+        auto click = [&](QPushButton *b) {
+            if (!b) return false;
+            QTest::mouseClick(b, Qt::LeftButton);
+            QTest::qWait(50);
+            return true;
+        };
+        auto begin = [&] { return shell.openTutorial(path, &why) && click(primary) && at(0); };
+        check(begin() && !button("coachSkip") && primary->text() == "Next", "an unknown skill offers no Skip: " + why);
+        player->close();
+        skills.learn("run-iterations", "verify");
+        skills.learn("predict-energy", "verify");
+        check(begin() && button("coachSkip") && card->feedbackText().contains("You already know this") && primary->text() == "Do it anyway",
+              "a known step says so and offers Skip and Do it anyway: " + card->feedbackText());
+        Verify::captureWindow(&shell, out, "known-step");
+        check(click(button("coachSkip")) && at(1) && player->session().skipped(0) && !player->session().completed(0), "Skip passes the step, not done");
+        check(button("coachSkip") && card->feedbackText().contains("2 steps") && primary->text() == "Do it anyway",
+              "a known group is offered as a whole, before any change of workspace: " + card->feedbackText());
+        check(click(button("coachSkip")) && at(3) && player->session().skipped(1) && player->session().skipped(2), "Skip passes the whole group");
+        check(click(primary) && at(3) && !button("coachSkip") && primary->text() == "Finish", "Do it anyway shows the step as usual");
+        check(click(primary) && player->session().state() == Tutorial::Session::State::Finished, "and it completes as usual");
+        const QString recap = card->textLabel()->text();
+        check(recap.contains("One — skipped, known") && recap.contains("Last — independently") && recap.contains("3 skipped, known"),
+              "the last card says skipped, known: " + recap);
+        check(recap.contains("Skills from this tutorial") && recap.contains("switch between them") && recap.contains("find any operation by name")
+                  && !recap.contains("predict how") && skills.knows("switch-workspaces"), "it names the skills shown, not the skipped ones");
+        const auto *next = Learn::bundled().after("verify-known", skills.finishedIds());
+        check(next && button("coachNextLesson") && button("coachNextLesson")->text().contains(QString(next->title).replace('&', "&&")) && button("coachBackToLearn"),
+              "it offers the next tutorial and Back to Learn");
+        Verify::captureWindow(&shell, out, "last-card-next");
+        const QString nextId = next ? next->id : QString();
+        check(click(button("coachNextLesson")) && !player->active() && wait([&] { return shell.learnWindow && shell.learnWindow->isVisible(); }, 3000)
+                  && shell.learnWindow->currentId() == nextId, "Next opens Learn at that tutorial: " + nextId);
+        if (shell.learnWindow) shell.learnWindow->close();
+        // The Tutorial panel offers the same.
+        player->setPresentation("panel");
+        check(shell.openTutorial(path, &why) && player->start(), "the lesson opens in the Tutorial panel");
+        auto *skip = shell.findChild<QPushButton *>("tutorialContextButton"), *anyway = shell.findChild<QPushButton *>("tutorialSkipAnyway");
+        auto *goOn = shell.findChild<QPushButton *>("tutorialContinue");
+        check(skip && anyway && goOn && !skip->isHidden() && skip->text() == "Skip" && !anyway->isHidden() && goOn->isHidden(), "the panel offers Skip and Do it anyway");
+        if (skip) skip->click();
+        check(at(1), "the panel's Skip passes the step");
+        if (anyway) anyway->click();
+        check(at(1) && anyway && anyway->isHidden() && player->skipOffer() == 0, "the panel's Do it anyway keeps the step");
+        player->close();
+        player->setPresentation("coach");
+        for (const char *s : {"run-iterations", "predict-energy", "search-actions", "switch-workspaces"}) skills.forget(s);
+        skills.reset("verify-known");
+    }
 
     log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return passed ? 0 : 1;

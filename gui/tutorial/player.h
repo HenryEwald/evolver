@@ -39,6 +39,7 @@ class QWidget;
 namespace Ide { class FeEditor; }
 namespace Authoring { class DisposableValidation; }
 namespace Help { struct Entry; }
+namespace Learn { struct Entry; }
 
 namespace Tutorial {
 
@@ -164,7 +165,8 @@ public:
     void close();
     // The user's way out. On their own model it first asks whether to put the
     // model back or keep the changes.
-    void leave(bool toLearn);
+    // `next`: the tutorial Learn shows instead of this one.
+    void leave(bool toLearn, const QString &next = QString());
     void askRestore(bool toLearn, bool leaving);
     bool onOwnModel() const { return own_ && !onDesign_; }
     bool onOwnDesign() const { return own_ && onDesign_; }
@@ -244,6 +246,7 @@ public:
     std::function<bool(const QString &url)> openUrl;   // default: the desktop's browser
     QString lastManualUrl() const { return manualUrl_; }
     QStringList recap() const;   // the closing recap's lines
+    QStringList gainedSkills() const;   // the last card's "You can ..." sentences (D-297 Task 23)
 
     // Resolution, for the dock and the verification route.
     QWidget *resolve(const QString &targetId, QAction **action = nullptr) const;
@@ -325,6 +328,11 @@ public:
 
     // Dock controls (also reachable by keyboard in the dock).
     bool continueStep();
+    // D-297 Task 23: "You already know this" on the current step. skipOffer()
+    // is the number of steps Skip passes, 0 when nothing is offered.
+    int skipOffer() const { return skipOffer_; }
+    bool skipKnown();
+    bool doAnyway();
     bool showHint();
     bool showSolution();
     bool togglePause();
@@ -369,6 +377,8 @@ private:
     bool needsTargetReveal(const QString &targetId) const;
     void feedFloating(const Step *);
     void stepChanged();
+    QString skipText() const;
+    const Learn::Entry *nextLesson() const;
     void render();
     void saveProgress();
     void connectTarget();
@@ -434,6 +444,10 @@ private:
     DesignMark designMark_;
     bool askedResume_ = false;        // the start that was refused
     int askedFrom_ = 0;
+    int skipOffer_ = 0;               // Task 23
+    QString next_;                    // the tutorial Learn opens at after leaving; empty: this one
+    QPushButton *anywayButton_ = nullptr;
+    QPointer<QPushButton> actNext_;
     quint64 ownToken_ = 0;            // a late answer for an earlier lesson is ignored
     QString ownManifest_, ownLabel_, ownName_, ownInstance_;
     bool startOwn(bool resuming, int from);
@@ -479,7 +493,7 @@ private:
     QString pendingOrigin_, pendingCommand_;
     QString feedbackText_;
     bool feedbackError_ = false;
-    enum class Context { None, Workspace, Model, Document, Target, Review } context_ = Context::None;
+    enum class Context { None, Workspace, Model, Document, Target, Review, Known } context_ = Context::None;
     // Overlay coach state.
     QString presentation_ = "coach";
     bool cardOpen_ = false;          // a lesson is open (introduction to finish)
