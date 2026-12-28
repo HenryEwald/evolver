@@ -56,7 +56,7 @@ int verifyOutputSettings(Shell &shell,Engine &active,const QString &executable,c
     Engine second(nullptr); second.options=active.options;
     second.launch(executable,root.filePath("fe/cube.fe"),root.absolutePath());
     check(settle(second),"independent engine at identical thread count");
-    check(active.options==second.options && active.options.contains("-p1"),"both engines run -p1");
+    check(active.options==second.options && active.options.contains(engineThreadOption()),"both engines run the default thread count");
     shell.analysisDock->show(); shell.analysisDock->raise(); QTest::qWait(100);
     QStringList script,segments;
     auto both=[&](const QString &text) { script<<text; return typed(active,text) && typed(second,text); };
@@ -202,8 +202,8 @@ int verifyOutputSettings(Shell &shell,Engine &active,const QString &executable,c
     script<<"q"<<"q";
     check(save("replay.cmd",script.join('\n').toUtf8()+"\n"),"CLI replay saved");
     QProcess cli; cli.setWorkingDirectory(root.absolutePath());
-    cli.start(root.filePath("bin/evolver.exe"),{"-p1",cube});
-    check(cli.waitForStarted(5000),"fresh CLI at identical p1");
+    cli.start(root.filePath("bin/evolver.exe"),{engineThreadOption(),cube});
+    check(cli.waitForStarted(5000),"fresh CLI at the same thread count");
     cli.write(script.join('\n').toUtf8()+"\n"); cli.closeWriteChannel();
     const bool ended=wait([&] { return cli.state()==QProcess::NotRunning; },180000);
     if(!ended) { cli.kill(); cli.waitForFinished(5000); }

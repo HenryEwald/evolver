@@ -66,7 +66,7 @@ int verifyIdePortDebugger(Shell &shell,Engine &active,const QString &executable,
     Engine second(nullptr); second.options=active.options;
     second.launch(executable,root.filePath("fe/cube.fe"),root.absolutePath());
     check(settle(second),"independent engine at identical thread count");
-    check(active.options==second.options && active.options.contains("-p1"),"both engines run -p1");
+    check(active.options==second.options && active.options.contains(engineThreadOption()),"both engines run the default thread count");
     QStringList script,segments;
     auto both=[&](const QString &text) { script<<text; return typed(active,text) && typed(second,text); };
     auto breakpoints=[&](Engine &e) { return e.stateValues.value("breakpoints").toArray(); };

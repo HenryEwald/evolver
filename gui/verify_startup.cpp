@@ -113,8 +113,8 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
           "(WARNING 2042 on line 2) written");
 
     auto waiting=[&] { return SettingsWindow::pendingRestartKeys(shell.settingsStore,shell.startupRunningValues()); };
-    check(engine().options==QStringList{"-p1"} && waiting().isEmpty(),
-          "a new window with a -p1 engine and default settings has no change waiting for a restart ("+
+    check(engine().options==QStringList{engineThreadOption()} && waiting().isEmpty(),
+          "a new window with a default-thread engine and default settings has no change waiting for a restart ("+
           waiting().join(", ")+")");
 
     // ---- the dialog: reached from the toolbar and the Files dock ------------
@@ -126,7 +126,7 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
     if(!dialog) { log<<"RESULT FAIL "<<count<<" checks\n"; return 1; }
     dialog->move(shell.pos()+QPoint(40,40));    // stays off the user's desktop
     QTest::qWait(200);
-    check(dialog->current->text().contains("Running engine options: -p1") &&
+    check(dialog->current->text().contains("Running engine options: "+engineThreadOption()) &&
           dialog->current->text().contains("engine process id"),
           "the dialog shows the running engine's options and process id");
     auto filesButton=shell.filesDock?shell.filesDock->findChild<QPushButton *>("filesStartupOptions"):nullptr;

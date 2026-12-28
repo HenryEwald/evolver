@@ -111,7 +111,8 @@ The engine command `solve` takes Newton steps to an equilibrium (`solve 100` lim
 do not assume it: `solve_status` 0 is converged and stable, 1 converged with gradient steps only (stability not
 tested), 2 step limit, 3 unstable, 4 stopped, 5 failed; also `solve_steps` and `solve_decrement`. A stable result is
 a local minimum of this mesh, not proof of the lowest state. It does not replace mesh convergence or replay.
-Interactive sessions can use threads (`--engine-threads`, set by the user); the digits are the same at every count.
+Interactive sessions use 8 threads (`--engine-threads`, set by the user), and a sweep shares the processors among
+its cases; the digits are the same at every count.
 
 ## Gates and discrepancies
 

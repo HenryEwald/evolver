@@ -2,6 +2,7 @@
 #include "unit.h"
 #include "junction.h"
 #include "mcp/policy.h"
+#include "mcp/sweepplan.h"
 #include <QTemporaryDir>
 #include <QDir>
 #include <QFile>
@@ -43,6 +44,8 @@ UNIT_SUITE(mcpPolicy)
     u.check(!Mcp::applyBudgetOption(options,"unknown","1",&why) && why=="Invalid --unknown","unknown budget option refused");
     u.check(engineThreadOption(0)=="-p1" && engineThreadOption(1)=="-p1" &&
             engineThreadOption(100000)=="-p"+QString::number(std::max(1,QThread::idealThreadCount())),"engine threads within the processors");
+    u.check(Mcp::sweepThreads(20,13)==1 && Mcp::sweepThreads(20,4)==5 && Mcp::sweepThreads(20,1)==8 &&
+            Mcp::sweepThreads(4,0)==4,"a sweep puts cases on processors first, then threads");
     u.check(p.requiresConfirmation("overwrite") && p.requiresConfirmation("attach") && p.requiresConfirmation("over_budget") && !p.requiresConfirmation("read"),"confirmation kinds");
     u.check(!p.canRead(QString(),&why),"empty path denied");
     QFile f(dir.filePath("root/file")); f.open(QIODevice::WriteOnly); f.close();

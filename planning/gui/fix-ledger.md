@@ -6408,6 +6408,23 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 34)
 - Triage: reproduced
 
+### FIX-474: unit suite mcpPoolLaunchFailure fails now and then
+
+- Date: 2026-12-27
+- Build: main at 5b3251ef with the D-296 changes
+- Kind: flaky
+- Class: harness
+- Origin: MCP engine pool
+- Tried: the whole evolver-gui-unit run, then `mcpPoolLaunchFailure` alone, three times
+- Observed: one failure in the first full run. It passed alone 3 of 3 and in the next full run (487 suites, 0 failed).
+- Expected: the suite passes every time.
+- Error text: unstartable engine: the worker is created: Engine exited or failed
+- Workaround: run it again.
+- Evidence: gui/tests/test_mcppool.cpp
+- Session: Claude Code, 2026-12-27
+- Triage: not investigated; the cause is unknown.
+- Status: open
+
 ### FIX-346: the Play row was drawn over the frame list
 
 - Date: 2026-12-25

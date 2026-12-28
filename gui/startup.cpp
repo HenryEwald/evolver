@@ -156,7 +156,8 @@ const QList<StartupFlag> &startupFlags()
          "named quantities option"},
         {"threads","-p","Worker threads",
          "The number of worker threads (-pN). Energies are compared at the same "
-         "count; this window starts engines with -p1.",
+         "count; this window starts engines with -p8, or one for each processor "
+         "if there are fewer.",
          "multiprocessor option"},
         {"preserve_ids","-i","Keep datafile element numbers",
          "Elements keep the numbers the datafile gives them instead of being "

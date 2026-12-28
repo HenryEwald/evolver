@@ -1345,10 +1345,11 @@ no Qt search occurs in that configuration. Use the phase-02 engine commands in
 
 ## Engine threads
 
-A new engine gets `-pN` from `kDefaultEngineThreads` in `engine.h`, now 1, and never more than the processors.
+A new engine gets `-pN` from `kDefaultEngineThreads` in `engine.h`, now 8, and never more than the processors (D-296).
 It applies to the desktop window and to interactive MCP sessions (`evolver-mcp --engine-threads N`, 1 to 256,
-overrides it for one server). Sweeps, studies, searches, exports and CLI replays always run `-p1`: they already
-run many engines. In the window, **Worker threads** in the engine startup options changes the count at the next
+overrides it for one server). A sweep puts a case on each processor first: each case gets the processors divided
+by the engines running, at least 1 and at most 8 (`sweepThreads`), so a short sweep or a warm trace uses the
+spare processors. Studies, searches, exports and CLI replays run `-p1`. In the window, **Worker threads** in the engine startup options changes the count at the next
 restart. Every count gives the same digits, and small surfaces stay on one thread. A new default also changes the
 text of the `threads` row in `startup.cpp`.
 

@@ -20,10 +20,10 @@ bool EnginePool::matchesBuild(const QString &build) const
     return !build.isEmpty() && executableHash(executablePath)==build;
 }
 QString EnginePool::build() const { return executableHash(executablePath); }
-HeadlessWorkspace *EnginePool::acquire(QString *why,QString *pinnedBuild,bool interactive)
+HeadlessWorkspace *EnginePool::acquire(QString *why,QString *pinnedBuild,bool interactive,int threads)
 {
     why->clear();
-    launchThreads=!interactive?1:policy.engineThreads>0?policy.engineThreads:kDefaultEngineThreads;
+    launchThreads=threads>0?threads:!interactive?1:policy.engineThreads>0?policy.engineThreads:kDefaultEngineThreads;
     if(active.size()+closing.size()+processes>=policy.budget.engines) { *why="budget: engines"; return nullptr; }
     QString build;
     if(pinnedBuild) {

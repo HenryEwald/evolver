@@ -54,7 +54,7 @@ int verifyFlowModels(Shell &shell,Engine &active,const QString &executable,const
     Engine second(nullptr); second.options=active.options;
     second.launch(executable,root.filePath("fe/cube.fe"),root.absolutePath());
     check(settle(second),"independent engine at identical thread count");
-    check(active.options==second.options && active.options.contains("-p1"),"both engines run -p1");
+    check(active.options==second.options && active.options.contains(engineThreadOption()),"both engines run the default thread count");
     // The no-switch baselines run in a third engine. Since D-175 (72aa15a) the
     // threaded quantity Hessian's hash table keeps its size across load, so
     // an extra hessian_seek in the parity engine changes the summation order

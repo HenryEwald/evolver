@@ -4,6 +4,7 @@
 // the two never drift apart.
 #include "settings/settingspec.h"
 #include "actions.h"
+#include "engine.h"
 
 namespace Settings {
 
@@ -245,7 +246,8 @@ QList<Spec> build()
               "Convert built-in energies to named quantities at load.","startupQuantities");
     s.choices=choices({{"default","Default: convert when needed"},{"-a","Auto convert when needed (-a)"},
                        {"-a-","Never auto convert (-a-)"},{"-q","Convert everything at load (-q)"}});list<<s;
-    s=startup("engineStartup/threads",Type::Int,0,"Threads",
+    s=startup("engineStartup/threads",Type::Int,
+              std::clamp(kDefaultEngineThreads,1,std::max(1,QThread::idealThreadCount())),"Threads",
               "Worker threads for energies and quantities (`-p`).","startupThreads");
     s.minimum=0;s.maximum=256;list<<s;
     return list;

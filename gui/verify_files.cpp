@@ -627,7 +627,7 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
         file.write(QJsonDocument(document).toJson());
         file.close();
     }
-    check(shell.engine->options==QStringList{"-p1"},
+    check(shell.engine->options==QStringList{engineThreadOption()},
           "the running engine has the default launch profile");
     check(shell.workspaceDocument().value("engine").toObject()
               .contains("real_kind"),

@@ -6849,3 +6849,13 @@ unchanged.
 
 The SE-FIT lesson needs it for its STL samples, saved sequences and workshop
 design. Evidence: `planning/gui/validation/se-fit-tutorial/checks.txt`.
+
+## D-296 - Eight threads by default; sweeps share the processors (2026-12-27)
+
+Settles the question D-294 left open.
+
+- The window and interactive MCP sessions start engines with `-p8`, at most the number of processors.
+- A sweep runs a case on each processor first. A case gets `processors / engines running` threads, at least 1 and
+  at most 8. The digits are the same at every count, so sweep evidence does not change.
+- Studies, searches, exports and replays keep `-p1`.
+- The Threads setting's default is the same count, so a new window has no change waiting for a restart.

@@ -100,6 +100,11 @@ int sweepLanes(int requested,int chains,int freeEngines,double balance)
     if(balance<lanes) lanes=int(balance);
     return std::max(lanes,1);
 }
+int sweepThreads(int processors,int engines)
+{
+    // A case on each processor comes first; spare processors go to threads.
+    return std::clamp(processors/std::max(engines,1),1,8);
+}
 // The bundled plate example has no file dependencies. Rebuild from that
 // document, admitting only numeric parameters and inert identifier tokens.
 // A generated read section alone says nothing about dependency closure.
@@ -488,7 +493,9 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
             if(worker) execute(); else failPoint(errorResult("Warm predecessor worker lost"));
             return;
         }
-        QString why; auto *raw=pool.acquire(&why,&engineHash);
+        // Other engines of the pool, and the lanes of this sweep still open.
+        const int threads=sweepThreads(QThread::idealThreadCount(),std::max(run->open,pool.inUse()+1));
+        QString why; auto *raw=pool.acquire(&why,&engineHash,false,threads);
         if(!raw) { haltPoint(why); return; }
         worker=raw; workerId=sessions.addWorkspace(raw);
         awaitStudyReady(sessions,raw,context,[self,ticket=self->attempts.ticket()](QString why) {

@@ -19,8 +19,9 @@ extern "C" {
 #include "protocol/protocol.h"
 }
 // Worker threads of a new engine in the GUI and in interactive MCP sessions,
-// never more than the processors. Sweeps and replays keep -p1.
-inline constexpr int kDefaultEngineThreads=1;
+// never more than the processors (D-296). A sweep shares the processors among
+// its cases (sweepThreads); replays and the other job tools keep -p1.
+inline constexpr int kDefaultEngineThreads=8;
 inline QString engineThreadOption(int threads=kDefaultEngineThreads)
 { return "-p"+QString::number(std::clamp(threads,1,std::max(1,QThread::idealThreadCount()))); }
 class Engine : public QObject
