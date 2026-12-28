@@ -1,0 +1,162 @@
+// D-297 Task 6: the tutorial index behind Learn.
+#include "unit.h"
+#include "learn/index.h"
+
+#include <QHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+
+namespace {
+
+struct Files {
+    QHash<QString, QByteArray> map;
+    QStringList lessons;
+    void lesson(const QString &id, const QJsonObject &fields = {}, const QString &path = {})
+    {
+        QJsonObject o{{"format_version", 3}, {"kind", "evolver-tutorial"}, {"id", id}, {"title", "Title " + id},
+                      {"summary", "S"}, {"objective", "O"}, {"category", "tool"}, {"modules", QJsonArray{"a", "b"}}};
+        const QJsonObject read{{"kind", "read"}, {"title", "T"}, {"text", "X"}};
+        auto second = read;
+        second.insert("workspace", "Design");
+        o.insert("library", QJsonObject{{"a", read}, {"b", second}});
+        for (auto it = fields.begin(); it != fields.end(); ++it) o.insert(it.key(), it.value());
+        const QString p = path.isEmpty() ? "/l/" + id + ".json" : path;
+        map[p] = QJsonDocument(o).toJson();
+        lessons << p;
+    }
+    void topics(const QJsonArray &list)
+    {
+        map["/l/topics.json"] = QJsonDocument(QJsonObject{
+            {"groups", QJsonObject{{"tool", QJsonArray{"Second", "First", "Unused"}}}},
+            {"skills", QJsonObject{{"run", "You can run."}}}, {"topics", list}}).toJson();
+    }
+    Learn::Index build(QStringList *problems = nullptr) const
+    {
+        return Learn::Index::build(lessons, "/l/topics.json", [this](const QString &path, QByteArray *bytes) {
+            if (!map.contains(path)) return false;
+            *bytes = map.value(path);
+            return true;
+        }, problems);
+    }
+};
+
+QJsonObject topic(const QString &id, const QJsonArray &lessons, const QJsonArray &planned = {})
+{
+    return {{"id", id}, {"title", "Topic " + id}, {"summary", "About " + id}, {"lessons", lessons}, {"planned", planned}};
+}
+QJsonObject needs(const QJsonArray &ids) { return {{"prerequisites", ids}}; }
+QString idOf(const Learn::Entry *e) { return e ? e->id : QString("none"); }
+
+} // namespace
+
+UNIT_SUITE(learnIndex)
+{
+    {   // Every bundled lesson loads with no problem reported.
+        QStringList paths;
+        for (const auto &e : Learn::bundled().entries()) paths << e.path;
+        QStringList problems;
+        const auto index = Learn::Index::build(paths, ":/tutorials/topics.json", Tutorial::fileSystemReader(), &problems);
+        for (const auto &p : problems) u.check(false, "bundled: " + p);
+        const QStringList expected = {"evolve-first-run", "evolve-predict", "evolve-transfer", "design-tour",
+                                      "tube-first-step", "editor-first-datafile", "editor-repair",
+                                      "p5-elliptic-end-drop", "aae518-project5-course"};
+        for (const auto &id : expected) {
+            const auto *e = index.find(id);
+            u.check(e && !e->category.isEmpty() && !e->group.isEmpty() && !e->icon.isEmpty() && !e->level.isEmpty()
+                        && !e->workspace.isEmpty() && e->minutes > 0 && e->steps > 0 && !e->skills.isEmpty()
+                        && !e->tools.isEmpty() && e->runsOn == QStringList{"practice"},
+                    "a bundled lesson has its details: " + id);
+            if (e) for (const auto &p : e->problems)
+                u.check(index.find(p), id + " prepares for a tutorial that exists: " + p);
+        }
+        u.check(problems.isEmpty() && index.topics().size() == 8, "the bundled index has eight topics and no problem");
+        u.check(index.find("design-tour") && index.find("design-tour")->workspace == "Design"
+                    && index.find("editor-first-datafile")->workspace == "Editor"
+                    && index.find("editor-repair")->workspace == "Editor"
+                    && index.find("evolve-first-run")->workspace == "Evolve",
+                "the workspace is the first one the steps use");
+        u.check(index.groups("tool") == QStringList({"Run and solve", "Build geometry", "Solve and study", "Datafiles"}),
+                "bundled groups are in page order: " + index.groups("tool").join(", "));
+        u.check(idOf(index.after({}, {})) == "evolve-first-run", "a new learner starts with the first run");
+        u.check(idOf(index.after("tube-first-step", {"design-tour", "tube-first-step"})) == "p5-elliptic-end-drop",
+                "the tube tutorial leads to Problem 5");
+    }
+    // A bundled lesson that failed to load would be missing above, so count the files too.
+    int files = 0;
+    for (const char *path : {":/tutorials/evolve-first-run.json", ":/tutorials/evolve-predict.json", ":/tutorials/evolve-transfer.json",
+                             ":/tutorials/design-tour.json", ":/tutorials/tube-first-step.json", ":/tutorials/editor-first-datafile.json",
+                             ":/tutorials/editor-repair.json", ":/tutorials/p5-elliptic/lesson.json", ":/tutorials/se-fit/lesson.json",
+                             ":/tutorials/aae518-project5/project5-lesson.json"}) {
+        QList<Tutorial::Diagnostic> d;
+        files += Tutorial::load(path, &d).valid() && d.isEmpty();
+        for (const auto &x : d) u.check(false, x.text());
+    }
+    u.check(files == 10 && Learn::bundled().entries().size() == files, "the index holds every bundled lesson");
+
+    Files f;
+    f.lesson("c", {{"group", "First"}, {"level", "advanced"}});
+    f.lesson("b", {{"group", "Other"}, {"level", "basic"}, {"prerequisites", QJsonArray{"a"}}});
+    f.lesson("a", {{"group", "Second"}, {"skills", QJsonArray{"run"}}, {"tools", QJsonArray{"evolve.run"}},
+                   {"minutes", 5}, {"runs_on", QJsonArray{"practice", "own"}}});
+    f.lesson("d", needs({"b"}));
+    f.lesson("fix", {{"category", "fix"}, {"offer_on", QJsonArray{QJsonObject{{"source", "load-error"}, {"match", "bad"}}}}});
+    f.topics({topic("one", {"a", "d"}, {"later"}), topic("two", {}, {"later"})});
+    QStringList problems;
+    const auto index = f.build(&problems);
+    u.check(problems.isEmpty(), "a sound set has no problem: " + problems.join("; "));
+    QStringList order;
+    for (const auto &e : index.entries()) order << e.id;
+    u.check(order == QStringList({"a", "d", "fix", "b", "c"}), "topic order, then level, then as given: " + order.join(", "));
+    const auto *a = index.find("a");
+    u.check(a && a->title == "Title a" && a->path == "/l/a.json" && a->workspace == "Design" && a->steps == 2 && a->minutes == 5
+                && a->runsOn.size() == 2 && a->origin == Learn::Origin::Bundled,
+            "an entry carries its lesson's details");
+    u.check(index.find("fix") && index.find("fix")->offerOn.size() == 1 && !index.find("later"), "a fix guide keeps its offers");
+    u.check(index.topics().size() == 2 && index.topics()[0].lessons == QStringList({"a", "d"}) && index.topics()[1].lessons.isEmpty(),
+            "planned lessons are skipped");
+    u.check(index.groups("tool") == QStringList({"Second", "First", "Other"}), "groups in page order, unnamed ones last");
+    u.check(index.skillText("run") == "You can run." && index.skillText("none").isEmpty(), "skill texts");
+    u.check(index.teaching("evolve.run").size() == 1 && index.teaching("evolve.run")[0] == a && index.teaching("evolve.step").isEmpty(),
+            "teaching finds a control's tutorials");
+
+    u.check(idOf(index.after({}, {})) == "a", "the first open tutorial comes first");
+    u.check(idOf(index.after("a", {"a"})) == "b", "one whose prerequisite is open is passed over");
+    u.check(idOf(index.after("a", {"a", "b"})) == "d", "the next in the topic");
+    u.check(idOf(index.after("d", {"a", "b", "d"})) == "c", "then any other tutorial");
+    u.check(idOf(index.after("c", {"a", "b", "c", "d"})) == "none", "a fix guide is never the next tutorial");
+
+    // Each fault is reported, and a lesson that does not load is left out.
+    Files g;
+    g.lesson("x", needs({"y", "gone"}));
+    g.lesson("y", needs({"x"}));
+    g.lesson("self", needs({"self"}));
+    g.lesson("x", {}, "/l/x2.json");
+    g.lesson("odd", {{"skills", QJsonArray{"fly"}}, {"tools", QJsonArray{"no.such"}}});
+    g.lesson("broken", {{"level", "hard"}});
+    g.topics({topic("one", {"x", "missing"}, {"y"}), topic("one", {})});
+    problems.clear();
+    const auto bad = g.build(&problems);
+    auto reported = [&](const QString &text) {
+        int n = 0;
+        for (const auto &p : problems) n += p.contains(text);
+        u.check(n == 1, QString("reported once: %1 (%2)").arg(text).arg(n));
+    };
+    reported("x: unknown prerequisite \"gone\"");
+    reported("prerequisite cycle: x > y > x");
+    reported("prerequisite cycle: self > self");
+    reported("/l/x2.json: duplicate lesson id \"x\"");
+    reported("odd: unknown skill \"fly\"");
+    reported("odd: unknown help catalog id \"no.such\"");
+    reported("unknown value \"hard\"");
+    reported("topic one: missing lesson \"missing\"");
+    reported("topic one: \"y\" exists");
+    reported("duplicate topic id \"one\"");
+    u.check(problems.size() == 10, "and nothing else: " + problems.join("; "));
+    u.check(!bad.find("broken") && bad.entries().size() == 4 && bad.topics()[0].lessons == QStringList{"x"},
+            "a faulty lesson is left out");
+
+    g.map.remove("/l/topics.json");
+    problems.clear();
+    g.build(&problems);
+    u.check(problems.contains("cannot read /l/topics.json"), "a missing topics file is reported");
+}

@@ -1,0 +1,82 @@
+{
+  "format_version": 1,
+  "kind": "evolver-tutorial-topics",
+  "groups": {
+    "tool": ["Run and solve", "Hessian and stability", "Mesh and elements", "View and export", "Commands and settings", "Build geometry", "Set up physics", "Solve and study", "Datafiles", "Physics by hand", "Agent and research"],
+    "problem": ["Drops", "Bridges and joints", "Tubes and channels", "Tanks", "Films and foams"],
+    "fix": ["Evolve", "Editor", "Design"]
+  },
+  "skills": {
+    "switch-workspaces": "You can find Evolve, Editor and Design and switch between them.",
+    "search-actions": "You can find any operation by name.",
+    "run-iterations": "You can take one iteration, run several and find each command in History.",
+    "predict-energy": "You can read the total energy and predict how an iteration or a refinement changes it.",
+    "refine-and-run": "You can refine and evolve a surface without step-by-step labels.",
+    "find-design-tools": "You can find the ribbon, the browser, the properties and the apply controls in Design.",
+    "design-to-engine": "You can take a design through its generated datafile into the live engine.",
+    "complete-datafile": "You can complete the declarations of a datafile and check it in a disposable engine.",
+    "repair-datafile": "You can find a fault in a datafile with Problems and repair it.",
+    "solve-tube-drop": "You can set up and solve a drop in an elliptic tube.",
+    "check-energy": "You can check a solved energy against a known result.",
+    "read-generated-datafile": "You can explain the constraints, quantities, mesh and driver of a tube datafile.",
+    "judge-results": "You can judge which computed results to trust."
+  },
+  "topics": [
+    {
+      "id": "start",
+      "title": "Start here",
+      "summary": "From your first run to a solved drop.",
+      "lessons": ["evolve-first-run", "evolve-predict", "evolve-transfer", "design-tour", "tube-first-step"],
+      "planned": ["sessile"]
+    },
+    {
+      "id": "fluids",
+      "title": "Fluid models in Design",
+      "summary": "Geometry, physics, solve and report.",
+      "lessons": [],
+      "planned": ["sketch", "solid", "fluid", "loads", "mesh-target", "sweep", "results"]
+    },
+    {
+      "id": "studies",
+      "title": "Forms, studies and export",
+      "summary": "Tank forms and cavities, mesh targets, limits, playback and STL.",
+      "lessons": [],
+      "planned": ["tank-form", "cavity", "spin", "mesh-target", "limit", "study-family", "sequences"]
+    },
+    {
+      "id": "trust",
+      "title": "Results you can trust",
+      "summary": "Mesh, convergence and stability.",
+      "lessons": [],
+      "planned": ["converge", "refine", "fix-refine", "stability", "hessian-step", "eigenmodes"]
+    },
+    {
+      "id": "files",
+      "title": "Datafiles by hand",
+      "summary": "Read, repair and write the engine's own language.",
+      "lessons": ["editor-first-datafile", "editor-repair"],
+      "planned": ["editor-nav", "constraints", "quantities", "console"]
+    },
+    {
+      "id": "limits",
+      "title": "Stability and limits",
+      "summary": "Where shapes stop existing.",
+      "lessons": [],
+      "planned": ["stability", "pendant", "corner", "catenoid", "limit", "regime"]
+    },
+    {
+      "id": "lowg",
+      "title": "Low-gravity tanks",
+      "summary": "Tanks, vanes, bubbles and spin.",
+      "lessons": [],
+      "planned": ["tank", "loads", "bubble", "vanes", "limit"]
+    },
+    {
+      "id": "auto",
+      "title": "Agents and research",
+      "summary": "Get help, automate and keep evidence.",
+      "lessons": [],
+      "planned": ["agent", "console", "sweep", "research"]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "format_version": 2,
+  "format_version": 3,
   "kind": "evolver-tutorial",
   "id": "p5-elliptic-end-drop",
   "title": "Problem 5: an end drop in an elliptic tube",
@@ -7,6 +7,15 @@
   "objective": "Set up the AR 1.5, 40° elliptic tube in Design, read and complete its datafile in the Editor, solve the end drop at V* = 0.5 in Evolve, and check E* against the Problem 5 report.",
   "requires": "Start opens a practice copy of the elliptic tube design in Design. If your Design document has unsaved changes, you are asked first. Your own files and the live model are not changed until you choose Apply and open Evolve. About 25 minutes, including one solve of one to five minutes.",
   "result": "The Problem 5 end drop at AR 1.5, 40° and V* = 0.5, solved in the live session from the datafile you completed.",
+  "category": "problem",
+  "group": "Tubes and channels",
+  "icon": "ev-shape-drop",
+  "level": "intermediate",
+  "minutes": 25,
+  "skills": ["solve-tube-drop", "check-energy"],
+  "tools": ["design.properties", "design.detach", "editor.applyOpenEvolve", "evolve.consoleInput"],
+  "problems": ["aae518-project5-course"],
+  "prerequisites": ["tube-first-step"],
   "practice": {"design": "../fixtures/elliptic-tube.fe"},
   "checkpoints": {"seed": "fixtures/p5-enddrop-seed.fe"},
   "modules": [

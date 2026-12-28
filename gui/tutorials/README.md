@@ -213,6 +213,12 @@ and 2 files load unchanged; a file that uses one is refused unless it says
 | `skill` | step | The skill that completing the step shows |
 | `skip_if` | step or module with `steps` | Skill ids; when the learner knows all of them, the player offers to skip |
 
+To bundle a lesson, list its files in `files.cmake` and put its id in its topic
+in `topics.json`. That file also holds the topics, the page order of the groups
+and the text of each skill. A topic names a lesson that is not written yet under
+`planned`; move the id to its place in `lessons` when the lesson exists. The unit
+suite `learnIndex` fails on an unknown skill, control, prerequisite or lesson id.
+
 Version 3 also accepts `control:ID` wherever a target goes: any control of the
 help catalog (`gui/help/controls.json`) by its id, such as
 `control:evolve.solverConjGradBox`. The control must be in the step's workspace

@@ -6444,6 +6444,22 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (Learn relay, T5)
 - Status: open
 
+### FIX-478: cancelling the Rename preview can complete a target.changed step
+
+- Date: 2026-12-27
+- Build: branch claude/learn at 814c6051, and the Task 6 build
+- Kind: broken
+- Class: product
+- Origin: Learn Task 4 (target.changed)
+- Tried: regressions.ps1 -Routes tutorial-coach. The step targets the name field of the Rename preview; the route opens the dialog and cancels it.
+- Observed: The step counts as done although nothing was typed, so check 121 fails. Two of three runs of the Task 5 build failed, and four of five of the Task 6 builds.
+- Expected: A name the dialog filled in itself never completes the step.
+- Error text: FAIL 121. the line returns when the dialog closes
+- Workaround: none
+- Session: Claude Code, 2026-12-27 (Learn Task 6)
+- Triage: RenamePreview::showPlan sets the name inside a QSignalBlocker, so TargetWatch (gui/tutorial/targetwatch.cpp) keeps the empty name as its base. If the field loses the focus while the dialog closes, "angle" is judged a change. Taking the base again when the field gets the focus unmodified should fix it.
+- Status: open
+
 ### FIX-474: unit suite mcpPoolLaunchFailure fails now and then
 
 - Date: 2026-12-27

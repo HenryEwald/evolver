@@ -1,0 +1,32 @@
+# The bundled tutorial files, under :/tutorials. Learn finds every lesson
+# listed here by itself; put a new one in its topic in topics.json.
+set(EVOLVER_TUTORIAL_FILES
+    tutorials/README.md
+    tutorials/tutorial.schema.json
+    tutorials/topics.json
+    tutorials/common.json
+    tutorials/design-tour.json
+    tutorials/editor-first-datafile.json
+    tutorials/editor-repair.json
+    tutorials/evolve-first-run.json
+    tutorials/evolve-predict.json
+    tutorials/evolve-transfer.json
+    tutorials/tube-first-step.json
+    tutorials/fixtures/cube.fe
+    tutorials/fixtures/cube-exercise.fe
+    tutorials/fixtures/cube-repair.fe
+    tutorials/fixtures/elliptic-tube.fe
+    tutorials/p5-elliptic/lesson.json
+    tutorials/p5-elliptic/fixtures/p5-enddrop-seed.fe
+    tutorials/p5-elliptic/fixtures/p5-enddrop-exercise.fe
+    tutorials/se-fit/lesson.json
+    tutorials/se-fit/se-fit-practice.evfd
+    tutorials/se-fit/se-fit-workshop.evfd
+    tutorials/se-fit/samples/box.stl
+    tutorials/se-fit/samples/leak.stl
+    tutorials/se-fit/sequence/mound_075.dmp
+    tutorials/se-fit/sequence/mound_090.dmp
+    tutorials/se-fit/sequence/mound_120.dmp
+    tutorials/se-fit/bubble/bubble_0.dmp
+    tutorials/se-fit/bubble/bubble_1.dmp
+    tutorials/se-fit/bubble/bubble_3.dmp)

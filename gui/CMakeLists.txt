@@ -314,30 +314,25 @@ target_sources(evolver-gui-unit PRIVATE tutorial/lesson.cpp tutorial/session.cpp
     tutorial/exercise.cpp tests/test_tutorial.cpp tests/test_tutorialexercise.cpp
     tutorial/practice.cpp tutorial/schema.cpp tests/test_tutorialpractice.cpp)   # milestone 5
 target_sources(evolver-gui-unit PRIVATE tutorial/coachplace.cpp tutorial/activity.cpp tutorial/designvalue.cpp tests/test_tutorialcoach.cpp)   # overlay coach
-set(EVOLVER_TUTORIAL_FILES tutorials/common.json tutorials/evolve-first-run.json
-    tutorials/design-tour.json tutorials/editor-first-datafile.json
-    tutorials/fixtures/cube.fe tutorials/fixtures/cube-exercise.fe
-    tutorials/tube-first-step.json tutorials/fixtures/elliptic-tube.fe
-    tutorials/evolve-predict.json tutorials/editor-repair.json tutorials/evolve-transfer.json
-    tutorials/fixtures/cube-repair.fe tutorials/tutorial.schema.json tutorials/README.md   # milestone 5
-    tutorials/p5-elliptic/lesson.json tutorials/p5-elliptic/fixtures/p5-enddrop-seed.fe
-    tutorials/p5-elliptic/fixtures/p5-enddrop-exercise.fe   # overlay coach, Problem 5
-    tutorials/se-fit/lesson.json tutorials/se-fit/se-fit-practice.evfd tutorials/se-fit/se-fit-workshop.evfd
-    tutorials/se-fit/samples/box.stl tutorials/se-fit/samples/leak.stl
-    tutorials/se-fit/sequence/mound_075.dmp tutorials/se-fit/sequence/mound_090.dmp tutorials/se-fit/sequence/mound_120.dmp
-    tutorials/se-fit/bubble/bubble_0.dmp tutorials/se-fit/bubble/bubble_1.dmp tutorials/se-fit/bubble/bubble_3.dmp)
+include(tutorials/files.cmake)   # EVOLVER_TUTORIAL_FILES
 qt_add_resources(evolver-gui tutorials PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})
 qt_add_resources(evolver-gui-unit tutorials-unit PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})
 # AAE 518 Project 5 course: the lesson and the five submitted datafiles it practises on,
 # bundled from research/aae518-project5 so Help > Tutorials lists it.
 set(EVOLVER_P5_COURSE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../research/aae518-project5)
-qt_add_resources(evolver-gui tutorials-p5-course PREFIX "/tutorials/aae518-project5" BASE ${EVOLVER_P5_COURSE_DIR}
-    FILES ${EVOLVER_P5_COURSE_DIR}/project5-lesson.json
+set(EVOLVER_P5_COURSE_FILES ${EVOLVER_P5_COURSE_DIR}/project5-lesson.json
     ${EVOLVER_P5_COURSE_DIR}/submission/p5_AR1.5_th40_plug.fe
     ${EVOLVER_P5_COURSE_DIR}/submission/p5_AR1.5_th40_enddrop.fe
     ${EVOLVER_P5_COURSE_DIR}/submission/p5_AR1.1_th40_sleeve.fe
     ${EVOLVER_P5_COURSE_DIR}/submission/p5_AR1.5_th40_sleeve.fe
     ${EVOLVER_P5_COURSE_DIR}/submission/p5_AR3.0_th40_plug.fe)
+qt_add_resources(evolver-gui tutorials-p5-course PREFIX "/tutorials/aae518-project5" BASE ${EVOLVER_P5_COURSE_DIR}
+    FILES ${EVOLVER_P5_COURSE_FILES})
+qt_add_resources(evolver-gui-unit tutorials-p5-course-unit PREFIX "/tutorials/aae518-project5" BASE ${EVOLVER_P5_COURSE_DIR}
+    FILES ${EVOLVER_P5_COURSE_FILES})
+# Learn (D-297): the tutorial index.
+target_sources(evolver-gui PRIVATE learn/index.cpp)
+target_sources(evolver-gui-unit PRIVATE learn/index.cpp tests/test_learnindex.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/commandhandles.cpp fluid/designsketchscene.cpp tests/test_commandhandles.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_commandwiring.cpp fluid/commandwiring.cpp)
 

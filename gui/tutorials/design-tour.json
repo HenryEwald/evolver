@@ -1,5 +1,5 @@
 {
-  "format_version": 1,
+  "format_version": 3,
   "kind": "evolver-tutorial",
   "id": "design-tour",
   "title": "Tour of the Design workspace",
@@ -7,6 +7,13 @@
   "objective": "Name the Design controls you use to describe a fluid model and send it to the engine.",
   "requires": "No model is needed. The lesson only opens the Design workspace.",
   "result": "You know where the ribbon, the browser, the properties and the apply controls are.",
+  "category": "tool",
+  "group": "Build geometry",
+  "icon": "layout-panel-left",
+  "level": "basic",
+  "minutes": 4,
+  "skills": ["switch-workspaces", "find-design-tools"],
+  "tools": ["design.ribbon", "design.browser", "design.properties", "design.documentStrip", "workspace.bar"],
   "modules": [
     "common.json#workspace.orient",
     "design.open",
@@ -15,6 +22,7 @@
   ],
   "library": {
     "design.open": {
+      "kind": "action",
       "title": "Open Design",
       "text": "Choose Design in the workspace bar.",
       "target": "workspace.design",
@@ -28,6 +36,7 @@
         {
           "id": "ribbon",
           "workspace": "Design",
+          "kind": "read",
           "title": "The ribbon",
           "text": "The ribbon groups the Design tools by task. Each tab is one stage of building a model: sketch the shapes, assign fluids, mesh and study.",
           "target": "design.ribbon",
@@ -37,6 +46,7 @@
         {
           "id": "browser",
           "workspace": "Design",
+          "kind": "read",
           "title": "Features and their properties",
           "text": "The browser lists the features of the design. Select one to edit it in Properties. Every edit is one entry in the history bar, so you can step back through it.",
           "target": "design.browser",
@@ -50,6 +60,7 @@
     },
     "design.apply": {
       "workspace": "Design",
+      "kind": "read",
       "title": "Send the design to the engine",
       "text": "A design is a document, not the simulation. Apply and open Evolve generates its datafile and loads it into the live engine. You decide when that happens.",
       "target": "design.documentStrip",

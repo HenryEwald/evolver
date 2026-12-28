@@ -1,5 +1,5 @@
 {
-  "format_version": 1,
+  "format_version": 3,
   "kind": "evolver-tutorial",
   "id": "tube-first-step",
   "title": "From design to first iteration",
@@ -7,6 +7,15 @@
   "objective": "Find the free surface and the wall of a fluid design, open its generated datafile, complete and check one declaration, load the datafile and take one iteration.",
   "requires": "Starting the lesson opens a practice copy of an elliptic tube design in Design. If your Design document has unsaved changes, you are asked first. The live model is replaced only when you choose Apply and open Evolve.",
   "result": "The tube's datafile, completed by you, loaded in the live session after one iteration.",
+  "category": "tool",
+  "group": "Solve and study",
+  "icon": "step-forward",
+  "level": "basic",
+  "minutes": 10,
+  "skills": ["design-to-engine"],
+  "tools": ["design.viewport", "design.detach", "editor.applyOpenEvolve", "evolve.step"],
+  "problems": ["p5-elliptic-end-drop"],
+  "prerequisites": ["design-tour"],
   "practice": {"design": "fixtures/elliptic-tube.fe"},
   "modules": [
     "design.inspect",
@@ -18,6 +27,7 @@
   "library": {
     "design.inspect": {
       "workspace": "Design",
+      "kind": "read",
       "title": "Inspect the tube",
       "text": "This design is a tube with a drop of water at one end. The wall bounds the liquid, and the free surface is the part of the drop that meets the air. Find both in the highlighted view, then choose Continue.",
       "target": "design.viewport",
@@ -31,6 +41,7 @@
     },
     "design.detach": {
       "workspace": "Design",
+      "kind": "action",
       "title": "Open the generated source",
       "text": "Choose Detach in the Study panel. It copies the datafile this design generates into a new Editor document. The design stays available for geometry edits.",
       "target": "design.detach",
@@ -43,6 +54,7 @@
       "success": "The Editor now shows the generated datafile. Nothing was loaded into the engine."
     },
     "editor.dimension": {
+      "kind": "blank",
       "title": "Set the embedding dimension",
       "text": "The lesson made a practice copy of the generated source with one declaration left blank. The tube has x, y and z coordinates. Fill in the missing integer after space_dimension, then choose Check answer.",
       "target": "blank:dim",
@@ -84,6 +96,7 @@
     },
     "editor.apply": {
       "workspace": "Editor",
+      "kind": "action",
       "title": "Load this source into Evolve",
       "text": "Your practice copy is checked. Choose Apply and open Evolve with the practice copy selected. Apply saves the copy and loads it into the live session.",
       "target": "editor.applyOpenEvolve",
@@ -94,6 +107,7 @@
     },
     "evolve.step": {
       "workspace": "Evolve",
+      "kind": "action",
       "title": "Take one gradient step",
       "text": "Choose Step to run one iteration on the live surface. The lesson completes when the engine reports that the iteration finished.",
       "target": "evolve.step",

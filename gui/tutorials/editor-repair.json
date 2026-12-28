@@ -1,5 +1,5 @@
 {
-  "format_version": 1,
+  "format_version": 3,
   "kind": "evolver-tutorial",
   "id": "editor-repair",
   "title": "Diagnose and repair a datafile",
@@ -7,9 +7,18 @@
   "objective": "Read an engine diagnostic, locate the faulty line and repair it.",
   "requires": "Starting the lesson opens a practice copy of a cube datafile with one fault in the Editor. The live session is not changed.",
   "result": "A repaired cube datafile that the engine loads without error.",
+  "category": "tool",
+  "group": "Datafiles",
+  "icon": "triangle-alert",
+  "level": "intermediate",
+  "minutes": 8,
+  "skills": ["repair-datafile"],
+  "tools": ["editor.problems"],
+  "prerequisites": ["editor-first-datafile"],
   "modules": ["common.json#workspace.orient", "repair.find", "repair.after"],
   "library": {
     "repair.find": {
+      "kind": "repair",
       "title": "Repair the vertex reference",
       "text": "This practice copy does not load. Choose Show the problem to select the engine's message in Problems, read it, fix the line it names, then choose Check repair.",
       "complete": "exercise.passed",
@@ -36,6 +45,7 @@
     },
     "repair.after": {
       "workspace": "Editor",
+      "kind": "read",
       "title": "Problems stays with the document",
       "text": "Problems now lists nothing for the practice copy. It updates a moment after every edit, so the same route finds the next fault you write.",
       "target": "editor.problems",

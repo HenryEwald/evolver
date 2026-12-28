@@ -296,7 +296,7 @@ UNIT_SUITE(tutorialFormat3)
 UNIT_SUITE(tutorialFormat2)
 {
     u.check(FormatVersion >= 2, "this build reads format version 2");
-    // Version 1: every bundled lesson still loads, and each step's kind is inferred.
+    // Each bundled lesson's declared kinds are the ones a version 1 file would infer.
     const QStringList bundled = {":/tutorials/evolve-first-run.json", ":/tutorials/design-tour.json",
                                  ":/tutorials/editor-first-datafile.json", ":/tutorials/tube-first-step.json",
                                  ":/tutorials/evolve-predict.json", ":/tutorials/editor-repair.json",
@@ -305,12 +305,12 @@ UNIT_SUITE(tutorialFormat2)
     for (const auto &path : bundled) {
         QList<Diagnostic> d;
         const auto l = load(path, &d);
-        bool inferred = l.valid() && l.formatVersion == 1;
+        bool inferred = l.valid() && l.formatVersion == 3;
         for (const auto &s : l.steps) {
             inferred &= s.kind == inferKind(s) && stepKinds().contains(s.kind);
             if (!seen.contains(s.kind)) seen << s.kind;
         }
-        u.check(inferred, "version 1 lesson loads with inferred kinds: " + path);
+        u.check(inferred, "the lesson declares the kinds its steps imply: " + path);
     }
     seen.sort();
     u.check(seen == QStringList({"action", "blank", "challenge", "predict", "read", "repair"}),
@@ -904,12 +904,8 @@ UNIT_SUITE(tutorialProblem5Resume)
     const int exercise = lesson.indexOf("editor.blanks");
     u.check(lesson.valid() && exercise >= 0, "the bundled Problem 5 exercise loads");
     if (!lesson.valid() || exercise < 0) return;
-    QJsonObject record{{"lesson", lesson.id}, {"step", "editor.blanks"},
-                       {"content_version", "34390655760d71b813f69cdafcdab5d00e47d8c288c1752e35115e06e8691549"}};
-    u.check(Session::resumeIndex(lesson, record) == exercise, "prior Windows progress resumes in the same practice exercise");
-    record.insert("content_version", "ade553838d557f43178fccc019d57c6a6824569b7d0f7536f6dd1995498f427f");
-    u.check(Session::resumeIndex(lesson, record) == exercise, "prior LF progress resumes in the same practice exercise");
-    auto other = lesson;
-    other.contentVersion = "changed";
-    u.check(Session::resumeIndex(other, record) == -1, "a different revision does not inherit this compatibility");
+    QJsonObject record{{"lesson", lesson.id}, {"step", "editor.blanks"}, {"content_version", lesson.contentVersion}};
+    u.check(Session::resumeIndex(lesson, record) == exercise, "progress on the current content resumes at its step");
+    record.insert("content_version", "34390655760d71b813f69cdafcdab5d00e47d8c288c1752e35115e06e8691549");
+    u.check(Session::resumeIndex(lesson, record) == -1, "progress on an earlier revision starts the lesson again");
 }

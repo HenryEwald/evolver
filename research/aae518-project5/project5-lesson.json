@@ -1,5 +1,5 @@
 {
-  "format_version": 2,
+  "format_version": 3,
   "kind": "evolver-tutorial",
   "id": "aae518-project5-course",
   "title": "Project 5 course: liquid in an elliptic tube, from datafile to physics",
@@ -7,6 +7,14 @@
   "objective": "Explain the energy, constraints, quantities, mesh records and driver of a Project 5 datafile; run it in Evolve; check E*, V* and P* against independent physics; and judge which results are trustworthy.",
   "requires": "Start loads a practice copy of the AR 1.5 plug into the live engine and later steps open practice copies in the Editor. Save any live work first. The five submitted datafiles are bundled with the lesson; the Editor steps open them from research/aae518-project5/submission in your checkout. Plan on two to three hours; each solve takes one to several minutes.",
   "result": "A completed and repaired copy of the plug datafile, five before-and-after reports, and a physical interpretation of the plug pressure, end drop, sleeve neck and sharp-ended plug.",
+  "category": "problem",
+  "group": "Tubes and channels",
+  "icon": "graduation-cap",
+  "level": "advanced",
+  "minutes": 60,
+  "skills": ["read-generated-datafile", "judge-results"],
+  "tools": ["evolve.consoleInput", "evolve.inspector", "editor.tabs", "editor.applyOpenEvolve"],
+  "prerequisites": ["p5-elliptic-end-drop"],
   "practice": {
     "model": "submission/p5_AR1.5_th40_plug.fe"
   },
