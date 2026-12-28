@@ -24,18 +24,21 @@ void drawPanel(QPainter &g, const QRect &rect, const QColor &border, qreal pen, 
 bool isEnter(const QKeyEvent *e) { return e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter; }
 }
 
-Card::Card(const QString &icon, const QString &title, const QString &text, QWidget *parent, int iconSize)
-    : QAbstractButton(parent), iconName_(icon)
+Card::Card(QWidget *parent) : QAbstractButton(parent)
 {
     setFocusPolicy(Qt::StrongFocus);
     setAttribute(Qt::WA_Hover);
     setCursor(Qt::PointingHandCursor);
-    setAccessibleName(title);
-    setAccessibleDescription(text);
     QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     policy.setHeightForWidth(true);
     setSizePolicy(policy);
+}
 
+Card::Card(const QString &icon, const QString &title, const QString &text, QWidget *parent, int iconSize) : Card(parent)
+{
+    iconName_ = icon;
+    setAccessibleName(title);
+    setAccessibleDescription(text);
     column_ = new QVBoxLayout(this);
     column_->setContentsMargins(12, 10, 12, 10);
     column_->setSpacing(4);
@@ -60,8 +63,8 @@ Card::Card(const QString &icon, const QString &title, const QString &text, QWidg
     recolour();
 }
 
-QSize Card::sizeHint() const { return column_->sizeHint(); }
-QSize Card::minimumSizeHint() const { return column_->minimumSize(); }
+QSize Card::sizeHint() const { return layout()->sizeHint(); }
+QSize Card::minimumSizeHint() const { return layout()->minimumSize(); }
 
 QLabel *Card::muted(const QString &text)
 {
@@ -73,9 +76,11 @@ QLabel *Card::muted(const QString &text)
 
 void Card::recolour()
 {
-    const int size = icon_->width();
-    icon_->setPixmap(size > IconSize ? Theme::drawing(iconName_, size, devicePixelRatioF())
-                                     : Theme::icon(iconName_).pixmap(QSize(size, size), devicePixelRatioF()));
+    if (icon_) {
+        const int size = icon_->width();
+        icon_->setPixmap(size > IconSize ? Theme::drawing(iconName_, size, devicePixelRatioF())
+                                         : Theme::icon(iconName_).pixmap(QSize(size, size), devicePixelRatioF()));
+    }
     // A palette on the label would lose to the application's style sheet.
     const QString rule = "color: " + Theme::tokens(Theme::current()).mutedText.name() + ";";
     for (auto label : std::as_const(muted_))
@@ -85,7 +90,7 @@ void Card::recolour()
 void Card::changeEvent(QEvent *event)
 {
     QAbstractButton::changeEvent(event);
-    if (event->type() == QEvent::PaletteChange && icon_) recolour();
+    if (event->type() == QEvent::PaletteChange && layout()) recolour();
 }
 
 void Card::keyPressEvent(QKeyEvent *event)
@@ -124,6 +129,13 @@ QStringList facts(const Entry &e)
     return list;
 }
 
+QString progressText(const Entry &e)
+{
+    const int step = resumeStep(e, progress());
+    if (step >= 0) return QString("Step %1 of %2").arg(step + 1).arg(e.steps);
+    return progress().state(e.id) == Progress::State::Finished ? QString("Finished") : QString();
+}
+
 LessonCard::LessonCard(const Entry &entry, QWidget *parent, int iconSize)
     : Card(entry.icon.isEmpty() ? QString("graduation-cap") : entry.icon, entry.title, entry.summary, parent, iconSize), entry_(entry)
 {
@@ -147,15 +159,137 @@ QString LessonCard::stateText() const { return state_->text(); }
 
 void LessonCard::refresh()
 {
-    const int step = resumeStep(entry_, progress());
-    const QString text = step >= 0 ? QString("Step %1 of %2").arg(step + 1).arg(entry_.steps)
-                         : progress().state(entry_.id) == Progress::State::Finished ? QString("Finished") : QString();
+    const QString text = progressText(entry_);
     state_->setText(text);
     QStringList said = {entry_.summary};
     if (const int level = levelNumber(entry_.level)) said << levelWord(level);
     said << facts(entry_);
     if (!text.isEmpty()) said << text;
     setAccessibleDescription(said.join(". "));
+}
+
+LessonRow::LessonRow(const Entry &entry, const QStringList &facts, QWidget *parent) : Card(parent), entry_(entry), facts_(facts)
+{
+    setObjectName("learnCard_" + entry.id);
+    setProperty(Help::HelpObjectProperty, "learnCard");
+    setAccessibleName(entry.title);
+    auto row = new QHBoxLayout(this);
+    row->setContentsMargins(12, 8, 12, 8);
+    row->setSpacing(12);
+    auto text = new QVBoxLayout;
+    text->setSpacing(2);
+    auto title = new QLabel(entry.title);
+    title->setTextFormat(Qt::PlainText);
+    title->setWordWrap(true);
+    QFont f = title->font();
+    f.setBold(true);
+    title->setFont(f);
+    text->addWidget(title);
+    auto line = muted(entry.summary);
+    line->setWordWrap(true);
+    text->addWidget(line);
+    row->addLayout(text, 1);
+    state_ = new QLabel;
+    state_->setObjectName("learnCardState");
+    state_->setTextFormat(Qt::PlainText);
+    row->addWidget(state_);
+    row->addWidget(muted(facts.join(QString::fromUtf8(" · "))));
+    recolour();
+    refresh();
+}
+
+QString LessonRow::stateText() const { return state_->text(); }
+
+void LessonRow::refresh()
+{
+    const QString text = progressText(entry_);
+    state_->setText(text);
+    state_->setVisible(!text.isEmpty());
+    QStringList said = QStringList{entry_.summary} + facts_;
+    if (!text.isEmpty()) said << text;
+    setAccessibleDescription(said.join(". "));
+}
+
+PathStep::PathStep(const Entry &entry, int number, int count, QWidget *parent)
+    : Card(parent), entry_(entry), number_(number), count_(count)
+{
+    setObjectName("learnCard_" + entry.id);
+    setProperty(Help::HelpObjectProperty, "learnCard");
+    setAccessibleName(entry.title);
+    setToolTip(entry.summary);
+    setMaximumWidth(240);
+    auto column = new QVBoxLayout(this);
+    column->setContentsMargins(Left, Top + Marker + 6, 8, 6);
+    column->setSpacing(3);
+    title_ = new QLabel(entry.title);
+    title_->setTextFormat(Qt::PlainText);
+    title_->setWordWrap(true);
+    column->addWidget(title_);
+    state_ = muted({});
+    state_->setObjectName("learnCardState");
+    column->addWidget(state_);
+    column->addStretch();
+    auto row = new QHBoxLayout;
+    row->setSpacing(6);
+    if (levelNumber(entry.level)) {
+        auto level = new LevelBadge(entry.level);
+        level->setCompact(true);
+        row->addWidget(level);
+    }
+    if (entry.minutes > 0) row->addWidget(muted(QString("%1 min").arg(entry.minutes)));
+    row->addStretch();
+    column->addLayout(row);
+    recolour();
+    refresh(Mark::Open, false);
+}
+
+QString PathStep::stateText() const { return state_->text(); }
+
+void PathStep::refresh(Mark mark, bool joined)
+{
+    mark_ = mark;
+    joined_ = joined;
+    QString text = progressText(entry_);
+    if (text.isEmpty() && mark == Mark::Next) text = "Next";
+    state_->setText(text);
+    // A font set after the first show would lose to the application's style sheet.
+    title_->setStyleSheet(mark == Mark::Next ? "font-weight: bold;" : "font-weight: normal;");
+    QStringList said = {QString("Tutorial %1 of %2").arg(number_).arg(count_), entry_.summary};
+    if (const int level = levelNumber(entry_.level)) said << levelWord(level);
+    said << facts(entry_);
+    if (mark == Mark::Next && text != "Next") said << "Next";
+    if (!text.isEmpty()) said << text;
+    setAccessibleDescription(said.join(". "));
+    update();
+}
+
+void PathStep::paintEvent(QPaintEvent *)
+{
+    const auto &t = Theme::tokens(Theme::current());
+    QPainter g(this);
+    g.setRenderHint(QPainter::Antialiasing);
+    if (hasFocus() || underMouse())
+        drawPanel(g, rect(), hasFocus() ? t.accent : t.border, hasFocus() ? 2 : 1, isDown() ? t.hover : t.raised);
+    const QRect circle(Left, Top, Marker, Marker);
+    const int y = circle.center().y();
+    const bool finished = mark_ == Mark::Finished;
+    if (number_ > 1) g.fillRect(QRect(QPoint(0, y), QPoint(circle.left() - 1, y + 1)), joined_ ? t.finish : t.border);
+    if (number_ < count_) g.fillRect(QRect(QPoint(circle.right() + 1, y), QPoint(width() - 1, y + 1)), finished ? t.finish : t.border);
+    const QColor fill = finished ? t.finish : mark_ == Mark::Next ? t.accent : t.panel;
+    g.setPen(QPen(mark_ == Mark::Open ? t.border : fill, 2));
+    g.setBrush(fill);
+    g.drawEllipse(QRectF(circle).adjusted(1, 1, -1, -1));
+    if (finished) {
+        const int in = 5;
+        g.drawPixmap(circle.adjusted(in, in, -in, -in),
+                     Theme::icon("check", Theme::readableOn(fill)).pixmap(QSize(Marker - 2 * in, Marker - 2 * in), devicePixelRatioF()));
+    } else {
+        QFont f = font();
+        f.setBold(mark_ == Mark::Next);
+        g.setFont(f);
+        g.setPen(mark_ == Mark::Next ? Theme::readableOn(fill) : t.mutedText);
+        g.drawText(circle, Qt::AlignCenter, QString::number(number_));
+    }
 }
 
 CardGrid::CardGrid(int minCard) : minCard_(minCard) { setContentsMargins(0, 0, 0, 0); }

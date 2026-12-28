@@ -23,6 +23,7 @@ public:
     QSize minimumSizeHint() const override;
 
 protected:
+    explicit Card(QWidget *parent);   // no contents: the subclass makes the layout
     void paintEvent(QPaintEvent *) override;
     void keyPressEvent(QKeyEvent *) override;
     void changeEvent(QEvent *) override;
@@ -66,6 +67,50 @@ private:
 
 // "Evolve", "8 min": the parts that a tutorial has.
 QStringList facts(const Entry &);
+
+// "", "Step 3 of 7" or "Finished", from progress().
+QString progressText(const Entry &);
+
+// A tutorial as a full-width row, for lists that are read by title:
+// `learnCard_<id>`. `facts` stand at the right.
+class LessonRow : public Card
+{
+public:
+    LessonRow(const Entry &entry, const QStringList &facts, QWidget *parent = nullptr);
+    void refresh();
+    QString lessonId() const { return entry_.id; }
+    QString stateText() const;
+
+private:
+    Entry entry_;
+    QStringList facts_;
+    QLabel *state_ = nullptr;
+};
+
+// One tutorial of a topic's path: a numbered marker joined to its neighbours,
+// ticked when finished and filled when it is the next one. `learnCard_<id>`.
+class PathStep : public Card
+{
+public:
+    enum class Mark { Open, Next, Finished };
+    PathStep(const Entry &entry, int number, int count, QWidget *parent = nullptr);
+    // `joined`: the step before it is finished, so the line from it is green.
+    void refresh(Mark mark, bool joined);
+    QString lessonId() const { return entry_.id; }
+    QString stateText() const;   // progressText, or "Next"
+    Mark mark() const { return mark_; }
+
+protected:
+    void paintEvent(QPaintEvent *) override;
+
+private:
+    static constexpr int Marker = 24, Left = 6, Top = 6;
+    Entry entry_;
+    int number_, count_;
+    Mark mark_ = Mark::Open;
+    bool joined_ = false;
+    QLabel *title_ = nullptr, *state_ = nullptr;
+};
 
 // Equal columns, from two to four, as many as fit at `minCard` pixels each.
 // Every card of a row is as tall as the tallest one.

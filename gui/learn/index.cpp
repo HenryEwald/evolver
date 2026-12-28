@@ -3,11 +3,14 @@
 
 #include "help/controlhelp.h"
 
+#include <QDir>
 #include <QDirIterator>
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <algorithm>
 #include <functional>
+#include <optional>
 
 namespace Learn {
 
@@ -50,6 +53,24 @@ Entry entryOf(const Tutorial::Lesson &l)
     return e;
 }
 
+// The lesson's entry, or nothing and a line for each fault.
+std::optional<Entry> readEntry(const QString &path, const Tutorial::FileReader &reader, const QSet<QString> &taken,
+                               const std::function<void(const QString &)> &problem)
+{
+    QList<Tutorial::Diagnostic> diagnostics;
+    const auto lesson = Tutorial::load(path, &diagnostics, reader);
+    for (const auto &d : diagnostics) problem(d.text());
+    if (!lesson.valid() || !diagnostics.isEmpty()) {
+        if (diagnostics.isEmpty()) problem(path + ": does not load");
+        return {};
+    }
+    if (taken.contains(lesson.id)) {
+        problem(QString("%1: duplicate lesson id \"%2\"").arg(path, lesson.id));
+        return {};
+    }
+    return entryOf(lesson);
+}
+
 QStringList strings(const QJsonValue &v)
 {
     QStringList list;
@@ -68,19 +89,10 @@ Index Index::build(const QStringList &lessonPaths, const QString &topicsPath, co
     QList<Entry> loaded;
     QSet<QString> ids;
     for (const auto &path : lessonPaths) {
-        QList<Tutorial::Diagnostic> diagnostics;
-        const auto lesson = Tutorial::load(path, &diagnostics, reader);
-        for (const auto &d : diagnostics) problem(d.text());
-        if (!lesson.valid() || !diagnostics.isEmpty()) {
-            if (diagnostics.isEmpty()) problem(path + ": does not load");
-            continue;
+        if (const auto e = readEntry(path, reader, ids, problem)) {
+            ids.insert(e->id);
+            loaded << *e;
         }
-        if (ids.contains(lesson.id)) {
-            problem(QString("%1: duplicate lesson id \"%2\"").arg(path, lesson.id));
-            continue;
-        }
-        ids.insert(lesson.id);
-        loaded << entryOf(lesson);
     }
 
     QByteArray bytes;
@@ -226,6 +238,34 @@ const Index &bundled()
         return built;
     }();
     return index;
+}
+
+QList<Entry> libraryEntries(const QString &folder, const Index &bundled, QStringList *problems)
+{
+    static QSet<QString> logged;
+    auto problem = [&](const QString &text) {
+        if (problems) *problems << text;
+        else if (!logged.contains(text)) {
+            logged.insert(text);
+            qWarning("Learn: %s", qUtf8Printable(text));
+        }
+    };
+    QList<Entry> list;
+    if (folder.isEmpty()) return list;
+    QSet<QString> ids;
+    for (const auto &e : bundled.entries()) ids.insert(e.id);
+    const auto reader = Tutorial::fileSystemReader();
+    for (const auto &dir : QDir(folder).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+        const QString path = dir.absoluteFilePath() + "/lesson.json";
+        if (!QFile::exists(path)) continue;
+        if (auto e = readEntry(path, reader, ids, problem)) {
+            ids.insert(e->id);
+            e->origin = Origin::Library;
+            list << *e;
+        }
+    }
+    std::stable_sort(list.begin(), list.end(), [](const Entry &a, const Entry &b) { return a.title.localeAwareCompare(b.title) < 0; });
+    return list;
 }
 
 } // namespace Learn

@@ -1,6 +1,8 @@
 #pragma once
 // D-297 Task 12: the Learn window. One non-modal instance per Shell, hidden
 // (not deleted) on close, so it keeps its page.
+#include "learn/index.h"
+
 #include <QDialog>
 #include <QHash>
 #include <QPointer>
@@ -14,7 +16,10 @@ class QStackedWidget;
 namespace Learn {
 
 class CatalogPage;
+class FixPage;
 class HomePage;
+class MinePage;
+class TopicsPage;
 
 class LearnWindow : public QDialog
 {
@@ -32,7 +37,8 @@ public:
 
     // A tutorial chosen here. The shell opens it at its first panel, which
     // offers Start and, for an unfinished one, Resume.
-    std::function<void(const QString &lessonId)> openLesson;
+    std::function<void(const Entry &)> openLesson;
+    MinePage *mine() const { return mine_; }   // the shell connects its folder, agent and commands
 
     static constexpr int CompactBelow = 900;   // px: the rail shows icons only
 
@@ -54,6 +60,9 @@ private:
     QStackedWidget *pages_ = nullptr;
     HomePage *home_ = nullptr;
     QList<CatalogPage *> catalogs_;   // Tools and Problems
+    TopicsPage *topics_ = nullptr;
+    FixPage *fix_ = nullptr;
+    MinePage *mine_ = nullptr;
     QHash<QString, QLabel *> subject_;   // page id to the line that names currentId()
     QPointer<QWidget> returnFocus_;
     QString id_;

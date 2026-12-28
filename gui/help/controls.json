@@ -38564,6 +38564,26 @@
       "since": "D-297"
     },
     {
+      "id": "global.learnMineAsk",
+      "object": "learnMineAsk",
+      "workspace": "global",
+      "title": "Ask the agent (My tutorials)",
+      "short": "Ask the attached agent about a tutorial.",
+      "what": "On an empty My tutorials page of the Learn window: closes the window and opens the Agent chat.",
+      "sources": [
+        "gui/learn/learnpages.cpp:learnMineAsk",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Ask the agent. It shows only while an agent is attached. Nothing is sent until you send a message.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.learnOpen",
       "object": "learnOpen",
       "workspace": "global",

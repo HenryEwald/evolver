@@ -8,6 +8,7 @@
 class QButtonGroup;
 class QLabel;
 class QProgressBar;
+class QPushButton;
 class QVBoxLayout;
 
 namespace Learn {
@@ -61,6 +62,65 @@ private:
     QButtonGroup *workspace_ = nullptr, *level_ = nullptr;   // workspace_ is null on Problems
     QList<Section> sections_;
     QWidget *none_ = nullptr;
+};
+
+// Every topic that has tutorials, each with its count and its path of steps.
+class TopicsPage : public QWidget
+{
+public:
+    explicit TopicsPage(const Index &index, QWidget *parent = nullptr);   // the index must outlive the page
+    void refresh();
+
+    std::function<void(const QString &lessonId)> chosen;
+
+private:
+    struct Path { const Topic *topic; QLabel *done; int minutes; QList<class PathStep *> steps; };
+    QList<Path> paths_;
+};
+
+// The fix guides as rows of symptom and likely cause, in sections by workspace.
+class FixPage : public QWidget
+{
+public:
+    explicit FixPage(const Index &index, QWidget *parent = nullptr);
+    void refresh();
+
+    std::function<void(const QString &lessonId)> chosen;
+
+private:
+    QList<class LessonRow *> rows_;
+};
+
+// The tutorials of the user's library folder, read again at each refresh().
+class MinePage : public QWidget
+{
+public:
+    explicit MinePage(QWidget *parent = nullptr);
+    void refresh();
+    const QList<Entry> &entries() const { return entries_; }
+
+    std::function<void(const Entry &)> chosen;
+    std::function<QString()> folder;
+    std::function<bool()> agentAttached;   // Ask the agent shows while it says so
+    std::function<void()> askAgent;
+    // Phase 6 (Tasks 38 to 45) sets these. Until then their buttons are not there.
+    std::function<void()> make;
+    std::function<void(const Entry &)> edit, share, remove;
+
+protected:
+    void showEvent(QShowEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
+
+private:
+    void build();
+    void showAgent();
+
+    QList<Entry> entries_;
+    QStringList shown_;   // what the rows were built from
+    QList<class LessonRow *> rows_;
+    QWidget *list_ = nullptr, *none_ = nullptr;
+    QPushButton *make_ = nullptr, *ask_ = nullptr;
+    class QTimer *poll_ = nullptr;
 };
 
 } // namespace Learn

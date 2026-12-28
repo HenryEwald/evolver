@@ -54,6 +54,9 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
     rail_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     pages_ = new QStackedWidget;
     pages_->setObjectName("learnPages");
+    const auto choose = [this](const QString &id) {
+        if (const Entry *entry = bundled().find(id); entry && openLesson) openLesson(*entry);
+    };
     for (const auto &page : pages()) {
         auto item = new QListWidgetItem(page.title);
         item->setData(pageRole, page.id);
@@ -78,24 +81,37 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
         subject->hide();
         column->addWidget(subject);
         subject_.insert(page.id, subject);
-        if (page.id == "home") {
-            home_ = new HomePage;
-            home_->chosen = [this](const QString &lesson) { if (openLesson) openLesson(lesson); };
-            home_->showPage = [this](const QString &to) { showPage(to); };
+        const auto scrolled = [column](QWidget *contents) {
             auto scroll = new QScrollArea;
-            scroll->setObjectName("learnHomeScroll");
+            scroll->setObjectName(contents->objectName() + "Scroll");
             Responsive::makeVerticalScroll(scroll);
             scroll->setFocusPolicy(Qt::NoFocus);   // its cards take the focus, and it follows them
-            scroll->setWidget(home_);
+            scroll->setWidget(contents);
             column->addWidget(scroll, 1);
-        } else if (page.id == "tools" || page.id == "problems") {
+        };
+        if (page.id == "home") {
+            home_ = new HomePage;
+            home_->chosen = choose;
+            home_->showPage = [this](const QString &to) { showPage(to); };
+            scrolled(home_);
+        } else if (page.id == "topics") {
+            topics_ = new TopicsPage(bundled());
+            topics_->chosen = choose;
+            scrolled(topics_);
+        } else if (page.id == "fix") {
+            fix_ = new FixPage(bundled());
+            fix_->chosen = choose;
+            scrolled(fix_);
+        } else if (page.id == "mine") {
+            mine_ = new MinePage;
+            mine_->chosen = [this](const Entry &entry) { if (openLesson) openLesson(entry); };
+            scrolled(mine_);
+        } else {   // Tools and Problems
             auto catalog = new CatalogPage(page.id == "tools" ? "tool" : "problem");
-            catalog->chosen = home_->chosen;
+            catalog->chosen = choose;
             catalog->findControl = [this] { search_->setFocus(); };
             catalogs_ << catalog;
             column->addWidget(catalog, 1);
-        } else {
-            column->addStretch();
         }
         pages_->addWidget(w);
     }
@@ -175,6 +191,9 @@ void LearnWindow::refreshPages()
 {
     home_->refresh();
     for (auto page : std::as_const(catalogs_)) page->refresh();
+    topics_->refresh();
+    fix_->refresh();
+    mine_->refresh();
 }
 
 void LearnWindow::fitRail()

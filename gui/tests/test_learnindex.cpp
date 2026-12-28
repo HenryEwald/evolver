@@ -2,10 +2,13 @@
 #include "unit.h"
 #include "learn/index.h"
 
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QTemporaryDir>
 
 namespace {
 
@@ -97,6 +100,34 @@ UNIT_SUITE(learnIndex)
         for (const auto &x : d) u.check(false, x.text());
     }
     u.check(files == 10 && Learn::bundled().entries().size() == files, "the index holds every bundled lesson");
+
+    {   // The library folder: by title, and only what loads under an id of its own.
+        QTemporaryDir folder;
+        Files own;
+        own.lesson("zebra", {{"title", "Alpha"}});
+        own.lesson("alpha", {{"title", "Zulu"}});
+        own.lesson("again", {{"id", "alpha"}});
+        own.lesson("evolve-first-run");
+        own.lesson("broken", {{"modules", QJsonArray{"missing"}}});
+        auto put = [&](const QString &id, const QByteArray &bytes) {
+            QDir(folder.path()).mkpath(id);
+            QFile file(folder.filePath(id + "/lesson.json"));
+            u.check(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size(), "wrote " + id);
+        };
+        QStringList faults;
+        u.check(Learn::libraryEntries(folder.path(), Learn::bundled(), &faults).isEmpty()
+                    && Learn::libraryEntries(folder.filePath("none"), Learn::bundled(), &faults).isEmpty() && faults.isEmpty(),
+                "an empty or missing library folder has no tutorial and no fault");
+        for (auto it = own.map.cbegin(); it != own.map.cend(); ++it) put(QFileInfo(it.key()).completeBaseName(), it.value());
+        QDir(folder.path()).mkpath("no-lesson");
+        const auto mine = Learn::libraryEntries(folder.path(), Learn::bundled(), &faults);
+        // Folder "again" comes before "alpha", so it keeps the id they share.
+        u.check(mine.size() == 2 && mine[0].title == "Alpha" && mine[1].title == "Title again", "two library tutorials load, by title");
+        u.check(mine.size() == 2 && mine[0].origin == Learn::Origin::Library && mine[0].path == folder.filePath("zebra/lesson.json")
+                    && mine[1].origin == Learn::Origin::Library, "they are of origin Library");
+        u.check(faults.filter("duplicate lesson id").size() == 2 && !faults.filter("missing").isEmpty(),
+                "a duplicate, a bundled id and a broken file are left out with a reason: " + faults.join("; "));
+    }
 
     Files f;
     f.lesson("c", {{"group", "First"}, {"level", "advanced"}});

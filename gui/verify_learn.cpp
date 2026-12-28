@@ -4,11 +4,13 @@
 // Esc closes it and gives focus back. Nothing here sends an engine command.
 #include "appsettings.h"
 #include "assist/chatpanel.h"
+#include "automation.h"
 #include "commandhistory.h"
 #include "engine.h"
 #include "help/helpcard.h"
 #include "help/helpfilter.h"
 #include "learn/learncard.h"
+#include "learn/learnpages.h"
 #include "learn/learnwindow.h"
 #include "learn/levelbadge.h"
 #include "learn/link.h"
@@ -21,7 +23,10 @@
 
 #include <QAction>
 #include <QDir>
+#include <QDockWidget>
 #include <QElapsedTimer>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
@@ -31,6 +36,7 @@
 #include <QScrollBar>
 #include <QStackedWidget>
 #include <QPainter>
+#include <QPlainTextEdit>
 #include <QTextStream>
 #include <QToolButton>
 #include <QtTest/QTest>
@@ -177,6 +183,7 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
         for (auto b : in->findChildren<QAbstractButton *>()) {
             if (!b->isVisible() || !dynamic_cast<Learn::Card *>(b)) continue;
             for (auto label : b->findChildren<QLabel *>()) {
+                if (label->isHidden()) continue;
                 const int need = label->wordWrap() ? label->heightForWidth(label->width()) : label->sizeHint().height();
                 const bool ok = label->height() >= need && label->geometry().right() < b->width() && label->geometry().bottom() < b->height()
                                 && (label->wordWrap() || label->width() >= label->sizeHint().width());
@@ -361,6 +368,231 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
             }
         }
     }
+    // Task 15: Topics, Fix something and My tutorials. The path and the rows are
+    // also checked on pages of their own, with more tutorials than are written yet.
+    auto lessonFile = [](const QString &id, const QString &title, const QString &summary, const QJsonObject &fields) {
+        const QJsonObject read{{"kind", "read"}, {"title", "Read this"}, {"text", "Some text."}, {"workspace", "Evolve"}};
+        QJsonObject o{{"format_version", 3}, {"kind", "evolver-tutorial"}, {"id", id}, {"title", title}, {"summary", summary},
+                      {"objective", "Read two steps."}, {"modules", QJsonArray{"a", "b"}}, {"library", QJsonObject{{"a", read}, {"b", read}}}};
+        for (auto it = fields.begin(); it != fields.end(); ++it) o.insert(it.key(), it.value());
+        return QJsonDocument(o).toJson();
+    };
+    auto inThemes = [&](QWidget *of, const QString &name) {
+        for (int theme : {1, 2}) {
+            if (auto scheme = shell.findChild<QAction *>("themeScheme" + QString::number(theme))) scheme->trigger();
+            QTest::qWait(120);
+            Verify::captureWindow(of, out, name + (theme == 1 ? "-dark" : "-light"));
+        }
+    };
+    auto stepsIn = [](QWidget *in) {
+        QList<Learn::PathStep *> list;
+        for (auto b : in->findChildren<QAbstractButton *>()) if (auto s = dynamic_cast<Learn::PathStep *>(b)) list << s;
+        return list;
+    };
+    auto rowsIn = [](QWidget *in) {
+        QList<Learn::LessonRow *> list;
+        for (auto b : in->findChildren<QAbstractButton *>())
+            if (auto r = dynamic_cast<Learn::LessonRow *>(b); r && r->isVisible()) list << r;
+        return list;
+    };
+    using Mark = Learn::PathStep::Mark;
+    // evolve-first-run is finished and evolve-predict is at step 3 (the records above).
+    shell.showLearn("topics");
+    QTest::qWait(60);
+    auto topicsPage = window->findChild<QWidget *>("learnTopics");
+    int listed = 0;
+    for (const auto &t : index.topics()) {
+        auto box = topicsPage->findChild<QWidget *>("learnTopic_" + t.id);
+        check(bool(box) == !t.lessons.isEmpty(), "topic " + t.id + (box ? " is listed" : " has no tutorial yet and is left out"));
+        if (!box) continue;
+        ++listed;
+        int done = 0;
+        bool open = false, right = true;
+        const auto steps = stepsIn(box);
+        QStringList ids;
+        for (auto s : steps) {
+            ids << s->lessonId();
+            const bool ticked = Learn::progress().finishedIds().contains(s->lessonId());
+            right &= s->mark() == (ticked ? Mark::Finished : open ? Mark::Open : Mark::Next);
+            open |= !ticked;
+            done += ticked;
+        }
+        check(ids == t.lessons && right && box->findChild<QLabel *>("learnTopicDone")->text().startsWith(QString("%1 of %2 done").arg(done).arg(t.lessons.size())),
+              QString("topic %1 shows its path in order with %2 done").arg(t.id).arg(done));
+    }
+    const auto startSteps = stepsIn(topicsPage->findChild<QWidget *>("learnTopic_start"));
+    check(listed == topics && startSteps.size() > 2 && startSteps[0]->stateText() == "Finished" && startSteps[1]->stateText() == stepText
+              && startSteps[2]->stateText().isEmpty() && startSteps[1]->accessibleDescription().contains("Next"),
+          "the path says Finished, the step reached and what is next");
+    record("evolve-predict", 0, true, "2026-12-28T12:00:00.000Z");
+    QTest::qWait(60);
+    check(startSteps[1]->mark() == Mark::Finished && startSteps[2]->mark() == Mark::Next && startSteps[2]->stateText() == "Next",
+          "an open Topics page follows progress");
+    bool bold = true;
+    for (auto s : stepsIn(topicsPage))
+        for (auto label : s->findChildren<QLabel *>())
+            if (label->text() == s->accessibleName()) bold &= label->fontInfo().bold() == (s->mark() == Mark::Next);
+    check(bold, "only the next tutorial has a bold title");
+    auto topicsScroll = window->findChild<QScrollArea *>("learnTopicsScroll");
+    for (int width : {1400, 760}) {
+        window->resize(width, 720);
+        QTest::qWait(60);
+        bool tight = true;
+        for (auto s : stepsIn(topicsPage)) {
+            int need = 0;
+            for (auto other : stepsIn(s->parentWidget())) need = qMax(need, other->heightForWidth(other->width()));
+            tight &= s->height() == need;
+        }
+        check(tight, QString("the steps are no taller than their text at %1 px").arg(width));
+        check(topicsScroll->horizontalScrollBar()->maximum() == 0 && uncut(topicsPage), QString("Topics fits at %1 px").arg(width));
+        inThemes(window, QString("topics-%1").arg(width));
+    }
+
+    QHash<QString, QByteArray> files;
+    QStringList paths;
+    const QStringList longTitles = {"Shape a tank with a form", "Cut a cavity in a solid tank", "Spin a tank", "Choose a mesh target",
+                                    "Find where a shape stops existing", "Study a family of designs", "Save and replay sequences"};
+    QJsonArray pathIds;
+    for (int i = 0; i < longTitles.size(); ++i) {
+        const QString id = QString("long-%1").arg(i);
+        files["/" + id] = lessonFile(id, longTitles[i], "A summary.", {{"category", "tool"}, {"minutes", 9}, {"level", levels[1 + i % 3]}});
+        paths << "/" + id;
+        pathIds << id;
+    }
+    struct Guide { QString id, group, title, cause; };
+    const QList<Guide> guides = {
+        {"fix-up", "Evolve", "Energy goes up or the surface jumps", "Usually the motion scale is too large, or the start is far from settled."},
+        {"fix-spike", "Evolve", "Spikes or slivers in the mesh", "Edges became too short or too long while the surface moved."},
+        {"fix-load", "Editor", "A datafile will not load", "One early mistake often causes the errors after it."},
+        {"fix-wall", "Design", "Liquid passes through a wall", "The surface is missing a wall constraint, or the mesh is coarse near it."}};
+    for (const auto &g : guides) {
+        files["/" + g.id] = lessonFile(g.id, g.title, g.cause, {{"category", "fix"}, {"group", g.group}, {"level", "basic"}, {"minutes", 3}});
+        paths << "/" + g.id;
+    }
+    files["/topics"] = QJsonDocument(QJsonObject{{"groups", QJsonObject{{"fix", QJsonArray{"Evolve", "Editor", "Design"}}}},
+        {"topics", QJsonArray{QJsonObject{{"id", "long"}, {"title", "Forms, studies and export"}, {"summary", "Seven tutorials."}, {"lessons", pathIds}}}}}).toJson();
+    QStringList faults;
+    const auto sample = Learn::Index::build(paths, "/topics", [&](const QString &path, QByteArray *bytes) {
+        *bytes = files.value(path);
+        return files.contains(path);
+    }, &faults);
+    check(faults.isEmpty() && sample.entries().size() == longTitles.size() + guides.size(), "the sample tutorials load " + faults.join("; "));
+    {
+        QScrollArea frame(&shell);
+        frame.setWindowFlag(Qt::Window);
+        frame.setWidgetResizable(true);
+        auto page = new Learn::TopicsPage(sample);
+        frame.setWidget(page);
+        frame.resize(680, 300);   // the room a page has in the smallest window
+        frame.show();
+        QTest::qWait(100);
+        check(stepsIn(page).size() == 7 && frame.horizontalScrollBar()->maximum() == 0 && uncut(page), "a path of seven fits the smallest window");
+        inThemes(&frame, "topics-seven");
+    }
+    {
+        QScrollArea frame(&shell);
+        frame.setWindowFlag(Qt::Window);
+        frame.setWidgetResizable(true);
+        auto page = new Learn::FixPage(sample);
+        QString chosen;
+        page->chosen = [&](const QString &id) { chosen = id; };
+        frame.setWidget(page);
+        frame.resize(680, 460);
+        frame.show();
+        QTest::qWait(100);
+        QStringList titles, groupsShown, expected;
+        for (auto row : rowsIn(page)) titles << row->accessibleName();
+        for (auto label : page->findChildren<QLabel *>("learnFixGroup")) groupsShown << label->text();
+        for (const auto &g : guides) expected << g.title;
+        check(titles == expected && groupsShown == QStringList({"Evolve", "Editor", "Design"}), "Fix something lists symptoms by workspace");
+        const auto intro = page->findChild<QLabel *>("learnFixIntro")->text();
+        check(intro.contains("model you have open") && intro.contains("checkpoint"), "it says what the guides work on");
+        check(frame.horizontalScrollBar()->maximum() == 0 && uncut(page), "the guides fit the smallest window");
+        QTest::keyClick(rowsIn(page).value(1), Qt::Key_Return);
+        check(chosen == "fix-spike", "Enter on a guide chooses it");
+        inThemes(&frame, "fix-filled");
+    }
+    shell.showLearn("fix");
+    QTest::qWait(60);
+    int fixes = 0;
+    for (const auto &e : index.entries()) fixes += e.category == "fix";
+    auto fixPage = window->findChild<QWidget *>("learnFix");
+    check(fixPage->isVisible() && rowsIn(fixPage).size() == fixes
+              && fixPage->findChild<QLabel *>("learnFixIntro")->text().contains("no guides yet") == !fixes, "Fix something holds the bundled guides");
+    inThemes(window, "fix");
+
+    // My tutorials: an empty folder, then one with two tutorials and a broken file.
+    const QDir libraryDir(shell.tutorial->practiceRoot + "/library");
+    check(QDir::cleanPath(libraryDir.absolutePath()).startsWith(out.absolutePath()) && !libraryDir.exists(), "the route's library folder is its own and empty");
+    window->hide();
+    shell.showLearn("mine");
+    QTest::qWait(60);
+    auto minePage = window->mine();
+    auto noneYet = minePage->findChild<QWidget *>("learnMineNone");
+    auto make = minePage->findChild<QPushButton *>("learnMineMake"), ask = minePage->findChild<QPushButton *>("learnMineAsk");
+    const bool agentNow = shell.automation && !shell.automation->client().isEmpty();
+    check(noneYet->isVisible() && rowsIn(minePage).isEmpty() && !make->isVisible() && !agentNow && !ask->isVisible(),
+          "an empty library says so, with no Make one and, without an agent, no Ask the agent");
+    inThemes(window, "mine-empty");
+    const auto realAgent = minePage->agentAttached;
+    minePage->agentAttached = [] { return true; };
+    check(wait([&] { return ask->isVisible(); }, 2000), "Ask the agent appears when an agent attaches");
+    inThemes(window, "mine-agent");
+    QTest::mouseClick(ask, Qt::LeftButton);
+    QTest::qWait(60);
+    auto agentDock = shell.findChild<QDockWidget *>("agentDock");
+    auto chatInput = shell.findChild<QPlainTextEdit *>("agentChatInput");
+    check(window->isHidden() && agentDock && agentDock->isVisible() && chatInput && shell.focusWidget() == chatInput, "it opens the Agent chat");
+    if (agentDock) agentDock->hide();
+    minePage->agentAttached = realAgent;
+    shell.showLearn("mine");
+    check(!ask->isVisible(), "and goes when the agent leaves");
+    window->hide();
+
+    auto put = [&](const QString &id, const QByteArray &bytes) {
+        libraryDir.mkpath(id);
+        QFile file(libraryDir.filePath(id + "/lesson.json"));
+        return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
+    };
+    const QJsonObject details{{"category", "tool"}, {"level", "intermediate"}, {"minutes", 4}};
+    check(put("my-second", lessonFile("my-second", "Tilt the plate & <b>look</b>", "Made by hand.", details))
+              && put("my-first", lessonFile("my-first", "Drop on my plate", "A drop on the plate from the lab, with its own angle.", details))
+              && put("broken", "{"), "the library folder is filled");
+    shell.showLearn("mine");
+    QTest::qWait(60);
+    auto mineRows = rowsIn(minePage);
+    check(!noneYet->isVisible() && mineRows.size() == 2 && mineRows[0]->lessonId() == "my-first" && mineRows[1]->lessonId() == "my-second"
+              && minePage->entries()[0].origin == Learn::Origin::Library, "a filled library lists what loads, by title");
+    int extra = 0;
+    for (auto b : minePage->findChildren<QPushButton *>()) extra += b->isVisible();
+    check(!extra, "Edit, Share and Delete are not shown yet");
+    for (int width : {1400, 760}) {
+        window->resize(width, 720);
+        QTest::qWait(60);
+        check(window->findChild<QScrollArea *>("learnMineScroll")->horizontalScrollBar()->maximum() == 0 && uncut(minePage),
+              QString("My tutorials fits at %1 px").arg(width));
+        inThemes(window, QString("mine-%1").arg(width));
+    }
+    mineRows[0]->setFocus();
+    const auto &own = minePage->entries()[0];
+    Learn::progress().save(own.id, QJsonObject{{"lesson", own.id}, {"content_version", own.contentVersion}, {"step", own.stepIds.value(1)},
+                                              {"finished", false}, {"saved_at", "2026-12-28T13:00:00.000Z"}});
+    QTest::qWait(60);
+    check(mineRows[0]->stateText() == "Step 2 of 2" && window->focusWidget() == mineRows[0], "a row follows progress and keeps the focus");
+    QTest::keyClick(mineRows[0], Qt::Key_Return);
+    QTest::qWait(60);
+    check(window->isHidden() && shell.tutorial->session().lesson().id == "my-first", "Enter on a row opens the tutorial");
+    shell.tutorial->close();
+    QDir(libraryDir).removeRecursively();
+    shell.showLearn("mine");
+    QTest::qWait(30);
+    check(noneYet->isVisible() && rowsIn(minePage).isEmpty(), "a folder emptied outside Learn is read again");
+    window->hide();
+    // Back to the records the checks below expect.
+    Learn::progress().reset("my-first");
+    record("evolve-predict", 2, false, "2026-12-28T11:00:00.000Z");
+    QTest::qWait(30);
+
     // Every drawing on one sheet, also those whose tutorials are not written yet.
     QStringList drawings = {"ev-shape-drop", "ev-shape-bridge", "ev-shape-plug", "ev-tank", "ev-bubble", "ev-film"};
     for (const auto &f : QDir(":/icons/evolver").entryList({"ev-problem-*.svg"})) drawings << QFileInfo(f).completeBaseName();

@@ -12,6 +12,7 @@
 #include <QLabel>
 #include <QProgressBar>
 #include <QScrollArea>
+#include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <algorithm>
@@ -50,6 +51,32 @@ QLabel *heading(const QString &text)
     f.setPointSizeF(f.pointSizeF() * 1.15);
     label->setFont(f);
     label->setContentsMargins(0, 10, 0, 0);
+    return label;
+}
+
+// The category's groups in page order, with an empty one for entries without a group.
+QStringList sectionsOf(const Index &index, const QString &category)
+{
+    QStringList groups = index.groups(category);
+    for (const auto &e : index.entries())
+        if (e.category == category && e.group.isEmpty() && !groups.contains(QString())) groups << QString();
+    return groups;
+}
+
+QVBoxLayout *pageColumn(QWidget *page, const QString &name)
+{
+    page->setObjectName(name);
+    auto column = new QVBoxLayout(page);
+    column->setContentsMargins(0, 0, 8, 8);
+    column->setSpacing(6);
+    return column;
+}
+
+QLabel *mutedNote(const QString &text)
+{
+    auto label = new QLabel(text);
+    label->setProperty("mutedNote", true);
+    label->setWordWrap(true);
     return label;
 }
 
@@ -240,10 +267,7 @@ CatalogPage::CatalogPage(const QString &category, QWidget *parent) : QWidget(par
     body->setContentsMargins(0, 0, 8, 8);
     body->setSpacing(6);
     const auto &index = bundled();
-    QStringList groups = index.groups(category);
-    for (const auto &e : index.entries())
-        if (e.category == category && e.group.isEmpty() && !groups.contains(QString())) groups << QString();
-    for (const auto &group : groups) {
+    for (const auto &group : sectionsOf(index, category)) {
         Section section{new QWidget, new QLabel, {}};
         section.box->setObjectName("learnSection");
         section.box->setProperty("group", group);
@@ -373,6 +397,199 @@ void CatalogPage::refresh()
 {
     for (const auto &section : std::as_const(sections_))
         for (const auto &[entry, card] : section.cards) card->refresh();
+}
+
+TopicsPage::TopicsPage(const Index &index, QWidget *parent) : QWidget(parent)
+{
+    auto column = pageColumn(this, "learnTopics");
+    for (const auto &topic : index.topics()) {
+        if (topic.lessons.isEmpty()) continue;
+        Path path{&topic, new QLabel, 0, {}};
+        auto box = new QWidget;
+        box->setObjectName("learnTopic_" + topic.id);
+        auto part = new QVBoxLayout(box);
+        part->setContentsMargins(0, 0, 0, 0);
+        part->setSpacing(4);
+        auto head = new QHBoxLayout;
+        head->setSpacing(10);
+        head->addWidget(heading(topic.title));
+        path.done->setObjectName("learnTopicDone");
+        path.done->setProperty("mutedNote", true);
+        path.done->setContentsMargins(0, 10, 0, 0);
+        head->addWidget(path.done);
+        head->addStretch();
+        part->addLayout(head);
+        part->addWidget(mutedNote(topic.summary));
+        auto row = new QHBoxLayout;
+        row->setSpacing(0);
+        for (const auto &id : topic.lessons) {
+            const Entry &entry = *index.find(id);
+            path.minutes += entry.minutes;
+            auto step = new PathStep(entry, int(path.steps.size()) + 1, int(topic.lessons.size()));
+            connect(step, &QAbstractButton::clicked, this, [this, id] { if (chosen) chosen(id); });
+            row->addWidget(step, 1);
+            path.steps << step;
+        }
+        row->addStretch();
+        part->addLayout(row);
+        column->addWidget(box);
+        paths_ << path;
+    }
+    column->addStretch(1);   // more than 0: the steps have stretches of their own
+    refresh();
+}
+
+void TopicsPage::refresh()
+{
+    const auto finished = progress().finishedIds();
+    for (const auto &path : std::as_const(paths_)) {
+        int done = 0;
+        bool next = true, joined = false;   // the first unfinished one is next
+        for (auto step : path.steps) {
+            const bool ticked = finished.contains(step->lessonId());
+            step->refresh(ticked ? PathStep::Mark::Finished : next ? PathStep::Mark::Next : PathStep::Mark::Open, joined);
+            next &= ticked;
+            joined = ticked;
+            done += ticked;
+        }
+        path.done->setText(QString::fromUtf8("%1 of %2 done · about %3 min").arg(done).arg(path.steps.size()).arg(path.minutes));
+    }
+}
+
+FixPage::FixPage(const Index &index, QWidget *parent) : QWidget(parent)
+{
+    auto column = pageColumn(this, "learnFix");
+    const auto groups = sectionsOf(index, "fix");
+    auto intro = new QLabel(groups.isEmpty() ? "There are no guides yet."
+                                             : "These guides work on the model you have open. Each one saves a checkpoint first.");
+    intro->setObjectName("learnFixIntro");
+    intro->setWordWrap(true);
+    column->addWidget(intro);
+    for (const auto &group : groups) {
+        auto title = heading(group.isEmpty() ? QString("Other") : group);
+        title->setObjectName("learnFixGroup");
+        column->addWidget(title);
+        for (const auto &e : index.entries()) {
+            if (e.category != "fix" || e.group != group) continue;
+            auto row = new LessonRow(e, e.minutes > 0 ? QStringList{QString("%1 min").arg(e.minutes)} : QStringList());
+            connect(row, &QAbstractButton::clicked, this, [this, id = e.id] { if (chosen) chosen(id); });
+            column->addWidget(row);
+            rows_ << row;
+        }
+    }
+    column->addStretch();
+}
+
+void FixPage::refresh()
+{
+    for (auto row : std::as_const(rows_)) row->refresh();
+}
+
+MinePage::MinePage(QWidget *parent) : QWidget(parent)
+{
+    auto column = pageColumn(this, "learnMine");
+    none_ = new QWidget;
+    none_->setObjectName("learnMineNone");
+    auto empty = new QVBoxLayout(none_);
+    empty->setContentsMargins(0, 14, 0, 0);
+    empty->setSpacing(10);
+    empty->addWidget(new QLabel("You have no tutorials of your own yet."));
+    auto row = new QHBoxLayout;
+    row->setSpacing(8);
+    make_ = new EnterButton("Make one");
+    make_->setObjectName("learnMineMake");
+    Theme::setRole(make_, "primary", "plus");
+    connect(make_, &QPushButton::clicked, this, [this] { if (make) make(); });
+    row->addWidget(make_);
+    ask_ = new EnterButton("Ask the agent");
+    ask_->setObjectName("learnMineAsk");
+    Theme::setRole(ask_, "command", "bot");
+    connect(ask_, &QPushButton::clicked, this, [this] { if (askAgent) askAgent(); });
+    row->addWidget(ask_);
+    row->addStretch();
+    empty->addLayout(row);
+    column->addWidget(none_);
+    list_ = new QWidget;
+    auto rows = new QVBoxLayout(list_);
+    rows->setContentsMargins(0, 8, 0, 0);
+    rows->setSpacing(6);
+    column->addWidget(list_);
+    column->addStretch();
+    poll_ = new QTimer(this);   // an agent attaches and leaves without a signal
+    poll_->setInterval(500);
+    connect(poll_, &QTimer::timeout, this, [this] { showAgent(); });
+    list_->hide();
+    make_->hide();
+    ask_->hide();
+}
+
+void MinePage::refresh()
+{
+    entries_ = libraryEntries(folder ? folder() : QString(), bundled());
+    // Rows are kept while they say the same, so a progress change leaves the focus alone.
+    QStringList shown;
+    for (const auto &e : std::as_const(entries_))
+        shown << e.id << e.path << e.title << e.summary << e.level << facts(e) << e.contentVersion << e.stepIds << QString();
+    if (shown != shown_) {
+        shown_ = shown;
+        build();
+    }
+    for (auto row : std::as_const(rows_)) row->refresh();
+    none_->setVisible(entries_.isEmpty());
+    list_->setVisible(!entries_.isEmpty());
+    make_->setVisible(bool(make));
+    showAgent();
+}
+
+void MinePage::build()
+{
+    rows_.clear();
+    while (auto item = list_->layout()->takeAt(0)) {
+        item->widget()->hide();
+        item->widget()->deleteLater();   // its own click may have led here
+        delete item;
+    }
+    for (int i = 0; i < entries_.size(); ++i) {
+        const Entry &e = entries_[i];
+        auto line = new QWidget;
+        auto side = new QHBoxLayout(line);
+        side->setContentsMargins(0, 0, 0, 0);
+        side->setSpacing(6);
+        QStringList about;
+        if (const int level = levelNumber(e.level)) about << levelWord(level);
+        about << facts(e) << counted(e.steps, "step");
+        auto row = new LessonRow(e, about);
+        connect(row, &QAbstractButton::clicked, this, [this, i] { if (chosen) chosen(entries_[i]); });
+        side->addWidget(row, 1);
+        rows_ << row;
+        struct Action { QString name, text, role, icon; const std::function<void(const Entry &)> &run; };
+        for (const auto &a : {Action{"learnMineEdit", "Edit", "command", "pencil", edit}, Action{"learnMineShare", "Share", "command", "upload", share},
+                              Action{"learnMineDelete", "Delete", "caution", "trash-2", remove}}) {
+            if (!a.run) continue;
+            auto button = new EnterButton(a.text);
+            button->setObjectName(a.name);
+            button->setAccessibleName(a.text + " " + e.title);
+            Theme::setRole(button, a.role, a.icon);
+            connect(button, &QPushButton::clicked, this, [this, run = a.run, i] { run(entries_[i]); });
+            side->addWidget(button);
+        }
+        list_->layout()->addWidget(line);
+    }
+}
+
+void MinePage::showAgent() { ask_->setVisible(askAgent && agentAttached && agentAttached()); }
+
+void MinePage::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    showAgent();
+    poll_->start();
+}
+
+void MinePage::hideEvent(QHideEvent *event)
+{
+    poll_->stop();
+    QWidget::hideEvent(event);
 }
 
 } // namespace Learn
