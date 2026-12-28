@@ -39,6 +39,8 @@ public:
     void setStepLabel(const QString &text);   // a free label (introduction, recap)
     void setTitle(const QString &);
     void setText(const QString &);            // rich text
+    // D-297 Task 5: how to reach a control that is not on screen; empty hides it.
+    void setReach(const QString &);           // rich text
     // The step's activity controls; the card owns the widget and deletes the
     // previous one. nullptr clears the slot.
     void setActivity(QWidget *);
@@ -73,6 +75,7 @@ public:
     QPushButton *backButton() const { return back_; }
     QLabel *titleLabel() const { return title_; }
     QLabel *textLabel() const { return text_; }
+    QLabel *reachLabel() const { return reach_; }
     QLabel *stepLabel() const { return step_; }
     QProgressBar *progressBar() const { return progress_; }
     QToolButton *mapButton() const { return map_; }
@@ -89,7 +92,7 @@ protected:
 private:
     void restyle();
     QProgressBar *progress_ = nullptr;
-    QLabel *icon_ = nullptr, *step_ = nullptr, *title_ = nullptr, *text_ = nullptr, *feedbackLabel_ = nullptr;
+    QLabel *icon_ = nullptr, *step_ = nullptr, *title_ = nullptr, *text_ = nullptr, *reach_ = nullptr, *feedbackLabel_ = nullptr;
     QToolButton *map_ = nullptr, *pause_ = nullptr, *ask_ = nullptr;
     QWidget *header_ = nullptr, *body_ = nullptr, *foot_ = nullptr;
     QScrollArea *scroll_ = nullptr;

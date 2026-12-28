@@ -218,6 +218,19 @@ help catalog (`gui/help/controls.json`) by its id, such as
 `control:evolve.solverConjGradBox`. The control must be in the step's workspace
 or be global. `target.activated` needs a control whose catalog `act` is
 `trigger`; `target.changed` needs one that is set, toggled or selected.
+When the control is not on screen and Show target cannot raise it, as in a
+closed dialog, the card shows "How to reach it" with the catalog's `how` text
+and rings the control once its window opens.
+
+Version 3 shows live values in a step's `text`, `success` (or `feedback`) and a
+stop's `text`:
+
+- `{value:EXPRESSION}` uses the expression grammar of `try` criteria. A single
+  path shows the engine's own text, an expression its result to 10 digits.
+- `{value:EXPRESSION|DIGITS}` rounds to 1 to 15 significant digits:
+  `The energy is {value:total_energy|4}.`
+- A value that is not published shows as `not available`. The text is updated
+  after each published state.
 
 ## Editor exercises
 

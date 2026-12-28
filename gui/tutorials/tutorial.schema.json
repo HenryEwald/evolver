@@ -1099,7 +1099,7 @@
                     "type": "array"
                 },
                 "success": {
-                    "description": "Shown after the step completes.",
+                    "description": "Shown after the step completes. Takes {value:...}, as text does.",
                     "type": "string"
                 },
                 "tag": {
@@ -1110,7 +1110,7 @@
                     "$ref": "#/$defs/target"
                 },
                 "text": {
-                    "description": "One instruction.",
+                    "description": "One instruction. Version 3: {value:EXPRESSION} or {value:EXPRESSION|DIGITS} shows a published value.",
                     "minLength": 1,
                     "type": "string"
                 },
@@ -1221,7 +1221,7 @@
                     "$ref": "#/$defs/target"
                 },
                 "text": {
-                    "description": "One or two sentences about the target.",
+                    "description": "One or two sentences about the target. Takes {value:...}, as a step's text does.",
                     "type": "string"
                 },
                 "title": {

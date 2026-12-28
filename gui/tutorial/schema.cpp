@@ -149,7 +149,7 @@ QJsonObject schema()
     // Format version 2 (D-251).
     defs.insert("tourStop", object({{"target", ref("target")},
                                     {"title", nonEmpty("The stop's heading.")},
-                                    {"text", text("One or two sentences about the target.")},
+                                    {"text", text("One or two sentences about the target. Takes {value:...}, as a step's text does.")},
                                     {"annotations", listOf(ref("annotation"), "Tags on other targets at this stop.")}},
                                    {"target", "title"}, "One stop of a guided tour."));
     defs.insert("quizChoice", object({{"text", nonEmpty("The choice as shown.")},
@@ -215,7 +215,7 @@ QJsonObject schema()
                                                     "conceptual first. The learner never sees it directly."}}},
         {"workspace", QJsonObject{{"enum", array(workspaceNames())}}},
         {"title", nonEmpty("The step's heading.")},
-        {"text", nonEmpty("One instruction.")},
+        {"text", nonEmpty("One instruction. Version 3: {value:EXPRESSION} or {value:EXPRESSION|DIGITS} shows a published value.")},
         {"target", ref("target")},
         {"complete", ref("event")},
         {"tag", text("Shorthand for one annotation on the target: \"Label · text\".")},
@@ -226,7 +226,7 @@ QJsonObject schema()
                                                   QJsonObject{{"type", "array"}, {"items", QJsonObject{{"type", "string"}, {"minLength", 1}}}}}},
                              {"description", "Same as hints."}}},
         {"solution", text("The worked answer behind Show solution.")},
-        {"success", text("Shown after the step completes.")},
+        {"success", text("Shown after the step completes. Takes {value:...}, as text does.")},
         {"feedback", text("Same as success.")},
         {"requires", QJsonObject{{"const", "model"}}},
         {"exercise", ref("exercise")},

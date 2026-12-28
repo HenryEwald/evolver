@@ -202,6 +202,9 @@ public:
     QWidget *resolve(const QString &targetId, QAction **action = nullptr) const;
     QRect targetRect(const QString &targetId) const;   // window coordinates, null if not visible
     void refresh();                                   // re-resolve targets and repaint
+    // D-297 Task 5: how to reach the current target; empty while it is on
+    // screen or Show target can bring it there.
+    QString reachText() const { return reach_; }
 
     // Overlay coach (D-251): "coach" (default) presents steps in a card
     // beside the target; "panel" shows the Tutorial dock as before. Read
@@ -289,6 +292,9 @@ public:
     bool noteHelpUsed(QString *why = nullptr);
     QString agentGuard(const QString &helpId, const QString &objectName) const;
 
+protected:
+    bool eventFilter(QObject *, QEvent *) override;
+
 private:
     void build();
     // Overlay coach presentation (playercard.cpp).
@@ -317,6 +323,15 @@ private:
     QString targetLabel(const QString &targetId) const;   // empty when it has no name
     void revealControl(const QString &targetId);
     void seekDesignPanel(const QString &targetId, int index, quint64 token);
+    // D-297 Task 5. targetShown: ringed in the main window or in another one.
+    bool targetShown(const QString &targetId) const;
+    QString howToReach(const QString &targetId) const;
+    QString reach_, revealFailed_;    // the line shown; the target Show target could not raise
+    bool reachCheck_ = false;         // a check after a window or form appeared is queued
+    // Published and Design values, for criteria and for {value:...} in text.
+    ValueSource publishedValues(MissingReason *why = nullptr) const;
+    QString filled(const QString &text) const;
+    bool showsValues() const;
     void fire(const QString &event, quint64 token);
     void setFeedback(const QString &text, bool error = false);
     void prepareExercise();

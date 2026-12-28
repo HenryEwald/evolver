@@ -522,6 +522,9 @@ struct Loader {
         s.solution = str("solution", false);
         s.success = str("success", false);
         const auto feedback = str("feedback", false);
+        checkValues(s.text, version, "text", path, moduleId, instance);
+        checkValues(s.success, version, "success", path, moduleId, instance);
+        checkValues(feedback, version, "feedback", path, moduleId, instance);
         if (!feedback.isEmpty() && s.success.isEmpty()) s.success = feedback;
         if (!s.workspace.isEmpty() && !knownWorkspace(s.workspace))
             error(path, moduleId, instance, "workspace", "unknown workspace \"" + s.workspace + "\" (Evolve, Editor or Design)");
@@ -720,6 +723,16 @@ struct Loader {
         lesson.steps << s;
     }
 
+    // D-297 Task 5: the {value:...} markers of a text.
+    void checkValues(const QString &text, int version, const QString &field, const QString &path, const QString &moduleId,
+                     const QString &instance)
+    {
+        if (!hasValues(text)) return;
+        QString why;
+        if (version < 3) error(path, moduleId, instance, field, QString("{value:...} needs format_version 3 (this file is version %1)").arg(version));
+        else if (!validValues(text, &why)) error(path, moduleId, instance, field, why);
+    }
+
     // Format version 2: tours, quizzes, the card hints and the scrim, and
     // the kind each step declares checked against what the step holds.
     void addActivities(const QJsonObject &o, const QString &path, const QString &moduleId, const QString &instance, Step &s)
@@ -758,6 +771,7 @@ struct Loader {
                 stop.target = so.value("target").toString();
                 stop.title = so.value("title").toString();
                 stop.text = so.value("text").toString();
+                checkValues(stop.text, versions.value(path, 1), field + ".text", path, moduleId, instance);
                 if (stop.target.isEmpty()) fieldError(field + ".target", "is required");
                 else targetOk(stop.target, field + ".target");
                 if (stop.title.trimmed().isEmpty()) fieldError(field + ".title", "is required");

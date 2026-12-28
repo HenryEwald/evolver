@@ -21,6 +21,7 @@
 
 #include <QAbstractButton>
 #include <QAction>
+#include <QApplication>
 #include <QCheckBox>
 #include <QButtonGroup>
 #include <QDesktopServices>
@@ -434,6 +435,21 @@ void Player::build()
     timer_->setInterval(120);
     connect(timer_, &QTimer::timeout, this, [this] { refresh(); });
     buildCard();
+    // Only looked at while the card says how to reach a control.
+    qApp->installEventFilter(this);
+}
+
+bool Player::eventFilter(QObject *o, QEvent *e)
+{
+    // A window or form that appears may hold the control the card describes.
+    if (e->type() == QEvent::Show && !reach_.isEmpty() && !reachCheck_ && o->isWidgetType()) {
+        reachCheck_ = true;
+        QTimer::singleShot(0, this, [this] {
+            reachCheck_ = false;
+            refresh();
+        });
+    }
+    return QObject::eventFilter(o, e);
 }
 
 void Player::runContext()
@@ -669,7 +685,52 @@ bool Player::active() const
 
 QString Player::feedback() const
 {
-    return feedbackText_;
+    return filled(feedbackText_);
+}
+
+ValueSource Player::publishedValues(MissingReason *why) const
+{
+    const QJsonObject state = host_.publishedState ? host_.publishedState() : QJsonObject();
+    const ValueSource design = [this](const QString &path) -> std::optional<QString> {
+        return host_.designValue ? host_.designValue(path) : std::nullopt;
+    };
+    // After Retry, the state before the reopened model is published is not a measurement.
+    const quint64 generation = host_.stateRevision ? host_.stateRevision() >> 32 : 0;
+    if (retryGeneration_ != 0 && generation <= retryGeneration_) {
+        if (why) *why = [](const QString &path) {
+            return path.startsWith(QLatin1String("design:")) ? QString("the Design document has no " + path.mid(7))
+                                                             : QString("the fresh checkpoint copy has not been published yet");
+        };
+        return [design](const QString &path) -> std::optional<QString> {
+            return path.startsWith(QLatin1String("design:")) ? design(path.mid(7)) : std::nullopt;
+        };
+    }
+    if (why) *why = publishedReason(state);
+    return publishedSource(state, design);
+}
+
+QString Player::filled(const QString &text) const
+{
+    if (!hasValues(text)) return text;
+    const ValueSource source = publishedValues();
+    if (!Qt::mightBeRichText(text)) return fillValues(text, source);
+    // A value is never markup.
+    return fillValues(text, [&](const QString &path) {
+        auto v = source(path);
+        if (v) *v = v->toHtmlEscaped();
+        return v;
+    });
+}
+
+bool Player::showsValues() const
+{
+    const auto *s = session_.viewedStep();
+    if (hasValues(feedbackText_)) return true;
+    if (!s) return false;
+    if (hasValues(s->text) || hasValues(s->success)) return true;
+    for (const auto &stop : s->stops)
+        if (hasValues(stop.text)) return true;
+    return false;
 }
 
 void Player::setFeedback(const QString &text, bool error)
@@ -707,6 +768,7 @@ void Player::stepChanged()
     quizText_.clear();
     pending_ = false;
     handoffToken_ = 0;
+    revealFailed_.clear();
     resetPractice();
     prepareExercise();
     saveProgress();
@@ -1463,6 +1525,7 @@ void Player::revealControl(const QString &targetId)
     if (!c) {
         const auto *e = Help::find(controlTarget(targetId));
         if (e && e->workspace == "design") seekDesignPanel(targetId, 0, session_.token());
+        else revealFailed_ = targetId;
         return;
     }
     QPointer<QDockWidget> dock;
@@ -1501,6 +1564,7 @@ void Player::revealControl(const QString &targetId)
         QTimer::singleShot(0, this, [this, targetId, token] {
             if (token != session_.token() || targetId != viewedTarget()) return;
             if (auto *c = targetControl(targetId)) scrollIntoView(c);
+            if (!targetShown(targetId)) revealFailed_ = targetId;
             refresh();
         });
     });
@@ -1512,7 +1576,11 @@ void Player::seekDesignPanel(const QString &targetId, int index, quint64 token)
     // does not name the panel: open each unopened one until the control exists.
     static const QStringList panels = {"designFluidDock", "designMeshDock", "designStudyDock", "designResultsDock",
                                        "designResearchDock"};
-    if (index >= panels.size()) return;
+    if (index >= panels.size()) {
+        revealFailed_ = targetId;   // no panel holds it: say how to reach it
+        refresh();
+        return;
+    }
     QPointer<QDockWidget> dock = host_.window->findChild<QDockWidget *>(panels[index]);
     if (!dock) {
         seekDesignPanel(targetId, index + 1, token);
@@ -1531,6 +1599,28 @@ void Player::seekDesignPanel(const QString &targetId, int index, quint64 token)
         if (dock && hidden) dock->hide();
         seekDesignPanel(targetId, index + 1, token);
     });
+}
+
+bool Player::targetShown(const QString &targetId) const
+{
+    return !targetRect(targetId).isNull() || (coachMode() && resolveFloating(targetId));
+}
+
+QString Player::howToReach(const QString &targetId) const
+{
+    const auto *e = Help::find(controlTarget(targetId));
+    if (!e || targetShown(targetId)) return QString();
+    const auto at = Help::locate(host_.window, QString(), e->id);
+    if (revealFailed_ != targetId) {
+        // Show target can still raise a control in the main window or in a
+        // panel, and a Design control whose panel is not built yet.
+        const QWidget *window = at.widget ? at.widget->window() : nullptr;
+        if (!window ? e->workspace == "design"
+                    : window == host_.window || window->isVisible() || qobject_cast<const QDockWidget *>(window))
+            return QString();
+    }
+    // A built but closed dialog has a name; the workspace alone says nothing new.
+    return (at.where.contains(" > ") ? at.where + ". " : QString()) + e->how;
 }
 
 void Player::scrollIntoView(QWidget *c)
@@ -1616,8 +1706,14 @@ void Player::refresh()
         if (c && !c->workspace.isEmpty() && host_.workspace && host_.workspace() != c->workspace) next = Context::Workspace;
         else if (c && c->requiresModel && host_.modelPresent && !host_.modelPresent()) next = Context::Model;
         else if (c && c->exercise.present() && (!exercise_ || !exercise_->alive())) next = Context::Document;
-        else if (c && primary.isNull() && needsTargetReveal(viewedTarget())) next = Context::Target;
-        if (next != before) render();
+        QString reach;
+        if (c && next == Context::None) {
+            const QString t = viewedTarget();
+            const bool shown = !primary.isNull() || targetShown(t);
+            if (shown) revealFailed_.clear();
+            else if ((reach = howToReach(t)).isEmpty() && needsTargetReveal(t)) next = Context::Target;
+        }
+        if (next != before || reach != reach_) render();
     }
 }
 
@@ -1699,7 +1795,7 @@ void Player::render()
     notes_->clear();
     if (s) {
         stepTitle_->setText(s->title);
-        stepText_->setText(s->text);
+        stepText_->setText(filled(s->text));
         int n = 0;
         for (const auto &a : s->annotations)
             notes_->addItem(QString("%1. %2%3").arg(++n).arg(a.label, a.text.isEmpty() ? QString() : " — " + a.text));
@@ -1711,6 +1807,7 @@ void Player::render()
 
     // Context: review, workspace, model, hidden target.
     context_ = Context::None;
+    reach_.clear();
     const auto *c = session_.currentStep();
     if (running && session_.reviewing()) {
         context_ = Context::Review;
@@ -1733,7 +1830,10 @@ void Player::render()
                                        ? QString("The practice copy for this exercise is not open in the Editor.")
                                        : exerciseProblem_);
             contextButton_->setText("Open a fresh practice copy");
-        } else if (const QString t = viewedTarget(); needsTargetReveal(t) && targetRect(t).isNull()) {
+        } else if (const QString t = viewedTarget(); !(reach_ = howToReach(t)).isEmpty()) {
+            // Nothing to show: the step stays usable and says how to reach the control.
+            contextLabel_->setText("How to reach it: " + reach_);
+        } else if (needsTargetReveal(t) && !targetShown(t)) {
             context_ = Context::Target;
             const QString label = targetLabel(t);
             contextLabel_->setText(!featureTarget(t).isEmpty()
@@ -1743,12 +1843,12 @@ void Player::render()
             contextButton_->setText("Show target");
         }
     }
-    contextLabel_->setVisible(context_ != Context::None);
+    contextLabel_->setVisible(context_ != Context::None || !reach_.isEmpty());
     contextButton_->setVisible(context_ != Context::None
                                && !(context_ == Context::Model && lesson.practiceModel.isEmpty()));
 
     feedback_->setVisible(!feedbackText_.isEmpty() && (running || finished));
-    feedback_->setText(feedbackText_.isEmpty() ? QString() : (feedbackError_ ? "⚠ " : "✓ ") + feedbackText_);
+    feedback_->setText(feedbackText_.isEmpty() ? QString() : (feedbackError_ ? "⚠ " : "✓ ") + filled(feedbackText_));
     feedback_->setStyleSheet(feedbackError_ ? "color: palette(link-visited);" : QString());
 
     QStringList help;
@@ -1834,8 +1934,8 @@ void Player::render()
         continueButton_->setVisible(tryPassed_);
     }
     if (current && !c->stops.isEmpty())
-        stepText_->setText(QString("%1\n\nStop %2 of %3: %4. %5").arg(c->text).arg(session_.stop() + 1).arg(c->stops.size())
-                               .arg(c->stops[session_.stop()].title, c->stops[session_.stop()].text));
+        stepText_->setText(QString("%1\n\nStop %2 of %3: %4. %5").arg(filled(c->text)).arg(session_.stop() + 1).arg(c->stops.size())
+                               .arg(c->stops[session_.stop()].title, filled(c->stops[session_.stop()].text)));
     continueButton_->setText(finished ? "Close" : "Continue");
     pauseButton_->setVisible(running);
     pauseButton_->setText(state == Session::State::Paused ? "Resume" : "Pause");
@@ -2283,23 +2383,8 @@ bool Player::checkTry()
         render();
         return false;
     }
-    const QJsonObject state = host_.publishedState ? host_.publishedState() : QJsonObject();
-    const ValueSource design = [this](const QString &path) -> std::optional<QString> {
-        return host_.designValue ? host_.designValue(path) : std::nullopt;
-    };
-    ValueSource source = publishedSource(state, design);
-    MissingReason why = publishedReason(state);
-    // After Retry, the state before the reopened model is published is not a measurement.
-    const quint64 generation = host_.stateRevision ? host_.stateRevision() >> 32 : 0;
-    if (retryGeneration_ != 0 && generation <= retryGeneration_) {
-        source = [design](const QString &path) -> std::optional<QString> {
-            return path.startsWith(QLatin1String("design:")) ? design(path.mid(7)) : std::nullopt;
-        };
-        why = [](const QString &path) {
-            return path.startsWith(QLatin1String("design:")) ? QString("the Design document has no " + path.mid(7))
-                                                             : QString("the fresh checkpoint copy has not been published yet");
-        };
-    }
+    MissingReason why;
+    const ValueSource source = publishedValues(&why);
     tryResults_.clear();
     bool all = true;
     for (const auto &c : s->tryIt.criteria) {
@@ -2378,6 +2463,7 @@ void Player::designChanged()
 void Player::stateChanged()
 {
     if (awaitingAfter_ != 0 && host_.stateRevision && host_.stateRevision() != beforeRevision_) judgeRun();
+    if (active() && showsValues()) render();
 }
 
 void Player::judgeRun()
@@ -2472,7 +2558,7 @@ QJsonObject Player::agentState() const
         step["stop"] = QJsonObject{{"number", session_.stop() + 1}, {"of", s->stops.size()}, {"title", stop.title}};
         text = stop.text.isEmpty() ? text : stop.text;
     }
-    step["text"] = text;
+    step["text"] = filled(text);
     if (!s->agentHints.isEmpty()) step["agent_hints"] = QJsonArray::fromStringList(s->agentHints);
     if (!s->tryIt.checkpoint.isEmpty()) step["checkpoint"] = s->tryIt.checkpoint;
     // The quiz as the learner sees it: never which answer is correct, the
@@ -2489,7 +2575,7 @@ QJsonObject Player::agentState() const
     }
     const QString event = seen_.isEmpty() ? QString() : seen_.last().section('\t', 0, 0);
     const bool passed = quizPassed_ || tryPassed_ || passed_ || predictionPassed_;
-    QString said = card_ && card_->isVisible() ? card_->feedbackText() : feedbackText_;
+    QString said = card_ && card_->isVisible() ? card_->feedbackText() : feedback();
     step["last_outcome"] = QJsonObject{{"event", event}, {"feedback", said}, {"passed", passed}};
     QJsonArray checkpoints;
     for (auto it = session_.lesson().checkpoints.cbegin(); it != session_.lesson().checkpoints.cend(); ++it)

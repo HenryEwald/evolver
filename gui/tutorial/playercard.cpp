@@ -434,7 +434,7 @@ void Player::renderCard()
     QString fbText;
     if (!feedbackText_.isEmpty() && (running || state == Session::State::Finished)) {
         fbState = feedbackError_ ? Card::Feedback::TryAgain : Card::Feedback::Correct;
-        fbText = rich(feedbackText_);
+        fbText = rich(filled(feedbackText_));
     }
 
     if (!lesson.valid()) {
@@ -481,7 +481,7 @@ void Player::renderCard()
         const double share = current && !s->stops.isEmpty() ? double(session_.stop()) / s->stops.size() : 0;
         card_->setStep(session_.viewed() + 1, total, kind, (session_.completedCount() + share) / qMax(1, total));
         card_->setTitle(s->title);
-        card_->setText(rich(s->text));
+        card_->setText(rich(filled(s->text)));
         card_->setBack(true, (session_.reviewing() ? session_.viewed() : session_.current()) > 0 || (current && session_.stop() > 0));
         switch (context_) {
         case Context::Review:
@@ -493,7 +493,7 @@ void Player::renderCard()
         case Context::Workspace:
             card_->setText(rich(c->workspace == "Evolve" || c->workspace == "Editor" || c->workspace == "Design"
                                     ? "This step is in " + c->workspace + ". Switch with the ringed button, or here."
-                                    : s->text));
+                                    : filled(s->text)));
             card_->setPrimary("Go to " + c->workspace, true);
             // The learner's click; the lesson never switches workspace by itself.
             primaryAction_ = [this] {
@@ -624,7 +624,7 @@ void Player::renderCard()
                     actWaiting_->setAccessibleName(QString("Stop %1 of %2").arg(stop + 1).arg(stops));
                 }
                 if (actQuestion_ && stop < stops)
-                    actQuestion_->setText("<b>" + s->stops[stop].title.toHtmlEscaped() + "</b><br>" + rich(s->stops[stop].text));
+                    actQuestion_->setText("<b>" + s->stops[stop].title.toHtmlEscaped() + "</b><br>" + rich(filled(s->stops[stop].text)));
                 card_->setPrimary(stop + 1 < stops ? "Next" : "Finish tour", current);
                 primaryAction_ = [this] { continueStep(); };
             } else if (kind == "quiz" && s->quiz.type != "hotspot") {
@@ -677,7 +677,7 @@ void Player::renderCard()
                 for (const auto &r : tryResults_) couldNot |= r.state == CriterionResult::CouldNotCheck;
                 if (tryChecked_ && tryPassed_) {
                     fbState = Card::Feedback::Correct;
-                    fbText = "<b>Pass.</b> " + rich(s->success.isEmpty() ? QString("Every criterion is met.") : s->success);
+                    fbText = "<b>Pass.</b> " + rich(s->success.isEmpty() ? QString("Every criterion is met.") : filled(s->success));
                 } else if (tryChecked_) {
                     fbState = couldNot ? Card::Feedback::CouldNotCheck : Card::Feedback::TryAgain;
                     fbText = couldNot ? QString("<b>Could not check.</b> A value is not available yet.") : QString("<b>Not yet.</b>");
@@ -749,6 +749,7 @@ void Player::renderCard()
             actHelp_->hide();
         }
     }
+    card_->setReach(reach_.isEmpty() ? QString() : "<b>How to reach it:</b> " + rich(reach_));
     card_->setHelp(help);
     card_->setFeedback(fbState, fbText);
     card_->setPaused(state == Session::State::Paused);

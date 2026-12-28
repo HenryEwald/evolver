@@ -6430,6 +6430,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none
 - Status: open
 
+### FIX-477: the help catalog's `how` text does not say how to reach a control in a dialog
+
+- Date: 2026-12-27
+- Build: claude/learn, D-297 Task 5
+- Kind: broken
+- Class: product
+- Origin: Control help
+- Tried: the lesson card's "How to reach it" line for `editor.ideRenameName`, and `how` of the `design.saveReview*` entries
+- Observed: `how` says what the control does and changes ("The list below shows every change; ..."), not which command or key opens its dialog.
+- Expected: `how` of a control that exists only in a dialog or form starts with the way to open it, such as "F2 on a name in the Editor".
+- Workaround: the card puts the dialog's place first when the dialog is built ("Editor > Rename preview").
+- Session: Claude Code, 2026-12-27 (Learn relay, T5)
+- Status: open
+
 ### FIX-474: unit suite mcpPoolLaunchFailure fails now and then
 
 - Date: 2026-12-27

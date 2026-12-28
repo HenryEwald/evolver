@@ -150,6 +150,12 @@ Card::Card(QWidget *window) : QFrame(window)
     // D-275 Task 30: links in a step (evolver-settings:, doc pages) go to the player.
     connect(text_, &QLabel::linkActivated, this, [this](const QString &url) { if (onLink) onLink(url); });
     b->addWidget(text_);
+    reach_ = new QLabel;
+    reach_->setObjectName("coachReach");
+    reach_->setWordWrap(true);
+    reach_->setTextFormat(Qt::RichText);
+    reach_->hide();
+    b->addWidget(reach_);
     slot_ = new QVBoxLayout;
     slot_->setContentsMargins(0, 0, 0, 0);
     slot_->setSpacing(6);
@@ -259,6 +265,12 @@ void Card::setText(const QString &t)
 {
     text_->setText(t);
     text_->setVisible(!t.isEmpty());
+}
+
+void Card::setReach(const QString &t)
+{
+    reach_->setText(t);
+    reach_->setVisible(!t.isEmpty());
 }
 
 void Card::setActivity(QWidget *w)
@@ -379,7 +391,7 @@ void Card::restyle()
                           "QScrollArea#tutorialCardScroll, QScrollArea#tutorialCardScroll > QWidget,"
                           " QWidget#tutorialCardBody { background: transparent; border: none; }"
                           "QLabel#tutorialCardStep, QLabel#tutorialCardIcon { color: %4; }"
-                          "QLabel#tutorialCardText { color: %5; }"
+                          "QLabel#tutorialCardText, QLabel#coachReach { color: %5; }"
                           "QLabel#tutorialCardFeedback { background: %6; border: 1px solid %7; border-radius: 9px;"
                           " padding: 8px 11px; color: %8; }"
                           "QPushButton#tutorialCardBack, QPushButton[flat=\"true\"] { color: %5; border: none; padding: 6px 4px; }"

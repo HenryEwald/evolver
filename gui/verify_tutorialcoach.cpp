@@ -32,6 +32,7 @@
 #include "verify_workspacecommon.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
+#include "ide/renamepreview.h"
 #include "tutorial/exerciseview.h"
 #include "assist/assisthostimpl.h"
 #include "help/controlhelp.h"
@@ -789,6 +790,73 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
         check(reveal("control:design.designMeshOrder"), "Show target finds the Design panel that builds the control");
         note("mesh order at " + rect(player->targetRect("control:design.designMeshOrder")));
         Verify::captureWindow(&shell, out, "control-target");
+        player->close();
+    }
+    // D-297 Task 5: live values, and a control in a closed dialog.
+    {
+        WorkspaceEvidence::userSwitch(shell, 1);
+        const QString path = out.filePath("values.json");
+        QFile f(path);
+        if (f.open(QIODevice::WriteOnly)) {
+            f.write(R"({"format_version":3,"id":"verify-values","title":"Values","practice":{"model":":/tutorials/fixtures/cube.fe"},
+              "modules":["dialog","live"],"library":{
+                "dialog":{"kind":"action","workspace":"Editor","target":"control:editor.ideRenameName","title":"Rename","text":"Type a name.",
+                          "complete":"target.changed","success":"The energy was {value:total_energy|4}."},
+                "live":{"kind":"read","workspace":"Evolve","title":"Live","text":"E = {value:total_energy}, E = {value:total_energy|4}, {value:nothing_here}."}
+              }})");
+            f.close();
+        }
+        check(shell.openTutorial(path, &why), "a lesson with live values opens: " + why);
+        QTest::mouseClick(primary, Qt::LeftButton);
+        wait(settled);
+        rest();
+        if (primary->text().startsWith("Go to Editor")) QTest::mouseClick(primary, Qt::LeftButton);
+        auto *reach = card->findChild<QLabel *>("coachReach");
+        auto *rename = shell.editorWorkspace ? shell.editorWorkspace->renamePreview() : nullptr;
+        const auto *entry = Help::find("editor.ideRenameName");
+        check(reach && wait([&] { return reach->isVisible(); }, 3000), "a control in a closed dialog shows the How to reach it line");
+        if (reach && rename && entry) {
+            check(reach->text().contains("How to reach it") && reach->text().contains("Editor &gt; Rename preview")
+                      && reach->text().contains(entry->how.toHtmlEscaped()),
+                  "the line names the dialog and gives the catalog's text: " + reach->text());
+            check(primary->text() == "Next" && !primary->isEnabled() && wait([&] { return player->ringTarget().isNull(); }, 3000),
+                  "the card offers no Show target that cannot work: " + primary->text() + ", ring " + rect(player->ringTarget()));
+            Verify::captureWindow(&shell, out, "how-to-reach");
+            rename->showPlan("Rename", "angle", true);
+            auto ringed = [&] {
+                auto *layer = player->floatingCoach();
+                return layer && layer->isVisible() && layer->window() == rename && !layer->primary().isNull();
+            };
+            check(wait(ringed, 3000) && wait([&] { return !reach->isVisible(); }, 3000), "the control is ringed once the dialog opens, and the line goes");
+            check(primary->text() == "Next", "the step stays as it was: " + primary->text());
+            Verify::captureWindow(rename, out, "how-to-reach-dialog");
+            rename->reject();
+            check(wait([&] { return reach->isVisible(); }, 3000), "the line returns when the dialog closes");
+            rename->showPlan("Rename", "angle", true);
+            wait(ringed, 3000);
+            QTest::qWait(200);
+            QTest::keyClicks(rename->nameEdit(), "theta");
+            QTest::keyClick(rename->nameEdit(), Qt::Key_Tab);
+            check(wait([&] { return player->session().current() == 1; }, 3000), "a new name in the dialog completes the step");
+            rename->reject();
+        }
+        rest();
+        if (primary->text().startsWith("Go to Evolve")) QTest::mouseClick(primary, Qt::LeftButton);
+        wait(settled);
+        rest();
+        auto energyText = [&] { return engine.stateValues.value("total_energy").toVariant().toString(); };
+        auto energy = [&] { return energyText().toDouble(); };
+        auto shows = [&] {
+            return card->textLabel()->text() == QString("E = %1, E = %2, not available.")
+                .arg(energyText(), QString::number(energy(), 'f', 3));
+        };
+        const double first = energy();
+        check(shows(), "the step shows the published energy: " + card->textLabel()->text());
+        check(player->feedback() == QString("The energy was %1.").arg(first, 0, 'f', 3), "the success text shows it too: " + player->feedback());
+        if (auto *step = shell.findChild<QAction *>("stepAction")) step->trigger();
+        check(wait([&] { return settled() && energy() != first; }) && wait(shows, 3000),
+              "the text follows the next published state: " + card->textLabel()->text());
+        Verify::captureWindow(&shell, out, "live-values");
         player->close();
     }
     // design.parameter:NAME on the tube fixture (template 17), after the learner selects AR in the browser.

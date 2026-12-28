@@ -143,6 +143,14 @@ QStringList expressionPaths(const QString &expr);   // the value paths it reads
 ValueSource publishedSource(const QJsonObject &state, const ValueSource &design);
 MissingReason publishedReason(const QJsonObject &state);
 
+// D-297 Task 5: live values in lesson text. {value:EXPRESSION} shows a value
+// when the text is drawn: the engine's own text for a single path, the result
+// for an expression. {value:EXPRESSION|DIGITS} rounds to that many significant
+// digits (1 to 15). A value that cannot be read becomes "not available".
+QString fillValues(const QString &text, const std::function<std::optional<QString>(const QString &path)> &read);
+bool hasValues(const QString &text);
+bool validValues(const QString &text, QString *error);   // the loader's check of every marker
+
 TryDef parseTry(const QJsonObject &, const ErrorFn &error);
 const QStringList &tryFields();
 const QStringList &criterionFields();

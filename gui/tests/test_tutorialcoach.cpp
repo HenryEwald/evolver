@@ -767,6 +767,70 @@ UNIT_SUITE(tutorialCriteria)
 #include "tutorial/designvalue.h"
 #include "fluid/templates.h"
 
+UNIT_SUITE(tutorialValues)
+{
+    const QHash<QString, QString> published = {{"total_energy", "5.23598775598298912"}, {"bodies[1].volume", "1"}, {"big", "1234567.8"},
+                                               {"tiny", "0.00000012345"}, {"zero", "0"}, {"name", "wall <b>"}, {"half", "-0.5"}};
+    QStringList asked;
+    auto read = [&](const QString &path) -> std::optional<QString> {
+        asked << path;
+        return published.contains(path) ? std::optional<QString>(published.value(path)) : std::nullopt;
+    };
+    struct Case { const char *text, *shown; };
+    for (const Case &c : {Case{"No value here, {value} neither.", "No value here, {value} neither."},
+                          Case{"E = {value:total_energy}.", "E = 5.23598775598298912."},
+                          Case{"{value: total_energy }", "5.23598775598298912"},
+                          Case{"{value:total_energy|3}", "5.24"},
+                          Case{"{value:total_energy | 1}", "5"},
+                          Case{"{value:bodies[1].volume|3}", "1.00"},
+                          Case{"{value:big|2}", "1200000"},
+                          Case{"{value:tiny|3}", "1.23e-07"},
+                          Case{"{value:zero|3}", "0"},
+                          Case{"{value:half|2}", "-0.50"},
+                          Case{"{value:2*bodies[1].volume}", "2"},
+                          Case{"{value:total_energy/3|4}", "1.745"},
+                          Case{"{value:name}", "wall <b>"},
+                          Case{"{value:name|3}", "not available"},
+                          Case{"{value:missing} and {value:zero}", "not available and 0"},
+                          Case{"{value:1/zero|3}", "not available"},
+                          Case{"{value:total_energy|0}", "not available"},
+                          Case{"{value:}", "not available"},
+                          Case{"open {value:total_energy", "open {value:total_energy"}}) {
+        const QString shown = fillValues(c.text, read);
+        u.check(shown == c.shown, QString("%1 shows as %2 (%3)").arg(c.text, c.shown, shown));
+    }
+    u.check(fillValues("{value:total_energy}", {}) == "not available", "without a source a value is not available");
+    asked.clear();
+    fillValues("plain", read);
+    u.check(asked.isEmpty(), "text without a marker reads nothing");
+    // A body volume that is not current is not shown.
+    const QJsonObject stale{{"volumes_current", false}, {"bodies", QJsonArray{QJsonObject{{"id", 1}, {"volume", 2.5}}}}};
+    u.check(fillValues("{value:bodies[1].volume}", publishedSource(stale, {})) == "not available", "a volume that is not current is not shown");
+
+    // The loader checks every marker, in each field that takes one.
+    auto loadStep = [&](const QString &step, int version, QList<Diagnostic> *d) {
+        MemoryFiles f;
+        f.map["/l/lesson.json"] = QString(R"({"format_version": %1, "id": "v", "title": "V", "modules": ["s"], "library": {"s": %2}})")
+                                      .arg(version).arg(step).toUtf8();
+        return load("/l/lesson.json", d, f.reader());
+    };
+    const QString reading = R"({"kind": "read", "title": "T", "text": "%1", "success": "%2"})";
+    const QString tour = R"({"kind": "tour", "workspace": "Evolve", "title": "T", "text": "x", "stops": [{"target": "evolve.run", "title": "Run", "text": "%1"}]})";
+    QList<Diagnostic> d;
+    u.check(loadStep(reading.arg("{value:total_energy|4}", "{value:2*bodies[1].volume}"), 3, &d).valid() && d.isEmpty(), "good markers load");
+    struct Wrong { QString step; int version; const char *field, *message; };
+    for (const Wrong &w : {Wrong{reading.arg("{value:1+}", ""), 3, "text", "ends early"},
+                           Wrong{reading.arg("x", "{value:sin(1)}"), 3, "success", "only sqrt"},
+                           Wrong{QString(R"({"kind": "read", "title": "T", "text": "x", "feedback": "{value:}"})"), 3, "feedback", "empty"},
+                           Wrong{tour.arg("{value:(1}"), 3, "stops[0].text", "missing )"},
+                           Wrong{reading.arg("{value:a|0}", ""), 3, "text", "from 1 to 15"},
+                           Wrong{reading.arg("{value:a|x}", ""), 3, "text", "from 1 to 15"},
+                           Wrong{reading.arg("{value:a} {value:b", ""), 3, "text", "no closing"},
+                           Wrong{reading.arg("{value:a}", ""), 2, "text", "needs format_version 3"}})
+        u.check(!loadStep(w.step, w.version, &d).valid() && says(d, w.field, w.message),
+                QString("refused in %1: %2 (%3)").arg(w.field, w.message, d.isEmpty() ? QString() : d[0].text()));
+}
+
 UNIT_SUITE(tutorialDesignValues)
 {
     QString why;
