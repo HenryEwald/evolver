@@ -29,7 +29,7 @@ namespace Authoring { class EditorDocument; class DisposableValidation; struct F
 namespace Fluid { class SeedSweepRunner; }
 namespace Ide { class EditorWorkspace; }
 namespace Tutorial { class Player; }
-namespace Learn { class LearnWindow; }
+namespace Learn { class Index; class LearnWindow; }
 namespace Help { class HelpFilter; }
 namespace Settings { struct Spec; }
 namespace Assist { class AgentOverlay; class ChatQueue; }
@@ -554,6 +554,10 @@ public:
     Learn::LearnWindow *learnWindow=nullptr;
     void showLearn(const QString &page={},const QString &id={});
     bool openLearnLink(const QString &url);
+    // D-297 Task 24: opens in Learn the details of the guide for this notice;
+    // empty when no guide fits. `source` is an `offer_on` source.
+    std::function<void()> fixGuide(const QString &source,const QString &text);
+    const Learn::Index *fixGuides=nullptr;   // a check's own guides; the bundled ones when null
     // D-275 Task 29: restartPendingChip counts Engine startup changes that wait for a restart.
     void refreshRestartPending();
     // D-275 Task 23: the page popover of a dock's gear (DockTitle::settingsOpener).

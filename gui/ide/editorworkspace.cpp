@@ -480,6 +480,7 @@ QWidget *EditorWorkspace::buildCentre()
         else if(!p.fixes.isEmpty() && p.fixes[0].second.isEmpty()) bottom->setCurrentWidget(engineText);
     };
     problems->fixRequested=[this](const Problem &p,int fix) { applyFix(currentIndex(),p,fix); };
+    problems->fixGuide=[this](const QString &message) { return fixGuide?fixGuide(message):std::function<void()>(); };
     bottom->addTab(problems,"Problems");
     references=new ReferencesPanel;
     references->activatedAt=[this](const QString &path,int line,int column) { jumpTo(path,line,column); };
@@ -2532,7 +2533,8 @@ bool EditorWorkspace::quickFixAtCaret()
     for(const auto &p:docs[index].merged) {
         if(p.range.line<0 || line<p.range.line || line>p.range.endLine) continue;
         bool any=false; for(const auto &f:p.fixes) any=any || !f.second.isEmpty();
-        if(!any) continue;
+        const auto guide=fixGuide?fixGuide(p.message):std::function<void()>();
+        if(!any && !guide) continue;
         // Card D: the problem's text above its fixes.
         auto *text=new QLabel(p.message); text->setWordWrap(true); text->setMaximumWidth(420); text->setMinimumWidth(320);
         text->setContentsMargins(10,6,10,6); text->setObjectName("ideQuickFixText");
@@ -2543,6 +2545,7 @@ bool EditorWorkspace::quickFixAtCaret()
             const Problem copy=p;
             menu.addAction(QString::fromUtf8("💡 ")+p.fixes[f].first,this,[this,index,copy,f] { applyFix(index,copy,f); });
         }
+        if(guide) menu.addAction("Fix guide",this,guide);
     }
     if(menu.isEmpty()) { if(statusMessage) statusMessage("No quick fix on this line"); return false; }
     const long pos=editor->SendScintilla(QsciScintillaBase::SCI_GETCURRENTPOS);

@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QRegularExpression>
 #include <algorithm>
 #include <functional>
 #include <optional>
@@ -220,6 +221,19 @@ const Entry *Index::after(const QString &id, const QSet<QString> &finished) cons
     for (const auto &e : entries_)   // a fix guide is for a fault, not a next lesson
         if (e.category == "tool" || e.category == "problem")
             if (const Entry *r = ready(e.id)) return r;
+    return nullptr;
+}
+
+const Entry *fixFor(const Index &index, const QString &source, const QString &text)
+{
+    static QHash<QString, QRegularExpression> compiled;   // the Editor asks for each problem on each check
+    for (const auto &e : index.entries())
+        for (const auto &offer : e.offerOn) {
+            if (offer.source != source) continue;
+            auto re = compiled.constFind(offer.match);
+            if (re == compiled.constEnd()) re = compiled.insert(offer.match, QRegularExpression(offer.match));
+            if (re->match(text).hasMatch()) return &e;
+        }
     return nullptr;
 }
 

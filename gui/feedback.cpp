@@ -516,12 +516,19 @@ ErrorBanner::ErrorBanner(QWidget *parent) : QWidget(parent)
     label->setWordWrap(false);
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
     row->addWidget(label, 1);
+    guideButton = new QPushButton("Fix guide", this);
+    guideButton->setObjectName("errorFixGuide");
+    guideButton->hide();
     editButton = new QPushButton("Edit in Console", this);
     editButton->setObjectName("commandErrorEdit");
     dismissButton = new QPushButton("Dismiss", this);
     dismissButton->setObjectName("commandErrorDismiss");
+    row->addWidget(guideButton);
     row->addWidget(editButton);
     row->addWidget(dismissButton);
+    connect(guideButton, &QPushButton::clicked, this, [this] {
+        if (openGuide) openGuide();
+    });
     connect(editButton, &QPushButton::clicked, this, [this] {
         const QString c = failed;
         dismiss();
@@ -543,10 +550,12 @@ void ErrorBanner::grow(int to)
         [self, to] { if (self && to == 0) self->hide(); });
 }
 
-void ErrorBanner::showError(const QString &command, const QString &detail)
+void ErrorBanner::showError(const QString &command, const QString &detail, std::function<void()> guide)
 {
     if (!Feedback::overlaysEnabled()) return;
     failed = command;
+    openGuide = std::move(guide);
+    guideButton->setVisible(bool(openGuide));
     const QString shown = command.size() > 60 ? command.left(57) + "..." : command;
     label->setText(detail.isEmpty() ? QString("“%1” failed.").arg(shown) : QString("“%1” failed: %2").arg(shown, detail));
     label->setToolTip(command + (detail.isEmpty() ? QString() : "\n" + detail));

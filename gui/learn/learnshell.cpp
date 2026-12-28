@@ -3,6 +3,7 @@
 #include "actions.h"
 #include "assist/chatpanel.h"
 #include "automation.h"
+#include "learn/index.h"
 #include "learn/learnpages.h"
 #include "learn/learnresults.h"
 #include "learn/learnwindow.h"
@@ -78,6 +79,16 @@ void Shell::showLearn(const QString &page, const QString &id)
         results->loadManual(Actions::documentationRoot());
     }
     learnWindow->open(page, id);
+}
+
+std::function<void()> Shell::fixGuide(const QString &source, const QString &text)
+{
+    const auto *found = Learn::fixFor(fixGuides ? *fixGuides : Learn::bundled(), source, text);
+    if (!found) return {};
+    return [this, entry = *found] {
+        showLearn("fix");
+        learnWindow->showEntry(entry);
+    };
 }
 
 bool Shell::openLearnLink(const QString &url)

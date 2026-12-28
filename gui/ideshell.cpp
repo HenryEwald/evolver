@@ -92,6 +92,7 @@ void Shell::buildEditorWorkspace()
         });
     };
     editorWorkspace->stopRun=[this] { requestStop(); };
+    editorWorkspace->fixGuide=[this](const QString &message) { return fixGuide("editor-problem",message); };
     // Task 28: the Debug prompt replies are the registry's debug.* actions.
     editorWorkspace->runActionId=[this](const QString &id) { return runAction(id,{},"editor"); };
     editorWorkspace->actionUnavailable=[this](const QString &id) {

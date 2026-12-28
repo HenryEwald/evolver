@@ -10,6 +10,7 @@
 #include <QElapsedTimer>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMenu>
 #include <QPushButton>
 #include <QStyle>
 #include <QScrollArea>
@@ -46,18 +47,31 @@ void fillPanel(Shell &shell, QWidget *panel, const QVector<Fluid::CheckRow> &row
         // Clicking the message selects the feature in the Browser and viewport;
         // a wrapped link label keeps long messages readable in a narrow dock.
         const auto &tokens = Theme::tokens(Theme::current());
+        // D-297 Task 24: a fix guide is a link after the message, and in the row's menu.
+        const auto guide = shell.fixGuide("design-check", row.check.message);
         auto message = new QLabel(QString("<a href='select' style='color:%1; text-decoration:none;'>%2</a>").arg(tokens.text.name(),
-            (row.check.message + (row.featureName.isEmpty() ? QString() : "  (" + row.featureName + ")")).toHtmlEscaped()));
+            (row.check.message + (row.featureName.isEmpty() ? QString() : "  (" + row.featureName + ")")).toHtmlEscaped())
+            + (guide ? QString(" <a href='guide' style='color:%1;'>Fix&nbsp;guide</a>").arg(tokens.accent.name()) : QString()));
         message->setObjectName("checkSelect_" + row.check.code);
         message->setWordWrap(true);
         message->setToolTip(row.check.code);
         h->addWidget(message, 1);
         const auto feature = row.check.feature;
-        QObject::connect(message, &QLabel::linkActivated, &shell, [&shell, feature] {
+        QObject::connect(message, &QLabel::linkActivated, &shell, [&shell, feature, guide](const QString &link) {
+            if (link == "guide") { if (guide) guide(); return; }
             if (feature.isEmpty() || !shell.design.feature(feature)) return;
             shell.designSelection = feature;
             shell.renderDesign();
         });
+        if (guide)
+            for (QWidget *part : {line, static_cast<QWidget *>(message)}) {
+                part->setContextMenuPolicy(Qt::CustomContextMenu);
+                QObject::connect(part, &QWidget::customContextMenuRequested, &shell, [&shell, part, guide](const QPoint &at) {
+                    QMenu menu(&shell);
+                    menu.addAction("Fix guide", &shell, guide);
+                    menu.exec(part->mapToGlobal(at));   // a refresh may delete the row meanwhile
+                });
+            }
         if (!row.check.fix.isEmpty()) {
             auto fix = new QPushButton(row.check.fixLabel.isEmpty() ? QString("Fix") : row.check.fixLabel);
             fix->setObjectName("checkFix_" + row.check.code);

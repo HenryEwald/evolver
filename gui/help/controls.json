@@ -4949,6 +4949,24 @@
       "since": "D-258"
     },
     {
+      "id": "evolve.errorFixGuide",
+      "object": "errorFixGuide",
+      "workspace": "evolve",
+      "title": "Fix guide",
+      "short": "Open the fix guide for this error.",
+      "what": "Opens Learn at the guide for the error in the banner. The button is there only when a guide fits the error.",
+      "sources": [
+        "gui/feedback.cpp:errorFixGuide"
+      ],
+      "act": "trigger",
+      "how": "Read what the guide covers, then choose Start in Learn. Nothing starts by itself, and nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-297"
+    },
+    {
       "id": "evolve.commandHelpAction",
       "object": "commandHelpAction",
       "workspace": "evolve",

@@ -1418,7 +1418,8 @@ void Shell::attachEngine(Engine *controller)
             return;
         }
         if(outcome=="error" && errorBanner && !lastDispatched.isEmpty())   // D-252 S9
-            errorBanner->showError(lastDispatched,lastErrorDiagnostic);
+            errorBanner->showError(lastDispatched,lastErrorDiagnostic,
+                fixGuide(settling.contains(modelLoadRecord)?"load-error":"engine-error",lastErrorDiagnostic));
         if(agentCommandActive) *agentCommandActive=false;
         if(agentCommandFinished) agentCommandFinished(outcome);
         if(tutorial) tutorial->commandFinished(outcome);

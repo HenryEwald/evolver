@@ -337,7 +337,7 @@ target_sources(evolver-gui PRIVATE learn/index.cpp learn/search.cpp learn/progre
   learn/learnwindow.cpp learn/learncard.cpp learn/learnpages.cpp learn/learndetail.cpp learn/learnresults.cpp learn/learnshell.cpp verify_learn.cpp verify_learnown.cpp)   # Task 12: the window and its route
 target_sources(evolver-gui-unit PRIVATE learn/index.cpp learn/search.cpp learn/progress.cpp learn/quickguide.cpp learn/levelbadge.cpp learn/link.cpp ${EVOLVER_LEARN_MOC}
   tests/test_learnindex.cpp tests/test_learnsearch.cpp tests/test_learnprogress.cpp tests/test_learnquickguide.cpp
-  tests/test_learnlevelbadge.cpp tests/test_learnlinks.cpp)
+  tests/test_learnlevelbadge.cpp tests/test_learnlinks.cpp tests/test_learnfixoffer.cpp)
 set_source_files_properties(tests/test_learnsearch.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 target_sources(evolver-gui-unit PRIVATE fluid/commandhandles.cpp fluid/designsketchscene.cpp tests/test_commandhandles.cpp)

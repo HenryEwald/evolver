@@ -7,10 +7,15 @@
 #include "automation.h"
 #include "commandhistory.h"
 #include "engine.h"
+#include "feedback.h"
+#include "fluid/checkspanel.h"
 #include "help/controlhelp.h"
 #include "help/controllocator.h"
 #include "help/helpcard.h"
 #include "help/helpfilter.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/problemspanel.h"
 #include "learn/learncard.h"
 #include "learn/learndetail.h"
 #include "learn/learnpages.h"
@@ -27,6 +32,7 @@
 #include "verifycapture.h"
 
 #include <QAction>
+#include <QApplication>
 #include <QDir>
 #include <QDockWidget>
 #include <QElapsedTimer>
@@ -43,9 +49,12 @@
 #include <QStatusBar>
 #include <QPainter>
 #include <QPlainTextEdit>
+#include <QPushButton>
 #include <QRadioButton>
 #include <QTextStream>
+#include <QTimer>
 #include <QToolButton>
+#include <QTreeWidget>
 #include <QtTest/QTest>
 
 // No card in `in` cuts its text; the log names those that do.
@@ -1156,6 +1165,167 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
             check(shell.tutorial->session().lesson().id == "editor-repair", "Enter opens it");
         } else finder->close();
         shell.tutorial->close();
+    }
+
+    // Task 24: a notice offers the fix guide that fits its text. The guides are
+    // the check's own, as none is bundled yet.
+    {
+        const QString unknown = "learn_route_undefined", other = "print vertex[9999].x", missing = out.filePath("no-such-model.fe");
+        auto offered = [&](const QString &id, const QString &source, const QString &match) {
+            files["/" + id] = lessonFile(id, "Guide " + id, "A cause.", {{"category", "fix"}, {"group", "Evolve"}, {"level", "basic"}, {"minutes", 3},
+                {"offer_on", QJsonArray{QJsonObject{{"source", source}, {"match", match}}}}});
+            return "/" + id;
+        };
+        const QStringList guidePaths = {offered("offer-load", "load-error", "."), offered("offer-engine", "engine-error", "syntax error"),
+                                        offered("offer-editor", "editor-problem", "no_refne"), offered("offer-design", "design-check", ".")};
+        QStringList guideFaults;
+        const auto guideIndex = Learn::Index::build(guidePaths, "/topics", [&](const QString &path, QByteArray *bytes) {
+            *bytes = files.value(path);
+            return files.contains(path);
+        }, &guideFaults);
+        check(guideIndex.entries().size() == guidePaths.size(), "the test guides load " + guideFaults.join("; "));
+        Feedback::setOverlaysEnabled(true);
+        shell.selectWorkspace(Shell::Workspace::Evolve);
+        settle();
+        auto *banner = shell.errorBanner;
+        auto *offer = shell.findChild<QPushButton *>("errorFixGuide");
+        auto idle = [&] { return wait([&] { return engine.ready && !engine.busy(); }, 20000); };
+        auto fails = [&](const QString &command) {
+            banner->dismiss();
+            wait([&] { return !banner->isVisible(); }, 3000);
+            idle();
+            shell.dispatch(command, "test");
+            const bool shown = wait([&] { return banner->open() && banner->command() == command; }, 20000);
+            idle();
+            QTest::qWait(400);
+            log << "banner: " << banner->label->text().simplified() << '\n';
+            return shown;
+        };
+        // One guide's details, not a running tutorial.
+        auto openedGuide = [&](const QString &id) {
+            settle();
+            const bool ok = window->isVisible() && window->currentPage() == "fix" && window->currentId() == id && !shell.tutorial->active();
+            window->hide();
+            return ok;
+        };
+        auto menuGuide = [&](QWidget *of, const QPoint &at) {   // chooses Fix guide in the row's menu
+            bool found = false;
+            QTest::qWait(500);   // hiding Learn activates the main window, which closes a menu
+            QTimer::singleShot(200, &shell, [&] {
+                auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+                log << "menu: " << (menu ? QString::number(menu->actions().size()) : QString("none")) << '\n';
+                if (!menu) return;
+                for (auto *a : menu->actions())
+                    if (a->text() == "Fix guide") { found = true; menu->setActiveAction(a); QTest::keyClick(menu, Qt::Key_Return); return; }
+                menu->close();
+            });
+            emit of->customContextMenuRequested(at);
+            return found;
+        };
+        check(banner && offer, "the error banner has a Fix guide button");
+        if (banner && offer) {
+            check(fails(unknown) && offer->isHidden(), "without a matching guide a failed command shows no Fix guide");
+            shell.fixGuides = &guideIndex;
+            check(fails(unknown) && offer->isVisible() && offer->text() == "Fix guide"
+                      && shell.rect().contains(QRect(offer->mapTo(&shell, QPoint()), offer->size())),
+                  "with one it does");
+            Verify::captureWindow(&shell, out, "fix-offer-banner");
+            check(window->isHidden(), "nothing opens by itself");
+            offer->click();
+            check(openedGuide("offer-engine"), "the button opens the guide's details and starts nothing");
+            check(banner->open(), "the banner stays");
+            check(fails(other) && offer->isHidden(), "an error the guide does not fit hides the button again");
+            banner->dismiss();
+        }
+
+        // Editor Problems: the row's menu and its details.
+        shell.buildEditorWorkspace();
+        shell.selectWorkspace(Shell::Workspace::Editor);
+        const QString typo = out.filePath("typo.fe");
+        QFile typed(typo);
+        if (typed.open(QIODevice::WriteOnly))
+            typed.write("vertices\n1 0 0 0\n2 1 0 0\n3 0 1 0\nedges\n1 1 2 no_refne\n2 2 3\n3 3 1\nfaces\n1 1 2 3\n");
+        typed.close();
+        QString why;
+        auto *ide = shell.editorWorkspace;
+        check(ide->openFile(typo, &why), "the Editor opens a datafile with a typing error " + why);
+        auto *problems = ide->problemsPanel();
+        auto rowOf = [&] {
+            for (int i = 0; i < problems->shown().size(); ++i)
+                if (problems->shown()[i].message.contains("no_refne")) return i;
+            return -1;
+        };
+        const bool listed = wait([&] { return rowOf() >= 0; }, 10000);
+        check(listed, "Problems lists it");
+        if (listed) {
+            if (auto *bottom = shell.findChild<QTabWidget *>("ideBottom")) bottom->setCurrentWidget(problems);
+            settle();
+            auto *item = problems->tree()->topLevelItem(rowOf());
+            check(item->toolTip(2).contains("fix guide"), "its details name the guide");
+            check(menuGuide(problems->tree(), problems->tree()->visualItemRect(item).center()) && openedGuide("offer-editor"),
+                  "its menu opens the guide");
+            ide->currentEditor()->setCursorPosition(problems->shown()[rowOf()].range.line, 0);
+            bool inMenu = false;
+            ide->showMenu = [&](const QPoint &, QMenu *menu) {
+                for (auto *a : menu->actions())
+                    if (a->text() == "Fix guide") { inMenu = true; a->trigger(); return; }
+            };
+            ide->quickFixAtCaret();
+            ide->showMenu = nullptr;
+            check(inMenu && openedGuide("offer-editor"), "so does the quick fix menu at the line");
+        }
+
+        // Design checks: a sphere of liquid with nothing to hold it.
+        shell.selectWorkspace(Shell::Workspace::Design);
+        auto design = Fluid::FluidDesign::empty();
+        design.mesh.targetLength = "0.1";
+        design.gravity.enabled = true;
+        design.gravity.bond = "1";
+        Fluid::Feature ball;
+        ball.id = "learn-route-ball";
+        ball.name = "Ball";
+        ball.fluid = design.fluids[1].id;
+        ball.kind = Fluid::FeatureKind::Sphere;
+        ball.dims = {{"radius", "1"}};
+        design.features = {ball};
+        shell.applyDesignEdit(design, "Test design");
+        showDesignChecks(shell);
+        settle();
+        auto *message = shell.findChild<QLabel *>("checkSelect_no_support");
+        check(message && message->text().contains("href='guide'"), "a design check shows the guide in its row");
+        if (message) {
+            Verify::captureWindow(&shell, out, "fix-offer-checks");
+            emit message->linkActivated("guide");
+            check(openedGuide("offer-design"), "the link opens it");
+            message = shell.findChild<QLabel *>("checkSelect_no_support");   // a render replaces the rows
+            const bool chosen = message && menuGuide(message, message->rect().center());
+            check(chosen, "the row's menu has it too");
+            check(openedGuide("offer-design"), "and opens it");
+        }
+        shell.fixGuides = nullptr;
+        refreshDesignChecks(shell);
+        settle();
+        message = shell.findChild<QLabel *>("checkSelect_no_support");
+        check(message && !message->text().contains("href='guide'") && message->contextMenuPolicy() == Qt::DefaultContextMenu,
+              "without a guide the row is as before");
+
+        // Last, as it leaves no model: a load that fails is a load error.
+        if (banner && offer) {
+            shell.fixGuides = &guideIndex;
+            shell.selectWorkspace(Shell::Workspace::Evolve);
+            banner->dismiss();
+            QFile broken(missing);
+            if (broken.open(QIODevice::WriteOnly)) broken.write("vertices\n1 0 0 0\nedges\n1 1 9\n");
+            broken.close();
+            idle();
+            check(shell.runFileScope("load", missing) && wait([&] { return banner->open(); }, 20000) && offer->isVisible(), "a failed load offers its guide");
+            log << "banner: " << banner->label->text().simplified() << '\n';
+            offer->click();
+            check(openedGuide("offer-load"), "it is the guide for loads, not for commands");
+            banner->dismiss();
+        }
+        shell.fixGuides = nullptr;
+        Feedback::setOverlaysEnabled(false);
     }
     log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return passed ? 0 : 1;

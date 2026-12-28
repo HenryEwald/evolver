@@ -62,6 +62,10 @@ private:
     QList<QStringList> synonyms_;
 };
 
+// The first entry, in index order, that is offered on `text` from `source`,
+// one of Tutorial::offerSources(). Null when none is. For the GUI thread.
+const Entry *fixFor(const Index &index, const QString &source, const QString &text);
+
 // Every lesson under :/tutorials, built at first use. Problems are logged.
 const Index &bundled();
 
