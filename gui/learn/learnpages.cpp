@@ -143,7 +143,7 @@ HomePage::HomePage(QWidget *parent) : QWidget(parent)
     auto go = new EnterButton("Continue");
     go->setObjectName("learnContinue");
     Theme::setRole(go, "primary", "play");
-    connect(go, &QPushButton::clicked, this, [this] { if (chosen) chosen(continueId_); });
+    connect(go, &QPushButton::clicked, this, [this] { if (resume) resume(QString(continueId_)); });
     row->addWidget(go);
     area->addWidget(panel);
     column_->addWidget(continue_);

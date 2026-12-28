@@ -16,7 +16,7 @@ struct Entry {
     QString workspace;   // the first one a step names, or its target belongs to
     int minutes = 0, steps = 0;
     QString contentVersion;   // with stepIds, decides whether a saved run can be resumed
-    QStringList stepIds;
+    QStringList stepIds, stepTitles;
     QStringList skills, tools, problems, prerequisites, runsOn;
     QList<Tutorial::OfferOn> offerOn;
     Origin origin = Origin::Bundled;

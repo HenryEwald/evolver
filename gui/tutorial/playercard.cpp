@@ -140,6 +140,11 @@ void Player::buildCard()
     card_->onAskAgent = [this] {
         if (auto ask = askAgent) ask();
     };
+    card_->onLeave = [this](bool toLearn) {
+        const QString id = session_.lesson().id;
+        close();   // it keeps the learner's place
+        if (auto back = backToLearn; toLearn && back) back(id);
+    };
     map_ = new LessonMap(host_.window);
     map_->onRow = [this](int index) {
         if (index == session_.current()) returnToCurrent();
@@ -432,7 +437,8 @@ void Player::renderCard()
     }
     Card::Feedback fbState = Card::Feedback::None;
     QString fbText;
-    if (!feedbackText_.isEmpty() && (running || state == Session::State::Finished)) {
+    // Before the start it says why the start was refused.
+    if (!feedbackText_.isEmpty() && state != Session::State::Exited) {
         fbState = feedbackError_ ? Card::Feedback::TryAgain : Card::Feedback::Correct;
         fbText = rich(filled(feedbackText_));
     }

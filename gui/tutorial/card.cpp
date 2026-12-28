@@ -13,6 +13,7 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMenu>
 #include <QLineEdit>
 #include <QMouseEvent>
 #include <QPainter>
@@ -89,8 +90,8 @@ Card::Card(QWidget *window) : QFrame(window)
     header_->setObjectName("tutorialCardHeader");
     header_->setCursor(Qt::OpenHandCursor);
     auto *h = new QHBoxLayout(header_);
-    h->setContentsMargins(18, 12, 12, 0);
-    h->setSpacing(10);
+    h->setContentsMargins(18, 12, 8, 0);
+    h->setSpacing(6);
     icon_ = new QLabel;
     icon_->setObjectName("tutorialCardIcon");
     h->addWidget(icon_);
@@ -108,19 +109,40 @@ Card::Card(QWidget *window) : QFrame(window)
     ask_->setAccessibleName("Ask agent");
     ask_->setAutoRaise(true);
     ask_->hide();
-    h->addWidget(ask_);
+    auto *tools = new QHBoxLayout;
+    tools->setSpacing(2);
+    h->addLayout(tools);
+    tools->addWidget(ask_);
     map_ = new QToolButton;
     map_->setObjectName("tutorialCardMap");
     map_->setText(QString::fromUtf8("☰"));   // ☰
     map_->setToolTip("Lesson map");
     map_->setAccessibleName("Lesson map");
     map_->setAutoRaise(true);
-    h->addWidget(map_);
+    tools->addWidget(map_);
     pause_ = new QToolButton;
     pause_->setObjectName("tutorialCardPause");
     pause_->setAutoRaise(true);
-    h->addWidget(pause_);
+    tools->addWidget(pause_);
     setPaused(false);
+    // D-297 Task 16: leaving asks where to go.
+    leave_ = new QToolButton;
+    leave_->setObjectName("tutorialCardLeave");
+    leave_->setText(QString::fromUtf8("✕"));
+    leave_->setToolTip("Leave the tutorial");
+    leave_->setAccessibleName("Leave the tutorial");
+    leave_->setAutoRaise(true);
+    auto *where = new QMenu(leave_);
+    where->setObjectName("tutorialCardLeaveMenu");
+    auto *learn = where->addAction("Back to Learn");
+    learn->setObjectName("tutorialCardToLearn");
+    connect(learn, &QAction::triggered, this, [this] { if (onLeave) onLeave(true); });
+    auto *shut = where->addAction("Close the tutorial");
+    shut->setObjectName("tutorialCardClose");
+    connect(shut, &QAction::triggered, this, [this] { if (onLeave) onLeave(false); });
+    // popup(), not a menu button: that one would block the caller until a choice.
+    connect(leave_, &QToolButton::clicked, this, [this, where] { where->popup(leave_->mapToGlobal(QPoint(0, leave_->height()))); });
+    tools->addWidget(leave_);
     header_->installEventFilter(this);
     step_->installEventFilter(this);
     icon_->installEventFilter(this);

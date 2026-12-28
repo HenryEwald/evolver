@@ -10,6 +10,7 @@
 #include "help/helpcard.h"
 #include "help/helpfilter.h"
 #include "learn/learncard.h"
+#include "learn/learndetail.h"
 #include "learn/learnpages.h"
 #include "learn/learnwindow.h"
 #include "learn/levelbadge.h"
@@ -17,6 +18,7 @@
 #include "learn/progress.h"
 #include "shell.h"
 #include "theme.h"
+#include "tutorial/card.h"
 #include "tutorial/player.h"
 #include "verify_learnwalk.h"
 #include "verifycapture.h"
@@ -37,6 +39,7 @@
 #include <QStackedWidget>
 #include <QPainter>
 #include <QPlainTextEdit>
+#include <QRadioButton>
 #include <QTextStream>
 #include <QToolButton>
 #include <QtTest/QTest>
@@ -581,11 +584,104 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     check(mineRows[0]->stateText() == "Step 2 of 2" && window->focusWidget() == mineRows[0], "a row follows progress and keeps the focus");
     QTest::keyClick(mineRows[0], Qt::Key_Return);
     QTest::qWait(60);
-    check(window->isHidden() && shell.tutorial->session().lesson().id == "my-first", "Enter on a row opens the tutorial");
-    shell.tutorial->close();
+    auto detail = static_cast<Learn::DetailPane *>(window->findChild<QWidget *>("learnDetail"));
+    auto start = window->findChild<QPushButton *>("learnStart"), again = window->findChild<QPushButton *>("learnResume");
+    auto closeDetail = window->findChild<QPushButton *>("learnDetailBack");
+    check(detail && start && again && closeDetail, "the details have their buttons");
+    if (!detail || !start || !again || !closeDetail) { log << "RESULT FAIL\n"; return 1; }
+    auto line = [&](const QString &name) { auto l = detail->findChild<QLabel *>(name); return l && l->isVisible() ? l->text() : QString(); };
+    // Rebuilt contents are deleted a moment later: let that happen first.
+    auto settle = [] { QTest::qWait(60); };
+    check(window->isVisible() && detail->isVisible() && window->currentId() == "my-first" && line("learnDetailTitle") == "Drop on my plate"
+              && line("learnDetailState") == "Step 2 of 2" && line("learnDetailSteps").count("<li") == 2, "Enter on a row shows the tutorial's details");
+    check(again->isVisible() && again->text() == "Resume at step 2" && start->text() == "Start over" && window->focusWidget() == again
+              && !detail->findChild<QWidget *>("learnRunsOn"), "an unfinished tutorial offers Resume, then Start over, and no choice of model");
+    // Start, leave at step 2, resume there, start over: read steps, so no command.
+    auto coach = shell.tutorial->card();
+    auto leave = [&](const char *choice) {
+        QTest::mouseClick(coach->findChild<QToolButton *>("tutorialCardLeave"), Qt::LeftButton);
+        settle();
+        auto menu = coach->findChild<QMenu *>("tutorialCardLeaveMenu");
+        const bool open = menu && menu->isVisible() && menu->actions().size() == 2;
+        if (menu) Verify::captureWindow(menu, out, "leave-menu");
+        if (auto a = coach->findChild<QAction *>(choice)) a->trigger();
+        if (menu) menu->hide();
+        settle();
+        return open;
+    };
+    auto atStep = [&](const QString &id, int step) {
+        const auto &s = shell.tutorial->session();
+        return window->isHidden() && coach->isVisible() && s.state() == Tutorial::Session::State::Active && s.lesson().id == id && s.current() == step;
+    };
+    QTest::mouseClick(start, Qt::LeftButton);
+    settle();
+    check(atStep("my-first", 0), "Start over begins at step 1, with no second Start");
+    QTest::mouseClick(coach->primaryButton(), Qt::LeftButton);
+    settle();
+    check(atStep("my-first", 1), "Next leads to step 2");
+    Verify::captureWindow(&shell, out, "coach-card");
+    check(leave("tutorialCardToLearn"), "the cross of the coach card asks where to go");
+    check(window->isVisible() && !shell.tutorial->active() && !coach->isVisible() && window->currentPage() == "mine" && detail->isVisible()
+              && window->currentId() == "my-first" && again->text() == "Resume at step 2" && window->focusWidget() == again,
+          "Back to Learn shows the tutorial left at step 2, with Resume");
+    QTest::keyClick(again, Qt::Key_Return);
+    settle();
+    check(atStep("my-first", 1), "Resume goes on at step 2");
+    leave("tutorialCardClose");
+    check(window->isHidden() && !shell.tutorial->active() && !coach->isVisible(), "Close the tutorial stays in the workspace");
+    shell.showLearn();
+    settle();
+    start->setFocus();
+    QTest::keyClick(start, Qt::Key_Space);
+    settle();
+    check(atStep("my-first", 0), "Start over begins at step 1 again");
+    for (int i = 0; i < 3; ++i) { QTest::mouseClick(coach->primaryButton(), Qt::LeftButton); settle(); }
+    shell.showLearn();
+    settle();
+    check(!shell.tutorial->active() && line("learnDetailState") == "Finished" && !again->isVisible() && start->text() == "Start again"
+              && window->focusWidget() == start, "a finished tutorial offers Start again");
+    // One that runs on two models and needs three others.
+    record("evolve-predict", 2, false, "2026-12-28T11:00:00.000Z");
+    put("my-first", lessonFile("my-first", "Drop on my plate", "A drop on the plate from the lab, with its own angle.",
+                               QJsonObject{{"category", "tool"}, {"level", "intermediate"}, {"minutes", 4}, {"runs_on", QJsonArray{"practice", "own"}},
+                                           {"prerequisites", QJsonArray{"evolve-first-run", "evolve-predict", "design-tour"}},
+                                           {"skills", QJsonArray{"run-iterations", "predict-energy"}}}));
+    window->hide();
+    shell.showLearn();
+    settle();
+    auto own2 = detail->findChild<QRadioButton *>("learnRunsOnOwn"), copy = detail->findChild<QRadioButton *>("learnRunsOnPractice");
+    check(own2 && copy && copy->isVisible() && copy->isChecked() && !own2->isEnabled(), "two models: a practice copy is chosen, the open model is not ready yet");
+    auto beforeRow = [&](const QString &id) { return detail->findChild<QAbstractButton *>("learnBefore_" + id); };
+    auto beforeState = [&](const QString &id) { auto b = beforeRow(id); return b ? b->findChild<QLabel *>("learnBeforeState")->text() : QString(); };
+    check(beforeState("evolve-first-run") == "Finished" && beforeState("evolve-predict") == stepText && beforeState("design-tour") == "Not started",
+          "Before this shows how far the user is with each");
+    check(line("learnDetailSkills").contains(">Take one iteration") && !line("learnDetailSkills").contains("You can"), "You will lists the skills");
+    auto detailScroll = window->findChild<QScrollArea *>("learnDetailScroll");
+    for (int width : {1400, 1239, 760}) {
+        window->resize(width, 720);
+        settle();
+        const bool beside = width >= Learn::LearnWindow::DetailBeside;
+        check(stack->isVisible() == beside && detail->isVisible() && (!beside || detail->width() == Learn::LearnWindow::DetailWidth)
+                  && closeDetail->text() == (beside ? "Close" : "Back to My tutorials"),
+              QString("the details stand %1 at %2 px").arg(beside ? "beside the page" : "in its place").arg(width));
+        check(window->width() == width && detailScroll->horizontalScrollBar()->maximum() == 0 && uncut(detail) && (!beside || uncut(minePage)),
+              QString("the details fit at %1 px").arg(width));
+        if (width != 1239) inThemes(window, QString("detail-%1").arg(width));
+    }
+    beforeRow("evolve-predict")->setFocus();
+    QTest::keyClick(beforeRow("evolve-predict"), Qt::Key_Return);
+    settle();
+    check(window->currentId() == "evolve-predict" && line("learnDetailTitle") == index.find("evolve-predict")->title && beforeRow("evolve-first-run")
+              && again->isVisible() && again->text() == "Resume at step 3", "a tutorial listed under Before this opens its own details");
+    QTest::mouseClick(closeDetail, Qt::LeftButton);
+    check(!detail->isVisible() && stack->isVisible() && window->currentPage() == "mine" && window->currentId().isEmpty(), "Back returns to the page");
+    shell.showLearn({}, "my-first");
+    check(detail->isVisible() && window->currentPage() == "mine", "the user's own tutorial is found by its id");
     QDir(libraryDir).removeRecursively();
-    shell.showLearn("mine");
-    QTest::qWait(30);
+    window->hide();
+    shell.showLearn();
+    settle();
+    check(!detail->isVisible() && window->currentPage() == "mine", "details of a deleted tutorial are not kept");
     check(noneYet->isVisible() && rowsIn(minePage).isEmpty(), "a folder emptied outside Learn is read again");
     window->hide();
     // Back to the records the checks below expect.
@@ -614,33 +710,27 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     }
     shell.showLearn("home");
 
-    // A card and Continue open the tutorial by click, Enter and Space.
-    auto lessonOpen = [&](const QString &id) {
-        auto card = shell.findChild<QWidget *>("tutorialCard");
-        return window->isHidden() && card && card->isVisible() && shell.tutorial->session().lesson().id == id;
-    };
+    // A card shows the details by click, Enter and Space. Back returns to it.
     struct Press { QString name; std::function<void()> go; QString id; };
     const QList<Press> presses = {
         {"a click on a card", [&] { QTest::mouseClick(untouched, Qt::LeftButton); }, "design-tour"},
         {"a click on a card's text", [&] { QTest::mouseClick(untouched->findChildren<QLabel *>().value(1), Qt::LeftButton); }, "design-tour"},
         {"Enter on a card", [&] { untouched->setFocus(); QTest::keyClick(untouched, Qt::Key_Return); }, "design-tour"},
-        {"Space on a card", [&] { untouched->setFocus(); QTest::keyClick(untouched, Qt::Key_Space); }, "design-tour"},
-        {"a click on Continue", [&] { QTest::mouseClick(resume, Qt::LeftButton); }, "evolve-predict"},
-        {"Enter on Continue", [&] { resume->setFocus(); QTest::keyClick(resume, Qt::Key_Return); }, "evolve-predict"}};
+        {"Space on a card", [&] { untouched->setFocus(); QTest::keyClick(untouched, Qt::Key_Space); }, "design-tour"}};
     for (const auto &press : presses) {
-        shell.tutorial->close();
         shell.showLearn("home");
         QTest::qWait(30);
         press.go();
         QTest::qWait(60);
-        check(lessonOpen(press.id), press.name + " opens " + press.id);
+        const bool shows = window->isVisible() && detail->isVisible() && window->currentPage() == "home" && window->currentId() == press.id
+                           && window->focusWidget() == start && start->text() == "Start" && !again->isVisible();
+        QTest::keyClick(closeDetail, Qt::Key_Return);
+        check(shows && !detail->isVisible() && window->focusWidget() == untouched, press.name + " shows " + press.id + ", and Back returns to it");
     }
-    check(shell.tutorial->canResume(), "the continued tutorial can be resumed");
-    shell.tutorial->close();
     shell.showLearn("home");
     search->setFocus();
     QTest::keyClick(search, Qt::Key_Return);
-    check(window->isVisible() && !lessonOpen("evolve-predict"), "Enter in the search field presses no button");
+    check(window->isVisible() && !shell.tutorial->active() && !detail->isVisible(), "Enter in the search field presses no button");
     Learn::progress().resetAll();
     QTest::qWait(60);
     check(!area->isVisible() && !next->isVisible() && cardFor("evolve-first-run")->stateText().isEmpty(), "a reset clears Home");
@@ -667,6 +757,24 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     check(window->currentPage() == "tools", "it opens again at the last page");
     window->hide();
     check(shell.historyRecords.size() == commands, "no command was sent");
+
+    // Continue goes on at once, here with a practice model that the engine opens.
+    record("evolve-predict", 2, false, "2026-12-28T11:00:00.000Z");
+    for (bool enter : {false, true}) {
+        shell.tutorial->close();
+        shell.showLearn("home");
+        settle();
+        if (enter) { resume->setFocus(); QTest::keyClick(resume, Qt::Key_Return); }
+        else QTest::mouseClick(resume, Qt::LeftButton);
+        const QString practice = shell.tutorial->practiceCopy();
+        const bool loaded = wait([&] { return !engine.busy() && engine.haveState && QFileInfo(shell.loadedModelPath) == QFileInfo(practice); }, 60000);
+        settle();
+        check(loaded && atStep("evolve-predict", 2), QString(enter ? "Enter" : "A click") + " on Continue resumes at step 3 with the practice model");
+    }
+    leave("tutorialCardToLearn");
+    check(window->isVisible() && window->currentId() == "evolve-predict" && again->text() == "Resume at step 3" && again->isVisible(),
+          "Back to Learn shows the continued tutorial");
+    window->hide();
     log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return passed ? 0 : 1;
 }

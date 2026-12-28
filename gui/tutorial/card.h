@@ -59,6 +59,7 @@ public:
 
     std::function<void()> onPrimary, onBack, onMap, onPause;
     std::function<void()> onAskAgent;   // D-258 Task 17
+    std::function<void(bool toLearn)> onLeave;   // D-297 Task 16
     std::function<void(const QString &url)> onLink;   // D-275 Task 30: a link in the step text
     void setAskAgent(bool visible);
     QToolButton *askButton() const { return ask_; }
@@ -93,7 +94,7 @@ private:
     void restyle();
     QProgressBar *progress_ = nullptr;
     QLabel *icon_ = nullptr, *step_ = nullptr, *title_ = nullptr, *text_ = nullptr, *reach_ = nullptr, *feedbackLabel_ = nullptr;
-    QToolButton *map_ = nullptr, *pause_ = nullptr, *ask_ = nullptr;
+    QToolButton *map_ = nullptr, *pause_ = nullptr, *ask_ = nullptr, *leave_ = nullptr;
     QWidget *header_ = nullptr, *body_ = nullptr, *foot_ = nullptr;
     QScrollArea *scroll_ = nullptr;
     int limit_ = 0;

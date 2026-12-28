@@ -43,7 +43,10 @@ Entry entryOf(const Tutorial::Lesson &l)
     e.minutes = l.minutes;
     e.steps = int(l.steps.size());
     e.contentVersion = l.contentVersion;
-    for (const auto &s : l.steps) e.stepIds << s.instanceId;
+    for (const auto &s : l.steps) {
+        e.stepIds << s.instanceId;
+        e.stepTitles << s.title;
+    }
     e.skills = l.skills;
     e.tools = l.tools;
     e.problems = l.problems;

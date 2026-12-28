@@ -22,7 +22,8 @@ public:
     explicit HomePage(QWidget *parent = nullptr);
     void refresh();   // reads progress(); the window calls it when that changes and when it opens
 
-    std::function<void(const QString &lessonId)> chosen;   // a card, or Continue
+    std::function<void(const QString &lessonId)> chosen;   // a card
+    std::function<void(const QString &lessonId)> resume;   // Continue
     std::function<void(const QString &page)> showPage;     // a way in
 
 private:

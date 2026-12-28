@@ -3309,6 +3309,9 @@ switches to the dock.
   `FixPage` and `MinePage` list `LessonRow`s. My tutorials reads
   `<practiceRoot>/library/<id>/lesson.json` (`Learn::libraryEntries`); its Edit,
   Share, Delete and Make one buttons exist only when their callback is set.
+  A card opens `DetailPane` (`learndetail.{h,cpp}`), beside the page from
+  1240 px and in its place below that; `LearnWindow::startLesson` is the one way
+  from Learn into the player, and `Player::backToLearn` the way back.
   A progress record's `saved_at` says which tutorial was worked on last. Gate: `--verify-learn <directory>` (serial).
 - Learn walks (D-297): `verify_learnwalk.cpp` plays a bundled lesson from Start to
   Finish with the operations in `tests/data/learn-walks/<id>.json`. Gate:

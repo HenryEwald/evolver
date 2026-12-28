@@ -1,6 +1,7 @@
 #include "learn/learnwindow.h"
 #include "appsettings.h"
 #include "help/controlhelp.h"
+#include "learn/learndetail.h"
 #include "learn/learnpages.h"
 #include "learn/link.h"
 #include "learn/progress.h"
@@ -55,7 +56,7 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
     pages_ = new QStackedWidget;
     pages_->setObjectName("learnPages");
     const auto choose = [this](const QString &id) {
-        if (const Entry *entry = bundled().find(id); entry && openLesson) openLesson(*entry);
+        if (const Entry *entry = bundled().find(id)) showEntry(*entry);
     };
     for (const auto &page : pages()) {
         auto item = new QListWidgetItem(page.title);
@@ -92,6 +93,9 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
         if (page.id == "home") {
             home_ = new HomePage;
             home_->chosen = choose;
+            home_->resume = [this](const QString &id) {
+                if (const Entry *entry = bundled().find(id); entry && startLesson) startLesson(*entry, true);
+            };
             home_->showPage = [this](const QString &to) { showPage(to); };
             scrolled(home_);
         } else if (page.id == "topics") {
@@ -104,7 +108,7 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
             scrolled(fix_);
         } else if (page.id == "mine") {
             mine_ = new MinePage;
-            mine_->chosen = [this](const Entry &entry) { if (openLesson) openLesson(entry); };
+            mine_->chosen = [this](const Entry &entry) { showEntry(entry); };
             scrolled(mine_);
         } else {   // Tools and Problems
             auto catalog = new CatalogPage(page.id == "tools" ? "tool" : "problem");
@@ -120,10 +124,18 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
         pages_->setCurrentIndex(row);
         showId({});
     });
+    // The page already chosen: back to it from a tutorial's details.
+    connect(rail_, &QListWidget::itemClicked, this, [this] { if (details_) showId({}); });
+    detail_ = new DetailPane;
+    detail_->start = [this](const Entry &entry, bool resume) { if (startLesson) startLesson(entry, resume); };
+    detail_->chosen = choose;
+    detail_->back = [this] { closeDetail(); };
+    detail_->hide();
     rail_->setCurrentRow(0);
     connect(&progress(), &Progress::changed, this, [this] { if (isVisible()) refreshPages(); });
     body->addWidget(rail_);
     body->addWidget(pages_, 1);
+    body->addWidget(detail_);
     root->addLayout(body, 1);
 
     placed_ = restoreGeometry(appSettings().value(geometryKey).toByteArray());
@@ -151,9 +163,13 @@ void LearnWindow::open(const QString &page, const QString &id)
     if (!focus && parentWidget()) focus = parentWidget()->focusWidget();
     if (focus && focus->window() != this) returnFocus_ = focus;
 
-    const QString wanted = page.isEmpty() && !id.isEmpty() ? pageOf(id) : page;
-    showPage(wanted);
     if (!isVisible()) refreshPages();   // progress may have changed since it was hidden
+    QString wanted = page;
+    if (page.isEmpty() && !id.isEmpty()) {
+        wanted = pageOf(id);
+        for (const auto &own : mine_->entries()) if (own.id == id) wanted = "mine";
+    }
+    showPage(wanted);
     if (!id.isEmpty() || !wanted.isEmpty()) showId(id);
 
     if (!isVisible() && !placed_) {
@@ -165,7 +181,8 @@ void LearnWindow::open(const QString &page, const QString &id)
     show();
     raise();
     activateWindow();
-    search_->setFocus();
+    if (details_) detail_->mainButton()->setFocus();
+    else search_->setFocus();
 }
 
 void LearnWindow::showPage(const QString &page)
@@ -176,15 +193,52 @@ void LearnWindow::showPage(const QString &page)
 
 void LearnWindow::showId(const QString &id)
 {
+    if (const Entry *e = bundled().find(id)) return showEntry(*e);
+    for (const auto &own : mine_->entries())
+        if (own.id == id) return showEntry(Entry(own));
     id_ = id;
+    details_ = false;
+    fitDetail();
     QString text;
-    if (const Entry *e = bundled().find(id)) text = e->title + "\n" + e->summary;
-    else if (const auto *h = Help::find(id)) text = h->title + "\n" + h->what;
+    if (const auto *h = Help::find(id)) text = h->title + "\n" + h->what;
     for (auto it = subject_.cbegin(); it != subject_.cend(); ++it) {
         const bool here = !text.isEmpty() && it.key() == currentPage();
         it.value()->setText(here ? text : QString());
         it.value()->setVisible(here);
     }
+}
+
+void LearnWindow::showEntry(const Entry &entry)
+{
+    const Entry shown = entry;   // the page may drop its own while this runs
+    QWidget *focus = focusWidget();
+    showId({});
+    if (focus && pages_->isAncestorOf(focus)) chosenFrom_ = focus;
+    id_ = shown.id;
+    detail_->setEntry(shown);
+    details_ = true;
+    fitDetail();
+    detail_->mainButton()->setFocus();
+}
+
+void LearnWindow::closeDetail()
+{
+    showId({});
+    if (chosenFrom_ && chosenFrom_->isVisible()) chosenFrom_->setFocus();
+    else rail_->setFocus();
+}
+
+void LearnWindow::fitDetail()
+{
+    const bool beside = width() >= DetailBeside;
+    detail_->setMinimumWidth(beside ? DetailWidth : 0);
+    detail_->setMaximumWidth(beside ? DetailWidth : QWIDGETSIZE_MAX);
+    const int row = qMax(0, rail_->currentRow());
+    detail_->setBack(beside ? QString("Close") : "Back to " + pages()[row].title);
+    // The one to show first, so the row is never empty.
+    if (details_) detail_->show();
+    pages_->setVisible(beside || !details_);
+    if (!details_) detail_->hide();
 }
 
 void LearnWindow::refreshPages()
@@ -194,6 +248,12 @@ void LearnWindow::refreshPages()
     topics_->refresh();
     fix_->refresh();
     mine_->refresh();
+    if (!details_) return;
+    if (detail_->entry().origin == Origin::Bundled) return detail_->refresh();
+    // The user's own file may have changed or gone.
+    for (const auto &own : mine_->entries())
+        if (own.id == id_) return detail_->setEntry(own);
+    showId({});
 }
 
 void LearnWindow::fitRail()
@@ -228,6 +288,7 @@ void LearnWindow::resizeEvent(QResizeEvent *event)
 {
     QDialog::resizeEvent(event);
     if ((width() < CompactBelow) != compact_) fitRail();
+    fitDetail();
 }
 
 void LearnWindow::saveGeometryNow()

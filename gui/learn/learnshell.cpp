@@ -43,10 +43,11 @@ void Shell::showLearn(const QString &page, const QString &id)
 {
     if (!learnWindow) {
         learnWindow = new Learn::LearnWindow(this);
-        learnWindow->openLesson = [this](const Learn::Entry &entry) {
+        learnWindow->startLesson = [this](const Learn::Entry &entry, bool resume) {
             const QString path = entry.path;   // closing may drop the page's entry
             learnWindow->hide();   // it would cover the coach card
-            openTutorial(path);
+            // When the start is refused, the first panel stays, with the reason.
+            if (openTutorial(path)) tutorial->start(resume);
         };
         auto mine = learnWindow->mine();
         mine->folder = [this] { return tutorial ? tutorial->practiceRoot + "/library" : QString(); };

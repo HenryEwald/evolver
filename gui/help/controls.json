@@ -38434,7 +38434,148 @@
         "gui/learn/learncard.cpp:learnCard",
         "gui/user-guide.html#tutorials"
       ],
-      "how": "Click the card, or press Enter while it has the focus. The tutorial opens at its first panel, where Start begins it. Nothing is sent to the engine until then.",
+      "how": "Click the card, or press Enter while it has the focus. Its details open, with Start. Nothing is sent to the engine until you start.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnStart",
+      "object": "learnStart",
+      "workspace": "global",
+      "title": "Start tutorial",
+      "short": "Start this tutorial from its first step.",
+      "what": "In the details of a tutorial in the Learn window: starts it at step 1. It reads Start over when you have an unfinished run, and Start again when you finished it.",
+      "sources": [
+        "gui/learn/learndetail.cpp:learnStart",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Start. Learn closes and the coach card shows step 1. A tutorial with a practice model or design opens a fresh copy of it; your own files stay as they are.",
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnResume",
+      "object": "learnResume",
+      "workspace": "global",
+      "title": "Resume tutorial",
+      "short": "Go on at the step you reached.",
+      "what": "In the details of a tutorial you did not finish: goes on at the step you reached.",
+      "sources": [
+        "gui/learn/learndetail.cpp:learnResume",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Resume at step N. Learn closes and the coach card shows that step. The practice copy opens again when it is no longer loaded.",
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnDetailBack",
+      "object": "learnDetailBack",
+      "workspace": "global",
+      "title": "Close the details",
+      "short": "Go back to the list of tutorials.",
+      "what": "Closes the details of a tutorial in the Learn window.",
+      "sources": [
+        "gui/learn/learndetail.cpp:learnDetailBack",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Close, or Back to the page in a narrow window. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnBefore",
+      "object": "learnBefore",
+      "workspace": "global",
+      "title": "Tutorial to do first",
+      "short": "See the tutorial to do before this one.",
+      "what": "In the details of a tutorial: one that prepares you for it, and how far you are with it.",
+      "sources": [
+        "gui/learn/learndetail.cpp:learnBefore",
+        "gui/user-guide.html#tutorials"
+      ],
+      "how": "Click it, or press Enter while it has the focus, to see its details. You can start a tutorial without doing the earlier ones. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialCardLeave",
+      "object": "tutorialCardLeave",
+      "workspace": "global",
+      "title": "Leave the tutorial",
+      "short": "Leave the tutorial; it keeps your place.",
+      "what": "The cross in the coach card's header. Its menu offers Back to Learn and Close the tutorial.",
+      "sources": [
+        "gui/tutorial/card.cpp:tutorialCardLeave",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose the cross, then where to go. Both choices keep the step you reached. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialCardToLearn",
+      "object": "tutorialCardToLearn",
+      "workspace": "global",
+      "title": "Back to Learn",
+      "short": "Leave the tutorial and open Learn.",
+      "what": "In the menu of the coach card's cross: closes the tutorial and shows it in the Learn window, with Resume.",
+      "sources": [
+        "gui/tutorial/card.cpp:tutorialCardToLearn",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose the cross, then Back to Learn. Your step is kept. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialCardClose",
+      "object": "tutorialCardClose",
+      "workspace": "global",
+      "title": "Close the tutorial",
+      "short": "Leave the tutorial; it keeps your place.",
+      "what": "In the menu of the coach card's cross: closes the tutorial and stays in the workspace.",
+      "sources": [
+        "gui/tutorial/card.cpp:tutorialCardClose",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose the cross, then Close the tutorial. Your step is kept. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -38454,9 +38595,10 @@
         "gui/user-guide.html#tutorials"
       ],
       "act": "trigger",
-      "how": "Choose Continue, then Resume at step N in the panel that opens. It shows only when there is a tutorial to continue. Nothing is sent to the engine until you resume.",
+      "how": "Choose Continue. Learn closes and the tutorial goes on at the step you reached; its practice copy opens again when it is no longer loaded. It shows only when there is a tutorial to continue.",
       "effects": [
-        "none"
+        "mesh",
+        "history"
       ],
       "undo": "none",
       "manual": "../gui/user-guide.html#tutorials",

@@ -16,6 +16,7 @@ class QStackedWidget;
 namespace Learn {
 
 class CatalogPage;
+class DetailPane;
 class FixPage;
 class HomePage;
 class MinePage;
@@ -35,12 +36,15 @@ public:
     QString currentId() const { return id_; }   // what the last way in asked for, until the page changes
     bool compactRail() const { return compact_; }
 
-    // A tutorial chosen here. The shell opens it at its first panel, which
-    // offers Start and, for an unfinished one, Resume.
-    std::function<void(const Entry &)> openLesson;
+    // Start (or Start over), Resume and Continue. The shell hides this window
+    // and starts the tutorial.
+    std::function<void(const Entry &, bool resume)> startLesson;
+    // Shows what a tutorial is about, on the page that is open.
+    void showEntry(const Entry &entry);
     MinePage *mine() const { return mine_; }   // the shell connects its folder, agent and commands
 
     static constexpr int CompactBelow = 900;   // px: the rail shows icons only
+    static constexpr int DetailBeside = 1240, DetailWidth = 360;   // px: narrower, the details take the page's place
 
 protected:
     void changeEvent(QEvent *event) override;
@@ -52,6 +56,8 @@ private:
     void showId(const QString &id);
     void refreshPages();
     void fitRail();
+    void fitDetail();
+    void closeDetail();
     void recolour();
     void saveGeometryNow();
 
@@ -63,10 +69,11 @@ private:
     TopicsPage *topics_ = nullptr;
     FixPage *fix_ = nullptr;
     MinePage *mine_ = nullptr;
+    DetailPane *detail_ = nullptr;
     QHash<QString, QLabel *> subject_;   // page id to the line that names currentId()
-    QPointer<QWidget> returnFocus_;
+    QPointer<QWidget> returnFocus_, chosenFrom_;   // the card that opened the details
     QString id_;
-    bool compact_ = false, placed_ = false;
+    bool compact_ = false, placed_ = false, details_ = false;
 };
 
 } // namespace Learn

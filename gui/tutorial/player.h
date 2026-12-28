@@ -295,6 +295,8 @@ public:
     // card's main action, Check answer, quiz and prediction choices and the
     // current step's completing target. Empty when it may.
     std::function<void()> askAgent;
+    // Set by the shell (D-297 Task 16): opens Learn after the lesson closed.
+    std::function<void(const QString &lessonId)> backToLearn;
     QJsonObject agentState() const;
     bool noteHelpUsed(QString *why = nullptr);
     QString agentGuard(const QString &helpId, const QString &objectName) const;

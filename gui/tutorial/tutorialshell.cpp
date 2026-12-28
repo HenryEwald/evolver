@@ -5,6 +5,7 @@
 #include "../appsettings.h"
 #include "../settings/settingsstore.h"
 #include "tutorial/player.h"
+#include "learn/learnwindow.h"
 #include "assist/chatpanel.h"
 #include "tutorial/catalogview.h"
 #include "tutorial/designvalue.h"
@@ -154,6 +155,12 @@ void Shell::buildTutorials(QMenu *help)
     tutorial = new Tutorial::Player(host, this);
     // D-258 Task 17: Ask agent opens the Agent dock's Chat tab for the step.
     tutorial->askAgent = [this] { Assist::askAgentAboutLesson(*this); };
+    // D-297 Task 16: Learn opens at the tutorial just left, on the page it was
+    // started from when that page still shows it.
+    tutorial->backToLearn = [this](const QString &id) {
+        if (learnWindow && learnWindow->currentId() == id) showLearn();
+        else showLearn({}, id);
+    };
     // D-275 Task 30: evolver-settings: links in a step open the Settings window.
     tutorial->openUrl = [this, browse = tutorial->openUrl](const QString &url) {
         return openSettingsLink(url) || openLearnLink(url) || (browse && browse(url));
