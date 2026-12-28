@@ -17,6 +17,14 @@ UNIT_SUITE(themeContrast)
         u.check(Theme::contrast(t.mutedText, t.panel) >= 4.5, s + " muted text on panel >= 4.5");
         u.check(Theme::contrast(t.text, t.window) >= 4.5, s + " text on window >= 4.5");
         u.check(Theme::contrast(t.finish, t.panel) >= 4.5, s + " valid-state text on panel >= 4.5");
+        // D-297: the level words are drawn in these colours on each of the three grounds.
+        const struct { const char *name; QColor ink; } levels[] = {{"level1", t.level1}, {"level2", t.level2}, {"level3", t.level3}};
+        const struct { const char *name; QColor ground; } grounds[] = {{"window", t.window}, {"panel", t.panel}, {"raised", t.raised}};
+        for (const auto &l : levels)
+            for (const auto &g : grounds) {
+                const double c = Theme::contrast(l.ink, g.ground);
+                u.check(l.ink.isValid() && c >= 4.5, QString("%1 %2 on %3 %4:1 >= 4.5").arg(s, l.name, g.name).arg(c, 0, 'f', 2));
+            }
     }
     // RD-19: every ribbon icon resolves to an Evolver SVG, and accents survive recolouring.
     for (const RibbonTab &tab : Ribbon::build(Actions::all()))
