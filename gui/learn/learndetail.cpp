@@ -223,14 +223,17 @@ void DetailPane::setEntry(const Entry &entry)
         practice_ = new QRadioButton("A practice copy");
         practice_->setObjectName("learnRunsOnPractice");
         choices->addWidget(practice_);
-        own_ = new QRadioButton("My open model");
+        own_ = new QRadioButton(entry.onDesign ? "My open design" : "My open model");
         own_->setObjectName("learnRunsOnOwn");
         choices->addWidget(own_);
         // An unfinished run goes on where it was, unless the user chooses otherwise.
         const bool there = resumeStep(entry_, progress()) >= 0 && progress().record(entry_.id).value("runs_on").toString() == "own";
         (there ? own_ : practice_)->setChecked(true);
-        auto note = wrapped("On your open model the tutorial saves a checkpoint first, and you can put your model back from it. "
-                            "A practice copy does not change your files, but it takes the place of the model in the window.");
+        auto note = wrapped(entry.onDesign
+                                ? "On your open design you can undo the tutorial's changes at the end, all at once. "
+                                  "A practice copy does not change your files, but it takes the place of the design in the window."
+                                : "On your open model the tutorial saves a checkpoint first, and you can put your model back from it. "
+                                  "A practice copy does not change your files, but it takes the place of the model in the window.");
         note->setProperty("mutedNote", true);
         choices->addWidget(note);
         column->addWidget(box);

@@ -53,6 +53,7 @@ Entry entryOf(const Tutorial::Lesson &l)
     e.problems = l.problems;
     e.prerequisites = l.prerequisites;
     e.runsOn = l.runsOn;
+    e.onDesign = l.onDesign();
     e.offerOn = l.offerOn;
     return e;
 }

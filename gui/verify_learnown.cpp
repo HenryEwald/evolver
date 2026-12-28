@@ -2,6 +2,8 @@
 // The model comes back to 1e-12 from the checkpoint the start saved; a busy
 // engine refuses the start; a model loaded meanwhile is named; and closing the
 // application during the tutorial leaves a checkpoint another window restores.
+// Task 22: a tutorial on the open design is undone through the Design history,
+// to the same bytes, or says why it cannot be.
 #include "engine.h"
 #include "learn/learndetail.h"
 #include "learn/learnwindow.h"
@@ -78,6 +80,17 @@ const char *lesson = R"J({
     "reach": {"kind": "try", "workspace": "Evolve", "title": "Solve", "text": "Solve.", "solution": "g",
       "try": {"goal": "Reach it.", "checkpoint": "seed", "criteria": [{"label": "Energy", "value": "total_energy", "below": -1}]}},
     "end": {"kind": "read", "workspace": "Evolve", "title": "End", "text": "Done."}
+  }})J";
+
+const char *designLesson = R"J({
+  "format_version": 3, "kind": "evolver-tutorial", "id": "own-design", "title": "Work on a design",
+  "summary": "A tutorial for this route.", "category": "tool", "level": "basic", "minutes": 2, "runs_on": ["practice", "own"],
+  "practice": {"design": "practice-design.fe"},
+  "modules": ["look", "edit", "end"],
+  "library": {
+    "look": {"kind": "read", "workspace": "Design", "title": "Look at the design", "text": "Look."},
+    "edit": {"kind": "action", "workspace": "Design", "title": "Change it", "text": "Change it.", "complete": "design.valueChanged", "solution": "Edit a field."},
+    "end": {"kind": "read", "workspace": "Design", "title": "End", "text": "Done."}
   }})J";
 } // namespace
 
@@ -251,6 +264,132 @@ int verifyLearnOwn(Shell &shell, Engine &, const QString &directory)
               && wait([&] { return !player.active(); }) && ready(shell) && std::fabs(energyOf(shell) - cubeEnergy) <= 1e-12 * std::fabs(cubeEnergy),
           "Put my model back returns to cube.fe from mound.fe");
 
+    // Task 22: on the open design.
+    const QDir designs(player.practiceRoot + "/library/own-design");
+    designs.mkpath(".");
+    QFile designFile(designs.filePath("lesson.json"));
+    const QString designPath = designs.filePath("lesson.json"), drop = ":/fluid/templates/01-sessile-drop.fe";
+    check(designFile.open(QIODevice::WriteOnly) && designFile.write(designLesson) > 0 && QFile::copy(drop, designs.filePath("practice-design.fe")),
+          "a Design tutorial is in the library folder");
+    designFile.close();
+    QString faults;
+    check(shell.openTutorial(designPath, &faults), "and loads " + faults);
+    player.close();
+    int asked = 0;
+    bool discard = true;
+    shell.confirmDiscard = [&](const QString &) { ++asked; return discard; };
+    QString why;
+    auto json = [&] { return shell.design.serialize(); };
+    // The same field each time: such edits join into one Undo step.
+    auto edit = [&](const QString &name) {
+        auto after = shell.design;
+        after.name = name;
+        shell.applyDesignEdit(after, "Edit name", 7001);
+        QTest::qWait(20);
+    };
+    auto designStart = [&] { return player.open(designPath) && player.start(false, 0, Tutorial::RunOn::Own) && at(0) && player.onOwnDesign(); };
+    auto toEnd = [&] {   // three edits, then the last card
+        player.continueStep();
+        edit("One");
+        auto after = shell.design;
+        after.gravity.enabled = !after.gravity.enabled;
+        shell.applyDesignEdit(after, "Switch gravity");
+        edit("Three");
+        for (int i = 0; i < 3 && player.session().state() == State::Active; ++i) player.continueStep();
+        return player.session().state() == State::Finished;
+    };
+    auto *undo = card->findChild<QPushButton *>("coachRestore");
+    auto cardSays = [&](const QString &text) {
+        for (auto *l : card->findChildren<QLabel *>())
+            if (l->isVisible() && l->text().contains(text)) return true;
+        return false;
+    };
+    const QString userFile = out.filePath("my-design.fe");
+    check(shell.newDesignFromTemplate(drop, &why) && shell.saveDesign(userFile, &why), "the user has a saved design open " + why);
+    edit("Mine");
+    const int userIndex = shell.designUndo.index(), userSteps = shell.designUndo.count();
+    const QByteArray userDesign = json();
+    const qsizetype checkpoints = shell.listCheckpoints().size();
+    const QString modelBefore = shell.loadedModelPath;
+    window->hide();   // Learn reads the library when it opens
+    shell.showLearn({}, "own-design");
+    QTest::qWait(50);
+    own = window->findChild<QRadioButton *>("learnRunsOnOwn");
+    if (!check(own && own->text() == "My open design", "Learn offers the open design")) return 1;
+    QTest::mouseClick(own, Qt::LeftButton, {}, QPoint(10, own->height() / 2));
+    Verify::captureWindow(window, out, "work-on-design");
+    asked = 0;
+    QTest::mouseClick(window->findChild<QPushButton *>("learnStart"), Qt::LeftButton);
+    check(at(0) && player.onOwnDesign() && !player.onOwnModel() && asked == 0 && json() == userDesign && shell.designUndo.index() == userIndex
+              && QFileInfo(shell.designPath) == QFileInfo(userFile) && player.practiceDesignCopy().isEmpty() && shell.workspace() == Shell::Workspace::Design,
+          "it starts on the open design, with its history and no question");
+    check(shell.listCheckpoints().size() == checkpoints && !shell.engine->busy() && shell.loadedModelPath == modelBefore, "no checkpoint is saved and Evolve keeps its model");
+    check(toEnd() && json() != userDesign && shell.designUndo.count() == userSteps + 3, "three edits, apart from the user's own last one");
+    check(undo->isVisible() && undo->text() == "Undo the tutorial's changes" && card->primaryButton()->text() == "Keep the changes", "the last card offers both");
+    Verify::captureWindow(&shell, out, "design-last-card");
+    const QByteArray taught = json();
+    QTest::mouseClick(undo, Qt::LeftButton);
+    check(!player.active() && !dialog() && json() == userDesign && shell.designUndo.index() == userIndex, "three edits are undone at once to byte-identical JSON");
+    shell.designUndo.setIndex(shell.designUndo.count());
+    check(json() == taught, "Redo brings the tutorial's changes back");
+    shell.designUndo.setIndex(userIndex);
+
+    // Leaving in the middle.
+    check(designStart() && (leaveTo("tutorialCardClose"), !dialog()) && !player.active(), "leaving an unchanged design asks nothing");
+    check(designStart() && player.continueStep(), "the tutorial starts again");
+    edit("Half");
+    check(leaveTo("tutorialCardClose") && dialog()->text().contains("Undo the tutorial's changes"), "leaving a changed design asks");
+    Verify::captureWindow(dialog(), out, "design-leave-dialog");
+    check(press("coachRestoreCancel") && player.active() && shell.design.name == "Half" && leaveTo("tutorialCardClose") && press("coachRestoreConfirm")
+              && !player.active() && json() == userDesign, "Cancel goes on, and the undo returns the same JSON");
+    check(Learn::progress().record("own-design").value("runs_on").toString() == "own", "the record says where the run was");
+    check(designStart() && player.continueStep(), "and again");
+    edit("Kept");
+    check(leaveTo("tutorialCardClose") && press("coachRestoreKeep") && !player.active() && shell.design.name == "Kept", "Keep the changes keeps them");
+    shell.designUndo.setIndex(userIndex);
+
+    // On the last card the user undoes the changes, and then more than those.
+    check(designStart() && toEnd(), "a finished run");
+    shell.designUndo.setIndex(userIndex);
+    check(!undo->isVisible() && card->primaryButton()->text() == "Finish" && cardSays("as it was before the tutorial"), "undone by hand, there is nothing left to offer");
+    shell.designUndo.setIndex(userIndex - 1);
+    check(undo->isVisible(), "a step further back can still be put right");
+    edit("Another way");
+    check(!undo->isVisible() && card->primaryButton()->text() == "Keep the changes" && cardSays("no longer holds your design"), "a history without that position: a line says why");
+    Verify::captureWindow(&shell, out, "design-no-history");
+    QTest::mouseClick(card->primaryButton(), Qt::LeftButton);
+    check(!player.active() && !dialog() && shell.design.name == "Another way", "Keep the changes ends the tutorial");
+
+    // Another design is opened during the tutorial.
+    check(designStart() && toEnd() && undo->isVisible() && shell.newDesignFromTemplate(":/fluid/templates/05-plate-bridge.fe", &why), "another design opens during a tutorial " + why);
+    QTest::qWait(50);
+    check(!undo->isVisible() && cardSays("Another design was opened"), "the last card says why it cannot be undone");
+    Verify::captureWindow(&shell, out, "design-replaced");
+    player.close();
+    check(designStart() && shell.newDesignFromTemplate(drop, &why) && leaveTo("tutorialCardClose") && !dialog()->findChild<QPushButton *>("coachRestoreConfirm")
+              && dialog()->informativeText().contains("Another design was opened") && press("coachRestoreKeep") && !player.active(),
+          "nor does the question on leaving offer it");
+
+    // Apply inside the tutorial is the ordinary one: it saves the design's file and loads it.
+    check(shell.saveDesign(userFile, &why), "the drop is saved " + why);
+    edit("Before apply");
+    const QByteArray beforeApply = json();
+    check(designStart() && player.continueStep(), "a tutorial that applies");
+    edit("Applied");
+    const int loads = shell.modelLoadRecord;
+    check(shell.applyAndOpenEvolve("Design", &why) && wait([&] { return shell.modelLoadRecord != loads; }) && ready(shell)
+              && QFileInfo(shell.loadedModelPath) == QFileInfo(userFile), "Apply and open Evolve loads the open design " + why);
+    check(leaveTo("tutorialCardClose") && dialog()->informativeText().contains("model in Evolve stays"), "the question says that Evolve keeps its model");
+    if (dialog()) Verify::captureWindow(dialog(), out, "design-applied-dialog");
+    check(press("coachRestoreConfirm") && json() == beforeApply && !shell.designUndo.isClean() && QFileInfo(shell.loadedModelPath) == QFileInfo(userFile),
+          "after an Apply the design still goes back, and shows as unsaved");
+    // The practice copy asks first, as before.
+    discard = false;
+    asked = 0;
+    check(player.open(designPath) && !player.start(false, 0, Tutorial::RunOn::Practice) && asked == 1 && json() == beforeApply, "a practice copy asks before it replaces an unsaved design");
+    discard = true;
+    player.close();
+
     // The application closes during the tutorial.
     shell.beginRestore(manifest, nullptr);
     check(ready(shell), "the evolved model is open again");
@@ -271,7 +410,7 @@ int verifyLearnOwn(Shell &shell, Engine &, const QString &directory)
     peer->attachEngine(other);
     peer->noteModelLoaded(mound, -1, true);
     other->launch(executable, mound, QDir::currentPath());
-    QString why;
+    why.clear();
     check(wait([&] { return other->ready && other->haveState && peer->recoveryScanned; }) && ready(*peer) && peer->beginRestore(last, &why) && ready(*peer)
               && peer->restoreReport.withinFidelity,
           "another window restores it " + why);

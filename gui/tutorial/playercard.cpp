@@ -404,6 +404,7 @@ void Player::renderCard()
     primaryAction_ = nullptr;
     helpActions_.clear();
     QStringList help;
+    QString restore;   // the last card's way back on the user's own model or design
     const int total = lesson.steps.size();
     const bool running = state == Session::State::Active || state == Session::State::Paused;
     const Step *s = running ? session_.viewedStep() : nullptr;
@@ -480,9 +481,13 @@ void Player::renderCard()
         QStringList lines;
         for (const auto &l : recapLines(session_)) lines << l.toHtmlEscaped();
         if (const QString byWorkspace = workspaceRecap(session_); !byWorkspace.isEmpty()) lines << "<b>" + byWorkspace.toHtmlEscaped() + "</b>";
-        if (own_) lines << "<br>Your model from before the tutorial is in the checkpoint \"" + ownLabel_.toHtmlEscaped() + "\".";
+        const auto back = onDesign_ ? designBack(false) : DesignBack();
+        if (onDesign_) lines << "<br>" + (!back.changed ? QString("Your design is as it was before the tutorial.") : back.why.isEmpty()
+                                          ? QString("Undo the tutorial's changes takes them back all at once. Redo in Design brings them back.") : back.why.toHtmlEscaped());
+        else if (own_) lines << "<br>Your model from before the tutorial is in the checkpoint \"" + ownLabel_.toHtmlEscaped() + "\".";
         card_->setText(lines.join("<br>"));
-        card_->setPrimary(own_ ? "Keep the changes" : "Finish", true);
+        if (own_) restore = !onDesign_ ? "Put my model back" : back.changed && back.why.isEmpty() ? "Undo the tutorial's changes" : "";
+        card_->setPrimary(own_ && (!onDesign_ || back.changed) ? "Keep the changes" : "Finish", true);
         primaryAction_ = [this] { close(); };
         card_->setBack(false, false);
     } else if (s) {
@@ -768,7 +773,7 @@ void Player::renderCard()
         help.clear();
         helpActions_.clear();
     }
-    card_->setRestore(own_ && !restoring_ && state == Session::State::Finished);
+    card_->setRestore(restoring_ ? QString() : restore);
     card_->setReach(reach_.isEmpty() ? QString() : "<b>How to reach it:</b> " + rich(reach_));
     card_->setHelp(help);
     card_->setFeedback(fbState, fbText);

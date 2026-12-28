@@ -107,6 +107,10 @@ struct Lesson {
     QStringList files;       // every file read, lesson first
     bool valid() const { return formatVersion >= 1 && formatVersion <= FormatVersion && !steps.isEmpty(); }
     int indexOf(const QString &instanceId) const;
+    // D-297 Task 22: what `own` in runs_on means: the Design document for a
+    // lesson with a practice design (or no practice file and Design as the first
+    // workspace a step names), else the model in Evolve.
+    bool onDesign() const;
 };
 
 // The stable names a lesson may use. The native player resolves each target

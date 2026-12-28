@@ -18,6 +18,7 @@ struct Entry {
     QString contentVersion;   // with stepIds, decides whether a saved run can be resumed
     QStringList stepIds, stepTitles;
     QStringList skills, tools, problems, prerequisites, runsOn;
+    bool onDesign = false;   // `own` in runsOn is the open design, not the open model
     QList<Tutorial::OfferOn> offerOn;
     Origin origin = Origin::Bundled;
 };

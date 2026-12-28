@@ -15,6 +15,8 @@
 #include "engine.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
+#include "fluid/designcommands.h"
+#include "fluid/datafilepanel.h"
 #include "fluid/gizmo.h"
 #include "workspacebar.h"
 #include "viewport.h"
@@ -37,6 +39,24 @@
 #include <QTimer>
 #include <QTreeWidget>
 #include <algorithm>
+
+namespace {
+QByteArray documentBytes(const Fluid::FluidDesign &d) { return d.serialize() + '\0' + d.userText; }
+} // namespace
+
+std::optional<QByteArray> Shell::designBytesAt(int index) const
+{
+    if (index == designUndo.index()) return documentBytes(design);
+    if (index < 0 || index > designUndo.count()) return std::nullopt;
+    // What the command after the position began from, or what the last one left.
+    // An agent's plan is one macro command that holds the edits.
+    const bool last = index == designUndo.count();
+    const QUndoCommand *command = designUndo.command(last ? index - 1 : index);
+    while (command && command->childCount() > 0) command = command->child(last ? command->childCount() - 1 : 0);
+    const auto *edit = dynamic_cast<const SetDesignCommand *>(command);
+    if (!edit) return std::nullopt;
+    return documentBytes(last ? edit->documentAfter() : edit->documentBefore());
+}
 
 void Shell::buildTutorials(QMenu *help)
 {
@@ -82,6 +102,42 @@ void Shell::buildTutorials(QMenu *help)
         else if (restorePending) pendingRestore.done = later(done);
         else later(done)(restoreReport.loaded && restoreReport.withinFidelity, restoreReport.note);
     };
+    // D-297 Task 22: a tutorial on the user's own design goes back through the
+    // Design history. The bytes prove that the position still holds the design.
+    host.markDesign = [this](Tutorial::DesignMark *mark, QString *why) {
+        if (!browser) buildDesignWorkspace();
+        if (!selectWorkspace(Workspace::Design, WorkspaceReason::User)) {
+            *why = "the Design workspace did not open";
+            return false;
+        }
+        if (datafilePanel) datafilePanel->flushPendingEdit();
+        *mark = {designDocument, designUndo.index(), documentBytes(design)};
+        designMergeStop = mark->index;
+        return true;
+    };
+    host.designBack = [this](const Tutorial::DesignMark &mark, bool settle) {
+        if (settle && datafilePanel) datafilePanel->flushPendingEdit();
+        Tutorial::DesignBack back;
+        if (mark.document != designDocument)
+            back.why = "Another design was opened during the tutorial, so the tutorial's changes cannot be undone here.";
+        else if (designBytesAt(mark.index) != mark.bytes)
+            back.why = "The Design history no longer holds your design as it was before the tutorial, so its changes cannot be undone all at once.";
+        back.changed = mark.document != designDocument || documentBytes(design) != mark.bytes;
+        if (!back.changed) back.why.clear();
+        return back;
+    };
+    host.undoDesignTo = [this, back = host.designBack](const Tutorial::DesignMark &mark, QString *why) {
+        const auto can = back(mark, true);
+        if (!can.changed) return true;
+        *why = can.why;
+        if (!can.why.isEmpty()) return false;
+        designUndo.setIndex(mark.index);
+        showDesignUndone();
+        if (documentBytes(design) == mark.bytes) return true;
+        *why = "The Design history is in use by a running plan. Try again when it has ended.";
+        return false;
+    };
+    connect(&designUndo, &QUndoStack::indexChanged, this, [this] { if (tutorial) tutorial->designHistoryMoved(); });
     // Milestone 3: practice documents open in the real Editor as ordinary
     // documents; the exercise check uses the session engine's executable in a
     // disposable process (the Editor's preview route), never the session.

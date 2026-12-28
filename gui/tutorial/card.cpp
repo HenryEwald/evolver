@@ -355,9 +355,10 @@ void Card::setBack(bool visible, bool enabled)
     back_->setToolTip(enabled ? "Return to the previous stop or step" : "Already at the first stop of the first step");
 }
 
-void Card::setRestore(bool visible)
+void Card::setRestore(const QString &text)
 {
-    restore_->setVisible(visible);
+    if (!text.isEmpty()) restore_->setText(text);
+    restore_->setVisible(!text.isEmpty());
 }
 
 void Card::setHelp(const QStringList &labels)

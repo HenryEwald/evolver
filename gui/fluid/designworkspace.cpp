@@ -488,6 +488,8 @@ void Shell::replaceDesignDocument(const Fluid::FluidDesign &next, const QString 
     designSelection.clear();
     designHidden.clear();
     designMeshPreview = false;
+    ++designDocument;
+    designMergeStop = -1;
     designUndo.clear();
     designUndo.setClean();
     if (fluidResults && fluidResultsSource && fluidResultsSource->designId != next.id)
@@ -1186,6 +1188,11 @@ void Shell::stepDesignUndo(bool redo)
         designUndo.redo();
     else
         designUndo.undo();
+    showDesignUndone();
+}
+
+void Shell::showDesignUndone()
+{
     // Show the undone text at once, so typing straight after Undo builds on
     // it; a worker result from before the step fails its hash check.
     if (designDatafileDock && designDatafileDock->isVisible()) {

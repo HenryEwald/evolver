@@ -191,6 +191,11 @@ UNIT_SUITE(tutorialFormat3)
     l = loadV(QString(), group, &d);
     u.check(l.valid() && l.steps.size() == 2 && l.steps[0].skipIf == QStringList({"g", "h"})
                 && l.steps[1].skipIf == QStringList{"g"}, "a group's skip_if covers its steps");
+    auto on = [&](const char *workspace) {
+        return loadV(QString(), QString(R"({"steps": [{"id": "one", "kind": "read", "title": "T", "text": "x"},
+                     {"id": "two", "kind": "read", "title": "T", "text": "x", "workspace": "%1"}]})").arg(workspace), &d).onDesign();
+    };
+    u.check(on("Design") && !on("Evolve") && !loadV(QString(), read, &d).onDesign(), "own means the design when Design is the first workspace named");
 
     for (const int version : {1, 2}) {
         const QString step = version == 1 ? R"({"title": "T", "text": "x", "complete": "continue"})" : read;

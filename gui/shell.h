@@ -229,6 +229,11 @@ public:
     void showDatafileOwner(const QString &owner, bool moveEditor);
     void unlinkDesign();
     void stepDesignUndo(bool redo);
+    void showDesignUndone();   // the Datafile dock follows an undo or redo at once
+    // D-297 Task 22: the design at a position of designUndo; nothing when its command does not tell.
+    std::optional<QByteArray> designBytesAt(int index) const;
+    quint64 designDocument = 0;     // counts the documents replaceDesignDocument put here
+    int designMergeStop = -1;       // an edit made at this position never joins the command before it
     QScrollArea *propertiesScroll = nullptr;
     QWidget *propertiesRail = nullptr;
     bool propertiesCollapsed = false;

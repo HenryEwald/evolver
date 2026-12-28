@@ -62,6 +62,18 @@ struct PresentationScope {
 // saves a checkpoint first and can put the model back from it afterwards.
 enum class RunOn { Practice, Own };
 
+// D-297 Task 22: where the user's Design history stood when a tutorial began
+// on their open design. The shell makes it and answers for it.
+struct DesignMark {
+    quint64 document = 0;   // a new design, or another one opened, gets another number
+    int index = 0;          // designUndo.index()
+    QByteArray bytes;       // the document as it was, to prove that the position still holds it
+};
+struct DesignBack {
+    bool changed = false;   // the design differs from the mark
+    QString why;            // why it cannot be undone; empty when it can
+};
+
 class Player : public QObject
 {
 public:
@@ -118,6 +130,11 @@ public:
         std::function<void(const QString &label, const std::function<void(bool ok, const QString &manifestOrReason)> &done)> saveCheckpoint;
         std::function<void(const QString &manifest, const std::function<void(bool ok, const QString &note)> &done)> restoreCheckpoint;
         std::function<QString()> modelName, modelInstance;
+        // D-297 Task 22: the same for the open design, through its own undo
+        // history. `settle` first commits text still being typed.
+        std::function<bool(DesignMark *mark, QString *why)> markDesign;
+        std::function<DesignBack(const DesignMark &mark, bool settle)> designBack;
+        std::function<bool(const DesignMark &mark, QString *why)> undoDesignTo;
     };
 
     explicit Player(Host host, QObject *parent = nullptr);
@@ -149,7 +166,9 @@ public:
     // model back or keep the changes.
     void leave(bool toLearn);
     void askRestore(bool toLearn, bool leaving);
-    bool onOwnModel() const { return own_; }
+    bool onOwnModel() const { return own_ && !onDesign_; }
+    bool onOwnDesign() const { return own_ && onDesign_; }
+    void designHistoryMoved();   // the last card offers the undo only while it is possible
     bool savingCheckpoint() const { return saving_; }
     bool restoringModel() const { return restoring_; }
     QString ownCheckpoint() const { return ownManifest_; }   // manifest path, kept after the lesson closes
@@ -411,6 +430,8 @@ private:
     bool author_ = false, preview_ = false, guide_ = false;
     // D-297 Task 21.
     bool own_ = false, saving_ = false, restoring_ = false, ownRefused_ = false;
+    bool onDesign_ = false;           // Task 22: own_ is the open design, not the open model
+    DesignMark designMark_;
     bool askedResume_ = false;        // the start that was refused
     int askedFrom_ = 0;
     quint64 ownToken_ = 0;            // a late answer for an earlier lesson is ignored
@@ -420,6 +441,8 @@ private:
     void startPressed();
     void closeTo(bool toLearn);
     void restoreOwn(bool toLearn);
+    void undoOwn(bool toLearn);
+    DesignBack designBack(bool settle) const;
     QString startText() const, busyText() const;
     QString tryCheckpoint(const Step &) const;   // empty on the user's own model
     bool present(const Lesson &lesson);

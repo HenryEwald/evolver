@@ -98,6 +98,7 @@ void Shell::applyDesignEdit(const Fluid::FluidDesign &after,const QString &what,
         cancelSeedSweep();fluidSweepStatus="Design changed; seed results are historical; stopping private run.";
     }
     fluidResults.reset();fluidResultsSource.reset();fluidResultsStatus="Design changed; Apply and Update report explicitly.";
+    if(designUndo.index()==designMergeStop) mergeId=-1;   // D-297: a tutorial's edits stay apart from the user's own
     designUndo.push(new SetDesignCommand(design,design,after,what,[this]{renderDesign();},mergeId));
     if(tutorial) tutorial->designChanged();   // D-251: design.valueChanged, after the edit is committed
 }

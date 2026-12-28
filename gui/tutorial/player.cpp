@@ -536,7 +536,7 @@ bool Player::present(const Lesson &lesson)
     author_ = false;
     preview_ = false;
     guide_ = false;
-    own_ = saving_ = restoring_ = ownRefused_ = false;
+    own_ = onDesign_ = saving_ = restoring_ = ownRefused_ = false;
     ++ownToken_;
     ownManifest_.clear();
     session_ = Session(lesson);
@@ -610,7 +610,7 @@ bool Player::start(bool resume, int from, std::optional<RunOn> on)
     }
     ownRefused_ = false;
     if (*on == RunOn::Own) return startOwn(resuming, from);
-    own_ = false;
+    own_ = onDesign_ = false;
     const QString copy = practiceCopy();
     if (!copy.isEmpty()) {
         const bool live = host_.modelPresent && host_.modelPresent() && host_.loadedModel
@@ -702,6 +702,22 @@ bool Player::startOwn(bool resuming, int from)
 {
     askedResume_ = resuming;
     askedFrom_ = from;
+    if (session_.lesson().onDesign()) {
+        // The Design history is the way back, so nothing has to be saved first.
+        QString why;
+        own_ = onDesign_ = host_.markDesign && host_.markDesign(&designMark_, &why);
+        if (!own_) {
+            ownRefused_ = true;
+            preview_ = false;
+            setFeedback("The tutorial did not start on your design: " + sentence(why.isEmpty() ? "Design is not available" : why), true);
+            render();
+            return false;
+        }
+        ownInstance_ = host_.modelInstance ? host_.modelInstance() : QString();
+        if (begin(resuming, from)) return true;
+        own_ = onDesign_ = false;
+        return false;
+    }
     ownLabel_ = "Before tutorial: " + session_.lesson().title;
     saving_ = true;
     setFeedback(QString());
@@ -738,7 +754,7 @@ void Player::startPressed()
 QString Player::startText() const
 {
     const auto &l = session_.lesson();
-    if (!l.runsOn.contains("practice")) return ownRefused_ ? "Try again" : "Start on my open model";
+    if (!l.runsOn.contains("practice")) return ownRefused_ ? "Try again" : l.onDesign() ? "Start on my open design" : "Start on my open model";
     if (ownRefused_) return "Use a practice copy";
     return !l.practiceDesign.isEmpty() ? "Start with a practice design" : l.practiceModel.isEmpty() ? "Start" : "Start with a practice model";
 }
@@ -764,13 +780,17 @@ void Player::closeTo(bool toLearn)
 void Player::leave(bool toLearn)
 {
     if (restoring_) return;
-    if (own_ && active()) { askRestore(toLearn, true); return; }
+    // An own design that is as it was needs no question.
+    if (own_ && active() && !(onDesign_ && !designBack(true).changed)) { askRestore(toLearn, true); return; }
     closeTo(toLearn);
 }
 
 void Player::askRestore(bool toLearn, bool leaving)
 {
     if (!own_ || restoring_ || host_.window->findChild<QMessageBox *>("coachRestoreDialog")) return;
+    const auto back = onDesign_ ? designBack(true) : DesignBack();
+    // Redo brings a design's changes back, so the last card's button asks nothing.
+    if (onDesign_ && !leaving) { undoOwn(toLearn); return; }
     const bool replaced = host_.modelInstance && host_.modelInstance() != ownInstance_;
     const QString now = host_.modelName ? host_.modelName() : QString();
     auto *box = new QMessageBox(host_.window);
@@ -779,15 +799,24 @@ void Player::askRestore(bool toLearn, bool leaving)
     box->setIcon(QMessageBox::Question);
     box->setTextFormat(Qt::PlainText);
     box->setWindowTitle(leaving ? "Leave the tutorial" : "Put my model back");
-    box->setText(leaving ? "Put your model back as it was before the tutorial?" : "Put your model back? The tutorial's changes will be lost.");
     QStringList lines;
-    if (leaving) lines << "If you put it back, the tutorial's changes will be lost.";
-    if (replaced) lines << "Another model has been loaded since the tutorial began.\nOpen now: " + now + ".\nTo put back: " + ownName_ + ".";
-    else lines << "Your model: " + ownName_ + ".";
-    lines << "The checkpoint \"" + ownLabel_ + "\" stays in the Checkpoints panel either way.";
+    if (onDesign_) {
+        box->setText(back.why.isEmpty() ? "Undo the tutorial's changes to your design?" : "Leave the tutorial and keep your design as it is now?");
+        lines << (back.why.isEmpty() ? "They are undone all at once. Redo in Design brings them back." : back.why);
+        if (replaced) lines << "The model in Evolve stays as it is either way.";
+    } else {
+        box->setText(leaving ? "Put your model back as it was before the tutorial?" : "Put your model back? The tutorial's changes will be lost.");
+        if (leaving) lines << "If you put it back, the tutorial's changes will be lost.";
+        if (replaced) lines << "Another model has been loaded since the tutorial began.\nOpen now: " + now + ".\nTo put back: " + ownName_ + ".";
+        else lines << "Your model: " + ownName_ + ".";
+        lines << "The checkpoint \"" + ownLabel_ + "\" stays in the Checkpoints panel either way.";
+    }
     box->setInformativeText(lines.join("\n\n"));
-    auto *put = box->addButton("Put my model back", QMessageBox::AcceptRole);
-    put->setObjectName("coachRestoreConfirm");
+    QPushButton *put = nullptr;
+    if (back.why.isEmpty()) {
+        put = box->addButton(onDesign_ ? "Undo the tutorial's changes" : "Put my model back", QMessageBox::AcceptRole);
+        put->setObjectName("coachRestoreConfirm");
+    }
     QPushButton *keep = nullptr;
     if (leaving) {
         keep = box->addButton("Keep the changes", QMessageBox::DestructiveRole);
@@ -799,10 +828,34 @@ void Player::askRestore(bool toLearn, bool leaving)
     box->setEscapeButton(cancel);
     connect(box, &QMessageBox::buttonClicked, this, [this, put, keep, toLearn, token = ownToken_](QAbstractButton *b) {
         if (token != ownToken_ || !own_) return;   // another tutorial was opened meanwhile
-        if (b == put) restoreOwn(toLearn);
+        if (put && b == put) onDesign_ ? undoOwn(toLearn) : restoreOwn(toLearn);
         else if (keep && b == keep) closeTo(toLearn);
     });
     box->open();
+}
+
+DesignBack Player::designBack(bool settle) const
+{
+    return host_.designBack ? host_.designBack(designMark_, settle) : DesignBack{true, "Design is not available."};
+}
+
+void Player::undoOwn(bool toLearn)
+{
+    QString why;
+    if (!host_.undoDesignTo || !host_.undoDesignTo(designMark_, &why)) {
+        if (session_.state() == Session::State::Paused) togglePause();
+        setFeedback("Your design is unchanged. " + sentence(why), true);
+        render();
+        refresh();
+        return;
+    }
+    closeTo(toLearn);
+    host_.window->statusBar()->showMessage("Your design is back as it was before the tutorial.", 8000);
+}
+
+void Player::designHistoryMoved()
+{
+    if (onOwnDesign() && session_.state() == Session::State::Finished) render();
 }
 
 void Player::restoreOwn(bool toLearn)
@@ -831,7 +884,7 @@ void Player::close()
 {
     if (session_.state() == Session::State::Active || session_.state() == Session::State::Paused) saveProgress();
     session_.exit();
-    own_ = saving_ = restoring_ = false;
+    own_ = onDesign_ = saving_ = restoring_ = false;
     ++ownToken_;
     disconnectTarget();
     pending_ = false;
@@ -1316,7 +1369,7 @@ void Player::documentDetached(const QString &designPath, const QByteArray &sourc
     // Match the document to this lesson's design and to this request; the
     // button alone completes nothing (plan, "Guided action").
     const QString copy = practiceDesignCopy();
-    if (!sameFile(designPath, copy)) {
+    if (!own_ && !sameFile(designPath, copy)) {   // on the user's own design, that design is the lesson's
         setFeedback("Detach opened the source of "
                         + (designPath.isEmpty() ? QString("an unsaved design") : QFileInfo(designPath).fileName())
                         + ", not this lesson's practice design " + QFileInfo(copy).fileName()
@@ -1333,7 +1386,7 @@ void Player::documentDetached(const QString &designPath, const QByteArray &sourc
     // exercise is built from them, even after a restart.
     const QString folder = QDir::cleanPath(practiceRoot + "/" + session_.lesson().id + "/detached");
     QDir().mkpath(folder);
-    const QString path = folder + "/" + QFileInfo(copy).completeBaseName() + ".fe";
+    const QString path = folder + "/" + (own_ && designPath.isEmpty() ? QString("design") : QFileInfo(own_ ? designPath : copy).completeBaseName()) + ".fe";
     QString problem;
     if (!AtomicWrite::replace(path, source, &problem)) {
         setFeedback("Could not keep the detached source in " + QDir::toNativeSeparators(folder) + ".", true);
@@ -2655,6 +2708,7 @@ bool Player::showMe()
 
 void Player::designChanged()
 {
+    designHistoryMoved();
     if (session_.state() != Session::State::Active) return;
     // A try result that read the Design document is stale after an edit.
     if (tryChecked_ && session_.currentStep() && session_.currentStep()->kind == "try") {

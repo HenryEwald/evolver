@@ -13,6 +13,8 @@ public:
     void redo() override;
     int id() const override;
     bool mergeWith(const QUndoCommand *) override;
+    const Fluid::FluidDesign &documentBefore() const { return before; }
+    const Fluid::FluidDesign &documentAfter() const { return after; }
 private:
     Fluid::FluidDesign &target;
     Fluid::FluidDesign before, after;

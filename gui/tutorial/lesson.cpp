@@ -25,6 +25,14 @@ QString Diagnostic::text() const
     return (where.isEmpty() ? QString() : where.join(", ") + ": ") + message;
 }
 
+bool Lesson::onDesign() const
+{
+    if (!practiceDesign.isEmpty() || !practiceModel.isEmpty()) return !practiceDesign.isEmpty();
+    for (const auto &s : steps)
+        if (!s.workspace.isEmpty()) return s.workspace == "Design";
+    return false;
+}
+
 int Lesson::indexOf(const QString &instanceId) const
 {
     for (int i = 0; i < steps.size(); ++i)

@@ -208,7 +208,7 @@ and 2 files load unchanged; a file that uses one is refused unless it says
 | `tools` | lesson | Help catalog ids it teaches |
 | `problems` | lesson | Problem tutorial ids it prepares for |
 | `prerequisites` | lesson | Lesson ids to take first |
-| `runs_on` | lesson | `practice`, `own` or both; `["practice"]` by default |
+| `runs_on` | lesson | `practice`, `own` or both; `["practice"]` by default. `own` is the open design for a lesson with `practice.design`, or with no practice file and Design as the first workspace a step names; otherwise the open model |
 | `offer_on` | lesson, `category` `fix` | `[{"source": S, "match": REGEX}]`; `S` is `engine-error`, `load-error`, `editor-problem` or `design-check` |
 | `skill` | step | The skill that completing the step shows |
 | `skip_if` | step or module with `steps` | Skill ids; when the learner knows all of them, the player offers to skip |

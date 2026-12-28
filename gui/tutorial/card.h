@@ -50,7 +50,7 @@ public:
     QString feedbackText() const;
     void setPrimary(const QString &text, bool enabled);
     void setBack(bool visible, bool enabled);
-    void setRestore(bool visible);   // D-297 Task 21: Put my model back
+    void setRestore(const QString &text);   // D-297 Task 21: Put my model back, or Undo the tutorial's changes; empty hides it
     void setHelp(const QStringList &labels);   // up to three link buttons
     // 360 dp by default, clamped to 300-420.
     void setCardWidth(int dp);

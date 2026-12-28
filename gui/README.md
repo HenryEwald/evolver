@@ -3329,6 +3329,12 @@ switches to the dock.
   empty in such a run, so no practice model, fresh copy or lesson checkpoint is
   offered. `leave` and the last card ask before `restoreCheckpoint`. Gate:
   `--verify-learn-own <directory>` (serial).
+- Tutorials on the open design (D-297): `Lesson::onDesign()` says that `own` means
+  the Design document. `Host::markDesign` keeps the document's number, the
+  `designUndo` index and the design's bytes; `undoDesignTo` calls `setIndex`.
+  `Shell::designBytesAt` reads the design a position holds from its command, so
+  a history that no longer holds it is refused. `designMergeStop` keeps the
+  tutorial's first edit from joining the user's last one. Same gate.
 - Learn walks (D-297): `verify_learnwalk.cpp` plays a bundled lesson from Start to
   Finish with the operations in `tests/data/learn-walks/<id>.json`. Gate:
   `--verify-learn-walk-current <directory>` (serial) plays the seven lessons
