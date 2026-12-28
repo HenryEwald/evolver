@@ -75,6 +75,15 @@ QWidget *findControl(QWidget *window, const Entry &entry)
     return fallback;
 }
 
+QList<QAction *> findActions(QWidget *window, const Entry &entry)
+{
+    QList<QAction *> list;
+    if (window)
+        for (auto *a : window->findChildren<QAction *>())
+            if (matchesAction(a, entry.object)) list << a;
+    return list;
+}
+
 QString whereOf(QWidget *window, QWidget *widget, const QString &workspace)
 {
     // Outermost first: the workspace, then each dock and tab the control is in.

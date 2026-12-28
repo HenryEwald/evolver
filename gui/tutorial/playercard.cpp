@@ -11,6 +11,7 @@
 #include "tutorial/quizview.h"
 #include "tutorial/tryview.h"
 #include "tutorial/exerciseview.h"
+#include "help/controllocator.h"
 #include "ide/feeditor.h"
 
 #include <QButtonGroup>
@@ -266,6 +267,11 @@ Coach *Player::floatingCoach() const
 
 QWidget *Player::resolveFloating(const QString &targetId) const
 {
+    if (!controlTarget(targetId).isEmpty()) {
+        // A floating panel or a dialog.
+        auto *c = targetControl(targetId);
+        return Help::exposed(c) && c->window() != host_.window ? c : nullptr;
+    }
     const auto *info = findTarget(targetId);
     if (!info) return nullptr;
     for (auto *c : host_.window->findChildren<QWidget *>(info->objectName)) {
@@ -515,11 +521,11 @@ void Player::renderCard()
                     actWaiting_ = cardLabel("tutorialCardWaiting");
                     layout->addWidget(actWaiting_);
                 }
-                const auto *info = findTarget(s->target);
+                const QString label = targetLabel(s->target);
                 const auto *e = findEvent(s->complete);
                 if (actWaiting_)
                     actWaiting_->setText(QString::fromUtf8("⏳ ") + "Waiting for "
-                                         + (info ? info->label : e ? e->description : s->complete).toHtmlEscaped());
+                                         + (!label.isEmpty() ? label : e ? e->description : s->complete).toHtmlEscaped());
                 card_->setPrimary("Next", false);
             } else if (kind == "blank" || kind == "repair") {
                 if (rebuild) {

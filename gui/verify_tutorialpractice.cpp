@@ -310,10 +310,10 @@ int verifyTutorialPractice(Shell &shell, Engine &engine, const QString &director
     shell.showTutorialCatalog();
     QTest::qWait(300);
     auto *catalog = dynamic_cast<Tutorial::CatalogView *>(shell.tutorialCatalog);
-    check(catalog && catalog->isVisible() && catalog->targetsTable()->rowCount() == Tutorial::targets().size() + 2
+    check(catalog && catalog->isVisible() && catalog->targetsTable()->rowCount() == Tutorial::targets().size() + 3
               && catalog->eventsTable()->rowCount() == Tutorial::events().size()
               && catalog->checkersTable()->rowCount() == Tutorial::checkers().size(),
-          "the author catalog lists every target (and blank: and feature:), event and checker");
+          "the author catalog lists every target (and blank:, feature: and control:), event and checker");
     bool rowsMatch = catalog != nullptr;
     for (int i = 0; catalog && i < Tutorial::targets().size(); ++i)
         rowsMatch &= catalog->targetsTable()->item(i, 0)->text() == Tutorial::targets()[i].id

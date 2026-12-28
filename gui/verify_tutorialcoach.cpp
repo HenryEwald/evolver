@@ -42,6 +42,9 @@
 #include <QJsonDocument>
 #include <QTabWidget>
 #include <QComboBox>
+#include <QCheckBox>
+#include <QSpinBox>
+#include <QAction>
 #include <QApplication>
 #include <QDir>
 #include <QDockWidget>
@@ -686,6 +689,107 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
               "Show target restores the drawer and selects Problems");
         player->close();
         if (bottom) bottom->show();
+    }
+    // D-297 Task 4: catalog controls as targets, and target.changed.
+    {
+        WorkspaceEvidence::userSwitch(shell, 0);
+        const QString path = out.filePath("controls.json");
+        QFile f(path);
+        if (f.open(QIODevice::WriteOnly)) {
+            f.write(R"({"format_version":3,"id":"verify-controls","title":"Controls",
+              "modules":["list","tick","number","press","mesh"],"library":{
+                "list":{"kind":"action","workspace":"Evolve","target":"control:evolve.displayLabels","title":"List","text":"Choose labels.","complete":"target.changed"},
+                "tick":{"kind":"action","workspace":"Evolve","target":"control:evolve.solverConjGradBox","title":"Tick","text":"Tick the box.","complete":"target.changed"},
+                "number":{"kind":"action","workspace":"Evolve","target":"control:evolve.solverRunCount","title":"Number","text":"Set the count.","complete":"target.changed"},
+                "press":{"kind":"action","workspace":"Evolve","target":"control:evolve.refine","title":"Press","text":"Refine.","complete":"target.activated"},
+                "mesh":{"kind":"read","workspace":"Design","target":"control:design.designMeshOrder","title":"Mesh","text":"Find the order."}
+              }})");
+            f.close();
+        }
+        for (auto *d : shell.findChildren<QDockWidget *>())
+            if (d->objectName() == "displayPanel" || d->objectName() == "evolution") d->hide();
+        check(shell.openTutorial(path, &why), "a lesson with control: targets opens: " + why);
+        QTest::mouseClick(primary, Qt::LeftButton);
+        wait(settled);
+        auto reveal = [&](const QString &id) {
+            rest();
+            if (primary->text() == "Show target") QTest::mouseClick(primary, Qt::LeftButton);
+            const bool shown = wait([&] { return player->targetRect(id).isValid(); }, 5000);
+            rest();
+            QTest::qWait(200);   // the watch follows a rebuilt panel
+            return shown;
+        };
+        auto at = [&](int index) { return player->session().current() == index; };
+        auto reached = [&](int index) { return wait([&] { return at(index); }, 3000); };
+
+        check(reveal("control:evolve.displayLabels"), "Show target opens the closed Display panel and scrolls to the list");
+        auto *list = qobject_cast<QComboBox *>(player->resolve("control:evolve.displayLabels"));
+        check(list && player->ringTarget().isValid() && list->count() == 2, "the list is ringed");
+        check(!player->agentGuard("evolve.displayLabels", "displayLabels").isEmpty() && !player->agentGuard({}, "displayLabels").isEmpty()
+                  && player->agentGuard("evolve.solverRunCount", "solverRunCount").isEmpty(),
+              "an agent may not operate the control the step asks for, but may operate another");
+        if (list) {
+            list->setCurrentIndex(1);
+            QTest::qWait(200);
+            check(at(0), "a list changed by code does not count");
+            list->setFocus();
+            QTest::keyClick(list, Qt::Key_Up);
+            check(reached(1), "a choice in the list completes the step");
+            list->setCurrentIndex(0);
+        }
+
+        check(reveal("control:evolve.solverConjGradBox"), "Show target opens the closed Evolution panel at the tick box");
+        auto *tick = qobject_cast<QCheckBox *>(player->resolve("control:evolve.solverConjGradBox"));
+        check(tick && tick->isEnabled(), "the tick box is ringed");
+        if (tick) {
+            const bool before = tick->isChecked();
+            tick->setChecked(!before);
+            tick->setChecked(before);
+            QTest::qWait(200);
+            check(at(1), "a tick set by code does not count");
+            tick->click();
+            check(reached(2), "a click on the tick box completes the step");
+            wait(settled);
+            if (tick->isChecked() != before) tick->click();
+            wait(settled);
+        }
+
+        check(reveal("control:evolve.solverRunCount"), "Show target shows the number field");
+        auto *number = qobject_cast<QSpinBox *>(player->resolve("control:evolve.solverRunCount"));
+        check(number != nullptr, "the number field is ringed");
+        if (number) {
+            const int before = number->value();
+            shell.setFocus();
+            number->setValue(before + 3);
+            QTest::qWait(200);
+            number->setFocus();
+            QTest::keyClick(number, Qt::Key_Return);
+            QTest::qWait(200);
+            check(at(2), "a number set by code, then Enter, does not count");
+            number->selectAll();
+            QTest::keyClicks(number, QString::number(before + 5));
+            QTest::qWait(200);
+            check(at(2), "typing alone does not commit the number");
+            QTest::keyClick(number, Qt::Key_Return);
+            check(reached(3), "Enter on a new number completes the step");
+            number->setValue(before);
+        }
+
+        auto *refine = shell.findChild<QAction *>("refineAction");
+        check(refine && at(3), "the press step waits for Refine");
+        if (refine) refine->trigger();
+        check(reached(4), "the command itself completes a control: step on target.activated");
+        wait(settled);
+        if (shell.designMeshDock) shell.designMeshDock->hide();
+        rest();
+        if (primary->text().startsWith("Go to Design")) QTest::mouseClick(primary, Qt::LeftButton);
+        QTest::qWait(600);
+        if (shell.designMeshDock) shell.designMeshDock->hide();
+        QTest::qWait(300);
+        check(reveal("control:design.designMeshOrder"), "Show target finds the Design panel that builds the control");
+        note("mesh order at " + rect(player->targetRect("control:design.designMeshOrder")));
+        Verify::captureWindow(&shell, out, "control-target");
+        player->close();
     }
     // design.parameter:NAME on the tube fixture (template 17), after the learner selects AR in the browser.
     {

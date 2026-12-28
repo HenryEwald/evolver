@@ -308,6 +308,7 @@
             "enum": [
                 "continue",
                 "target.activated",
+                "target.changed",
                 "workspace.Evolve",
                 "workspace.Editor",
                 "workspace.Design",
@@ -1197,9 +1198,13 @@
                 {
                     "pattern": "^editor\\.line:[1-9][0-9]*$",
                     "type": "string"
+                },
+                {
+                    "pattern": "^control:.+$",
+                    "type": "string"
                 }
             ],
-            "description": "A catalog target (Help > Tutorials > Author catalog), \"blank:ID\" for a blank of the step's exercise, or \"feature:NAME\" for a feature of the open design."
+            "description": "A catalog target (Help > Tutorials > Author catalog), \"blank:ID\" for a blank of the step's exercise, \"feature:NAME\" for a feature of the open design, or \"control:ID\" for a control of the help catalog."
         },
         "tourStop": {
             "additionalProperties": false,

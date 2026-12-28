@@ -1,10 +1,13 @@
 #pragma once
 // D-297 Task 3: where a catalogued control is on screen. Shared by the agent
 // overlay and the tutorials, so both point at the same widget for an id.
+#include <QList>
 #include <QPointer>
 #include <QRect>
 #include <QString>
 #include <QWidget>
+
+class QAction;
 
 namespace Help {
 
@@ -25,6 +28,8 @@ Located locate(QWidget *window, const QString &workspace, const QString &catalog
 // The widget an entry describes: an exposed match first, else a hidden or
 // covered one, else null.
 QWidget *findControl(QWidget *window, const Entry &);
+// The actions an entry describes; a menu command may have no widget.
+QList<QAction *> findActions(QWidget *window, const Entry &);
 
 // Whether the control shows on screen: visible, in its window, with some of
 // it not covered (a control in a hidden dock tab is visible but unexposed).

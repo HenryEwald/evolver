@@ -46,6 +46,7 @@ class Card;
 class LessonMap;
 class Pill;
 class ExerciseView;
+class TargetWatch;
 
 // For verification routes: pins tutorials/presentation for the route's
 // lifetime and restores the learner's own choice when the route ends.
@@ -309,6 +310,13 @@ private:
     void render();
     void saveProgress();
     void connectTarget();
+    void disconnectTarget();
+    // D-297: the widget of a control: target anywhere (a hidden one too), or
+    // the field of another target.
+    QWidget *targetControl(const QString &targetId) const;
+    QString targetLabel(const QString &targetId) const;   // empty when it has no name
+    void revealControl(const QString &targetId);
+    void seekDesignPanel(const QString &targetId, int index, quint64 token);
     void fire(const QString &event, quint64 token);
     void setFeedback(const QString &text, bool error = false);
     void prepareExercise();
@@ -369,8 +377,9 @@ private:
     QStringList passedAnswers_;
     QString checkText_;
     // The current step's listeners; each carries the step token it was made for.
-    QMetaObject::Connection targetConnection_;
+    QList<QMetaObject::Connection> targetConnections_;
     QPointer<QObject> connectedTarget_;
+    QPointer<TargetWatch> watch_;     // the field of a target.changed step
     quint64 connectedToken_ = 0;
     bool pending_ = false;
     quint64 pendingToken_ = 0;

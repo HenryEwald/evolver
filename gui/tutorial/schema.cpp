@@ -61,14 +61,17 @@ QJsonObject schema()
                                                             "version 3 the Learn metadata."}});
     defs.insert("target", QJsonObject{
         {"description", "A catalog target (Help > Tutorials > Author catalog), \"blank:ID\" for a blank of the step's "
-                        "exercise, or \"feature:NAME\" for a feature of the open design."},
+                        "exercise, \"feature:NAME\" for a feature of the open design, or \"control:ID\" for a "
+                        "control of the help catalog."},
         {"anyOf", QJsonArray{QJsonObject{{"enum", array(targetIds())}},
                              QJsonObject{{"type", "string"}, {"pattern", "^blank:[A-Za-z][A-Za-z0-9_-]*$"}},
                              QJsonObject{{"type", "string"}, {"pattern", "^feature:.+$"}},
                              // Format version 2: targets with a parameter.
                              QJsonObject{{"type", "string"}, {"pattern", "^design\\.parameter:.+$"}},
                              QJsonObject{{"type", "string"}, {"pattern", "^evolve\\.inspector:.+$"}},
-                             QJsonObject{{"type", "string"}, {"pattern", "^editor\\.line:[1-9][0-9]*$"}}}}});
+                             QJsonObject{{"type", "string"}, {"pattern", "^editor\\.line:[1-9][0-9]*$"}},
+                             // Format version 3: any control of the help catalog.
+                             QJsonObject{{"type", "string"}, {"pattern", "^control:.+$"}}}}});
     defs.insert("event", QJsonObject{{"enum", array(eventIds())}, {"description", "The outcome that completes the step."}});
     defs.insert("moduleRef", QJsonObject{{"type", "string"}, {"pattern", "^([^#]+#)?[^#]+$"},
                                          {"description", "A module of this file's library, or \"file.json#module\" relative to this file."}});
@@ -308,7 +311,8 @@ QString catalogText()
     lines << "  blank:ID | Editor | a blank of the step's exercise" << "  feature:NAME | Design | a feature of the open design";
     lines << "  design.parameter:NAME | Design | the Properties field of design parameter NAME (version 2)"
           << "  evolve.inspector:KEY | Evolve | the Inspector row KEY: a caption, a parameter or a row name (version 2)"
-          << "  editor.line:N | Editor | line N of the lesson's practice document (version 2)";
+          << "  editor.line:N | Editor | line N of the lesson's practice document (version 2)"
+          << "  control:ID | the entry's own | any control of the help catalog, gui/help/controls.json (version 3)";
     lines << "Hotspot regions of evolve.viewport (quiz.regions[].id)";
     lines << "  contact-line | an edge on a constraint (CONSTRAINT_EDGE), or a free-surface rim edge (valence 1 or on a boundary, not fixed)"
           << "  free-surface | a facet of the model, not a constraint surface"

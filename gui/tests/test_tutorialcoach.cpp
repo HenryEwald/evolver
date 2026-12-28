@@ -121,6 +121,7 @@ UNIT_SUITE(tutorialCoachPlace)
 // ---- Lesson format version 2 (Task 8) --------------------------------------
 #include "tutorial/activity.h"
 #include "tutorial/lesson.h"
+#include "help/controlhelp.h"
 #include <QHash>
 
 namespace {
@@ -241,6 +242,55 @@ UNIT_SUITE(tutorialFormat3)
     l = loadV(QString(), R"({"kind": "read", "title": "T", "text": "x", "skip_if": "a"})", &d);
     u.check(!l.valid() && says(d, "skip_if", "non-empty list"), "skip_if is a list");
     u.check(!d.isEmpty() && d[0].file.endsWith("lesson.json") && d[0].step == "s", "an error names the file and step");
+
+    // "control:ID": any control of the help catalog, here one of the test's own.
+    QHash<QString, Help::Entry> entries;
+    auto entry = [&](const QString &id, const QString &workspace, const QString &act) {
+        Help::Entry e;
+        e.id = id; e.object = id; e.workspace = workspace; e.title = id; e.act = act;
+        entries.insert(id, e);
+    };
+    entry("t.list", "evolve", "select");
+    entry("t.press", "evolve", "trigger");
+    entry("t.panel", "evolve", QString());
+    entry("t.any", "global", "set");
+    entry("t.design", "design", "toggle");
+    const ControlLookup own = [&](const QString &id) -> const Help::Entry * {
+        const auto it = entries.constFind(id);
+        return it == entries.constEnd() ? nullptr : &*it;
+    };
+    auto control = [&](const QString &target, const QString &complete, const QString &workspace = "Evolve", int version = 3) {
+        MemoryFiles f;
+        f.map["/l/lesson.json"] = text(QString(), QString(R"({%1 "title": "T", "text": "x", %2 "target": "%3", "complete": "%4"})")
+            .arg(version > 1 ? QString(R"("kind": "%1",)").arg(complete == "continue" ? "read" : "action") : QString(),
+                 workspace.isEmpty() ? QString() : QString(R"("workspace": "%1",)").arg(workspace), target, complete), version);
+        return load("/l/lesson.json", &d, f.reader(), own);
+    };
+    u.check(controlTarget("control:t.list") == "t.list" && controlTarget("evolve.run").isEmpty(), "a control target names its catalog id");
+    u.check(findEvent("target.changed") && findEvent("target.changed")->needsTarget, "target.changed needs a target");
+    u.check(control("control:t.list", "target.changed").valid() && d.isEmpty(), "a list completes on target.changed");
+    u.check(control("control:t.press", "target.activated").valid() && d.isEmpty(), "a command completes on target.activated");
+    u.check(control("control:t.any", "target.changed", "Design").valid() && control("control:t.any", "target.changed", QString()).valid(),
+            "a global control is accepted in any workspace");
+    u.check(control("evolve.runCount", "target.changed").valid(), "a named target may complete on target.changed");
+    struct WrongControl { const char *target, *complete, *workspace; int version; const char *field, *message; };
+    for (const WrongControl &w : {WrongControl{"control:t.none", "continue", "Evolve", 3, "target", "unknown control"},
+                                  WrongControl{"control:", "continue", "Evolve", 3, "target", "needs a catalog id"},
+                                  WrongControl{"control:t.design", "continue", "Evolve", 3, "target", "is in Design, not Evolve"},
+                                  WrongControl{"control:t.design", "continue", "", 3, "target", "set the step's workspace"},
+                                  WrongControl{"control:t.list", "continue", "Evolve", 2, "target", "needs format_version 3"},
+                                  WrongControl{"control:t.list", "continue", "Evolve", 1, "target", "needs format_version 3"},
+                                  WrongControl{"control:t.list", "target.activated", "Evolve", 3, "complete", "not a button"},
+                                  WrongControl{"control:t.press", "target.changed", "Evolve", 3, "complete", "holds no value"},
+                                  WrongControl{"control:t.panel", "target.changed", "Evolve", 3, "complete", "holds no value"},
+                                  WrongControl{"editor.line:3", "target.changed", "Editor", 3, "complete", "holds no value"}}) {
+        l = control(w.target, w.complete, w.workspace, w.version);
+        u.check(!l.valid() && says(d, w.field, w.message), QString("refused: %1 with %2, version %3").arg(w.target, w.complete).arg(w.version));
+    }
+    l = loadV(QString(), R"({"kind": "tour", "workspace": "Evolve", "title": "T", "text": "x",
+        "stops": [{"target": "control:evolve.runCount", "title": "Count", "text": "x", "annotations": [{"target": "control:evolve.nope", "label": "L"}]}]})", &d);
+    u.check(!l.valid() && d.size() == 1 && says(d, "stops[0].annotations[0].target", "unknown control"),
+            "without a lookup the help catalog answers, for stops and annotations too");
 }
 
 UNIT_SUITE(tutorialFormat2)

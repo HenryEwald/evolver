@@ -1,5 +1,6 @@
 // Guided tutorials: lesson loader, module expansion and validation (see lesson.h).
 #include "tutorial/lesson.h"
+#include "help/controlhelp.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -84,6 +85,7 @@ const QList<EventInfo> &events()
     static const QList<EventInfo> list = {
         {"continue", "The learner chooses Continue."},
         {"target.activated", "The learner triggers the step's target (button, menu or shortcut).", true},
+        {"target.changed", "The learner commits a new value in the step's target (a list, tick box, number, text or slider).", true},
         {"workspace.Evolve", "The Evolve workspace is shown."},
         {"workspace.Editor", "The Editor workspace is shown."},
         {"workspace.Design", "The Design workspace is shown."},
@@ -237,6 +239,11 @@ QString targetParameter(const QString &target)
     return colon < 0 ? QString() : target.mid(colon + 1).trimmed();
 }
 
+QString controlTarget(const QString &target)
+{
+    return target.startsWith(QLatin1String("control:")) ? target.mid(8).trimmed() : QString();
+}
+
 bool knownWorkspace(const QString &w)
 {
     return workspaceNames().contains(w);
@@ -282,7 +289,8 @@ QString resolvePath(const QString &declaring, const QString &relative)
 struct Loader {
     const FileReader &reader;
     QList<Diagnostic> &diags;
-    Loader(const FileReader &r, QList<Diagnostic> &d) : reader(r), diags(d) {}
+    const ControlLookup &controls;
+    Loader(const FileReader &r, QList<Diagnostic> &d, const ControlLookup &c) : reader(r), diags(d), controls(c) {}
     QHash<QString, QJsonObject> files;   // parsed, by clean path
     QHash<QString, int> versions;        // each file's format_version
     QStringList order;                   // every file read, in order
@@ -296,6 +304,21 @@ struct Loader {
                const QString &field, const QString &message)
     {
         diags.append({file, module, step, field, message});
+    }
+
+    // Version 3: what is wrong with a "control:ID" target of a step in
+    // `workspace`; empty when nothing is, or for any other target.
+    QString controlProblem(const QString &target, const QString &workspace, const QString &path) const
+    {
+        if (!target.startsWith(QLatin1String("control:"))) return {};
+        const QString id = controlTarget(target);
+        if (id.isEmpty()) return "\"control:\" needs a catalog id after the colon";
+        if (versions.value(path, 1) < 3) return "\"" + target + "\" needs format_version 3";
+        const auto *e = controls ? controls(id) : nullptr;
+        if (!e) return "unknown control \"" + id + "\"";
+        if (e->workspace == "global" || e->workspace == workspace.toLower()) return {};
+        const QString home = e->workspace.left(1).toUpper() + e->workspace.mid(1);
+        return "\"" + target + "\" is in " + home + (workspace.isEmpty() ? "; set the step's workspace" : ", not " + workspace);
     }
 
     void unknownKeys(const QJsonObject &o, const QSet<QString> &allowed, const QString &file,
@@ -611,6 +634,13 @@ struct Loader {
                 error(path, moduleId, instance, "target", "\"" + s.target + "\" is in " + w + ", not " + s.workspace);
             if (s.complete == "target.activated")
                 error(path, moduleId, instance, "complete", "\"" + s.target + "\" cannot be activated; use another event");
+        } else if (s.target.startsWith(QLatin1String("control:"))) {
+            if (const QString why = controlProblem(s.target, s.workspace, path); !why.isEmpty())
+                error(path, moduleId, instance, "target", why);
+            else if (const auto *e = controls(controlTarget(s.target)); s.complete == "target.activated" && e->act != "trigger")
+                error(path, moduleId, instance, "complete", "\"" + s.target + "\" is not a button or command; use another event");
+            else if (s.complete == "target.changed" && (e->act.isEmpty() || e->act == "trigger"))
+                error(path, moduleId, instance, "complete", "\"" + s.target + "\" holds no value to change; use another event");
         } else if (!s.target.isEmpty()) {
             target = findTarget(s.target);
             if (!target) error(path, moduleId, instance, "target", "unknown target \"" + s.target + "\"");
@@ -618,6 +648,10 @@ struct Loader {
                 error(path, moduleId, instance, "target",
                       "\"" + s.target + "\" is in " + target->workspace + ", not " + s.workspace);
         }
+        if (s.complete == "target.changed"
+            && (s.target.startsWith(QLatin1String("feature:")) || !blankTarget(s.target).isEmpty()
+                || s.target.startsWith(QLatin1String("editor.line:"))))
+            error(path, moduleId, instance, "complete", "\"" + s.target + "\" holds no value to change; use another event");
         if (!s.complete.isEmpty()) {
             const auto *event = findEvent(s.complete);
             if (!event) error(path, moduleId, instance, "complete", "unknown event \"" + s.complete + "\"");
@@ -669,6 +703,10 @@ struct Loader {
                 else if (!s.workspace.isEmpty() && s.workspace != w)
                     error(path, moduleId, instance, field + ".target", "\"" + an.target + "\" is in " + w + ", not " + s.workspace);
             }
+            else if (an.target.startsWith(QLatin1String("control:"))) {
+                if (const QString why = controlProblem(an.target, s.workspace, path); !why.isEmpty())
+                    error(path, moduleId, instance, field + ".target", why);
+            }
             else if (!t) error(path, moduleId, instance, field + ".target", "unknown target \"" + an.target + "\"");
             else if (!t->workspace.isEmpty() && !s.workspace.isEmpty() && t->workspace != s.workspace)
                 error(path, moduleId, instance, field + ".target", "\"" + an.target + "\" is in " + t->workspace + ", not " + s.workspace);
@@ -696,6 +734,10 @@ struct Loader {
             if (QString w, why; parameterisedTarget(t, &w, &why)) {
                 if (!why.isEmpty()) fieldError(field, why);
                 else if (!s.workspace.isEmpty() && s.workspace != w) fieldError(field, "\"" + t + "\" is in " + w + ", not " + s.workspace);
+                return;
+            }
+            if (t.startsWith(QLatin1String("control:"))) {
+                if (const QString why = controlProblem(t, s.workspace, path); !why.isEmpty()) fieldError(field, why);
                 return;
             }
             const auto *info = findTarget(t);
@@ -877,12 +919,13 @@ struct Loader {
 
 } // namespace
 
-Lesson load(const QString &lessonPath, QList<Diagnostic> *diagnostics, const FileReader &reader)
+Lesson load(const QString &lessonPath, QList<Diagnostic> *diagnostics, const FileReader &reader,
+            const ControlLookup &controls)
 {
     QList<Diagnostic> local;
     auto &diags = diagnostics ? *diagnostics : local;
     diags.clear();
-    Loader loader(reader, diags);
+    Loader loader(reader, diags, controls);
     const QString path = QDir::cleanPath(lessonPath);
     loader.lesson.path = path;
     const auto *root = loader.file(path, path, QString(), true);

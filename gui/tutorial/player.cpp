@@ -11,6 +11,9 @@
 #include "tutorial/lessonmap.h"
 #include "tutorial/quizview.h"
 #include "tutorial/tryview.h"
+#include "tutorial/targetwatch.h"
+#include "help/controlhelp.h"
+#include "help/controllocator.h"
 #include "tutorial/exerciseview.h"
 #include "authoring/validation.h"
 #include "ide/feeditor.h"
@@ -46,7 +49,10 @@
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QSettings>
+#include <QStackedWidget>
 #include <QStandardPaths>
+#include <QTabBar>
+#include <QTabWidget>
 #include <QTimer>
 #include <QToolBar>
 #include <QVBoxLayout>
@@ -99,7 +105,7 @@ Player::Player(Host host, QObject *parent) : QObject(parent), host_(std::move(ho
 
 Player::~Player()
 {
-    QObject::disconnect(targetConnection_);
+    disconnectTarget();
     cancelCheck();
     exercise_.reset();
 }
@@ -632,7 +638,7 @@ void Player::close()
 {
     if (session_.state() == Session::State::Active || session_.state() == Session::State::Paused) saveProgress();
     session_.exit();
-    QObject::disconnect(targetConnection_);
+    disconnectTarget();
     pending_ = false;
     // The practice document stays open in the Editor: it is the learner's.
     dropExercise();
@@ -891,7 +897,7 @@ bool Player::togglePause()
     if (session_.state() == Session::State::Paused && checkRunning())
         cancelCheck("The check stopped when you paused. Check again after you resume.");
     if (session_.state() == Session::State::Active) connectTarget();
-    else QObject::disconnect(targetConnection_);
+    else disconnectTarget();
     saveProgress();
     render();
     refresh();
@@ -1118,21 +1124,92 @@ void Player::handoffEnded(const QString &message)
 
 void Player::connectTarget()
 {
-    QObject::disconnect(targetConnection_);
-    connectedTarget_ = nullptr;
     const auto *s = session_.currentStep();
-    if (session_.state() != Session::State::Active || !s || s->complete != "target.activated") return;
+    const quint64 token = session_.token();
+    const bool active = session_.state() == Session::State::Active && s;
+    if (active && s->complete == "target.changed") {
+        const QPointer<TargetWatch> before = connectedToken_ == token ? watch_ : nullptr;
+        for (const auto &c : std::as_const(targetConnections_)) QObject::disconnect(c);
+        targetConnections_.clear();
+        connectedTarget_ = nullptr;
+        watch_ = nullptr;
+        connectedToken_ = token;
+        auto changed = [this, token] { fire("target.changed", token); };
+        const QString target = s->target;
+        auto *field = targetControl(target);
+        if (TargetWatch::supports(field)) {
+            watch_ = new TargetWatch(field, [this, target] { return targetControl(target); }, changed, this, before);
+            connectedTarget_ = field;
+        }
+        // A tick command also has a menu item and a shortcut.
+        if (const auto *e = Help::find(controlTarget(target)))
+            for (auto *a : Help::findActions(host_.window, *e))
+                if (a->isCheckable()) {
+                    targetConnections_ << connect(a, &QAction::triggered, this, changed);
+                    if (!connectedTarget_) connectedTarget_ = a;
+                }
+        // Later: this may run inside the old watch's own signal.
+        if (before) before->deleteLater();
+        return;
+    }
+    disconnectTarget();
+    if (!active || s->complete != "target.activated") return;
+    if (const auto *e = Help::find(controlTarget(s->target))) {
+        // The button and every action of the command; the first one to fire
+        // moves the lesson on, and the token refuses the rest.
+        auto activated = [this, token] { fire("target.activated", token); };
+        QList<QAction *> actions = Help::findActions(host_.window, *e);
+        auto *control = targetControl(s->target);
+        if (auto *t = qobject_cast<QToolButton *>(control); t && t->defaultAction() && !actions.contains(t->defaultAction()))
+            actions << t->defaultAction();
+        for (auto *a : std::as_const(actions)) {
+            targetConnections_ << connect(a, &QAction::triggered, this, activated);
+            connectedTarget_ = a;
+        }
+        if (auto *b = qobject_cast<QAbstractButton *>(control)) {
+            targetConnections_ << connect(b, &QAbstractButton::clicked, this, activated);
+            connectedTarget_ = b;
+        }
+        connectedToken_ = token;
+        return;
+    }
     const auto *info = findTarget(s->target);
     if (!info) return;
-    const quint64 token = session_.token();
     if (auto *a = host_.window->findChild<QAction *>(info->objectName)) {
-        targetConnection_ = connect(a, &QAction::triggered, this, [this, token] { fire("target.activated", token); });
+        targetConnections_ << connect(a, &QAction::triggered, this, [this, token] { fire("target.activated", token); });
         connectedTarget_ = a;
     } else if (auto *b = host_.window->findChild<QAbstractButton *>(info->objectName)) {
-        targetConnection_ = connect(b, &QAbstractButton::clicked, this, [this, token] { fire("target.activated", token); });
+        targetConnections_ << connect(b, &QAbstractButton::clicked, this, [this, token] { fire("target.activated", token); });
         connectedTarget_ = b;
     }
     connectedToken_ = token;
+}
+
+void Player::disconnectTarget()
+{
+    for (const auto &c : std::as_const(targetConnections_)) QObject::disconnect(c);
+    targetConnections_.clear();
+    connectedTarget_ = nullptr;
+    if (watch_) watch_->deleteLater();   // this may run inside its signal
+    watch_ = nullptr;
+}
+
+QWidget *Player::targetControl(const QString &targetId) const
+{
+    if (const QString id = controlTarget(targetId); !id.isEmpty()) return Help::locate(host_.window, QString(), id).widget;
+    if (parameterisedTarget(targetId)) return resolveParameterised(targetId, true);
+    const auto *info = findTarget(targetId);
+    QWidget *fallback = nullptr;
+    if (!info) return nullptr;
+    if (auto *c = Coach::namedTarget(host_.window, info->objectName, false, &fallback)) return c;
+    return fallback;
+}
+
+QString Player::targetLabel(const QString &targetId) const
+{
+    if (const auto *e = Help::find(controlTarget(targetId))) return e->title;
+    const auto *info = findTarget(targetId);
+    return info ? info->label : QString();
 }
 
 QString Player::practiceDocument() const
@@ -1177,6 +1254,10 @@ QWidget *Player::resolve(const QString &targetId, QAction **actionOut) const
 {
     if (actionOut) *actionOut = nullptr;
     if (parameterisedTarget(targetId)) return resolveParameterised(targetId);
+    if (!controlTarget(targetId).isEmpty()) {
+        auto *c = targetControl(targetId);
+        return c && c->isVisible() && c->window() == host_.window ? c : nullptr;
+    }
     if (!blankTarget(targetId).isEmpty())
         return exercise_ && exercise_->alive() && exercise_->viewport() && exercise_->viewport()->isVisible()
                    ? exercise_->viewport() : nullptr;
@@ -1261,6 +1342,11 @@ void Player::revealTarget()
     // the primary target's panel is the one left on top.
     for (const auto &a : s->annotations) {
         if (a.target == s->target || !targetRect(a.target).isNull()) continue;
+        if (!controlTarget(a.target).isEmpty()) {
+            for (QWidget *p = targetControl(a.target); p; p = p->parentWidget())
+                if (auto *d = qobject_cast<QDockWidget *>(p)) { d->show(); d->raise(); break; }
+            continue;
+        }
         const auto *info = findTarget(a.target);
         if (!info || !info->dock.isEmpty()) continue;
         for (auto *c : host_.window->findChildren<QWidget *>(info->objectName))
@@ -1274,6 +1360,10 @@ void Player::revealTarget()
             host_.openDocument(exercisePath_, nullptr);   // brings its tab forward
             exercise_->select(exercise_->exercise().indexOf(blank));
         }
+        return;
+    }
+    if (const QString t = viewedTarget(); !controlTarget(t).isEmpty()) {
+        revealControl(t);
         return;
     }
     // Format version 2: a target with a parameter is raised with its panel
@@ -1367,6 +1457,82 @@ void Player::revealTarget()
     if (c && info->dock.isEmpty()) scrollIntoView(c);
 }
 
+void Player::revealControl(const QString &targetId)
+{
+    QWidget *c = targetControl(targetId);
+    if (!c) {
+        const auto *e = Help::find(controlTarget(targetId));
+        if (e && e->workspace == "design") seekDesignPanel(targetId, 0, session_.token());
+        return;
+    }
+    QPointer<QDockWidget> dock;
+    for (QWidget *p = c; p && !dock; p = p->parentWidget()) {
+        if (auto *bar = qobject_cast<QToolBar *>(p)) bar->show();
+        dock = qobject_cast<QDockWidget *>(p);
+    }
+    auto raise = [this, dock] {
+        if (!dock) return;
+        if (host_.revealDock) host_.revealDock(dock);
+        else { dock->show(); dock->raise(); }
+    };
+    raise();
+    // Showing a panel can rebuild it, and can switch the ribbon task, which
+    // raises another panel: look the control up again after each step.
+    QTimer::singleShot(0, this, [this, targetId, raise, token = session_.token()] {
+        if (token != session_.token() || targetId != viewedTarget()) return;
+        raise();
+        QWidget *c = targetControl(targetId);
+        for (QWidget *p = c; p && !p->isWindow(); p = p->parentWidget()) {
+            QWidget *parent = p->parentWidget();
+            if (auto *stack = qobject_cast<QStackedWidget *>(parent)) {
+                if (auto *tabs = qobject_cast<QTabWidget *>(stack->parentWidget())) {
+                    tabs->setCurrentWidget(p);
+                } else if (p->objectName().startsWith("ribbonPage_")) {
+                    if (auto *bar = host_.window->findChild<QTabBar *>("designRibbonTabs"))
+                        for (int i = 0; i < bar->count(); ++i)
+                            if (bar->tabText(i) == p->objectName().mid(11)) bar->setCurrentIndex(i);
+                }
+            }
+            // A collapsed Inspector section opens, as for an Inspector row.
+            if (parent)
+                for (auto *toggle : parent->findChildren<QToolButton *>(QString(), Qt::FindDirectChildrenOnly))
+                    if (toggle != c && toggle->property("inspectorSection").toBool()) toggle->setChecked(true);
+        }
+        QTimer::singleShot(0, this, [this, targetId, token] {
+            if (token != session_.token() || targetId != viewedTarget()) return;
+            if (auto *c = targetControl(targetId)) scrollIntoView(c);
+            refresh();
+        });
+    });
+}
+
+void Player::seekDesignPanel(const QString &targetId, int index, quint64 token)
+{
+    // A Design panel builds its controls when first shown, and the catalog
+    // does not name the panel: open each unopened one until the control exists.
+    static const QStringList panels = {"designFluidDock", "designMeshDock", "designStudyDock", "designResultsDock",
+                                       "designResearchDock"};
+    if (index >= panels.size()) return;
+    QPointer<QDockWidget> dock = host_.window->findChild<QDockWidget *>(panels[index]);
+    if (!dock) {
+        seekDesignPanel(targetId, index + 1, token);
+        return;
+    }
+    const bool hidden = dock->isHidden();
+    if (host_.revealDock) host_.revealDock(dock);
+    else { dock->show(); dock->raise(); }
+    // The panel renders on the turn after its tab becomes the visible one.
+    QTimer::singleShot(60, this, [this, targetId, index, token, dock, hidden] {
+        if (token != session_.token() || targetId != viewedTarget()) return;
+        if (targetControl(targetId)) {
+            revealControl(targetId);
+            return;
+        }
+        if (dock && hidden) dock->hide();
+        seekDesignPanel(targetId, index + 1, token);
+    });
+}
+
 void Player::scrollIntoView(QWidget *c)
 {
     // A control below the fold of a panel's scroll area has an empty visible
@@ -1386,8 +1552,16 @@ void Player::refresh()
         if (floatCoach_) floatCoach_->hide();
         return;
     }
-    if (session_.currentStep() && session_.currentStep()->complete == "target.activated" && !connectedTarget_)
-        connectTarget();
+    if (const auto *c = session_.currentStep()) {
+        // A panel can be built or rebuilt after the step began.
+        if (c->complete == "target.changed" && !(watch_ && watch_->pending())) {
+            auto *field = targetControl(c->target);
+            if (!connectedTarget_ || (TargetWatch::supports(field) && (!watch_ || watch_->field() != field))) connectTarget();
+        } else if (c->complete == "target.activated") {
+            auto *button = controlTarget(c->target).isEmpty() ? nullptr : qobject_cast<QAbstractButton *>(targetControl(c->target));
+            if (!connectedTarget_ || (button && button != connectedTarget_)) connectTarget();
+        }
+    }
     const auto *s = session_.viewedStep();
     const QString viewed = viewedTarget();
     QRect primary = !viewed.isEmpty() ? targetRect(viewed) : QRect();
@@ -1561,11 +1735,11 @@ void Player::render()
             contextButton_->setText("Open a fresh practice copy");
         } else if (const QString t = viewedTarget(); needsTargetReveal(t) && targetRect(t).isNull()) {
             context_ = Context::Target;
-            const auto *info = findTarget(t);
+            const QString label = targetLabel(t);
             contextLabel_->setText(!featureTarget(t).isEmpty()
                                        ? "The feature " + featureTarget(t) + " is not visible in the Design view. "
                                          "Turn the view, show the feature, or open the practice design."
-                                       : "The control for this step, " + (info ? info->label : t) + ", is not visible.");
+                                       : "The control for this step, " + (label.isEmpty() ? t : label) + ", is not visible.");
             contextButton_->setText("Show target");
         }
     }
@@ -2351,7 +2525,10 @@ QString Player::agentGuard(const QString &helpId, const QString &objectName) con
     // The step's completing target and the tour stop now ringed.
     for (const QString &target : {s->target, viewedTarget()}) {
         if (target.isEmpty()) continue;
-        if (helpId == target) return "the current lesson step's target: the learner operates it";
+        if (helpId == target || (!helpId.isEmpty() && helpId == controlTarget(target)))
+            return "the current lesson step's target: the learner operates it";
+        if (const auto *e = Help::find(controlTarget(target)); e && !object.isEmpty() && e->object == object)
+            return "the current lesson step's target: the learner operates it";
         if (const auto *t = findTarget(target); t && !object.isEmpty() && t->objectName == object)
             return "the current lesson step's target: the learner operates it";
     }

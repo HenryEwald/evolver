@@ -100,6 +100,7 @@ Unknown fields are errors, so a misspelt field is caught before the lesson start
 | --- | --- |
 | `continue` | The learner chooses Continue. |
 | `target.activated` | The learner triggers the step's target: a click, its menu item or its shortcut. |
+| `target.changed` | The learner commits a new value in the step's target: a choice in a list, a click on a tick box, Enter or leaving the field for a number or text, or a slider let go. A change made by the program, or a value put back to the one at step start, does not count. |
 | `workspace.Evolve`, `workspace.Editor`, `workspace.Design` | That workspace is shown. |
 | `model.loaded` | A model load sent during the step succeeds. |
 | `engine.commandSucceeded` | Any command sent during the step finishes without error. |
@@ -211,6 +212,12 @@ and 2 files load unchanged; a file that uses one is refused unless it says
 | `offer_on` | lesson, `category` `fix` | `[{"source": S, "match": REGEX}]`; `S` is `engine-error`, `load-error`, `editor-problem` or `design-check` |
 | `skill` | step | The skill that completing the step shows |
 | `skip_if` | step or module with `steps` | Skill ids; when the learner knows all of them, the player offers to skip |
+
+Version 3 also accepts `control:ID` wherever a target goes: any control of the
+help catalog (`gui/help/controls.json`) by its id, such as
+`control:evolve.solverConjGradBox`. The control must be in the step's workspace
+or be global. `target.activated` needs a control whose catalog `act` is
+`trigger`; `target.changed` needs one that is set, toggled or selected.
 
 ## Editor exercises
 
@@ -667,6 +674,7 @@ Targets (id | workspace | control | label | description)
   design.parameter:NAME | Design | the Properties field of design parameter NAME (version 2)
   evolve.inspector:KEY | Evolve | the Inspector row KEY: a caption, a parameter or a row name (version 2)
   editor.line:N | Editor | line N of the lesson's practice document (version 2)
+  control:ID | the entry's own | any control of the help catalog, gui/help/controls.json (version 3)
 Hotspot regions of evolve.viewport (quiz.regions[].id)
   contact-line | an edge on a constraint (CONSTRAINT_EDGE), or a free-surface rim edge (valence 1 or on a boundary, not fixed)
   free-surface | a facet of the model, not a constraint surface
@@ -674,6 +682,7 @@ Hotspot regions of evolve.viewport (quiz.regions[].id)
 Events (id | description)
   continue | The learner chooses Continue.
   target.activated | The learner triggers the step's target (button, menu or shortcut). Needs target.
+  target.changed | The learner commits a new value in the step's target (a list, tick box, number, text or slider). Needs target.
   workspace.Evolve | The Evolve workspace is shown.
   workspace.Editor | The Editor workspace is shown.
   workspace.Design | The Design workspace is shown.

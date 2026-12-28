@@ -23,6 +23,11 @@
 #include <QStringList>
 #include <functional>
 
+namespace Help {
+struct Entry;
+const Entry *find(const QString &id);
+}
+
 namespace Tutorial {
 
 // The newest format this build reads. Version 2 (D-251) is additive: every
@@ -163,6 +168,11 @@ QString featureTarget(const QString &target);
 // says what is wrong with a malformed one.
 bool parameterisedTarget(const QString &target, QString *workspace = nullptr, QString *problem = nullptr);
 QString targetParameter(const QString &target);   // the part after the colon
+// D-297: "control:ID" is any control of the help catalog (gui/help/controls.json),
+// by its id; empty for any other target. Needs format version 3.
+QString controlTarget(const QString &target);
+// Looks a catalog id up for the loader; tests supply their own.
+using ControlLookup = std::function<const Help::Entry *(const QString &id)>;
 const EventInfo *findEvent(const QString &id);
 bool knownWorkspace(const QString &);
 
@@ -172,7 +182,7 @@ using FileReader = std::function<bool(const QString &path, QByteArray *bytes)>;
 FileReader fileSystemReader();
 
 Lesson load(const QString &path, QList<Diagnostic> *diagnostics,
-            const FileReader &reader = fileSystemReader());
+            const FileReader &reader = fileSystemReader(), const ControlLookup &controls = Help::find);
 
 // Splits the preview's "Label · text" tag shorthand.
 Annotation tagAnnotation(const QString &tag, const QString &target);

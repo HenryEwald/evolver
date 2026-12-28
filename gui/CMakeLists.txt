@@ -304,7 +304,7 @@ target_sources(evolver-gui PRIVATE announce.cpp energytrace.cpp verify_workspace
 target_sources(evolver-gui PRIVATE tutorial/lesson.cpp tutorial/session.cpp tutorial/placement.cpp
     tutorial/exercise.cpp tutorial/exerciseview.cpp
     tutorial/practice.cpp tutorial/schema.cpp tutorial/catalogview.cpp   # milestone 5
-    tutorial/player.cpp tutorial/tutorialshell.cpp verify_tutorial.cpp verify_tutorialexercise.cpp
+    tutorial/player.cpp tutorial/targetwatch.cpp tutorial/tutorialshell.cpp verify_tutorial.cpp verify_tutorialexercise.cpp
     verify_tutorialtube.cpp   # milestone 4: the cross-workspace tube lesson
     verify_tutorialpractice.cpp verify_tutorialauthor.cpp)   # milestone 5
 # Overlay coach (overlay-coach-plan.md, D-251).
