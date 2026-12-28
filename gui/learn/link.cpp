@@ -10,7 +10,7 @@ const QList<Page> &pages()
     static const QList<Page> list = {
         {"home", "Home", "house", "Continue a tutorial, or choose where to start."},
         {"tools", "Tools", "wrench", "Learn one tool at a time."},
-        {"problems", "Problems", "droplet", "Solve a complete problem from start to finish."},
+        {"problems", "Problems", "droplet", "Pick the picture closest to your own problem."},
         {"topics", "Topics", "route", "Tutorials in learning order, topic by topic."},
         {"fix", "Fix something", "triangle-alert", "Start from what went wrong."},
         {"mine", "My tutorials", "user-round", "Tutorials you made, imported or saved."}};

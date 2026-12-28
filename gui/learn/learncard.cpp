@@ -8,7 +8,9 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLinearGradient>
 #include <QPainter>
+#include <QPainterPath>
 #include <QVBoxLayout>
 
 namespace Learn {
@@ -39,16 +41,25 @@ Card::Card(const QString &icon, const QString &title, const QString &text, QWidg
     iconName_ = icon;
     setAccessibleName(title);
     setAccessibleDescription(text);
-    column_ = new QVBoxLayout(this);
+    if (iconSize > IconSize) {
+        auto outer = new QVBoxLayout(this);
+        outer->setContentsMargins(2, 2, 2, 0);   // inside the border, also the wider one of the focus
+        outer->setSpacing(0);
+        outer->addWidget(new Picture(icon, true));
+        column_ = new QVBoxLayout;
+        outer->addLayout(column_, 1);
+    } else {
+        column_ = new QVBoxLayout(this);
+        head_ = new QHBoxLayout;
+        head_->setSpacing(6);
+        icon_ = new QLabel;
+        icon_->setFixedSize(iconSize, iconSize);
+        head_->addWidget(icon_, 0, Qt::AlignTop);
+        head_->addStretch();
+        column_->addLayout(head_);
+    }
     column_->setContentsMargins(12, 10, 12, 10);
     column_->setSpacing(4);
-    head_ = new QHBoxLayout;
-    head_->setSpacing(6);
-    icon_ = new QLabel;
-    icon_->setFixedSize(iconSize, iconSize);
-    head_->addWidget(icon_, 0, Qt::AlignTop);
-    head_->addStretch();
-    column_->addLayout(head_);
     auto name = new QLabel(title);
     name->setTextFormat(Qt::PlainText);
     name->setWordWrap(true);
@@ -77,9 +88,7 @@ QLabel *Card::muted(const QString &text)
 void Card::recolour()
 {
     if (icon_) {
-        const int size = icon_->width();
-        icon_->setPixmap(size > IconSize ? Theme::drawing(iconName_, size, devicePixelRatioF())
-                                         : Theme::icon(iconName_).pixmap(QSize(size, size), devicePixelRatioF()));
+        icon_->setPixmap(Theme::icon(iconName_).pixmap(icon_->size(), devicePixelRatioF()));
     }
     // A palette on the label would lose to the application's style sheet.
     const QString rule = "color: " + Theme::tokens(Theme::current()).mutedText.name() + ";";
@@ -113,6 +122,40 @@ void Card::paintEvent(QPaintEvent *)
               isDown() ? t.hover : underMouse() ? t.raised : t.panel);
 }
 
+Picture::Picture(const QString &icon, bool top, QWidget *parent) : QLabel(parent), icon_(icon), top_(top)
+{
+    setAlignment(Qt::AlignCenter);
+    setFixedHeight(Card::DrawingSize + 20);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    redraw();
+}
+
+void Picture::redraw() { setPixmap(Theme::drawing(icon_, Card::DrawingSize, devicePixelRatioF())); }
+
+void Picture::changeEvent(QEvent *event)
+{
+    QLabel::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange) redraw();
+}
+
+void Picture::paintEvent(QPaintEvent *event)
+{
+    const auto &t = Theme::tokens(Theme::current());
+    {
+        QPainter g(this);
+        g.setRenderHint(QPainter::Antialiasing);
+        QLinearGradient sky(0, 0, 0, height());
+        sky.setColorAt(0, t.viewportTop);
+        sky.setColorAt(1, t.viewportBottom);
+        QPainterPath path;
+        path.addRoundedRect(QRectF(0, 0, width(), height() + (top_ ? 8 : 0)), 5, 5);
+        g.setClipRect(rect());
+        g.fillPath(path, sky);
+        if (top_) g.fillRect(QRect(0, height() - 1, width(), 1), t.border);
+    }
+    QLabel::paintEvent(event);
+}
+
 void Panel::paintEvent(QPaintEvent *)
 {
     const auto &t = Theme::tokens(Theme::current());
@@ -144,11 +187,12 @@ LessonCard::LessonCard(const Entry &entry, QWidget *parent, int iconSize)
     state_ = new QLabel;
     state_->setObjectName("learnCardState");
     state_->setTextFormat(Qt::PlainText);
-    head_->addWidget(state_, 0, Qt::AlignTop);
+    if (head_) head_->addWidget(state_, 0, Qt::AlignTop);
     auto row = new QHBoxLayout;
     row->setContentsMargins(0, 4, 0, 0);
     if (levelNumber(entry.level)) row->addWidget(new LevelBadge(entry.level));
     row->addStretch();
+    if (!head_) row->addWidget(state_);
     row->addWidget(muted(facts(entry).join(QString::fromUtf8(" · "))));
     column_->addLayout(row);
     recolour();
@@ -161,6 +205,7 @@ void LessonCard::refresh()
 {
     const QString text = progressText(entry_);
     state_->setText(text);
+    state_->setVisible(!text.isEmpty());
     QStringList said = {entry_.summary};
     if (const int level = levelNumber(entry_.level)) said << levelWord(level);
     said << facts(entry_);
@@ -193,7 +238,12 @@ LessonRow::LessonRow(const Entry &entry, const QStringList &facts, QWidget *pare
     state_->setObjectName("learnCardState");
     state_->setTextFormat(Qt::PlainText);
     row->addWidget(state_);
-    row->addWidget(muted(facts.join(QString::fromUtf8(" · "))));
+    auto about = new QVBoxLayout;
+    about->setSpacing(2);
+    about->addStrut(150);   // so the levels of a list stand under each other
+    if (levelNumber(entry.level)) about->addWidget(new LevelBadge(entry.level), 0, Qt::AlignLeft);
+    about->addWidget(muted(facts.join(QString::fromUtf8(" · "))));
+    row->addLayout(about);
     recolour();
     refresh();
 }
@@ -205,7 +255,9 @@ void LessonRow::refresh()
     const QString text = progressText(entry_);
     state_->setText(text);
     state_->setVisible(!text.isEmpty());
-    QStringList said = QStringList{entry_.summary} + facts_;
+    QStringList said = {entry_.summary};
+    if (const int level = levelNumber(entry_.level)) said << levelWord(level);
+    said << facts_;
     if (!text.isEmpty()) said << text;
     setAccessibleDescription(said.join(". "));
 }

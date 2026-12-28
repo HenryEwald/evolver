@@ -16,6 +16,9 @@ namespace Learn {
 class CardGrid;
 
 // Continue, Start here, four ways in and Next for you.
+// The bundled tutorials, topics or guides on `page`.
+int countOn(const QString &page);
+
 class HomePage : public QWidget
 {
 public:

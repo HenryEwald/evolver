@@ -3157,9 +3157,10 @@ command text and parsers are pure functions in `criticalpoint.cpp` (namespace
   (Saddle, index 1), shows and restores mode 1, perturbs and loads the lower
   side, and checks after each step that the surface is put back exactly.
 
-## Guided tutorials
+## Learn and guided tutorials
 
-Help > Tutorials lists the Start here topic; every bundled tutorial has an action
+The Learn window (below, "The Learn window (D-297)") is the way to find a
+tutorial. Help > Tutorials lists the Start here topic; every bundled tutorial has an action
 `tutorialOpen.<file or folder name>`, made from the index behind Learn, which the
 action search lists. A tutorial opens on the coach card or in the Tutorial dock (milestone 2 of
 `planning/gui/tutorial-preview/tutorial-system-plan.md`, D-246). The lesson
@@ -3319,7 +3320,9 @@ switches to the dock.
   A control opens `GuidePane` (`learnGuide`, same files as `DetailPane`) with its
   `QuickGuide`; Show me where is `Player::showWhere`, a guide of one step that saves
   no progress. `HelpFilter::onLearn` opens both from the help card.
-  A progress record's `saved_at` says which tutorial was worked on last. Gate: `--verify-learn <directory>` (serial).
+  A progress record's `saved_at` says which tutorial was worked on last. Gate: `--verify-learn <directory>` (parallel).
+  `--verify-learn-review <directory>` (parallel) saves every page at 1400 and 900 px in both themes; set `QT_SCALE_FACTOR` to see another scale.
+  The rail's counts come from `Learn::countOn`; `RailRow` in `learnwindow.cpp` draws it.
 - Learn walks (D-297): `verify_learnwalk.cpp` plays a bundled lesson from Start to
   Finish with the operations in `tests/data/learn-walks/<id>.json`. Gate:
   `--verify-learn-walk-current <directory>` (serial) plays the seven lessons

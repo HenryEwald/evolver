@@ -10,4 +10,5 @@ class Shell;
 int walkLessons(Shell &, Engine &, const QString &out, const QStringList &ids);
 
 int verifyLearn(Shell &, Engine &, const QString &directory);   // --verify-learn (verify_learn.cpp)
+int verifyLearnReview(Shell &, Engine &, const QString &directory);   // --verify-learn-review (verify_learn.cpp)
 int verifyLearnWalkCurrent(Shell &, Engine &, const QString &directory);   // --verify-learn-walk-current

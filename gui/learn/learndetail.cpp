@@ -172,6 +172,11 @@ void DetailPane::setEntry(const Entry &entry)
     column->setContentsMargins(0, 0, 8, 8);
     column->setSpacing(6);
 
+    if (entry.category == "problem" && entry.icon.startsWith("ev-")) {
+        auto picture = new Picture(entry.icon);
+        picture->setObjectName("learnDetailPicture");
+        column->addWidget(picture);
+    }
     column->addWidget(title(entry.title, "learnDetailTitle"));
     auto line = new QHBoxLayout;
     line->setSpacing(10);

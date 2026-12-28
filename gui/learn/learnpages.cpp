@@ -34,6 +34,8 @@ const QList<Way> &ways()
     return list;
 }
 
+} // namespace
+
 int countOn(const QString &page)
 {
     const auto &index = bundled();
@@ -42,6 +44,8 @@ int countOn(const QString &page)
     const QString category = page == "tools" ? "tool" : page == "problems" ? "problem" : "fix";
     return int(std::count_if(index.entries().begin(), index.entries().end(), [&](const Entry &e) { return e.category == category; }));
 }
+
+namespace {
 
 QLabel *heading(const QString &text)
 {
@@ -138,6 +142,7 @@ HomePage::HomePage(QWidget *parent) : QWidget(parent)
     text->addWidget(continueBar_);
     continueNote_ = new QLabel;
     continueNote_->setObjectName("learnContinueNote");
+    continueNote_->setProperty("mutedNote", true);
     text->addWidget(continueNote_);
     row->addLayout(text, 1);
     auto go = new EnterButton("Continue");
@@ -153,9 +158,8 @@ HomePage::HomePage(QWidget *parent) : QWidget(parent)
         column_->addWidget(heading(topic.title));
         int minutes = 0;
         for (const auto &id : topic.lessons) minutes += bundled().find(id)->minutes;
-        auto note = new QLabel(QString("%1 %2, about %3 min.")
-                                   .arg(topic.summary, counted(int(topic.lessons.size()), "tutorial")).arg(minutes));
-        note->setWordWrap(true);
+        auto note = mutedNote(QString("%1 %2, about %3 min.")
+                                  .arg(topic.summary, counted(int(topic.lessons.size()), "tutorial")).arg(minutes));
         column_->addWidget(note);
         auto grid = new CardGrid;
         for (const auto &id : topic.lessons) addCard(grid, *bundled().find(id));
@@ -555,10 +559,7 @@ void MinePage::build()
         auto side = new QHBoxLayout(line);
         side->setContentsMargins(0, 0, 0, 0);
         side->setSpacing(6);
-        QStringList about;
-        if (const int level = levelNumber(e.level)) about << levelWord(level);
-        about << facts(e) << counted(e.steps, "step");
-        auto row = new LessonRow(e, about);
+        auto row = new LessonRow(e, facts(e) + QStringList{counted(e.steps, "step")});
         connect(row, &QAbstractButton::clicked, this, [this, i] { if (chosen) chosen(entries_[i]); });
         side->addWidget(row, 1);
         rows_ << row;

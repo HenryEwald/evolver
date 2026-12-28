@@ -38792,7 +38792,7 @@
       "workspace": "global",
       "title": "Learn pages",
       "short": "Choose a page of the Learn window.",
-      "what": "Lists the pages of the Learn window: Home, Tools, Problems, Topics, Fix something and My tutorials.",
+      "what": "Lists the pages of the Learn window: Home, Tools, Problems, Topics, Fix something and My tutorials. The number beside a page is how many tutorials, topics or guides it has.",
       "sources": [
         "gui/learn/learnwindow.cpp:learnRail",
         "gui/user-guide.html#tutorials"

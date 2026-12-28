@@ -22,14 +22,61 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QScrollArea>
+#include <QPainter>
 #include <QStackedWidget>
+#include <QStyledItemDelegate>
 #include <QVBoxLayout>
 
 namespace Learn {
 
 namespace {
-constexpr int pageRole = Qt::UserRole;
+constexpr int pageRole = Qt::UserRole, countRole = Qt::UserRole + 1, captionRole = Qt::UserRole + 2;
 const QString geometryKey = QStringLiteral("learn/geometry");
+
+// A page's icon, name and count. The chosen one has a soft fill and an accent
+// bar, so the bar and not the colour alone marks it.
+class RailRow : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+    static constexpr int Row = 28, Caption = 24;
+
+    QSize sizeHint(const QStyleOptionViewItem &, const QModelIndex &index) const override
+    {
+        return QSize(20, Row + (index.data(captionRole).toString().isEmpty() ? 0 : Caption));
+    }
+    void paint(QPainter *g, const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        const auto &t = Theme::tokens(Theme::current());
+        const QRect row = option.rect.adjusted(0, option.rect.height() - Row, 0, 0);
+        const bool compact = index.data().toString().isEmpty(), on = option.state & QStyle::State_Selected;
+        const int size = option.decorationSize.width();
+        g->save();
+        g->setFont(option.font);
+        if (const QString caption = index.data(captionRole).toString(); !caption.isEmpty()) {
+            g->setPen(t.mutedText);
+            g->drawText(option.rect.adjusted(9, 0, 0, -Row), Qt::AlignVCenter | Qt::AlignLeft, caption);
+        }
+        if (on) {
+            g->fillRect(row, Theme::selectedFill(Theme::current()));
+            g->fillRect(QRect(row.topLeft(), QSize(3, row.height())), t.accent);
+        } else if (option.state & QStyle::State_MouseOver) g->fillRect(row, t.raised);
+        const QRect icon(compact ? row.center().x() - size / 2 : row.x() + 11, row.y() + (Row - size) / 2, size, size);
+        index.data(Qt::DecorationRole).value<QIcon>().paint(g, icon);
+        const QRect text = row.adjusted(11 + size + 8, 0, -9, 0);
+        g->setPen(t.text);
+        g->drawText(text, Qt::AlignVCenter | Qt::AlignLeft, index.data().toString());
+        if (const int count = index.data(countRole).toInt(); count && !compact) {
+            g->setPen(on ? t.text : t.mutedText);
+            g->drawText(text, Qt::AlignVCenter | Qt::AlignRight, QString::number(count));
+        }
+        if (on && option.state & QStyle::State_HasFocus) {
+            g->setPen(t.accent);
+            g->drawRect(row.adjusted(0, 0, -1, -1));
+        }
+        g->restore();
+    }
+};
 }
 
 LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
@@ -47,7 +94,7 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
     search_ = new QLineEdit;
     search_->setObjectName("learnSearch");
     search_->setAccessibleName("Search tutorials and help");
-    search_->setPlaceholderText("What do you want to do?");
+    search_->setPlaceholderText(QString::fromUtf8("What do you want to do? Try “hessian” or “contact angle”"));
     search_->setClearButtonEnabled(true);
     Theme::themed(search_->addAction(QIcon(), QLineEdit::LeadingPosition), "search");
     root->addWidget(search_);
@@ -59,6 +106,9 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
     rail_->setAccessibleName("Learn pages");
     rail_->setIconSize(QSize(18, 18));
     rail_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    rail_->setFrameShape(QFrame::NoFrame);
+    rail_->setMouseTracking(true);
+    rail_->setItemDelegate(new RailRow(rail_));
     pages_ = new QStackedWidget;
     pages_->setObjectName("learnPages");
     const auto choose = [this](const QString &id) {
@@ -81,6 +131,7 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
         column->addWidget(title);
         auto note = new QLabel(page.note);
         note->setWordWrap(true);
+        note->setProperty("mutedNote", true);
         column->addWidget(note);
         const auto scrolled = [column](QWidget *contents) {
             auto scroll = new QScrollArea;
@@ -332,6 +383,7 @@ void LearnWindow::refreshPages()
     topics_->refresh();
     fix_->refresh();
     mine_->refresh();
+    countRail();
     if (!details_) return;
     if (side_ == guide_) return guide_->refresh();
     if (detail_->entry().origin == Origin::Bundled) return detail_->refresh();
@@ -341,11 +393,20 @@ void LearnWindow::refreshPages()
     showId({});
 }
 
+void LearnWindow::countRail()
+{
+    for (int i = 0; i < rail_->count(); ++i) {
+        const QString &page = pages()[i].id;
+        rail_->item(i)->setData(countRole, page == "home" ? 0 : page == "mine" ? int(mine_->entries().size()) : countOn(page));
+    }
+}
+
 void LearnWindow::fitRail()
 {
     compact_ = width() < CompactBelow;
     for (int i = 0; i < rail_->count(); ++i) {
         rail_->item(i)->setText(compact_ ? QString() : pages()[i].title);
+        rail_->item(i)->setData(captionRole, !compact_ && pages()[i].id == "mine" ? QString("Yours") : QString());
         rail_->item(i)->setToolTip(compact_ ? pages()[i].title : QString());
     }
     rail_->setFixedWidth(compact_ ? 44 : 188);
@@ -354,13 +415,7 @@ void LearnWindow::fitRail()
 void LearnWindow::recolour()
 {
     setWindowIcon(Theme::icon("graduation-cap"));
-    const QColor selected = Theme::readableOn(palette().color(QPalette::Highlight));
-    for (int i = 0; i < rail_->count(); ++i) {
-        QIcon icon = Theme::icon(pages()[i].icon);
-        const QIcon on = Theme::icon(pages()[i].icon, selected);
-        for (int scale : {1, 2, 3}) icon.addPixmap(on.pixmap(rail_->iconSize() * scale, 1.0), QIcon::Selected);
-        rail_->item(i)->setIcon(icon);
-    }
+    for (int i = 0; i < rail_->count(); ++i) rail_->item(i)->setIcon(Theme::icon(pages()[i].icon));
 }
 
 void LearnWindow::changeEvent(QEvent *event)

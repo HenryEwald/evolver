@@ -4,10 +4,10 @@
 
 #include <QAbstractButton>
 #include <QLayout>
+#include <QLabel>
 #include <QPushButton>
 
 class QHBoxLayout;
-class QLabel;
 class QVBoxLayout;
 
 namespace Learn {
@@ -31,13 +31,30 @@ protected:
     QLabel *muted(const QString &text);
     void recolour();
 
-    QHBoxLayout *head_ = nullptr;     // the icon, then what a subclass adds at the right
+    QHBoxLayout *head_ = nullptr;     // the icon, then what a subclass adds at the right; none under a drawing
     QVBoxLayout *column_ = nullptr;   // head, title, text, then a stretch
 
 private:
     QString iconName_;
     QLabel *icon_ = nullptr;
     QList<QLabel *> muted_;
+};
+
+// The drawing of a problem's shape on the viewport's background.
+class Picture : public QLabel
+{
+public:
+    // `top`: only the upper corners are round, for the head of a card.
+    explicit Picture(const QString &icon, bool top = false, QWidget *parent = nullptr);
+
+protected:
+    void paintEvent(QPaintEvent *) override;
+    void changeEvent(QEvent *) override;
+
+private:
+    void redraw();
+    QString icon_;
+    bool top_;
 };
 
 // The same surface without the button, for a panel that holds controls.
@@ -72,7 +89,7 @@ QStringList facts(const Entry &);
 QString progressText(const Entry &);
 
 // A tutorial as a full-width row, for lists that are read by title:
-// `learnCard_<id>`. `facts` stand at the right.
+// `learnCard_<id>`. The level and `facts` stand at the right.
 class LessonRow : public Card
 {
 public:

@@ -70,6 +70,7 @@ private:
     void showId(const QString &id);
     void refreshPages();
     void fitRail();
+    void countRail();
     void fitDetail();
     void closeDetail();
     void showSide(SidePane *pane, const QString &id);

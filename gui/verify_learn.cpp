@@ -48,6 +48,24 @@
 #include <QToolButton>
 #include <QtTest/QTest>
 
+// No card in `in` cuts its text; the log names those that do.
+static bool cardsWhole(QWidget *in, QTextStream &log)
+{
+    bool whole = true;
+    for (auto b : in->findChildren<QAbstractButton *>()) {
+        if (!b->isVisible() || !dynamic_cast<Learn::Card *>(b)) continue;
+        for (auto label : b->findChildren<QLabel *>()) {
+            if (label->isHidden()) continue;
+            const int need = label->wordWrap() ? label->heightForWidth(label->width()) : label->sizeHint().height();
+            const bool ok = label->height() >= need && label->geometry().right() < b->width() && label->geometry().bottom() < b->height()
+                            && (label->wordWrap() || label->width() >= label->sizeHint().width());
+            if (!ok) log << "cut: " << b->objectName() << " \"" << label->text() << "\"\n";
+            whole &= ok;
+        }
+    }
+    return whole;
+}
+
 int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
 {
     QDir().mkpath(directory);
@@ -185,21 +203,7 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     };
     check(home && homeScroll && resume && area && next, "Home has its parts");
     if (!home || !homeScroll || !resume || !area || !next) { log << "RESULT FAIL\n"; return 1; }
-    auto uncut = [&](QWidget *in) {
-        bool whole = true;
-        for (auto b : in->findChildren<QAbstractButton *>()) {
-            if (!b->isVisible() || !dynamic_cast<Learn::Card *>(b)) continue;
-            for (auto label : b->findChildren<QLabel *>()) {
-                if (label->isHidden()) continue;
-                const int need = label->wordWrap() ? label->heightForWidth(label->width()) : label->sizeHint().height();
-                const bool ok = label->height() >= need && label->geometry().right() < b->width() && label->geometry().bottom() < b->height()
-                                && (label->wordWrap() || label->width() >= label->sizeHint().width());
-                if (!ok) log << "cut: " << b->objectName() << " \"" << label->text() << "\"\n";
-                whole &= ok;
-            }
-        }
-        return whole;
-    };
+    auto uncut = [&](QWidget *in) { return cardsWhole(in, log); };
     auto picture = [&](const QString &state) {
         for (int width : {1400, 1080, 760}) {
             window->resize(width, 720);
@@ -573,6 +577,10 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     int extra = 0;
     for (auto b : minePage->findChildren<QPushButton *>()) extra += b->isVisible();
     check(!extra, "Edit, Share and Delete are not shown yet");
+    QList<int> counts;
+    for (int i = 0; i < rail->count(); ++i) counts << rail->item(i)->data(Qt::UserRole + 1).toInt();
+    check(counts == QList<int>({0, Learn::countOn("tools"), Learn::countOn("problems"), Learn::countOn("topics"), Learn::countOn("fix"), 2}),
+          "the rail counts what each page holds");
     for (int width : {1400, 760}) {
         window->resize(width, 720);
         QTest::qWait(60);
@@ -1149,6 +1157,55 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
         } else finder->close();
         shell.tutorial->close();
     }
+    log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
+    return passed ? 0 : 1;
+}
+
+// D-297 Task 20: every page at the sizes the mockup was compared at, for a
+// learner with one finished and one unfinished tutorial. For 100% and 150%,
+// run the route with QT_SCALE_FACTOR set for the screen.
+int verifyLearnReview(Shell &shell, Engine &, const QString &directory)
+{
+    QDir().mkpath(directory);
+    const QDir out(QFileInfo(directory).absoluteFilePath());
+    QFile checks(out.filePath("checks.txt"));
+    if (!checks.open(QIODevice::WriteOnly | QIODevice::Text)) return 2;
+    QTextStream log(&checks);
+    bool passed = true;
+    auto check = [&](bool ok, const QString &what) { passed &= ok; log << (ok ? "PASS " : "FAIL ") << what << '\n'; log.flush(); };
+    Learn::progress().resetAll();
+    auto record = [](const QString &id, int step, bool finished, const QString &at) {
+        const auto *e = Learn::bundled().find(id);
+        Learn::progress().save(id, QJsonObject{{"lesson", id}, {"content_version", e->contentVersion}, {"step", e->stepIds.value(step)},
+                                               {"finished", finished}, {"saved_at", at}});
+    };
+    record("evolve-first-run", 0, true, "2026-12-28T10:00:00.000Z");
+    record("evolve-predict", 2, false, "2026-12-28T11:00:00.000Z");
+    QList<QPair<QString, QString>> views;
+    for (const auto &p : Learn::pages()) views << qMakePair(p.id, QString());
+    views << qMakePair(QString("tools"), QString("evolve-predict")) << qMakePair(QString("problems"), QString("p5-elliptic-end-drop"))
+          << qMakePair(QString("tools"), QString("evolve.refine"));
+    shell.showLearn("home");
+    auto *window = shell.learnWindow;
+    log << "device pixel ratio " << window->devicePixelRatioF() << '\n';
+    for (int theme : {1, 2}) {
+        if (auto scheme = shell.findChild<QAction *>("themeScheme" + QString::number(theme))) scheme->trigger();
+        for (int width : {1400, 900}) {
+            window->resize(width, 720);
+            for (const auto &view : views) {
+                shell.showLearn(view.first, view.second);
+                QTest::qWait(120);
+                bool level = true;
+                for (auto scroll : window->findChildren<QScrollArea *>())
+                    level &= !scroll->isVisible() || scroll->horizontalScrollBar()->maximum() == 0;
+                const QString name = QString("review-%1-%2-%3").arg(view.second.isEmpty() ? view.first : view.first + "-" + view.second.section('.', -1))
+                                         .arg(width).arg(theme == 1 ? "dark" : "light");
+                check(window->width() == width && window->currentPage() == view.first && window->currentId() == view.second
+                          && level && cardsWhole(window, log) && Verify::captureWindow(window, out, name), name);
+            }
+        }
+    }
+    window->hide();
     log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return passed ? 0 : 1;
 }
