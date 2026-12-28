@@ -8,6 +8,7 @@
 #include "readonlyviewer.h"
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDockWidget>
 #include <QDir>
 #include <QEvent>
 #include <QFile>
@@ -517,7 +518,19 @@ bool SequenceController::eventFilter(QObject *watched, QEvent *event)
     if (watched == view && (event->type() == QEvent::Show || event->type() == QEvent::Hide ||
                             event->type() == QEvent::PaletteChange))
         QTimer::singleShot(0, this, &SequenceController::updatePreview);
+    if (watched == view && (event->type() == QEvent::Show || event->type() == QEvent::Resize))
+        QTimer::singleShot(0, view, [this] { fitPage(); });
     return QObject::eventFilter(watched, event);
+}
+
+// Wrapped labels are not in the page's minimum height, so a squeezed page drew
+// the Play row over the frame list (FIX-346).
+void SequenceController::fitPage()
+{
+    if (!view || !view->isVisible() || !view->layout()) return;
+    view->layout()->activate();
+    const int height = view->layout()->totalHeightForWidth(view->width());
+    if (height > 0 && height != view->minimumHeight()) view->setMinimumHeight(height);
 }
 
 bool SequenceController::framePreview(Fluid::DesignScene *sceneOut, QString *chipOut, StlExport::PreviewOverlay *poOut) const
@@ -571,7 +584,8 @@ void SequenceController::updatePreview()
     Fluid::DesignScene scene;
     QString chip;
     StlExport::PreviewOverlay po;
-    if (!(view && view->isVisible()) || !framePreview(&scene, &chip, &po)) {
+    if (!(view && view->isVisible() && shell->designResultsDock && shell->designResultsDock->property("designPanelExposed").toBool()) ||
+        !framePreview(&scene, &chip, &po)) {
         if (previewOn) { shell->viewport->setExportPreview({}, {}); shell->layoutDesignOverlays(); }
         previewOn = false;
         return;
@@ -743,7 +757,7 @@ QWidget *SequenceController::buildView()
     outer->addLayout(viewerRow);
     connect(viewerButton, &QPushButton::clicked, this, [this] { openViewer(); });
 
-    auto refresh = [this, folderLabel, table, prev, next, playButton, position, gaps, status, lock, viewerButton] {
+    auto refresh = [this, folderLabel, table, prev, next, playButton, position, gaps, status, lock, viewerButton, page] {
         const QSignalBlocker block(table);   // rebuilding rows must not select a frame
         const auto &t = Theme::tokens(Theme::current());
         // The folder's own name; the full path is the tooltip (a dock is narrow).
@@ -786,12 +800,14 @@ QWidget *SequenceController::buildView()
             text = fs[pb.current].problem + "\n" + text;
         status->setText(text);
         status->setStyleSheet(QString("color: %1;").arg(t.mutedText.name()));
+        QTimer::singleShot(0, page, [this] { fitPage(); });
     };
     refresh();
     connect(this, &SequenceController::changed, page, refresh);
     connect(choose, &QPushButton::clicked, this, [this, page] {
         const QString d = chooseFolder ? chooseFolder()
-                                       : QFileDialog::getExistingDirectory(page, "Choose a sequence folder", dir);
+                                       : QFileDialog::getExistingDirectory(page, "Choose a sequence folder",
+                                             dir.isEmpty() && shell && !shell->designPath.isEmpty() ? QFileInfo(shell->designPath).absolutePath() : dir);
         if (!d.isEmpty()) openFolder(d);
     });
     connect(filterBox, &QComboBox::activated, this, [this, filterBox](int) { setFilter(Sequence::Filter(filterBox->currentData().toInt())); });

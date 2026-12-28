@@ -577,6 +577,16 @@ bool Player::start(bool resume, int from)
             }
         }
     }
+    // Sample files the learner opens by hand; a resume restores only missing ones.
+    for (const auto &file : lesson.practiceFiles) {
+        const QString to = QDir::cleanPath(practiceRoot + "/" + lesson.id + "/" + file);
+        if (resuming && QFileInfo::exists(to)) continue;
+        if (!freshCopy(QDir::cleanPath(QFileInfo(lesson.path).path() + "/" + file), to)) {
+            setFeedback("Could not create the sample file " + QDir::toNativeSeparators(to) + ".", true);
+            render();
+            return false;
+        }
+    }
     // Milestone 4: the practice design opens in Design through the shell's own
     // Open design route, so an unsaved design gets its usual prompt.
     const QString designCopy = practiceDesignCopy();
@@ -1237,6 +1247,9 @@ QRect Player::targetRect(const QString &targetId) const
     if (!c) return QRect();
     const QRect visible = c->visibleRegion().boundingRect();
     if (visible.isEmpty()) return QRect();
+    // The visible region leaves out opaque children, so a dock filled by its panel
+    // would shrink to its title bar and the card would cover the panel.
+    if (qobject_cast<QDockWidget *>(c)) return QRect(c->mapTo(host_.window, QPoint()), c->size()).intersected(host_.window->rect());
     return QRect(c->mapTo(host_.window, visible.topLeft()), visible.size());
 }
 

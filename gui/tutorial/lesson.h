@@ -78,6 +78,7 @@ struct Lesson {
     QString contentVersion;  // SHA-256 over every file the lesson read
     QString practiceModel;   // optional datafile copied for the learner (absolute)
     QString practiceDesign;  // milestone 4: optional fluid design copied and opened in Design (absolute)
+    QStringList practiceFiles;   // optional sample files copied beside the practice files (relative)
     // Format version 2: named fixtures a try step's Retry reopens a fresh copy
     // of, by name (absolute paths, checked like practice.model).
     QHash<QString, QString> checkpoints;

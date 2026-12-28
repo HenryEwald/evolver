@@ -153,6 +153,18 @@ UNIT_SUITE(tutorialValidate)
             "library": {"a": {"steps": [{"id": "s", "title": "A", "text": "t", "complete": "continue"},
                                         {"id": "s", "title": "B", "text": "t", "complete": "continue"}]}}})"}});
         u.check(mentions(d, "practice.model", "cannot read /l/gone.fe"), "a missing practice model is named");
+    }
+    {
+        const auto d = diags({{"/l/a.stl", "x"}, {"/l/m.fe", "x"}, {"/l/lesson.json", R"({"format_version": 1, "id": "x", "title": "X", "modules": ["a"],
+            "practice": {"model": "m.fe", "files": ["a.stl", "gone.stl", "../up.stl"]},
+            "library": {"a": {"title": "A", "text": "t", "complete": "continue"}}})"}});
+        u.check(mentions(d, "practice.files[1]", "cannot read /l/gone.stl"), "a missing sample file is named");
+        u.check(mentions(d, "practice.files[2]", "inside the lesson's folder"), "a sample file may not leave the lesson's folder");
+    }
+    {
+        const auto d = diags({{"/l/lesson.json", R"({"format_version": 1, "id": "x", "title": "X", "modules": ["a"],
+            "library": {"a": {"steps": [{"id": "s", "title": "A", "text": "t", "complete": "continue"},
+                                        {"id": "s", "title": "B", "text": "t", "complete": "continue"}]}}})"}});
         u.check(mentions(d, "steps[1].id", "duplicate step instance \"a/s\""), "duplicate instance ids are refused");
     }
     {
@@ -234,7 +246,7 @@ UNIT_SUITE(tutorialBundled)
 {
     // Every lesson shipped in gui/tutorials loads with no diagnostic.
     const QStringList lessons = {":/tutorials/evolve-first-run.json", ":/tutorials/design-tour.json",
-                                 ":/tutorials/p5-elliptic/lesson.json"};
+                                 ":/tutorials/p5-elliptic/lesson.json", ":/tutorials/se-fit/lesson.json"};
     for (const auto &path : lessons) {
         QList<Diagnostic> d;
         const auto lesson = load(path, &d);
@@ -246,6 +258,9 @@ UNIT_SUITE(tutorialBundled)
     u.check(p5.valid() && p5.formatVersion == 2 && p5.id == "p5-elliptic-end-drop" && p5.steps.size() == 12
                 && p5.checkpoints.contains("seed") && p5.steps[5].exercise.blanks.size() == 4,
             "the Problem 5 lesson has 12 steps, a seed checkpoint and four blanks");
+    const auto sefit = load(":/tutorials/se-fit/lesson.json", nullptr);
+    u.check(sefit.steps.size() == 19 && sefit.practiceFiles.size() == 9 && sefit.practiceFiles.contains("samples/box.stl"),
+            "the SE-FIT lesson has its steps and nine sample files");
 }
 
 UNIT_SUITE(tutorialPlacement)

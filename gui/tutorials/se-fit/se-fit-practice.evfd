@@ -1,0 +1,128 @@
+{
+  "kind": "evolver-fluid-design",
+  "format_version": 1,
+  "id": "se-fit-practice",
+  "name": "SE-FIT practice",
+  "units": {
+    "length": "mm",
+    "tension": "mN/m",
+    "density": "kg/m^3",
+    "pressure": "Pa",
+    "force": "uN",
+    "system": "dimensionless"
+  },
+  "parameters": [],
+  "fluids": [
+    {
+      "id": "liquid",
+      "name": "Liquid",
+      "density": "1",
+      "tension": "0",
+      "source": "Dimensionless practice value",
+      "ambient": true
+    },
+    {
+      "id": "vapor",
+      "name": "Gas",
+      "density": "0",
+      "tension": "1",
+      "source": "Dimensionless practice value",
+      "ambient": false
+    }
+  ],
+  "tensions": [],
+  "features": [
+    {
+      "id": "tank",
+      "name": "Tank",
+      "kind": "domed_tank",
+      "role": "wall",
+      "fluid": "",
+      "dims": {
+        "radius": "1",
+        "length": "0",
+        "low_aspect": "1",
+        "high_aspect": "1",
+        "wall": "0"
+      },
+      "convex": true,
+      "suppressed": false,
+      "symmetric": false,
+      "distance": "",
+      "sketch": "",
+      "axis_entity": -1,
+      "gas_model": "fixed_volume",
+      "mesh_length": "",
+      "origin": {
+        "x": "0",
+        "y": "0",
+        "z": "0"
+      },
+      "revolve_degrees": "360",
+      "rotation_axis": {
+        "x": "1",
+        "y": "0",
+        "z": "0"
+      },
+      "rotation_degrees": "0",
+      "variable_offset": ""
+    },
+    {
+      "id": "gas",
+      "name": "Gas",
+      "kind": "sphere",
+      "role": "gas",
+      "fluid": "vapor",
+      "dims": {
+        "radius": "0.4"
+      },
+      "convex": true,
+      "suppressed": false,
+      "symmetric": false,
+      "distance": "",
+      "sketch": "",
+      "axis_entity": -1,
+      "gas_model": "fixed_volume",
+      "mesh_length": "",
+      "origin": {
+        "x": "0",
+        "y": "0",
+        "z": "0"
+      },
+      "revolve_degrees": "360",
+      "rotation_axis": {
+        "x": "1",
+        "y": "0",
+        "z": "0"
+      },
+      "rotation_degrees": "0",
+      "variable_offset": ""
+    }
+  ],
+  "sketches": [],
+  "angles": [],
+  "gravity": {
+    "enabled": true,
+    "magnitude": "9.80665",
+    "direction": {
+      "x": "0",
+      "y": "0",
+      "z": "-1"
+    },
+    "bond": "0"
+  },
+  "acceleration": {
+    "model": "both",
+    "omega": "2"
+  },
+  "mesh": {
+    "target_length": "0.4",
+    "order": "linear"
+  },
+  "study": {
+    "refinements": 0,
+    "iterations": 2000,
+    "tolerance": "1e-7",
+    "convergence_iterations": 5000
+  }
+}

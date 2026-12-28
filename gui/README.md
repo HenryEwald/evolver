@@ -3285,6 +3285,11 @@ switches to the dock.
   `planning/gui/validation/tutorial-coach/p5-reference.txt`. Gate:
   `--verify-tutorial-p5 <directory>` (serial; about 70 s, one real
   `fluid_solve`), also with `QT_SCALE_FACTOR=2`.
+- The SE-FIT lesson: `tutorials/se-fit/lesson.json` walks through the mesh
+  target, STL export, limit search, study family, saved sequences, tank form,
+  planar cavity, steady spin and case queue. `practice.files` copies its sample
+  files beside the practice design (D-295). Gate: `--verify-tutorial-se-fit
+  <directory>` (serial) plays every card and checks the results the text promises.
 
 ### Independent practice and author tools (milestone 5, D-249)
 

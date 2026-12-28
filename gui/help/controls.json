@@ -24842,7 +24842,7 @@
       "since": "D-258"
     },
     {
-      "id": "design.designFluidDock",
+      "id": "design.fluid",
       "object": "designFluidDock",
       "workspace": "design",
       "title": "Fluid setup",
@@ -24864,7 +24864,7 @@
       "since": "D-258"
     },
     {
-      "id": "design.designMeshDock",
+      "id": "design.mesh",
       "object": "designMeshDock",
       "workspace": "design",
       "title": "Mesh",
@@ -25063,7 +25063,7 @@
       "since": "D-258"
     },
     {
-      "id": "design.designResultsDock",
+      "id": "design.results",
       "object": "designResultsDock",
       "workspace": "design",
       "title": "Results",

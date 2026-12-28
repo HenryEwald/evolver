@@ -63,6 +63,8 @@
 #include <QPainter>
 #include <QVBoxLayout>
 #include "../theme.h"
+#include "../export/sequencepanel.h"
+#include "../export/stlexportpanel.h"
 
 namespace {
 struct DesignTask {
@@ -660,6 +662,14 @@ void Shell::buildDesignWorkspace()
     designMeshDock = designPanelDock("Mesh", "designMeshDock");
     designStudyDock = designPanelDock("Study", "designStudyDock");
     designResultsDock = designPanelDock("Results", "designResultsDock");
+    // A covered dock tab stays "visible" to its children, so they get no Hide
+    // event: without this a saved frame or STL preview stays over the design.
+    connect(designResultsDock, &QDockWidget::visibilityChanged, this, [this] {
+        QTimer::singleShot(0, this, [this] {
+            StlExportController::of(this)->updatePreview();
+            SequenceController::of(this)->updatePreview();
+        });
+    });
     buildResearchDock(*this);
     buildDatafileDock();
     connect(tree,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem *item) {

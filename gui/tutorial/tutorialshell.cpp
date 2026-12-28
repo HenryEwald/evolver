@@ -208,6 +208,14 @@ void Shell::buildTutorials(QMenu *help)
         if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
         connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
     }
+    {   // SE-FIT: every new feature by hand, with sample files.
+        const QString path = ":/tutorials/se-fit/lesson.json";
+        const auto lesson = Tutorial::load(path, nullptr);
+        auto a = menu->addAction(lesson.valid() ? lesson.title : QString("SE-FIT features"));
+        a->setObjectName("tutorialOpen.se-fit");
+        if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
+        connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
+    }
     {   // AAE 518 Project 5 course, bundled from research/aae518-project5 with its five datafiles.
         const QString path = ":/tutorials/aae518-project5/project5-lesson.json";
         const auto lesson = Tutorial::load(path, nullptr);

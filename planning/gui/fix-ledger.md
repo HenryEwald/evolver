@@ -6407,4 +6407,67 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit.c, the call of `exparse()` before error 2099
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 34)
 - Triage: reproduced
+
+### FIX-346: the Play row was drawn over the frame list
+
+- Date: 2026-12-25
+- Build: branch claude/admiring-dirac-vdqef6 at 90446210
+- Kind: broken
+- Class: product
+- Origin: SE-FIT E3
+- Tried: Results > Sequence, chose a folder with four frames in a docked panel.
+- Observed: The Play row covered the last rows of the frame list.
+- Expected: The Play row is below the list.
+- Error text: none
+- Workaround: none
+- Session: Claude Code, 2026-12-25 (SE-FIT lesson)
+- Triage: the page's minimum height left out its wrapped labels, so a squeezed page overlapped.
+- Status: fixed (uncommitted, [checks](validation/se-fit-tutorial/checks.txt))
+
+### FIX-347: a saved frame or STL preview stayed over the design
+
+- Date: 2026-12-25
+- Build: branch claude/admiring-dirac-vdqef6 at 90446210
+- Kind: broken
+- Class: product
+- Origin: SE-FIT E1, E3
+- Tried: Showed a saved frame, then opened another design and brought Properties to the front.
+- Observed: The view kept the saved frame, so new features could not be seen.
+- Expected: The view returns to the design when Results is no longer in front.
+- Error text: none
+- Workaround: choose another tab inside Results
+- Session: Claude Code, 2026-12-25 (SE-FIT lesson)
+- Triage: Qt sends no Hide event to a dock that is covered by another tab.
+- Status: fixed (uncommitted, [checks](validation/se-fit-tutorial/checks.txt))
+
+### FIX-348: a lesson card covered the Properties panel it pointed at
+
+- Date: 2026-12-25
+- Build: branch claude/admiring-dirac-vdqef6 at 90446210
+- Kind: broken
+- Class: product
+- Origin: Guided tutorials
+- Tried: A lesson step with target design.properties while a form was open.
+- Observed: The ring held only the title bar and the card lay on the form.
+- Expected: The ring holds the panel and the card is beside it.
+- Error text: none
+- Workaround: drag the card away
+- Session: Claude Code, 2026-12-25 (SE-FIT lesson)
+- Triage: the target rectangle left out opaque child widgets.
+- Status: fixed (uncommitted, [checks](validation/se-fit-tutorial/checks.txt))
+
+### FIX-349: control-help fails one check at scale 2
+
+- Date: 2026-12-25
+- Build: branch claude/admiring-dirac-vdqef6 at 90446210
+- Kind: broken
+- Class: harness
+- Origin: Control help
+- Tried: regressions.ps1 -Routes control-help, and the same route with the build before the SE-FIT lesson.
+- Observed: Both builds fail check 8 in the scale-2 child window. The rest pass.
+- Expected: The child window passes, or the route opens a window where Refine is on the toolbar.
+- Error text: the toolbar refineAction card shows 'r': no visible button
+- Workaround: none
+- Session: Claude Code, 2026-12-25 (SE-FIT lesson)
+- Triage: not investigated.
 - Status: open

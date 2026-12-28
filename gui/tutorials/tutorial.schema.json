@@ -475,6 +475,13 @@
                             "description": "A fluid design copied for the learner and opened in Design.",
                             "type": "string"
                         },
+                        "files": {
+                            "description": "Sample files copied beside them, inside this file's folder.",
+                            "items": {
+                                "type": "string"
+                            },
+                            "type": "array"
+                        },
                         "model": {
                             "description": "A datafile copied for the learner and opened in the live session.",
                             "type": "string"
@@ -1020,6 +1027,9 @@
                         "design.applyOpenEvolve",
                         "design.study",
                         "design.detach",
+                        "design.fluid",
+                        "design.mesh",
+                        "design.results",
                         "editor.tabs",
                         "editor.projectTree",
                         "editor.applyOpenEvolve",

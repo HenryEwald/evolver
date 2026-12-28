@@ -1,0 +1,318 @@
+{
+  "format_version": 2,
+  "kind": "evolver-tutorial",
+  "id": "se-fit",
+  "title": "Try the SE-FIT features",
+  "summary": "Mesh target, STL export, limit search, saved sequences, tank and cavity forms, steady spin and case queue, with sample files.",
+  "objective": "Use each SE-FIT feature once and know what a correct result looks like.",
+  "requires": "Start opens a practice design in Design and puts the sample files beside it. If your Design document has unsaved changes, you are asked first. The second step replaces the live model.",
+  "result": "A limit search report, an STL file, and a tank and a cavity you built.",
+  "practice": {
+    "design": "se-fit-practice.evfd",
+    "files": [
+      "se-fit-workshop.evfd",
+      "samples/box.stl",
+      "samples/leak.stl",
+      "sequence/mound_075.dmp",
+      "sequence/mound_090.dmp",
+      "sequence/mound_120.dmp",
+      "bubble/bubble_0.dmp",
+      "bubble/bubble_1.dmp",
+      "bubble/bubble_3.dmp"
+    ]
+  },
+  "modules": [
+    "intro",
+    "apply",
+    "mesh.check",
+    "mesh.refine",
+    "mesh.compare",
+    "stl",
+    "limit.run",
+    "limit.results",
+    "family",
+    "sequence",
+    "bubble",
+    "workshop",
+    "tank",
+    "cavity",
+    "leak",
+    "spin.on",
+    "spin.set",
+    "queue",
+    "recap"
+  ],
+  "library": {
+    "intro": {
+      "kind": "read",
+      "title": "Try the SE-FIT features",
+      "text": "A hands-on pass through the new features: mesh target, STL export, limit search, study family, saved sequences, tank form, planar cavity, steady spin and case queue. Each card says what to do and what you should see. Reading cards are not checked: compare the result yourself, then choose Next."
+    },
+    "apply": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "title": "Load the practice model",
+      "text": "The practice design is a gas sphere of radius 0.4 inside a spherical tank of radius 1, with zero Bond number. Choose Apply and open Evolve.",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "The engine holds the practice model."
+    },
+    "mesh.check": {
+      "kind": "read",
+      "workspace": "Design",
+      "target": "design.mesh",
+      "title": "Mesh target",
+      "text": "In the Mesh panel, under Mesh target, choose Max free-edge length. Set the target to 0.1 and Facet cap to 5000, then choose Check mesh target.\n\nThe model relaxes first. The panel then shows the energy change, longest free edge and facet count, each compared with its limit, and a histogram of edge lengths.",
+      "hints": [
+        "The Mesh panel is under MESH > SIZING in the ribbon.",
+        "If the check says Apply the design first, go back one step."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#mesh-target",
+        "label": "User guide: Mesh target"
+      }
+    },
+    "mesh.refine": {
+      "kind": "action",
+      "workspace": "Evolve",
+      "target": "evolve.refine",
+      "complete": "engine.refineSucceeded",
+      "title": "Refine the mesh",
+      "text": "Choose Refine once. This makes the last mesh check out of date.",
+      "success": "Every edge was split. Go back to the Mesh panel to compare."
+    },
+    "mesh.compare": {
+      "kind": "read",
+      "workspace": "Design",
+      "target": "design.mesh",
+      "title": "Compare two checks",
+      "text": "The panel says the model changed, and the distribution reads Outdated. Choose Check mesh target again.\n\nOutlined bars show the check before this one. Fit bins to this check chooses new bins for both. Lower Facet cap below the facet count and check again: the verdict is Incomplete, because the cap is a budget.",
+      "manual": {
+        "page": "../gui/user-guide.html#mesh-target",
+        "label": "User guide: Compare two checks"
+      }
+    },
+    "stl": {
+      "kind": "read",
+      "workspace": "Design",
+      "target": "design.results",
+      "title": "Export STL",
+      "text": "In Results, open Export STL and choose Read surface. Select Body 1, set Precision to 17 digits and choose Save STL.\n\nThe STL and a .stl.json file with its units and checks are written. Then try Operation: a reflection shows its result in the view before you save.",
+      "hints": [
+        "Results is in the RESULTS tab of the ribbon. Export STL is a tab inside the panel."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#stl-export",
+        "label": "User guide: Export STL"
+      }
+    },
+    "limit.run": {
+      "kind": "read",
+      "workspace": "Design",
+      "target": "design.study",
+      "title": "Limit search",
+      "text": "In Study, set Mode to Limit search. Set Parameter to Gas volume, lower 0.2, upper 0.35, target width 0.05, plane 0.381 and tolerance 0.0001. Keep axis z, extreme max and crossing rising. Choose Run search.\n\nThe search asks at which gas volume the top of the gas passes the plane. It runs in private engines, so the live model does not change. Wait for it to finish.",
+      "hints": [
+        "Study is in the STUDY tab of the ribbon.",
+        "If Run search is disabled, the line above it says why."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#limit-search",
+        "label": "User guide: Limit search"
+      }
+    },
+    "limit.results": {
+      "kind": "read",
+      "workspace": "Design",
+      "target": "design.results",
+      "title": "Read the bracket",
+      "text": "In Results, open the Report tab. Expect a geometric crossing between gas volumes 0.2375 and 0.275. A smooth sphere would reach the plane at 0.232, and the coarse mesh moves that. This does not show that the surface becomes unstable.\n\nChoose Show probe table in centre. Look at Endpoints, All probes, Attempts and Worker log, then try Export CSV. Verify and reload evidence is lower in the panel.",
+      "hints": [
+        "The large report closes when you leave the Report tab."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#limit-search",
+        "label": "User guide: Read the bracket"
+      }
+    },
+    "family": {
+      "kind": "read",
+      "workspace": "Design",
+      "target": "design.study",
+      "title": "Study family",
+      "text": "In Study, set Search to Study family. Enter orientations 0, 10, lower 0, upper 0.6, target width 0.3, plane 0.42 and tolerance 0.0001. Keep Trace at Forward and reverse, then choose Run family.\n\nThe run takes about four minutes. At 0 degrees both traces bracket the limit between 0.3 and 0.6. At 10 degrees the upper probe does not converge, so those rows read unresolved, with a gap in the plot instead of a guess. Then choose Compare traces, and Preview CSV.",
+      "hints": [
+        "The text above Run family counts the searches and says why a family cannot run."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#limit-family",
+        "label": "User guide: Study family"
+      }
+    },
+    "sequence": {
+      "kind": "read",
+      "workspace": "Design",
+      "target": "design.results",
+      "title": "Play a saved sequence",
+      "text": "In Results, open Sequence and choose Choose folder. Pick the folder named sequence beside the practice design. It holds one drop at contact angles 75, 90 and 120.\n\nFrame 105 is listed as Missing. Choose Play: it pauses at the gap instead of skipping it. Try the overlays, and Scale Fixed across frames against Per frame.",
+      "hints": [
+        "The folder dialog opens beside the practice design."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#sequence",
+        "label": "User guide: Play a saved sequence"
+      }
+    },
+    "bubble": {
+      "kind": "read",
+      "workspace": "Design",
+      "target": "design.results",
+      "title": "Curvature and the read-only viewer",
+      "text": "Choose the folder named bubble. These are refinements of one bubble, with frame 2 missing. On the finest frame the mean curvature is close to 1/R, and the volume centroid is drawn.\n\nThen choose Open read-only viewer. It opens a separate window that cannot change your model.",
+      "manual": {
+        "page": "../gui/user-guide.html#sequence",
+        "label": "User guide: Curvature and the read-only viewer"
+      }
+    },
+    "workshop": {
+      "kind": "read",
+      "workspace": "Design",
+      "target": "design.documentStrip",
+      "title": "Open the workshop design",
+      "text": "The next steps change a design, so use the empty one supplied for them. Choose File > Open design and pick se-fit-workshop.evfd beside the practice design. It is in millimetres and has no features.",
+      "hints": [
+        "If you are asked about unsaved changes to the practice design, you can discard them."
+      ]
+    },
+    "tank": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "design.properties",
+      "title": "Configure a tank",
+      "text": "Choose DESIGN > SHAPE > Configure tank. The form opens in Properties with radius 20 mm, a ring baffle and a gas bubble. Type an opening radius of 30: the form refuses it and Apply is disabled. Set it back to 12 and choose Apply.",
+      "hints": [
+        "The opening must be smaller than the tank radius.",
+        "Check my result looks at the open design, so apply the form first."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#tank-family",
+        "label": "User guide: Tank family"
+      },
+      "try": {
+        "goal": "A tank, its ring baffle and a bubble from one Apply.",
+        "criteria": [
+          {
+            "label": "Tank added; suppressed",
+            "value": "design:features.Tank.suppressed",
+            "text": "false",
+            "wrong": "No feature named Tank. Apply the form in the workshop design."
+          },
+          {
+            "label": "Ring baffle added; suppressed",
+            "value": "design:features.Ring baffle.suppressed",
+            "text": "false",
+            "wrong": "No ring baffle. Turn on Ring baffle in the form and apply it."
+          },
+          {
+            "label": "Bubble added; suppressed",
+            "value": "design:features.Bubble.suppressed",
+            "text": "false",
+            "wrong": "No bubble. Set Ullage start to Interior bubble and apply the form."
+          }
+        ]
+      },
+      "success": "One Apply made all three features. One Undo removes them together."
+    },
+    "cavity": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "design.properties",
+      "title": "Import a planar cavity",
+      "text": "Undo once to remove the tank. Choose DESIGN > INSERT > Import planar cavity and open samples/box.stl.\n\nExpect 12 triangles becoming 6 planes, a closed and convex shell and a capacity of 24000 mm³. Select a wall group to colour it in the view, then choose Create cavity.",
+      "hints": [
+        "The dialog opens beside the workshop design. Open the samples folder.",
+        "If the size looks wrong, set Length unit to Millimetres."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#planar-cavity",
+        "label": "User guide: Importing a planar cavity"
+      },
+      "try": {
+        "goal": "A box cavity with a floor, a lid and a gas start.",
+        "criteria": [
+          {
+            "label": "Cavity floor added; suppressed",
+            "value": "design:features.Cavity floor.suppressed",
+            "text": "false",
+            "wrong": "No feature named Cavity floor. Choose Create cavity in the form."
+          },
+          {
+            "label": "Cavity lid added; suppressed",
+            "value": "design:features.Cavity lid.suppressed",
+            "text": "false",
+            "wrong": "No feature named Cavity lid. Choose Create cavity in the form."
+          },
+          {
+            "label": "Bubble added; suppressed",
+            "value": "design:features.Bubble.suppressed",
+            "text": "false",
+            "wrong": "No bubble. Create the cavity with its gas start on."
+          }
+        ]
+      },
+      "success": "Each wall is a separate feature with its own contact angle."
+    },
+    "leak": {
+      "kind": "read",
+      "workspace": "Design",
+      "target": "design.properties",
+      "title": "A shell that leaks",
+      "text": "Choose Import planar cavity again and open samples/leak.stl, the same box with one triangle removed. The form reports 3 open edges and will not create it. Choose Cancel: the design is unchanged.",
+      "manual": {
+        "page": "../gui/user-guide.html#planar-cavity",
+        "label": "User guide: A shell that leaks"
+      }
+    },
+    "spin.on": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "design.fluid",
+      "complete": "design.valueChanged",
+      "title": "Turn on steady spin",
+      "text": "In Fluid setup, turn on Steady spin.",
+      "hints": [
+        "Steady spin is below the gravity and tide fields. Scroll down."
+      ],
+      "success": "Spin is on, with speed zero."
+    },
+    "spin.set": {
+      "kind": "read",
+      "workspace": "Design",
+      "target": "design.fluid",
+      "title": "Set the spin",
+      "text": "Set Angular speed to 2 and press Enter. A dashed axis with a turning arrow appears in the view. Try another axis or unit.\n\nSteady spin is a preview: the panel says it needs scientific validation, and Apply is refused while it is on. Turn it off when you finish."
+    },
+    "queue": {
+      "kind": "read",
+      "workspace": "Design",
+      "target": "design.study",
+      "title": "Case queue",
+      "text": "Set Mode in Study to Case queue. Queues are saved by an agent, because each records checksums of its files and of the engine. To make one, connect an agent and send:\n\n\"Save a case queue with two short relaxations of cube.fe, and do not run it.\"\n\nThen choose Open saved queue and pick runs/<queue>/queue.json. Preflight compares each file with its approval, and Resume runs the ready cases.",
+      "hints": [
+        "You can finish the lesson without a queue."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#case-queue",
+        "label": "User guide: Case queue"
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Lesson complete",
+      "text": "You have tried the SE-FIT features. The practice files stay in your tutorials folder, and starting the lesson again makes fresh copies."
+    }
+  }
+}

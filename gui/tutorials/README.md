@@ -56,6 +56,9 @@ session, so a lesson needs nothing special for either.
   `.evfd`). Start copies it to the learner's data folder and opens the copy in
   Design, with the usual prompt if the Design document has unsaved changes.
   Nothing is loaded into the engine.
+- `practice.files` is optional: sample files the learner opens by hand, inside
+  the lesson's folder. Start copies them to the same relative paths beside the
+  practice model or design. `se-fit/lesson.json` uses it.
 - `modules` lists the lesson's steps in order. A plain name refers to this
   file's `library`. `file.json#name` refers to another file's library,
   relative to the file that names it. One module can be used more than once.
@@ -629,6 +632,9 @@ Targets (id | workspace | control | label | description)
   design.applyOpenEvolve | Design | ribbonApplyOpenEvolve | Apply and open Evolve | Loads the generated datafile into the live engine.
   design.study | Design | designStudyDock | Study panel | Generates, previews, applies and detaches the design's datafile.
   design.detach | Design | designStudy_detach | Detach | Opens the generated datafile as a new Editor document. (in designStudyDock)
+  design.fluid | Design | designFluidDock | Fluid setup panel | Sets the fluids, gravity, tide and steady spin.
+  design.mesh | Design | designMeshDock | Mesh panel | Sizes the mesh and checks it against a mesh target.
+  design.results | Design | designResultsDock | Results panel | Shows reports, STL export and saved sequences.
   editor.tabs | Editor | ideTabs | Documents | The open source documents.
   editor.projectTree | Editor | ideProjectTree | Project | Files beside the current document.
   editor.applyOpenEvolve | Editor | ideApplyOpenEvolve | Apply and open Evolve | Loads this document into the live engine.

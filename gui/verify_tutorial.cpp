@@ -163,7 +163,8 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
     // The sweep ends in the Editor; Design restores its own layout on entry,
     // so change it in Design.
     WorkspaceEvidence::quietSwitch(shell, 2);
-    if (shell.designStudyDock) shell.designStudyDock->hide();
+    for (auto *dock : {static_cast<QDockWidget *>(shell.designStudyDock), shell.findChild<QDockWidget *>("designFluidDock"), shell.findChild<QDockWidget *>("designMeshDock"), shell.findChild<QDockWidget *>("designResultsDock")})
+        if (dock) dock->hide();
     // Hiding one tab leaves whichever tab Qt picks on top; the tour's step
     // annotates Properties, so bring its tab forward as a learner's Show target would.
     if (shell.propertiesDock) { shell.propertiesDock->show(); shell.propertiesDock->raise(); }

@@ -1,0 +1,22 @@
+SE-FIT lesson, 2026-12-25
+Working tree on 90446210 (not committed). GUI and unit from build-gui
+(Qt 6.8.3, MinGW-w64 13.1). Engine bin/evolver-engine.exe, unchanged.
+Raw output under build-gui/regressions, not committed.
+
+evolver-gui-unit   474 suites, 15978 passed, 0 failed
+route-inventory    0 errors
+
+Routes, real window off the desktop, Retry 0
+  tutorial-se-fit 87/87 (429 s: gas volume search 41 s, study family 237 s)
+  Run of 33 routes: 29 passed at the first run. The other four:
+    stl-export 139/145, sequence 121/127: the captures need a 1440 px client.
+      At QT_SCALE_FACTOR=0.6667: 145/145 and 127/127.
+    ide-session 65/67 beside seven other routes, 67/67 on a second run.
+    control-help 49/58, then 57/58 on two more runs. The remaining failure is
+      in the scale-2 child and also occurs in the build before this work (FIX-349).
+
+Values the lesson states, as measured
+  mesh target 0.1      Incomplete at 408 facets, Complete after one Refine (1632)
+  gas volume search    bracket no wider than 0.05
+  study family         0 degrees bracketed both ways; 10 degrees unresolved, the
+                       upper probe does not converge

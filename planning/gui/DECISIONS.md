@@ -6838,3 +6838,14 @@ Task 32 of the engine overhaul. Evidence is in
   lifted the refusal; nothing changed.
 - **Open for the user:** the default thread count of GUI and MCP engines. Recommended is `-p8`, at most the number of
   processors. Sweeps stay at `-p1`. The default is still `-p1`.
+
+## D-295 - A lesson can bring sample files (2026-12-25)
+
+A lesson's `practice.files` lists files inside the lesson folder. Start copies
+them into the practice folder with their relative paths, beside the practice
+document. The loader refuses absolute paths, paths that leave the lesson folder
+and files that do not exist. The field is optional, so older lessons are
+unchanged.
+
+The SE-FIT lesson needs it for its STL samples, saved sequences and workshop
+design. Evidence: `planning/gui/validation/se-fit-tutorial/checks.txt`.

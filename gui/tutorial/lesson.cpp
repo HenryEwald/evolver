@@ -67,6 +67,9 @@ const QList<TargetInfo> &targets()
         {"design.applyOpenEvolve", "Design", "ribbonApplyOpenEvolve", "Apply and open Evolve", "Loads the generated datafile into the live engine."},
         {"design.study", "Design", "designStudyDock", "Study panel", "Generates, previews, applies and detaches the design's datafile."},
         {"design.detach", "Design", "designStudy_detach", "Detach", "Opens the generated datafile as a new Editor document.", "designStudyDock"},
+        {"design.fluid", "Design", "designFluidDock", "Fluid setup panel", "Sets the fluids, gravity, tide and steady spin."},
+        {"design.mesh", "Design", "designMeshDock", "Mesh panel", "Sizes the mesh and checks it against a mesh target."},
+        {"design.results", "Design", "designResultsDock", "Results panel", "Shows reports, STL export and saved sequences."},
         {"editor.tabs", "Editor", "ideTabs", "Documents", "The open source documents."},
         {"editor.projectTree", "Editor", "ideProjectTree", "Project", "Files beside the current document."},
         {"editor.applyOpenEvolve", "Editor", "ideApplyOpenEvolve", "Apply and open Evolve", "Loads this document into the live engine."},
@@ -772,7 +775,7 @@ Lesson load(const QString &lessonPath, QList<Diagnostic> *diagnostics, const Fil
             loader.error(path, QString(), QString(), "practice",
                          "must be {\"model\": \"relative/path.fe\"} or {\"design\": \"relative/design.fe\"}");
         else {
-            loader.unknownKeys(po, {"model", "design"}, path, QString(), QString(), "practice.");
+            loader.unknownKeys(po, {"model", "design", "files"}, path, QString(), QString(), "practice.");
             QByteArray bytes;
             if (!model.isEmpty()) {
                 lesson.practiceModel = resolvePath(path, model);
@@ -786,6 +789,20 @@ Lesson load(const QString &lessonPath, QList<Diagnostic> *diagnostics, const Fil
                     && !bytes.contains("evolver-fluid-design"))
                     loader.error(path, QString(), QString(), "practice.design",
                                  QFileInfo(lesson.practiceDesign).fileName() + " holds no fluid design");
+            }
+            // Sample files keep their relative path in the learner's folder, so none may leave it.
+            const auto files = po.value("files");
+            if (!files.isUndefined() && !files.isArray())
+                loader.error(path, QString(), QString(), "practice.files", "must be an array of relative paths");
+            const auto list = files.toArray();
+            for (int i = 0; i < list.size(); ++i) {
+                const QString field = QString("practice.files[%1]").arg(i), file = QDir::cleanPath(list[i].toString());
+                if (list[i].toString().isEmpty() || QDir::isAbsolutePath(file) || file.startsWith(":") || file == "." || file == ".."
+                    || file.startsWith("../")) {
+                    loader.error(path, QString(), QString(), field, "must be a path inside the lesson's folder");
+                    continue;
+                }
+                if (loader.read(resolvePath(path, file), &bytes, path, QString(), field)) lesson.practiceFiles << file;
             }
         }
     }

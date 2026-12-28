@@ -1293,4 +1293,5 @@ int verifyStlExport(Shell &,Engine &,const QString &);   // SE-FIT-EXPORT E1
 int verifySequence(Shell &,Engine &,const QString &);   // SE-FIT-EXPORT E3
 int verifyViewer(Shell &,Engine &,const QString &);   // SE-FIT E4
 int verifyEarlyFixes(Shell &,Engine &,const QString &);
+int verifyTutorialSeFit(Shell &,Engine &,const QString &);   // the SE-FIT lesson
 int verifyDesignDatafile(Shell &, Engine &, const QString &);

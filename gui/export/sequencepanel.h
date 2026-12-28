@@ -85,6 +85,7 @@ public:
     QWidget *buildView();
     bool previewShown() const { return previewOn; }
     void updatePreview();
+    void fitPage();
     // SE-FIT E4 (D-EXP-9): opens (or refreshes) the read-only viewer window with
     // a snapshot of the shown frame's preview; nullptr when no frame is shown.
     ReadonlyViewer *openViewer();

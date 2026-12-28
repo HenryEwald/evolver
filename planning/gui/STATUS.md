@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT lesson (2026-12-25). Help > Tutorials > Try the SE-FIT features, route tutorial-se-fit; FIX-346 to FIX-348 fixed, D-284 ([checks](validation/se-fit-tutorial/checks.txt)). Not committed.
+
 SE-FIT review (2026-12-24). Branch reviewed for the merge to main; FIX-336 to FIX-345 fixed ([checks](validation/se-fit-review/checks.txt)).
 
 SE-FIT session 179 (2026-12-22). Study and export merged at `bcb405a5`.

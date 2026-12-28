@@ -8,6 +8,7 @@
 #include "stlpreview.h"
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDockWidget>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
@@ -863,7 +864,8 @@ bool StlExportController::eventFilter(QObject *watched, QEvent *event)
 void StlExportController::updatePreview()
 {
     if (!shell || !shell->viewport) return;
-    const bool want = view && view->isVisible() && state == Phase::Ready && planned.problem.isEmpty() &&
+    const bool want = view && view->isVisible() && shell->designResultsDock && shell->designResultsDock->property("designPanelExposed").toBool() &&
+                      state == Phase::Ready && planned.problem.isEmpty() &&
                       !planned.triangles.isEmpty();
     if (!want) {
         if (previewOn) { shell->viewport->setExportPreview({}, {}); shell->layoutDesignOverlays(); }
