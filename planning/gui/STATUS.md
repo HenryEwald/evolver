@@ -1,7 +1,7 @@
 # Integrated GUI implementation status
-Learn (2026-12-27, D-297). [Plan](2026-12-27-learn-plan.md), branch `claude/learn` in `../evolver-learn`. Tasks 1 to 23 of 70 done; the user approved the Task 20 screenshots on 2026-12-28. Next: Task 24; the next stop for approval is Task 28. [Baseline](validation/learn/baseline.txt): 7 of 9 routes pass; FIX-475 and FIX-476 fail before any Learn change.
+Learn (2026-12-27, D-297). [Plan](2026-12-27-learn-plan.md), branch `claude/learn` in `../evolver-learn`. Tasks 1 to 28 of 70 done: stage 1 is built and waits for the user to try it; Task 29 starts only after the user approves. [Stage 1 check](validation/learn/stage-1.txt): 496 unit suites pass; tutorial-coach (FIX-478) and tutorial-p5 (FIX-475) fail one check each, all other routes pass. [Baseline](validation/learn/baseline.txt): 7 of 9 routes pass; FIX-475 and FIX-476 fail before any Learn change.
 
-SE-FIT lesson (2026-12-25). Help > Tutorials > Try the SE-FIT features, route tutorial-se-fit; FIX-346 to FIX-348 fixed, D-284 ([checks](validation/se-fit-tutorial/checks.txt)). Not committed.
+SE-FIT lesson (2026-12-25; replaced by eight tutorials in D-297). Help > Tutorials > Try the SE-FIT features, route tutorial-se-fit; FIX-346 to FIX-348 fixed, D-284 ([checks](validation/se-fit-tutorial/checks.txt)). Not committed.
 
 SE-FIT review (2026-12-24). Branch reviewed for the merge to main; FIX-336 to FIX-345 fixed ([checks](validation/se-fit-review/checks.txt)).
 

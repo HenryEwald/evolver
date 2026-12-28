@@ -1,0 +1,54 @@
+Learn stage 1 check (D-297 Task 28), 2026-12-28. Source b29d3c3a (Tasks 1 to 27), build-gui with the main checkout's
+bin/evolver-engine.exe; evolver-gui.exe and evolver-gui-unit.exe equal the copies in the main checkout's bin/ (cmp).
+Raw evidence is in build-regression/t28-* (not committed). Screen scale 150% unless stated.
+
+Unit target: 496 of 496 suites pass.
+
+Tutorial and Learn routes:
+tutorial PASS 62/62 17s
+tutorial-exercise PASS 64/64 10s
+tutorial-tube PASS 61/61 15s
+tutorial-practice PASS 70/70 8s
+tutorial-author PASS 29/29 7s
+tutorial-coach FAIL 191/192 44s: check 121, FIX-478 (open; found in Task 6)
+tutorial-p5 FAIL 59/60 32s: check 48, FIX-475 (open; failed before any Learn change, see baseline.txt)
+learn PASS 314/314 80s
+learn-review PASS 36/36 11s
+learn-own PASS 80/80 13s
+learn-walk-current PASS 294/294 30s
+learn-walk-split PASS 471/471 118s
+control-help PASS 60/60 21s
+control-ledger PASS 38/38 21s
+settings PASS 173/173 45s
+
+At 100% (QT_SCALE_FACTOR=0.66666667): learn 314/314, learn-review 36/36, learn-own 80/80, learn-walk-current 294/294
+and learn-walk-split 471/471 pass.
+
+Neighbouring routes, all PASS: actions 71, checkpoints 179, usability 70, design-workspace 128, design-layout 170,
+design-start 17, design-datafile 70, design-commands 316, design-interaction 121, design-save-follow 51, sketch 463,
+tank-family 59, planar-cavity 67, steady-spin 56, limit-search 1671, workspace-visual 231, visual-overhaul 69,
+stl-export 147, sequence 129 checks.
+
+The 17 tutorials. "Walk" is how long the automatic walk takes from Start to Finish; "minutes" is what Learn tells a person.
+id                       minutes  walk
+evolve-first-run         5        4.3 s
+evolve-predict           8        2.6 s
+evolve-transfer          8        1.9 s
+design-tour              4        2.6 s
+tube-first-step          10       5.7 s
+editor-first-datafile    8        1.9 s
+editor-repair            8        2.3 s
+tank-form                6        5.7 s
+cavity                   6        6.4 s
+spin                     5        6.3 s
+mesh-target              6        9.8 s
+export-solid             5        16.1 s
+sequences                6        14.3 s
+limit                    8        23.9 s
+study-family             7        32.1 s
+p5-elliptic-end-drop     25       no walk; route tutorial-p5 plays it, 32 s in all
+aae518-project5-course   60       not played: only loaded by suite learnIndex and shown by route learn
+
+Built, but no bundled tutorial uses it yet, so only the routes and suites have tried it: work on your own model or
+design (Tasks 21, 22), Skip for known steps (Task 23), and Fix guide in error notices (Task 24). Fix something is empty.
+Task 29 brings the first tutorials that run on your own model, Task 31 the first fix guides.

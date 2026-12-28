@@ -3174,10 +3174,9 @@ shell reports: workspace switches, a command sent and its outcome, and Apply and
 open Evolve. It sends no engine command. Start opens a practice copy through
 `Shell::openModel`, so the copy is recorded in History like any other open.
 
-- Bundled lessons: `tutorials/evolve-first-run.json` (Evolve only, with a
-  practice `cube.fe`) and `tutorials/design-tour.json` (Design only). Both use
-  the shared modules in `tutorials/common.json`. They are compiled in as
-  `:/tutorials/...` resources.
+- Bundled lessons: 17, listed in `tutorials/files.cmake` and compiled in as
+  `:/tutorials/...` resources. `tutorials/topics.json` gives their order.
+  Several use the shared modules in `tutorials/common.json`.
 - Progress is stored per lesson in the GUI settings (`tutorials/progress/<id>`)
   with the lesson's content hash, so an edited lesson starts again. A finished
   lesson stays finished when it is edited or started again (`finished_before`).
