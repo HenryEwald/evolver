@@ -1,5 +1,5 @@
 # Integrated GUI implementation status
-Learn (2026-12-27, D-297). [Plan](2026-12-27-learn-plan.md), branch `claude/learn` in `../evolver-learn`. Tasks 1 to 20 of 70 built; Task 20 waits for the user to approve its screenshots, then Task 21. [Baseline](validation/learn/baseline.txt): 7 of 9 routes pass; FIX-475 and FIX-476 fail before any Learn change.
+Learn (2026-12-27, D-297). [Plan](2026-12-27-learn-plan.md), branch `claude/learn` in `../evolver-learn`. Tasks 1 to 20 of 70 done; the user approved the Task 20 screenshots on 2026-12-28. Next: Task 21; the next stop for approval is Task 28. [Baseline](validation/learn/baseline.txt): 7 of 9 routes pass; FIX-475 and FIX-476 fail before any Learn change.
 
 SE-FIT lesson (2026-12-25). Help > Tutorials > Try the SE-FIT features, route tutorial-se-fit; FIX-346 to FIX-348 fixed, D-284 ([checks](validation/se-fit-tutorial/checks.txt)). Not committed.
 
