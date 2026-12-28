@@ -332,6 +332,8 @@ private:
     ValueSource publishedValues(MissingReason *why = nullptr) const;
     QString filled(const QString &text) const;
     bool showsValues() const;
+    // Every completion goes through here: it records the skills shown (D-297).
+    bool completeStep(const QString &event, quint64 token);
     void fire(const QString &event, quint64 token);
     void setFeedback(const QString &text, bool error = false);
     void prepareExercise();

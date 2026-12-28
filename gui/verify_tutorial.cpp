@@ -17,6 +17,7 @@
 #include "commandhistory.h"
 #include "appsettings.h"
 #include "shell.h"
+#include "learn/progress.h"
 #include "tutorial/lesson.h"
 #include "tutorial/player.h"
 #include "tutorial/placement.h"
@@ -190,6 +191,7 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
 
     // 4. Design-only lesson.
     appSettings().remove("tutorials/progress");
+    appSettings().remove("learn/skills");
     check(shell.openTutorial(":/tutorials/design-tour.json"), "the Design tour opens");
     check(label("tutorialIntro").contains("You will learn") && button("tutorialStart")->isVisible()
               && !button("tutorialResume")->isVisible(),
@@ -265,6 +267,9 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
     check(click("tutorialContinue") && click("tutorialContinue")
               && player->session().state() == Tutorial::Session::State::Finished,
           "the Design tour finishes");
+    check(Learn::progress().state(player->session().lesson().id) == Learn::Progress::State::Finished
+              && Learn::progress().knows("find-design-tools") && !Learn::progress().knows("run-iterations"),
+          "finishing records the lesson and its skills (D-297)");
     check(label("tutorialIntro").contains("What you did") && button("tutorialContinue")->text() == "Close",
           "the recap lists the steps and offers Close");
     check(int(shell.historyRecords.size()) == historyBefore, "the Design tour sent no command to the engine");

@@ -3176,7 +3176,12 @@ open Evolve. It sends no engine command. Start opens a practice copy through
   the shared modules in `tutorials/common.json`. They are compiled in as
   `:/tutorials/...` resources.
 - Progress is stored per lesson in the GUI settings (`tutorials/progress/<id>`)
-  with the lesson's content hash, so an edited lesson starts again.
+  with the lesson's content hash, so an edited lesson starts again. A finished
+  lesson stays finished when it is edited or started again (`finished_before`).
+- `learn/skills` holds each skill the user has shown, with its lesson and date.
+  A step's `skill` is recorded when the step completes without Show solution or
+  Reveal answer, and the lesson's `skills` when it finishes. An author preview
+  records nothing. `learn/progress.{h,cpp}` reads and writes both keys.
 - The Tutorial dock has the `workspaceIndependent` property. Design and Editor
   entry and Evolve panel collapse leave it as it is, and a layout restore puts
   it back while a lesson runs.

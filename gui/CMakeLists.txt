@@ -330,9 +330,11 @@ qt_add_resources(evolver-gui tutorials-p5-course PREFIX "/tutorials/aae518-proje
     FILES ${EVOLVER_P5_COURSE_FILES})
 qt_add_resources(evolver-gui-unit tutorials-p5-course-unit PREFIX "/tutorials/aae518-project5" BASE ${EVOLVER_P5_COURSE_DIR}
     FILES ${EVOLVER_P5_COURSE_FILES})
-# Learn (D-297): the tutorial index.
-target_sources(evolver-gui PRIVATE learn/index.cpp learn/search.cpp)
-target_sources(evolver-gui-unit PRIVATE learn/index.cpp learn/search.cpp tests/test_learnindex.cpp tests/test_learnsearch.cpp)
+# Learn (D-297): the tutorial index, search and progress.
+qt6_wrap_cpp(EVOLVER_LEARN_MOC learn/progress.h)
+target_sources(evolver-gui PRIVATE learn/index.cpp learn/search.cpp learn/progress.cpp ${EVOLVER_LEARN_MOC})
+target_sources(evolver-gui-unit PRIVATE learn/index.cpp learn/search.cpp learn/progress.cpp ${EVOLVER_LEARN_MOC}
+  tests/test_learnindex.cpp tests/test_learnsearch.cpp tests/test_learnprogress.cpp)
 set_source_files_properties(tests/test_learnsearch.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 target_sources(evolver-gui-unit PRIVATE fluid/commandhandles.cpp fluid/designsketchscene.cpp tests/test_commandhandles.cpp)

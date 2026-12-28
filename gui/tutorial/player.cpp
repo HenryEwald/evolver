@@ -5,6 +5,7 @@
 #include "theme.h"
 #include "../appsettings.h"
 #include "tutorial/player.h"
+#include "learn/progress.h"
 #include "tutorial/placement.h"
 #include "tutorial/coach.h"
 #include "tutorial/card.h"
@@ -61,14 +62,6 @@
 namespace Tutorial {
 
 namespace {
-QString settingsKey(const QString &id) { return "tutorials/progress/" + id; }
-
-QJsonObject savedProgress(const QString &id)
-{
-    auto s=appSettings();
-    return QJsonDocument::fromJson(s.value(settingsKey(id)).toByteArray()).object();
-}
-
 // Toolbar, menu and keyboard equivalents of Step and Run count, as does the
 // console's own spelling of the same registry command (actions.cpp evolve.go).
 bool isStepCommand(const QString &origin, const QString &command)
@@ -519,7 +512,7 @@ bool Player::open(const QString &path, QList<Diagnostic> *diagnostics)
     auto lesson = load(path, &diagnostics_);
     if (diagnostics) *diagnostics = diagnostics_;
     session_ = Session(lesson);
-    resumeIndex_ = lesson.valid() ? Session::resumeIndex(lesson, savedProgress(lesson.id)) : -1;
+    resumeIndex_ = lesson.valid() ? Session::resumeIndex(lesson, Learn::progress().record(lesson.id)) : -1;
     setFeedback(QString());
     // D-251: the coach card is the default; the dock is the optional Lesson panel.
     presentation_ = appSettings().value("tutorials/presentation", "coach").toString() == "panel"
@@ -627,7 +620,7 @@ bool Player::start(bool resume, int from)
             }
         }
     }
-    const auto saved = savedProgress(lesson.id);
+    const auto saved = Learn::progress().record(lesson.id);
     // The documents earlier steps produced; a resume keeps those still on disk.
     const auto documents = resuming ? saved.value("documents").toObject() : QJsonObject();
     detachedPath_ = documents.value("detached").toString();
@@ -743,7 +736,6 @@ void Player::saveProgress()
 {
     const auto &l = session_.lesson();
     if (!l.valid() || preview_) return;   // an author preview leaves the learner's progress alone
-    auto s=appSettings();
     auto record = session_.progress();
     const auto snapshot = exerciseSnapshot();
     if (!snapshot.isEmpty()) record.insert("exercise", snapshot);
@@ -754,7 +746,7 @@ void Player::saveProgress()
         documents.insert("checkedSha256", QString::fromLatin1(checkedSha_));
     }
     if (!documents.isEmpty()) record.insert("documents", documents);
-    s.setValue(settingsKey(l.id), QJsonDocument(record).toJson(QJsonDocument::Compact));
+    Learn::progress().save(l.id, record);
 }
 
 void Player::stepChanged()
@@ -777,11 +769,21 @@ void Player::stepChanged()
     refresh();
 }
 
+bool Player::completeStep(const QString &event, quint64 token)
+{
+    const int step = session_.current();
+    if (!session_.event(event, token)) return false;
+    if (!preview_)
+        for (const auto &skill : Learn::earnedSkills(session_, step))
+            Learn::progress().learn(skill, session_.lesson().id);
+    return true;
+}
+
 void Player::fire(const QString &event, quint64 token)
 {
     const auto *before = session_.currentStep();
     const QString success = before ? before->success : QString();
-    if (!session_.event(event, token)) return;
+    if (!completeStep(event, token)) return;
     setFeedback(success);
     stepChanged();
 }
@@ -793,7 +795,7 @@ bool Player::continueStep()
     // A prediction completes on Continue once a run matched it.
     if (before && before->complete == "prediction.explained") {
         if (session_.state() != Session::State::Active || session_.reviewing() || !predictionPassed_) return false;
-        if (!session_.event("prediction.explained", session_.token())) return false;
+        if (!completeStep("prediction.explained", session_.token())) return false;
         setFeedback(success);
         stepChanged();
         return true;
@@ -802,7 +804,7 @@ bool Player::continueStep()
     if (before && before->complete == "exercise.passed") {
         if (session_.state() != Session::State::Active || session_.reviewing()) return false;
         if (!passed_ || !exercise_ || !exercise_->alive()) return false;
-        if (!session_.event("exercise.passed", session_.token())) return false;
+        if (!completeStep("exercise.passed", session_.token())) return false;
         setFeedback(success);
         stepChanged();
         return true;
@@ -816,26 +818,27 @@ bool Player::continueStep()
             refresh();
             return true;
         }
-        if (!session_.event("tour.finished", session_.token())) return false;
+        if (!completeStep("tour.finished", session_.token())) return false;
         setFeedback(success);
         stepChanged();
         return true;
     }
     if (before && before->complete == "try.passed") {
         if (session_.state() != Session::State::Active || session_.reviewing() || !tryPassed_) return false;
-        if (!session_.event("try.passed", session_.token())) return false;
+        if (!completeStep("try.passed", session_.token())) return false;
         setFeedback(success);
         stepChanged();
         return true;
     }
     if (before && before->complete == "quiz.passed") {
         if (session_.state() != Session::State::Active || session_.reviewing() || !quizPassed_) return false;
-        if (!session_.event("quiz.passed", session_.token())) return false;
+        if (!completeStep("quiz.passed", session_.token())) return false;
         setFeedback(success);
         stepChanged();
         return true;
     }
-    if (!session_.continueStep()) return false;
+    if (!before || before->complete != "continue" || session_.reviewing()
+        || !completeStep("continue", session_.token())) return false;
     setFeedback(success);
     stepChanged();
     return true;
