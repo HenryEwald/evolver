@@ -132,24 +132,31 @@ protected:
                         }
                     needed=qMax(needed,laidOut);
                     auto *corner=bar->cornerWidget(Qt::TopRightCorner);
-                    auto *agent=corner->findChild<QToolButton *>("agentChip");
+                    // Learn (D-297) and Agent shorten together.
+                    QList<QToolButton *> chips;
+                    for(const char *name:{"learnButton","agentChip"})
+                        if(auto *chip=corner->findChild<QToolButton *>(name)) chips<<chip;
+                    const auto styles=[&] {
+                        QList<Qt::ToolButtonStyle> out{search->toolButtonStyle()};
+                        for(auto *chip:chips) out<<chip->toolButtonStyle();
+                        return out;
+                    };
                     const int searchText=search->fontMetrics().horizontalAdvance(search->text())+40;
-                    const int agentText=agent?agent->fontMetrics().horizontalAdvance(agent->text())+12:0;
                     // The corner at full size: margins plus each button with its label.
                     int cornerFull=corner->sizeHint().width()-search->sizeHint().width()+searchText+8;
-                    if(agent && agent->toolButtonStyle()==Qt::ToolButtonIconOnly) cornerFull+=agentText;
+                    for(auto *chip:chips)
+                        if(chip->toolButtonStyle()==Qt::ToolButtonIconOnly) cornerFull+=chip->fontMetrics().horizontalAdvance(chip->text())+12;
                     const bool compact=needed+cornerFull>bar->width();
-                    const auto before=qMakePair(search->toolButtonStyle(),agent?agent->toolButtonStyle():Qt::ToolButtonIconOnly);
+                    const auto before=styles();
                     search->setToolButtonStyle(compact?Qt::ToolButtonIconOnly:Qt::ToolButtonTextBesideIcon);
-                    // Still too tight with Search as an icon: Agent shows only its icon too.
-                    if(agent) {
-                        const int cornerSearchIcon=cornerFull-searchText+search->iconSize().width()+16;
-                        agent->setToolButtonStyle(needed+cornerSearchIcon>bar->width()?Qt::ToolButtonIconOnly:Qt::ToolButtonTextBesideIcon);
-                    }
+                    // Still too tight with Search as an icon: the chips show only their icons too.
+                    const int cornerSearchIcon=cornerFull-searchText+search->iconSize().width()+16;
+                    for(auto *chip:chips)
+                        chip->setToolButtonStyle(needed+cornerSearchIcon>bar->width()?Qt::ToolButtonIconOnly:Qt::ToolButtonTextBesideIcon);
                     // QMenuBar sizes its corner widget only on its own resize, so a
                     // style change left the corner at its old width and clipped the
                     // labels ("A...t", "..."). Re-lay it out once when a style changed.
-                    if(before!=qMakePair(search->toolButtonStyle(),agent?agent->toolButtonStyle():Qt::ToolButtonIconOnly)
+                    if(before!=styles()
                        || (corner->width()<corner->sizeHint().width() && needed+corner->sizeHint().width()<=bar->width())) {
                         corner->adjustSize();
                         QResizeEvent relayout(bar->size(),bar->size());
@@ -423,6 +430,7 @@ Shell::Shell()
     tools->addAction(resetAction);
     tools->addAction(focusAction);
     auto help = menuBar()->addMenu("&Help");
+    buildLearn(help);
     buildTutorials(help);
     evolveStartPanel=buildEvolveStartPanel();
     viewportLayout->addWidget(evolveStartPanel);
@@ -485,6 +493,7 @@ Shell::Shell()
     connect(restartPending,&QToolButton::clicked,this,[this] { showSettingsWindow("startup"); });
     statusBar()->addPermanentWidget(restartPending);
     connect(settingsStore,&SettingsStore::changed,this,[this] { refreshRestartPending(); });
+    cornerLayout->addWidget(createLearnButton());   // D-297 Task 12
     auto agentChip=new QToolButton; agentChip->setObjectName("agentChip"); agentChip->setAutoRaise(true);
     cornerLayout->addWidget(agentChip);
     agentChip->setText("Agent");
@@ -1693,7 +1702,7 @@ void Shell::attachEngine(Engine *controller)
         controlHelp->extends=[this](QWidget *w) { return !settingKeyOf(w).isEmpty(); };
         controlHelp->addItems=[this](QMenu *menu,QWidget *w) { addSettingMenuItems(menu,settingKeyOf(w)); };
         // D-275 Task 30: card links and the manual button; evolver-settings: stays in the app.
-        controlHelp->openUrl=[this](const QString &url) { return openSettingsLink(url) || QDesktopServices::openUrl(QUrl(url)); };
+        controlHelp->openUrl=[this](const QString &url) { return openSettingsLink(url) || openLearnLink(url) || QDesktopServices::openUrl(QUrl(url)); };
         qApp->installEventFilter(controlHelp);
         Assist::AgentOverlay::Host overlayHost;
         overlayHost.window=this;

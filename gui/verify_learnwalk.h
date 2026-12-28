@@ -9,4 +9,5 @@ class Shell;
 // function that calls this with its lesson ids.
 int walkLessons(Shell &, Engine &, const QString &out, const QStringList &ids);
 
+int verifyLearn(Shell &, Engine &, const QString &directory);   // --verify-learn (verify_learn.cpp)
 int verifyLearnWalkCurrent(Shell &, Engine &, const QString &directory);   // --verify-learn-walk-current

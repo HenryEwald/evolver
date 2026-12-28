@@ -1,0 +1,199 @@
+#include "learn/learnwindow.h"
+#include "appsettings.h"
+#include "help/controlhelp.h"
+#include "learn/link.h"
+#include "theme.h"
+
+#include <QAction>
+#include <QApplication>
+#include <QHBoxLayout>
+#include <QHideEvent>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QStackedWidget>
+#include <QVBoxLayout>
+
+namespace Learn {
+
+namespace {
+constexpr int pageRole = Qt::UserRole;
+const QString geometryKey = QStringLiteral("learn/geometry");
+}
+
+LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
+{
+    setObjectName("learnWindow");
+    setWindowTitle("Learn");
+    setWindowIcon(Theme::icon("graduation-cap"));
+    setModal(false);
+    setMinimumSize(760, 520);
+    resize(1080, 720);
+
+    auto root = new QVBoxLayout(this);
+    root->setContentsMargins(10, 10, 10, 10);
+    root->setSpacing(8);
+    search_ = new QLineEdit;
+    search_->setObjectName("learnSearch");
+    search_->setAccessibleName("Search tutorials and help");
+    search_->setPlaceholderText("What do you want to do?");
+    search_->setClearButtonEnabled(true);
+    Theme::themed(search_->addAction(QIcon(), QLineEdit::LeadingPosition), "search");
+    root->addWidget(search_);
+
+    auto body = new QHBoxLayout;
+    body->setSpacing(8);
+    rail_ = new QListWidget;
+    rail_->setObjectName("learnRail");
+    rail_->setAccessibleName("Learn pages");
+    rail_->setIconSize(QSize(18, 18));
+    rail_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    pages_ = new QStackedWidget;
+    pages_->setObjectName("learnPages");
+    for (const auto &page : pages()) {
+        auto item = new QListWidgetItem(page.title);
+        item->setData(pageRole, page.id);
+        item->setData(Qt::AccessibleTextRole, page.title);
+        rail_->addItem(item);
+
+        auto w = new QWidget;
+        auto column = new QVBoxLayout(w);
+        column->setContentsMargins(8, 2, 8, 8);
+        auto title = new QLabel(page.title);
+        QFont f = title->font();
+        f.setBold(true);
+        f.setPointSizeF(f.pointSizeF() * 1.45);
+        title->setFont(f);
+        column->addWidget(title);
+        auto note = new QLabel(page.note);
+        note->setWordWrap(true);
+        column->addWidget(note);
+        auto subject = new QLabel;
+        subject->setWordWrap(true);
+        subject->setTextFormat(Qt::PlainText);
+        subject->hide();
+        column->addWidget(subject);
+        subject_.insert(page.id, subject);
+        column->addStretch();
+        pages_->addWidget(w);
+    }
+    connect(rail_, &QListWidget::currentRowChanged, this, [this](int row) {
+        if (row < 0) return;
+        pages_->setCurrentIndex(row);
+        showId({});
+    });
+    rail_->setCurrentRow(0);
+    body->addWidget(rail_);
+    body->addWidget(pages_, 1);
+    root->addLayout(body, 1);
+
+    placed_ = restoreGeometry(appSettings().value(geometryKey).toByteArray());
+    fitRail();
+    recolour();
+}
+
+LearnWindow::~LearnWindow()
+{
+    // Closing the application destroys an open window without a hide event here.
+    if (isVisible()) saveGeometryNow();
+}
+
+QString LearnWindow::currentPage() const
+{
+    const auto item = rail_->currentItem();
+    return item ? item->data(pageRole).toString() : QString();
+}
+
+void LearnWindow::open(const QString &page, const QString &id)
+{
+    // Esc gives focus back to where it was. Without an active window (a
+    // window shown but not activated) the main window still knows its own.
+    QWidget *focus = QApplication::focusWidget();
+    if (!focus && parentWidget()) focus = parentWidget()->focusWidget();
+    if (focus && focus->window() != this) returnFocus_ = focus;
+
+    const QString wanted = page.isEmpty() && !id.isEmpty() ? pageOf(id) : page;
+    for (int i = 0; i < pages().size(); ++i)
+        if (pages()[i].id == wanted) rail_->setCurrentRow(i);
+    if (!id.isEmpty() || !wanted.isEmpty()) showId(id);
+
+    if (!isVisible() && !placed_) {
+        // A move before the first show keeps QDialog from placing the window itself.
+        if (auto *owner = parentWidget()) move(owner->frameGeometry().center() - QPoint(width() / 2, height() / 2));
+        placed_ = true;
+    }
+    if (isMinimized()) showNormal();
+    show();
+    raise();
+    activateWindow();
+    search_->setFocus();
+}
+
+void LearnWindow::showId(const QString &id)
+{
+    id_ = id;
+    QString text;
+    if (const Entry *e = bundled().find(id)) text = e->title + "\n" + e->summary;
+    else if (const auto *h = Help::find(id)) text = h->title + "\n" + h->what;
+    for (auto it = subject_.cbegin(); it != subject_.cend(); ++it) {
+        const bool here = !text.isEmpty() && it.key() == currentPage();
+        it.value()->setText(here ? text : QString());
+        it.value()->setVisible(here);
+    }
+}
+
+void LearnWindow::fitRail()
+{
+    compact_ = width() < CompactBelow;
+    for (int i = 0; i < rail_->count(); ++i) {
+        rail_->item(i)->setText(compact_ ? QString() : pages()[i].title);
+        rail_->item(i)->setToolTip(compact_ ? pages()[i].title : QString());
+    }
+    rail_->setFixedWidth(compact_ ? 44 : 188);
+}
+
+void LearnWindow::recolour()
+{
+    setWindowIcon(Theme::icon("graduation-cap"));
+    const QColor selected = Theme::readableOn(palette().color(QPalette::Highlight));
+    for (int i = 0; i < rail_->count(); ++i) {
+        QIcon icon = Theme::icon(pages()[i].icon);
+        const QIcon on = Theme::icon(pages()[i].icon, selected);
+        for (int scale : {1, 2, 3}) icon.addPixmap(on.pixmap(rail_->iconSize() * scale, 1.0), QIcon::Selected);
+        rail_->item(i)->setIcon(icon);
+    }
+}
+
+void LearnWindow::changeEvent(QEvent *event)
+{
+    QDialog::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange && rail_) recolour();
+}
+
+void LearnWindow::resizeEvent(QResizeEvent *event)
+{
+    QDialog::resizeEvent(event);
+    if ((width() < CompactBelow) != compact_) fitRail();
+}
+
+void LearnWindow::saveGeometryNow()
+{
+    auto settings = appSettings();
+    settings.setValue(geometryKey, saveGeometry());
+}
+
+void LearnWindow::hideEvent(QHideEvent *event)
+{
+    // A spontaneous hide is the system's (minimize), not a close.
+    if (!event->spontaneous()) {
+        saveGeometryNow();
+        if (auto w = returnFocus_.data(); w && w->isVisible()) {
+            w->window()->activateWindow();
+            w->setFocus();
+        }
+        returnFocus_.clear();
+    }
+    QDialog::hideEvent(event);
+}
+
+} // namespace Learn

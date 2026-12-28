@@ -6460,6 +6460,21 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: RenamePreview::showPlan sets the name inside a QSignalBlocker, so TargetWatch (gui/tutorial/targetwatch.cpp) keeps the empty name as its base. If the field loses the focus while the dialog closes, "angle" is judged a change. Taking the base again when the field gets the focus unmodified should fix it.
 - Status: open
 
+### FIX-479: Settings window category and search icons may keep the old theme's colour
+
+- Date: 2026-12-28
+- Build: branch claude/learn, Learn Task 12
+- Kind: broken
+- Class: product
+- Origin: D-275 Task 14
+- Tried: read gui/settings/settingswindow.cpp after the same fault was seen and fixed in the new Learn window. Not yet reproduced in Settings.
+- Observed: the category items and the search field take Theme::icon() once, when the window is built, and nothing sets them again on a theme change. In Learn this left near-white icons on the Light theme.
+- Expected: the icons follow a live theme change.
+- Workaround: set the theme before the first opening of Settings.
+- Session: Claude Code, 2026-12-28 (Learn Task 12)
+- Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
+- Status: open
+
 ### FIX-474: unit suite mcpPoolLaunchFailure fails now and then
 
 - Date: 2026-12-27

@@ -38424,6 +38424,88 @@
       "since": "D-258"
     },
     {
+      "id": "global.learnButton",
+      "object": "learnButton",
+      "workspace": "global",
+      "title": "Learn",
+      "short": "Open tutorials and help for every tool.",
+      "what": "Opens the Learn window, where you find tutorials by tool, problem or topic.",
+      "sources": [
+        "gui/learn/learnshell.cpp:learnButton",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Learn at the right of the menu bar. The window opens at the page you saw last. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "shortcut": "Ctrl+Alt+G",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnOpen",
+      "object": "learnOpen",
+      "workspace": "global",
+      "title": "Learn (Help menu)",
+      "short": "Open tutorials and help for every tool.",
+      "what": "Opens the Learn window from the Help menu or with Ctrl+Alt+G.",
+      "sources": [
+        "gui/learn/learnshell.cpp:learnOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Help > Learn. Esc closes the window and returns to where you were. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "shortcut": "Ctrl+Alt+G",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnRail",
+      "object": "learnRail",
+      "workspace": "global",
+      "title": "Learn pages",
+      "short": "Choose a page of the Learn window.",
+      "what": "Lists the pages of the Learn window: Home, Tools, Problems, Topics, Fix something and My tutorials.",
+      "sources": [
+        "gui/learn/learnwindow.cpp:learnRail",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose a page. In a narrow window only the icons show; point at one to read its name. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnSearch",
+      "object": "learnSearch",
+      "workspace": "global",
+      "title": "Search Learn",
+      "short": "Search tutorials and help.",
+      "what": "The search field at the top of the Learn window, for tutorials, controls and manual pages.",
+      "sources": [
+        "gui/learn/learnwindow.cpp:learnSearch",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type what you want to do. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.tutorialOpen.aae518-project5",
       "object": "tutorialOpen.aae518-project5",
       "workspace": "global",

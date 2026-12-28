@@ -128,7 +128,7 @@ QString HelpCard::richText(const QString &plain)
     // The catalog marks commands and keywords with backticks, as Markdown.
     // D-275 Task 30: [label](evolver-settings:key) is a link; other text
     // that looks like one stays literal.
-    static const QRegularExpression link(R"(\[([^\]\[`]+)\]\((evolver-settings:[^)\s]+)\))");
+    static const QRegularExpression link(R"(\[([^\]\[`]+)\]\(((?:evolver-settings|evolver-learn):[^)\s]+)\))");
     const QStringList parts = plain.split('`');
     QString out;
     for (int i = 0; i < parts.size(); ++i) {
@@ -169,7 +169,7 @@ void HelpCard::addSection(const QString &heading, const QString &rich, const cha
     text->setOpenExternalLinks(false);
     connect(text, &QLabel::linkActivated, this, [this](const QString &url) {
         if (openUrl) openUrl(url);
-        else if (!url.startsWith("evolver-settings:")) QDesktopServices::openUrl(QUrl(url));
+        else if (!url.startsWith("evolver-settings:") && !url.startsWith("evolver-learn:")) QDesktopServices::openUrl(QUrl(url));
     });
     layout->addWidget(h);
     layout->addWidget(text);

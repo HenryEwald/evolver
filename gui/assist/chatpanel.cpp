@@ -321,6 +321,7 @@ bool openChatLink(Shell &shell, const QString &url)
 {
     // D-275 Task 30: a reply may point at a setting row.
     if (url.startsWith("evolver-settings:")) return shell.openSettingsLink(url);
+    if (url.startsWith("evolver-learn:")) return shell.openLearnLink(url);
     if (url.startsWith("evolver-target:")) {
         const QString id = QUrl::fromPercentEncoding(url.mid(15).toUtf8()).trimmed();
         if (id.isEmpty() || !shell.agentOverlay) return false;

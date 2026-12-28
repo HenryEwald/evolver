@@ -155,6 +155,7 @@ tutorial-author
 tutorial-coach
 tutorial-p5
 tutorial-se-fit
+learn
 learn-walk-current
 motion
 ui-sweep

@@ -3296,6 +3296,11 @@ switches to the dock.
   planar cavity, steady spin and case queue. `practice.files` copies its sample
   files beside the practice design (D-295). Gate: `--verify-tutorial-se-fit
   <directory>` (serial) plays every card and checks the results the text promises.
+- The Learn window (D-297): `learn/learnwindow.cpp` is one non-modal window per
+  Shell, opened by the Learn button, Help > Learn (`Ctrl+Alt+G`) or a link:
+  `evolver-learn:<lesson id>`, `evolver-learn:page/<page>` or
+  `evolver-learn:control/<catalog id>` (`learn/link.cpp`; pages `home`, `tools`,
+  `problems`, `topics`, `fix`, `mine`). Gate: `--verify-learn <directory>` (serial).
 - Learn walks (D-297): `verify_learnwalk.cpp` plays a bundled lesson from Start to
   Finish with the operations in `tests/data/learn-walks/<id>.json`. Gate:
   `--verify-learn-walk-current <directory>` (serial) plays the seven lessons

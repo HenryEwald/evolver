@@ -29,6 +29,7 @@ namespace Authoring { class EditorDocument; class DisposableValidation; struct F
 namespace Fluid { class SeedSweepRunner; }
 namespace Ide { class EditorWorkspace; }
 namespace Tutorial { class Player; }
+namespace Learn { class LearnWindow; }
 namespace Help { class HelpFilter; }
 namespace Settings { struct Spec; }
 namespace Assist { class AgentOverlay; class ChatQueue; }
@@ -117,6 +118,8 @@ public:
     // observes; every step is completed through the ordinary controls.
     Tutorial::Player *tutorial=nullptr;
     void buildTutorials(class QMenu *help);
+    void buildLearn(class QMenu *help);        // D-297 Task 12 (learn/learnshell.cpp)
+    class QToolButton *createLearnButton();
     bool openTutorial(const QString &path,QString *why=nullptr);
     // Milestone 5: Validate and preview, and the author catalog.
     bool openTutorialForAuthor(const QString &path,QString *why=nullptr);
@@ -540,6 +543,12 @@ public:
     // D-275 Task 30: evolver-settings:<key> or :@<category> opens the window
     // at that row. True when the link used that scheme (handled or refused).
     bool openSettingsLink(const QString &url);
+    // D-297 Task 12: Learn, created on first use and hidden on close. `page` is
+    // a Learn::Page id and `id` a lesson or help catalog id; with neither, the
+    // last page. openLearnLink is true when the link used evolver-learn:.
+    Learn::LearnWindow *learnWindow=nullptr;
+    void showLearn(const QString &page={},const QString &id={});
+    bool openLearnLink(const QString &url);
     // D-275 Task 29: restartPendingChip counts Engine startup changes that wait for a restart.
     void refreshRestartPending();
     // D-275 Task 23: the page popover of a dock's gear (DockTitle::settingsOpener).
