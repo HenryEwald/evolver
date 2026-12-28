@@ -1,0 +1,37 @@
+#pragma once
+// D-297 Task 3: where a catalogued control is on screen. Shared by the agent
+// overlay and the tutorials, so both point at the same widget for an id.
+#include <QPointer>
+#include <QRect>
+#include <QString>
+#include <QWidget>
+
+namespace Help {
+
+struct Entry;
+
+struct Located {
+    QPointer<QWidget> widget;   // the control; an unexposed one when no other matches
+    QRect rect;                 // its visible part, in its top-level window's coordinates
+    QString where;              // "Design > Properties"; the workspace alone when there is no widget
+    bool visible = false;
+};
+
+// The control of a catalog id in `window` and its dialogs. A non-empty
+// `workspace` ("evolve", "design" or "editor") accepts only entries of that
+// workspace and global ones; for another entry only `where` is set. An
+// unknown id gives an empty result.
+Located locate(QWidget *window, const QString &workspace, const QString &catalogId);
+// The widget an entry describes: an exposed match first, else a hidden or
+// covered one, else null.
+QWidget *findControl(QWidget *window, const Entry &);
+
+// Whether the control shows on screen: visible, in its window, with some of
+// it not covered (a control in a hidden dock tab is visible but unexposed).
+bool exposed(QWidget *);
+// The visible part in its top-level window's coordinates; null when none.
+QRect exposedRect(QWidget *);
+// The workspace, then each dock, tab and dialog the control is in.
+QString whereOf(QWidget *window, QWidget *widget, const QString &workspace);
+
+} // namespace Help

@@ -8,7 +8,8 @@
 // to the engine. A lesson's coach may show at the same time; this layer is
 // raised above it on every refresh.
 //
-// Targets: a control help catalog id (gui/help/controls.json), or one of
+// Targets: a control help catalog id (gui/help/controls.json), resolved by
+// Help::locate (help/controllocator.h), or one of
 // the dynamic forms
 //   evolve.inspector:KEY   an Inspector row by caption, parameter or object name
 //   editor.range:FROM-TO   lines FROM to TO (1-based) of the current Editor document
@@ -84,10 +85,8 @@ public:
 
 private:
     QString title(const QString &id) const;
-    QWidget *findControl(const QString &object, bool *exposed) const;
     Resolved resolveInspector(const QString &key) const;
     Resolved resolveEditorRange(const QString &range) const;
-    QString whereOf(QWidget *widget, const QString &workspace) const;
     Tutorial::Coach *layerFor(QWidget *window);
     void changed();
 

@@ -510,6 +510,8 @@ set_source_files_properties(tests/test_controlhelp_lint.cpp PROPERTIES
 target_sources(evolver-gui-unit PRIVATE tests/test_fixledger.cpp)
 # D-258 Task 10: Report broken on the help card.
 target_sources(evolver-gui PRIVATE assist/reportdialog.cpp)
+# D-297 Task 3: finds a catalogued control for the overlay and the tutorials.
+target_sources(evolver-gui PRIVATE help/controllocator.cpp)
 # D-258 Task 11: the agent overlay.
 target_sources(evolver-gui PRIVATE assist/agentoverlay.cpp)
 # D-258 Task 12: the GUI's assist host and route --verify-agent-overlay.
