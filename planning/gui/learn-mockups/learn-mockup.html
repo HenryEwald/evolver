@@ -1,0 +1,564 @@
+<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Surface Evolver: Learn mockup</title><style>
+:root{--win:#1b1e24;--pan:#22262e;--rai:#2b3039;--bor:#3a404b;--tx:#e6e9ef;--mu:#a3abb8;--ac:#4c9aff;--ach:#66a7fc;--sel:#2f4b71;--onac:#000;--ok:#3ecf8e;--wa:#f5a524;--er:#ff7b72;--ag:#b98cff;--vt:#2a3140;--vb:#11141a;--card:#181b20;--scrim:rgba(8,10,14,.62);--facet:#dfe3ea;--wire:#1a1d22;--l1:#4fc98a;--l2:#e3b04b;--l3:#f287b0;color-scheme:dark}
+:root[data-theme=light]{--win:#f3f4f6;--pan:#fff;--rai:#e9ecf0;--bor:#c9ced6;--tx:#1b1f24;--mu:#5b6472;--ac:#0a66d8;--ach:#0d5ab9;--sel:#d3e3f8;--onac:#fff;--ok:#147d4c;--wa:#8a5200;--er:#b3261e;--ag:#7c3aed;--vt:#e8edf4;--vb:#c3ccd8;--card:#fbfbfc;--scrim:rgba(40,48,60,.42);--facet:#fff;--wire:#3b4350;--l1:#13774a;--l2:#855300;--l3:#ad2563;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#0e1014;color:#e6e9ef;font:13px/1.45 "Segoe UI",system-ui,sans-serif;font-feature-settings:"tnum"}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:1.5px solid var(--ac);outline-offset:1px}
+/* review strip (outside the product) */
+#rev{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px 20px;font-size:14px}
+#rev b{font-size:15px}
+#rev nav{display:flex;flex-wrap:wrap;gap:4px}
+#rev button{background:#1b1f27;border:1px solid #323947;border-radius:4px;padding:5px 11px;color:#b6bdca}
+#rev button:hover{color:#fff}
+#rev button.on{background:#e6e9ef;color:#14171c;border-color:#e6e9ef}
+#rev .sp{flex:1}
+#wrap{overflow:auto;padding:0 20px}
+#sizer{position:relative;margin:auto}
+#stage{width:1440px;height:880px;transform-origin:0 0;position:relative;overflow:hidden;background:var(--win);color:var(--tx);border:1px solid var(--bor)}
+#notes{max-width:1100px;margin:16px auto 50px;padding:0 20px;font-size:14.5px;line-height:1.55;color:#c3c9d4;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px 32px}
+#notes h2{grid-column:1/-1;font-size:17px;margin:4px 0;color:#fff;font-weight:600}
+#notes p{margin:4px 0;max-width:62ch}#notes b{color:#fff;font-weight:600}
+/* roles */
+.b{height:28px;padding:0 12px;border-radius:4px;border:1px solid transparent;background:var(--rai);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.b:hover{border-color:var(--bor)}
+.b.p{background:var(--ac);color:var(--onac);font-weight:600}.b.p:hover{background:var(--ach)}
+.b.q{background:none;color:var(--mu)}.b.q:hover{background:var(--rai);color:var(--tx)}
+.b.on{background:var(--sel)}
+.b.c{background:none;color:var(--er);border-color:color-mix(in srgb,var(--er) 30%,transparent)}
+.b:disabled{background:none;color:var(--mu);border-color:var(--bor);cursor:default}
+.b.i{width:26px;padding:0;justify-content:center;height:26px}
+.f{background:var(--pan);border:1px solid var(--bor);border-radius:4px;padding:4px 7px;width:100%;min-height:28px}
+select.f{min-width:92px}.f:focus{border-color:var(--ac);outline:none}textarea.f{resize:vertical;min-height:52px}
+.mu{color:var(--mu)}.st{font-weight:600}.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{display:inline-flex;gap:2px}.seg button{background:none;border:0;height:26px;padding:0 9px;color:var(--mu);border-bottom:2px solid transparent}
+.seg button:hover{background:var(--rai)}.seg button.on{color:var(--tx);font-weight:600;border-color:var(--ac)}
+kbd{font:11px "Segoe UI";border:1px solid var(--bor);border-radius:3px;padding:0 4px;color:var(--mu)}
+svg.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* mock app */
+.app{position:absolute;inset:0;display:flex;flex-direction:column}
+.top{height:32px;display:flex;align-items:center;gap:2px;border-bottom:1px solid var(--bor)}
+.top .w{height:26px;width:76px;border:0;background:none;color:var(--mu);font-weight:600;border-radius:4px}.top .w.on{background:var(--sel);color:var(--tx)}
+.top .m{padding:0 7px}.top .sp{flex:1}
+.tb{height:36px;display:flex;align-items:center;gap:6px;padding:0 8px;border-bottom:1px solid var(--bor)}
+.body{flex:1;display:flex;min-height:0}
+.dock{background:var(--pan);border-right:1px solid var(--bor);display:flex;flex-direction:column;min-width:0}
+.dock.r{border-right:0;border-left:1px solid var(--bor)}
+.dh{height:30px;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--rai);font-weight:600}
+.row{display:flex;justify-content:space-between;gap:10px;padding:3px 10px}.row span:last-child{text-align:right}
+.vp{flex:1;background:linear-gradient(var(--vt),var(--vb));display:flex;align-items:center;justify-content:center;position:relative;min-width:0}
+.con{height:138px;border-top:1px solid var(--bor);background:var(--pan);display:flex;flex-direction:column}
+.con pre{margin:0;flex:1;padding:6px 10px;overflow:auto;font:12px/1.45 "Cascadia Mono",Consolas,monospace;border-left:3px solid var(--ok)}
+.con .in{display:flex;gap:6px;align-items:center;padding:5px 8px}
+.sb{height:26px;display:flex;align-items:center;gap:16px;padding:0 10px;border-top:1px solid var(--bor);color:var(--mu)}
+.rib{border-bottom:1px solid var(--bor)}.rib .g{display:flex;gap:4px;padding:5px 8px}
+.rib .rb{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;padding:5px 10px;border-radius:4px;font-size:12px}.rib .rb:hover{background:var(--rai)}
+.src{flex:1;margin:0;padding:10px 0;font:13px/1.6 "Cascadia Mono",Consolas,monospace;overflow:auto;counter-reset:l;user-select:text}
+.src div::before{counter-increment:l;content:counter(l);display:inline-block;width:38px;text-align:right;margin-right:14px;color:var(--mu)}
+.src .k{color:var(--ac)}.src i{font-style:normal;color:var(--mu)}
+/* coach */
+#ring{position:absolute;border:2px solid var(--ac);border-radius:7px;box-shadow:0 0 0 3000px var(--scrim),0 0 10px 1px var(--ac);pointer-events:none;z-index:20;transition:all .18s ease-out}
+#ring.soft{box-shadow:0 0 8px 1px var(--ac)}
+#card{position:absolute;z-index:22;width:350px;background:var(--card);border:1px solid color-mix(in srgb,var(--ac) 55%,transparent);border-radius:12px;box-shadow:0 10px 34px rgba(0,0,0,.45);padding:14px 18px 16px;display:flex;flex-direction:column;gap:9px}
+#card .eb{font:12px Consolas,monospace;letter-spacing:.08em;color:var(--ac);display:flex;align-items:center;gap:4px}
+#card h3{margin:0;font-size:16px;font-weight:600}#card p{margin:0}
+#card .go{border:0;border-radius:12px;padding:9px 20px;font-weight:700;color:#fff;background:linear-gradient(90deg,#2d74d6,#8a45dd)}
+#card .go:disabled{background:none;border:1px solid var(--bor);color:var(--mu)}
+#card .ft{display:flex;align-items:center;gap:2px;margin-top:2px}#card .ft .sp{flex:1}
+.bar{height:3px;background:var(--rai);border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+.opt{display:block;width:100%;text-align:left;background:var(--pan);border:1px solid var(--bor);border-radius:4px;padding:6px 10px;margin-top:5px}.opt:hover{border-color:var(--ac)}.opt.sel{background:var(--sel);border-color:var(--ac)}
+.fb{border:1px solid;border-radius:6px;padding:7px 10px}.fb.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}.fb.no{border-color:var(--wa);background:color-mix(in srgb,var(--wa) 12%,transparent)}
+[contenteditable]{border-radius:3px;outline:1px dashed color-mix(in srgb,var(--ac) 50%,transparent);outline-offset:3px;cursor:text}[contenteditable]:empty::before{content:attr(data-ph);color:var(--mu);font-weight:400}[contenteditable]:focus{outline:1.5px solid var(--ac)}
+/* learn window */
+.win{position:absolute;left:120px;top:58px;width:1200px;height:776px;background:var(--win);border:1px solid var(--bor);border-radius:8px;box-shadow:0 18px 60px rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden;z-index:30}
+.wt{height:32px;display:flex;align-items:center;padding:0 6px 0 12px;gap:8px;background:var(--pan)}.wt .sp{flex:1}
+.ws1{display:flex;gap:10px;padding:10px 12px;align-items:center;border-bottom:1px solid var(--bor)}
+.sf{flex:1;display:flex;align-items:center;gap:8px;background:var(--pan);border:1px solid var(--bor);border-radius:4px;padding:0 10px;height:34px}.sf:focus-within{border-color:var(--ac)}.sf input{flex:1;background:none;border:0;outline:0;font-size:14px}
+.wb{flex:1;display:flex;min-height:0}
+.nav{width:188px;background:var(--pan);border-right:1px solid var(--bor);padding:8px 6px;display:flex;flex-direction:column;gap:1px}
+.nav button{border:0;background:none;text-align:left;height:28px;border-radius:3px;padding:0 8px;display:flex;align-items:center;gap:8px;border-left:3px solid transparent}
+.nav button:hover{background:var(--rai)}.nav button.on{background:var(--sel);border-left-color:var(--ac)}.nav .n{margin-left:auto;color:var(--mu)}
+.nav .cap{color:var(--mu);font-size:11.5px;font-weight:600;padding:12px 10px 3px}.nav .sp{flex:1}
+.mn{flex:1;overflow:auto;padding:14px 18px;min-width:0}
+.mn h2{font-size:17px;font-weight:600;margin:0 0 2px}.mn h4{margin:18px 0 4px;font-size:13px;font-weight:600}
+.lr{display:grid;grid-template-columns:20px 1fr 112px;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-left:3px solid transparent;border-radius:4px;background:none;padding:8px 10px 8px 7px;margin-bottom:1px}
+.lr:hover{background:var(--rai)}.lr.on{background:var(--sel);border-left-color:var(--ac)}.lr .t{font-weight:600}.lr .s{color:var(--mu)}.lr.on .s,.lr.on .mu{color:color-mix(in srgb,var(--tx) 78%,var(--sel))}
+.lr .rt{display:flex;flex-direction:column;gap:1px}
+.gh{display:flex;align-items:baseline;gap:8px;margin:18px 0 5px;padding-bottom:4px;border-bottom:1px solid var(--bor)}.gh h4{margin:0}.gh .mu{font-size:12px}
+.lv{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--c)}.lv svg{width:15px;height:14px;flex:none}.lv rect{fill:var(--c)}.lv rect.o{fill:none;stroke:var(--mu);stroke-width:1;opacity:.75}
+.lv1{--c:var(--l1)}.lv2{--c:var(--l2)}.lv3{--c:var(--l3)}
+.chip{border:1px solid color-mix(in srgb,var(--c) 50%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent);border-radius:4px;padding:2px 8px 2px 6px;font-weight:600}
+.lr.on .lv,.seg button.on .lv{color:var(--tx)}
+.sg{width:18px;height:18px;flex:none;display:block}
+.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.tl button{border:1px solid var(--bor);border-radius:6px;background:var(--pan);padding:0;text-align:left;display:flex;flex-direction:column;overflow:hidden}
+.tl button:hover{border-color:var(--ac)}.tl button.on{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.tl .pic,.dt .pic{background:linear-gradient(var(--vt),var(--vb));display:flex;justify-content:center;padding:9px 0;border-bottom:1px solid var(--bor)}
+.pic svg{width:102px;height:70px;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.tl .tx{padding:8px 10px 9px;display:flex;flex-direction:column;gap:4px;flex:1;justify-content:space-between}
+.cont{display:flex;align-items:center;gap:14px;border:1px solid var(--bor);border-radius:6px;background:var(--pan);padding:11px 14px;margin-top:6px}.cont .bar{height:5px;margin:7px 0 4px}
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.ways button{display:flex;gap:11px;align-items:flex-start;text-align:left;border:1px solid var(--bor);border-radius:6px;background:var(--pan);padding:10px 12px}.ways button:hover{border-color:var(--ac)}.ways svg{color:var(--ac);margin-top:1px;width:18px;height:18px}
+.new{font-size:11px;border:1px dashed var(--wa);color:var(--wa);border-radius:3px;padding:0 4px;margin-left:6px;font-weight:400}
+.dt{width:322px;border-left:1px solid var(--bor);background:var(--pan);display:flex;flex-direction:column}
+.dt .db{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}.dt .pic{margin:-16px -16px 4px;padding:14px 0}.dt .pic svg{width:150px;height:103px}
+.dt .df{border-top:1px solid var(--bor);padding:11px 16px;display:flex;gap:6px;align-items:center}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.lk{border:0;background:none;padding:2px 0;display:flex;gap:7px;align-items:center;text-align:left}.lk:hover .x{text-decoration:underline}
+.dt h3{margin:0;font-size:16px;font-weight:600}.dt h5{margin:4px 0 0;font-size:12.5px;font-weight:600}.dt ol,.dt ul{margin:0;padding-left:20px}.dt li{padding:1px 0}
+.path{display:flex;align-items:stretch;padding:10px 0 4px}
+.path button{flex:1;border:0;background:none;padding:0 8px 6px 0;text-align:left;position:relative;border-radius:4px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.path button:not(:last-child)::before{content:"";position:absolute;left:20px;right:2px;top:8px;height:2px;background:var(--bor)}.path button.y:not(:last-child)::before{background:var(--ok)}
+.path button:hover .x{text-decoration:underline}.path button.on .x{font-weight:600}.path .x{flex:1}.path .lv{font-size:12px}
+/* maker, agent */
+.side{position:absolute;right:0;top:0;bottom:0;width:430px;background:var(--pan);border-left:1px solid var(--bor);display:flex;flex-direction:column;z-index:40}
+.steps{overflow:auto;border-bottom:1px solid var(--bor);height:218px;flex:none}
+.sr{display:flex;align-items:center;gap:8px;padding:4px 10px;width:100%;background:none;border:0;border-left:3px solid transparent;text-align:left;height:30px}.sr:hover{background:var(--rai)}.sr.on{background:var(--sel);border-left-color:var(--ac)}.sr .k{color:var(--mu);width:74px;flex:none}
+.form{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:9px}
+.fl{display:flex;flex-direction:column;gap:3px}.fl>label,.lb{font-weight:600;font-size:12.5px}
+.li{display:flex;gap:6px;align-items:flex-start;margin-top:4px}
+.tg{display:flex;gap:6px;align-items:center;border:1px solid var(--bor);border-radius:4px;padding:3px 3px 3px 8px;min-height:32px}
+.menu{position:absolute;background:var(--rai);border:1px solid var(--bor);border-radius:4px;padding:4px;z-index:60;min-width:200px}
+.menu button{display:flex;gap:10px;width:100%;border:0;background:none;text-align:left;padding:5px 9px;border-radius:3px}.menu button:hover{background:var(--sel)}.menu .cap{color:var(--mu);font-size:11.5px;padding:6px 9px 2px;font-weight:600}
+.picking [data-t],.picking [data-v]{cursor:crosshair!important}
+.pick-h{outline:2px solid var(--ac)!important;outline-offset:1px;border-radius:3px}
+#tip{position:absolute;z-index:70;background:var(--ac);color:var(--onac);font-weight:600;border-radius:4px;padding:3px 8px;pointer-events:none;white-space:nowrap}
+.ban{position:absolute;bottom:36px;left:505px;transform:translateX(-50%);z-index:65;background:var(--ac);color:var(--onac);border-radius:6px;padding:7px 14px;font-weight:600;display:flex;gap:12px;align-items:center}
+.ban button{background:none;border:1px solid currentColor;border-radius:4px;color:inherit}
+.chat{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+.me{align-self:flex-end;background:var(--sel);border-radius:6px;padding:7px 11px;max-width:86%}
+.ai{max-width:96%}.ai p{margin:0 0 6px}.look{color:var(--mu);border-left:2px solid var(--ag);padding-left:9px;font-size:12.5px}
+.tut{border:1px solid var(--bor);border-radius:6px;padding:10px 12px;background:var(--win)}
+.toast{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);background:var(--rai);border:1px solid var(--ac);border-radius:4px;padding:8px 14px;z-index:90}
+.pop{position:absolute;z-index:50;width:330px;background:var(--pan);border:1px solid var(--bor);border-radius:6px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:8px}
+.dec{position:absolute;inset:0;overflow:auto;padding:26px 60px;background:var(--win);font-size:14px}.dec table{border-collapse:collapse;width:100%}.dec td,.dec th{border-bottom:1px solid var(--bor);padding:8px 10px;text-align:left;vertical-align:top}.dec h2{font-size:18px;margin:0 0 4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div id="rev"><b>Learn mockup</b><nav><button data-v="learn">1 Learn window</button><button data-v="help">2 Help on a control</button><button data-v="play">3 Playing</button><button data-v="maker">4 Tutorial maker</button><button data-v="agent">5 Agent</button><button data-v="decide">6 Summary</button></nav><span class="sp"></span><button id="marks">Mark what is new</button><button id="theme">Light / Dark</button></div><div id="wrap"><div id="sizer"><div id="stage"></div></div></div><div id="notes"></div><script>
+/* ---- Proposed catalog. st: have = ships today, new = to write ---- */
+const LV=['','Basic','Intermediate','Advanced'],LVD=['','No earlier knowledge needed.','You can run a model and read its energy.','You know the theory, or can read a datafile.'];
+/* level icon: one, two or three rising bars. The word is always shown, or given as the label. */
+const lvl=(n,o={})=>`<span class="lv lv${n} ${o.chip?'chip':''}" title="${LV[n]}: ${LVD[n]}"><svg viewBox="0 0 15 14" role="img" aria-label="${LV[n]}">${[[0.5,9,4.5],[5.5,5.5,8],[10.5,1,12.5]].map(([x,y,t],i)=>i<n?`<rect x="${x}" y="${y}" width="4" height="${t}" rx="1"/>`:`<rect class="o" x="${x+.5}" y="${y+.5}" width="3" height="${t-1}" rx=".6"/>`).join('')}</svg>${o.bare?'':LV[n]}</span>`;
+const L=[];
+const add=(id,kind,ws,title,lv,min,st,sum,out,tags='',x={})=>L.push({id,kind,ws,title,lv,min,st,sum,out:out.split('|'),tags,...x});
+// Tools: Evolve
+add('evolve-first-run','tool','Evolve','First run in Evolve',1,5,'have','Load a practice cube, take one iteration and run ten more.','Open a practice cube|Take one Step|Run ten iterations|Read the energy','step run iterate go g energy',{g:'Run and solve',done:1});
+add('evolve-predict','tool','Evolve','Predict, run, explain',1,8,'have','Predict how the energy changes, run it, and compare with the engine.','Record a prediction|Run|Explain the result|Predict a refine','energy predict',{g:'Run and solve',prog:[3,6]});
+add('evolve-transfer','tool','Evolve','Refine and run on your own',1,8,'have','Refine and run a cube with guidance, then repeat it without labels.','Refine with help|Run with help|Repeat on a fresh cube','refine r',{g:'Run and solve'});
+add('converge','tool','Evolve','Run to convergence',2,6,'new','Use Run to convergence and judge when a surface has settled.','Set the energy tolerance|Read the command it sends|Watch the energy trace|Decide if it has settled','converge tolerance iterate conjugate gradient',{g:'Run and solve'});
+add('undo-check','tool','Evolve','Undo, History and checkpoints',1,5,'new','Go back to an earlier surface and compare two states.','Undo a run|Read History|Save a checkpoint|Restore and compare','undo history checkpoint restore',{g:'Run and solve'});
+add('stability','tool','Evolve','Hessian tools: is this surface stable?',2,8,'new','Settle a surface, classify it, and read its lowest eigenvalue.','What the Hessian measures|Settle the surface|Open Stability|Predict the verdict|Classify the point|Take a Newton step','hessian eigenvalue newton stability saddle minimum classify second order',{g:'Hessian and stability',demo:1});
+add('hessian-step','tool','Evolve','Hessian step and Hessian seek',2,7,'new','Converge in a few Newton steps, and know when not to.','When a Newton step is safe|Take one Hessian step|Use Hessian seek with a bound|Compare with gradient runs','hessian newton seek hessian_seek converge',{g:'Hessian and stability'});
+add('eigenmodes','tool','Evolve','Eigenvalue probe, modes and perturbation',3,12,'new','Count eigenvalues, view an unstable mode and move along it.','Probe around a value|Find the lowest eigenvalue|View the mode|Perturb along it','hessian eigenprobe ritz lanczos modes perturb hessian_menu',{g:'Hessian and stability'});
+add('hessian-opts','tool','Evolve','Hessian settings that matter',3,8,'new','Normal motion, metrics and factorizers: what each changes.','hessian_normal|Linear metric|Choose a factorizer|Gap energy limits','hessian hessian_normal metric factorizer',{g:'Hessian and stability'});
+add('refine','tool','Evolve','Refine and clean a mesh',2,8,'new','Refine, equiangulate, average and remove short edges.','Refine once|Equiangulate|Average vertices|Delete short edges|Check the counts','mesh refine equiangulate vertex average tiny edges',{g:'Mesh and elements'});
+add('select','tool','Evolve','Select and inspect elements',1,5,'new','Pick a facet, edge or vertex and read its attributes.','Pick in the viewport|Read Selection|Use a filter|Copy exact values','selection facet edge vertex inspector',{g:'Mesh and elements'});
+add('topology','tool','Evolve','Topology changes: pop, split and merge',3,10,'new','Let a film change its connections without wrecking it.','See a bad vertex|Pop it|Autopop and autochop|Undo a bad change','topology pop autopop merge',{g:'Mesh and elements'});
+add('view','tool','Evolve','Viewport, section plane and saved views',1,6,'new','Move the camera, cut the surface open and save the view.','Orbit, pan and zoom|Standard views|Cut a section|Save a view','camera section view display',{g:'View and export'});
+add('export','tool','Evolve','Export images, STL and datafiles',1,6,'new','Save a figure, a solid and a restartable dump.','Save an image|Read a closed surface|Save STL|Dump the model','export stl image dump postscript',{g:'View and export'});
+add('console','tool','Evolve','Console commands and scripts',2,10,'new','Run commands, write a procedure and replay History as a script.','Send a command|Print an attribute|Write a procedure|Save a script','console command script procedure language',{g:'Commands and settings'});
+add('settings','tool','Evolve','Settings, profiles and engine options',1,5,'new','Find a setting, see where it is stored and undo a change.','Search settings|Engine or application|Save a profile|Undo a change','settings preferences profile theme',{g:'Commands and settings'});
+// Tools: Design
+add('design-tour','tool','Design','Tour of the Design workspace',1,4,'have','Find the parts of Design that build a fluid model.','Ribbon|Browser|Properties|Study','design tour',{g:'Build geometry',done:1});
+add('sketch','tool','Design','Sketch a profile',1,8,'new','Draw, dimension and constrain a closed profile.','Start a sketch|Draw lines and arcs|Add dimensions|Constrain|Finish sketch','sketch constraint dimension line arc',{g:'Build geometry'});
+add('solid','tool','Design','Extrude and revolve a profile',2,8,'new','Turn a sketched profile into walls.','Extrude|Revolve|Edit from the History bar','extrude revolve feature',{g:'Build geometry'});
+add('tank-form','tool','Design','Configure a tank form',1,6,'have','Fill in a cylindrical tank and see its shape as you type.','Open a design with walls|Open Configure tank|Set the size and ends|Finish','tank form cylinder dome baffle configure',{g:'Build geometry',split:1});
+add('cad','tool','Design','Import STEP, IGES or STL walls',2,8,'new','Bring in CAD walls and check them.','Import a file|Check units|Use it as a wall','cad step iges stl import',{g:'Build geometry'});
+add('cavity','tool','Design','Import a cavity and find a leak',2,6,'have','Read a closed cavity from an STL shell, then see what a leaking one reports.','Import a closed shell|Check its volume|Import a leaking shell|Read where it leaks','cavity stl shell leak import',{g:'Build geometry',split:1});
+add('params','tool','Design','Parameters and expressions',2,6,'new','Drive a design from named values.','Add a parameter|Use it in a field|Change it once|Read a bad expression','parameter expression variable',{g:'Build geometry'});
+add('fluid','tool','Design','Place fluid and set contact angles',1,8,'new','Fill a region, choose materials and assign wetting.','Place fluid|Set volume|Choose materials|Assign contact angle','fluid volume contact angle material wetting',{g:'Set up physics'});
+add('loads','tool','Design','Gravity, tide and Bond number',2,7,'new','Apply accelerations and check the Bond number.','Set gravity|Read the Bond number|Add a gravity gradient','gravity bond tide load acceleration',{g:'Set up physics'});
+add('spin','tool','Design','Add steady spin',2,5,'have','Turn on rotation and see what it adds to the energy.','Turn on spin|Set the rate and axis|Read the spin number','spin rotation rotate centrifugal',{g:'Set up physics',split:1});
+add('mesh-target','tool','Design','Reach a mesh target',2,6,'have','Set a resolution rule, measure it, refine once and compare.','Load a practice drop|Check against the rule|Refine once|Compare the two checks','mesh sizing target facet edge length',{g:'Set up physics',split:1});
+add('tube-first-step','tool','Design','From design to first iteration',1,10,'have','Take a tube through Design, Editor and Evolve.','Edit the design|Read the datafile|Apply|Take a Step','apply generate datafile tube',{g:'Solve and study'});
+add('sweep','tool','Design','Sweep a parameter',2,10,'new','Run a set of cases and read the table.','Choose a parameter|Set the range|Run in parallel|Read the table|Export CSV','study sweep parallel case queue',{g:'Solve and study'});
+add('limit','tool','Design','Find a limit by bracketing',3,8,'have','Bracket the Bond number where a surface touches or breaks away.','Choose the event|Set the bracket|Run|Read the bracket','limit search critical fill bond bracket',{g:'Solve and study',split:1});
+add('study-family','tool','Design','Study families and the case queue',3,7,'have','Repeat a limit over several geometries, and queue the cases.','Choose a second parameter|Run the family|Queue cases|Read what failed','family queue case study limit',{g:'Solve and study',split:1});
+add('regime','tool','Design','Regime maps',3,10,'new','Map which shapes exist over two parameters.','Choose axes|Run a coarse map|Refine a boundary|Read the legend','regime map study',{g:'Solve and study'});
+add('results','tool','Design','Read results and reports',2,7,'new','Read volumes, pressures and moments, and export a report.','Open Report|Read volumes and moments|Compare two runs|Export','results report moments pressure',{g:'Solve and study'});
+add('sequences','tool','Design','Play saved surfaces and read curvature',2,6,'have','Step through saved surfaces and colour them by curvature.','Open a sequence|Play and find gaps|Show curvature|Open the read-only viewer','sequence play curvature viewer saved',{g:'Solve and study',split:1});
+add('export-solid','tool','Design','Export a solid STL',1,5,'have','Preview, check and save a closed STL.','Open the preview|Read the checks|Choose units|Save','stl export solid print cfd',{g:'Solve and study',split:1});
+// Tools: Editor
+add('editor-first-datafile','tool','Editor','Complete a cube datafile',1,8,'have','Fill in two blanks and check them with a separate engine.','Read the sections|Fill the dimension|Fill the volume|Check','datafile vertices edges faces bodies',{g:'Datafiles'});
+add('editor-repair','tool','Editor','Diagnose and repair a datafile',2,8,'have','Find a broken vertex reference with Problems and fix it.','Open Problems|Go to the line|Fix it|Check repair','datafile error problems',{g:'Datafiles'});
+add('editor-nav','tool','Editor','Outline, math view and find',1,6,'new','Move through a long datafile and read its formulas.','Outline|Go to definition|Math view|Find in files','editor outline math search',{g:'Datafiles'});
+add('constraints','tool','Editor','Write constraints and energy integrals',3,15,'new','Put a contact line on a wall and give it wetting energy.','Write a level set|Attach edges|Write the energy integrand|Check with a known drop','constraint energy content integral wetting',{g:'Physics by hand'});
+add('quantities','tool','Editor','Named quantities and methods',3,12,'new','Measure or constrain anything the engine can integrate.','Declare a quantity|Info only or fixed|Combine methods|Read its value','quantity method instance',{g:'Physics by hand'});
+// Tools: Agent and research
+add('agent','tool','Agent','Work with the agent',1,6,'new','Ask, let it point, approve a plan and set what it may do.','Ask a question|Follow a highlight|Read a plan|Set Agent may','agent chat consent plan mcp',{g:'Agent and research'});
+add('research','tool','Agent','Research projects and evidence',3,12,'new','Set a target, record assumptions and keep replayable results.','Open a project|Set a gate|Record evidence|Replay in the CLI','research evidence target provenance',{g:'Agent and research'});
+// Problems
+const P_=(id,title,lv,min,st,sum,out,glyph,g,tags='',x={})=>add(id,'problem',x.ws||'Design',title,lv,min,st,sum,out,tags,{glyph,g,...x});
+P_('sessile','Drop on a flat plate',1,10,'new','Volume, contact angle and gravity set the height and footprint.','Start from the template|Set volume and angle|Solve|Compare with a spherical cap at zero gravity|Add gravity','sessile','Drops','sessile drop template 01 mound');
+P_('pendant','Hanging drop and when it falls',2,14,'new','Raise the load until the drop has no stable shape.','Start from the template|Solve at low load|Raise the load|Check stability at each step','pendant','Drops','pendant drop stability template 02');
+P_('inclined','Drop on a tilted plate',2,12,'new','Tilt gravity and see the front and back contact lines differ.','Tilt gravity|Solve|Read the asymmetry|Know what a fixed angle cannot show','inclined','Drops','inclined template 03');
+P_('spinning','Spinning ring of liquid',3,12,'new','Balance rotation against surface tension.','Read the energy|Set the spin|Solve|Find where it opens','spin','Drops','rotating ringblob spin',{ws:'Evolve'});
+P_('bridge','Liquid bridge between plates, rods or spheres',2,12,'new','Solve a bridge and read its force and neck.','Choose a template|Set the gap|Solve|Read the neck and force','bridge','Bridges and joints','plate rod sphere bridge template 05 06 07');
+P_('solder','Solder joint',2,12,'new','Shape and restoring force of a solder column.','Start from the template|Offset the pads|Solve|Read the force','solder','Bridges and joints','solder column template 08');
+P_('p5-elliptic','End drop in an elliptic tube',2,25,'have','Set up the tube, complete its datafile, solve and check the result.','Tour the design|Complete the datafile|Solve at V* = 0.5|Check against the report','tube','Tubes and channels','elliptic tube problem 5 collicott');
+P_('aae518','Project 5 course',3,60,'have','The full elliptic-tube project with its five datafiles.','Five datafiles|Drop and slug|Compare energies|Report','tube','Tubes and channels','aae518 project5');
+P_('channel','Capillary channel',2,14,'new','Find how far liquid wicks along a groove or stadium tube.','Choose a cross-section|Set the angle|Solve|Compare fill cases','channel','Tubes and channels','channel stadium critical');
+P_('corner','Liquid in a corner',3,12,'new','See when a wedge wets without limit (Concus–Finn).','Set the wedge and angle|Predict|Solve below and above|Read the difference','corner','Tubes and channels','corner concus finn wedge critical wetting');
+P_('tank','Propellant tank at low gravity',2,16,'new','Where the liquid sits, and where the gas goes.','Configure a tank|Fill it|Set a low Bond number|Solve|Read the mass center','tank','Tanks','tank propellant template 09 13');
+P_('vanes','Tank with vanes',3,18,'new','Add zero-thickness vanes and check liquid reaches the outlet.','Add a vane|Set the gap|Solve|Check wetted area','vane','Tanks','vane pmd template 15');
+P_('bubble','Bubble in a tank',2,12,'new','Move the gas instead of the liquid, and find where it settles.','Place the gas|Solve|Shift gravity|Find the crossing','bubble','Tanks','bubble gas template 11');
+P_('catenoid','Soap film between two rings',1,10,'new','Stretch a catenoid until the film breaks.','Load the film|Raise the rings|Solve|Check stability near the limit','film','Films and foams','catenoid soap film template 14 cat',{ws:'Evolve'});
+P_('double','Two or more bubbles',2,10,'new','Solve touching bubbles and check the 120 degree junctions.','Load two bubbles|Solve|Check the junction angles|Read pressures','foam','Films and foams','double bubble template 12',{ws:'Evolve'});
+P_('foam','Periodic foam',3,14,'new','Solve Kelvin\'s foam on a torus.','Read the torus model|Solve|Compare energies|Shear the cell','foam','Films and foams','torus twointor foam kelvin',{ws:'Evolve'});
+P_('layers','Two liquids in layers',2,12,'new','Stack two liquids with an interface between them.','Start from the template|Set pair tensions|Solve|Read each volume','layers','Drops','two layer template 10');
+// Fix something
+const F_=(id,ws,title,sum,out,tags)=>add(id,'fix',ws,title,1,3,'new',sum,out,tags,{g:ws});
+F_('fix-up','Evolve','Energy goes up or the surface jumps','Usually the motion scale is too large, or the start is far from settled.','Check the scale|Undo|Turn on optimizing scale|Run a few steps','energy increase scale blow up');
+F_('fix-vol','Evolve','Volume does not hold','Check the target, the residual and the body faces.','Read the volume residual|Check face orientation|Check the wall integral','volume residual drift');
+F_('fix-spike','Evolve','Spikes or slivers in the mesh','Clean the mesh before you run on.','Find the worst facets|Remove short edges|Equiangulate|Run again','spike sliver mesh bad');
+F_('fix-hess','Evolve','Hessian step fails or makes it worse','You are likely far from a minimum, or the model has gap energy.','Read the message|Run gradient steps first|Try Hessian seek|Check for gap energy','hessian not positive definite newton fail');
+F_('fix-refine','Evolve','The answer changes when I refine','The mesh is still too coarse for the value you quote.','Record the value|Refine and settle|Compare three levels|Use the Convergence panel','refine converge mesh independence');
+F_('fix-load','Editor','A datafile will not load','Go to the first error and work down.','Open Problems|Fix the first error|Check again','error parse load datafile');
+F_('fix-gen','Design','A design will not generate','Checks name the feature that blocks it.','Open Checks|Go to the feature|Fix and generate again','generate checks error design');
+F_('fix-wall','Design','Liquid passes through a wall','The surface is missing a wall constraint, or the mesh is coarse near it.','Cut a section|Check assigned walls|Refine near the wall','wall constraint penetrate');
+const PATHS=[
+ {id:'start',title:'Start here',sum:'From your first run to a solved drop.',ls:['evolve-first-run','evolve-predict','evolve-transfer','design-tour','tube-first-step','sessile']},
+ {id:'fluids',title:'Fluid models in Design',sum:'Geometry, physics, solve and report.',ls:['sketch','solid','fluid','loads','mesh-target','sweep','results']},
+ {id:'studies',title:'Forms, studies and export',sum:'Tank forms and cavities, mesh targets, limits, playback and STL.',ls:['tank-form','cavity','spin','mesh-target','limit','study-family','sequences']},
+ {id:'trust',title:'Results you can trust',sum:'Mesh, convergence and stability.',ls:['converge','refine','fix-refine','stability','hessian-step','eigenmodes']},
+ {id:'files',title:'Datafiles by hand',sum:'Read, repair and write the engine\'s own language.',ls:['editor-first-datafile','editor-repair','editor-nav','constraints','quantities','console']},
+ {id:'limits',title:'Stability and limits',sum:'Where shapes stop existing.',ls:['stability','pendant','corner','catenoid','limit','regime']},
+ {id:'lowg',title:'Low-gravity tanks',sum:'Tanks, vanes, bubbles and spin.',ls:['tank','loads','bubble','vanes','limit']},
+ {id:'auto',title:'Agents and research',sum:'Get help, automate and keep evidence.',ls:['agent','console','sweep','research']}];
+const by=id=>L.find(l=>l.id===id);
+/* what to do first; the format calls this "prerequisites" */
+const PRE={'evolve-predict':['evolve-first-run'],'evolve-transfer':['evolve-first-run'],converge:['evolve-first-run'],stability:['evolve-first-run','converge'],'hessian-step':['converge'],eigenmodes:['stability'],'hessian-opts':['hessian-step'],refine:['evolve-first-run'],topology:['refine'],console:['evolve-first-run'],solid:['sketch'],params:['design-tour'],fluid:['design-tour'],loads:['fluid'],spin:['loads'],'mesh-target':['refine'],'tube-first-step':['design-tour'],sweep:['tube-first-step'],limit:['sweep'],'study-family':['limit'],regime:['sweep'],results:['tube-first-step'],sequences:['results'],cavity:['cad'],'editor-repair':['editor-first-datafile'],constraints:['editor-first-datafile'],quantities:['constraints'],research:['agent','sweep'],sessile:['tube-first-step'],pendant:['sessile','stability'],inclined:['sessile'],spinning:['spin'],bridge:['sessile'],solder:['bridge'],'p5-elliptic':['tube-first-step'],aae518:['p5-elliptic'],channel:['sessile'],corner:['channel'],tank:['tank-form'],vanes:['tank'],bubble:['tank'],double:['evolve-first-run'],foam:['double'],layers:['sessile']};
+const nextOf=id=>{const p=PATHS.find(p=>p.ls.includes(id)&&p.ls.at(-1)!==id);return p&&by(p.ls[p.ls.indexOf(id)+1])};
+/* ---- Controls in the mock app. what/when come from gui/help/controls.json where an entry exists ---- */
+const T={
+ 'evolve.step':['Step','Evolve','Runs one iteration (F10).','Use to watch a single move before a longer run.','engine.stepSucceeded'],
+ 'evolve.run':['Run','Evolve','Runs the number of iterations beside it (F5).','Use to settle a surface.','engine.runSucceeded'],
+ 'evolve.runCount':['Run count','Evolve','The iteration count Run uses.','',''],
+ 'evolve.refine':['Refine','Evolve','Subdivides the whole mesh once (Ctrl+R).','Use after a run settles, then run again.','engine.refineSucceeded'],
+ 'evolve.stop':['Stop','Evolve','Requests a safe stop (Shift+F5).','',''],
+ 'evolve.viewport':['Viewport','Evolve','Shows the live surface the engine published.','',''],
+ 'evolve.modelTree':['Model tree','Evolve','Lists the bodies, constraints and quantities.','',''],
+ 'evolve.inspector':['Inspector','Evolve','Shows the published engine values.','',''],
+ 'evolve.consoleInput':['Command input','Evolve','Type an engine command; Enter sends it.','','engine.commandSucceeded'],
+ 'evolve.panelInspector':['Inspector tab','Evolve','Shows the Inspector panel.','',''],
+ 'evolve.panelStability':['Stability tab','Evolve','Shows the Stability panel: Classify, Modes, Perturb and λ_min.','',''],
+ 'stability.classify':['Classify point','Evolve','Takes three Newton steps from a saved copy, reports the Hessian inertia and the lowest eigenvalues, and puts the surface back.','Use after a solve converges, to learn what kind of point it is.','engine.commandSucceeded'],
+ 'analysis.hessian':['Hessian step','Evolve','Takes one Newton step using the engine\'s energy Hessian.','Use close to a minimum, after gradient iterations have settled.','engine.commandSucceeded'],
+ 'analysis.eigenprobe':['Eigenvalue probe','Evolve','Reports Hessian inertia around a probe value.','Use on a converged surface to test stability.','engine.commandSucceeded'],
+ 'workspace.evolve':['Evolve','','Opens the Evolve workspace.','','workspace.Evolve'],
+ 'workspace.editor':['Editor','','Opens the Editor workspace.','','workspace.Editor'],
+ 'workspace.design':['Design','','Opens the Design workspace.','','workspace.Design'],
+ 'design.ribbonTabs':['Ribbon tabs','Design','Chooses a task: design, fluid, mesh, study, results.','',''],
+ 'design.placeFluid':['Place fluid','Design','Fills a region of the design with liquid.','Use once the walls are closed.','design.valueChanged'],
+ 'design.assignContact':['Contact angle','Design','Sets the wetting angle on the selected walls.','','design.valueChanged'],
+ 'design.browser':['Browser','Design','Lists the design\'s features.','',''],
+ 'design.properties':['Properties','Design','Edits the selected feature.','',''],
+ 'design.parameter:volume':['Volume field','Design','The liquid volume of the selected fluid.','','design.valueChanged'],
+ 'design.parameter:theta':['Contact angle field','Design','The contact angle in degrees.','','design.valueChanged'],
+ 'design.viewport':['Design viewport','Design','Shows the design and its generated mesh.','',''],
+ 'design.applyOpenEvolve':['Apply and open Evolve','Design','Loads the generated datafile into the live engine.','Use after Checks pass.','evolve.appliedDocumentShown'],
+ 'editor.projectTree':['Project','Editor','Files beside the current document.','',''],
+ 'editor.source':['Source','Editor','The open datafile.','',''],
+ 'editor.problems':['Problems','Editor','Lists the diagnostics of the current document.','',''],
+ 'editor.applyOpenEvolve':['Apply and open Evolve','Editor','Loads this document into the live engine.','','evolve.appliedDocumentShown']};
+const VALS={total_energy:'Total energy','bodies[1].volume':'Body 1 volume','bodies[1].pressure':'Body 1 pressure',volume_residual:'Volume residual','counts.facets':'Facets','stability.lowest':'Lowest eigenvalue'};
+/* ---- Tutorials that play in this mockup ---- */
+const PLAY={
+ stability:{title:'Hessian tools: is this surface stable?',steps:[
+  {kind:'read',title:'What the Hessian tells you',text:'The gradient says which way is downhill. The Hessian says what kind of flat spot you have reached: a minimum, a saddle, or something in between.',target:'evolve.viewport',ws:'Evolve'},
+  {kind:'action',title:'Settle the surface first',text:'The Hessian only means something at a converged surface. Choose Run.',target:'evolve.run',ws:'Evolve',complete:'engine.runSucceeded',success:'The energy has nearly stopped changing.',hints:['Run is in the toolbar, beside the iteration count.']},
+  {kind:'action',title:'Open Stability',text:'The Hessian tools for a settled surface are in the Stability panel.',target:'evolve.panelStability',ws:'Evolve',complete:'target.activated',success:'Classify reports the verdict. Modes and Perturb come later.'},
+  {kind:'quiz',title:'Before you press it',text:'Classify will report the lowest eigenvalue.',target:'stability.classify',ws:'Evolve',panel:'stability',quiz:{type:'single',question:'If the lowest eigenvalue is negative, the surface is',choices:[{text:'a stable minimum',feedback:'A minimum has no negative eigenvalue: every small move costs energy.'},{text:'a saddle: some small move lowers its energy',correct:true},{text:'not converged',feedback:'Convergence is about the gradient. A converged surface can still be a saddle.'}],explanation:'The eigenvector shows which move lowers the energy.'}},
+  {kind:'action',title:'Classify the point',text:'Choose Classify point. It works from a saved copy and puts your surface back.',target:'stability.classify',ws:'Evolve',panel:'stability',complete:'target.activated',success:'Minimum: no negative eigenvalues. The verdict is advisory; the numbers are the engine\'s.'},
+  {kind:'try',title:'Finish with a Newton step',text:'Near a minimum, one Hessian step does the work of many iterations.',target:'analysis.hessian',ws:'Evolve',panel:'stability',try:{goal:'Take a Hessian step and bring the energy change below 1e-8.',criteria:[{event:'analysis.hessian',label:'a Hessian step finished',wrong:'No Hessian step yet.'}]}},
+  {kind:'recap',title:'You can now test stability',text:'Settle, classify, then trust or perturb.'}]},
+ 'evolve-first-run':{title:'First run in Evolve',steps:[
+  {kind:'tour',title:'Where things are',text:'Three stops.',ws:'Evolve',stops:[{target:'evolve.viewport',title:'Viewport',text:'The surface, as the engine last published it.'},{target:'evolve.inspector',title:'Inspector',text:'The engine\'s numbers.'},{target:'evolve.consoleInput',title:'Console',text:'Every button sends a command you could type here.'}]},
+  {kind:'action',title:'Take one iteration',text:'Choose Step.',target:'evolve.step',ws:'Evolve',complete:'engine.stepSucceeded',success:'The energy fell a little.'},
+  {kind:'predict',title:'Predict ten more',text:'Record what you expect, then choose Run.',target:'evolve.run',ws:'Evolve',predict:{question:'After ten iterations, the total energy will',choices:['decrease','increase','stay the same'],right:'decrease',explain:'Each iteration moves the vertices down the energy gradient.'}},
+  {kind:'recap',title:'First run complete',text:'You stepped, ran and read the energy.'}]}};
+const $=s=>document.querySelector(s), h=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const IC={search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',book:'<path d="M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2zM12 6v14"/>',play:'<path d="M6 4l14 8-14 8z"/>',target:'<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',bot:'<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/>',pen:'<path d="M4 20l4-1L20 7l-3-3L5 16z"/>',check:'<path d="M5 13l4 4L19 7"/>',up:'<path d="M6 15l6-6 6 6"/>',down:'<path d="M6 9l6 6 6-6"/>',home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',tool:'<path d="M14 6a5 5 0 006 6l-9 9-4-4 9-9a5 5 0 00-2-2z"/>',drop:'<path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/>',route:'<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 19h8a4 4 0 000-8H9a3 3 0 010-6h8"/>',fix:'<path d="M12 3l10 18H2zM12 10v5M12 18v.5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>',file:'<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>',step:'<path d="M5 4v16M9 4l11 8-11 8z"/>',refine:'<path d="M3 3h18v18H3zM3 3l18 18M21 3L3 21"/>',stop:'<rect x="5" y="5" width="14" height="14"/>',map:'<path d="M4 6h16M4 12h16M4 18h16"/>',pause:'<path d="M8 5v14M16 5v14"/>',rec:'<circle cx="12" cy="12" r="6" fill="currentColor"/>',copy:'<rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24">${IC[n]||''}</svg>`;
+const W='stroke="var(--mu)"',Q='stroke="var(--ac)" fill="color-mix(in srgb,var(--ac) 22%,transparent)"';
+const GL={sessile:`<path ${W} d="M4 34h50"/><path ${Q} d="M14 34c0-22 30-22 30 0z"/>`,pendant:`<path ${W} d="M4 6h50"/><path ${Q} d="M18 6c2 12-3 14 1 22 4 8 16 8 20 0 4-8-1-10 1-22z"/>`,inclined:`<path ${W} d="M4 12l50 22"/><path ${Q} d="M15 17c4-13 28-8 27 11z"/>`,spin:`<path ${W} stroke-dasharray="3 3" d="M29 3v34"/><ellipse ${Q} cx="14" cy="20" rx="9" ry="7"/><ellipse ${Q} cx="44" cy="20" rx="9" ry="7"/>`,bridge:`<path ${W} d="M8 6h42M8 34h42"/><path ${Q} d="M16 6c8 10 8 18 0 28h26c-8-10-8-18 0-28z"/>`,solder:`<path ${W} d="M14 6h30M8 34h30"/><path ${Q} d="M19 6c-6 9-8 18-6 28h20c2-10 6-18 6-28z"/>`,tube:`<path ${W} d="M4 8h50M4 32h50"/><path ${Q} d="M4 8h26c-9 8-9 16 0 24H4z"/>`,channel:`<path ${W} d="M8 6v28h42V6"/><path ${Q} d="M8 34V14c8 14 34 14 42 0v20z"/>`,corner:`<path ${W} d="M8 4v31h44"/><path ${Q} d="M8 8c2 18 10 25 38 27H8z"/>`,tank:`<rect ${W} x="13" y="2" width="32" height="36" rx="16"/><path ${Q} d="M13 20c6 8 26 8 32 0 0 24-32 24-32 0z"/>`,vane:`<rect ${W} x="13" y="2" width="32" height="36" rx="16"/><path ${Q} d="M29 5c1 14 6 18 15 17-2 20-28 20-30 0 9 1 14-3 15-17z"/><path ${W} d="M29 5v32"/>`,bubble:`<circle ${W} cx="29" cy="20" r="17"/><circle ${Q} cx="33" cy="15" r="8"/>`,film:`<ellipse ${W} cx="29" cy="6" rx="18" ry="4"/><ellipse ${W} cx="29" cy="34" rx="18" ry="4"/><path stroke="var(--ac)" d="M11 6c8 10 8 18 0 28M47 6c-8 10-8 18 0 28"/>`,foam:`<path ${Q} d="M29 7a14 14 0 100 25 14 14 0 100-25z"/><path stroke="var(--ac)" d="M29 7v25"/>`,layers:`<path ${W} d="M10 4v32h38V4"/><path ${Q} d="M10 22h38v14H10z"/><path stroke="var(--wa)" d="M10 12c10 3 28 3 38 0"/>`};
+const KIND={read:['Read','Explain'],tour:['Tour','Explain'],recap:['Recap','Explain'],action:['Do it','Practise'],try:['Try it','Practise'],challenge:['Challenge','Practise'],quiz:['Quiz','Ask'],predict:['Predict','Ask'],blank:['Fill in','Datafile'],repair:['Repair','Datafile']};
+const KW={read:'Text beside a control',tour:'Several stops, one after another',recap:'What was learned, and what is next',action:'The learner uses one control',try:'A goal, measured from engine values',challenge:'Several operations without help',quiz:'Choice, number, sentence or a click in the viewport',predict:'Guess, run, then compare',blank:'Gaps in a datafile, checked by the engine',repair:'Find and fix a planted fault'};
+const S={view:'learn',ws:'Evolve',panel:'inspector',rib:'FLUID',e:3.1416,runs:0,vol:'2.0',th:'60',cls:false,log:['cube energy placeholder','[execution 4 completed: ok at READY_MAIN]'],marks:false,
+ nav:'home',sel:'stability',q:'',fw:'All',lv:0,own:false,help:'stability.classify',mine:[],
+ play:null,
+ mk:{tab:'steps',i:1,menu:false,more:false,json:false,doc:null}};
+S.log=['Enter command: g 10','  9. area: 3.14182 energy: 3.14160 scale: 0.21','[execution 4 completed: ok at READY_MAIN]'];
+S.mk.doc={title:'Settle a drop, then test it',sum:'Run a drop to rest and check that it is stable.',cat:'tool',ws:'Evolve',lv:'2',practice:'fe/mound.fe',tags:'stability, run',steps:[
+ {kind:'read',title:'Before you start',text:'A drop at rest has the least energy for its volume.',target:'evolve.viewport'},
+ {kind:'action',title:'Settle the drop',text:'Choose Run and watch the energy.',target:'evolve.run',complete:'engine.runSucceeded',success:'The energy has nearly stopped changing.',hints:['Run is in the toolbar.']},
+ {kind:'quiz',title:'Read the number',text:'Look at the Inspector.',target:'evolve.inspector',quiz:{type:'single',question:'Which value must stay fixed while the drop settles?',choices:[{text:'Total energy',feedback:'Energy falls as it settles.'},{text:'Body 1 volume',correct:true}],explanation:'Volume is the constraint.'}}]};
+let drag=null;
+function dome(){ if(dome.c)return dome.c; const n=30,m=9,f=[];const pr=(a,b)=>{const r=Math.sin(b),x=r*Math.cos(a),y=r*Math.sin(a),z=(Math.cos(b)-Math.cos(1.25))*1.05;return[210+190*x,215+62*y-165*z,y]};
+ for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=i/n*6.2832,A=(i+1)/n*6.2832,b=j/m*1.25,B=(j+1)/m*1.25;const p=[pr(a,b),pr(A,b),pr(A,B),pr(a,B)];f.push([p.reduce((s,q)=>s+q[2],0),p])}
+ f.sort((a,b)=>a[0]-b[0]);
+ return dome.c=`<svg viewBox="0 0 420 290" style="width:68%;max-height:86%">`+f.map(([d,p])=>{const P=p.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1));return`<path d="M${P[0]}L${P[1]}L${P[2]}L${P[3]}ZM${P[0]}L${P[2]}" fill="var(--facet)" stroke="var(--wire)" stroke-width=".7"/>`}).join('')+'</svg>'}
+const tb=(t,i,x,c='')=>`<button class="b ${c}" data-t="${t}">${ic(i)}${x}</button>`;
+function app(){
+ const w=S.ws,right=S.view==='maker'||S.view==='agent'?430:0;
+ let o=`<div class="app" id="app" style="right:${right}px"><div class="top"><span style="width:30px;text-align:center;color:var(--ac)">${ic('drop')}</span>`+['Evolve','Editor','Design'].map(x=>`<button class="w ${w===x?'on':''}" data-t="workspace.${x.toLowerCase()}">${x}</button>`).join('');
+ o+=(right?['File','Edit','View','Help']:['File','Edit','View','Model','Evolve','Mesh','Design','Analysis','Scripts','History','Window','Help']).map(x=>`<span class="m">${x}</span>`).join('')+`<span class="sp"></span><button class="b ${S.view==='learn'?'on':''}" data-a="view" data-x="learn">${ic('book')}Learn</button><button class="b q" data-a="view" data-x="agent">${ic('bot')}Agent</button><span class="b q">${ic('search')}Search actions</span></div>`;
+ if(w==='Evolve'){
+  const R=(k,v,l)=>`<div class="row" data-v="${k}"><span>${l||VALS[k]}</span><span>${v}</span></div>`;
+  o+=`<div class="tb">${tb('evolve.step','step','Step')}<span class="mu">Run count</span><input class="f" style="width:62px;text-align:right" value="10" data-t="evolve.runCount">${tb('evolve.run','play','Run','p')}${tb('evolve.stop','stop','Stop')}${tb('evolve.refine','refine','Refine')}<span class="mu" style="margin-left:10px">Live model</span><b>mound.fe</b></div><div class="body"><div class="dock" style="width:190px" data-t="evolve.modelTree"><div class="dh">Model tree</div>${[['mound.fe','soapfilm'],['Parameters','4'],['Constraints','1'],['Bodies','1'],['Vertices',S.view?'541':''],['Facets','1024']].map(r=>`<div class="row"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div><div style="flex:1;display:flex;flex-direction:column;min-width:0"><div class="vp" data-t="evolve.viewport">${dome()}</div><div class="con"><div class="dh" style="background:none">Console <span class="mu" style="font-weight:400">History</span></div><pre>${h(S.log.slice(-4).join('\n'))}</pre><div class="in"><span style="color:var(--ac)">&gt;</span><input class="f" data-t="evolve.consoleInput" placeholder="Enter an Evolver command"></div></div></div><div class="dock r" style="width:272px"><div class="seg" style="padding:2px 6px;background:var(--rai)"><button class="${S.panel==='inspector'?'on':''}" data-t="evolve.panelInspector">Inspector</button><button class="${S.panel==='stability'?'on':''}" data-t="evolve.panelStability">Stability</button></div>`;
+  o+=S.panel==='inspector'?`<div data-t="evolve.inspector" style="padding:6px 0;flex:1">${R('total_energy',S.e.toFixed(8))}${R('volume_residual','0')}<div class="row st" style="margin-top:8px">Body 1</div>${R('bodies[1].volume','2.0943951','Volume')}${R('bodies[1].pressure','1.9999871','Pressure')}<div class="row st" style="margin-top:8px">Model and topology</div>${R('counts.facets','1024')}</div>`
+   :`<div style="padding:10px;display:flex;flex-direction:column;gap:9px;flex:1"><div class="seg"><button class="on">Classify</button><button>Modes</button><button>Perturb</button><button>λ_min</button></div><span class="mu">Works from a saved copy and puts the surface back.</span><button class="b p" data-t="stability.classify">Classify point</button><button class="b" data-t="analysis.eigenprobe">Eigenvalue probe</button><button class="b" data-t="analysis.hessian">Hessian step</button><div data-v="stability.lowest" style="border-top:1px solid var(--bor);padding-top:8px">${S.cls?`<b style="color:var(--ok)">Minimum</b><div class="row" style="padding:3px 0"><span>Lowest eigenvalue</span><span>0.1284</span></div><div class="row" style="padding:0"><span>Negative</span><span>0</span></div>`:'<span class="mu">Not classified yet.</span>'}</div></div>`;
+  o+=`</div></div>`;
+ }else if(w==='Design'){
+  const rb=(t,i,x)=>`<button class="rb" ${t?`data-t="${t}"`:''}>${ic(i)}${x}</button>`;
+  o+=`<div class="rib"><div class="seg" data-t="design.ribbonTabs" style="padding:2px 6px">${['DESIGN','FLUID','MESH','STUDY','RESULTS'].map(x=>`<button class="${S.rib===x?'on':''}" data-a="rib" data-x="${x}">${x}</button>`).join('')}</div><div class="g">${rb('design.placeFluid','drop','Place fluid')}${rb('design.assignContact','route','Contact angle')}${rb('','down','Gravity')}${rb('','refine','Mesh size')}<span style="flex:1"></span><button class="b p" style="align-self:center" data-t="design.applyOpenEvolve">Apply and open Evolve</button></div></div><div class="body"><div class="dock" style="width:200px" data-t="design.browser"><div class="dh">Browser</div>${['Plate','Drop region','Fluid 1','Gravity'].map((x,i)=>`<div class="row" style="${i===2?'background:var(--sel)':''}"><span>${x}</span></div>`).join('')}</div><div class="vp" data-t="design.viewport">${dome()}</div><div class="dock r" style="width:272px" data-t="design.properties"><div class="dh">Properties: Fluid 1</div><div style="padding:10px;display:grid;grid-template-columns:1fr 110px;gap:8px;align-items:center"><span>Volume</span><input class="f" style="text-align:right" data-f="vol" value="${h(S.vol)}" data-t="design.parameter:volume"><span>Contact angle</span><input class="f" style="text-align:right" data-f="th" value="${h(S.th)}" data-t="design.parameter:theta"></div></div></div>`;
+ }else{
+  const src=['// mound.fe: a drop on a plane','<span class="k">PARAMETER</span> angle = 60    <i>// contact angle, degrees</i>','<span class="k">gravity_constant</span> 0','<span class="k">constraint</span> 1','formula: z = 0','<span class="k">vertices</span>','1  0.0 0.0 0.0  constraint 1','2  1.0 0.0 0.0  constraint 1','<span class="k">edges</span>','1  1 2  constraint 1','<span class="k">bodies</span>','1  1 2 3 4 5  <span class="k">volume</span> 2  <span class="k">density</span> 1'];
+  o+=`<div class="tb"><b>mound.fe</b><span style="flex:1"></span><button class="b p" data-t="editor.applyOpenEvolve">Apply and open Evolve</button></div><div class="body"><div class="dock" style="width:190px" data-t="editor.projectTree"><div class="dh">Project</div>${['mound.fe','cube.fe','tankex.fe'].map(x=>`<div class="row"><span>${x}</span></div>`).join('')}</div><div style="flex:1;display:flex;flex-direction:column;min-width:0"><div class="src" data-t="editor.source">${src.map(l=>`<div>${l}</div>`).join('')}</div><div class="con" style="height:90px" data-t="editor.problems"><div class="dh">Problems</div><div class="row mu"><span>No problems found.</span></div></div></div></div>`;
+ }
+ const P=S.play;
+ return o+`<div class="sb"><span style="flex:1">${P?h(P.title)+' · '+(P.i+1)+'/'+P.steps.length:''}</span><span><span style="color:var(--ok)">●</span> Engine ready</span><span>Energy ${S.e.toFixed(6)}</span></div></div>`;
+}
+/* ---- Learn window ---- */
+const mark=l=>S.marks&&l.st==='new'?'<span class="new">to write</span>':'';
+const sg=l=>{const p=l.done?1:l.prog?l.prog[0]/l.prog[1]:0;return `<svg class="sg" viewBox="0 0 18 18" role="img" aria-label="${l.done?'Finished':l.prog?`Step ${l.prog[0]} of ${l.prog[1]}`:'Not started'}">${l.done?'<circle cx="9" cy="9" r="8" fill="var(--ok)"/><path d="M5.4 9.3l2.4 2.4 4.8-5" fill="none" stroke="var(--win)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>':`<circle cx="9" cy="9" r="7" fill="var(--win)" stroke="var(--bor)" stroke-width="2"/>${p?`<circle cx="9" cy="9" r="7" fill="none" stroke="var(--ac)" stroke-width="2" stroke-dasharray="${(44*p).toFixed(1)} 44" transform="rotate(-90 9 9)"/>`:''}`}</svg>`};
+const wsn=l=>l.ws==='Agent'?'All':l.ws, pic=l=>`<span class="pic"><svg viewBox="0 0 58 40">${GL[l.glyph]}</svg></span>`;
+const gh=(t,n)=>`<div class="gh"><h4>${h(t)}</h4><span class="mu">${n||''}</span></div>`;
+const row=l=>`<button class="lr ${S.sel===l.id?'on':''}" data-a="sel" data-x="${l.id}">${sg(l)}<span><span class="t">${h(l.title)}</span>${mark(l)}<br><span class="s">${h(l.sum)}</span></span><span class="rt">${lvl(l.lv)}<span class="mu">${wsn(l)} · ${l.min} min</span></span></button>`;
+const tile=l=>`<button class="${S.sel===l.id?'on':''}" data-a="sel" data-x="${l.id}">${pic(l)}<span class="tx"><span><b style="font-weight:600">${h(l.title)}</b>${mark(l)}</span><span class="meta" style="justify-content:space-between">${lvl(l.lv)}<span class="mu">${l.min} min</span></span></span></button>`;
+const flt=a=>a.filter(l=>(S.fw==='All'||l.ws===S.fw)&&(!S.lv||l.lv===S.lv));
+function groups(a,g){const k=[...new Set(a.map(l=>l.g))];return k.map(x=>{const b=a.filter(l=>l.g===x);return gh(x,b.length)+(g?`<div class="tl">${b.map(tile).join('')}</div>`:b.map(row).join(''))}).join('')||'<p class="mu">Nothing matches these filters.</p>'}
+const filters=(w=1)=>`<div style="display:flex;gap:18px;margin:8px 0 0"><span class="seg" ${w?'':'hidden style="display:none"'}>${['All','Evolve','Design','Editor'].map(x=>`<button class="${S.fw===x?'on':''}" data-a="fw" data-x="${x}">${x}</button>`).join('')}</span><span class="seg">${['Any level','Basic','Intermediate','Advanced'].map((x,i)=>`<button class="${S.lv===i?'on':''}" data-a="lv" data-x="${i}">${i?lvl(i):x}</button>`).join('')}</span></div>`;
+const pathRow=p=>`<div class="path">${p.ls.map(id=>{const l=by(id);return`<button class="${l.done?'y':''} ${S.sel===id?'on':''}" data-a="sel" data-x="${id}">${sg(l)}<span class="x">${h(l.title)}${mark(l)}</span><span class="meta" style="gap:6px">${lvl(l.lv,{bare:1})}<span class="mu">${l.min} min</span></span></button>`}).join('')}</div>`;
+const pathInfo=p=>{const a=p.ls.map(by),d=a.filter(l=>l.done).length;return`${a.length} tutorials · ${a.reduce((s,l)=>s+l.min,0)} min${d?` · ${d} finished`:''}`};
+function results(){
+ const ws=S.q.toLowerCase().split(/\s+/).filter(x=>x.length>1&&!['how','to','the','do','use','my','is','an','of','in','it'].includes(x)).map(x=>x.replace(/s$/,''));
+ const hit=t=>ws.length&&ws.some(x=>t.toLowerCase().includes(x)), sc=l=>ws.filter(x=>(l.title+' '+l.tags).toLowerCase().includes(x)).length*3+ws.filter(x=>l.sum.toLowerCase().includes(x)).length;
+ const a=L.map(l=>[sc(l),l]).filter(x=>x[0]).sort((x,y)=>y[0]-x[0]).slice(0,7).map(x=>x[1]);
+ const c=Object.entries(T).filter(([k,v])=>hit(k+' '+v[0]+' '+v[2])).slice(0,5);
+ return (a.length?`<h4 style="margin-top:0">Tutorials</h4>`+a.map(row).join(''):'')+(c.length?`<h4>Quick guides for controls</h4>`+c.map(([k,v])=>`<button class="lr" data-a="qg" data-x="${k}"><span class="mu">${ic('target')}</span><span><span class="t">${h(v[0])}</span><br><span class="s">${h(v[2])}</span></span><span class="mu">${v[1]||'All'} · 1 min</span></button>`).join(''):'')+`<h4>Not what you need?</h4><button class="b" data-a="askagent">${ic('bot')}Ask the agent to make a tutorial for “${h(S.q)}”</button>`;
+}
+function mainPane(){
+ if(S.q.trim().length>1)return results();
+ const n=S.nav;
+ const c=by('evolve-predict');
+ if(n==='home')return `<h2>Start here</h2><span class="mu">${PATHS[0].sum} ${pathInfo(PATHS[0])}</span>${pathRow(PATHS[0])}${gh('Continue')}<div class="cont"><span style="flex:1"><span style="display:flex;gap:10px"><b style="font-weight:600">${h(c.title)}</b>${lvl(c.lv)}</span><span class="bar" style="display:block"><i style="width:${c.prog[0]/c.prog[1]*100}%"></i></span><span class="mu">Step ${c.prog[0]+1} of ${c.prog[1]} · about 4 min left</span></span><button class="b p" data-a="start" data-x="${c.id}">${ic('play')}Continue</button></div>${gh('For what is open now','mound.fe in Evolve')}${['stability','converge','refine'].map(i=>row(by(i))).join('')}${gh('What do you want to do?')}<div class="ways">${[['tools','tool','Learn a tool','Every workspace, grouped by task.'],['problems','drop','Solve a type of problem','Drops, bridges, tubes, tanks, films and foams.'],['paths','route','Study a topic','Ordered tutorials, from basic to advanced.'],['fix','fix','Fix something that went wrong','Short guides that start from the symptom.']].map(r=>`<button data-a="nav" data-x="${r[0]}">${ic(r[1])}<span><b style="font-weight:600">${r[2]}</b><br><span class="mu">${r[3]}</span></span></button>`).join('')}</div>`;
+ if(n==='tools')return `<h2>Tools</h2>${filters()}${groups(flt(L.filter(l=>l.kind==='tool')))}`;
+ if(n==='problems')return `<h2>Problems</h2><span class="mu">Pick the picture closest to yours.</span>${filters(0)}${groups(L.filter(l=>l.kind==='problem'&&(!S.lv||l.lv===S.lv)),1)}`;
+ if(n==='fix')return `<h2>Fix something</h2><span class="mu">These work on your own model and save a checkpoint first. The same guides are offered from error notices.</span>${groups(L.filter(l=>l.kind==='fix'))}`;
+ if(n==='paths')return `<h2>Topics</h2>`+PATHS.map(p=>`${gh(p.title,pathInfo(p))}<span class="mu">${h(p.sum)}</span>${pathRow(p)}`).join('');
+ return `<h2>My tutorials</h2><span class="mu">Made here, imported, or saved from the agent.</span>${S.mine.length?S.mine.map((m,i)=>`<div class="lr" style="grid-template-columns:20px 1fr 104px auto auto"><span class="mu">${ic(m.by==='Agent'?'bot':'user')}</span><span><span class="t">${h(m.title)}</span><br><span class="s">${h(m.sum)} · ${m.steps.length} steps · by ${m.by}</span></span>${lvl(+m.lv||1)}<button class="b" data-a="editmine" data-x="${i}">${ic('pen')}Edit</button><button class="b" data-a="playmine" data-x="${i}">${ic('play')}Start</button></div>`).join(''):`<div class="cont" style="margin-top:14px"><span style="flex:1"><b style="font-weight:600">Nothing here yet</b><br><span class="mu">Make one by clicking through the app, or ask the agent for one and save it.</span></span><button class="b p" data-a="newmk">${ic('plus')}New tutorial</button><button class="b" data-a="askagent">${ic('bot')}Ask agent</button></div>`}`;
+}
+function detail(){
+ const l=by(S.sel); if(!l||S.nav==='mine')return''; const prob=l.kind==='problem',fx=l.kind==='fix',pre=(PRE[l.id]||[]).map(by),own=fx||S.own&&!prob;
+ return `<div class="dt"><div class="db">${prob?pic(l):''}<h3>${h(l.title)}</h3><span class="meta">${lvl(l.lv,{chip:1})}<span class="mu">${l.ws==='Agent'?'All workspaces':l.ws} · about ${l.min} min</span>${mark(l)}</span><span>${h(l.sum)}</span><h5>You will</h5><ol>${l.out.map(x=>`<li>${h(x)}</li>`).join('')}</ol>${pre.length?`<h5>Before this</h5><div>${pre.map(p=>`<button class="lk" data-a="sel" data-x="${p.id}">${sg(p)}<span class="x">${h(p.title)}</span></button>`).join('')}</div>`:''}<h5>Work on</h5>${fx?'':`<label><input type="radio" name="own" ${own?'':'checked'} data-a="own" data-x=""> A practice copy</label>`}${prob?'<span class="mu">Problem tutorials open their own model.</span>':`<label><input type="radio" name="own" ${own?'checked':''} data-a="own" data-x="1"> My open model, mound.fe</label>`}<span class="mu">${own?'A checkpoint is saved first. Go back to it at any step.':'Your files stay as they are.'}</span></div><div class="df"><button class="b p" data-a="start" data-x="${l.id}">${ic('play')}${l.prog?`Continue at step ${l.prog[0]+1}`:l.done?'Start again':'Start'}</button><button class="b q i" data-a="askagent" title="Ask agent" aria-label="Ask agent">${ic('bot')}</button><span style="flex:1"></span><button class="b q" data-a="copymk" data-x="${l.id}" title="Make my own version">${ic('copy')}Copy and edit</button></div></div>`;
+}
+function learn(){
+ const N=[['home','home','Home'],['tools','tool','Tools',L.filter(l=>l.kind==='tool').length],['problems','drop','Problems',L.filter(l=>l.kind==='problem').length],['paths','route','Topics',PATHS.length],['fix','fix','Fix something',L.filter(l=>l.kind==='fix').length]];
+ return `<div class="win"><div class="wt">${ic('book')}<b>Learn</b><span class="sp"></span><button class="b q i" data-a="view" data-x="help" aria-label="Close">${ic('x')}</button></div><div class="ws1"><div class="sf">${ic('search')}<input id="q" placeholder="What do you want to do? Try “hessian” or “drop on a plate”" value="${h(S.q)}"></div></div><div class="wb"><div class="nav">${N.map(n=>`<button class="${S.nav===n[0]&&!S.q?'on':''}" data-a="nav" data-x="${n[0]}">${ic(n[1])}${n[2]}<span class="n">${n[3]||''}</span></button>`).join('')}<div class="cap">Yours</div><button class="${S.nav==='mine'&&!S.q?'on':''}" data-a="nav" data-x="mine">${ic('user')}My tutorials<span class="n">${S.mine.length||''}</span></button><span class="sp"></span><button class="b" style="height:28px" data-a="newmk">${ic('plus')}New tutorial</button><button class="b q" data-a="toast" data-x="Opens a file picker for a .evtutorial file or a tutorial folder.">Import...</button></div><div class="mn" id="mn">${mainPane()}</div><div id="dt" style="display:flex">${detail()}</div></div></div>`;
+}
+/* ---- Coach ---- */
+const cur=()=>S.play&&S.play.steps[S.play.i];
+const tgt=()=>{const s=S.view==='maker'&&!S.play?S.mk.doc.steps[S.mk.i]:cur();if(!s)return;const st=S.play?S.play.stop||0:0;return s.kind==='tour'?(s.stops?.[st]?.target||s.target):s.target};
+function start(title,steps,back){S.play={title,steps:JSON.parse(JSON.stringify(steps)),i:0,stop:0,back:back||S.view,seen:[]};if(back!=='maker'&&S.view!=='agent')S.view='play';enter()}
+function enter(){const P=S.play,s=cur();P.fb=null;P.ok=['read','recap','tour'].includes(s.kind);P.choice=null;P.guess=null;P.seen=[];P.hint=0;const t=tgt();if(s.panel)S.panel=s.panel;else if(t==='stability.classify'||/^analysis\./.test(t||''))S.panel='stability';else if(t==='evolve.inspector')S.panel='inspector';render()}
+function activity(s,edit){
+ const P=S.play||{};
+ if(s.kind==='tour'){const x=s.stops?.[P.stop||0];return x?`<p><b>${h(x.title)}</b> ${h(x.text)}</p><span class="mu">Stop ${(P.stop||0)+1} of ${s.stops.length}</span>`:'<span class="mu">Add a stop in the panel.</span>'}
+ if(s.kind==='quiz'){const q=s.quiz;let o=`<b>${h(q.question)}</b>`;
+  if(q.type==='single'||q.type==='multi')return o+`<div>${q.choices.map((c,i)=>`<button class="opt ${(P.choice||[]).includes(i)?'sel':''}" ${edit?'':`data-a="choose" data-x="${i}"`}>${h(c.text)||'…'}${edit&&c.correct?' <span style="color:var(--ok)">✓</span>':''}</button>`).join('')}</div>`;
+  if(q.type==='numeric')return o+`<input class="f" id="num" placeholder="Number">${q.units?h(q.units):''}`;
+  if(q.type==='hotspot')return o+'<span class="mu">Click in the ringed viewport.</span>';
+  return o+`<p>${h(q.text||'').replace(/\{\{(.*?)\}\}/g,'<input class="f" id="num" style="width:90px;display:inline-block;min-height:24px;padding:1px 6px">')}</p>`}
+ if(s.kind==='predict'){const p=s.predict;return `<b>${h(p.question)}</b><div>${['decrease','increase','stay the same'].map(c=>`<button class="opt ${P.guess===c?'sel':''}" ${edit?'':`data-a="guess" data-x="${c}"`}>${c}</button>`).join('')}</div>`}
+ if(s.kind==='try')return `<b>${h(s.try.goal)}</b><div>${s.try.criteria.map(c=>`<div class="mu">○ ${h(c.label||(VALS[c.value]||c.event||'value')+' '+(c.op||'')+' '+(c.num||''))}</div>`).join('')}</div>`;
+ if(s.kind==='challenge')return `<div>${s.challenge.operations.map((c,i)=>`<div style="color:var(${i<P.seen?.length?'--ok':'--mu'})">${ic(i<P.seen?.length?'check':'rec')} ${h(c.label||c.event)}</div>`).join('')}</div>`;
+ if(s.kind==='blank')return `<div>${s.exercise.blanks.map(b=>`<div class="mu">Blank: ${h(b.label||b.solution)}</div>`).join('')||'<span class="mu">No blanks yet.</span>'}</div>`;
+ if(s.kind==='repair')return `<span class="mu">${h(s.repair.document)}: one fault to find.</span>`;
+ return '';
+}
+function card(){
+ const edit=S.view==='maker'&&!S.play,P=S.play,D=S.mk.doc,s=edit?D.steps[S.mk.i]:cur(); if(!s)return'';
+ const i=edit?S.mk.i:P.i,n=edit?D.steps.length:P.steps.length,ta=T[tgt()],away=!edit&&ta&&ta[1]&&ta[1]!==S.ws,ed=f=>edit?`contenteditable="plaintext-only" data-ce="${f}" data-ph="${f==='title'?'Step title':'What should the learner read?'}" spellcheck="false"`:'';
+ let go='Next',dis=false; if(!edit){ if(s.kind==='quiz'||s.kind==='blank'||s.kind==='repair')go=P.ok?'Next':'Check answer'; else if(s.kind==='try')go=P.ok?'Next':'Check my result'; else dis=!P.ok; if(P.ok&&i===n-1)go='Finish'; }
+ return `<div id="ring" class="${edit?'soft':''}" hidden></div><div id="card"><div class="bar"><i style="width:${(i+1)/n*100}%"></i></div><div class="eb">STEP ${i+1} OF ${n} · ${KIND[s.kind][0].toUpperCase()}<span style="flex:1"></span>${edit?'':`<button class="b q i" data-a="view" data-x="agent" title="Ask agent" aria-label="Ask agent">${ic('bot')}</button><button class="b q i" data-a="toast" data-x="The lesson map, as today: jump back to any earlier step." title="Lesson map" aria-label="Lesson map">${ic('map')}</button><button class="b q i" data-a="quit" title="Close" aria-label="Close tutorial">${ic('x')}</button>`}</div><h3 ${ed('title')}>${h(s.title)}</h3><p ${ed('text')}>${h(s.text)}</p>${activity(s,edit)}${!edit&&s.kind==='recap'&&P.id&&nextOf(P.id)?`<button class="lr" style="grid-template-columns:1fr auto;border:1px solid var(--bor)" data-a="upnext" data-x="${nextOf(P.id).id}"><span><span class="s">Up next</span><br><span class="t">${h(nextOf(P.id).title)}</span></span>${lvl(nextOf(P.id).lv)}</button>`:''}${away?`<button class="b" style="align-self:flex-start" data-t="workspace.${ta[1].toLowerCase()}">Go to ${ta[1]}</button>`:''}${!edit&&P.hint?`<div class="mu">${h((s.hints||['Look at the ringed control.'])[P.hint-1]||'')}</div>`:''}${!edit&&P.fb?`<div class="fb ${P.fb[0]}">${h(P.fb[1])}</div>`:''}<div class="ft">${i?`<button class="b q" ${edit?'':'data-a="back"'}>Back</button>`:''}${!edit&&!P.ok&&(s.hints||[]).length?'<button class="b q" data-a="hint">Hint</button>':''}<span class="sp"></span><button class="go" ${dis?'disabled':''} ${edit?'':'data-a="next"'}>${dis?(s.kind==='predict'&&!P.guess?'Choose one':'Waiting for you'):go}</button></div></div>`;
+}
+function scale(){return $('#stage').getBoundingClientRect().width/1442||1}
+function rectOf(el){const k=scale(),a=el.getBoundingClientRect(),b=$('#stage').getBoundingClientRect();return{x:(a.left-b.left)/k,y:(a.top-b.top)/k,w:a.width/k,h:a.height/k}}
+function place(){
+ const c=$('#card');if(!c)return;const r=$('#ring'),t=tgt(),el=t&&$(`#app [data-t="${CSS.escape(t)}"]`),W0=$('#app').offsetWidth,H0=880,cw=350,ch=c.offsetHeight;
+ let x=(W0-cw)/2,y=(H0-ch)/2; r.hidden=!el;
+ if(el){const q=rectOf(el);Object.assign(r.style,{left:q.x-4+'px',top:q.y-4+'px',width:q.w+8+'px',height:q.h+8+'px'});
+  const o=[[q.x+q.w+16,q.y],[q.x-cw-16,q.y],[q.x,q.y+q.h+16],[q.x,q.y-ch-16]];const ok=o.find(p=>p[0]>=8&&p[0]+cw<=W0-8&&p[1]>=8&&p[1]+Math.min(ch,200)<=H0-8);
+  [x,y]=ok||[q.x+q.w-cw-14,q.y+14];x=Math.max(8,Math.min(x,W0-cw-8));y=Math.max(8,Math.min(y,H0-ch-34));}
+ c.style.left=x+'px';c.style.top=y+'px';
+}
+/* app events: a small stand-in for the engine */
+function fire(t){
+ const ev=T[t]?.[4]||'';
+ if(t==='evolve.step'){S.e=3.1+(S.e-3.1)*.8;S.log.push('Enter command: g 1','[ok at READY_MAIN]')}
+ if(t==='evolve.run'){S.e=3.1+(S.e-3.1)*.05;S.runs++;S.log.push('Enter command: g 10','[ok at READY_MAIN]')}
+ if(t==='evolve.refine')S.log.push('Enter command: r','[ok at READY_MAIN]');
+ if(t==='stability.classify'){S.cls=true;S.log.push('[Classify: Minimum, 0 negative eigenvalues]')}
+ if(t==='analysis.hessian'){S.e=3.1;S.log.push('Enter command: hessian','[ok at READY_MAIN]')}
+ if(t==='evolve.panelStability')S.panel='stability';if(t==='evolve.panelInspector')S.panel='inspector';
+ if(/^workspace\./.test(t))S.ws=T[t][0];
+ if(/applyOpenEvolve/.test(t))S.ws='Evolve';
+ const s=cur(),P=S.play;
+ if(s&&!P.ok){
+  if(s.kind==='action'){const w=s.complete||'target.activated';if((w==='target.activated'&&t===s.target)||w===ev){P.ok=true;P.fb=['ok',s.success||'Done.']}}
+  if(s.kind==='predict'&&ev==='engine.runSucceeded'){if(!P.guess)P.fb=['no','Record a prediction first.'];else if(P.guess===(s.predict.right||'decrease')){P.ok=true;P.fb=['ok','Correct. '+(s.predict.explain||'')]}else P.fb=['no','The engine reports a decrease. '+(s.predict.explain||'')+' Predict again.']}
+  if(s.kind==='try'){P.seen.push(t,ev)}
+  if(s.kind==='challenge'){const op=s.challenge.operations[P.seen.length];if(op&&op.event===ev){P.seen.push(ev);if(P.seen.length===s.challenge.operations.length){P.ok=true;P.fb=['ok','All done, in order.']}}}
+  if(s.kind==='quiz'&&s.quiz.type==='hotspot'&&t===s.target){P.ok=true;P.fb=['ok',s.quiz.explanation||'Correct.']}
+ }
+ render();
+}
+function next(){
+ const P=S.play,s=cur();
+ if(!P.ok){
+  if(s.kind==='quiz'){const q=s.quiz;
+   if(q.type==='single'||q.type==='multi'){const c=P.choice||[];if(!c.length)P.fb=['no','Choose an answer.'];else{const good=q.choices.every((x,i)=>!!x.correct===c.includes(i));P.ok=good;P.fb=good?['ok','Correct. '+(q.explanation||'')]:['no',q.choices[c.find(i=>!q.choices[i].correct)]?.feedback||'Not quite. Try again.']}}
+   else{const v=$('#num')?.value.trim();const good=q.type==='numeric'?v!==''&&Math.abs(+v-+q.answer)<=(+q.tolerance||0):v===String(q.answer||'').trim();P.ok=good&&v!=null;P.fb=P.ok?['ok','Correct. '+(q.explanation||'')]:['no','Not quite. Try again.']}}
+  if(s.kind==='try'){const miss=s.try.criteria.find(c=>c.event&&!P.seen.includes(c.event));P.ok=!miss;P.fb=miss?['no',miss.wrong||'Not yet: '+(miss.label||miss.event)]:['ok','Your result meets the goal.']}
+  if(s.kind==='blank'||s.kind==='repair'){P.ok=true;P.fb=['ok','In the app, a separate engine loads the text and checks it here.']}
+  return render();
+ }
+ if(s.kind==='tour'&&P.stop<(s.stops?.length||1)-1){P.stop++;return render()}
+ if(P.i===P.steps.length-1)return quit(true);
+ P.i++;P.stop=0;enter();
+}
+function quit(done){const b=S.play.back;S.play=null;S.view=b==='play'?'learn':b;if(done)toast('Finished. Progress is saved per skill.');render()}
+function toast(m){clearTimeout(toast.t);S.toast=m;toast.t=setTimeout(()=>{S.toast=null;const e=$('.toast');e&&e.remove()},4200)}
+function quick(t){const v=T[t];const s=[];s.push({kind:'read',title:v[0],text:v[2],target:t});if(v[3])s.push({kind:'read',title:'When to use it',text:v[3],target:t});if(v[4])s.push({kind:'action',title:'Try it now',text:'Use '+v[0]+'.',target:t,complete:'target.activated',success:'That is all it does. The command is in History.'});start('Quick guide: '+v[0],s,S.view==='learn'?'learn':'help');if(v[1])S.ws=v[1];render()}
+/* ---- Control help popover ---- */
+function helpPop(){const t=S.help,v=T[t];if(!v)return'';const rel=L.filter(l=>l.kind==='tool'&&(l.tags+' '+l.title).toLowerCase().split(' ').some(w=>w.length>3&&(v[0]+' '+t).toLowerCase().includes(w))).slice(0,2);
+ return `<div class="pop" id="pop"><div style="display:flex"><b style="flex:1;font-size:14px">${h(v[0])}</b><button class="b q i" data-a="nohelp" aria-label="Close">${ic('x')}</button></div><span>${h(v[2])}</span>${v[3]?`<span class="mu">${h(v[3])}</span>`:''}<button class="b" data-a="qg" data-x="${t}">${ic('play')}Show me here (quick guide)</button>${rel.map(l=>`<button class="b" style="justify-content:flex-start;overflow:hidden" data-a="open" data-x="${l.id}">${ic('book')}<span class="ell">${h(l.title)}</span></button>`).join('')}<div><button class="b q">Manual</button><button class="b q" data-a="view" data-x="agent">Ask agent</button></div></div>`}
+/* ---- Maker ---- */
+const EV=()=>[...new Set(Object.values(T).map(v=>v[4]).filter(Boolean))];
+const EVN={'engine.stepSucceeded':'a Step finishes','engine.runSucceeded':'a Run finishes','engine.refineSucceeded':'a Refine finishes','engine.commandSucceeded':'any command finishes','design.valueChanged':'a design value changes','evolve.appliedDocumentShown':'the design is applied to Evolve','workspace.Evolve':'Evolve is shown','workspace.Editor':'Editor is shown','workspace.Design':'Design is shown','target.activated':'the control is used'};
+const NEW={read:{},recap:{},tour:{stops:[]},action:{complete:'target.activated'},try:{try:{goal:'',criteria:[{value:'total_energy',op:'below',num:''}]}},challenge:{challenge:{operations:[{event:'engine.refineSucceeded',label:'Refine once'},{event:'engine.runSucceeded',label:'Run ten iterations'}]}},quiz:{quiz:{type:'single',question:'',choices:[{text:''},{text:'',correct:true}],explanation:''}},predict:{predict:{value:'total_energy',question:'After the run, the total energy will',right:'decrease',explain:''}},blank:{exercise:{document:'fe/mound.fe',blanks:[]},target:'editor.source'},repair:{repair:{document:'fe/mound.fe',problem:'',explanation:''},target:'editor.problems'}};
+const get=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o), set=(o,p,v)=>{const k=p.split('.'),l=k.pop();k.reduce((a,x)=>a[x]??(a[x]={}),o)[l]=v};
+const I=(p,l,ph='')=>{const s=S.mk.doc.steps[S.mk.i];return`<div class="fl"><label>${l}</label><input class="f" data-b="${p}" value="${h(get(s,p))}" placeholder="${h(ph)}"></div>`};
+const A=(p,l,ph='')=>{const s=S.mk.doc.steps[S.mk.i];return`<div class="fl"><label>${l}</label><textarea class="f" data-b="${p}" placeholder="${h(ph)}">${h(get(s,p))}</textarea></div>`};
+const SEL=(p,l,o)=>{const s=S.mk.doc.steps[S.mk.i],v=get(s,p);return`<div class="fl">${l?`<label>${l}</label>`:''}<select class="f" data-b="${p}" data-r="1">${o.map(x=>{const[a,b]=Array.isArray(x)?x:[x,x];return`<option value="${h(a)}" ${a===v?'selected':''}>${h(b)}</option>`}).join('')}</select></div>`};
+const TG=(p,l,m='target')=>{const v=get(S.mk.doc.steps[S.mk.i],p),n=m==='target'?T[v]?.[0]:VALS[v];return`<div class="fl">${l?`<label>${l}</label>`:''}<div class="tg"><span class="ell" style="flex:1">${v?`<b>${h(n||v)}</b> <span class="mu">${h(T[v]?.[1]||'')}</span>`:'<span class="mu">Nothing picked</span>'}</span>${v&&p==='target'?`<button class="b q i" data-a="clr" data-x="${p}" aria-label="Clear">${ic('x')}</button>`:''}<button class="b" data-a="pick" data-x="${p}" data-m="${m}">${ic('target')}Pick on screen</button></div></div>`};
+const LS=(p,l,item,tpl,btn)=>{const a=get(S.mk.doc.steps[S.mk.i],p)||[];return`<div class="fl"><label>${l}</label>${a.map((x,i)=>`<div class="li"><div style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0">${item(p+'.'+i,x,i)}</div><button class="b q i" data-a="ldel" data-x="${p}.${i}" aria-label="Remove">${ic('x')}</button></div>`).join('')}<button class="b q" style="align-self:flex-start;padding:0 6px" data-a="ladd" data-x="${p}" data-tpl='${h(JSON.stringify(tpl))}'>${ic('plus')}${btn}</button></div>`};
+const raw=(p,x,ph)=>`<input class="f" data-b="${p}" value="${h(x)}" placeholder="${h(ph)}">`;
+function kindForm(s){const k=s.kind;
+ if(k==='tour')return LS('stops','Stops',(p,x)=>TG(p+'.target','')+raw(p+'.title',x.title,'Stop title')+raw(p+'.text',x.text,'What it is for'),{title:'',text:''},'Add stop');
+ if(k==='action')return SEL('complete','Done when',['target.activated',...EV()].filter((x,i,a)=>a.indexOf(x)===i).map(e=>[e,EVN[e]||e]))+A('success','After it works','Explain what they just saw');
+ if(k==='try')return I('try.goal','Goal','What should the result be?')+LS('try.criteria','Measured by',(p,x)=>x.event?raw(p+'.label',x.label,'Label')+SEL(p+'.event','',EV().map(e=>[e,EVN[e]||e])):TG(p+'.value','','value')+`<div style="display:flex;gap:6px"><div style="flex:none;width:104px">${SEL(p+'.op','',['below','above','equals'])}</div>${raw(p+'.num',x.num,'Number')}</div>`,{value:'total_energy',op:'below',num:''},'Add a value')+`<button class="b q" style="align-self:flex-start;padding:0 6px;margin-top:-8px" data-a="ladd" data-x="try.criteria" data-tpl='{"event":"engine.runSucceeded","label":"a run finished"}'>${ic('plus')}Add an operation</button>`;
+ if(k==='challenge')return LS('challenge.operations','Operations, in order',(p,x)=>raw(p+'.label',x.label,'Label')+SEL(p+'.event','',EV().map(e=>[e,EVN[e]||e])),{event:'engine.runSucceeded',label:'Run'},'Add operation');
+ if(k==='quiz'){const q=s.quiz;let o=SEL('quiz.type','Answer type',[['single','One choice'],['multi','Several choices'],['numeric','A number'],['hotspot','A click in the viewport'],['blank','Complete a sentence']])+I('quiz.question','Question');
+  if(q.type==='single'||q.type==='multi')o+=LS('quiz.choices','Choices',(p,x)=>`<div style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-b="${p}.correct" ${x.correct?'checked':''} aria-label="Correct">${raw(p+'.text',x.text,'Choice')}</div>${x.correct?'':raw(p+'.feedback',x.feedback,'Why not? (shown if chosen)')}`,{text:''},'Add choice');
+  if(q.type==='numeric')o+=`<div style="display:flex;gap:6px">${I('quiz.answer','Answer')}${I('quiz.tolerance','Within')}${I('quiz.units','Units')}</div>`;
+  if(q.type==='hotspot')o+=SEL('quiz.region','Correct region',['free-surface','contact-line','wall']);
+  if(q.type==='blank')o+=I('quiz.text','Sentence','E* = E / {{len}}^2')+I('quiz.answer','Answer for the gap');
+  return o+A('quiz.explanation','Shown when correct')}
+ if(k==='predict')return TG('predict.value','Value to predict','value')+I('predict.question','Question')+SEL('predict.right','Expected change',['decrease','increase','stay the same'])+A('predict.explain','Explanation');
+ if(k==='blank')return I('exercise.document','Datafile')+`<div class="fl"><label>Blanks</label><span class="mu">Select text in the datafile, then make it a blank.</span><div style="display:flex;gap:6px">${S.ws==='Editor'?`<button class="b" data-a="mkblank">${ic('plus')}Make blank from selection</button>`:`<button class="b" data-a="ws" data-x="Editor">Open the datafile</button>`}</div></div>`+LS('exercise.blanks','',(p,x)=>`<span>Answer: <b>${h(x.solution)}</b></span>`+raw(p+'.label',x.label,'Name shown to the learner')+SEL(p+'.check','',[['token','Exact text'],['integer','Whole number'],['engine','Let the engine judge']]),{solution:'2',label:''},'Add by hand');
+ if(k==='repair')return I('repair.document','Datafile with the fault')+I('repair.problem','Problems entry to point at','vertex 9.*not defined')+A('repair.explanation','Shown when it loads');
+ return ''}
+function checks(){const D=S.mk.doc,o=[];if(!D.title)o.push([-1,'The tutorial needs a title.']);D.steps.forEach((s,i)=>{const e=m=>o.push([i,m]);if(!s.title)e('needs a title');if(!s.text)e('needs one sentence of text');if(['action','predict','try'].includes(s.kind)&&!s.target)e('has no control picked');if(s.kind==='tour'){if(!s.stops.length)e('has no stops');else if(s.stops.some(x=>!x.target))e('has a stop with no control picked')}if(s.kind==='quiz'){const q=s.quiz;if(!q.question)e('has no question');if((q.type==='single'||q.type==='multi')&&!q.choices.some(c=>c.correct))e('has no correct choice');if(q.type==='numeric'&&!q.answer)e('has no answer')}if(s.kind==='try'){if(!s.try.goal)e('has no goal');if(s.try.criteria.some(c=>c.value&&!c.num))e('has a value with no number')}if(s.kind==='blank'&&!s.exercise.blanks.length)e('has no blanks');if(s.kind==='repair'&&!s.repair.problem)e('does not name the fault')});return o}
+function maker(){const M=S.mk,D=M.doc,s=D.steps[M.i],c=checks();
+ let o=`<div class="side"><div class="dh">${ic('pen')}<span class="ell" style="flex:1" id="mkt">${h(D.title||'Untitled')}</span><button class="b q i" data-a="view" data-x="learn" aria-label="Close maker">${ic('x')}</button></div><div style="display:flex;gap:6px;padding:7px 10px;border-bottom:1px solid var(--bor)"><button class="b p" data-a="test">${ic('play')}Test from here</button><button class="b" data-a="save">Save</button><button class="b" data-a="toast" data-x="Exports one .evtutorial file with its models, ready to send.">Share...</button><span style="flex:1"></span><button class="b ${S.rec?'on':''}" data-a="rec"><span style="color:var(--er)">${ic('rec')}</span>${S.rec?'Stop':'Record'}</button></div><div class="seg" style="padding:2px 6px;border-bottom:1px solid var(--bor)">${[['steps','Steps'],['about','About'],['check',`Check${c.length?` (${c.length})`:''}`],['file','File']].map(t=>`<button class="${M.tab===t[0]?'on':''}" data-a="mtab" data-x="${t[0]}" id="mt-${t[0]}">${t[1]}</button>`).join('')}</div>`;
+ if(M.tab==='steps'){o+=`<div class="steps">${D.steps.map((x,i)=>`<button class="sr ${i===M.i?'on':''}" draggable="true" data-a="step" data-x="${i}" data-d="${i}"><span class="mu">${i+1}</span><span class="k">${KIND[x.kind][0]}</span><span class="ell" style="flex:1" id="st${i}">${h(x.title||'Untitled')}</span>${c.some(y=>y[0]===i)?`<span style="color:var(--wa)">${ic('fix')}</span>`:''}</button>`).join('')}<button class="b q" style="margin:4px 8px" data-a="addmenu">${ic('plus')}Add step</button></div>`;
+  if(s)o+=`<div class="form"><div style="display:flex;gap:4px;align-items:center"><b style="flex:1">Step ${M.i+1}: ${KIND[s.kind][0]}</b><button class="b q i" data-a="mv" data-x="-1" aria-label="Move up">${ic('up')}</button><button class="b q i" data-a="mv" data-x="1" aria-label="Move down">${ic('down')}</button><button class="b q i" data-a="dup" aria-label="Duplicate">${ic('copy')}</button><button class="b q i" data-a="del" aria-label="Delete step">${ic('trash')}</button></div><span class="mu">Type the title and text on the card itself.</span>${s.kind==='challenge'||s.kind==='recap'?'':s.kind==='tour'?'':TG('target','Points at')}${kindForm(s)}<button class="b q" style="align-self:flex-start;padding:0 6px" data-a="more">${ic(M.more?'up':'down')}Hints, labels and more</button>${M.more?LS('hints','Hints, gentlest first',(p,x)=>raw(p,x,'Hint'),'','Add hint')+A('solution','Worked answer')+LS('annotations','Labels on other controls',(p,x)=>TG(p+'.target','')+raw(p+'.label',x.label,'Label'),{label:''},'Add label')+I('manual','Manual page','commands.htm#eigenprobe')+LS('agent_hints','Notes for the agent (learners do not see these)',(p,x)=>raw(p,x,'Note'),'','Add note')+SEL('skip_if','Skip this step when',[['','never'],['known','the learner already has this skill'],['done','it is already true on their model']])+`<div style="display:flex;gap:6px">${SEL('card','Card position',['auto','right','left','above','below'])}${SEL('scrim','Around the control',[['dim','dim'],['block','dim and block clicks'],['none','leave as is']])}</div>`:''}</div>`}
+ if(M.tab==='about'){const X=(k,l,t)=>`<div class="fl"><label>${l}</label>${t?`<select class="f" data-m="${k}">${t.map(x=>`<option value="${x[0]}" ${x[0]===D[k]?'selected':''}>${x[1]}</option>`).join('')}</select>`:`<input class="f" data-m="${k}" value="${h(D[k])}">`}</div>`;o+=`<div class="form">${X('title','Title')}${X('sum','One-sentence summary')}${X('cat','Listed under',[['tool','Tools'],['problem','Problems'],['fix','Fix something']])}${X('ws','Workspace',[['Evolve','Evolve'],['Design','Design'],['Editor','Editor']])}<div class="fl"><label>Level</label><span class="seg">${[1,2,3].map(n=>`<button class="${+D.lv===n?'on':''}" data-a="mlv" data-x="${n}">${lvl(n)}</button>`).join('')}</span><span class="mu">${LVD[+D.lv]}</span></div>${X('practice','Opens this model or design')}${X('tags','Search words and skills')}<span class="mu">The model and any sample files are copied into the tutorial, so it still works when you share it.</span></div>`}
+ if(M.tab==='check')o+=`<div class="form">${c.length?c.map(x=>`<button class="b q" style="justify-content:flex-start" data-a="step" data-x="${x[0]}"><span style="color:var(--wa)">${ic('fix')}</span>${x[0]<0?'':'Step '+(x[0]+1)+' '}${h(x[1])}</button>`).join(''):`<span style="color:var(--ok)">${ic('check')} Ready to share.</span>`}<span class="mu">In the app this also confirms every control exists, every value is published and every file is present.</span></div>`;
+ if(M.tab==='file')o+=`<div class="form"><span class="mu">The maker writes the ordinary tutorial format. Agents and hand-written files use the same one.</span><pre style="margin:0;font:12px/1.45 Consolas,monospace;white-space:pre-wrap;word-break:break-word;user-select:text">${h(JSON.stringify({format_version:3,kind:'evolver-tutorial',id:(D.title||'untitled').toLowerCase().replace(/[^a-z0-9]+/g,'-'),title:D.title,summary:D.sum,category:D.cat,level:+D.lv,practice:{model:D.practice},skills:D.tags.split(/,\s*/),steps:D.steps},null,1))}</pre></div>`;
+ return o+'</div>'}
+function addMenu(){let g='';return `<div class="menu" style="right:20px;top:330px;width:390px">${Object.entries(KIND).map(([k,v])=>{const c=v[1]!==g?`<div class="cap">${g=v[1]}</div>`:'';return c+`<button data-a="add" data-x="${k}"><b style="width:72px">${v[0]}</b><span class="mu">${KW[k]}</span></button>`}).join('')}</div>`}
+/* ---- Agent ---- */
+const AGENT=[{kind:'read',title:'Your drop, before testing',text:'mound.fe has one body and one wall constraint, and no gap energy, so the Hessian tools will work on it.',target:'evolve.modelTree',ws:'Evolve'},{...PLAY.stability.steps[1],text:'Run until the energy stops changing. Yours is still falling in the sixth digit.'},PLAY.stability.steps[2],PLAY.stability.steps[4],{...PLAY.stability.steps[5],title:'One Newton step on your drop'}];
+function agent(){return `<div class="side"><div class="dh" style="color:var(--ag)">${ic('bot')}<span style="flex:1;color:var(--tx)">Agent</span><button class="b q i" data-a="view" data-x="help" aria-label="Close">${ic('x')}</button></div><div class="seg" style="padding:2px 6px;border-bottom:1px solid var(--bor)"><button class="on">Chat</button><button>Activity</button></div><div class="chat"><div class="me">How do I use the Hessian tools on my drop?</div><div class="look">Searched Learn for “hessian”: 5 tutorials<br>Read “Hessian tools: is this surface stable?”<br>Read help for Classify point and Hessian step<br>Checked your model: 1 body, no gap energy</div><div class="ai"><p>Use them after the surface has settled. Classify tells you if it is a minimum or a saddle, and a Hessian step finishes the convergence.</p><p>There is a general tutorial, and I made a shorter one for the model you have open.</p></div><div class="tut"><b>Hessian tools on mound.fe</b><br><span class="meta">${lvl(2)}<span class="mu">Made for you · 5 steps · uses your open model</span></span><ol style="margin:6px 0 8px;padding-left:20px">${AGENT.map(s=>`<li>${h(s.title)}</li>`).join('')}</ol><div class="mu" style="margin-bottom:8px">Passed the tutorial check. Based on the bundled tutorial, control help and the manual page for eigenprobe.</div><div style="display:flex;gap:6px"><button class="b p" data-a="agstart">${ic('play')}Start</button><button class="b" data-a="agsave">Save</button><button class="b" data-a="agedit">${ic('pen')}Edit</button></div></div><div class="tut"><b>Hessian tools: is this surface stable?</b><br><span class="meta">${lvl(2)}<span class="mu">Bundled · 7 steps · practice copy</span></span><div style="margin-top:8px"><button class="b" data-a="start" data-x="stability">${ic('play')}Start</button></div></div></div><div style="padding:10px;border-top:1px solid var(--bor)"><input class="f" placeholder="Ask about this step, a control or your model"></div></div>`}
+/* ---- Decisions ---- */
+const DEC=[['One Learn window','Replaces Help > Tutorials. Opened by a Learn button beside Agent, the Help menu, and any control\'s help card.'],
+['Level icons','One, two or three bars in green, amber or rose, always with the word. The colours are separate from the ones for success, warnings and errors.'],
+['A quick guide for every control','Generated from the 1,668 help entries, so no tool is left without a guide. Written tutorials cover the real tasks.'],
+['Point at any control','The format has 37 named controls today. This opens it to every catalogued control, plus design features and engine values.'],
+['Run on your own model','Your answer: yes, for tool and fix guides. A checkpoint is saved first, and each step can go back to it. Problem tutorials keep their own model.',1],
+['Smaller modules','Your answer: yes, without the SE-FIT name. The long tour becomes eight tutorials: tank form, cavity and leak, steady spin, mesh target, limit, study families, saved surfaces, and STL export.',1],
+['“Fix something” guides','Start from a symptom, and are offered in the matching error notice.'],
+['Record in the maker','Use the app and each action becomes a step to edit.'],
+['One-file sharing','A tutorial and its models travel as one .evtutorial file.'],
+['Agent-made tutorials','Same format and check as yours. The learner always presses Start, and it is kept only if saved.'],
+['Progress by skill','A finished step marks its skill as known, so later tutorials can offer to skip it.'],
+['Class tools','Your answer: yes, later. Assign a topic and export results for an instructor. Stage 6, planned after the rest is in use.',1]];
+function decide(){const nw=L.filter(l=>l.st==='new').length,sp=L.filter(l=>l.split).length;return `<div class="dec"><h2>What the plan covers</h2><p class="mu" style="margin:0 0 10px">Rows with a check carry your answers. Say in the chat if any other row should change.</p><table>${DEC.map(d=>`<tr><td style="width:26px;color:var(--ok)">${d[2]?ic('check'):''}</td><td style="width:230px"><b>${d[0]}</b></td><td>${h(d[1])}</td></tr>`).join('')}</table><h2 style="margin-top:22px">Order of work</h2><table><tr><th style="width:200px">Stage</th><th>You get</th></tr><tr><td>1. Learn window</td><td>Search, browse and start the ${L.length-nw-sp} current tutorials and the ${sp} modules split from the long tour. Quick guides for every control.</td></tr><tr><td>2. First content</td><td>The Start here and Results you can trust topics, five problem types and all ${L.filter(l=>l.kind==='fix').length} fix guides.</td></tr><tr><td>3. Maker</td><td>Pick on screen, every step kind, test, check, record and share.</td></tr><tr><td>4. Agent</td><td>Search and read tutorials on request, build one, offer it with Start.</td></tr><tr><td>5. Remaining content</td><td>The rest of the ${nw} new tutorials, written with the maker and each run in the real window before it ships.</td></tr><tr><td>6. Class tools, later</td><td>Assign a topic, export results.</td></tr></table></div>`}
+/* ---- Review text, outside the product ---- */
+const NOTE={learn:['Learn window',['<b>Four ways in:</b> a tool, a type of problem, a topic, or a symptom. Search covers all of them plus every control.','<b>Levels:</b> one, two or three bars in green, amber or rose, always with the word, so colour is never the only cue. Try the level filter in Tools or Problems.','<b>Try:</b> search “hessian”, open Problems, or press Start on “Hessian tools”. “Mark what is new” above shows which tutorials would have to be written.']],
+help:['Help on a control',['Click any control in the app to see its card. In the product this is the existing help card (F1, or hold the right mouse button), with three additions: a quick guide, matching tutorials and Ask agent.']],
+play:['Playing a tutorial',['The coach stays as it is: ring, dimmed window and card. <b>Refinements:</b> an open panel or tab is raised for you, finished skills can be skipped, and the last card names the next tutorial.','<b>Try:</b> do what each card says. The app here is a stand-in and its numbers are placeholders.']],
+maker:['Tutorial maker',['<b>Your app stays live on the left.</b> Pick on screen, then click any button, field or value. Type the title and text directly on the card. All ten step kinds have a form.','<b>Try:</b> add a step, pick a control in Design, press Record and use some controls, then Test from here.']],
+agent:['Agent-made tutorials',['<b>Nothing is preloaded.</b> The agent is told only that Learn exists. When asked, it searches a one-line-per-tutorial index, reads the few that match, and checks the open model.','<b>It teaches, it does not do.</b> It writes a tutorial in the same format, the app checks it, and you press Start, Save or Edit.']],
+decide:['Summary',['What the implementation plan covers, with your three answers included.']]};
+function render(){
+ const M=$('#mn')?.scrollTop,F=$('.form')?.scrollTop,ST=$('.steps')?.scrollTop;let o='';
+ if(S.view==='decide')o=decide();else{o=app();if(S.play)o+=card();if(S.view==='learn')o+=learn();if(S.view==='help'&&!S.play&&S.help)o+=helpPop();if(S.view==='maker'&&!S.play)o+=card()+maker()+(S.mk.menu?addMenu():'');if(S.view==='agent')o+=agent();
+  if(S.view==='maker'&&S.play)o+=`<div class="side"><div class="dh">Testing</div><div class="form"><span>Playing your tutorial as a learner sees it.</span><button class="b" data-a="quit">${ic('pen')}Back to editing</button></div></div>`;
+  if(S.pick)o+=`<div class="ban">Click ${S.pick.m==='value'?'a value in the Inspector':'any control, in any workspace'}<button data-a="nopick">Cancel</button></div>`;
+  if(S.rec)o+=`<div class="ban" style="background:var(--er);color:#fff">Recording: each control you use becomes a step</div>`}
+ if(S.toast)o+=`<div class="toast">${h(S.toast)}</div>`;
+ const g=$('#stage');g.innerHTML=o;g.classList.toggle('picking',!!S.pick);
+ if(M&&$('#mn'))$('#mn').scrollTop=M;if(F&&$('.form'))$('.form').scrollTop=F;if(ST&&$('.steps'))$('.steps').scrollTop=ST;
+ place();
+ if($('#pop')){const el=$(`#app [data-t="${CSS.escape(S.help)}"]`);const q=el?rectOf(el):{x:500,y:200,w:0,h:0};let x=q.x+q.w+12;if(x+340>1440)x=q.x-342;if(x<8)x=Math.min(q.x+20,1090);$('#pop').style.left=x+'px';$('#pop').style.top=Math.max(8,Math.min(q.y,880-$('#pop').offsetHeight-10))+'px'}
+ document.querySelectorAll('#rev nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
+ $('#marks').classList.toggle('on',S.marks);
+ const n=NOTE[S.view];$('#notes').innerHTML=`<h2>${n[0]}</h2>`+n[1].map(p=>`<p>${p}</p>`).join('');
+}
+const light=()=>{const D=S.mk.doc,s=D.steps[S.mk.i],e=$('#st'+S.mk.i);if(e&&s)e.textContent=s.title||'Untitled';const c=checks();const m=$('#mt-check');if(m)m.textContent='Check'+(c.length?` (${c.length})`:'')};
+const recard=()=>{const c=$('#card');if(!c)return;const d=document.createElement('div');d.innerHTML=card();c.replaceWith(d.querySelector('#card'));place()};
+const go=v=>{S.play=null;S.pick=null;S.rec=false;S.mk.menu=false;S.view=v;if(v==='play'){start(PLAY.stability.title,PLAY.stability.steps,'learn');S.play.id='stability'}if(v==='help'){S.ws='Evolve';S.panel='stability';S.help='stability.classify'}if(v==='agent')S.ws='Evolve';render()};
+const ACT={view:x=>go(x),nav:x=>{S.nav=x;S.q='';const k={tools:'tool',problems:'problem',fix:'fix'}[x];if(k&&by(S.sel).kind!==k)S.sel=x==='tools'?'stability':L.find(l=>l.kind===k).id;render();$('#mn').scrollTop=0},fw:x=>{S.fw=x;render()},lv:x=>{S.lv=+x;render()},sel:x=>{S.sel=x;render()},open:x=>{S.sel=x;S.nav='tools';S.q='';go('learn')},own:x=>{S.own=!!x;render()},rib:x=>{S.rib=x;render()},ws:x=>{S.ws=x;render()},
+ start:x=>{const p=PLAY[x];if(!p){toast('This outline is not playable in the mockup. “Hessian tools” and “First run in Evolve” are.');return render()}S.ws='Evolve';S.panel='inspector';S.cls=false;start(p.title,p.steps,S.view==='agent'?'agent':'learn');S.play.id=x},
+ upnext:x=>{quit(true);S.sel=x;S.q='';render()},qg:x=>quick(x),nohelp:()=>{S.help=null;render()},askagent:()=>go('agent'),toast:x=>{toast(x);render()},
+ choose:x=>{const P=S.play,i=+x;P.choice=cur().quiz.type==='multi'?((P.choice||[]).includes(i)?P.choice.filter(y=>y!==i):[...(P.choice||[]),i]):[i];P.fb=null;render()},guess:x=>{S.play.guess=x;S.play.fb=null;render()},next,back:()=>{const P=S.play;if(P.i){P.i--;P.stop=0;enter()}},hint:()=>{const n=(cur().hints||[]).length;S.play.hint=Math.min(n,S.play.hint+1);render()},quit:()=>quit(),
+ newmk:()=>{S.mk.doc={title:'',sum:'',cat:'tool',ws:'Evolve',lv:'1',practice:'',tags:'',steps:[{kind:'read',title:'',text:''}]};S.mk.i=0;S.mk.tab='steps';go('maker')},
+ copymk:x=>{const l=by(x),p=PLAY[x];S.mk.doc={title:l.title+' (my version)',sum:l.sum,cat:l.kind,ws:l.ws,lv:String(l.lv),practice:'fe/mound.fe',tags:l.tags.split(' ').join(', '),steps:p?JSON.parse(JSON.stringify(p.steps)):l.out.map(t=>({kind:'read',title:t,text:''}))};S.mk.i=0;S.mk.tab='steps';go('maker')},
+ editmine:x=>{S.mk.doc=JSON.parse(JSON.stringify(S.mine[x]));S.mk.i=0;go('maker')},playmine:x=>start(S.mine[x].title,S.mine[x].steps,'learn'),
+ mlv:x=>{S.mk.doc.lv=x;render()},mtab:x=>{S.mk.tab=x;render()},step:x=>{S.mk.i=Math.max(0,+x);S.mk.tab=+x<0?'about':'steps';const t=tgt(),w=T[t]?.[1];if(w)S.ws=w;if(/^stability|^analysis/.test(t||''))S.panel='stability';render()},
+ addmenu:()=>{S.mk.menu=!S.mk.menu;render()},add:k=>{const s={kind:k,title:'',text:'',...JSON.parse(JSON.stringify(NEW[k]))};S.mk.doc.steps.splice(S.mk.i+1,0,s);S.mk.i=Math.min(S.mk.i+1,S.mk.doc.steps.length-1);S.mk.menu=false;if(k==='blank'||k==='repair')S.ws='Editor';render();$('[data-ce=title]')?.focus()},
+ mv:x=>{const a=S.mk.doc.steps,i=S.mk.i,j=i+ +x;if(a[j]){[a[i],a[j]]=[a[j],a[i]];S.mk.i=j;render()}},dup:()=>{const a=S.mk.doc.steps;a.splice(S.mk.i+1,0,JSON.parse(JSON.stringify(a[S.mk.i])));S.mk.i++;render()},del:()=>{const a=S.mk.doc.steps;if(a.length>1){a.splice(S.mk.i,1);S.mk.i=Math.min(S.mk.i,a.length-1);render()}},more:()=>{S.mk.more=!S.mk.more;render()},
+ pick:(x,e)=>{S.pick={p:x,m:e.dataset.m};if(e.dataset.m==='value'){S.ws='Evolve';S.panel='inspector'}render()},nopick:()=>{S.pick=null;render()},clr:x=>{set(S.mk.doc.steps[S.mk.i],x,undefined);render()},
+ ladd:(x,e)=>{const s=S.mk.doc.steps[S.mk.i];if(!get(s,x))set(s,x,[]);get(s,x).push(JSON.parse(e.dataset.tpl));render()},ldel:x=>{const k=x.split('.'),i=+k.pop();get(S.mk.doc.steps[S.mk.i],k.join('.')).splice(i,1);render()},
+ mkblank:()=>{const t=S.selText;if(!t){toast('Select some text in the datafile first, for example the 2 after volume.');return render()}S.mk.doc.steps[S.mk.i].exercise.blanks.push({solution:t,label:'',check:/^\d+$/.test(t)?'integer':'token'});S.selText='';render()},
+ rec:()=>{S.rec=!S.rec;render()},test:()=>{const c=checks();if(c.length){S.mk.tab='check';toast('Fix these first. In the app you can also test a single step.');return render()}const d=S.mk.doc;start(d.title,d.steps.slice(S.mk.i),'maker')},
+ save:()=>{const d=JSON.parse(JSON.stringify(S.mk.doc));d.by=d.by||'you';d.title=d.title||'Untitled';const i=S.mine.findIndex(m=>m.title===d.title);i<0?S.mine.push(d):S.mine[i]=d;toast('Saved to My tutorials.');render()},
+ agstart:()=>{S.panel='inspector';S.cls=false;start('Hessian tools on mound.fe',AGENT,'agent')},agsave:()=>{if(!S.mine.some(m=>m.by==='Agent'))S.mine.push({title:'Hessian tools on mound.fe',sum:'Settle, classify and take a Newton step.',cat:'tool',ws:'Evolve',lv:'2',practice:'fe/mound.fe',tags:'hessian',steps:JSON.parse(JSON.stringify(AGENT)),by:'Agent'});toast('Saved to My tutorials.');render()},agedit:()=>{ACT.agsave();S.mk.doc=JSON.parse(JSON.stringify(S.mine.find(m=>m.by==='Agent')));S.mk.i=0;go('maker')}};
+document.addEventListener('click',e=>{
+ const g=e.target.closest('#stage');if(!g)return;
+ const inApp=e.target.closest('#app');
+ if(S.pick&&inApp){e.preventDefault();const el=e.target.closest(S.pick.m==='value'?'[data-v]':'[data-t]');if(!el)return;const id=el.dataset[S.pick.m==='value'?'v':'t'];
+  if(/^workspace\./.test(id)&&T[id][0]!==S.ws){S.ws=T[id][0];return render()}
+  if(id==='evolve.panelStability'&&S.panel!=='stability'){S.panel='stability';return render()}
+  set(S.mk.doc.steps[S.mk.i],S.pick.p,id);S.pick=null;toast('Picked '+(T[id]?.[0]||VALS[id])+'.');return render()}
+ const a=e.target.closest('[data-a]');if(a&&!a.disabled){return ACT[a.dataset.a]?.(a.dataset.x,a)}
+ const t=e.target.closest('[data-t]');if(!t)return;const id=t.dataset.t;
+ if(S.view==='help'&&!S.play){S.help=id;if(/^workspace|panel(Ins|Stab)/.test(id))return fire(id);return render()}
+ if(S.rec){const v=T[id];S.mk.doc.steps.push({kind:'action',title:'Use '+v[0],text:v[2],target:id,complete:v[4]||'target.activated'});S.mk.i=S.mk.doc.steps.length-1;return fire(id)}
+ if(t.matches('input'))return;
+ if(t.matches('button')||S.play)fire(id);
+});
+document.addEventListener('mouseover',e=>{document.querySelectorAll('.pick-h').forEach(x=>x.classList.remove('pick-h'));$('#tip')?.remove();if(!S.pick||!e.target.closest('#app'))return;const v=S.pick.m==='value',el=e.target.closest(v?'[data-v]':'[data-t]');if(!el)return;el.classList.add('pick-h');const q=rectOf(el),d=document.createElement('div');d.id='tip';d.textContent=v?VALS[el.dataset.v]:T[el.dataset.t]?.[0]||el.dataset.t;d.style.cssText=`left:${q.x}px;top:${q.y>70?q.y-28:q.y+q.h+6}px`;$('#stage').append(d)});
+document.addEventListener('input',e=>{const x=e.target,s=S.mk.doc.steps[S.mk.i];
+ if(x.id==='q'){S.q=x.value;$('#mn').innerHTML=mainPane();$('#mn').scrollTop=0;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',!S.q&&b.dataset.x===S.nav));return}
+ if(x.dataset.ce){s[x.dataset.ce]=x.textContent;return light()}
+ if(x.dataset.b){set(s,x.dataset.b,x.type==='checkbox'?x.checked:x.value);if(x.dataset.r||x.type==='checkbox')return render();recard();return light()}
+ if(x.dataset.m){S.mk.doc[x.dataset.m]=x.value;if(x.dataset.m==='title')$('#mkt').textContent=x.value||'Untitled';return light()}
+ if(x.dataset.f)S[x.dataset.f]=x.value;
+});
+document.addEventListener('change',e=>{const f=e.target.dataset?.f;if(f&&(S.play||S.rec)&&!e.target.dataset.a)fire(e.target.dataset.t)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.pick)ACT.nopick();else if(S.mk.menu){S.mk.menu=false;render()}else if(S.play)quit()}
+ if(e.key==='Enter'&&e.target.dataset?.t==='evolve.consoleInput'&&e.target.value){S.log.push('Enter command: '+e.target.value,'[ok at READY_MAIN]');fire('evolve.consoleInput')}});
+document.addEventListener('selectionchange',()=>{const s=getSelection();if(s&&s.anchorNode&&s.anchorNode.parentElement?.closest('.src'))S.selText=s.toString().trim()});
+document.addEventListener('dragstart',e=>{const d=e.target.closest?.('[data-d]');if(d)drag=+d.dataset.d});document.addEventListener('dragover',e=>{if(e.target.closest?.('[data-d]'))e.preventDefault()});
+document.addEventListener('drop',e=>{const d=e.target.closest?.('[data-d]');if(d&&drag!=null){const a=S.mk.doc.steps,[m]=a.splice(drag,1);a.splice(+d.dataset.d,0,m);S.mk.i=+d.dataset.d;drag=null;render()}});
+function fit(){const w=document.documentElement.clientWidth-40,k=Math.max(.72,Math.min(1.25,w/1442));$('#stage').style.transform=`scale(${k})`;$('#sizer').style.cssText=`width:${1442*k}px;height:${882*k}px`}
+addEventListener('resize',fit);
+document.querySelectorAll('#rev nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+$('#marks').onclick=()=>{S.marks=!S.marks;render()};
+$('#theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'dark':'light'};
+fit();if(NOTE[location.hash.slice(1)])go(location.hash.slice(1));else render();
+</script></body></html>
