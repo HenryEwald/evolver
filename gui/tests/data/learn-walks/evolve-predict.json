@@ -1,0 +1,17 @@
+{
+  "lesson": "evolve-predict",
+  "steps": {
+    "predict.run": {
+      "do": [
+        {"answer": "decrease"},
+        {"act": "evolve.run"}
+      ]
+    },
+    "predict.refine": {
+      "do": [
+        {"answer": "unchanged"},
+        {"act": "evolve.refine"}
+      ]
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "lesson": "editor-first-datafile",
+  "steps": {
+    "editor.lab/blanks": {
+      "do": [{"answer": {"dim": "3", "volume": "2/2"}}]
+    }
+  }
+}

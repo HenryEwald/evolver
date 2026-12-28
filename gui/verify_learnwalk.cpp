@@ -1,0 +1,590 @@
+// Learn (D-297 Task 10): plays lessons from Start to Finish in the real window
+// against the real engine, doing on each step what its walk file lists.
+//
+// gui/tests/data/learn-walks/<lesson id>.json:
+//   {"lesson": ID, "steps": {"<step id>": {"before": [...], "do": [...], "expect": {...}}}}
+// `before` runs ahead of the check that the step is still open, `do` is the
+// learner's work, and `expect` maps a published value or expression to a try
+// criterion (equals and tolerance, below, above or text). The operations, and
+// how to write the file, are in gui/tutorials/AUTHORING.md.
+//
+// On every step: the target is on screen after Show target; the card is in the
+// window and off the target; Check fails before the work is done; the step
+// completes through its own event; no live value is missing; Back and Return
+// come back to the step. A picture of each step is saved in the route's folder.
+#include "verify_learnwalk.h"
+#include "appsettings.h"
+#include "assist/agentdrive.h"
+#include "engine.h"
+#include "help/controlhelp.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "learn/index.h"
+#include "shell.h"
+#include "tutorial/card.h"
+#include "tutorial/coach.h"
+#include "tutorial/exerciseview.h"
+#include "tutorial/player.h"
+#include "verifycapture.h"
+#include <Qsci/qsciscintillabase.h>
+#include <QAbstractButton>
+#include <QAction>
+#include <QDir>
+#include <QDockWidget>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMenu>
+#include <QPushButton>
+#include <QRegularExpression>
+#include <QTextStream>
+#include <QWindow>
+#include <QtTest/QTest>
+#include <memory>
+#include <optional>
+
+namespace {
+
+using Tutorial::Step;
+constexpr int EngineLimit = 120000;   // ms; a longer run needs its own wait operation
+
+const QString walkFolder = QStringLiteral("gui/tests/data/learn-walks/");
+
+QString area(const QRect &r) { return QString("%1,%2 %3x%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()); }
+
+// The kinds a learner does something on; the others only need Next.
+bool needsWork(const QString &kind) { return kind != "read" && kind != "tour" && kind != "recap"; }
+
+class Walk
+{
+public:
+    Walk(Shell &shell, Engine &engine, const QDir &out, QTextStream &log)
+        : shell(shell), engine(engine), out(out), log(log), player(shell.tutorial), card(player->card())
+    {
+        player->eventSeen = [this](const QString &event) { events << event; };
+        player->stepCompleted = [this](int step, const QString &event) { completions << qMakePair(step, event); };
+    }
+    ~Walk() { player->eventSeen = nullptr; player->stepCompleted = nullptr; }
+
+    bool passed = true;
+
+    bool check(bool ok, const QString &name)
+    {
+        log << (ok ? "PASS " : "FAIL ") << ++number << ". " << name << '\n';
+        log.flush();
+        passed &= ok;
+        return ok;
+    }
+    void note(const QString &text)
+    {
+        log << "     " << text << '\n';
+        log.flush();
+    }
+    template<class Condition> static bool wait(Condition condition, int limit)
+    {
+        QElapsedTimer t;
+        t.start();
+        while (!condition() && t.elapsed() < limit) QTest::qWait(20);
+        return condition();
+    }
+    bool settled() const { return engine.ready && !engine.busy() && engine.inputContext().isEmpty() && engine.haveState; }
+
+    void play(const QString &id);
+
+private:
+    Shell &shell;
+    Engine &engine;
+    const QDir out;
+    QTextStream &log;
+    Tutorial::Player *player;
+    Tutorial::Card *card;
+    int number = 0;
+    QString lessonId;
+    QStringList events;                        // seen during this step
+    int eventMark = 0;                         // where the last operation began
+    QList<QPair<int, QString>> completions;    // during this step
+    int missingValues = 0, valueTexts = 0, returns = 0, returnFailures = 0;
+
+    const Tutorial::Session &session() const { return player->session(); }
+    bool on(int step) const { return session().state() == Tutorial::Session::State::Active && session().current() == step; }
+    bool rest()
+    {
+        return wait([&] {
+            return !player->settling() && !player->overlay()->animating() && card->isVisible()
+                   && card->geometry().topLeft() == player->cardPlacement().rect.topLeft();
+        }, 3000);
+    }
+    bool press()   // the card's main action
+    {
+        auto *b = card->primaryButton();
+        if (!wait([&] { return b->isVisible() && b->isEnabled(); }, 3000)) return false;
+        QTest::mouseClick(b, Qt::LeftButton);
+        QTest::qWait(60);
+        return true;
+    }
+    void present(const QString &name, const QString &target);
+    void readValues(const QStringList &sources);
+    void backAndReturn(int step);
+    bool checkAnswer(const QString &kind);     // Check, then whether the step may go on
+    void logTry();
+    void expect(const QString &name, const QJsonObject &values);
+    bool operate(int step, const QJsonObject &op, QString *why);
+    bool answer(const Step &, const QJsonValue &, QString *why);
+    bool edit(const QJsonObject &, QString *why);
+    bool step(int index, const QJsonObject &entry);
+};
+
+// The target is on screen, and the card beside it.
+void Walk::present(const QString &name, const QString &target)
+{
+    if (!target.isEmpty()) {
+        const bool shown = wait([&] { return player->targetShown(target); }, 500);
+        if (!shown) player->revealTarget();
+        check(wait([&] { return player->targetShown(target); }, 5000),
+              name + ": " + target + (shown ? " is on screen" : " is on screen after Show target"));
+        // The ring follows once the target holds still; one in another window has its own.
+        check(wait([&] {
+                  const QRect at = player->targetRect(target);
+                  return at.isNull() ? bool(player->floatingCoach()) : player->ringTarget() == at;
+              }, 3000), name + ": the ring is on it");
+    }
+    const bool still = rest();
+    const QRect ring = player->ringTarget(), at = card->geometry();
+    const QRect covered = ring.intersected(at);
+    // A target that fills the window leaves no free place; the card then sits
+    // in its corner and says so. It may hide a small part of it at most.
+    const double share = ring.isEmpty() ? 0 : double(covered.width()) * covered.height() / (double(ring.width()) * ring.height());
+    const bool clear = covered.isEmpty() || (player->cardPlacement().overlaps && share <= 0.35);
+    check(still && shell.rect().contains(at) && clear,
+          QString("%1: the card is in the window and off its target (card %2, target %3)").arg(name, area(at), area(ring))
+              + (covered.isEmpty() ? QString() : QString(", over %1% of a target too large to avoid").arg(100 * share, 0, 'f', 0)));
+}
+
+void Walk::readValues(const QStringList &sources)
+{
+    int markers = 0;
+    for (const auto &s : sources) markers += Tutorial::hasValues(s);
+    if (!markers) return;
+    valueTexts += markers;
+    auto missing = [&] {
+        QStringList bad;
+        for (auto *l : card->findChildren<QLabel *>())
+            if (l->isVisible() && l->text().contains("not available")) bad << l->text();
+        return bad;
+    };
+    wait([&] { return missing().isEmpty(); }, 3000);   // the first state may still be on its way
+    for (const auto &text : missing()) {
+        ++missingValues;
+        note("missing value in: " + text);
+    }
+}
+
+void Walk::backAndReturn(int step)
+{
+    if (step == 0) return;
+    ++returns;
+    QTest::mouseClick(card->backButton(), Qt::LeftButton);
+    const bool back = wait([&] { return session().reviewing() && session().viewed() == step - 1; }, 2000);
+    const bool here = back && press() && wait([&] { return !session().reviewing() && session().viewed() == step && on(step); }, 2000);
+    if (here) return;
+    ++returnFailures;
+    note(QString("step %1: Back then Return ended on step %2").arg(step + 1).arg(session().viewed() + 1));
+    if (session().reviewing()) player->returnToCurrent();
+}
+
+void Walk::logTry()
+{
+    const auto *s = session().currentStep();
+    const auto results = player->tryResults();
+    for (int i = 0; s && i < results.size() && i < s->tryIt.criteria.size(); ++i) {
+        static const char *states[] = {"pass", "fail", "could not check"};
+        const auto &c = s->tryIt.criteria[i];
+        const QString wanted = !c.event.isEmpty() ? c.event : c.hasText ? c.text
+                               : c.below || c.above ? QString(c.above ? QString("above %1 ").arg(*c.above, 0, 'g', 10) : QString())
+                                                          + (c.below ? QString("below %1").arg(*c.below, 0, 'g', 10) : QString())
+                                                    : QString("%1 within %2").arg(c.equals, 0, 'g', 10).arg(c.tolerance, 0, 'g', 4);
+        note(QString("%1: measured %2, wanted %3, %4%5").arg(c.label, results[i].measured.isEmpty() ? QString("nothing") : results[i].measured,
+                                                              wanted.trimmed(), states[results[i].state],
+                                                              c.source.isEmpty() ? QString() : " (" + c.source + ")"));
+    }
+}
+
+bool Walk::checkAnswer(const QString &kind)
+{
+    if (kind == "try") {
+        // After a failed check of a step with a checkpoint the main action is Retry.
+        if (card->primaryButton()->text().startsWith("Check")) press();
+        else player->checkTry();
+        QTest::qWait(60);
+        logTry();
+        return player->tryPassed();
+    }
+    if (kind == "quiz") {
+        if (!player->quizPassed() && card->primaryButton()->isEnabled()) press();
+        return player->quizPassed();
+    }
+    if (kind == "predict") return player->predictionPassed();
+    if (kind == "blank" || kind == "repair") {
+        if (player->exercisePassed()) return true;
+        if (!press()) return false;
+        wait([&] { return !player->checkRunning() && !player->checkResult().startsWith("Checking"); }, EngineLimit);
+        note("check: " + player->checkResult());
+        return player->exercisePassed();
+    }
+    return false;   // an action or a challenge moves on by itself
+}
+
+void Walk::expect(const QString &name, const QJsonObject &values)
+{
+    if (values.isEmpty()) return;
+    QJsonArray criteria;
+    for (auto it = values.begin(); it != values.end(); ++it) {
+        QJsonObject c = it->isObject() ? it->toObject()
+                        : it->isString() ? QJsonObject{{"text", *it}} : QJsonObject{{"equals", *it}, {"tolerance", 0}};
+        c["label"] = it.key();
+        c["value"] = it.key();
+        criteria << c;
+    }
+    QStringList faults;
+    const auto wanted = Tutorial::parseTry({{"goal", "expect"}, {"criteria", criteria}},
+                                           [&](const QString &field, const QString &message) { faults << field + " " + message; });
+    check(faults.isEmpty(), name + ": the walk's expect is valid " + faults.join("; "));
+    Tutorial::MissingReason why;
+    const auto source = player->publishedValues(&why);
+    for (const auto &c : wanted.criteria) {
+        const auto r = Tutorial::evaluate(c, source, {}, why);
+        check(r.state == Tutorial::CriterionResult::Pass,
+              QString("%1: %2 is %3 %4").arg(name, c.label, r.measured.isEmpty() ? QString("not read") : r.measured, r.message).trimmed());
+    }
+}
+
+bool Walk::answer(const Step &s, const QJsonValue &value, QString *why)
+{
+    auto button = [&](const QString &name) -> QAbstractButton * {
+        for (auto *b : card->findChildren<QAbstractButton *>(name))
+            if (b->isVisible() && b->isEnabled()) return b;
+        *why = "no " + name + " to choose on the card";
+        return nullptr;
+    };
+    if (s.predict.present()) {
+        auto *b = button("tutorialCardPredict_" + value.toString());
+        if (!b) return false;
+        // On the button's own mark: the space to the right of its text is not part of it.
+        QTest::mouseClick(b, Qt::LeftButton, {}, QPoint(10, b->height() / 2));
+        if (press() && player->prediction() == value.toString()) return true;
+        *why = "the prediction was not recorded: " + player->predictionResult();
+        return false;
+    }
+    if (s.exercise.present()) {
+        auto *view = player->exercise();
+        const auto blanks = value.toObject();
+        if (!view || !view->alive() || blanks.isEmpty()) { *why = "an exercise takes {\"<blank>\": \"text\"}"; return false; }
+        for (auto it = blanks.begin(); it != blanks.end(); ++it) {
+            const int i = view->exercise().indexOf(it.key());
+            if (i < 0) { *why = "no blank " + it.key(); return false; }
+            view->select(i);
+            QTest::qWait(50);
+            if (view->choiceBox(i)) view->choose(i, it->toString());
+            else QTest::keyClicks(view->editor(), it->toString());
+            QTest::qWait(80);
+            if (view->answer(i) != it->toString()) { *why = it.key() + " reads \"" + view->answer(i) + "\""; return false; }
+        }
+        return true;   // Check answer follows, as for every exercise
+    }
+    if (!s.quiz.present()) { *why = "this step has nothing to answer"; return false; }
+    if (s.quiz.type == "hotspot") {
+        // Click over the target, coarse first, until the view names the region.
+        const QRect r = player->targetRect(s.quiz.hotspotTarget);
+        for (int pitch : {48, 16, 6})
+            for (int y = r.top() + pitch / 2; y < r.bottom(); y += pitch)
+                for (int x = r.left() + pitch / 2; x < r.right(); x += pitch) {
+                    player->hotspotClick({x, y});
+                    if (player->lastRegion() == value.toString()) return true;
+                }
+        *why = "no point of the target shows " + value.toString();
+        return false;
+    }
+    if (s.quiz.type == "numeric" || s.quiz.type == "blank") {
+        const auto fields = s.quiz.type == "numeric" ? QJsonObject{{"tutorialQuizNumber", value}} : value.toObject();
+        for (auto it = fields.begin(); it != fields.end(); ++it) {
+            const QString name = s.quiz.type == "numeric" ? it.key() : "tutorialCardBlank_" + it.key();
+            auto *field = card->findChild<QLineEdit *>(name);
+            if (!field) { *why = "no field " + name; return false; }
+            field->setFocus();
+            field->clear();
+            QTest::keyClicks(field, it->toVariant().toString());
+        }
+    } else {
+        // The choices by their text, so reordering them cannot change the answer.
+        const auto chosen = value.isArray() ? value.toArray() : QJsonArray{value};
+        for (const auto &text : chosen) {
+            int i = 0;
+            while (i < s.quiz.choices.size() && s.quiz.choices[i].text != text.toString()) ++i;
+            if (i == s.quiz.choices.size()) { *why = "no choice \"" + text.toString() + "\""; return false; }
+            auto *b = button(QString("tutorialQuizChoice_%1").arg(i));
+            if (!b) return false;
+            if (!b->isChecked()) QTest::mouseClick(b, Qt::LeftButton);
+        }
+    }
+    return press();
+}
+
+bool Walk::edit(const QJsonObject &o, QString *why)
+{
+    auto *editor = player->exercise() && player->exercise()->alive() ? player->exercise()->editor() : nullptr;
+    if (!editor) {
+        auto *ws = shell.editorWorkspace;
+        const QString root = QDir(player->practiceRoot).absolutePath() + "/";
+        if (ws && ws->currentIndex() >= 0 && QFileInfo(ws->pathAt(ws->currentIndex())).absoluteFilePath().startsWith(root))
+            editor = ws->editorAt(ws->currentIndex());
+    }
+    if (!editor) { *why = "no practice document is open"; return false; }
+    using SB = QsciScintillaBase;
+    const QByteArray text = editor->text().toUtf8(), find = o.value("find").toString().toUtf8();
+    const auto at = find.isEmpty() ? -1 : text.indexOf(find);
+    if (at < 0 || text.indexOf(find, at + 1) >= 0) {
+        *why = QString::fromUtf8("\"" + find + "\" is not in the practice document exactly once");
+        return false;
+    }
+    editor->setFocus();
+    editor->SendScintilla(SB::SCI_SETSEL, (unsigned long)at, long(at + find.size()));
+    editor->SendScintilla(SB::SCI_REPLACESEL, o.value("replace").toString().toUtf8().constData());
+    QTest::qWait(100);
+    return true;
+}
+
+bool Walk::operate(int index, const QJsonObject &op, QString *why)
+{
+    const Step &s = session().lesson().steps[index];
+    if (op.contains("wait")) {
+        const QString event = op.value("wait").toString();
+        const int limit = int(1000 * op.value("seconds").toDouble(30));
+        const bool seen = wait([&] { return events.indexOf(event, eventMark) >= 0; }, limit);
+        if (!seen) *why = QString("no %1 within %2 s").arg(event).arg(limit / 1000);
+        return seen;
+    }
+    eventMark = events.size();
+    bool ok = false;
+    if (op.contains("act")) {
+        const QString id = op.value("act").toString();
+        const auto *entry = Help::find(id);
+        QJsonObject args{{"target", id}, {"action", op.value("action").toString(entry ? entry->act : QString())}};
+        if (op.contains("value")) args["value"] = op.value("value");
+        // Shared: a reply that comes after the limit must not touch this frame.
+        auto reply = std::make_shared<std::optional<QJsonObject>>();
+        Assist::uiAct(shell, args, [reply](QJsonObject r) { *reply = r; }, [] { return true; });
+        wait([&] { return reply->has_value(); }, 15000);
+        *why = !reply->has_value() ? QString("no reply") : (*reply)->value("error").toString();
+        ok = why->isEmpty();
+    } else if (op.contains("click")) {
+        // A lesson target the agent may not operate, with a learner's click.
+        const QString target = op.value("click").toString();
+        auto *b = qobject_cast<QAbstractButton *>(player->resolve(target));
+        ok = b && b->isVisible() && b->isEnabled();
+        if (ok) QTest::mouseClick(b, Qt::LeftButton);
+        else *why = target + " is not a button that can be clicked now";
+    } else if (op.contains("console")) {
+        auto *input = shell.findChild<QLineEdit *>("consoleInput");
+        if (input && !input->isVisible() && shell.consoleDock) {   // behind another tab
+            shell.consoleDock->show();
+            shell.consoleDock->raise();
+            wait([&] { return input->isVisible(); }, 2000);
+        }
+        ok = input && input->isVisible() && input->isEnabled();
+        if (ok) {
+            input->setFocus();
+            input->clear();
+            QTest::keyClicks(input, op.value("console").toString());
+            QTest::keyClick(input, Qt::Key_Return);
+        } else {
+            *why = "the console input is not on screen";
+        }
+    } else if (op.value("open").toString() == "practice") {
+        // File > Open recent, the way back to a fresh practice model.
+        const QString path = QDir::toNativeSeparators(player->practiceCopy());
+        if (auto *menu = shell.findChild<QMenu *>("recentModelsMenu"))
+            for (auto *a : menu->actions())
+                if (!ok && !path.isEmpty() && QFileInfo(a->toolTip()) == QFileInfo(path)) {
+                    ok = true;
+                    a->trigger();
+                    break;   // the menu is rebuilt; the action is gone
+                }
+        if (!ok) *why = "File > Open recent does not list the practice model";
+    } else if (op.contains("edit")) {
+        ok = edit(op.value("edit").toObject(), why);
+    } else if (op.contains("answer")) {
+        ok = answer(s, op.value("answer"), why);
+    } else {
+        *why = "unknown operation";
+    }
+    QTest::qWait(60);
+    if (ok && !wait([&] { return settled(); }, EngineLimit)) {
+        *why = "the engine did not finish";
+        ok = false;
+    }
+    return ok;
+}
+
+bool Walk::step(int index, const QJsonObject &entry)
+{
+    const Step s = session().lesson().steps[index];
+    const QString kind = Tutorial::Player::kindOf(s);
+    const QString name = QString("%1 step %2 (%3, %4)").arg(lessonId).arg(index + 1).arg(s.instanceId, kind);
+    wait([&] { return settled(); }, EngineLimit);
+    if (player->hopping()) {
+        rest();
+        const QString offered = card->primaryButton()->text();
+        check(offered == "Go to " + s.workspace && !player->ringTarget().isNull() && press()
+                  && wait([&] { return !player->hopping(); }, 5000),
+              name + ": the card goes to " + s.workspace);
+    }
+    present(name, player->viewedTarget());
+    QString file = s.instanceId;
+    file.replace(QRegularExpression("[^A-Za-z0-9_-]"), "-");
+    check(Verify::captureWindow(&shell, out, QString("%1-%2-%3").arg(lessonId).arg(index + 1, 2, 10, QChar('0')).arg(file)),
+          name + ": picture saved");
+    QStringList texts{s.text};
+    if (index > 0) texts << session().lesson().steps[index - 1].success;
+    for (const auto &stop : s.stops) texts << stop.text;
+    readValues(texts);
+    backAndReturn(index);
+    rest();
+
+    auto run = [&](const char *part) {
+        for (const auto &item : entry.value(QLatin1String(part)).toArray()) {
+            QString why;
+            const QString op = QString::fromUtf8(QJsonDocument(item.toObject()).toJson(QJsonDocument::Compact));
+            if (!operate(index, item.toObject(), &why)) return check(false, name + ": " + part + " " + op + ": " + why);
+            note(QString("%1 %2").arg(part, op));
+        }
+        return true;
+    };
+    eventMark = 0;
+    if (needsWork(kind)) {
+        if (!check(!entry.value("do").toArray().isEmpty(), name + ": the walk says what to do")) return false;
+        if (!run("before")) return false;
+        const bool early = checkAnswer(kind);
+        check(!early && on(index) && completions.isEmpty(), name + ": it is still open before the work is done");
+        if (!run("do")) return false;
+        if (kind == "action" || kind == "challenge") {
+            wait([&] { return !on(index); }, 10000);
+        } else if (!check(checkAnswer(kind), name + ": the work passes its check")) {
+            note("card: " + card->feedbackText());
+            return false;
+        }
+    }
+    if (on(index)) {
+        for (int stop = 1; stop < s.stops.size(); ++stop) {
+            press();
+            if (!check(on(index) && session().stop() == stop, QString("%1: Next goes to stop %2").arg(name).arg(stop + 1))) return false;
+            present(QString("%1 stop %2").arg(name).arg(stop + 1), player->viewedTarget());
+            readValues({s.stops[stop].text});
+        }
+        if (kind != "action" && kind != "challenge") press();
+        wait([&] { return !on(index); }, 3000);
+    }
+    // Exactly one completion, by the event the lesson names, one step on.
+    QStringList by;
+    for (const auto &c : std::as_const(completions)) by << QString("step %1 by %2").arg(c.first + 1).arg(c.second);
+    const bool last = index + 1 == session().lesson().steps.size();
+    const bool moved = last ? session().state() == Tutorial::Session::State::Finished : on(index + 1);
+    const bool own = completions.size() == 1 && completions.first() == qMakePair(index, s.complete);
+    if (!check(own && moved, name + ": it completes through " + s.complete + (own ? QString() : " (completed: " + by.join(", ") + ")"))) {
+        note("feedback: " + player->feedback());
+        return false;
+    }
+    expect(name, entry.value("expect").toObject());
+    return true;
+}
+
+void Walk::play(const QString &id)
+{
+    QElapsedTimer clock;
+    clock.start();
+    lessonId = id;
+    missingValues = valueTexts = returns = returnFailures = 0;
+    log << "\n" << id << "\n";
+    QFile file(walkFolder + id + ".json");
+    QJsonParseError fault;
+    const QJsonObject walk = file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll(), &fault).object() : QJsonObject();
+    if (!check(walk.value("lesson").toString() == id, id + ": the walk file " + file.fileName() + " is readable")) return;
+    const auto *entry = Learn::bundled().find(id);
+    // A lesson only the harness uses lies beside its walk file.
+    const QString path = entry ? entry->path : QDir::current().absoluteFilePath(walkFolder + id + ".lesson.json");
+
+    shell.selectWorkspace(Shell::Workspace::Evolve, Shell::WorkspaceReason::User);
+    wait([&] { return settled(); }, EngineLimit);
+    QString why;
+    if (!check(shell.openTutorial(path, &why) && card->isVisible(), id + ": the lesson opens " + why)) return;
+    const auto lesson = session().lesson();
+    QStringList unknown;
+    const auto steps = walk.value("steps").toObject();
+    for (const auto &key : steps.keys())
+        if (lesson.indexOf(key) < 0) unknown << key;
+    check(unknown.isEmpty(), id + ": every step the walk names is in the lesson " + unknown.join(", "));
+    rest();
+    const QString start = card->primaryButton()->text();
+    if (!check(start.startsWith("Start") && press() && wait([&] { return on(0); }, 30000), id + ": Start enters step 1")) {
+        note(player->feedback());
+        player->close();
+        return;
+    }
+    bool finished = true;
+    for (int i = 0; i < lesson.steps.size() && finished; ++i) {
+        events.clear();
+        completions.clear();
+        finished = step(i, steps.value(lesson.steps[i].instanceId).toObject());
+    }
+    if (finished) readValues({lesson.steps.last().success});
+    check(missingValues == 0, QString("%1: no live value is missing (%2 texts with values)").arg(id).arg(valueTexts));
+    check(returnFailures == 0, QString("%1: Back then Return came back to the same step %2 times of %3").arg(id).arg(returns - returnFailures).arg(returns));
+    if (finished) {
+        check(session().completedCount() == lesson.steps.size() && card->primaryButton()->text() == "Finish" && press() && !card->isVisible(),
+              id + ": the closing card shows every step done and Finish closes it");
+    } else {
+        player->close();
+    }
+    note(QString("%1 took %2 s").arg(id).arg(clock.elapsed() / 1000.0, 0, 'f', 1));
+}
+
+} // namespace
+
+int walkLessons(Shell &shell, Engine &engine, const QString &directory, const QStringList &ids)
+{
+    QDir().mkpath(directory);
+    const QDir out(QFileInfo(directory).absoluteFilePath());
+    QFile checks(out.filePath("checks.txt"));
+    if (!checks.open(QIODevice::WriteOnly | QIODevice::Text)) return 2;
+    QTextStream log(&checks);
+    shell.buildEditorWorkspace();
+    if (!shell.tutorial || !shell.tutorial->card() || !shell.editorWorkspace) { log << "FAIL no tutorial player\nRESULT FAIL\n"; return 1; }
+    const Tutorial::PresentationScope presentation("coach");
+    Walk walk(shell, engine, out, log);
+    walk.check(Walk::wait([&] { return walk.settled(); }, EngineLimit), "real engine ready with the start model");
+    shell.resize(1600, 960);
+    QTest::qWait(400);
+    walk.check(shell.isVisible() && shell.windowHandle() && shell.windowHandle()->isExposed(), "real Qt window exposed");
+    shell.tutorial->practiceRoot = out.filePath("practice");
+    QDir(shell.tutorial->practiceRoot).removeRecursively();
+    appSettings().remove("tutorials/progress");
+    // The learner agrees to replace a design and to save before Apply.
+    shell.editorWorkspace->askYesNo = [](const QString &) { return true; };
+    shell.confirmDiscard = [](const QString &) { return true; };
+    for (const auto &id : ids) walk.play(id);
+    log << (walk.passed ? "RESULT PASS\n" : "RESULT FAIL\n");
+    return walk.passed ? 0 : 1;
+}
+
+// The bundled lessons without a long solve, after the harness's own lesson,
+// which holds the kinds they do not use: a tour, quizzes and a try step.
+int verifyLearnWalkCurrent(Shell &shell, Engine &engine, const QString &directory)
+{
+    return walkLessons(shell, engine, directory,
+                       {"walk-harness", "design-tour", "evolve-first-run", "evolve-predict", "evolve-transfer",
+                        "editor-first-datafile", "editor-repair", "tube-first-step"});
+}

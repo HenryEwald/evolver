@@ -1,0 +1,21 @@
+{
+  "lesson": "evolve-transfer",
+  "steps": {
+    "transfer.guided/refine": {
+      "do": [{"act": "evolve.refine"}],
+      "expect": {"counts.vertices": 50, "counts.facets": 96}
+    },
+    "transfer.guided/run": {
+      "do": [{"act": "evolve.run"}]
+    },
+    "transfer.challenge": {
+      "do": [
+        {"open": "practice"},
+        {"wait": "model.loaded", "seconds": 20},
+        {"act": "evolve.refine"},
+        {"console": "go 10"}
+      ],
+      "expect": {"total_energy": {"below": 6}}
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "lesson": "editor-repair",
+  "steps": {
+    "repair.find": {
+      "do": [{"edit": {"find": "12  4 9", "replace": "12  4 8"}}]
+    }
+  }
+}

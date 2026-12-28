@@ -1,0 +1,12 @@
+#pragma once
+// Learn (D-297 Task 10): plays lessons in the real window from their walk files.
+#include <QStringList>
+class Engine;
+class Shell;
+
+// Plays each lesson from Start to Finish and writes checks.txt and a picture
+// of every step to `out`. 0 when every check passed. A batch route is a small
+// function that calls this with its lesson ids.
+int walkLessons(Shell &, Engine &, const QString &out, const QStringList &ids);
+
+int verifyLearnWalkCurrent(Shell &, Engine &, const QString &directory);   // --verify-learn-walk-current

@@ -1,0 +1,112 @@
+# Writing a bundled tutorial
+
+This is the working guide for lessons that ship with the program. Every field
+and event is described in [README.md](README.md). The design behind Learn is in
+`planning/gui/2026-12-27-learn-plan.md`; its appendix has the level, minutes,
+prerequisites and practice source of each planned lesson.
+
+## Shape of a lesson
+
+- One goal, stated in `objective`, and 4 to 9 steps.
+- At least one step that the learner's own result decides: `try`, `challenge`,
+  `predict` or `quiz`.
+- A last step of kind `recap` that names the next tutorial.
+- `format_version` 3, with `category`, `group`, `icon`, `level`, `minutes`,
+  `skills` and `tools`. `minutes` is a learner's time, not the walk's.
+
+## Which kind of step
+
+| The learner should | Kind |
+| --- | --- |
+| Read one idea about one control | `read` |
+| Find several places in one workspace | `tour`, 3 to 5 stops |
+| Use one named control once | `action` |
+| Reach a result by any route | `try`, with criteria on published values |
+| Expect something before seeing it | `predict` |
+| Recall or reason, with nothing to run | `quiz` |
+| Complete part of a datafile | `blank` |
+| Find and mend a fault | `repair` |
+| Repeat the work without labels | `challenge` |
+
+- Prefer `try` to a row of `action` steps once the learner knows the controls.
+- Give each action the narrowest event. `engine.commandSucceeded` accepts any
+  command; `engine.refineSucceeded` accepts only a refine.
+- Do not follow one `read` step with two more. Use a `tour` or an `action`.
+- Any catalogued control can be a target as `control:ID`. If it is in a dialog,
+  the step's own text says how to open the dialog (FIX-477).
+
+## Wording
+
+- Plain and short, for someone who has not used the program. One instruction
+  per step, and at most three sentences in `text`.
+- Use the names on the screen: "Choose Refine", not "press the button".
+- Say what happens and why. `success` explains what the learner just saw.
+- The first hint gives the idea, a later one gives the place, and `solution`
+  gives the answer. `wrong` texts and quiz feedback say what the answer means.
+- Never write a computed number as fixed text. Use `{value:EXPRESSION|DIGITS}`,
+  a formula, or a number with its source.
+- Check physics against `doc/` or `reference/collicott-guide/`, and name the
+  source in the step's `manual` link or the criterion's `source`.
+- Do not name other programs, tasks or plan numbers in text the learner reads.
+
+## Tolerances
+
+- Compare with a known result where there is one, and name it in `source`.
+- Run the lesson once at its practice mesh and read the measured values in the
+  walk's log. Set the tolerance from the error of that mesh, with room for a
+  slightly different route to the same result, and then leave it alone.
+- Use `below` or `above` when the direction is the lesson, not the number.
+- A check that later fails is a finding. Do not widen the tolerance to pass:
+  look for the cause, and record it if it is outside the lesson.
+- An untouched practice model must fail the check. The walk tests this.
+
+## Adding the lesson
+
+1. Put `<name>.json` in this folder and its models in `fixtures/`. Reuse a
+   fixture when one fits.
+2. List every new file in `files.cmake`. A file that is not listed is not in the
+   program, and the lesson then fails to load.
+3. In `topics.json`, move the lesson's id from `planned` to its place in
+   `lessons`, and add any new skill to `skills` as a full "You can ..." sentence.
+4. Update the number of bundled lessons in the suite `learnIndex`, then run
+   `learnIndex`, `learnSearch` and `tutorialBundled`.
+5. Write the walk file and add the id to the route of its batch.
+
+## The walk file
+
+`gui/tests/data/learn-walks/<lesson id>.json` lists what a learner does on each
+step. It is test data and does not ship.
+
+```json
+{
+  "lesson": "evolve-first-run",
+  "steps": {
+    "evolve.iterate/step": {
+      "do": [{"act": "evolve.step"}],
+      "expect": {"total_energy": {"below": 6}}
+    }
+  }
+}
+```
+
+A step's id is its library name, or `module/step` for a step inside a module.
+Steps of kind `read`, `tour` and `recap` need no entry; every other step does.
+`before` runs ahead of the check that the step is still open, so a near miss
+belongs there. `do` is the work. `expect` maps a value or expression to a number,
+a text, or an object with `equals` and `tolerance`, `below` or `above`.
+
+| Operation | Does |
+| --- | --- |
+| `{"act": ID, "value": V}` | Operates a help catalog control. `action` is optional |
+| `{"click": TARGET}` | Clicks a target whose catalog entry has no `act` |
+| `{"console": TEXT}` | Types a command into the console |
+| `{"open": "practice"}` | Chooses the practice model in File > Open recent |
+| `{"edit": {"find": A, "replace": B}}` | Replaces text that occurs once in the practice document |
+| `{"answer": V}` | Quiz: the text of the choice, a list of them, a number, or a region. Prediction: `decrease`, `increase` or `unchanged`. Blanks: `{"<blank>": "text"}` |
+| `{"wait": EVENT, "seconds": N}` | Waits for an event since the last operation, 30 s by default |
+
+The walk presses the card's own buttons (Check, Next, Go to) itself. A batch route
+is a function in `gui/verify_learnwalk.cpp` that passes its lesson ids to
+`walkLessons`, with a row in `verificationroutes.inc` and `regression-routes.txt`.
+The route's folder has `checks.txt`, with the measured values of each `try`
+check, and a picture of every step. Look at the pictures before you finish.

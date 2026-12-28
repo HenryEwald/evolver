@@ -3296,6 +3296,11 @@ switches to the dock.
   planar cavity, steady spin and case queue. `practice.files` copies its sample
   files beside the practice design (D-295). Gate: `--verify-tutorial-se-fit
   <directory>` (serial) plays every card and checks the results the text promises.
+- Learn walks (D-297): `verify_learnwalk.cpp` plays a bundled lesson from Start to
+  Finish with the operations in `tests/data/learn-walks/<id>.json`. Gate:
+  `--verify-learn-walk-current <directory>` (serial) plays the seven lessons
+  without a long solve. `tutorials/AUTHORING.md` tells how to write a lesson and
+  its walk file.
 
 ### Independent practice and author tools (milestone 5, D-249)
 

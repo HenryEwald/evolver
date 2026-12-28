@@ -773,6 +773,7 @@ bool Player::completeStep(const QString &event, quint64 token)
 {
     const int step = session_.current();
     if (!session_.event(event, token)) return false;
+    if (stepCompleted) stepCompleted(step, event);
     if (!preview_)
         for (const auto &skill : Learn::earnedSkills(session_, step))
             Learn::progress().learn(skill, session_.lesson().id);
@@ -781,6 +782,7 @@ bool Player::completeStep(const QString &event, quint64 token)
 
 void Player::fire(const QString &event, quint64 token)
 {
+    if (eventSeen) eventSeen(event);
     const auto *before = session_.currentStep();
     const QString success = before ? before->success : QString();
     if (!completeStep(event, token)) return;
@@ -1054,6 +1056,12 @@ void Player::commandFinished(const QString &outcome)
         if (isStepCommand(QString(), runCommand_)) seen_ << "engine.stepSucceeded\t" + runCommand_;
         if (isRunCommand(QString(), runCommand_)) seen_ << "engine.runSucceeded\t" + runCommand_;
         if (isLoadCommand(QString(), runCommand_)) seen_ << "model.loaded\t" + runCommand_;
+        if (eventSeen) {
+            // The outcomes of a step that waits for none of them, such as a try step.
+            const QString event = classifyCommand(QString(), runCommand_).event;
+            eventSeen("engine.commandSucceeded");
+            if (event != "engine.commandSucceeded") eventSeen(event);
+        }
     }
     if (!runCommand_.isEmpty() || runningPill_) {
         runCommand_.clear();

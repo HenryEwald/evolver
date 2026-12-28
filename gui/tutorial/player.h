@@ -201,6 +201,13 @@ public:
     // Resolution, for the dock and the verification route.
     QWidget *resolve(const QString &targetId, QAction **action = nullptr) const;
     QRect targetRect(const QString &targetId) const;   // window coordinates, null if not visible
+    bool targetShown(const QString &targetId) const;   // on screen in the main window or in another one
+    // Published and Design values, for criteria and for {value:...} in text.
+    ValueSource publishedValues(MissingReason *why = nullptr) const;
+    // For the walk routes (D-297 Task 10): an outcome event, whether or not the
+    // step waits for it, and a step completed, with the event that did it.
+    std::function<void(const QString &event)> eventSeen;
+    std::function<void(int step, const QString &event)> stepCompleted;
     void refresh();                                   // re-resolve targets and repaint
     // D-297 Task 5: how to reach the current target; empty while it is on
     // screen or Show target can bring it there.
@@ -323,13 +330,9 @@ private:
     QString targetLabel(const QString &targetId) const;   // empty when it has no name
     void revealControl(const QString &targetId);
     void seekDesignPanel(const QString &targetId, int index, quint64 token);
-    // D-297 Task 5. targetShown: ringed in the main window or in another one.
-    bool targetShown(const QString &targetId) const;
     QString howToReach(const QString &targetId) const;
     QString reach_, revealFailed_;    // the line shown; the target Show target could not raise
     bool reachCheck_ = false;         // a check after a window or form appeared is queued
-    // Published and Design values, for criteria and for {value:...} in text.
-    ValueSource publishedValues(MissingReason *why = nullptr) const;
     QString filled(const QString &text) const;
     bool showsValues() const;
     // Every completion goes through here: it records the skills shown (D-297).

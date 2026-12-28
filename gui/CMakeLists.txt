@@ -307,6 +307,7 @@ target_sources(evolver-gui PRIVATE tutorial/lesson.cpp tutorial/session.cpp tuto
     tutorial/player.cpp tutorial/targetwatch.cpp tutorial/tutorialshell.cpp verify_tutorial.cpp verify_tutorialexercise.cpp
     verify_tutorialtube.cpp   # milestone 4: the cross-workspace tube lesson
     verify_tutorialpractice.cpp verify_tutorialauthor.cpp)   # milestone 5
+target_sources(evolver-gui PRIVATE verify_learnwalk.cpp)   # D-297 Task 10: the learn-walk-* routes
 # Overlay coach (overlay-coach-plan.md, D-251).
 target_sources(evolver-gui PRIVATE tutorial/coachplace.cpp tutorial/activity.cpp tutorial/designvalue.cpp tutorial/coach.cpp tutorial/card.cpp tutorial/cardstyle.cpp
     tutorial/playercard.cpp tutorial/lessonmap.cpp tutorial/quizview.cpp tutorial/tryview.cpp verify_tutorialcoach.cpp verify_tutorialp5.cpp verify_tutorialsefit.cpp)
