@@ -746,6 +746,7 @@ void Player::saveProgress()
         documents.insert("checkedSha256", QString::fromLatin1(checkedSha_));
     }
     if (!documents.isEmpty()) record.insert("documents", documents);
+    record.insert("saved_at", QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs));   // D-297 Task 13
     Learn::progress().save(l.id, record);
 }
 

@@ -74,6 +74,9 @@ public:
     // not match this lesson's content.
     QJsonObject progress() const;
     static int resumeIndex(const Lesson &, const QJsonObject &progress);
+    // The same rule for a caller that kept only these parts of the lesson.
+    static int resumeIndex(const QString &lessonId, const QString &contentVersion, const QStringList &stepIds,
+                           const QJsonObject &progress);
     void restore(const QJsonObject &progress);
 
 private:

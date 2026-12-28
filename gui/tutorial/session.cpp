@@ -189,10 +189,18 @@ QJsonObject Session::progress() const
 
 int Session::resumeIndex(const Lesson &lesson, const QJsonObject &p)
 {
-    if (p.value("lesson").toString() != lesson.id || lesson.id.isEmpty()) return -1;
-    if (p.value("content_version").toString() != lesson.contentVersion) return -1;
+    QStringList steps;
+    for (const auto &s : lesson.steps) steps << s.instanceId;
+    return resumeIndex(lesson.id, lesson.contentVersion, steps, p);
+}
+
+int Session::resumeIndex(const QString &lessonId, const QString &contentVersion, const QStringList &stepIds,
+                         const QJsonObject &p)
+{
+    if (p.value("lesson").toString() != lessonId || lessonId.isEmpty()) return -1;
+    if (p.value("content_version").toString() != contentVersion) return -1;
     if (p.value("finished").toBool()) return -1;
-    return lesson.indexOf(p.value("step").toString());
+    return int(stepIds.indexOf(p.value("step").toString()));
 }
 
 void Session::restore(const QJsonObject &p)

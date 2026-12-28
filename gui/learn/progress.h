@@ -2,6 +2,7 @@
 // D-297 Task 8: which tutorials are finished and which skills the user has
 // shown. Everything is read from the settings on each call, so a second window
 // or process sees the same state.
+#include "learn/index.h"
 #include "tutorial/session.h"
 
 #include <QObject>
@@ -33,6 +34,7 @@ public:
 
     // The session's record of a lesson (tutorials/progress/<id>), for the player.
     QJsonObject record(const QString &lessonId) const;
+    // A record that differs only in `saved_at` is written without changed().
     void save(const QString &lessonId, QJsonObject record);
 
 signals:
@@ -47,6 +49,14 @@ private:
 
 // The one the application uses.
 Progress &progress();
+
+// The step (from 0) at which the tutorial's saved run can be resumed; -1 when
+// there is none, it is finished, or the tutorial has changed since.
+int resumeStep(const Entry &, const Progress &);
+// The entry with the latest record that can be resumed; null when none.
+const Entry *latestUnfinished(const Index &, const Progress &);
+// The entry finished last; null when none. A run started again does not count.
+const Entry *latestFinished(const Index &, const Progress &);
 
 // The skills shown by completing `step`, asked just after the session took its
 // completion: the step's own unless its solution or answer was shown, and the

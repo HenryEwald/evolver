@@ -4,6 +4,7 @@
 #include <QDialog>
 #include <QHash>
 #include <QPointer>
+#include <functional>
 
 class QLabel;
 class QLineEdit;
@@ -11,6 +12,8 @@ class QListWidget;
 class QStackedWidget;
 
 namespace Learn {
+
+class HomePage;
 
 class LearnWindow : public QDialog
 {
@@ -26,6 +29,10 @@ public:
     QString currentId() const { return id_; }   // what the last way in asked for, until the page changes
     bool compactRail() const { return compact_; }
 
+    // A tutorial chosen here. The shell opens it at its first panel, which
+    // offers Start and, for an unfinished one, Resume.
+    std::function<void(const QString &lessonId)> openLesson;
+
     static constexpr int CompactBelow = 900;   // px: the rail shows icons only
 
 protected:
@@ -34,6 +41,7 @@ protected:
     void hideEvent(QHideEvent *event) override;
 
 private:
+    void showPage(const QString &page);
     void showId(const QString &id);
     void fitRail();
     void recolour();
@@ -42,6 +50,7 @@ private:
     QLineEdit *search_ = nullptr;
     QListWidget *rail_ = nullptr;
     QStackedWidget *pages_ = nullptr;
+    HomePage *home_ = nullptr;
     QHash<QString, QLabel *> subject_;   // page id to the line that names currentId()
     QPointer<QWidget> returnFocus_;
     QString id_;

@@ -8,8 +8,10 @@
 #include "engine.h"
 #include "help/helpcard.h"
 #include "help/helpfilter.h"
+#include "learn/learncard.h"
 #include "learn/learnwindow.h"
 #include "learn/link.h"
+#include "learn/progress.h"
 #include "shell.h"
 #include "theme.h"
 #include "tutorial/player.h"
@@ -22,7 +24,10 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
+#include <QLabel>
 #include <QMenuBar>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QStackedWidget>
 #include <QTextStream>
 #include <QToolButton>
@@ -145,6 +150,146 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
         }
         window->hide();
     }
+
+    // Task 13: Home for a new user, then with one unfinished and one finished tutorial.
+    Learn::progress().resetAll();
+    const auto &index = Learn::bundled();
+    auto home = window->findChild<QWidget *>("learnHome");
+    auto homeScroll = window->findChild<QScrollArea *>("learnHomeScroll");
+    auto resume = window->findChild<QPushButton *>("learnContinue");
+    auto area = window->findChild<QWidget *>("learnContinueArea"), next = window->findChild<QWidget *>("learnNext");
+    auto cards = [&](QWidget *in) {
+        QList<Learn::LessonCard *> list;
+        for (auto b : in->findChildren<QAbstractButton *>())
+            if (auto card = dynamic_cast<Learn::LessonCard *>(b); card && card->isVisible()) list << card;
+        return list;
+    };
+    auto cardFor = [&](const QString &id) -> Learn::LessonCard * {
+        for (auto card : cards(home)) if (card->lessonId() == id && !next->isAncestorOf(card)) return card;
+        return nullptr;
+    };
+    check(home && homeScroll && resume && area && next, "Home has its parts");
+    if (!home || !homeScroll || !resume || !area || !next) { log << "RESULT FAIL\n"; return 1; }
+    auto picture = [&](const QString &state) {
+        for (int width : {1400, 1080, 760}) {
+            window->resize(width, 720);
+            QTest::qWait(60);
+            const QString at = QString(" (%1, %2 px)").arg(state).arg(width);
+            check(homeScroll->horizontalScrollBar()->maximum() == 0 && home->width() <= homeScroll->viewport()->width(),
+                  "Home needs no horizontal scroll bar" + at);
+            QSet<int> lefts;
+            bool whole = true;
+            for (auto b : home->findChildren<QAbstractButton *>()) {
+                if (!b->isVisible() || !dynamic_cast<Learn::Card *>(b)) continue;
+                if (b->objectName().startsWith("learnWay_")) lefts << b->x();
+                for (auto label : b->findChildren<QLabel *>()) {
+                    const int need = label->wordWrap() ? label->heightForWidth(label->width()) : label->sizeHint().height();
+                    const bool ok = label->height() >= need && label->geometry().right() < b->width() && label->geometry().bottom() < b->height()
+                                    && (label->wordWrap() || label->width() >= label->sizeHint().width());
+                    if (!ok) log << "cut: " << b->objectName() << " \"" << label->text() << "\"\n";
+                    whole &= ok;
+                }
+            }
+            check(lefts.size() >= 2 && lefts.size() <= 4 && lefts.size() == Learn::CardGrid::columnsFor(home->contentsRect().width() - 8),
+                  QString("cards stand in %1 columns").arg(lefts.size()) + at);
+            check(whole, "no card cuts its text" + at);
+            if (width == 1080) continue;
+            for (int theme : {1, 2}) {
+                if (auto scheme = shell.findChild<QAction *>("themeScheme" + QString::number(theme))) scheme->trigger();
+                QTest::qWait(120);
+                const QString name = QString("home-%1-%2-%3").arg(state).arg(width).arg(theme == 1 ? "dark" : "light");
+                Verify::captureWindow(window, out, name);
+                homeScroll->verticalScrollBar()->setValue(homeScroll->verticalScrollBar()->maximum());
+                QTest::qWait(30);
+                Verify::captureWindow(window, out, name + "-end");
+                homeScroll->verticalScrollBar()->setValue(0);
+            }
+        }
+    };
+    shell.showLearn("home");
+    QTest::qWait(60);
+    const Learn::Topic *startHere = nullptr;
+    for (const auto &t : index.topics()) if (t.id == "start") startHere = &t;
+    QStringList shown;
+    bool plain = true;
+    for (auto card : cards(home)) {
+        shown << card->lessonId();
+        plain &= card->stateText().isEmpty() && card->objectName() == "learnCard_" + card->lessonId() && !card->accessibleName().isEmpty();
+    }
+    check(startHere && shown == startHere->lessons && plain, "a new user sees the Start here topic, with no state on its cards");
+    check(!area->isVisible() && !next->isVisible(), "a new user has nothing to continue and no next tutorial");
+    int tools = 0, problems = 0, topics = 0;
+    for (const auto &e : index.entries()) { tools += e.category == "tool"; problems += e.category == "problem"; }
+    for (const auto &t : index.topics()) topics += !t.lessons.isEmpty();
+    auto countOf = [&](const QString &page) {
+        auto way = home->findChild<QAbstractButton *>("learnWay_" + page);
+        auto label = way ? way->findChild<QLabel *>("learnWayCount") : nullptr;
+        return label ? label->text().section(' ', 0, 0) : QString();
+    };
+    check(countOf("tools") == QString::number(tools) && countOf("problems") == QString::number(problems)
+              && countOf("topics") == QString::number(topics) && !countOf("fix").isEmpty(), "the four ways in show their counts");
+    for (const QString page : {"tools", "problems", "topics", "fix"}) {
+        shell.showLearn("home");
+        auto way = home->findChild<QAbstractButton *>("learnWay_" + page);
+        if (way) { way->setFocus(); QTest::keyClick(way, Qt::Key_Return); }
+        check(window->currentPage() == page, "Enter on a way in opens " + page);
+    }
+    shell.showLearn("home");
+    picture("new");
+
+    auto record = [&](const QString &id, int step, bool finished, const QString &at) {
+        const auto *e = index.find(id);
+        Learn::progress().save(id, QJsonObject{{"lesson", id}, {"content_version", e->contentVersion}, {"step", e->stepIds.value(step)},
+                                               {"finished", finished}, {"saved_at", at}});
+    };
+    record("evolve-first-run", 0, true, "2026-12-28T10:00:00.000Z");
+    record("evolve-predict", 2, false, "2026-12-28T11:00:00.000Z");
+    QTest::qWait(60);
+    const auto *unfinished = index.find("evolve-predict");
+    const QString stepText = QString("Step 3 of %1").arg(unfinished->steps);
+    auto done = cardFor("evolve-first-run"), started = cardFor("evolve-predict"), untouched = cardFor("design-tour");
+    check(done && started && untouched && done->stateText() == "Finished" && started->stateText() == stepText && untouched->stateText().isEmpty(),
+          "an open Home follows progress: Finished, " + stepText + " and nothing");
+    auto note = window->findChild<QLabel *>("learnContinueNote");
+    check(area->isVisible() && note && note->text().startsWith(stepText) && resume->accessibleName() == "Continue " + unfinished->title,
+          "Continue offers the unfinished tutorial");
+    const auto nextCards = cards(next);
+    const auto *follows = index.after("evolve-predict", {"evolve-first-run"});
+    check(next->isVisible() && follows && nextCards.size() == 1 && nextCards[0]->lessonId() == follows->id,
+          "Next for you follows the tutorial being continued");
+    picture("used");
+
+    // A card and Continue open the tutorial by click, Enter and Space.
+    auto lessonOpen = [&](const QString &id) {
+        auto card = shell.findChild<QWidget *>("tutorialCard");
+        return window->isHidden() && card && card->isVisible() && shell.tutorial->session().lesson().id == id;
+    };
+    struct Press { QString name; std::function<void()> go; QString id; };
+    const QList<Press> presses = {
+        {"a click on a card", [&] { QTest::mouseClick(untouched, Qt::LeftButton); }, "design-tour"},
+        {"a click on a card's text", [&] { QTest::mouseClick(untouched->findChildren<QLabel *>().value(1), Qt::LeftButton); }, "design-tour"},
+        {"Enter on a card", [&] { untouched->setFocus(); QTest::keyClick(untouched, Qt::Key_Return); }, "design-tour"},
+        {"Space on a card", [&] { untouched->setFocus(); QTest::keyClick(untouched, Qt::Key_Space); }, "design-tour"},
+        {"a click on Continue", [&] { QTest::mouseClick(resume, Qt::LeftButton); }, "evolve-predict"},
+        {"Enter on Continue", [&] { resume->setFocus(); QTest::keyClick(resume, Qt::Key_Return); }, "evolve-predict"}};
+    for (const auto &press : presses) {
+        shell.tutorial->close();
+        shell.showLearn("home");
+        QTest::qWait(30);
+        press.go();
+        QTest::qWait(60);
+        check(lessonOpen(press.id), press.name + " opens " + press.id);
+    }
+    check(shell.tutorial->canResume(), "the continued tutorial can be resumed");
+    shell.tutorial->close();
+    shell.showLearn("home");
+    search->setFocus();
+    QTest::keyClick(search, Qt::Key_Return);
+    check(window->isVisible() && !lessonOpen("evolve-predict"), "Enter in the search field presses no button");
+    Learn::progress().resetAll();
+    QTest::qWait(60);
+    check(!area->isVisible() && !next->isVisible() && cardFor("evolve-first-run")->stateText().isEmpty(), "a reset clears Home");
+    window->hide();
 
     shell.showLearn("topics");
     const auto before = window->currentPage();

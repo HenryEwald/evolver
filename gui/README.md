@@ -3300,7 +3300,10 @@ switches to the dock.
   Shell, opened by the Learn button, Help > Learn (`Ctrl+Alt+G`) or a link:
   `evolver-learn:<lesson id>`, `evolver-learn:page/<page>` or
   `evolver-learn:control/<catalog id>` (`learn/link.cpp`; pages `home`, `tools`,
-  `problems`, `topics`, `fix`, `mine`). Gate: `--verify-learn <directory>` (serial).
+  `problems`, `topics`, `fix`, `mine`). `learn/learncard.cpp` holds the cards and
+  their grid (two to four columns), `learn/learnpages.cpp` the pages; Home shows
+  Continue, Start here, four ways in and Next for you from `Learn::progress()`.
+  A progress record's `saved_at` says which tutorial was worked on last. Gate: `--verify-learn <directory>` (serial).
 - Learn walks (D-297): `verify_learnwalk.cpp` plays a bundled lesson from Start to
   Finish with the operations in `tests/data/learn-walks/<id>.json`. Gate:
   `--verify-learn-walk-current <directory>` (serial) plays the seven lessons

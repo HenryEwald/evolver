@@ -334,7 +334,7 @@ qt_add_resources(evolver-gui-unit tutorials-p5-course-unit PREFIX "/tutorials/aa
 # Learn (D-297): the tutorial index, search and progress.
 qt6_wrap_cpp(EVOLVER_LEARN_MOC learn/progress.h)
 target_sources(evolver-gui PRIVATE learn/index.cpp learn/search.cpp learn/progress.cpp learn/quickguide.cpp learn/levelbadge.cpp learn/link.cpp ${EVOLVER_LEARN_MOC}
-  learn/learnwindow.cpp learn/learnshell.cpp verify_learn.cpp)   # Task 12: the window and its route
+  learn/learnwindow.cpp learn/learncard.cpp learn/learnpages.cpp learn/learnshell.cpp verify_learn.cpp)   # Task 12: the window and its route
 target_sources(evolver-gui-unit PRIVATE learn/index.cpp learn/search.cpp learn/progress.cpp learn/quickguide.cpp learn/levelbadge.cpp learn/link.cpp ${EVOLVER_LEARN_MOC}
   tests/test_learnindex.cpp tests/test_learnsearch.cpp tests/test_learnprogress.cpp tests/test_learnquickguide.cpp
   tests/test_learnlevelbadge.cpp tests/test_learnlinks.cpp)

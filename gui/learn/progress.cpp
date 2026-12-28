@@ -11,6 +11,8 @@ namespace {
 const QString recordGroup = QStringLiteral("tutorials/progress");
 const QString skillsKey = QStringLiteral("learn/skills");
 
+const QString savedAt = QStringLiteral("saved_at");   // UTC, ISO 8601 with ms, so text order is time order
+
 QString recordKey(const QString &id) { return recordGroup + '/' + id; }
 
 QJsonObject object(const QVariant &v) { return QJsonDocument::fromJson(v.toByteArray()).object(); }
@@ -42,6 +44,10 @@ void Progress::save(const QString &lessonId, QJsonObject record)
     if (everFinished(old)) record.insert("finished_before", true);
     if (record == old) return;
     settings().setValue(recordKey(lessonId), bytes(record));
+    auto before = old, now = record;
+    before.remove(savedAt);
+    now.remove(savedAt);
+    if (before == now) return;
     emit changed();
 }
 
@@ -108,6 +114,38 @@ Progress &progress()
 {
     static Progress shared;
     return shared;
+}
+
+int resumeStep(const Entry &e, const Progress &p)
+{
+    return Tutorial::Session::resumeIndex(e.id, e.contentVersion, e.stepIds, p.record(e.id));
+}
+
+namespace {
+// The entry with the latest record among those `wanted`; the first one on a
+// tie, as records from before Task 13 have no time.
+template<class Wanted> const Entry *latest(const Index &index, const Progress &p, Wanted wanted)
+{
+    const Entry *best = nullptr;
+    QString time;
+    for (const auto &e : index.entries()) {
+        const auto r = p.record(e.id);
+        if (r.isEmpty() || !wanted(e, r)) continue;
+        const QString at = r.value(savedAt).toString();
+        if (!best || at > time) { best = &e; time = at; }
+    }
+    return best;
+}
+} // namespace
+
+const Entry *latestUnfinished(const Index &index, const Progress &p)
+{
+    return latest(index, p, [&](const Entry &e, const QJsonObject &) { return resumeStep(e, p) >= 0; });
+}
+
+const Entry *latestFinished(const Index &index, const Progress &p)
+{
+    return latest(index, p, [](const Entry &, const QJsonObject &r) { return r.value("finished").toBool(); });
 }
 
 QStringList earnedSkills(const Tutorial::Session &session, int step)

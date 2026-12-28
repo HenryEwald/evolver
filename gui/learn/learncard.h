@@ -1,0 +1,104 @@
+#pragma once
+// D-297 Task 13: the cards of the Learn window, and the grid that holds them.
+#include "learn/index.h"
+
+#include <QAbstractButton>
+#include <QLayout>
+#include <QPushButton>
+
+class QHBoxLayout;
+class QLabel;
+class QVBoxLayout;
+
+namespace Learn {
+
+// A button drawn as a panel that shows an icon, a title and a line of text.
+// Enter works like Space and a click, also inside a dialog.
+class Card : public QAbstractButton
+{
+public:
+    Card(const QString &icon, const QString &title, const QString &text, QWidget *parent = nullptr);
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
+
+protected:
+    void paintEvent(QPaintEvent *) override;
+    void keyPressEvent(QKeyEvent *) override;
+    void changeEvent(QEvent *) override;
+    // Adds a label that keeps the muted text colour in both themes.
+    QLabel *muted(const QString &text);
+    void recolour();
+
+    QHBoxLayout *head_ = nullptr;     // the icon, then what a subclass adds at the right
+    QVBoxLayout *column_ = nullptr;   // head, title, text, then a stretch
+
+private:
+    QString iconName_;
+    QLabel *icon_ = nullptr;
+    QList<QLabel *> muted_;
+};
+
+// The same surface without the button, for a panel that holds controls.
+class Panel : public QWidget
+{
+public:
+    using QWidget::QWidget;
+
+protected:
+    void paintEvent(QPaintEvent *) override;
+};
+
+// A tutorial: `learnCard_<id>`. refresh() reads its state from progress().
+class LessonCard : public Card
+{
+public:
+    explicit LessonCard(const Entry &entry, QWidget *parent = nullptr);
+    void refresh();
+    QString lessonId() const { return entry_.id; }
+    QString stateText() const;   // "", "Step 3 of 7" or "Finished"
+
+private:
+    Entry entry_;
+    QLabel *state_ = nullptr;
+};
+
+// "Evolve", "8 min": the parts that a tutorial has.
+QStringList facts(const Entry &);
+
+// Equal columns, from two to four, as many as fit at MinCard pixels each.
+// Every card of a row is as tall as the tallest one.
+class CardGrid : public QLayout
+{
+public:
+    explicit CardGrid(QWidget *parent = nullptr);
+    ~CardGrid() override;
+    static constexpr int MinCard = 250, Gap = 10;
+    static int columnsFor(int width);
+    void addItem(QLayoutItem *item) override { items_ << item; invalidate(); }
+    int count() const override { return int(items_.size()); }
+    QLayoutItem *itemAt(int index) const override { return items_.value(index); }
+    QLayoutItem *takeAt(int index) override;
+    Qt::Orientations expandingDirections() const override { return Qt::Horizontal; }
+    bool hasHeightForWidth() const override { return true; }
+    int heightForWidth(int width) const override { return arrange(QRect(0, 0, width, 0), false); }
+    void setGeometry(const QRect &rect) override;
+    QSize sizeHint() const override { return minimumSize(); }
+    QSize minimumSize() const override;
+
+private:
+    int arrange(const QRect &rect, bool apply) const;
+    QList<QLayoutItem *> items_;
+};
+
+// A push button that Enter works on without being a dialog's default button,
+// so Enter in the search field never presses it.
+class EnterButton : public QPushButton
+{
+public:
+    explicit EnterButton(const QString &text, QWidget *parent = nullptr);
+
+protected:
+    void keyPressEvent(QKeyEvent *) override;
+};
+
+} // namespace Learn

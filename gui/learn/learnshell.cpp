@@ -37,7 +37,15 @@ QToolButton *Shell::createLearnButton()
 
 void Shell::showLearn(const QString &page, const QString &id)
 {
-    if (!learnWindow) learnWindow = new Learn::LearnWindow(this);
+    if (!learnWindow) {
+        learnWindow = new Learn::LearnWindow(this);
+        learnWindow->openLesson = [this](const QString &lesson) {
+            const auto *entry = Learn::bundled().find(lesson);
+            if (!entry) return;
+            learnWindow->hide();   // it would cover the coach card
+            openTutorial(entry->path);
+        };
+    }
     learnWindow->open(page, id);
 }
 

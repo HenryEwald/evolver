@@ -38424,6 +38424,45 @@
       "since": "D-258"
     },
     {
+      "id": "global.learnCard",
+      "object": "learnCard",
+      "workspace": "global",
+      "title": "Tutorial card",
+      "short": "Open this tutorial.",
+      "what": "Shows a tutorial in the Learn window: what it teaches, its workspace, level and length, and how far you are.",
+      "sources": [
+        "gui/learn/learncard.cpp:learnCard",
+        "gui/user-guide.html#tutorials"
+      ],
+      "how": "Click the card, or press Enter while it has the focus. The tutorial opens at its first panel, where Start begins it. Nothing is sent to the engine until then.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnContinue",
+      "object": "learnContinue",
+      "workspace": "global",
+      "title": "Continue tutorial",
+      "short": "Continue the tutorial you did not finish.",
+      "what": "On the Home page of the Learn window: opens the unfinished tutorial you worked on last.",
+      "sources": [
+        "gui/learn/learnpages.cpp:learnContinue",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Continue, then Resume at step N in the panel that opens. It shows only when there is a tutorial to continue. Nothing is sent to the engine until you resume.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.learnButton",
       "object": "learnButton",
       "workspace": "global",
@@ -38498,6 +38537,25 @@
       ],
       "act": "set",
       "how": "Type what you want to do. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnWay",
+      "object": "learnWay",
+      "workspace": "global",
+      "title": "Way in to Learn",
+      "short": "Open this page of the Learn window.",
+      "what": "On the Home page of the Learn window: four ways to find a tutorial, by tool, problem, topic or fault, each with the number it holds.",
+      "sources": [
+        "gui/learn/learnpages.cpp:learnWay",
+        "gui/user-guide.html#tutorials"
+      ],
+      "how": "Click one, or press Enter while it has the focus. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],

@@ -1,7 +1,10 @@
 #include "learn/learnwindow.h"
 #include "appsettings.h"
 #include "help/controlhelp.h"
+#include "learn/learnpages.h"
 #include "learn/link.h"
+#include "learn/progress.h"
+#include "responsive.h"
 #include "theme.h"
 
 #include <QAction>
@@ -11,6 +14,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QScrollArea>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
@@ -74,7 +78,19 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
         subject->hide();
         column->addWidget(subject);
         subject_.insert(page.id, subject);
-        column->addStretch();
+        if (page.id == "home") {
+            home_ = new HomePage;
+            home_->chosen = [this](const QString &lesson) { if (openLesson) openLesson(lesson); };
+            home_->showPage = [this](const QString &to) { showPage(to); };
+            auto scroll = new QScrollArea;
+            scroll->setObjectName("learnHomeScroll");
+            Responsive::makeVerticalScroll(scroll);
+            scroll->setFocusPolicy(Qt::NoFocus);   // its cards take the focus, and it follows them
+            scroll->setWidget(home_);
+            column->addWidget(scroll, 1);
+        } else {
+            column->addStretch();
+        }
         pages_->addWidget(w);
     }
     connect(rail_, &QListWidget::currentRowChanged, this, [this](int row) {
@@ -83,6 +99,7 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
         showId({});
     });
     rail_->setCurrentRow(0);
+    connect(&progress(), &Progress::changed, this, [this] { if (isVisible()) home_->refresh(); });
     body->addWidget(rail_);
     body->addWidget(pages_, 1);
     root->addLayout(body, 1);
@@ -113,8 +130,8 @@ void LearnWindow::open(const QString &page, const QString &id)
     if (focus && focus->window() != this) returnFocus_ = focus;
 
     const QString wanted = page.isEmpty() && !id.isEmpty() ? pageOf(id) : page;
-    for (int i = 0; i < pages().size(); ++i)
-        if (pages()[i].id == wanted) rail_->setCurrentRow(i);
+    showPage(wanted);
+    if (!isVisible()) home_->refresh();   // progress may have changed since it was hidden
     if (!id.isEmpty() || !wanted.isEmpty()) showId(id);
 
     if (!isVisible() && !placed_) {
@@ -127,6 +144,12 @@ void LearnWindow::open(const QString &page, const QString &id)
     raise();
     activateWindow();
     search_->setFocus();
+}
+
+void LearnWindow::showPage(const QString &page)
+{
+    for (int i = 0; i < pages().size(); ++i)
+        if (pages()[i].id == page) rail_->setCurrentRow(i);
 }
 
 void LearnWindow::showId(const QString &id)

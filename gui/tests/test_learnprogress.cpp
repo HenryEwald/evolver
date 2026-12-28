@@ -94,6 +94,39 @@ UNIT_SUITE(learnProgress)
             "finished stays finished when the edited lesson is started again");
     u.check(Session::resumeIndex(l, p.record(l.id)) == 2, "the new run can still be resumed");
 
+    // D-297 Task 13: the time of a record, and what Home offers.
+    {
+        QTemporaryDir other;
+        const QString file = other.filePath("home.ini");
+        Progress h(nullptr, file);
+        int told = 0;
+        QObject::connect(&h, &Progress::changed, [&] { ++told; });
+        const auto &index = Learn::bundled();
+        const auto *a = index.find("evolve-first-run"), *b = index.find("evolve-predict"), *c = index.find("design-tour");
+        u.check(a && b && c && a->stepIds.size() == a->steps && a->steps > 2 && b->steps > 1, "the index keeps the step ids");
+        if (!a || !b || !c) return;
+        auto run = [](const Learn::Entry &e, int step, bool finished, const QString &at) {
+            QJsonObject r{{"lesson", e.id}, {"content_version", e.contentVersion}, {"step", e.stepIds[step]}, {"finished", finished}};
+            if (!at.isEmpty()) r.insert("saved_at", at);
+            return r;
+        };
+        u.check(!Learn::latestUnfinished(index, h) && !Learn::latestFinished(index, h) && Learn::resumeStep(*a, h) == -1,
+                "a new user has nothing to continue");
+        h.save(b->id, run(*b, 1, false, {}));
+        u.check(Learn::latestUnfinished(index, h) == b && Learn::resumeStep(*b, h) == 1, "a record without a time counts");
+        h.save(a->id, run(*a, 2, false, "2026-12-28T10:00:00.000Z"));
+        u.check(Learn::latestUnfinished(index, h) == a, "a record with a time is later than one without");
+        h.save(b->id, run(*b, 1, false, "2026-12-28T11:00:00.000Z"));
+        u.check(Learn::latestUnfinished(index, h) == b && told == 2, "the latest record wins, and a new time alone sends no change");
+        h.save(b->id, run(*b, 1, true, "2026-12-28T12:00:00.000Z"));
+        h.save(c->id, run(*c, 0, true, "2026-12-28T11:30:00.000Z"));
+        u.check(Learn::latestUnfinished(index, h) == a && Learn::latestFinished(index, h) == b, "a finished run is not offered again");
+        auto edited = run(*a, 2, false, "2026-12-28T13:00:00.000Z");
+        edited.insert("content_version", "older");
+        h.save(a->id, edited);
+        u.check(Learn::resumeStep(*a, h) == -1 && !Learn::latestUnfinished(index, h), "a run of an edited tutorial cannot be continued");
+    }
+
     // Skills store.
     changes = 0;
     p.learn("refine", "drop");
