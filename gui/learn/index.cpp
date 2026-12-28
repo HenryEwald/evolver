@@ -95,6 +95,8 @@ Index Index::build(const QStringList &lessonPaths, const QString &topicsPath, co
     const auto skills = root.value("skills").toObject();
     for (auto it = skills.begin(); it != skills.end(); ++it) index.skills_.insert(it.key(), it.value().toString());
 
+    for (const auto group : root.value("synonyms").toArray()) index.synonyms_ << strings(group);
+
     QHash<QString, int> rank;   // a lesson's first place in the topics
     QSet<QString> topicIds;
     for (const auto item : root.value("topics").toArray()) {

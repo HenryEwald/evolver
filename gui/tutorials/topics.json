@@ -21,6 +21,27 @@
     "read-generated-datafile": "You can explain the constraints, quantities, mesh and driver of a tube datafile.",
     "judge-results": "You can judge which computed results to trust."
   },
+  "synonyms": [
+    ["wetting", "wettability", "contact angle"],
+    ["blow up", "blows up", "blowing up", "explodes", "energy goes up", "energy rises", "energy increases"],
+    ["drift", "drifting", "hold"],
+    ["falls", "falling", "falls off", "detaches", "hanging", "pendant"],
+    ["leak", "leaking", "passes through", "open edge", "watertight"],
+    ["spike", "sliver", "needle"],
+    ["flat plate", "sessile"],
+    ["soap film", "catenoid"],
+    ["low gravity", "zero gravity", "microgravity"],
+    ["export", "save"],
+    ["picture", "image", "screenshot"],
+    ["colour", "color"],
+    ["undo", "go back", "revert"],
+    ["stable", "unstable", "stability"],
+    ["converge", "convergence", "equilibrium"],
+    ["rotate", "rotating", "spin", "spinning"],
+    ["tilted", "inclined"],
+    ["open", "load"],
+    ["fault", "error", "mistake", "broken"]
+  ],
   "topics": [
     {
       "id": "start",

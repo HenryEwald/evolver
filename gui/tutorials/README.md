@@ -215,7 +215,8 @@ and 2 files load unchanged; a file that uses one is refused unless it says
 
 To bundle a lesson, list its files in `files.cmake` and put its id in its topic
 in `topics.json`. That file also holds the topics, the page order of the groups
-and the text of each skill. A topic names a lesson that is not written yet under
+the text of each skill, and `synonyms`: groups of phrases that mean the same to
+Learn search. A topic names a lesson that is not written yet under
 `planned`; move the id to its place in `lessons` when the lesson exists. The unit
 suite `learnIndex` fails on an unknown skill, control, prerequisite or lesson id.
 

@@ -41,6 +41,8 @@ public:
     // The category's groups that have an entry, in page order.
     QStringList groups(const QString &category) const;
     QString skillText(const QString &skill) const { return skills_.value(skill); }
+    // Groups of phrases that mean the same to search (topics.json "synonyms").
+    const QList<QStringList> &synonyms() const { return synonyms_; }
     // The entries whose `tools` name this help catalog id.
     QList<const Entry *> teaching(const QString &catalogId) const;
     // The next tutorial to suggest after `id` (empty for no tutorial yet): the
@@ -54,6 +56,7 @@ private:
     QHash<QString, int> byId_;
     QHash<QString, QStringList> groupOrder_;   // category to its groups
     QHash<QString, QString> skills_;
+    QList<QStringList> synonyms_;
 };
 
 // Every lesson under :/tutorials, built at first use. Problems are logged.
