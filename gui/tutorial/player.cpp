@@ -1618,7 +1618,12 @@ QWidget *Player::resolve(const QString &targetId, QAction **actionOut) const
     if (parameterisedTarget(targetId)) return resolveParameterised(targetId);
     if (!controlTarget(targetId).isEmpty()) {
         auto *c = targetControl(targetId);
-        return c && c->isVisible() && c->window() == host_.window ? c : nullptr;
+        if (c && c->isVisible() && c->window() == host_.window) return c;
+        // A narrow ribbon folds a group into one button: that is where the command is then.
+        if (auto *tool = qobject_cast<QToolButton *>(c); tool && tool->defaultAction())
+            for (auto *b : host_.window->findChildren<QToolButton *>(QRegularExpression("^ribbonCollapsed_")))
+                if (b->isVisible() && b->menu() && b->menu()->actions().contains(tool->defaultAction())) return b;
+        return nullptr;
     }
     if (!blankTarget(targetId).isEmpty())
         return exercise_ && exercise_->alive() && exercise_->viewport() && exercise_->viewport()->isVisible()

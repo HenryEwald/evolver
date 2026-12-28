@@ -1,8 +1,8 @@
 {
   "kind": "evolver-fluid-design",
   "format_version": 1,
-  "id": "se-fit-workshop",
-  "name": "SE-FIT workshop",
+  "id": "empty",
+  "name": "Empty design",
   "units": {
     "length": "mm",
     "tension": "mN/m",

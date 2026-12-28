@@ -310,7 +310,7 @@ target_sources(evolver-gui PRIVATE tutorial/lesson.cpp tutorial/session.cpp tuto
 target_sources(evolver-gui PRIVATE verify_learnwalk.cpp)   # D-297 Task 10: the learn-walk-* routes
 # Overlay coach (overlay-coach-plan.md, D-251).
 target_sources(evolver-gui PRIVATE tutorial/coachplace.cpp tutorial/activity.cpp tutorial/designvalue.cpp tutorial/studyvalue.cpp tutorial/coach.cpp tutorial/card.cpp tutorial/cardstyle.cpp
-    tutorial/playercard.cpp tutorial/lessonmap.cpp tutorial/quizview.cpp tutorial/tryview.cpp verify_tutorialcoach.cpp verify_tutorialp5.cpp verify_tutorialsefit.cpp)
+    tutorial/playercard.cpp tutorial/lessonmap.cpp tutorial/quizview.cpp tutorial/tryview.cpp verify_tutorialcoach.cpp verify_tutorialp5.cpp)
 target_sources(evolver-gui-unit PRIVATE tutorial/lesson.cpp tutorial/session.cpp tutorial/placement.cpp
     tutorial/exercise.cpp tests/test_tutorial.cpp tests/test_tutorialexercise.cpp
     tutorial/practice.cpp tutorial/schema.cpp tests/test_tutorialpractice.cpp)   # milestone 5

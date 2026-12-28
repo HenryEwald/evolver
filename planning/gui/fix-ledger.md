@@ -6428,7 +6428,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Observed: check 43 fails: "four rows, 4 with a lower bound"
 - Expected: 2 rows with a lower bound, per `gui/verify_tutorialsefit.cpp` (cause not examined)
 - Workaround: none
-- Status: open
+- Status: closed, not fixed: the route and its tour were removed in D-297 Task 27; `study-family` uses 0 and 90 degrees (cause not examined)
 
 ### FIX-477: the help catalog's `how` text does not say how to reach a control in a dialog
 

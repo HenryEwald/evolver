@@ -21,6 +21,8 @@
     "read-generated-datafile": "You can explain the constraints, quantities, mesh and driver of a tube datafile.",
     "judge-results": "You can judge which computed results to trust.",
     "check-mesh-target": "You can check a mesh against a target length and a facet budget.",
+    "configure-tank": "You can make a tank with its ends, baffle and starting gas in one form.",
+    "import-cavity": "You can import a closed box as a tank and say why a leaking one is refused.",
     "set-spin": "You can add a steady spin to a design and say why it cannot be applied yet.",
     "export-stl": "You can export one body as a closed STL with its unit.",
     "find-limit": "You can bracket a limit with a search and say what the bracket shows.",
@@ -67,8 +69,8 @@
       "id": "studies",
       "title": "Forms, studies and export",
       "summary": "Tank forms and cavities, mesh targets, limits, playback and STL.",
-      "lessons": ["spin", "mesh-target", "limit", "study-family", "sequences"],
-      "planned": ["tank-form", "cavity"]
+      "lessons": ["tank-form", "cavity", "spin", "mesh-target", "limit", "study-family", "sequences"],
+      "planned": []
     },
     {
       "id": "trust",

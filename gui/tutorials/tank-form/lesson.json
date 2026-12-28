@@ -1,0 +1,180 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "tank-form",
+  "title": "Configure a tank form",
+  "summary": "Make a tank, its ring baffle and a starting bubble in one form.",
+  "objective": "Set up a tank with one form and read why the form refuses a value.",
+  "requires": "Start opens an empty design in millimetres. If your Design document has unsaved changes, you are asked first. The live model is not changed.",
+  "result": "A design with a tank, a ring baffle and a gas bubble.",
+  "category": "tool",
+  "group": "Build geometry",
+  "icon": "droplets",
+  "level": "basic",
+  "minutes": 6,
+  "skills": [
+    "configure-tank"
+  ],
+  "tools": [
+    "design.configure_tank",
+    "design.ribbonConfigureTank",
+    "design.tankField_high_end",
+    "design.tankField_baffle",
+    "design.tankField_opening_radius",
+    "design.tankField_start",
+    "design.tankCapacity",
+    "design.tankApply"
+  ],
+  "practice": {
+    "design": "empty.evfd"
+  },
+  "modules": [
+    "open",
+    "form",
+    "refuse",
+    "apply",
+    "undo",
+    "recap"
+  ],
+  "library": {
+    "open": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.ribbonConfigureTank",
+      "complete": "target.activated",
+      "title": "Open the tank form",
+      "text": "Choose Configure tank, in the Shape group of the DESIGN tab.",
+      "hints": [
+        "In a narrow window the group is one button, Shape. Open it and choose Configure tank.",
+        "The form opens in Properties, at the side of the window."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#tank-family",
+        "label": "User guide: Tank family"
+      },
+      "success": "The view already shows a tank. It is only a preview: the design is still empty."
+    },
+    "form": {
+      "kind": "tour",
+      "workspace": "Design",
+      "title": "One form for the whole tank",
+      "text": "The form starts with a tank that fits. Look at four of its rows before you change one.",
+      "manual": {
+        "page": "../gui/user-guide.html#tank-family",
+        "label": "User guide: Tank family"
+      },
+      "stops": [
+        {
+          "target": "control:design.tankField_high_end",
+          "title": "The ends",
+          "text": "Each end is flat or spheroidal. The aspect ratio is the height of the end divided by the tank radius, so 1 is a hemisphere."
+        },
+        {
+          "target": "control:design.tankField_baffle",
+          "title": "The ring baffle",
+          "text": "A flat ring that reaches the wall and has a round opening. Turn it off for a plain tank."
+        },
+        {
+          "target": "control:design.tankField_start",
+          "title": "The starting gas",
+          "text": "A sphere of gas, here a bubble inside the tank. It is only where the study starts; solving finds the equilibrium shape."
+        },
+        {
+          "target": "control:design.tankCapacity",
+          "title": "The capacity",
+          "text": "The volume inside the walls. The baffle is not subtracted."
+        }
+      ]
+    },
+    "refuse": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.tankField_opening_radius",
+      "complete": "target.changed",
+      "title": "Try a value that cannot fit",
+      "text": "The tank radius is 20 mm. Set Opening radius to 30 and press Enter.",
+      "hints": [
+        "Opening radius is under Ring baffle."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#tank-family",
+        "label": "User guide: Tank family"
+      },
+      "success": "An opening wider than the tank leaves no ring. The line above the buttons gives the reason, and Apply is off until every value fits."
+    },
+    "apply": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "design.properties",
+      "title": "Mend it and apply",
+      "text": "Set Opening radius back to 12, then choose Apply at the end of the form.",
+      "hints": [
+        "The opening must be smaller than the tank radius.",
+        "Check my result looks at the open design, so apply the form first."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#tank-family",
+        "label": "User guide: Tank family"
+      },
+      "try": {
+        "goal": "A tank, its ring baffle and a bubble from one Apply.",
+        "criteria": [
+          {
+            "label": "Tank added; suppressed",
+            "value": "design:features.Tank.suppressed",
+            "text": "false",
+            "wrong": "No feature is named Tank. Choose Apply in the form."
+          },
+          {
+            "label": "Ring baffle added; suppressed",
+            "value": "design:features.Ring baffle.suppressed",
+            "text": "false",
+            "wrong": "No feature is named Ring baffle. Turn on Ring baffle in the form and apply it."
+          },
+          {
+            "label": "Bubble added; suppressed",
+            "value": "design:features.Bubble.suppressed",
+            "text": "false",
+            "wrong": "No feature is named Bubble. Set Ullage start to Interior bubble and apply the form."
+          }
+        ]
+      },
+      "success": "The Browser now lists three features. Each one can be selected and changed on its own."
+    },
+    "undo": {
+      "kind": "quiz",
+      "workspace": "Design",
+      "target": "design.browser",
+      "title": "Change your mind",
+      "text": "One Apply made the tank, the baffle and the bubble.",
+      "manual": {
+        "page": "../gui/user-guide.html#tank-family",
+        "label": "User guide: Tank family"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "How many times do you choose Design undo to remove all three?",
+        "choices": [
+          {
+            "text": "Once.",
+            "correct": true
+          },
+          {
+            "text": "Three times, once for each feature.",
+            "feedback": "Undo follows what you did, not how many features it made."
+          },
+          {
+            "text": "It cannot be undone after Apply.",
+            "feedback": "Apply is an ordinary change to the design, so Design undo takes it back."
+          }
+        ],
+        "explanation": "Apply is one step in the history of the design."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Tank made",
+      "text": "You made a tank with a baffle and gas in one step, and read why a value was refused. Next, Import a cavity and find a leak makes a tank from a mesh file."
+    }
+  }
+}

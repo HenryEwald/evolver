@@ -58,7 +58,7 @@ session, so a lesson needs nothing special for either.
   Nothing is loaded into the engine.
 - `practice.files` is optional: sample files the learner opens by hand, inside
   the lesson's folder. Start copies them to the same relative paths beside the
-  practice model or design. `se-fit/lesson.json` uses it.
+  practice model or design. `sequences/lesson.json` uses it.
 - `modules` lists the lesson's steps in order. A plain name refers to this
   file's `library`. `file.json#name` refers to another file's library,
   relative to the file that names it. One module can be used more than once.

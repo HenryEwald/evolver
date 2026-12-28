@@ -64,7 +64,7 @@ UNIT_SUITE(learnIndex)
         const QStringList expected = {"evolve-first-run", "evolve-predict", "evolve-transfer", "design-tour",
                                       "tube-first-step", "editor-first-datafile", "editor-repair",
                                       "p5-elliptic-end-drop", "aae518-project5-course", "mesh-target", "spin", "export-solid",
-                                      "limit", "study-family", "sequences"};
+                                      "limit", "study-family", "sequences", "tank-form", "cavity"};
         for (const auto &id : expected) {
             const auto *e = index.find(id);
             u.check(e && !e->category.isEmpty() && !e->group.isEmpty() && !e->icon.isEmpty() && !e->level.isEmpty()
@@ -94,7 +94,7 @@ UNIT_SUITE(learnIndex)
     int files = 0;
     for (const char *path : {":/tutorials/evolve-first-run.json", ":/tutorials/evolve-predict.json", ":/tutorials/evolve-transfer.json",
                              ":/tutorials/design-tour.json", ":/tutorials/tube-first-step.json", ":/tutorials/editor-first-datafile.json",
-                             ":/tutorials/editor-repair.json", ":/tutorials/p5-elliptic/lesson.json", ":/tutorials/se-fit/lesson.json",
+                             ":/tutorials/editor-repair.json", ":/tutorials/p5-elliptic/lesson.json", ":/tutorials/tank-form/lesson.json", ":/tutorials/cavity/lesson.json",
                              ":/tutorials/mesh-target/lesson.json", ":/tutorials/spin/lesson.json", ":/tutorials/export-solid/lesson.json",
                              ":/tutorials/limit/lesson.json", ":/tutorials/study-family/lesson.json", ":/tutorials/sequences/lesson.json",
                              ":/tutorials/aae518-project5/project5-lesson.json"}) {
@@ -102,7 +102,7 @@ UNIT_SUITE(learnIndex)
         files += Tutorial::load(path, &d).valid() && d.isEmpty();
         for (const auto &x : d) u.check(false, x.text());
     }
-    u.check(files == 16 && Learn::bundled().entries().size() == files, "the index holds every bundled lesson");
+    u.check(files == 17 && Learn::bundled().entries().size() == files, "the index holds every bundled lesson");
 
     {   // The library folder: by title, and only what loads under an id of its own.
         QTemporaryDir folder;

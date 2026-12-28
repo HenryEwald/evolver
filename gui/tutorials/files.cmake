@@ -37,14 +37,9 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/sequences/bubble/bubble_0.dmp
     tutorials/sequences/bubble/bubble_1.dmp
     tutorials/sequences/bubble/bubble_3.dmp
-    tutorials/se-fit/lesson.json
-    tutorials/se-fit/se-fit-practice.evfd
-    tutorials/se-fit/se-fit-workshop.evfd
-    tutorials/se-fit/samples/box.stl
-    tutorials/se-fit/samples/leak.stl
-    tutorials/se-fit/sequence/mound_075.dmp
-    tutorials/se-fit/sequence/mound_090.dmp
-    tutorials/se-fit/sequence/mound_120.dmp
-    tutorials/se-fit/bubble/bubble_0.dmp
-    tutorials/se-fit/bubble/bubble_1.dmp
-    tutorials/se-fit/bubble/bubble_3.dmp)
+    tutorials/tank-form/lesson.json
+    tutorials/tank-form/empty.evfd
+    tutorials/cavity/lesson.json
+    tutorials/cavity/empty.evfd
+    tutorials/cavity/box.stl
+    tutorials/cavity/leak.stl)

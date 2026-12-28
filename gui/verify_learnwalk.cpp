@@ -13,6 +13,8 @@
 // window and off the target; Check fails before the work is done; the step
 // completes through its own event; no live value is missing; Back and Return
 // come back to the step. A picture of each step is saved in the route's folder.
+#include "cad/planarcavitypanel.h"
+#include "help/controllocator.h"
 #include "verify_learnwalk.h"
 #include "appsettings.h"
 #include "assist/agentdrive.h"
@@ -45,6 +47,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
+#include <QToolButton>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScrollArea>
@@ -247,7 +250,8 @@ bool Walk::checkAnswer(const QString &kind)
 }
 
 // What the engine does not publish: label:OBJECT, field:OBJECT, file:NAME,
-// drawn:PROPERTY of the viewport, shown:OBJECT for a widget on screen, or notice: for the newest notice.
+// drawn:PROPERTY of the viewport, shown:OBJECT for a widget on screen,
+// clear:OBJECT for one the card does not cover, or notice: for the newest notice.
 bool Walk::readPlace(const QString &place, QString *text) const
 {
     const QString what = place.section(':', 0, 0), id = place.section(':', 1);
@@ -273,6 +277,12 @@ bool Walk::readPlace(const QString &place, QString *text) const
         *text = !w || !w->isVisible() ? "no" : w->isEnabled() ? "yes, enabled" : "yes, disabled";
         return true;
     }
+    if (what == "clear") {
+        auto *w = shell.findChild<QWidget *>(id);
+        const auto *card = player->card();
+        *text = w && w->isVisible() && !card->geometry().intersects(QRect(w->mapTo(&shell, QPoint()), w->size())) ? "yes" : "no";
+        return true;
+    }
     if (what == "label") {
         auto *l = shell.findChild<QLabel *>(id);
         if (l) *text = l->text();
@@ -288,7 +298,7 @@ bool Walk::readPlace(const QString &place, QString *text) const
 
 void Walk::expect(const QString &name, QJsonObject values)
 {
-    static const QRegularExpression places("^(label|field|file|drawn|notice|shown):");
+    static const QRegularExpression places("^(label|field|file|drawn|notice|shown|clear):");
     for (const auto &place : values.keys()) {
         if (!places.match(place).hasMatch()) continue;
         const QString wanted = values.take(place).toString();
@@ -452,6 +462,13 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         else *why = folder + " is not in the practice folder";
         return there;
     }
+    if (op.contains("file")) {   // the file the next Import planar cavity dialog returns
+        const QString file = QDir(player->practiceRoot + "/" + lessonId).filePath(op.value("file").toString());
+        const bool there = QFileInfo(file).isFile();
+        if (there) Cad::setPlanarCavityChooser(shell, [file] { return file; });
+        else *why = file + " is not in the practice folder";
+        return there;
+    }
     eventMark = events.size();
     bool ok = false;
     if (op.contains("act")) {
@@ -480,7 +497,22 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         const QString target = op.value("click").toString();
         auto *b = qobject_cast<QAbstractButton *>(player->resolve(target));
         ok = b && b->isVisible() && b->isEnabled();
-        if (ok) QTest::mouseClick(b, Qt::LeftButton);
+        QMenu *menu = nullptr;
+        if (auto *t = qobject_cast<QToolButton *>(b); ok && t && t->objectName().startsWith("ribbonCollapsed_")) menu = t->menu();
+        if (menu) {
+            // The ribbon group is folded: choose the command in its menu, whose
+            // event loop runs inside the click.
+            auto *own = qobject_cast<QToolButton *>(Help::locate(&shell, QString(), Tutorial::controlTarget(target)).widget);
+            QAction *item = own ? own->defaultAction() : nullptr;
+            ok = false;
+            QTimer::singleShot(300, menu, [menu, item, &ok] {
+                ok = item && menu->isVisible() && menu->actionGeometry(item).isValid();
+                if (ok) QTest::mouseClick(menu, Qt::LeftButton, {}, menu->actionGeometry(item).center());
+                menu->close();
+            });
+            QTest::mouseClick(b, Qt::LeftButton);
+            if (!ok) *why = target + " is not in the menu of its folded group";
+        } else if (ok) QTest::mouseClick(b, Qt::LeftButton);
         else *why = target + " is not a button that can be clicked now";
     } else if (op.contains("type")) {
         // The keys a learner presses: a value set by code commits nothing.
@@ -686,7 +718,12 @@ int walkLessons(Shell &shell, Engine &engine, const QString &directory, const QS
     StlExportController::of(&shell)->choosePath = [root = QDir(shell.tutorial->practiceRoot).absolutePath() + "/"](const QString &suggested) {
         return QFileInfo(suggested).absoluteFilePath().startsWith(root) ? suggested : QString();
     };
-    for (const auto &id : ids) walk.play(id);
+    // EVOLVER_WALK_ONLY: some of the route's lessons, for work on one of them.
+    const QStringList only = qEnvironmentVariable("EVOLVER_WALK_ONLY").split(',', Qt::SkipEmptyParts);
+    int played = 0;
+    for (const auto &id : ids)
+        if (only.isEmpty() || only.contains(id)) { walk.play(id); ++played; }
+    walk.check(played > 0, QString("%1 of %2 lessons played").arg(played).arg(ids.size()));
     log << (walk.passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return walk.passed ? 0 : 1;
 }
@@ -704,5 +741,5 @@ int verifyLearnWalkCurrent(Shell &shell, Engine &engine, const QString &director
 // last, so the rest of the route does not wait for them.
 int verifyLearnWalkSplit(Shell &shell, Engine &engine, const QString &directory)
 {
-    return walkLessons(shell, engine, directory, {"mesh-target", "spin", "export-solid", "sequences", "limit", "study-family"});
+    return walkLessons(shell, engine, directory, {"tank-form", "cavity", "mesh-target", "spin", "export-solid", "sequences", "limit", "study-family"});
 }

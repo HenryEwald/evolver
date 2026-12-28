@@ -39465,6 +39465,46 @@
       "since": "D-297"
     },
     {
+      "id": "global.tutorialOpen.tank-form",
+      "object": "tutorialOpen.tank-form",
+      "workspace": "global",
+      "title": "Configure a tank form",
+      "short": "Open the tutorial: Configure a tank form",
+      "what": "Opens a tutorial from Learn: \"Configure a tank form\". Make a tank, its ring baffle and a starting bubble in one form.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.cavity",
+      "object": "tutorialOpen.cavity",
+      "workspace": "global",
+      "title": "Import a cavity and find a leak",
+      "short": "Open the tutorial: Import a cavity and find a leak",
+      "what": "Opens a tutorial from Learn: \"Import a cavity and find a leak\". Turn a box from a mesh file into a tank with flat walls, and see a leaking shell refused.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.tutorialOpen.tube-first-step",
       "object": "tutorialOpen.tube-first-step",
       "workspace": "global",

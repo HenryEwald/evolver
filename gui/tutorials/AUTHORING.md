@@ -38,6 +38,8 @@ prerequisites and practice source of each planned lesson.
 - Do not follow one `read` step with two more. Use a `tour` or an `action`.
 - Any catalogued control can be a target as `control:ID`. If it is in a dialog,
   the step's own text says how to open the dialog (FIX-477).
+- A ribbon button can be a target. When its group is folded into one button, the
+  ring is on that button; say in a hint which command to choose in its menu.
 
 ## Wording
 
@@ -102,6 +104,7 @@ does not publish is read from the window or the disk, as a text it must contain:
 `label:OBJECT` for a label, `field:OBJECT` for the value of a field, list or tick box
 (`on` or `off`), `file:NAME` for a file in the practice folder, `notice:` for the newest
 notice, `shown:OBJECT` for a widget on screen (`yes, enabled`, `yes, disabled` or `no`),
+`clear:OBJECT` for a widget the coach card does not cover (`yes` or `no`),
 and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 
 | Operation | Does |
@@ -114,6 +117,7 @@ and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 | `{"edit": {"find": A, "replace": B}}` | Replaces text that occurs once in the practice document |
 | `{"answer": V}` | Quiz: the text of the choice, a list of them, a number, or a region. Prediction: `decrease`, `increase` or `unchanged`. Blanks: `{"<blank>": "text"}` |
 | `{"folder": NAME}` | The folder dialog of Sequence returns this practice folder from now on |
+| `{"file": NAME}` | The file dialog of Import planar cavity returns this practice file from now on |
 | `{"until": VALUE, "text": TEXT, "seconds": N}` | Waits until a value reads TEXT, for a job in a private engine; its time is logged |
 | `{"wait": EVENT, "seconds": N}` | Waits for an event since the last operation, 30 s by default |
 
@@ -122,3 +126,5 @@ is a function in `gui/verify_learnwalk.cpp` that passes its lesson ids to
 `walkLessons`, with a row in `verificationroutes.inc` and `regression-routes.txt`.
 The route's folder has `checks.txt`, with the measured values of each `try`
 check, and a picture of every step. Look at the pictures before you finish.
+While you work on one lesson, set `EVOLVER_WALK_ONLY` to its id (or several, with commas) to leave
+out the others; run the whole route once at the end.

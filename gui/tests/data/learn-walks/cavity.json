@@ -1,0 +1,60 @@
+{
+  "lesson": "cavity",
+  "steps": {
+    "import": {
+      "do": [
+        {
+          "file": "box.stl"
+        },
+        {
+          "click": "control:design.ribbonImportCavity"
+        }
+      ],
+      "expect": {
+        "label:cavityInput": "12 triangles → 6 planes",
+        "label:cavitySize": "40 ",
+        "label:cavityCapacity": "24000 mm³",
+        "label:cavityShape": "Yes / Yes",
+        "shown:cavityCreate": "enabled"
+      }
+    },
+    "create": {
+      "do": [
+        {
+          "act": "design.cavityCreate"
+        }
+      ]
+    },
+    "leak": {
+      "do": [
+        {
+          "file": "leak.stl"
+        },
+        {
+          "click": "control:design.ribbonImportCavity"
+        }
+      ],
+      "expect": {
+        "label:cavityStatus": "3 open edges",
+        "shown:cavityCreate": "disabled"
+      }
+    },
+    "why": {
+      "do": [
+        {
+          "answer": "Each of its edges now belongs to only one triangle."
+        }
+      ]
+    },
+    "cancel": {
+      "do": [
+        {
+          "act": "design.cavityCancel"
+        }
+      ],
+      "expect": {
+        "shown:cavityCreate": "no"
+      }
+    }
+  }
+}

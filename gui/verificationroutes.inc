@@ -13,7 +13,6 @@
 {"section", verifySection, Parallel, Cube, Verify},
 {"stl-export", verifyStlExport, Parallel, Cube, Verify},
 {"sequence", verifySequence, Parallel, Cube, Verify},
-{"tutorial-se-fit", verifyTutorialSeFit, Serial, Cube, Verify},
 {"learn", verifyLearn, Parallel, Cube, Verify},
 {"learn-review", verifyLearnReview, Parallel, Cube, Verify},
 {"learn-own", verifyLearnOwn, Serial, Cube, Verify},

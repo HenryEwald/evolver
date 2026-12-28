@@ -3294,11 +3294,8 @@ switches to the dock.
   `planning/gui/validation/tutorial-coach/p5-reference.txt`. Gate:
   `--verify-tutorial-p5 <directory>` (serial; about 70 s, one real
   `fluid_solve`), also with `QT_SCALE_FACTOR=2`.
-- The SE-FIT lesson: `tutorials/se-fit/lesson.json` walks through the mesh
-  target, STL export, limit search, study family, saved sequences, tank form,
-  planar cavity, steady spin and case queue. `practice.files` copies its sample
-  files beside the practice design (D-295). Gate: `--verify-tutorial-se-fit
-  <directory>` (serial) plays every card and checks the results the text promises.
+- `practice.files` copies sample files beside the practice design (D-295): the
+  `sequences` lesson's saved surfaces and the `cavity` lesson's STL shells.
 - The Learn window (D-297): `learn/learnwindow.cpp` is one non-modal window per
   Shell, opened by the Learn button, Help > Learn (`Ctrl+Alt+G`) or a link:
   `evolver-learn:<lesson id>`, `evolver-learn:page/<page>` or
@@ -3339,7 +3336,7 @@ switches to the dock.
   Finish with the operations in `tests/data/learn-walks/<id>.json`. Gate:
   `--verify-learn-walk-current <directory>` (serial) plays the seven lessons
   without a long solve; `--verify-learn-walk-split <directory>` (serial) plays the
-  mesh target, spin, STL export, saved sequence, limit search and study family lessons. `tutorials/AUTHORING.md` tells how to write a lesson and
+  tank form, cavity, mesh target, spin, STL export, saved sequence, limit search and study family lessons. `tutorials/AUTHORING.md` tells how to write a lesson and
   its walk file.
 
 ### Independent practice and author tools (milestone 5, D-249)

@@ -134,6 +134,13 @@ UNIT_SUITE(learnProgress)
         h.save(b->id, run(*b, 1, true, "2026-12-28T12:00:00.000Z"));
         h.save(c->id, run(*c, 0, true, "2026-12-28T11:30:00.000Z"));
         u.check(Learn::latestUnfinished(index, h) == a && Learn::latestFinished(index, h) == b, "a finished run is not offered again");
+        // The combined tour was removed (D-297 Task 27); its record stays in a user's settings.
+        QJsonObject gone{{"lesson", "se-fit"}, {"content_version", "1"}, {"step", "tank"}, {"finished", false}, {"saved_at", "2026-12-28T12:30:00.000Z"}};
+        h.save("se-fit", gone);
+        u.check(!index.find("se-fit") && Learn::latestUnfinished(index, h) == a, "the record of a removed tutorial is not offered");
+        gone.insert("finished", true);
+        h.save("se-fit", gone);
+        u.check(Learn::latestFinished(index, h) == b, "a removed tutorial is not the latest finished one");
         auto edited = run(*a, 2, false, "2026-12-28T13:00:00.000Z");
         edited.insert("content_version", "older");
         h.save(a->id, edited);

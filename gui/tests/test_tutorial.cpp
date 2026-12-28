@@ -297,7 +297,7 @@ UNIT_SUITE(tutorialBundled)
 {
     // Every lesson shipped in gui/tutorials loads with no diagnostic.
     const QStringList lessons = {":/tutorials/evolve-first-run.json", ":/tutorials/design-tour.json",
-                                 ":/tutorials/p5-elliptic/lesson.json", ":/tutorials/se-fit/lesson.json",
+                                 ":/tutorials/p5-elliptic/lesson.json", ":/tutorials/tank-form/lesson.json", ":/tutorials/cavity/lesson.json",
                                  ":/tutorials/mesh-target/lesson.json", ":/tutorials/spin/lesson.json", ":/tutorials/export-solid/lesson.json",
                                  ":/tutorials/limit/lesson.json", ":/tutorials/study-family/lesson.json", ":/tutorials/sequences/lesson.json"};
     for (const auto &path : lessons) {
@@ -311,9 +311,11 @@ UNIT_SUITE(tutorialBundled)
     u.check(p5.valid() && p5.formatVersion == 3 && p5.id == "p5-elliptic-end-drop" && p5.steps.size() == 12
                 && p5.checkpoints.contains("seed") && p5.steps[5].exercise.blanks.size() == 4,
             "the Problem 5 lesson has 12 steps, a seed checkpoint and four blanks");
-    const auto sefit = load(":/tutorials/se-fit/lesson.json", nullptr);
-    u.check(sefit.steps.size() == 19 && sefit.practiceFiles.size() == 9 && sefit.practiceFiles.contains("samples/box.stl"),
-            "the SE-FIT lesson has its steps and nine sample files");
+    const auto cavity = load(":/tutorials/cavity/lesson.json", nullptr);
+    u.check(cavity.practiceFiles == QStringList({"box.stl", "leak.stl"}), "the cavity lesson has its two mesh files");
+    const auto sequences = load(":/tutorials/sequences/lesson.json", nullptr);
+    u.check(sequences.practiceFiles.size() == 6 && sequences.practiceFiles.contains("bubble/bubble_3.dmp"),
+            "the sequences lesson has its six saved surfaces");
 }
 
 UNIT_SUITE(tutorialPlacement)
