@@ -461,6 +461,15 @@ QStringList expressionPaths(const QString &expr)
     return p.paths;
 }
 
+QString designMissing(const QString &path)
+{
+    const QString name = path.mid(7);
+    if (name.startsWith(QLatin1String("limitSearch.")) || name.startsWith(QLatin1String("limitFamily.")))
+        return "no finished search gives " + name.section('.', 1);
+    if (name.startsWith(QLatin1String("sequence."))) return "the shown frame gives no " + name.section('.', 1);
+    return "the Design document has no " + name;
+}
+
 ValueSource publishedSource(const QJsonObject &state, const ValueSource &design)
 {
     return [state, design](const QString &path) -> std::optional<QString> {
@@ -478,7 +487,7 @@ ValueSource publishedSource(const QJsonObject &state, const ValueSource &design)
 MissingReason publishedReason(const QJsonObject &state)
 {
     return [state](const QString &path) {
-        if (path.startsWith(QLatin1String("design:"))) return "the Design document has no " + path.mid(7);
+        if (path.startsWith(QLatin1String("design:"))) return designMissing(path);
         if (state.isEmpty()) return QString("the engine has published no state yet");
         if (path.startsWith(QLatin1String("bodies[")) && path.endsWith(QLatin1String(".volume"))
             && !state.value("volumes_current").toBool(true))

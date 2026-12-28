@@ -13,8 +13,22 @@
 #include <QString>
 #include <optional>
 
+class Shell;
+
 namespace Tutorial {
 
 std::optional<QString> designValue(const Fluid::FluidDesign &, const QString &path);
+
+// Results the Design panels hold (D-297 Task 26); they are not in the document.
+//   limitSearch.result        "none", "crossing" or "unresolved"
+//   limitSearch.parameter     "signed_bond", "gas_volume" or "runtime_parameter"
+//   limitSearch.lower, .upper, .width   the bracket of a crossing
+//   limitFamily.result        "none", "running", "done" or how the job ended
+//   limitFamily.cases, .bracketed, .unresolved   counts of a finished family
+//   sequence.folder, .file, .state      names, "none" without a folder
+//   sequence.frames, .missing           counts
+//   sequence.curvature        mean curvature of the shown frame
+// A search on another design than the open one reads as "none".
+std::optional<QString> studyValue(Shell &, const QString &path);
 
 } // namespace Tutorial

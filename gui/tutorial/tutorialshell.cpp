@@ -226,7 +226,10 @@ void Shell::buildTutorials(QMenu *help)
         return index >= 0 ? editorWorkspace->editorAt(index) : nullptr;
     };
     host.regionAt = [this](const QString &target, const QPoint &windowPos) { return tutorialRegionAt(target, windowPos); };
-    host.designValue = [this](const QString &path) { return Tutorial::designValue(design, path); };
+    host.designValue = [this](const QString &path) {
+        const auto value = Tutorial::studyValue(*this, path);
+        return value ? value : Tutorial::designValue(design, path);
+    };
     // D-259: the running pill reads the live progress the engine's
     // provisional frames carry; it requests nothing.
     host.liveProgress = [this] { return engine ? engine->liveProgress : QJsonObject(); };

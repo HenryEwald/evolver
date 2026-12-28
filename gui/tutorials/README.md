@@ -342,7 +342,9 @@ that is not published, or a body volume the engine marks as not current, gives
   `design:parameters.AR` reads the expression as typed and
   `design:parameterValues.AR` reads its numeric value using the Design evaluator.
   `design:activeShape` reads the only unsuppressed starting shape and
-  `design:features.NAME.suppressed` reads a feature's state. Give `text` to
+  `design:features.NAME.suppressed` reads a feature's state. Results of the panels:
+  `design:limitSearch.*`, `design:limitFamily.*` and `design:sequence.*`, listed
+  in `gui/tutorial/designvalue.h`. Give `text` to
   compare a string.
 - An event criterion has `event` (an outcome seen during the step) and an
   optional `command` pattern, such as `^\\s*fluid_solve\\b`.

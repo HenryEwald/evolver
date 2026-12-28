@@ -22,7 +22,10 @@
     "judge-results": "You can judge which computed results to trust.",
     "check-mesh-target": "You can check a mesh against a target length and a facet budget.",
     "set-spin": "You can add a steady spin to a design and say why it cannot be applied yet.",
-    "export-stl": "You can export one body as a closed STL with its unit."
+    "export-stl": "You can export one body as a closed STL with its unit.",
+    "find-limit": "You can bracket a limit with a search and say what the bracket shows.",
+    "run-study-family": "You can run a study family and tell a bracketed case from an unresolved one.",
+    "play-sequence": "You can play saved surfaces and compare their mean curvature."
   },
   "synonyms": [
     ["wetting", "wettability", "contact angle"],
@@ -64,8 +67,8 @@
       "id": "studies",
       "title": "Forms, studies and export",
       "summary": "Tank forms and cavities, mesh targets, limits, playback and STL.",
-      "lessons": ["spin", "mesh-target"],
-      "planned": ["tank-form", "cavity", "limit", "study-family", "sequences"]
+      "lessons": ["spin", "mesh-target", "limit", "study-family", "sequences"],
+      "planned": ["tank-form", "cavity"]
     },
     {
       "id": "trust",
@@ -85,15 +88,15 @@
       "id": "limits",
       "title": "Stability and limits",
       "summary": "Where shapes stop existing.",
-      "lessons": [],
-      "planned": ["stability", "pendant", "corner", "catenoid", "limit", "regime"]
+      "lessons": ["limit"],
+      "planned": ["stability", "pendant", "corner", "catenoid", "regime"]
     },
     {
       "id": "lowg",
       "title": "Low-gravity tanks",
       "summary": "Tanks, vanes, bubbles and spin.",
-      "lessons": [],
-      "planned": ["tank", "loads", "bubble", "vanes", "limit"]
+      "lessons": ["limit"],
+      "planned": ["tank", "loads", "bubble", "vanes"]
     },
     {
       "id": "auto",

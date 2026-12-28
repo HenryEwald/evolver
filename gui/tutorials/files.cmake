@@ -25,6 +25,18 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/spin/gas-in-tank.evfd
     tutorials/export-solid/lesson.json
     tutorials/export-solid/gas-in-tank.evfd
+    tutorials/limit/lesson.json
+    tutorials/limit/gas-in-tank.evfd
+    tutorials/study-family/lesson.json
+    tutorials/study-family/gas-in-tank.evfd
+    tutorials/sequences/lesson.json
+    tutorials/sequences/gas-in-tank.evfd
+    tutorials/sequences/sequence/mound_075.dmp
+    tutorials/sequences/sequence/mound_090.dmp
+    tutorials/sequences/sequence/mound_120.dmp
+    tutorials/sequences/bubble/bubble_0.dmp
+    tutorials/sequences/bubble/bubble_1.dmp
+    tutorials/sequences/bubble/bubble_3.dmp
     tutorials/se-fit/lesson.json
     tutorials/se-fit/se-fit-practice.evfd
     tutorials/se-fit/se-fit-workshop.evfd

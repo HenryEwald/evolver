@@ -17,6 +17,7 @@
 #include "appsettings.h"
 #include "assist/agentdrive.h"
 #include "engine.h"
+#include "export/sequencepanel.h"
 #include "export/stlexportpanel.h"
 #include "feedback.h"
 #include "help/controlhelp.h"
@@ -46,6 +47,7 @@
 #include <QMenu>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScrollArea>
 #include <QTextStream>
 #include <QWindow>
 #include <QtTest/QTest>
@@ -245,7 +247,7 @@ bool Walk::checkAnswer(const QString &kind)
 }
 
 // What the engine does not publish: label:OBJECT, field:OBJECT, file:NAME,
-// drawn:PROPERTY of the viewport, or notice: for the newest notice.
+// drawn:PROPERTY of the viewport, shown:OBJECT for a widget on screen, or notice: for the newest notice.
 bool Walk::readPlace(const QString &place, QString *text) const
 {
     const QString what = place.section(':', 0, 0), id = place.section(':', 1);
@@ -266,6 +268,11 @@ bool Walk::readPlace(const QString &place, QString *text) const
         *text = shell.viewport->property(id.toUtf8().constData()).toBool() ? "yes" : "no";
         return true;
     }
+    if (what == "shown") {
+        auto *w = shell.findChild<QWidget *>(id);
+        *text = !w || !w->isVisible() ? "no" : w->isEnabled() ? "yes, enabled" : "yes, disabled";
+        return true;
+    }
     if (what == "label") {
         auto *l = shell.findChild<QLabel *>(id);
         if (l) *text = l->text();
@@ -281,7 +288,7 @@ bool Walk::readPlace(const QString &place, QString *text) const
 
 void Walk::expect(const QString &name, QJsonObject values)
 {
-    static const QRegularExpression places("^(label|field|file|drawn|notice):");
+    static const QRegularExpression places("^(label|field|file|drawn|notice|shown):");
     for (const auto &place : values.keys()) {
         if (!places.match(place).hasMatch()) continue;
         const QString wanted = values.take(place).toString();
@@ -424,11 +431,42 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         if (!seen) *why = QString("no %1 within %2 s").arg(event).arg(limit / 1000);
         return seen;
     }
+    if (op.contains("until")) {
+        // A job in a private engine fires no lesson event: read its result.
+        const QString path = op.value("until").toString(), wanted = op.value("text").toString();
+        QElapsedTimer t;
+        t.start();
+        QString now;
+        const bool seen = wait([&] {
+            now = player->publishedValues()(path).value_or(QString());
+            return now == wanted;
+        }, int(1000 * op.value("seconds").toDouble(30)));
+        note(QString("%1 took %2 s").arg(path).arg(t.elapsed() / 1000.0, 0, 'f', 1));
+        if (!seen) *why = path + " reads \"" + now + "\"";
+        return seen;
+    }
+    if (op.contains("folder")) {   // the folder the next folder dialog returns
+        const QString folder = QDir(player->practiceRoot + "/" + lessonId).filePath(op.value("folder").toString());
+        const bool there = QFileInfo(folder).isDir();
+        if (there) SequenceController::of(&shell)->chooseFolder = [folder] { return folder; };
+        else *why = folder + " is not in the practice folder";
+        return there;
+    }
     eventMark = events.size();
     bool ok = false;
     if (op.contains("act")) {
         const QString id = op.value("act").toString();
         const auto *entry = Help::find(id);
+        // A learner scrolls to a field that is further down in its panel, and
+        // waits for a button that a panel turns on just after the last value.
+        if (auto *w = entry && !entry->object.isEmpty() ? shell.findChild<QWidget *>(entry->object) : nullptr; w && w->isVisible()) {
+            wait([&] { return w->isEnabled(); }, 2000);
+            for (auto *up = w->parentWidget(); up; up = up->parentWidget())
+                if (auto *scroll = qobject_cast<QScrollArea *>(up); scroll && scroll->widget() && scroll->widget()->isAncestorOf(w)) {
+                    scroll->ensureWidgetVisible(w);
+                    QTest::qWait(20);
+                }
+        }
         QJsonObject args{{"target", id}, {"action", op.value("action").toString(entry ? entry->act : QString())}};
         if (op.contains("value")) args["value"] = op.value("value");
         // Shared: a reply that comes after the limit must not touch this frame.
@@ -662,8 +700,9 @@ int verifyLearnWalkCurrent(Shell &shell, Engine &engine, const QString &director
                         "editor-first-datafile", "editor-repair", "tube-first-step"});
 }
 
-// The lessons on mesh target, steady spin and STL export, on a gas sphere in a tank.
+// The lessons from the combined tour. The two with long private searches are
+// last, so the rest of the route does not wait for them.
 int verifyLearnWalkSplit(Shell &shell, Engine &engine, const QString &directory)
 {
-    return walkLessons(shell, engine, directory, {"mesh-target", "spin", "export-solid"});
+    return walkLessons(shell, engine, directory, {"mesh-target", "spin", "export-solid", "sequences", "limit", "study-family"});
 }

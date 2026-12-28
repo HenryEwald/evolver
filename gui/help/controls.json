@@ -23744,6 +23744,166 @@
       "since": "SE-FIT A5"
     },
     {
+      "id": "design.limit_lower",
+      "object": "limit_lower",
+      "workspace": "design",
+      "title": "Lower bound",
+      "short": "Lowest value the search tries.",
+      "what": "Lower end of the starting bracket, in the unit of the searched parameter. The surface must be on one side of the plane here and on the other side at the upper bound.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:lower"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "act": "set",
+      "how": "Open Study in Design and set Mode to Limit search.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-297"
+    },
+    {
+      "id": "design.limit_upper",
+      "object": "limit_upper",
+      "workspace": "design",
+      "title": "Upper bound",
+      "short": "Highest value the search tries.",
+      "what": "Upper end of the starting bracket, in the unit of the searched parameter.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:upper"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "act": "set",
+      "how": "Open Study in Design and set Mode to Limit search.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-297"
+    },
+    {
+      "id": "design.limit_width",
+      "object": "limit_width",
+      "workspace": "design",
+      "title": "Target width",
+      "short": "The search stops at this bracket width.",
+      "what": "The search halves its bracket until it is no wider than this. A smaller width needs more solves.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:width"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "act": "set",
+      "how": "Open Study in Design and set Mode to Limit search.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-297"
+    },
+    {
+      "id": "design.limit_plane",
+      "object": "limit_plane",
+      "workspace": "design",
+      "title": "Plane",
+      "short": "Position of the plane on the chosen axis.",
+      "what": "The search looks for the value at which the chosen extreme of the gas passes this position, in L0 in the model frame.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:plane"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "act": "set",
+      "how": "Open Study in Design and set Mode to Limit search.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-297"
+    },
+    {
+      "id": "design.limit_tolerance",
+      "object": "limit_tolerance",
+      "workspace": "design",
+      "title": "Event tolerance",
+      "short": "How far from the plane a side is certain.",
+      "what": "A solve whose extreme is closer to the plane than this counts for neither side, in L0.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:tolerance"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "act": "set",
+      "how": "Open Study in Design and set Mode to Limit search.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-297"
+    },
+    {
+      "id": "design.limitRun",
+      "object": "limitRun",
+      "workspace": "design",
+      "title": "Run search",
+      "short": "Start the limit search or the study family.",
+      "what": "Solves the cases of the search in private engines. The button reads Run family when Search is Study family. The live model does not change.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limitRun"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "act": "trigger",
+      "how": "Open Study in Design and set Mode to Limit search. When the button is off, the line above it says why.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "since": "D-297"
+    },
+    {
+      "id": "design.limitToggleReport",
+      "object": "limitToggleReport",
+      "workspace": "design",
+      "title": "Show probe table in centre",
+      "short": "Open or close the search report.",
+      "what": "Shows every probe of the finished search in the middle of Design, with its value, extreme and side of the plane, and the worker log.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limitToggleReport"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "act": "trigger",
+      "how": "Finish a limit search and open Report in Results.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-297"
+    },
+    {
+      "id": "design.limitFamilyPreviewCsv",
+      "object": "limitFamilyPreviewCsv",
+      "workspace": "design",
+      "title": "Preview CSV",
+      "short": "Show the recorded family as CSV.",
+      "what": "Shows the rows that Export CSV writes, with every scheduled case and its gaps. It is off when no recording is available.",
+      "sources": [
+        "gui/user-guide.html#limit-family",
+        "gui/fluid/limitsearchpanel.cpp:limitFamilyPreviewCsv"
+      ],
+      "manual": "../gui/user-guide.html#limit-family",
+      "act": "trigger",
+      "how": "Finish a study family. The button is below the family table; Compare traces in Study shows the table.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-297"
+    },
+    {
       "id": "design.parameter_runtime",
       "object": "designParameterRuntime",
       "workspace": "design",
@@ -39231,6 +39391,66 @@
       "title": "Export a solid STL",
       "short": "Open the tutorial: Export a solid STL",
       "what": "Opens a tutorial from Learn: \"Export a solid STL\". Write one body as a closed STL file, with its unit recorded beside it.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.limit",
+      "object": "tutorialOpen.limit",
+      "workspace": "global",
+      "title": "Find a limit by bracketing",
+      "short": "Open the tutorial: Find a limit by bracketing",
+      "what": "Opens a tutorial from Learn: \"Find a limit by bracketing\". Search for the gas volume at which a surface passes a plane, and read the result as a bracket.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.study-family",
+      "object": "tutorialOpen.study-family",
+      "workspace": "global",
+      "title": "Run a study family",
+      "short": "Open the tutorial: Run a study family",
+      "what": "Opens a tutorial from Learn: \"Run a study family\". Repeat a limit search for two gravity directions, and read a case that has no limit.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.sequences",
+      "object": "tutorialOpen.sequences",
+      "workspace": "global",
+      "title": "Play saved surfaces and read curvature",
+      "short": "Open the tutorial: Play saved surfaces and read curvature",
+      "what": "Opens a tutorial from Learn: \"Play saved surfaces and read curvature\". Play a folder of saved shapes, see a missing one stay a gap, and check a bubble's curvature.",
       "sources": [
         "gui/learn/index.cpp:tutorialOpen",
         "gui/user-guide.html#tutorials"

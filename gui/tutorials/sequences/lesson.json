@@ -1,0 +1,213 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "sequences",
+  "title": "Play saved surfaces and read curvature",
+  "summary": "Play a folder of saved shapes, see a missing one stay a gap, and check a bubble's curvature.",
+  "objective": "Review saved surfaces as a sequence and read their mean curvature.",
+  "requires": "Start opens a practice design in Design and puts two folders of saved surfaces beside it. If your Design document has unsaved changes, you are asked first. The live model is not changed.",
+  "result": "Two sequences played, and a curvature checked against a sphere.",
+  "category": "tool",
+  "group": "Solve and study",
+  "icon": "layers",
+  "level": "intermediate",
+  "minutes": 6,
+  "skills": [
+    "play-sequence"
+  ],
+  "tools": [
+    "design.sequence_choose",
+    "design.sequence_play",
+    "design.sequence_scale",
+    "design.sequence_facetColour",
+    "design.sequence_openViewer"
+  ],
+  "practice": {
+    "design": "gas-in-tank.evfd",
+    "files": [
+      "sequence/mound_075.dmp",
+      "sequence/mound_090.dmp",
+      "sequence/mound_120.dmp",
+      "bubble/bubble_0.dmp",
+      "bubble/bubble_1.dmp",
+      "bubble/bubble_3.dmp"
+    ]
+  },
+  "modules": [
+    "choose",
+    "play",
+    "scale",
+    "bubble",
+    "curvature",
+    "viewer",
+    "recap"
+  ],
+  "library": {
+    "choose": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "control:design.sequence_choose",
+      "title": "Open a saved sequence",
+      "text": "In Results, open the Sequence tab and choose Choose folder. Pick the folder named sequence beside the practice design. It holds one drop at contact angles of 75, 90 and 120 degrees, one file for each.",
+      "hints": [
+        "The folder dialog opens beside the practice design."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#sequence",
+        "label": "User guide: Review a saved sequence"
+      },
+      "try": {
+        "goal": "The drop's frames in the list.",
+        "criteria": [
+          {
+            "label": "Folder",
+            "value": "design:sequence.folder",
+            "text": "sequence",
+            "wrong": "The open folder is {value}. Choose the folder named sequence."
+          },
+          {
+            "label": "Frames listed",
+            "value": "design:sequence.frames",
+            "equals": 4,
+            "tolerance": 0,
+            "wrong": "{value} frames are listed. Set Filter to show .dmp files and Order to Number in name."
+          }
+        ]
+      },
+      "success": "Three files give four frames. The numbers rise in steps of 15, so 105 is listed as Missing."
+    },
+    "play": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "control:design.sequence_play",
+      "title": "Play up to the gap",
+      "text": "Choose Play and watch the drop. Each step is one saved equilibrium, not a moment in time.",
+      "hints": [
+        "Play waits while a frame is still being read.",
+        "If you moved past the gap, select a frame before it and choose Play again."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#sequence",
+        "label": "User guide: Review a saved sequence"
+      },
+      "try": {
+        "goal": "Playback stopped at the missing frame.",
+        "criteria": [
+          {
+            "label": "Frame shown",
+            "value": "design:sequence.state",
+            "text": "Missing",
+            "wrong": "The selected frame is {value}. Choose Play and wait until it pauses."
+          }
+        ]
+      },
+      "success": "Playback pauses at the gap instead of skipping it. The view keeps the last frame it could read, and its label names that frame."
+    },
+    "scale": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.sequence_scale",
+      "complete": "target.changed",
+      "title": "Compare the colours",
+      "text": "The colours show mean curvature. With Fixed across frames, one colour means the same curvature in every frame. Set Scale to Per frame.",
+      "hints": [
+        "Scale is under Overlays, below the frame list."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#sequence",
+        "label": "User guide: Curvature colours"
+      },
+      "success": "Each frame now stretches the colours over its own range. That shows detail in one frame, but colours no longer compare between frames."
+    },
+    "bubble": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "control:design.sequence_choose",
+      "title": "Follow a bubble as it is refined",
+      "text": "Choose the folder named bubble. It holds one bubble of volume 1 on finer and finer meshes, with frame 2 missing. Wait until the frames are read, then select the last one, bubble_3.dmp.",
+      "hints": [
+        "Choose folder is at the top of the Sequence tab.",
+        "Select a frame by its row in the list."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#sequence",
+        "label": "User guide: Curvature and centroids"
+      },
+      "try": {
+        "goal": "The finest bubble in the view.",
+        "criteria": [
+          {
+            "label": "Folder",
+            "value": "design:sequence.folder",
+            "text": "bubble",
+            "wrong": "The open folder is {value}. Choose the folder named bubble."
+          },
+          {
+            "label": "Selected file",
+            "value": "design:sequence.file",
+            "text": "bubble_3.dmp",
+            "wrong": "The selected frame is {value}. Select bubble_3.dmp."
+          },
+          {
+            "label": "Frame state",
+            "value": "design:sequence.state",
+            "text": "Ready",
+            "wrong": "The frame is {value}. Wait until it is read."
+          }
+        ]
+      },
+      "success": "The panel gives a mean curvature of {value:design:sequence.curvature|4} for this frame, and the marker shows the centroid of the volume."
+    },
+    "curvature": {
+      "kind": "quiz",
+      "workspace": "Design",
+      "target": "design.results",
+      "title": "Check it against a sphere",
+      "text": "A free bubble is a sphere, whose mean curvature is 1/R everywhere. A volume of 1 gives R = (3 / 4π)^(1/3) = 0.6204.",
+      "manual": {
+        "page": "../gui/user-guide.html#sequence",
+        "label": "User guide: Curvature and centroids"
+      },
+      "quiz": {
+        "type": "numeric",
+        "question": "What mean curvature should the bubble have?",
+        "answer": 1.612,
+        "tolerance": 0.005,
+        "feedback": [
+          {
+            "value": 0.6204,
+            "tolerance": 0.001,
+            "text": "That is the radius. The curvature is 1 divided by it."
+          },
+          {
+            "value": 3.224,
+            "tolerance": 0.01,
+            "text": "That is 2/R, the sum of the two curvatures. The mean is half of it."
+          }
+        ],
+        "explanation": "1 / 0.6204 = 1.612. The finest frame gives {value:design:sequence.curvature|4}. The flat facets make the difference."
+      }
+    },
+    "viewer": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.sequence_openViewer",
+      "complete": "target.activated",
+      "title": "Turn it in its own window",
+      "text": "Choose Open read-only viewer.",
+      "hints": [
+        "The button is at the end of the Sequence tab. Scroll down."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#sequence",
+        "label": "User guide: The read-only viewer"
+      },
+      "success": "A second window shows this frame. You can turn it there, but it has no engine, so it cannot change your model. Close it when you are done."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Saved surfaces, side by side",
+      "text": "You played saved equilibria, saw a missing file stay missing and checked a curvature against a sphere. Next, Export a solid STL turns a surface into a file for other programs."
+    }
+  }
+}

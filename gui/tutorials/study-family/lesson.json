@@ -1,0 +1,145 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "study-family",
+  "title": "Run a study family",
+  "summary": "Repeat a limit search for two gravity directions, and read a case that has no limit.",
+  "objective": "Run a study family and tell a bracketed case from an unresolved one.",
+  "requires": "Start opens a practice design in Design. If your Design document has unsaved changes, you are asked first. The live model is not changed.",
+  "result": "A finished family with one bracket and one gap.",
+  "category": "tool",
+  "group": "Solve and study",
+  "icon": "list-ordered",
+  "level": "advanced",
+  "minutes": 7,
+  "prerequisites": [
+    "limit"
+  ],
+  "skills": [
+    "run-study-family"
+  ],
+  "tools": [
+    "design.limit_scope",
+    "design.limit_family_angles",
+    "design.limit_family_traces",
+    "design.limitRun",
+    "design.limitFamilyResults",
+    "design.limitFamilyPreviewCsv",
+    "design.caseQueueOpen"
+  ],
+  "practice": {
+    "design": "gas-in-tank.evfd"
+  },
+  "modules": [
+    "expect",
+    "run",
+    "csv",
+    "queue",
+    "recap"
+  ],
+  "library": {
+    "expect": {
+      "kind": "quiz",
+      "workspace": "Design",
+      "title": "Turn the gravity",
+      "text": "The weak tide holds the gas near the centre, and gravity pushes it to one side. A study family runs one limit search for each gravity orientation. Here each search looks for the signed Bond number at which the top of the gas passes the plane z = 0.42.",
+      "manual": {
+        "page": "../gui/user-guide.html#limit-family",
+        "label": "User guide: Study family"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "At 90 degrees gravity points sideways. What do you expect?",
+        "choices": [
+          {
+            "text": "The gas moves sideways, so its top may never reach the plane.",
+            "correct": true
+          },
+          {
+            "text": "The same limit as at 0 degrees.",
+            "feedback": "At 0 degrees gravity pushes the gas along z, towards the plane. At 90 degrees it pushes along x."
+          },
+          {
+            "text": "The search guesses a limit from the other angle.",
+            "feedback": "A family never fills in a missing result."
+          }
+        ],
+        "explanation": "Then there is nothing to bracket at 90 degrees. See how the family reports that."
+      }
+    },
+    "run": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "design.study",
+      "title": "Run the family",
+      "text": "In Study, set Mode to Limit search and Search to Study family. Enter orientations 0, 90 and set Trace to Forward. Then enter lower 0, upper 0.6, target width 0.3, plane 0.42 and event tolerance 0.0001, and choose Run family.\n\nThe two searches run in private engines and usually take less than a minute.",
+      "hints": [
+        "Study is in the STUDY tab of the ribbon.",
+        "Keep Axis z, Extreme max and Crossing rising.",
+        "The text above Run family counts the searches, or says why the family cannot run. It should count 2."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#limit-family",
+        "label": "User guide: Study family"
+      },
+      "try": {
+        "goal": "A finished family with one bracket and one gap.",
+        "criteria": [
+          {
+            "label": "Family finished",
+            "value": "design:limitFamily.result",
+            "text": "done",
+            "wrong": "The family is \"{value}\". Run it on this design and wait until it ends."
+          },
+          {
+            "label": "Cases with a bracket",
+            "value": "design:limitFamily.bracketed",
+            "equals": 1,
+            "tolerance": 0,
+            "wrong": "{value} cases have a bracket. Check the orientations 0, 90, the bounds 0 and 0.6 and the plane 0.42."
+          },
+          {
+            "label": "Unresolved cases",
+            "value": "design:limitFamily.unresolved",
+            "equals": 1,
+            "tolerance": 0,
+            "wrong": "{value} cases are unresolved. Check that the orientations are 0, 90 and Trace is Forward."
+          }
+        ]
+      },
+      "success": "The case at 0 degrees has a bracket. The case at 90 degrees is unresolved."
+    },
+    "csv": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.limitFamilyPreviewCsv",
+      "complete": "target.activated",
+      "title": "Read the gap",
+      "text": "The plot shows the interval at 0 degrees and a cross at 90. Choose Preview CSV to see what an export of this family holds.",
+      "hints": [
+        "The plot, the table and Preview CSV are in the middle of Design. If they are hidden, choose Compare traces in Study."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#limit-family",
+        "label": "User guide: Study family"
+      },
+      "success": "The unresolved case has its own row, with a reason and without bounds. The gap is a result too: no crossing was found in this range."
+    },
+    "queue": {
+      "kind": "read",
+      "workspace": "Design",
+      "target": "design.study",
+      "title": "Keep a set of cases",
+      "text": "A case queue is a saved list of runs that you can stop and resume. An agent saves it, because each queue records checksums of its files and of the engine. With an agent connected you could ask: \"Save a case queue with two short relaxations of cube.fe, and do not run it.\"\n\nYou then set Mode to Case queue and choose Open saved queue. Resume cases runs only the cases whose files have not changed.",
+      "manual": {
+        "page": "../gui/user-guide.html#case-queue",
+        "label": "User guide: Case queue"
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "A gap is a result",
+      "text": "You ran two searches as one family and read an unresolved case as it is, without a guess. Next, Play saved surfaces looks at finished shapes one by one."
+    }
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "lesson": "sequences",
+  "steps": {
+    "choose": {
+      "do": [
+        {
+          "folder": "sequence"
+        },
+        {
+          "act": "design.sequence_choose"
+        },
+        {
+          "until": "design:sequence.frames",
+          "text": "4",
+          "seconds": 30
+        }
+      ],
+      "expect": {
+        "design:sequence.missing": 1,
+        "label:sequence_folder": "Folder: sequence"
+      }
+    },
+    "play": {
+      "do": [
+        {
+          "act": "design.sequence_play"
+        },
+        {
+          "until": "design:sequence.state",
+          "text": "Missing",
+          "seconds": 60
+        }
+      ],
+      "expect": {
+        "label:sequence_position": "Frame 3 of 4",
+        "label:sequence_status": "mound_105.dmp"
+      }
+    },
+    "scale": {
+      "do": [
+        {
+          "act": "design.sequence_scale",
+          "value": "Per frame"
+        }
+      ],
+      "expect": {
+        "field:sequence_scale": "Per frame"
+      }
+    },
+    "bubble": {
+      "do": [
+        {
+          "folder": "bubble"
+        },
+        {
+          "act": "design.sequence_choose"
+        },
+        {
+          "until": "design:sequence.folder",
+          "text": "bubble",
+          "seconds": 30
+        },
+        {
+          "act": "design.sequence_next"
+        },
+        {
+          "act": "design.sequence_next"
+        },
+        {
+          "act": "design.sequence_next"
+        },
+        {
+          "until": "design:sequence.state",
+          "text": "Ready",
+          "seconds": 60
+        }
+      ],
+      "expect": {
+        "design:sequence.missing": 1,
+        "design:sequence.curvature": {
+          "above": 1.55,
+          "below": 1.7
+        },
+        "label:sequence_centroidText": "Body 1: "
+      }
+    },
+    "curvature": {
+      "do": [
+        {
+          "answer": 1.612
+        }
+      ]
+    },
+    "viewer": {
+      "do": [
+        {
+          "act": "design.sequence_openViewer"
+        }
+      ],
+      "expect": {
+        "field:sequence_scale": "Per frame"
+      }
+    }
+  }
+}

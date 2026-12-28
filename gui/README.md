@@ -3339,7 +3339,7 @@ switches to the dock.
   Finish with the operations in `tests/data/learn-walks/<id>.json`. Gate:
   `--verify-learn-walk-current <directory>` (serial) plays the seven lessons
   without a long solve; `--verify-learn-walk-split <directory>` (serial) plays the
-  mesh target, spin and STL export lessons. `tutorials/AUTHORING.md` tells how to write a lesson and
+  mesh target, spin, STL export, saved sequence, limit search and study family lessons. `tutorials/AUTHORING.md` tells how to write a lesson and
   its walk file.
 
 ### Independent practice and author tools (milestone 5, D-249)

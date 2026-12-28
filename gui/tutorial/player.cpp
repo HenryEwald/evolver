@@ -940,7 +940,7 @@ ValueSource Player::publishedValues(MissingReason *why) const
     const quint64 generation = host_.stateRevision ? host_.stateRevision() >> 32 : 0;
     if (retryGeneration_ != 0 && generation <= retryGeneration_) {
         if (why) *why = [](const QString &path) {
-            return path.startsWith(QLatin1String("design:")) ? QString("the Design document has no " + path.mid(7))
+            return path.startsWith(QLatin1String("design:")) ? designMissing(path)
                                                              : QString("the fresh checkpoint copy has not been published yet");
         };
         return [design](const QString &path) -> std::optional<QString> {

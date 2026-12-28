@@ -142,6 +142,7 @@ QStringList expressionPaths(const QString &expr);   // the value paths it reads
 // the state marks not current (volumes_current false) is not available.
 ValueSource publishedSource(const QJsonObject &state, const ValueSource &design);
 MissingReason publishedReason(const QJsonObject &state);
+QString designMissing(const QString &path);   // why a design: path has no value
 
 // D-297 Task 5: live values in lesson text. {value:EXPRESSION} shows a value
 // when the text is drawn: the engine's own text for a single path, the result
