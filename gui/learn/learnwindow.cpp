@@ -3,6 +3,7 @@
 #include "help/controlhelp.h"
 #include "learn/learndetail.h"
 #include "learn/learnpages.h"
+#include "learn/learnresults.h"
 #include "learn/link.h"
 #include "learn/progress.h"
 #include "responsive.h"
@@ -10,8 +11,11 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QDesktopServices>
+#include <QDir>
 #include <QHBoxLayout>
 #include <QHideEvent>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -122,10 +126,22 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
     connect(rail_, &QListWidget::currentRowChanged, this, [this](int row) {
         if (row < 0) return;
         pages_->setCurrentIndex(row);
+        search_->clear();
         showId({});
     });
-    // The page already chosen: back to it from a tutorial's details.
-    connect(rail_, &QListWidget::itemClicked, this, [this] { if (details_) showId({}); });
+    // The page already chosen: back to it from a tutorial's details or the results.
+    connect(rail_, &QListWidget::itemClicked, this, [this] {
+        search_->clear();
+        if (details_) showId({});
+    });
+    results_ = new SearchResults;
+    results_->chosen = [this](const Match &match) { openResult(match); };
+    results_->hide();
+    search_->installEventFilter(this);
+    connect(search_, &QLineEdit::textChanged, this, [this] {
+        if (searching()) results_->setText(search_->text());
+        showId({});
+    });
     detail_ = new DetailPane;
     detail_->start = [this](const Entry &entry, bool resume) { if (startLesson) startLesson(entry, resume); };
     detail_->chosen = choose;
@@ -135,6 +151,7 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
     connect(&progress(), &Progress::changed, this, [this] { if (isVisible()) refreshPages(); });
     body->addWidget(rail_);
     body->addWidget(pages_, 1);
+    body->addWidget(results_, 1);
     body->addWidget(detail_);
     root->addLayout(body, 1);
 
@@ -169,6 +186,8 @@ void LearnWindow::open(const QString &page, const QString &id)
         wanted = pageOf(id);
         for (const auto &own : mine_->entries()) if (own.id == id) wanted = "mine";
     }
+    if (!page.isEmpty() || !id.isEmpty()) search_->clear();
+    else if (!isVisible() && searching()) results_->setText(search_->text());   // an agent may have come or gone
     showPage(wanted);
     if (!id.isEmpty() || !wanted.isEmpty()) showId(id);
 
@@ -182,7 +201,48 @@ void LearnWindow::open(const QString &page, const QString &id)
     raise();
     activateWindow();
     if (details_) detail_->mainButton()->setFocus();
-    else search_->setFocus();
+    else {
+        search_->setFocus();
+        search_->selectAll();   // typing asks something new
+    }
+}
+
+bool LearnWindow::searching() const { return !search_->text().trimmed().isEmpty(); }
+
+void LearnWindow::openResult(const Match &match)
+{
+    if (match.kind == Match::Tutorial) {
+        if (const Entry *entry = bundled().find(match.id)) showEntry(*entry);
+    } else if (match.kind == Match::Control) {
+        search_->clear();
+        showPage(pageOf(match.id));
+        showId(match.id);
+    } else {
+        QUrl url = QUrl::fromLocalFile(QDir(results_->manual().directory()).filePath(match.id.section('#', 0, 0)));
+        url.setFragment(match.id.section('#', 1));
+        if (openManual) openManual(url);
+        else QDesktopServices::openUrl(url);
+    }
+}
+
+bool LearnWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == search_ && event->type() == QEvent::KeyPress && searching()) {
+        const auto key = static_cast<QKeyEvent *>(event);
+        if (!(key->modifiers() & ~Qt::KeypadModifier) && results_->isVisible() && results_->handleKey(key->key())) return true;
+    }
+    return QDialog::eventFilter(watched, event);
+}
+
+void LearnWindow::keyPressEvent(QKeyEvent *event)
+{
+    // The first Esc ends the search, the next one closes the window.
+    if (event->matches(QKeySequence::Cancel) && !search_->text().isEmpty()) {
+        search_->clear();
+        search_->setFocus();
+        return;
+    }
+    QDialog::keyPressEvent(event);
 }
 
 void LearnWindow::showPage(const QString &page)
@@ -224,7 +284,8 @@ void LearnWindow::showEntry(const Entry &entry)
 void LearnWindow::closeDetail()
 {
     showId({});
-    if (chosenFrom_ && chosenFrom_->isVisible()) chosenFrom_->setFocus();
+    if (searching()) search_->setFocus();
+    else if (chosenFrom_ && chosenFrom_->isVisible()) chosenFrom_->setFocus();
     else rail_->setFocus();
 }
 
@@ -234,10 +295,12 @@ void LearnWindow::fitDetail()
     detail_->setMinimumWidth(beside ? DetailWidth : 0);
     detail_->setMaximumWidth(beside ? DetailWidth : QWIDGETSIZE_MAX);
     const int row = qMax(0, rail_->currentRow());
-    detail_->setBack(beside ? QString("Close") : "Back to " + pages()[row].title);
+    detail_->setBack(beside ? QString("Close") : searching() ? QString("Back to results") : "Back to " + pages()[row].title);
     // The one to show first, so the row is never empty.
     if (details_) detail_->show();
-    pages_->setVisible(beside || !details_);
+    const bool page = beside || !details_;
+    (searching() ? static_cast<QWidget *>(pages_) : results_)->hide();
+    (searching() ? static_cast<QWidget *>(results_) : pages_)->setVisible(page);
     if (!details_) detail_->hide();
 }
 

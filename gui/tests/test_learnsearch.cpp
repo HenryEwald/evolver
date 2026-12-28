@@ -127,11 +127,14 @@ UNIT_SUITE(learnSearch)
         if (i) ordered &= all[i - 1].kind < all[i].kind || (all[i - 1].kind == all[i].kind && all[i - 1].score >= all[i].score);
         for (const auto &s : all[i].titleSpans)
             spans &= all[i].title.mid(s.first, s.second).compare("hessian", Qt::CaseInsensitive) == 0;
+        for (const auto &s : all[i].summarySpans)
+            spans &= all[i].summary.mid(s.first, s.second).startsWith("hessian", Qt::CaseInsensitive);
+        spans &= all[i].summarySpans.isEmpty() == !all[i].summary.contains("hessian", Qt::CaseInsensitive);
         spans &= !all[i].title.isEmpty() && all[i].score > 0;
     }
     u.check(ordered && kinds[0] && kinds[1] && kinds[2], QString("tutorials, then controls, then manual pages: %1, %2, %3")
                 .arg(kinds[0]).arg(kinds[1]).arg(kinds[2]));
-    u.check(spans, "title spans cover the matched word");
+    u.check(spans, "title and summary spans cover the matched word");
     u.check(Learn::search("hessian", full, 3, &manual).size() == 3 && Learn::search("hessian", full, 0).isEmpty(), "the limit holds");
     bool noManual = true;
     for (const auto &m : Learn::search("hessian", full, 1000)) noManual &= m.kind != Match::Manual;

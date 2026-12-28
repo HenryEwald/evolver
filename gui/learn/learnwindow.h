@@ -6,6 +6,7 @@
 #include <QDialog>
 #include <QHash>
 #include <QPointer>
+#include <QUrl>
 #include <functional>
 
 class QLabel;
@@ -20,7 +21,9 @@ class DetailPane;
 class FixPage;
 class HomePage;
 class MinePage;
+class SearchResults;
 class TopicsPage;
+struct Match;
 
 class LearnWindow : public QDialog
 {
@@ -41,12 +44,17 @@ public:
     std::function<void(const Entry &, bool resume)> startLesson;
     // Shows what a tutorial is about, on the page that is open.
     void showEntry(const Entry &entry);
+    // The answers to the search field. The shell connects its manual and agent.
+    SearchResults *results() const { return results_; }
+    std::function<void(const QUrl &)> openManual;   // replaces the system browser in checks
     MinePage *mine() const { return mine_; }   // the shell connects its folder, agent and commands
 
     static constexpr int CompactBelow = 900;   // px: the rail shows icons only
     static constexpr int DetailBeside = 1240, DetailWidth = 360;   // px: narrower, the details take the page's place
 
 protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
     void changeEvent(QEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
     void hideEvent(QHideEvent *event) override;
@@ -58,6 +66,8 @@ private:
     void fitRail();
     void fitDetail();
     void closeDetail();
+    bool searching() const;
+    void openResult(const Match &match);
     void recolour();
     void saveGeometryNow();
 
@@ -70,6 +80,7 @@ private:
     FixPage *fix_ = nullptr;
     MinePage *mine_ = nullptr;
     DetailPane *detail_ = nullptr;
+    SearchResults *results_ = nullptr;   // in place of pages_ while the search field has text
     QHash<QString, QLabel *> subject_;   // page id to the line that names currentId()
     QPointer<QWidget> returnFocus_, chosenFrom_;   // the card that opened the details
     QString id_;

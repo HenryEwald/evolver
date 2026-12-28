@@ -13,7 +13,7 @@ struct Match {
     enum Kind { Tutorial, Control, Manual } kind = Tutorial;
     QString id, title, summary;   // id: lesson id, help catalog id, or "file.htm#anchor"
     int score = 0;
-    QList<QPair<int, int>> titleSpans;   // (start, length) of matched text
+    QList<QPair<int, int>> titleSpans, summarySpans;   // (start, length) of matched text
 };
 
 // Tutorials first, then controls, then manual pages; best first in each kind.

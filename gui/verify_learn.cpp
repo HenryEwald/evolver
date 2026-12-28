@@ -12,6 +12,7 @@
 #include "learn/learncard.h"
 #include "learn/learndetail.h"
 #include "learn/learnpages.h"
+#include "learn/learnresults.h"
 #include "learn/learnwindow.h"
 #include "learn/levelbadge.h"
 #include "learn/link.h"
@@ -755,6 +756,177 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     }
     shell.showLearn();
     check(window->currentPage() == "tools", "it opens again at the last page");
+    window->hide();
+
+    // Task 17: search. Results stand in place of the page while the field has text.
+    using Results = Learn::SearchResults;
+    auto results = window->results();
+    auto found = window->findChild<QListWidget *>("learnResults");
+    auto nothing = window->findChild<QLabel *>("learnNoResults");
+    check(results && found && nothing && results->manual().size() > 100, "the search has its list and the whole manual");
+    const auto kindOf = [&](int row) { return found->item(row) ? found->item(row)->data(Results::RowRole).toInt() : -1; };
+    const auto rowOf = [&](int kind, int from = 0) {
+        for (int i = from; i < found->count(); ++i) if (kindOf(i) == kind) return i;
+        return -1;
+    };
+    const auto matchAt = [&](int row) {
+        return kindOf(row) == Results::Result ? results->matches()[found->item(row)->data(Results::MatchRole).toInt()] : Learn::Match{};
+    };
+    const auto rowFor = [&](const QString &id) {
+        for (int i = 0; i < found->count(); ++i) if (matchAt(i).id == id) return i;
+        return -1;
+    };
+    const auto headers = [&] {
+        QStringList list;
+        for (int i = 0; i < found->count(); ++i) if (kindOf(i) == Results::Header) list << found->item(i)->text().section(" (", 0, 0);
+        return list;
+    };
+    const auto key = [&](int k) { QTest::keyClick(search, Qt::Key(k)); };
+    window->resize(1080, 720);
+    shell.showLearn("topics");
+    settle();
+    QTest::keyClicks(search, "hessian");
+    settle();
+    check(results->isVisible() && !stack->isVisible() && window->focusWidget() == search, "typing shows the results in place of the page");
+    // Today no tutorial is about the Hessian; the first of these to come must lead.
+    const bool written = index.find("hessian-step") || index.find("stability");
+    const QString first = matchAt(1).id;
+    check(headers() == (written ? QStringList{"Tutorials", "Quick guides for controls", "Manual"} : QStringList{"Quick guides for controls", "Manual"})
+              && (!written || first == "hessian-step" || first == "stability"),
+          "\"hessian\" gives " + headers().join(", ") + "; first " + first);
+    check(kindOf(0) == Results::Header && found->currentRow() == 1 && !matchAt(1).titleSpans.isEmpty(), "the first result is chosen and its words are marked");
+    const int more = rowOf(Results::More);
+    check(more > 0 && rowFor("design.ribbon_stability_classify") + rowFor("stability.classify") < 0, "a long section is cut, with a Show all row");
+    for (int i = found->currentRow(); i < more; ++i) key(Qt::Key_Down);
+    check(found->currentRow() == more, "Down reaches Show all");
+    key(Qt::Key_Return);
+    settle();
+    int classify = -1;
+    for (int i = 0; i < found->count(); ++i) if (matchAt(i).title == "Classify point") classify = i;
+    check(classify > more && found->currentRow() == more && kindOf(more) == Results::Result, "Show all lists the rest, with the Classify point guide");
+    if (classify > 0) {
+        const QString id = matchAt(classify).id;
+        found->scrollToItem(found->item(classify));
+        QTest::mouseClick(found->viewport(), Qt::LeftButton, {}, found->visualItemRect(found->item(classify)).center());
+        settle();
+        check(!results->isVisible() && stack->isVisible() && window->currentPage() == "tools" && window->currentId() == id && search->text().isEmpty(),
+              "a click on it opens " + id);
+    }
+
+    // Keys: headers are passed over, the ends hold, Esc clears and then closes.
+    search->setFocus();
+    QTest::keyClicks(search, "refine");
+    settle();
+    const int control = rowOf(Results::Header, 1);
+    check(matchAt(1).kind == Learn::Match::Tutorial && control > 1, "a search finds tutorials and controls");
+    key(Qt::Key_Up);
+    check(found->currentRow() == 1, "Up stays at the first result");
+    while (found->currentRow() < control - 1) key(Qt::Key_Down);
+    key(Qt::Key_Down);
+    const bool over = found->currentRow() == control + 1;
+    key(Qt::Key_Up);
+    check(over && found->currentRow() == control - 1, "Down and Up pass over a section's title");
+    for (int i = 0; i < 20; ++i) key(Qt::Key_PageDown);
+    check(found->currentRow() == found->count() - 1 && found->viewport()->rect().contains(found->visualItemRect(found->currentItem())),
+          "Page Down reaches the last row and shows it");
+    for (int i = 0; i < 20; ++i) key(Qt::Key_PageUp);
+    check(found->currentRow() == 1 && found->verticalScrollBar()->value() == 0, "Page Up returns to the top");
+    const QString lesson = matchAt(1).id;
+    key(Qt::Key_Return);
+    settle();
+    check(detail->isVisible() && window->currentId() == lesson && !results->isVisible() && !stack->isVisible() && closeDetail->text() == "Back to results",
+          "Enter opens the tutorial's details");
+    QTest::mouseClick(closeDetail, Qt::LeftButton);
+    check(results->isVisible() && !detail->isVisible() && window->focusWidget() == search && search->text() == "refine", "Back returns to the results");
+    window->resize(1400, 720);
+    key(Qt::Key_Return);
+    settle();
+    check(results->isVisible() && detail->isVisible(), "a wide window shows the details beside the results");
+    inThemes(window, "search-detail");
+    {
+        QTest::keyClick(window->focusWidget(), Qt::Key_Escape);
+        check(window->isVisible() && search->text().isEmpty() && stack->isVisible() && !results->isVisible() && !detail->isVisible()
+                  && window->focusWidget() == search && window->currentPage() == "tools", "Esc clears the search and shows the page");
+        key(Qt::Key_Escape);
+        check(window->isHidden(), "Esc again closes the window");
+    }
+
+    // A manual page opens at its anchor.
+    shell.showLearn("home");
+    QUrl opened;
+    window->openManual = [&](const QUrl &url) { opened = url; };
+    QTest::keyClicks(search, "hessian_normal");
+    int page = -1;
+    for (int i = 0; i < found->count() && page < 0; ++i) if (matchAt(i).kind == Learn::Match::Manual && !matchAt(i).id.isEmpty()) page = i;
+    check(page > 0, "a manual page is found");
+    if (page > 0) {
+        found->setCurrentRow(page);
+        const QString id = matchAt(page).id;
+        key(Qt::Key_Return);
+        check(opened.isLocalFile() && QFileInfo::exists(opened.toLocalFile()) && opened.fileName() + '#' + opened.fragment() == id,
+              "Enter opens the manual at " + opened.fileName() + '#' + opened.fragment());
+        check(window->isVisible() && results->isVisible(), "and the results stay");
+    }
+    window->openManual = nullptr;
+
+    // Nothing found, without and with an agent, whose row is the last one.
+    search->clear();
+    QTest::keyClicks(search, "zzqqxx");
+    settle();
+    check(nothing->isVisible() && nothing->text().contains("zzqqxx") && !found->isVisible(), "no result says so");
+    key(Qt::Key_Return);
+    check(window->isVisible() && window->currentPage() == "home", "Enter without a result does nothing");
+    inThemes(window, "search-none");
+    const auto agentWas = results->agentAttached;
+    results->agentAttached = [] { return true; };
+    search->clear();
+    QTest::keyClicks(search, "refine");
+    check(kindOf(found->count() - 1) == Results::Ask && rowOf(Results::Ask) == found->count() - 1, "with an agent, Ask the agent is the last row");
+    search->clear();
+    QTest::keyClicks(search, "zzqqxx drop");
+    search->setText("zzqqxx yyqq");
+    settle();
+    check(nothing->isVisible() && found->count() == 1 && kindOf(0) == Results::Ask, "with no result, only Ask the agent is offered");
+    inThemes(window, "search-ask");
+    chatInput->setPlainText("My draft");
+    key(Qt::Key_Return);
+    settle();
+    check(window->isHidden() && agentDock->isVisible() && chatInput->toPlainText() == "My draft\nzzqqxx yyqq" && shell.focusWidget() == chatInput,
+          "it puts the question into the Agent chat, after a draft");
+    chatInput->clear();
+    agentDock->hide();
+    results->agentAttached = agentWas;
+    shell.showLearn();
+    settle();
+    check(results->isVisible() && !found->isVisible() && search->selectedText() == search->text(), "Learn opens again at the results, without the agent's row");
+
+    for (int width : {1400, 760}) {
+        window->resize(width, 720);
+        search->setText("contact angle");
+        settle();
+        check(window->width() == width && found->horizontalScrollBar()->maximum() == 0, QString("the results fit at %1 px").arg(width));
+        inThemes(window, QString("search-%1").arg(width));
+    }
+    // From a key to the painted list, best of three so that another program's load does not count.
+    window->resize(1080, 720);
+    double slowest = 0;
+    for (const QString text : {"h", "he", "hessian", "se", "set", "how do I refine the mesh", "contact angel"}) {
+        double best = 1e9;
+        for (int i = 0; i < 3; ++i) {
+            search->clear();
+            window->repaint();
+            QElapsedTimer clock;
+            clock.start();
+            search->setText(text);
+            window->repaint();
+            best = qMin(best, double(clock.nsecsElapsed()) / 1e6);
+        }
+        log << QString("MEASURED \"%1\": %2 ms, %3 results\n").arg(text).arg(best, 0, 'f', 1).arg(results->matches().size());
+        slowest = qMax(slowest, best);
+    }
+    check(slowest < 1000.0 / 60, QString("results update within one frame: %1 ms").arg(slowest, 0, 'f', 1));
+    rail->setCurrentRow(rail->currentRow() ? 0 : 1);
+    check(search->text().isEmpty() && stack->isVisible() && !results->isVisible(), "choosing a page ends the search");
     window->hide();
     check(shell.historyRecords.size() == commands, "no command was sent");
 

@@ -509,7 +509,7 @@ void postAutomaticSummary(Shell &shell, const QString &event)
     if (!text.isEmpty()) shell.chat->postSummary(text);
 }
 
-void askAgentAbout(Shell &shell, const QString &helpId)
+void askAgentAbout(Shell &shell, const QString &helpId, const QString &text)
 {
     auto *dock = shell.findChild<QDockWidget *>("agentDock");
     auto *panel = shell.findChild<QWidget *>("agentChat");
@@ -518,7 +518,14 @@ void askAgentAbout(Shell &shell, const QString &helpId)
     dock->raise();
     if (auto *tabs = shell.findChild<QTabWidget *>("agentTabs")) tabs->setCurrentWidget(panel);
     panel->setProperty("fromControl", helpId);
-    if (auto *input = panel->findChild<QPlainTextEdit *>("agentChatInput")) input->setFocus();
+    if (auto *input = panel->findChild<QPlainTextEdit *>("agentChatInput")) {
+        const QString draft = input->toPlainText();
+        if (!text.isEmpty() && !draft.endsWith(text)) {   // asked twice, it stands there once
+            input->setPlainText(draft.trimmed().isEmpty() ? text : draft + '\n' + text);
+            input->moveCursor(QTextCursor::End);
+        }
+        input->setFocus();
+    }
 }
 
 void askAgentAboutLesson(Shell &shell)

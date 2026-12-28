@@ -38767,18 +38767,38 @@
       "since": "D-297"
     },
     {
+      "id": "global.learnResults",
+      "object": "learnResults",
+      "workspace": "global",
+      "title": "Search results (Learn)",
+      "short": "Open a tutorial, a quick guide or a manual page.",
+      "what": "What the Learn search found: tutorials first, then quick guides for controls, then manual pages, best first in each. The matching words are marked. While an agent is attached, the last row puts your question into the Agent chat.",
+      "sources": [
+        "gui/learn/learnresults.cpp:learnResults",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Click a result, or choose it with Up and Down and press Enter. A manual page opens in the browser. Show all lists the rest of a section. Nothing is sent to the engine or the agent.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.learnSearch",
       "object": "learnSearch",
       "workspace": "global",
       "title": "Search Learn",
       "short": "Search tutorials and help.",
-      "what": "The search field at the top of the Learn window, for tutorials, controls and manual pages.",
+      "what": "The search field at the top of the Learn window. What you type is looked up in the tutorials, the quick guides for controls and the manual, and the results take the place of the page.",
       "sources": [
         "gui/learn/learnwindow.cpp:learnSearch",
         "gui/user-guide.html#tutorials"
       ],
       "act": "set",
-      "how": "Type what you want to do. Nothing is sent to the engine.",
+      "how": "Type what you want to do. Up and Down choose a result, Enter opens it, and Esc clears the field. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],

@@ -302,7 +302,7 @@ QList<Match> search(const QString &text, const Index &index, int limit, const Id
         QList<Match> out;
         for (const auto *items : {&lessons, &controls().items, &pages})
             for (const auto &item : *items) {
-                Match m{item.kind, item.id, item.title, item.summary, 0, {}};
+                Match m{item.kind, item.id, item.title, item.summary, 0, {}, {}};
                 if (scoreItem(item, terms, &m) >= needed) out << m;
             }
         if (out.isEmpty()) continue;
@@ -310,11 +310,15 @@ QList<Match> search(const QString &text, const Index &index, int limit, const Id
             return a.kind != b.kind ? a.kind < b.kind : a.score > b.score;
         });
         if (out.size() > limit) out.resize(limit);
-        for (auto &m : out)
+        for (auto &m : out) {
             if (m.kind == Match::Manual) {
                 const auto *topic = manual->topic(m.id.section('#', 0, 0), m.id.section('#', 1));
                 if (topic) m.summary = topic->text.size() > 160 ? topic->text.left(159).trimmed() + u'\u2026' : topic->text;
             }
+            const auto shown = wordsOf(m.summary);
+            for (const auto &term : terms) quality(shown, term, &m.summarySpans);
+            std::sort(m.summarySpans.begin(), m.summarySpans.end());
+        }
         return out;
     }
     return {};

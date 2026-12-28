@@ -1,8 +1,10 @@
 // D-297 Task 12: the main window's side of Learn: the menu item, the button,
 // evolver-learn: links and the one window.
+#include "actions.h"
 #include "assist/chatpanel.h"
 #include "automation.h"
 #include "learn/learnpages.h"
+#include "learn/learnresults.h"
 #include "learn/learnwindow.h"
 #include "learn/link.h"
 #include "shell.h"
@@ -56,6 +58,13 @@ void Shell::showLearn(const QString &page, const QString &id)
             learnWindow->hide();   // it would cover the Agent dock
             Assist::askAgentAbout(*this, QString());
         };
+        auto results = learnWindow->results();
+        results->agentAttached = mine->agentAttached;
+        results->askAgent = [this](const QString &text) {
+            learnWindow->hide();
+            Assist::askAgentAbout(*this, QString(), text);
+        };
+        results->loadManual(Actions::documentationRoot());
     }
     learnWindow->open(page, id);
 }

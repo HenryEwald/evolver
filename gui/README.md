@@ -3312,6 +3312,8 @@ switches to the dock.
   A card opens `DetailPane` (`learndetail.{h,cpp}`), beside the page from
   1240 px and in its place below that; `LearnWindow::startLesson` is the one way
   from Learn into the player, and `Player::backToLearn` the way back.
+  While `learnSearch` has text, `SearchResults` (`learnresults.{h,cpp}`) stands in
+  place of the page; the field keeps the focus and passes on its keys.
   A progress record's `saved_at` says which tutorial was worked on last. Gate: `--verify-learn <directory>` (serial).
 - Learn walks (D-297): `verify_learnwalk.cpp` plays a bundled lesson from Start to
   Finish with the operations in `tests/data/learn-walks/<id>.json`. Gate:
