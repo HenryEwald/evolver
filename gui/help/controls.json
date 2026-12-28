@@ -38489,14 +38489,54 @@
       "object": "learnDetailBack",
       "workspace": "global",
       "title": "Close the details",
-      "short": "Go back to the list of tutorials.",
-      "what": "Closes the details of a tutorial in the Learn window.",
+      "short": "Go back to the page or the results.",
+      "what": "Closes the details of a tutorial, or a quick guide, in the Learn window.",
       "sources": [
         "gui/learn/learndetail.cpp:learnDetailBack",
         "gui/user-guide.html#tutorials"
       ],
       "act": "trigger",
       "how": "Choose Close, or Back to the page in a narrow window. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnGuideShow",
+      "object": "learnGuideShow",
+      "workspace": "global",
+      "title": "Show me where",
+      "short": "Ring this control in the main window.",
+      "what": "In a quick guide in the Learn window: closes Learn and shows where the control is, with a card beside it.",
+      "sources": [
+        "gui/learn/learndetail.cpp:learnGuideShow",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Show me where. The workspace changes and the panel opens when the control needs it. A control in a closed dialog gets a card that says how to open the dialog. It does not use the control, and nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnGuideManual",
+      "object": "learnGuideManual",
+      "workspace": "global",
+      "title": "Open manual (quick guide)",
+      "short": "Read about this control in the manual.",
+      "what": "In a quick guide in the Learn window: opens the manual page about the control in the browser.",
+      "sources": [
+        "gui/learn/learndetail.cpp:learnGuideManual",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Open manual. The button is hidden when the control has no manual page. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],

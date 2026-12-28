@@ -1,6 +1,8 @@
 #include "learn/learnwindow.h"
+#include "actions.h"
 #include "appsettings.h"
 #include "help/controlhelp.h"
+#include "help/controllocator.h"
 #include "learn/learndetail.h"
 #include "learn/learnpages.h"
 #include "learn/learnresults.h"
@@ -80,12 +82,6 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
         auto note = new QLabel(page.note);
         note->setWordWrap(true);
         column->addWidget(note);
-        auto subject = new QLabel;
-        subject->setWordWrap(true);
-        subject->setTextFormat(Qt::PlainText);
-        subject->hide();
-        column->addWidget(subject);
-        subject_.insert(page.id, subject);
         const auto scrolled = [column](QWidget *contents) {
             auto scroll = new QScrollArea;
             scroll->setObjectName(contents->objectName() + "Scroll");
@@ -129,7 +125,7 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
         search_->clear();
         showId({});
     });
-    // The page already chosen: back to it from a tutorial's details or the results.
+    // The page already chosen: back to it from the details or the results.
     connect(rail_, &QListWidget::itemClicked, this, [this] {
         search_->clear();
         if (details_) showId({});
@@ -147,12 +143,23 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
     detail_->chosen = choose;
     detail_->back = [this] { closeDetail(); };
     detail_->hide();
+    guide_ = new GuidePane;
+    guide_->showWhere = [this](const QString &id) {
+        if (const auto *control = Help::find(id); control && showWhere) showWhere(*control);
+    };
+    guide_->related = [this](const QString &id) { if (const auto *control = Help::find(id)) showGuide(*control); };
+    guide_->openManual = [this](const QString &url) { openUrl(QUrl(url)); };
+    guide_->chosen = choose;
+    guide_->back = detail_->back;
+    guide_->hide();
+    side_ = detail_;
     rail_->setCurrentRow(0);
     connect(&progress(), &Progress::changed, this, [this] { if (isVisible()) refreshPages(); });
     body->addWidget(rail_);
     body->addWidget(pages_, 1);
     body->addWidget(results_, 1);
     body->addWidget(detail_);
+    body->addWidget(guide_);
     root->addLayout(body, 1);
 
     placed_ = restoreGeometry(appSettings().value(geometryKey).toByteArray());
@@ -200,7 +207,7 @@ void LearnWindow::open(const QString &page, const QString &id)
     show();
     raise();
     activateWindow();
-    if (details_) detail_->mainButton()->setFocus();
+    if (details_) side_->mainButton()->setFocus();
     else {
         search_->setFocus();
         search_->selectAll();   // typing asks something new
@@ -214,15 +221,18 @@ void LearnWindow::openResult(const Match &match)
     if (match.kind == Match::Tutorial) {
         if (const Entry *entry = bundled().find(match.id)) showEntry(*entry);
     } else if (match.kind == Match::Control) {
-        search_->clear();
-        showPage(pageOf(match.id));
-        showId(match.id);
+        if (const auto *control = Help::find(match.id)) showGuide(*control);
     } else {
         QUrl url = QUrl::fromLocalFile(QDir(results_->manual().directory()).filePath(match.id.section('#', 0, 0)));
         url.setFragment(match.id.section('#', 1));
-        if (openManual) openManual(url);
-        else QDesktopServices::openUrl(url);
+        openUrl(url);
     }
+}
+
+void LearnWindow::openUrl(const QUrl &url)
+{
+    if (openManual) openManual(url);
+    else QDesktopServices::openUrl(url);
 }
 
 bool LearnWindow::eventFilter(QObject *watched, QEvent *event)
@@ -256,29 +266,39 @@ void LearnWindow::showId(const QString &id)
     if (const Entry *e = bundled().find(id)) return showEntry(*e);
     for (const auto &own : mine_->entries())
         if (own.id == id) return showEntry(Entry(own));
+    if (const auto *control = Help::find(id)) return showGuide(*control);
     id_ = id;
     details_ = false;
     fitDetail();
-    QString text;
-    if (const auto *h = Help::find(id)) text = h->title + "\n" + h->what;
-    for (auto it = subject_.cbegin(); it != subject_.cend(); ++it) {
-        const bool here = !text.isEmpty() && it.key() == currentPage();
-        it.value()->setText(here ? text : QString());
-        it.value()->setVisible(here);
-    }
 }
 
 void LearnWindow::showEntry(const Entry &entry)
 {
     const Entry shown = entry;   // the page may drop its own while this runs
-    QWidget *focus = focusWidget();
-    showId({});
-    if (focus && pages_->isAncestorOf(focus)) chosenFrom_ = focus;
-    id_ = shown.id;
     detail_->setEntry(shown);
+    showSide(detail_, shown.id);
+}
+
+void LearnWindow::showGuide(const Help::Entry &control)
+{
+    auto guide = quickGuide(control, bundled());
+    // The catalog's text names the panel; a control that is built knows its exact place.
+    if (const auto at = Help::locate(parentWidget(), {}, control.id); at.widget && at.where.contains(" > ")) guide.place = at.where;
+    ActionSpec spec;
+    spec.manualFile = guide.manual.section('#', 0, 0);
+    spec.manualAnchor = guide.manual.section('#', 1);
+    guide_->setGuide(guide, guide.manual.isEmpty() ? QString() : Actions::manualUrl(spec, Actions::documentationRoot()));
+    showSide(guide_, control.id);
+}
+
+void LearnWindow::showSide(SidePane *pane, const QString &id)
+{
+    if (auto *focus = focusWidget(); focus && pages_->isAncestorOf(focus)) chosenFrom_ = focus;
+    side_ = pane;
+    id_ = id;
     details_ = true;
     fitDetail();
-    detail_->mainButton()->setFocus();
+    pane->mainButton()->setFocus();
 }
 
 void LearnWindow::closeDetail()
@@ -292,16 +312,17 @@ void LearnWindow::closeDetail()
 void LearnWindow::fitDetail()
 {
     const bool beside = width() >= DetailBeside;
-    detail_->setMinimumWidth(beside ? DetailWidth : 0);
-    detail_->setMaximumWidth(beside ? DetailWidth : QWIDGETSIZE_MAX);
+    side_->setMinimumWidth(beside ? DetailWidth : 0);
+    side_->setMaximumWidth(beside ? DetailWidth : QWIDGETSIZE_MAX);
     const int row = qMax(0, rail_->currentRow());
-    detail_->setBack(beside ? QString("Close") : searching() ? QString("Back to results") : "Back to " + pages()[row].title);
+    side_->setBack(beside ? QString("Close") : searching() ? QString("Back to results") : "Back to " + pages()[row].title);
     // The one to show first, so the row is never empty.
-    if (details_) detail_->show();
+    if (details_) side_->show();
     const bool page = beside || !details_;
     (searching() ? static_cast<QWidget *>(pages_) : results_)->hide();
     (searching() ? static_cast<QWidget *>(results_) : pages_)->setVisible(page);
-    if (!details_) detail_->hide();
+    if (!details_) side_->hide();
+    (side_ == guide_ ? static_cast<QWidget *>(detail_) : guide_)->hide();
 }
 
 void LearnWindow::refreshPages()
@@ -312,6 +333,7 @@ void LearnWindow::refreshPages()
     fix_->refresh();
     mine_->refresh();
     if (!details_) return;
+    if (side_ == guide_) return guide_->refresh();
     if (detail_->entry().origin == Origin::Bundled) return detail_->refresh();
     // The user's own file may have changed or gone.
     for (const auto &own : mine_->entries())

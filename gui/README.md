@@ -3314,6 +3314,9 @@ switches to the dock.
   from Learn into the player, and `Player::backToLearn` the way back.
   While `learnSearch` has text, `SearchResults` (`learnresults.{h,cpp}`) stands in
   place of the page; the field keeps the focus and passes on its keys.
+  A control opens `GuidePane` (`learnGuide`, same files as `DetailPane`) with its
+  `QuickGuide`; Show me where is `Player::showWhere`, a guide of one step that saves
+  no progress. `HelpFilter::onLearn` opens both from the help card.
   A progress record's `saved_at` says which tutorial was worked on last. Gate: `--verify-learn <directory>` (serial).
 - Learn walks (D-297): `verify_learnwalk.cpp` plays a bundled lesson from Start to
   Finish with the operations in `tests/data/learn-walks/<id>.json`. Gate:

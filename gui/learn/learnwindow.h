@@ -4,24 +4,26 @@
 #include "learn/index.h"
 
 #include <QDialog>
-#include <QHash>
 #include <QPointer>
 #include <QUrl>
 #include <functional>
 
-class QLabel;
 class QLineEdit;
 class QListWidget;
 class QStackedWidget;
+
+namespace Help { struct Entry; }
 
 namespace Learn {
 
 class CatalogPage;
 class DetailPane;
+class GuidePane;
 class FixPage;
 class HomePage;
 class MinePage;
 class SearchResults;
+class SidePane;
 class TopicsPage;
 struct Match;
 
@@ -44,6 +46,10 @@ public:
     std::function<void(const Entry &, bool resume)> startLesson;
     // Shows what a tutorial is about, on the page that is open.
     void showEntry(const Entry &entry);
+    // The quick guide to a control, on the page that is open.
+    void showGuide(const Help::Entry &control);
+    // Show me where. The shell hides this window and rings the control.
+    std::function<void(const Help::Entry &)> showWhere;
     // The answers to the search field. The shell connects its manual and agent.
     SearchResults *results() const { return results_; }
     std::function<void(const QUrl &)> openManual;   // replaces the system browser in checks
@@ -66,6 +72,8 @@ private:
     void fitRail();
     void fitDetail();
     void closeDetail();
+    void showSide(SidePane *pane, const QString &id);
+    void openUrl(const QUrl &url);
     bool searching() const;
     void openResult(const Match &match);
     void recolour();
@@ -80,9 +88,10 @@ private:
     FixPage *fix_ = nullptr;
     MinePage *mine_ = nullptr;
     DetailPane *detail_ = nullptr;
+    GuidePane *guide_ = nullptr;
+    SidePane *side_ = nullptr;   // detail_ or guide_: the one shown while details_
     SearchResults *results_ = nullptr;   // in place of pages_ while the search field has text
-    QHash<QString, QLabel *> subject_;   // page id to the line that names currentId()
-    QPointer<QWidget> returnFocus_, chosenFrom_;   // the card that opened the details
+    QPointer<QWidget> returnFocus_, chosenFrom_;   // what opened the details
     QString id_;
     bool compact_ = false, placed_ = false, details_ = false;
 };

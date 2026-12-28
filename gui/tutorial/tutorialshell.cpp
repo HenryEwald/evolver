@@ -157,7 +157,8 @@ void Shell::buildTutorials(QMenu *help)
     tutorial->askAgent = [this] { Assist::askAgentAboutLesson(*this); };
     // D-297 Task 16: Learn opens at the tutorial just left, on the page it was
     // started from when that page still shows it.
-    tutorial->backToLearn = [this](const QString &id) {
+    tutorial->backToLearn = [this](QString id) {
+        if (id.startsWith("guide.")) id.remove(0, 6);   // Show me where: back to the control's quick guide
         if (learnWindow && learnWindow->currentId() == id) showLearn();
         else showLearn({}, id);
     };

@@ -7,6 +7,8 @@
 #include "automation.h"
 #include "commandhistory.h"
 #include "engine.h"
+#include "help/controlhelp.h"
+#include "help/controllocator.h"
 #include "help/helpcard.h"
 #include "help/helpfilter.h"
 #include "learn/learncard.h"
@@ -38,6 +40,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStackedWidget>
+#include <QStatusBar>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QRadioButton>
@@ -809,8 +812,12 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
         found->scrollToItem(found->item(classify));
         QTest::mouseClick(found->viewport(), Qt::LeftButton, {}, found->visualItemRect(found->item(classify)).center());
         settle();
-        check(!results->isVisible() && stack->isVisible() && window->currentPage() == "tools" && window->currentId() == id && search->text().isEmpty(),
-              "a click on it opens " + id);
+        auto guide = static_cast<Learn::GuidePane *>(window->findChild<QWidget *>("learnGuide"));
+        check(guide && guide->isVisible() && !results->isVisible() && window->currentId() == id && guide->guide().title == "Classify point",
+              "a click on it opens the quick guide " + id);
+        QTest::mouseClick(window->findChild<QPushButton *>("learnGuideBack"), Qt::LeftButton);
+        check(results->isVisible() && window->focusWidget() == search && search->text() == "hessian", "Back returns to the results");
+        search->clear();
     }
 
     // Keys: headers are passed over, the ends hold, Esc clears and then closes.
@@ -846,7 +853,7 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     {
         QTest::keyClick(window->focusWidget(), Qt::Key_Escape);
         check(window->isVisible() && search->text().isEmpty() && stack->isVisible() && !results->isVisible() && !detail->isVisible()
-                  && window->focusWidget() == search && window->currentPage() == "tools", "Esc clears the search and shows the page");
+                  && window->focusWidget() == search && window->currentPage() == "topics", "Esc clears the search and shows the page");
         key(Qt::Key_Escape);
         check(window->isHidden(), "Esc again closes the window");
     }
@@ -928,6 +935,138 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     rail->setCurrentRow(rail->currentRow() ? 0 : 1);
     check(search->text().isEmpty() && stack->isVisible() && !results->isVisible(), "choosing a page ends the search");
     window->hide();
+
+    // Task 18: quick guides, Show me where, and the way in from the help card.
+    auto guide = static_cast<Learn::GuidePane *>(window->findChild<QWidget *>("learnGuide"));
+    auto showMe = window->findChild<QPushButton *>("learnGuideShow"), manual = window->findChild<QPushButton *>("learnGuideManual");
+    auto closeGuide = window->findChild<QPushButton *>("learnGuideBack");
+    check(guide && showMe && manual && closeGuide, "the quick guide has its buttons");
+    if (!guide || !showMe || !manual || !closeGuide) { log << "RESULT FAIL\n"; return 1; }
+    auto guideText = [&](const QString &name) {
+        auto l = guide->findChild<QLabel *>(name);
+        return l && l->isVisible() ? l->text() : QString();
+    };
+    shell.resize(1400, 900);   // Refine stands in the toolbar, not in its overflow
+    shell.selectWorkspace(Shell::Workspace::Evolve);
+    const QString refineId = "evolve.refine";
+    const auto *refine = Help::find(refineId);
+    const auto teaching = index.teaching(refineId);
+    check(refine && !teaching.isEmpty(), "tutorials teach Refine");
+    if (!refine || teaching.isEmpty()) { log << "RESULT FAIL\n"; return 1; }
+    shell.showLearn({}, refineId);
+    settle();
+    check(guide->isVisible() && !detail->isVisible() && window->currentId() == refineId && guideText("learnGuideTitle") == refine->title
+              && guideText("learnGuideText_what") == Help::HelpCard::richText(refine->what) && guideText("learnGuideText_where").startsWith("Evolve")
+              && guideText("learnGuideText_command").contains(refine->command) && window->focusWidget() == showMe,
+          "a control's id opens its quick guide: " + guideText("learnGuideText_where"));
+    for (int width : {1400, 1239, 760}) {
+        window->resize(width, 720);
+        settle();
+        const bool beside = width >= Learn::LearnWindow::DetailBeside;
+        check(stack->isVisible() == beside && guide->isVisible() && (!beside || guide->width() == Learn::LearnWindow::DetailWidth)
+                  && closeGuide->text() == (beside ? "Close" : "Back to Tools") && window->width() == width && uncut(guide)
+                  && guide->findChild<QScrollArea *>("learnGuideScroll")->horizontalScrollBar()->maximum() == 0,
+              QString("the quick guide fits at %1 px").arg(width));
+        if (width != 1239) inThemes(window, QString("guide-%1").arg(width));
+    }
+    QUrl page18;
+    window->openManual = [&](const QUrl &url) { page18 = url; };
+    QTest::mouseClick(manual, Qt::LeftButton);
+    window->openManual = nullptr;
+    check(page18.isLocalFile() && QFileInfo::exists(page18.toLocalFile()) && page18.fragment() == refine->manual.section('#', 1), "Open manual opens its page");
+    auto row = guide->findChild<QAbstractButton *>("learnCard_" + teaching.first()->id);
+    check(row && row->isVisible(), "the guide lists a tutorial that uses the control");
+    if (row) {
+        QTest::mouseClick(row, Qt::LeftButton);
+        settle();
+        check(detail->isVisible() && !guide->isVisible() && window->currentId() == teaching.first()->id, "and opens its details");
+    }
+    // Every guide can be made and laid out, and no text is wider than the pane.
+    window->resize(1400, 720);
+    window->showGuide(*refine);
+    int wide = 0, empty = 0;
+    for (const auto &entry : Help::catalog()) {
+        guide->setGuide(Learn::quickGuide(entry, index), {});   // without looking up where the control is
+        guide->findChild<QWidget *>("learnGuideContents")->layout()->activate();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        if (guide->findChild<QScrollArea *>("learnGuideScroll")->horizontalScrollBar()->maximum() > 0) { log << "wide: " << entry.id << '\n'; ++wide; }
+        empty += guideText("learnGuideTitle").isEmpty() || guideText("learnGuideText_what").isEmpty();
+    }
+    check(!wide && !empty, "every catalogued control has a guide that fits");
+    QString linked;
+    window->showGuide(*refine);
+    settle();
+    if (auto links = guide->findChild<QLabel *>("learnGuideRelated"); links && !guide->guide().related.isEmpty()) {
+        linked = guide->guide().related.first().id;
+        emit links->linkActivated(linked);
+    }
+    settle();
+    check(!linked.isEmpty() && window->currentId() == linked && guide->isVisible(), "a related control opens its own guide");
+
+    // Show me where. It rings the control, records nothing and ends with Done.
+    auto &player = *shell.tutorial;
+    auto shows = [&](const QString &id) {
+        shell.showLearn({}, id);
+        settle();
+        QTest::mouseClick(showMe, Qt::LeftButton);
+        wait([&] { return !player.ringTarget().isNull() && !player.settling(); }, 4000);
+        return window->isHidden() && player.guiding() && player.session().lesson().id == "guide." + id && coach->isVisible();
+    };
+    auto rings = [&](const QString &id) {
+        const auto at = Help::locate(&shell, {}, id);
+        return at.visible && player.ringTarget().intersects(at.rect);
+    };
+    const auto recordsBefore = Learn::progress().record("guide." + refineId);
+    check(shows(refineId) && rings(refineId) && coach->primaryButton()->text() == "Done", "Show me where hides Learn and rings Refine");
+    Verify::captureWindow(&shell, out, "guide-ring");
+    QTest::mouseClick(coach->primaryButton(), Qt::LeftButton);
+    settle();
+    check(!player.active() && !coach->isVisible() && window->isHidden() && Learn::progress().record("guide." + refineId) == recordsBefore && recordsBefore.isEmpty(),
+          "Done closes it and records nothing");
+    shows(refineId);
+    leave("tutorialCardToLearn");
+    check(window->isVisible() && guide->isVisible() && window->currentId() == refineId && !player.active(), "Back to Learn shows the guide again");
+    window->hide();
+    // Another workspace, and a panel that may not have been opened yet.
+    const QString far = "design.ribbon_stability_classify";
+    check(shows(Help::find(far) ? far : QString("stability.classify")) && shell.workspace() == Shell::Workspace::Design,
+          "a Design control is shown in Design");
+    log << "reach: " << player.reachText() << '\n';
+    check(!player.ringTarget().isNull() || !player.reachText().isEmpty(), "it is ringed, or the card says how to reach it");
+    Verify::captureWindow(&shell, out, "guide-ring-design");
+    player.close();
+    shell.selectWorkspace(Shell::Workspace::Evolve);
+    settle();
+    // A tutorial that is running closes first and can be resumed.
+    window->startLesson(*index.find("design-tour"), false);
+    settle();
+    const bool ran = player.active() && player.session().lesson().id == "design-tour";
+    check(ran && shows(refineId) && Learn::resumeStep(*index.find("design-tour"), Learn::progress()) >= 0
+              && shell.statusBar()->currentMessage().contains(index.find("design-tour")->title), "a running tutorial keeps its step, and the status bar says so");
+    player.close();
+    Learn::progress().reset("design-tour");
+
+    // The help card: Quick guide, and links to the tutorials.
+    auto refineButton = Help::locate(&shell, "evolve", refineId).widget;
+    const bool opens = refineButton && shell.controlHelp->showHelp(refineButton, true);
+    auto card = shell.controlHelp->card();
+    auto quick = card ? card->findChild<QPushButton *>("helpCardGuide") : nullptr;
+    auto links = card ? card->findChild<QLabel *>("helpCardText_tutorials") : nullptr;
+    check(opens && quick && quick->isVisible() && links && links->isVisible() && links->text().count("<a href") == qMin(3, int(teaching.size())),
+          "the help card has Quick guide and its tutorials");
+    if (quick && links) {
+        Verify::captureWindow(&shell, out, "help-card");
+        QTest::mouseClick(quick, Qt::LeftButton);
+        settle();
+        check(!card->isShowing() && window->isVisible() && window->currentId() == refineId && guide->isVisible(), "Quick guide opens Learn at the guide");
+        window->hide();
+        shell.controlHelp->showHelp(refineButton, true);
+        links = card->findChild<QLabel *>("helpCardText_tutorials");
+        emit links->linkActivated("evolver-learn:" + teaching.first()->id);
+        settle();
+        check(!card->isShowing() && window->isVisible() && window->currentId() == teaching.first()->id && detail->isVisible(), "a tutorial link opens its details");
+        window->hide();
+    }
     check(shell.historyRecords.size() == commands, "no command was sent");
 
     // Continue goes on at once, here with a practice model that the engine opens.

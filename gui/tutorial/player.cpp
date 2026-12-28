@@ -6,6 +6,7 @@
 #include "../appsettings.h"
 #include "tutorial/player.h"
 #include "learn/progress.h"
+#include "learn/quickguide.h"
 #include "tutorial/placement.h"
 #include "tutorial/coach.h"
 #include "tutorial/card.h"
@@ -505,12 +506,34 @@ bool Player::preview(int index)
 bool Player::open(const QString &path, QList<Diagnostic> *diagnostics)
 {
     if (active()) close();
-    author_ = false;
-    preview_ = false;
     lessonPath_ = path;
     diagnostics_.clear();
-    auto lesson = load(path, &diagnostics_);
+    const auto lesson = load(path, &diagnostics_);
     if (diagnostics) *diagnostics = diagnostics_;
+    return present(lesson);
+}
+
+void Player::showWhere(const Help::Entry &control)
+{
+    if (active()) close();
+    lessonPath_.clear();
+    diagnostics_.clear();
+    present(quickLesson(control));
+    guide_ = true;
+    start();
+    // The user asked to be shown, so this may change the workspace and open
+    // panels. The window that asked has closed by the next turn.
+    QTimer::singleShot(0, this, [this, token = session_.token()] {
+        if (guide_ && token == session_.token() && !targetShown(viewedTarget())) revealTarget();
+        refresh();
+    });
+}
+
+bool Player::present(const Lesson &lesson)
+{
+    author_ = false;
+    preview_ = false;
+    guide_ = false;
     session_ = Session(lesson);
     resumeIndex_ = lesson.valid() ? Session::resumeIndex(lesson, Learn::progress().record(lesson.id)) : -1;
     setFeedback(QString());
@@ -735,7 +758,7 @@ void Player::setFeedback(const QString &text, bool error)
 void Player::saveProgress()
 {
     const auto &l = session_.lesson();
-    if (!l.valid() || preview_) return;   // an author preview leaves the learner's progress alone
+    if (!l.valid() || preview_ || guide_) return;   // these leave the learner's progress alone
     auto record = session_.progress();
     const auto snapshot = exerciseSnapshot();
     if (!snapshot.isEmpty()) record.insert("exercise", snapshot);
@@ -793,6 +816,7 @@ void Player::fire(const QString &event, quint64 token)
 
 bool Player::continueStep()
 {
+    if (guide_) { close(); return true; }   // nothing to recap
     const auto *before = session_.currentStep();
     const QString success = before ? before->success : QString();
     // A prediction completes on Continue once a run matched it.

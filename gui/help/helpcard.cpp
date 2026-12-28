@@ -1,6 +1,7 @@
 #include "help/helpcard.h"
 #include "help/controlhelp.h"
 #include "actions.h"
+#include "learn/index.h"
 #include "motion.h"
 #include "theme.h"
 #include "tutorial/coachplace.h"
@@ -86,7 +87,7 @@ HelpCard::HelpCard(QWidget *window) : QFrame(window)
 
     auto footer = new QWidget;
     footer->setObjectName("helpCardFooter");
-    // Two buttons per row: four full labels do not fit 340 px.
+    // Two buttons per row: the full labels do not fit 340 px in one.
     auto footerLayout = new QGridLayout(footer);
     footerLayout->setContentsMargins(12, 8, 12, 8);
     footerLayout->setSpacing(6);
@@ -104,6 +105,7 @@ HelpCard::HelpCard(QWidget *window) : QFrame(window)
     copy_ = button("helpCardCopy", "Copy command", "command", "copy");
     ask_ = button("helpCardAsk", "Ask agent", "help", "circle-help");
     report_ = button("helpCardReport", "Report broken", "help", "triangle-alert");
+    guide_ = button("helpCardGuide", "Quick guide", "help", "graduation-cap");
     footerLayout->setColumnStretch(0, 1);
     footerLayout->setColumnStretch(1, 1);
     layout->addWidget(footer);
@@ -118,6 +120,7 @@ HelpCard::HelpCard(QWidget *window) : QFrame(window)
     });
     connect(report_, &QPushButton::clicked, this, [this] { if (onReportBroken) onReportBroken(id_); });
     connect(ask_, &QPushButton::clicked, this, [this] { if (onAskAgent) onAskAgent(id_); });
+    connect(guide_, &QPushButton::clicked, this, [this] { if (onLearn) onLearn(QString(id_)); });
 
     setGraphicsEffect(new QGraphicsOpacityEffect(this));
     restyle();
@@ -168,7 +171,9 @@ void HelpCard::addSection(const QString &heading, const QString &rich, const cha
     text->setTextInteractionFlags(rich.contains("<a href=") ? Qt::TextBrowserInteraction : Qt::TextSelectableByMouse);
     text->setOpenExternalLinks(false);
     connect(text, &QLabel::linkActivated, this, [this](const QString &url) {
-        if (openUrl) openUrl(url);
+        const QString lesson = url.startsWith("evolver-learn:") ? url.mid(14) : QString();
+        if (onLearn && Learn::bundled().find(lesson)) onLearn(lesson);
+        else if (openUrl) openUrl(url);
         else if (!url.startsWith("evolver-settings:") && !url.startsWith("evolver-learn:")) QDesktopServices::openUrl(QUrl(url));
     });
     layout->addWidget(h);
@@ -212,6 +217,13 @@ void HelpCard::showFor(const Entry &entry, QWidget *control, bool takeFocus)
     }
     addSection("Related", related.join(QString::fromUtf8(" · ")), "related");
 
+    if (onLearn) {
+        QStringList tutorials;
+        for (const auto *t : Learn::bundled().teaching(entry.id).mid(0, 3))
+            tutorials << "<a href=\"evolver-learn:" + t->id.toHtmlEscaped() + "\">" + t->title.toHtmlEscaped() + "</a>";
+        addSection("Tutorials", tutorials.join("<br>"), "tutorials");
+    }
+
     ActionSpec spec;
     spec.manualFile = entry.manual.section('#', 0, 0);
     spec.manualAnchor = entry.manual.section('#', 1);
@@ -225,6 +237,8 @@ void HelpCard::showFor(const Entry &entry, QWidget *control, bool takeFocus)
                                          : "Copies " + command_ + " to the clipboard");
     report_->setVisible(bool(onReportBroken));
     ask_->setVisible(bool(onAskAgent));
+    guide_->setVisible(bool(onLearn));
+    guide_->setToolTip("Opens Learn at the quick guide to this control");
     ask_->setToolTip("Asks the connected agent about " + entry.id);
     setAccessibleName("Help: " + entry.title);
     setAccessibleDescription(entry.shortText);

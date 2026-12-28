@@ -1690,6 +1690,11 @@ void Shell::attachEngine(Engine *controller)
             }
         };
         controlHelp->onAskAgent=[this](const QString &id) { Assist::askAgentAbout(*this,id); };
+        // D-297 Task 18: the card's quick guide and tutorials. It closes first, so focus is back on its control.
+        controlHelp->onLearn=[this](const QString &id) {
+            if(auto card=controlHelp->card()) card->dismiss();
+            showLearn({},id);
+        };
         // D-258 Task 10: Report broken writes a user entry to the fix ledger.
         controlHelp->onReportBroken=[this](const QString &id) {
             const auto *entry=Help::find(id);

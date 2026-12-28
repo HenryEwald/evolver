@@ -38,6 +38,7 @@ class QRadioButton;
 class QWidget;
 namespace Ide { class FeEditor; }
 namespace Authoring { class DisposableValidation; }
+namespace Help { struct Entry; }
 
 namespace Tutorial {
 
@@ -121,6 +122,10 @@ public:
     bool preview(int index);
     bool authoring() const { return author_; }
     bool previewing() const { return preview_; }
+    // D-297 Task 18: Show me where. A guide of one step that brings the control
+    // on screen and rings it; it saves no progress and Done closes it.
+    void showWhere(const Help::Entry &control);
+    bool guiding() const { return guide_; }
     // Starts (or resumes) the open lesson. With a practice model, a fresh
     // learner-owned copy is opened first; false if the host refused it.
     bool start(bool resume = false, int from = 0);
@@ -380,7 +385,8 @@ private:
     bool predictionPassed_ = false, predictionError_ = false;
     ChallengeProgress challenge_;
     QString challengeNote_;
-    bool author_ = false, preview_ = false;
+    bool author_ = false, preview_ = false, guide_ = false;
+    bool present(const Lesson &lesson);
     QString lessonPath_;
     void resetPractice();
     void scrollIntoView(QWidget *);

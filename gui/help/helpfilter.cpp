@@ -152,6 +152,8 @@ void HelpFilter::open(const Entry &entry, QWidget *control, bool takeFocus)
     }
     card_->onAskAgent = onAskAgent;
     card_->onReportBroken = onReportBroken;
+    // Learn could not be used behind a modal dialog.
+    card_->onLearn = QApplication::activeModalWidget() ? nullptr : onLearn;
     card_->openUrl = openUrl;
     stopHold();
     QToolTip::hideText();

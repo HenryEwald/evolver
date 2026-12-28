@@ -1,28 +1,33 @@
 #include "learn/learndetail.h"
 #include "help/controlhelp.h"
+#include "help/helpcard.h"
 #include "learn/learncard.h"
 #include "learn/levelbadge.h"
 #include "learn/progress.h"
 #include "responsive.h"
 #include "theme.h"
 
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPainter>
 #include <QRadioButton>
+#include <QRegularExpression>
 #include <QScrollArea>
 #include <QVBoxLayout>
 
 namespace Learn {
 
-// A tutorial to do first: its title, and how far the user is with it.
+// A tutorial to do first, or one that teaches a control: its title, and how far
+// the user is with it.
 class BeforeRow : public Card
 {
 public:
-    explicit BeforeRow(const Entry &entry) : Card(static_cast<QWidget *>(nullptr)), entry_(entry)
+    explicit BeforeRow(const Entry &entry, const QString &kind = "learnBefore")
+        : Card(static_cast<QWidget *>(nullptr)), entry_(entry)
     {
-        setObjectName("learnBefore_" + entry.id);
-        setProperty(Help::HelpObjectProperty, "learnBefore");
+        setObjectName(kind + "_" + entry.id);
+        setProperty(Help::HelpObjectProperty, kind);
         setAccessibleName(entry.title);
         setToolTip(entry.summary);
         auto row = new QHBoxLayout(this);
@@ -69,13 +74,29 @@ QLabel *heading(const QString &text)
     return label;
 }
 
-QLabel *list(const QStringList &items, const QString &tag, const QString &name)
+QLabel *title(const QString &text, const QString &name)
+{
+    auto label = wrapped(text, name);
+    QFont f = label->font();
+    f.setBold(true);
+    f.setPointSizeF(f.pointSizeF() * 1.3);
+    label->setFont(f);
+    return label;
+}
+
+QLabel *richList(const QStringList &items, const QString &tag, const QString &name)
 {
     QString html = "<" + tag + " style=\"margin:0; -qt-list-indent:0;\">";
-    for (const auto &item : items) html += "<li style=\"margin:0 0 3px 22px;\">" + item.toHtmlEscaped() + "</li>";
+    for (const auto &item : items) html += "<li style=\"margin:0 0 3px 22px;\">" + item + "</li>";
     auto label = wrapped(html + "</" + tag + ">", name);
     label->setTextFormat(Qt::RichText);
     return label;
+}
+
+QLabel *list(QStringList items, const QString &tag, const QString &name)
+{
+    for (auto &item : items) item = item.toHtmlEscaped();
+    return richList(items, tag, name);
 }
 
 // topics.json says "You can find ..."; under "You will" it reads "Find ...".
@@ -89,37 +110,55 @@ QString outcome(QString skill)
 
 } // namespace
 
-DetailPane::DetailPane(QWidget *parent) : QWidget(parent)
+SidePane::SidePane(const QString &name, const QString &backName, const QString &label, QWidget *parent) : QWidget(parent)
 {
-    setObjectName("learnDetail");
+    setObjectName(name);
     auto column = new QVBoxLayout(this);
     column->setContentsMargins(12, 8, 12, 12);
     column->setSpacing(8);
     back_ = new EnterButton("Close");
-    back_->setObjectName("learnDetailBack");
+    back_->setObjectName(backName);
+    back_->setProperty(Help::HelpObjectProperty, "learnDetailBack");
     Theme::setRole(back_, "command", "arrow-left");
     connect(back_, &QPushButton::clicked, this, [this] { if (back) back(); });
     column->addWidget(back_, 0, Qt::AlignLeft);
     scroll_ = new QScrollArea;
-    scroll_->setObjectName("learnDetailScroll");
+    scroll_->setObjectName(name + "Scroll");
     Responsive::makeVerticalScroll(scroll_);
-    scroll_->setAccessibleName("About this tutorial");   // it keeps the focus, for the arrow keys
+    scroll_->setAccessibleName(label);   // it keeps the focus, for the arrow keys
     column->addWidget(scroll_, 1);
-    auto foot = new QHBoxLayout;
-    foot->setSpacing(8);
+    foot_ = new QHBoxLayout;
+    foot_->setSpacing(8);
+    column->addLayout(foot_);
+}
+
+void SidePane::setBack(const QString &text) { back_->setText(text); }
+
+void SidePane::setContents(QWidget *contents)
+{
+    // The old contents may hold the row whose click led here.
+    if (auto old = scroll_->takeWidget()) {
+        old->hide();
+        old->deleteLater();
+    }
+    scroll_->setWidget(contents);
+    contents->setAutoFillBackground(false);   // setWidget turns it on; the panel shows through
+    scroll_->viewport()->setAutoFillBackground(false);
+    contents->show();
+}
+
+DetailPane::DetailPane(QWidget *parent) : SidePane("learnDetail", "learnDetailBack", "About this tutorial", parent)
+{
     resume_ = new EnterButton("Resume");
     resume_->setObjectName("learnResume");
     connect(resume_, &QPushButton::clicked, this, [this] { if (start) start(Entry(entry_), true); });
-    foot->addWidget(resume_);
+    foot_->addWidget(resume_);
     start_ = new EnterButton("Start");
     start_->setObjectName("learnStart");
     connect(start_, &QPushButton::clicked, this, [this] { if (start) start(Entry(entry_), false); });
-    foot->addWidget(start_);
-    foot->addStretch();
-    column->addLayout(foot);
+    foot_->addWidget(start_);
+    foot_->addStretch();
 }
-
-void DetailPane::setBack(const QString &text) { back_->setText(text); }
 
 QWidget *DetailPane::mainButton() const { return resume_->isHidden() ? start_ : resume_; }
 
@@ -133,12 +172,7 @@ void DetailPane::setEntry(const Entry &entry)
     column->setContentsMargins(0, 0, 8, 8);
     column->setSpacing(6);
 
-    auto title = wrapped(entry.title, "learnDetailTitle");
-    QFont f = title->font();
-    f.setBold(true);
-    f.setPointSizeF(f.pointSizeF() * 1.3);
-    title->setFont(f);
-    column->addWidget(title);
+    column->addWidget(title(entry.title, "learnDetailTitle"));
     auto line = new QHBoxLayout;
     line->setSpacing(10);
     if (levelNumber(entry.level)) line->addWidget(new LevelBadge(entry.level));
@@ -199,15 +233,7 @@ void DetailPane::setEntry(const Entry &entry)
     }
     column->addStretch(1);
 
-    // The old contents may hold the row whose click led here.
-    if (auto old = scroll_->takeWidget()) {
-        old->hide();
-        old->deleteLater();
-    }
-    scroll_->setWidget(contents);
-    contents->setAutoFillBackground(false);   // setWidget turns it on; the panel shows through
-    scroll_->viewport()->setAutoFillBackground(false);
-    contents->show();
+    setContents(contents);
     refresh();
 }
 
@@ -226,7 +252,7 @@ void DetailPane::refresh()
     else Theme::setRole(start_, "primary", "play");
 }
 
-void DetailPane::paintEvent(QPaintEvent *)
+void SidePane::paintEvent(QPaintEvent *)
 {
     const auto &t = Theme::tokens(Theme::current());
     QPainter g(this);
@@ -234,6 +260,121 @@ void DetailPane::paintEvent(QPaintEvent *)
     g.setPen(t.border);
     g.setBrush(t.panel);
     g.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 6, 6);
+}
+
+namespace {
+// Places to break a long command without spaces. They would spoil a copy, so
+// `changed` tells the caller to make the text not selectable.
+QString breakable(const QString &command, bool *changed)
+{
+    static const QRegularExpression longWord("\\S{28,}"), stop("([,;(=])");
+    auto words = longWord.globalMatch(command);
+    QString out;
+    int from = 0;
+    while (words.hasNext()) {
+        const auto m = words.next();
+        out += command.mid(from, m.capturedStart() - from) + m.captured().replace(stop, QString("\\1") + QChar(0x200B));
+        from = m.capturedEnd();
+    }
+    out += command.mid(from);
+    *changed = out != command;
+    return out;
+}
+} // namespace
+
+GuidePane::GuidePane(QWidget *parent) : SidePane("learnGuide", "learnGuideBack", "Quick guide", parent)
+{
+    show_ = new EnterButton("Show me where");
+    show_->setObjectName("learnGuideShow");
+    Theme::setRole(show_, "primary", "target");
+    connect(show_, &QPushButton::clicked, this, [this] { if (showWhere) showWhere(QString(guide_.id)); });
+    foot_->addWidget(show_);
+    manual_ = new EnterButton("Open manual");
+    manual_->setObjectName("learnGuideManual");
+    Theme::setRole(manual_, "help", "book-open");
+    connect(manual_, &QPushButton::clicked, this, [this] { if (openManual) openManual(manualUrl_); });
+    foot_->addWidget(manual_);
+    foot_->addStretch();
+}
+
+QWidget *GuidePane::mainButton() const { return show_; }
+
+void GuidePane::setGuide(const QuickGuide &guide, const QString &manualUrl)
+{
+    guide_ = guide;
+    manualUrl_ = manualUrl;
+    manual_->setVisible(!manualUrl.isEmpty());
+    tutorials_.clear();
+    related_ = nullptr;
+    auto contents = new QWidget;
+    contents->setObjectName("learnGuideContents");
+    auto column = new QVBoxLayout(contents);
+    column->setContentsMargins(0, 0, 8, 8);
+    column->setSpacing(6);
+    auto kind = wrapped("Quick guide");
+    kind->setProperty("mutedNote", true);
+    column->addWidget(kind);
+    column->addWidget(title(guide.title, "learnGuideTitle"));
+
+    for (const auto &section : guide.sections()) {
+        column->addWidget(heading(section.heading));
+        QStringList lines;
+        bool broken = false;
+        for (const auto &line : section.lines)
+            lines << (section.heading == "Command" ? "<code>" + breakable(line, &broken).toHtmlEscaped() + "</code>"
+                                                   : Help::HelpCard::richText(line));
+        // "Where it is" becomes learnGuideText_where, by its first word.
+        const QString name = "learnGuideText_" + section.heading.section(' ', 0, 0).toLower();
+        const bool listed = lines.size() > 1;
+        auto text = listed ? richList(lines, section.numbered ? "ol" : "ul", name) : wrapped(lines.value(0), name);
+        text->setTextFormat(Qt::RichText);
+        text->setTextInteractionFlags(broken ? Qt::NoTextInteraction : Qt::TextSelectableByMouse);
+        column->addWidget(text);
+    }
+
+    if (!guide.related.isEmpty()) {
+        column->addWidget(heading("Related controls"));
+        related_ = wrapped({}, "learnGuideRelated");
+        related_->setTextFormat(Qt::RichText);
+        related_->setTextInteractionFlags(Qt::TextBrowserInteraction);
+        connect(related_, &QLabel::linkActivated, this, [this](const QString &id) { if (related) related(QString(id)); });
+        column->addWidget(related_);
+        drawRelated();
+    }
+
+    for (const auto &link : guide.tutorials) {
+        const Entry *e = bundled().find(link.id);
+        if (!e) continue;
+        if (tutorials_.isEmpty()) column->addWidget(heading("Tutorials that use it"));
+        auto row = new BeforeRow(*e, "learnCard");
+        connect(row, &QAbstractButton::clicked, this, [this, id = link.id] { if (chosen) chosen(QString(id)); });
+        column->addWidget(row);
+        tutorials_ << row;
+    }
+    column->addStretch(1);
+    setContents(contents);
+}
+
+// A label keeps the link colour it was made with, so a new theme draws it again.
+void GuidePane::drawRelated()
+{
+    if (!related_) return;
+    QStringList links;
+    for (const auto &link : guide_.related)
+        links << QString("<a style=\"color:%1\" href=\"%2\">%3</a>")
+                     .arg(palette().color(QPalette::Link).name(), link.id.toHtmlEscaped(), link.title.toHtmlEscaped());
+    related_->setText(links.join(QString::fromUtf8(" · ")));
+}
+
+void GuidePane::changeEvent(QEvent *event)
+{
+    SidePane::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange) drawRelated();
+}
+
+void GuidePane::refresh()
+{
+    for (const auto &row : std::as_const(tutorials_)) if (row) row->refresh();
 }
 
 } // namespace Learn

@@ -10,6 +10,7 @@
 #include "shell.h"
 #include "theme.h"
 #include "tutorial/player.h"
+#include "help/controlhelp.h"
 
 #include <QAction>
 #include <QMenu>
@@ -50,6 +51,14 @@ void Shell::showLearn(const QString &page, const QString &id)
             learnWindow->hide();   // it would cover the coach card
             // When the start is refused, the first panel stays, with the reason.
             if (openTutorial(path)) tutorial->start(resume);
+        };
+        learnWindow->showWhere = [this](const Help::Entry &control) {
+            const auto &running = tutorial->session();
+            const QString left = tutorial->active() && !tutorial->guiding() && running.state() != Tutorial::Session::State::Finished
+                                     ? running.lesson().title : QString();
+            learnWindow->hide();   // it would cover the control
+            tutorial->showWhere(control);
+            if (!left.isEmpty()) statusBar()->showMessage("Closed the tutorial \"" + left + "\". Learn can resume it.", 8000);
         };
         auto mine = learnWindow->mine();
         mine->folder = [this] { return tutorial ? tutorial->practiceRoot + "/library" : QString(); };

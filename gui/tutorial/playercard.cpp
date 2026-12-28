@@ -335,7 +335,7 @@ void Player::updateChip()
 {
     if (!host_.lessonChip) return;
     const auto &l = session_.lesson();
-    const bool show = cardOpen_ && l.valid() && session_.state() != Session::State::Exited;
+    const bool show = cardOpen_ && !guide_ && l.valid() && session_.state() != Session::State::Exited;
     host_.lessonChip(l.title, session_.completedCount(), int(l.steps.size()), show);
 }
 
@@ -486,9 +486,11 @@ void Player::renderCard()
         // A tour's stops fill its step's share of the progress bar.
         const double share = current && !s->stops.isEmpty() ? double(session_.stop()) / s->stops.size() : 0;
         card_->setStep(session_.viewed() + 1, total, kind, (session_.completedCount() + share) / qMax(1, total));
+        if (guide_) card_->setStepLabel("Quick guide");
         card_->setTitle(s->title);
         card_->setText(rich(filled(s->text)));
         card_->setBack(true, (session_.reviewing() ? session_.viewed() : session_.current()) > 0 || (current && session_.stop() > 0));
+        if (guide_) card_->setBack(false, false);
         switch (context_) {
         case Context::Review:
             fbState = Card::Feedback::Info;
@@ -520,7 +522,7 @@ void Player::renderCard()
         if (context_ == Context::None) {
             const bool attached = exercise_ && exercise_->alive();
             if (kind == "read" || kind == "recap") {   // both complete on continue
-                card_->setPrimary(session_.viewed() + 1 == total ? "Finish" : "Next", current);
+                card_->setPrimary(guide_ ? "Done" : session_.viewed() + 1 == total ? "Finish" : "Next", current);
                 primaryAction_ = [this] { continueStep(); };
             } else if (kind == "action") {
                 if (rebuild) {
