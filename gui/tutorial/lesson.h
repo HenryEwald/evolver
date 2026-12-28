@@ -27,8 +27,9 @@ namespace Tutorial {
 
 // The newest format this build reads. Version 2 (D-251) is additive: every
 // version 1 file still loads, and a version 1 file that uses a version 2
-// field is refused with the field named.
-constexpr int FormatVersion = 2;
+// field is refused with the field named. Version 3 (D-297) adds the Learn
+// metadata the same way.
+constexpr int FormatVersion = 3;
 
 struct Step {
     QString instanceId;   // unique in the lesson: the module path, e.g. "evolve.tour/step"
@@ -62,6 +63,10 @@ struct Step {
     // D-258 Task 17: an optional hint ladder an attached agent should prefer
     // (tutorial_state returns it); never shown to the learner directly.
     QStringList agentHints;
+    // Format version 3 (D-297): the skill completing this step shows, and the
+    // skills that let the player offer to skip it (its groups' first).
+    QString skill;
+    QStringList skipIf;
     // An answer step's Show solution reveals the answer (recap "revealed").
     bool answerStep() const { return exercise.present() || predict.present() || quiz.present(); }
 };
@@ -69,6 +74,11 @@ struct Step {
 struct Diagnostic {
     QString file, module, step, field, message;
     QString text() const;
+};
+
+// Version 3: the error a fix guide answers.
+struct OfferOn {
+    QString source, match;   // one of offerSources(); a regular expression
 };
 
 struct Lesson {
@@ -82,6 +92,12 @@ struct Lesson {
     // Format version 2: named fixtures a try step's Retry reopens a fresh copy
     // of, by name (absolute paths, checked like practice.model).
     QHash<QString, QString> checkpoints;
+    // Format version 3 (D-297): Learn metadata, all optional.
+    QString category, group, icon, level;
+    int minutes = 0;         // 0: not stated
+    QStringList skills, tools, problems, prerequisites;
+    QStringList runsOn{QStringLiteral("practice")};
+    QList<OfferOn> offerOn;
     QList<Step> steps;
     QStringList files;       // every file read, lesson first
     bool valid() const { return formatVersion >= 1 && formatVersion <= FormatVersion && !steps.isEmpty(); }
@@ -117,6 +133,16 @@ const QStringList &placementNames();
 const QStringList &workspaceNames();
 // The version 2 step fields: a version 1 file that uses one is an error.
 const QStringList &version2StepFields();
+// Likewise the version 3 fields, which a version 1 or 2 file cannot use.
+const QStringList &version3LessonFields();
+const QStringList &version3StepFields();   // on a step; skip_if also on a group
+// The values version 3 fields allow.
+const QStringList &categoryNames();
+const QStringList &levelNames();
+const QStringList &runsOnNames();
+const QStringList &offerSources();
+const QStringList &offerOnFields();
+constexpr int MaxLessonMinutes = 120;
 // A version 1 step's kind, from its fields: exercise (blank or repair),
 // predict, challenge, continue (read), anything else (action).
 QString inferKind(const Step &);

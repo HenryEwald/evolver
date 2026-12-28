@@ -57,7 +57,8 @@ QJsonObject schema()
     QJsonArray versions;
     for (int v = 1; v <= FormatVersion; ++v) versions << v;
     defs.insert("formatVersion", QJsonObject{{"enum", versions},
-                                             {"description", "The formats this build reads; version 2 adds kind, stops, quiz, card and scrim."}});
+                                             {"description", "The formats this build reads; version 2 adds kind, stops, quiz, card and scrim, "
+                                                            "version 3 the Learn metadata."}});
     defs.insert("target", QJsonObject{
         {"description", "A catalog target (Help > Tutorials > Author catalog), \"blank:ID\" for a blank of the step's "
                         "exercise, or \"feature:NAME\" for a feature of the open design."},
@@ -228,16 +229,26 @@ QJsonObject schema()
         {"exercise", ref("exercise")},
         {"manual", ref("manual")},
         {"predict", ref("predict")},
-        {"challenge", ref("challenge")}};
+        {"challenge", ref("challenge")},
+        {"skill", nonEmpty("Format version 3: the skill that completing this step shows.")},
+        {"skip_if", listOf(nonEmpty("A skill id."), "Format version 3: when the learner knows all of these, "
+                                                    "the player offers to skip.", 1)}};
     // complete is required in version 1; in version 2 a read, tour, quiz or recap step implies it.
     defs.insert("step", object(step, {"title", "text"}, "One instruction and the event that completes it."));
     defs.insert("group", object({{"title", text("The module's name.")},
                                  {"steps", listOf(QJsonObject{{"anyOf", QJsonArray{ref("moduleRef"), ref("step")}}},
-                                                  "Inline steps (each with an id) and module references, in order.", 1)}},
+                                                  "Inline steps (each with an id) and module references, in order.", 1)},
+                                 {"skip_if", listOf(nonEmpty("A skill id."), "Format version 3: skip_if for the whole module.", 1)}},
                                 {"steps"}, "A module of several steps."));
     defs.insert("library", QJsonObject{{"type", "object"},
                                        {"additionalProperties", QJsonObject{{"oneOf", QJsonArray{ref("step"), ref("group")}}}},
                                        {"description", "Steps and modules by id."}});
+    defs.insert("offerOn", object({{"source", QJsonObject{{"enum", array(offerSources())}}},
+                                   {"match", nonEmpty("A regular expression the reported message must match.")}},
+                                  {"source", "match"}, "An error a fix guide answers."));
+    const auto names = [](const QString &item, const QString &description) {
+        return listOf(nonEmpty(item), description, 1);
+    };
     defs.insert("lessonFile", object({{"format_version", ref("formatVersion")},
                                       {"kind", QJsonObject{{"const", "evolver-tutorial"}}},
                                       {"id", QJsonObject{{"type", "string"}, {"pattern", "^[A-Za-z0-9][A-Za-z0-9._-]*$"},
@@ -254,7 +265,20 @@ QJsonObject schema()
                                       {"modules", listOf(ref("moduleRef"), "The lesson's modules, in order.", 1)},
                                       {"checkpoints", QJsonObject{{"type", "object"}, {"additionalProperties", QJsonObject{{"type", "string"}}},
                                                                   {"description", "Format version 2: name to fixture, relative to this file."}}},
-                                      {"library", ref("library")}},
+                                      {"library", ref("library")},
+                                      {"category", QJsonObject{{"enum", array(categoryNames())}, {"description", "Format version 3."}}},
+                                      {"group", nonEmpty("Format version 3: the section heading on its page.")},
+                                      {"icon", nonEmpty("Format version 3: a Theme::icon name.")},
+                                      {"level", QJsonObject{{"enum", array(levelNames())}, {"description", "Format version 3."}}},
+                                      {"minutes", QJsonObject{{"type", "integer"}, {"minimum", 1}, {"maximum", MaxLessonMinutes},
+                                                              {"description", "Format version 3."}}},
+                                      {"skills", names("A skill id.", "Format version 3: the skills taught.")},
+                                      {"tools", names("A help catalog id.", "Format version 3: the controls it teaches.")},
+                                      {"problems", names("A lesson id.", "Format version 3: problem tutorials it prepares for.")},
+                                      {"prerequisites", names("A lesson id.", "Format version 3: lessons to take first.")},
+                                      {"runs_on", listOf(QJsonObject{{"enum", array(runsOnNames())}},
+                                                         "Format version 3: what it can work on; [\"practice\"] by default.", 1)},
+                                      {"offer_on", listOf(ref("offerOn"), "Format version 3, category fix: when to offer it.", 1)}},
                                      {"format_version", "id", "title", "modules"}, "A lesson file."));
     defs.insert("moduleFile", object({{"format_version", ref("formatVersion")},
                                       {"kind", QJsonObject{{"const", "evolver-tutorial-modules"}}},
@@ -262,7 +286,7 @@ QJsonObject schema()
                                      {"format_version", "kind", "library"}, "A file of shared modules."));
     return {{"$schema", "https://json-schema.org/draft/2020-12/schema"},
             {"$id", "tutorial.schema.json"},
-            {"title", "Surface Evolver guided tutorial, format_version 1 and 2"},
+            {"title", "Surface Evolver guided tutorial, format_version 1 to 3"},
             {"description", "Generated from gui/tutorial/lesson.cpp (the target, event and checker catalog). "
                             "The loader also checks files, module references, cycles and blank markers."},
             {"oneOf", QJsonArray{ref("lessonFile"), ref("moduleFile")}},

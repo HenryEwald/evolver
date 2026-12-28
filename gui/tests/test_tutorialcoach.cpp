@@ -156,9 +156,96 @@ Lesson loadOne(const QString &step, QList<Diagnostic> *d, int version = 2)
 }
 } // namespace
 
+UNIT_SUITE(tutorialFormat3)
+{
+    u.check(FormatVersion == 3, "this build reads format version 3");
+    // A lesson of `version` with extra root fields and one library entry "s".
+    auto text = [](const QString &root, const QString &entry, int version) {
+        return QString(R"({"format_version": %1, "id": "v3", "title": "V3", %2 "modules": ["s"], "library": {"s": %3}})")
+            .arg(QString::number(version), root, entry).toUtf8();
+    };
+    const QString read = R"({"kind": "read", "title": "T", "text": "x"})";
+    auto loadV = [&](const QString &root, const QString &entry, QList<Diagnostic> *d, int version = 3) {
+        MemoryFiles f;
+        f.map["/l/lesson.json"] = text(root, entry, version);
+        return load("/l/lesson.json", d, f.reader());
+    };
+    QList<Diagnostic> d;
+    auto l = loadV(R"("category": "fix", "group": "Hessian and stability", "icon": "wrench", "level": "advanced",
+                      "minutes": 120, "skills": ["a"], "tools": ["run.go"], "problems": ["p"], "prerequisites": ["q"],
+                      "runs_on": ["practice", "own"], "offer_on": [{"source": "engine-error", "match": "singular.*matrix"}],)",
+                   R"({"kind": "read", "title": "T", "text": "x", "skill": "a", "skip_if": ["b", "c"]})", &d);
+    u.check(l.valid() && d.isEmpty() && l.formatVersion == 3, "a lesson with every version 3 field loads");
+    u.check(l.category == "fix" && l.group == "Hessian and stability" && l.icon == "wrench" && l.level == "advanced"
+                && l.minutes == 120, "category, group, icon, level and minutes are read");
+    u.check(l.skills == QStringList{"a"} && l.tools == QStringList{"run.go"} && l.problems == QStringList{"p"}
+                && l.prerequisites == QStringList{"q"} && l.runsOn == QStringList({"practice", "own"}),
+            "skills, tools, problems, prerequisites and runs_on are read");
+    u.check(l.offerOn.size() == 1 && l.offerOn[0].source == "engine-error" && l.offerOn[0].match == "singular.*matrix",
+            "offer_on is read");
+    u.check(!l.steps.isEmpty() && l.steps[0].skill == "a" && l.steps[0].skipIf == QStringList({"b", "c"}),
+            "a step's skill and skip_if are read");
+    const QString group = R"({"skip_if": ["g"], "steps": [{"id": "one", "kind": "read", "title": "T", "text": "x", "skip_if": ["h", "g"]},
+                             {"id": "two", "kind": "read", "title": "T", "text": "x"}]})";
+    l = loadV(QString(), group, &d);
+    u.check(l.valid() && l.steps.size() == 2 && l.steps[0].skipIf == QStringList({"g", "h"})
+                && l.steps[1].skipIf == QStringList{"g"}, "a group's skip_if covers its steps");
+
+    for (const int version : {1, 2}) {
+        const QString step = version == 1 ? R"({"title": "T", "text": "x", "complete": "continue"})" : read;
+        const QString needs = "needs format_version 3";
+        l = loadV(QString(), step, &d, version);
+        u.check(l.valid() && l.formatVersion == version && l.category.isEmpty() && l.minutes == 0 && l.skills.isEmpty()
+                    && l.offerOn.isEmpty() && l.runsOn == QStringList{"practice"} && l.steps[0].skill.isEmpty()
+                    && l.steps[0].skipIf.isEmpty(), QString("a version %1 file is unchanged").arg(version));
+        for (const auto &f : version3LessonFields()) {
+            l = loadV("\"" + f + "\": 1,", step, &d, version);
+            u.check(!l.valid() && says(d, f, needs), QString("a version %1 file cannot use %2").arg(version).arg(f));
+        }
+        for (const auto &f : version3StepFields()) {
+            QString withField = step;
+            withField.insert(1, "\"" + f + "\": [\"a\"], ");
+            l = loadV(QString(), withField, &d, version);
+            u.check(!l.valid() && says(d, f, needs), QString("a version %1 step cannot use %2").arg(version).arg(f));
+        }
+        l = loadV(QString(), R"({"skip_if": ["g"], "steps": [)" + step + "]}", &d, version);
+        u.check(!l.valid() && says(d, "skip_if", needs), QString("a version %1 group cannot use skip_if").arg(version));
+    }
+
+    struct Wrong { const char *root, *field, *message; };
+    for (const Wrong &w : {Wrong{R"("category": "toy",)", "category", "unknown value"},
+                           Wrong{R"("group": "",)", "group", "non-empty string"},
+                           Wrong{R"("icon": 3,)", "icon", "non-empty string"},
+                           Wrong{R"("level": "expert",)", "level", "unknown value"},
+                           Wrong{R"("minutes": 0,)", "minutes", "1 to 120"},
+                           Wrong{R"("minutes": 121,)", "minutes", "1 to 120"},
+                           Wrong{R"("minutes": 2.5,)", "minutes", "1 to 120"},
+                           Wrong{R"("minutes": "5",)", "minutes", "1 to 120"},
+                           Wrong{R"("skills": "a",)", "skills", "non-empty list"},
+                           Wrong{R"("tools": [],)", "tools", "non-empty list"},
+                           Wrong{R"("problems": [""],)", "problems[0]", "non-empty string"},
+                           Wrong{R"("prerequisites": [1],)", "prerequisites[0]", "non-empty string"},
+                           Wrong{R"("runs_on": ["mine"],)", "runs_on[0]", "unknown value"},
+                           Wrong{R"("category": "fix", "offer_on": {},)", "offer_on", "non-empty list"},
+                           Wrong{R"("category": "fix", "offer_on": [1],)", "offer_on[0]", "must be"},
+                           Wrong{R"("category": "fix", "offer_on": [{"source": "x", "match": "a"}],)", "offer_on[0].source", "unknown source"},
+                           Wrong{R"("category": "fix", "offer_on": [{"source": "load-error"}],)", "offer_on[0].match", "is required"},
+                           Wrong{R"("category": "fix", "offer_on": [{"source": "load-error", "match": "("}],)", "offer_on[0].match", "regular expression"},
+                           Wrong{R"("category": "fix", "offer_on": [{"source": "load-error", "match": "a", "x": 1}],)", "offer_on[0].x", "unknown field"},
+                           Wrong{R"("category": "tool", "offer_on": [{"source": "load-error", "match": "a"}],)", "offer_on", "category"}}) {
+        l = loadV(w.root, read, &d);
+        u.check(!l.valid() && says(d, w.field, w.message), QString("refused: %1").arg(w.root));
+    }
+    l = loadV(QString(), R"({"kind": "read", "title": "T", "text": "x", "skill": ""})", &d);
+    u.check(!l.valid() && says(d, "skill", "must not be empty"), "an empty skill is refused");
+    l = loadV(QString(), R"({"kind": "read", "title": "T", "text": "x", "skip_if": "a"})", &d);
+    u.check(!l.valid() && says(d, "skip_if", "non-empty list"), "skip_if is a list");
+    u.check(!d.isEmpty() && d[0].file.endsWith("lesson.json") && d[0].step == "s", "an error names the file and step");
+}
+
 UNIT_SUITE(tutorialFormat2)
 {
-    u.check(FormatVersion == 2, "this build reads format version 2");
+    u.check(FormatVersion >= 2, "this build reads format version 2");
     // Version 1: every bundled lesson still loads, and each step's kind is inferred.
     const QStringList bundled = {":/tutorials/evolve-first-run.json", ":/tutorials/design-tour.json",
                                  ":/tutorials/editor-first-datafile.json", ":/tutorials/tube-first-step.json",

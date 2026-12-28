@@ -113,8 +113,8 @@ UNIT_SUITE(tutorialValidate)
     }
     {
         // Version 2 is read since D-251; the next one is not.
-        const auto d = diags({{"/l/lesson.json", R"({"format_version": 3, "id": "x", "title": "X", "modules": ["a"]})"}});
-        u.check(mentions(d, "format_version", "unsupported version 3"), "an incompatible version is refused");
+        const auto d = diags({{"/l/lesson.json", R"({"format_version": 4, "id": "x", "title": "X", "modules": ["a"]})"}});
+        u.check(mentions(d, "format_version", "unsupported version 4"), "an incompatible version is refused");
     }
     {
         const auto d = diags({{"/l/lesson.json", R"({"format_version": 1, "id": "x", "title": "X",

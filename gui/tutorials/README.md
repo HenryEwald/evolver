@@ -46,7 +46,7 @@ session, so a lesson needs nothing special for either.
 }
 ```
 
-- `format_version` is 1 or 2 (see Format version 2 below). `id` uses letters,
+- `format_version` is 1, 2 or 3 (see Format version 2 and 3 below). `id` uses letters,
   digits, `.`, `_` and `-`.
   Saved progress is stored under this id.
 - `practice.model` is optional. It is resolved relative to the lesson file.
@@ -189,6 +189,28 @@ exactly one correct; the regions of `evolve.viewport` are `contact-line`,
   }
 }
 ```
+
+## Format version 3
+
+Version 3 (D-297) adds the Learn metadata. Every field is optional, so version 1
+and 2 files load unchanged; a file that uses one is refused unless it says
+`"format_version": 3`. A version 3 step needs `kind`, as in version 2.
+
+| Field | On | Value |
+| --- | --- | --- |
+| `category` | lesson | `tool`, `problem` or `fix` |
+| `group` | lesson | Section heading on its page, such as `Hessian and stability` |
+| `icon` | lesson | A `Theme::icon` name |
+| `level` | lesson | `basic`, `intermediate` or `advanced` |
+| `minutes` | lesson | Whole number, 1 to 120 |
+| `skills` | lesson | Skill ids it teaches |
+| `tools` | lesson | Help catalog ids it teaches |
+| `problems` | lesson | Problem tutorial ids it prepares for |
+| `prerequisites` | lesson | Lesson ids to take first |
+| `runs_on` | lesson | `practice`, `own` or both; `["practice"]` by default |
+| `offer_on` | lesson, `category` `fix` | `[{"source": S, "match": REGEX}]`; `S` is `engine-error`, `load-error`, `editor-problem` or `design-check` |
+| `skill` | step | The skill that completing the step shows |
+| `skip_if` | step or module with `steps` | Skill ids; when the learner knows all of them, the player offers to skip |
 
 ## Editor exercises
 
