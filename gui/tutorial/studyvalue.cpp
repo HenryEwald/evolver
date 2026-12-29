@@ -4,11 +4,21 @@
 #include "tutorial/designvalue.h"
 #include "criticalpanel.h"
 #include "export/sequencepanel.h"
+#include "engine.h"
 #include "fluid/limitsearchpanel.h"
+#include "fluid/regime.h"
+#include "fluid/regimepanel.h"
+#include "fluid/regimesetup.h"
+#include "fluid/regimeview.h"
+#include "fluid/results.h"
 #include "shell.h"
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <cmath>
 
 namespace Tutorial {
@@ -63,10 +73,82 @@ std::optional<QString> sequenceValue(Shell &shell, const QString &what)
     return std::nullopt;
 }
 
+QString rowName(QString quantity)
+{
+    static const QRegularExpression between("[^A-Za-z0-9]+");
+    return quantity.replace(between, "_");
+}
+
+std::optional<QString> sweepValue(Shell &shell, const QString &what)
+{
+    const auto &rows = shell.fluidSweepRows;
+    const bool current = shell.engine && shell.fluidSweepHash == shell.design.sha256Hex()
+                         && shell.fluidSweepSession == shell.engine->session
+                         && shell.fluidSweepGeneration == shell.engine->stateGeneration;
+    const bool any = current && (shell.fluidSweepActive || !rows.isEmpty());
+    if (what == "result")
+        return QString(!any ? "none" : shell.fluidSweepActive ? "running"
+                       : shell.fluidSweepStatus.startsWith("Sweep finished") ? "done" : "stopped");
+    if (!any) return std::nullopt;
+    if (what == "rows") return QString::number(rows.size());
+    const QString end = what.section('.', 0, 0), column = what.section('.', 1);
+    if (rows.isEmpty() || (end != "first" && end != "last")) return std::nullopt;
+    const auto &row = end == "first" ? rows.first() : rows.last();
+    const double v = column == "value" ? row.value : column == "energy" ? row.energy : column == "liquidZ" ? row.liquidCentroid.z
+                     : column == "gasZ" ? row.gasCentroid.z : NAN;
+    return std::isfinite(v) ? std::optional<QString>(QString::number(v, 'g', 17)) : std::nullopt;
+}
+
+QByteArray mapFile(const QString &folder, const QString &name)
+{
+    QFile file(QDir(folder).filePath(name));
+    return !folder.isEmpty() && file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+std::optional<QString> regimeValue(Shell &shell, const QString &what)
+{
+    if (regimeMapRunning(shell)) return what == "result" ? std::optional<QString>("running") : std::nullopt;
+    const QString folder = shell.property("regimeResultsFolder").toString();
+    const auto about = QJsonDocument::fromJson(mapFile(folder, "points.csv.json")).object();
+    const bool any = about.value("design_sha256").toString() == Fluid::regimeRunDesign(shell.design).sha256Hex();
+    if (what == "result")
+        return QString(!any ? "none" : !about.value("complete").toBool() ? "partial"
+                       : QFileInfo::exists(folder + "/winners.csv") ? "energy" : "existence");
+    if (!any) return std::nullopt;
+    const auto points = Fluid::regimePointsFromCsv(mapFile(folder, "points.csv"));
+    if (what == "points") return QString::number(points.size());
+    const auto name = [&](const QString &id) { const auto *f = shell.design.feature(id); return f ? f->name : id; };
+    if (what == "cells" || what == "winners") {
+        const auto winners = Fluid::regimeWinnersFromCsv(mapFile(folder, "winners.csv"));
+        if (what == "cells") return QString::number(winners.size());
+        QStringList names;
+        for (const auto &w : winners) if (!names.contains(name(w.family))) names << name(w.family);
+        names.sort();
+        return names.isEmpty() ? QString("none") : names.join(", ");
+    }
+    const auto boundaries = Fluid::regimeBoundariesFromCsv(mapFile(folder, "boundaries.csv"));
+    for (const auto &row : Fluid::regimeExistenceRows(points, boundaries, {})) {
+        const QString at = "." + name(row.family).replace(QChar(32), QChar(95)) + "." + QString::number(row.theta);
+        if (what == "lowCause" + at) return row.lowCause;
+        if (what == "highCause" + at) return row.highCause;
+        if (row.exists && what == "low" + at) return QString::number(row.vLow, 'g', 17);
+        if (row.exists && what == "high" + at) return QString::number(row.vHigh, 'g', 17);
+    }
+    return std::nullopt;
+}
+
 // The report is reset with every change of the design or the engine, so what is held is current.
 std::optional<QString> reportValue(Shell &shell, const QString &what)
 {
     const auto &r = shell.fluidResults;
+    if (r && shell.fluidResultsSource && what.startsWith(QLatin1String("row."))) {
+        for (const auto &row : Fluid::resultRows(*r, shell.fluidResultsSource->units)) {
+            bool number = false;
+            row.value.toDouble(&number);
+            if (number && rowName(row.quantity) == what.mid(4)) return row.value;
+        }
+        return std::nullopt;
+    }
     if (what == "state") return QString(r ? "current" : "none");
     if (!r || !(r->sigma0 * r->L0 > 0)) return std::nullopt;
     const double unit = r->sigma0 * r->L0;   // the panel's force in units of tension times length
@@ -91,6 +173,8 @@ std::optional<QString> studyValue(Shell &shell, const QString &path)
     if (path.startsWith(QLatin1String("sequence."))) return sequenceValue(shell, what);
     if (path.startsWith(QLatin1String("stability."))) return Critical::panelValue(shell, what);
     if (path.startsWith(QLatin1String("report."))) return reportValue(shell, what);
+    if (path.startsWith(QLatin1String("sweep."))) return sweepValue(shell, what);
+    if (path.startsWith(QLatin1String("regimeMap."))) return regimeValue(shell, what);
     return std::nullopt;
 }
 
@@ -115,6 +199,8 @@ QStringList studyPaths(Shell &shell)
     add("stability.", {"verdict", "negative", "lowest", "newton", "mode", "surface", "perturb", "plusEnergy", "minusEnergy"});
     add("limitSearch.", {"result", "parameter", "lower", "upper", "width"});
     add("limitFamily.", {"result", "cases", "bracketed", "unresolved"});
+    add("sweep.", {"result", "rows", "first.value", "first.energy", "first.liquidZ", "first.gasZ", "last.value", "last.energy", "last.liquidZ", "last.gasZ"});
+    add("regimeMap.", {"result", "points", "cells", "winners"});
     add("sequence.", {"folder", "file", "state", "frames", "missing", "curvature"});
     return list;
 }

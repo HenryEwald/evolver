@@ -848,6 +848,24 @@ UNIT_SUITE(tutorialValues)
 
 UNIT_SUITE(tutorialDesignValues)
 {
+    Fluid::FluidDesign swept;
+    u.check(designValue(swept, "sweepSetup.body") == QString("none") && !designValue(swept, "sweepSetup.from"), "no sweep before one is configured");
+    Fluid::Feature pool;
+    pool.id = "pool";
+    pool.name = "Pool";
+    swept.features = {pool};
+    swept.parameters = {{"angle", "theta", "90", true}, {"size", "radius", "1", false}};
+    swept.sweep.body = "pool";
+    swept.sweep.variable = "theta";
+    swept.sweep.from = " 90";
+    swept.regime.families = QStringList{"pool"};
+    swept.regime.angles = "30:30:60";
+    u.check(designValue(swept, "sweepSetup.body") == QString("Pool") && designValue(swept, "sweepSetup.variable") == QString("theta")
+                && designValue(swept, "sweepSetup.from") == QString("90"), "the configured sweep is readable");
+    u.check(designValue(swept, "runtime.theta") == QString("true") && designValue(swept, "runtime.radius") == QString("false")
+                && !designValue(swept, "runtime.other"), "a runtime parameter is told from a fixed one");
+    u.check(designValue(swept, "regimeSetup.shapes") == QString("Pool") && designValue(swept, "regimeSetup.angles") == QString("30, 60"),
+            "the regime map's shapes and angles are readable");
     Fluid::FluidDesign drawing;
     Fluid::ReferenceBody ref;
     ref.id = "ref";

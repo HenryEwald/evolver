@@ -205,6 +205,11 @@ QString valueLabel(const QString &path)
         {"limitSearch.result", "Limit search result"}, {"limitSearch.parameter", "Limit search parameter"}, {"limitSearch.lower", "Limit, lower end"},
         {"limitSearch.upper", "Limit, upper end"}, {"limitSearch.width", "Limit, width of the bracket"}, {"limitFamily.result", "Limit family result"},
         {"limitFamily.cases", "Limit family cases"}, {"limitFamily.bracketed", "Limit family cases bracketed"}, {"limitFamily.unresolved", "Limit family cases unresolved"},
+        {"sweepSetup.body", "Sweep body"}, {"sweepSetup.variable", "Sweep variable"}, {"sweepSetup.from", "Sweep from"},
+        {"sweepSetup.to", "Sweep to"}, {"sweepSetup.step", "Sweep step"}, {"sweep.result", "Sweep"}, {"sweep.rows", "Sweep rows"},
+        {"regimeSetup.shapes", "Regime map shapes"}, {"regimeSetup.angles", "Regime map angles"}, {"regimeSetup.stage", "Regime map stage"},
+        {"regimeMap.result", "Regime map"}, {"regimeMap.points", "Regime map points"}, {"regimeMap.cells", "Regime map cells"},
+        {"regimeMap.winners", "Shapes that win in the regime map"},
         {"sequence.folder", "Sequence folder"}, {"sequence.file", "Sequence file"}, {"sequence.state", "Sequence frame state"},
         {"sequence.frames", "Sequence frames"}, {"sequence.missing", "Sequence frames missing"}, {"sequence.curvature", "Mean curvature of the frame"}};
     if (path.startsWith("design:")) {
@@ -214,6 +219,10 @@ QString valueLabel(const QString &path)
         if (what.startsWith("parameterValues.")) return "Design parameter " + what.mid(16);
         if (what.startsWith("parameters.")) return "Expression of design parameter " + what.mid(11);
         if (what.startsWith("features.") && what.endsWith(".suppressed")) return what.mid(9, what.size() - 20) + " suppressed";
+        if (what.startsWith("runtime.")) return what.mid(8) + " is a runtime parameter";
+        if (what.startsWith("sweep.first.")) return "First sweep row, " + what.mid(12);
+        if (what.startsWith("sweep.last.")) return "Last sweep row, " + what.mid(11);
+        if (what.startsWith("report.row.")) return "Results table: " + what.mid(11).replace('_', ' ');
         if (what.startsWith("report.force.")) return "Force on " + what.mid(13);
         if (what.startsWith("report.workForce.")) return "Virtual work force for " + what.mid(17);
         return design.value(what, path);
@@ -285,7 +294,7 @@ QList<ValueChoice> goalChoices(const QJsonObject &state, const QStringList &desi
 
 bool isCount(const QString &path)
 {
-    static const QRegularExpression count("^(counts\\.\\w+|space_dimension|design:(convertedWalls|stepReferences|closedProfiles|openChains|extrusions|revolutions|checks\\.\\w+|stability\\.(negative|mode)|limitFamily\\.(cases|bracketed|unresolved)|sequence\\.(frames|missing)))$");
+    static const QRegularExpression count("^(counts\\.\\w+|space_dimension|design:(convertedWalls|stepReferences|closedProfiles|openChains|extrusions|revolutions|checks\\.\\w+|stability\\.(negative|mode)|limitFamily\\.(cases|bracketed|unresolved)|sweep\\.rows|regimeMap\\.(points|cells)|sequence\\.(frames|missing)))$");
     return count.match(path).hasMatch();
 }
 

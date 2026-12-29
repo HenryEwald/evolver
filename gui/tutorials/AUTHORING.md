@@ -122,6 +122,8 @@ and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 | `{"row": TEXT}` | Clicks a row of the Design browser; `"tick": true` clicks its check box |
 | `{"sketchPoint": [X, Y]}` | Clicks the visible sketch canvas at a pixel offset from its centre, positive right and down |
 | `{"type": TARGET, "text": TEXT}` | Types into a field and presses Enter, which `target.changed` needs |
+| `{"type": "object:NAME", "text": TEXT, "enter": false}` | Types into a field that has no catalog entry. Without `"enter": false` Enter accepts a dialog |
+| `{"choose": OBJECT, "text": TEXT}` | Chooses an item of a list box by its object name, with the arrow keys |
 | `{"console": TEXT}` | Types a command into the console |
 | `{"open": "practice"}` | Chooses the practice model in File > Open recent |
 | `{"edit": {"find": A, "replace": B}}` | Replaces text that occurs once in the practice document |

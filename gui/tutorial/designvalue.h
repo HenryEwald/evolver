@@ -6,6 +6,11 @@
 //
 //   parameters.NAME           the expression of design parameter NAME
 //   parameterValues.NAME      its numeric value in the Design document
+//   runtime.NAME              "true" when NAME is a runtime parameter
+//   sweepSetup.body, .variable, .from, .to, .step   the sweep the design holds;
+//                             body is "none" before one is configured
+//   regimeSetup.shapes, .angles, .stage   the regime map's shapes ("none", or
+//                             names with commas), angles and stage
 //   activeShape               the name of the only fluid shape that is not
 //                             suppressed (empty when there is none or several)
 //   features.NAME.suppressed  "true" or "false"
@@ -48,6 +53,18 @@ QStringList designPaths(const Fluid::FluidDesign &);
 //   report.force.WALL         normal force on the flat wall WALL (_ for each space), out of the liquid,
 //                             in units of tension times length (negative: a pull)
 //   report.workForce.OFFSET   force of Virtual work for the offset parameter OFFSET
+//   report.row.QUANTITY       a number of the table in Results, in the unit shown there; QUANTITY
+//                             is its first column with _ for everything between words
+//   sweep.result              "none", "running", "done" or "stopped", of a sweep of
+//                             this design and the model the engine holds
+//   sweep.rows                its number of rows
+//   sweep.first.COLUMN, .last.COLUMN   value, energy, liquidZ or gasZ of that row
+//   regimeMap.result          "none", "running", "partial", "existence" or "energy"
+//                             (both stages), of a map of this design
+//   regimeMap.points, .cells  engine states, and cells with a winner
+//   regimeMap.low.SHAPE.ANGLE, .high., .lowCause., .highCause.   a row of the
+//                             existence table (_ for each space)
+//   regimeMap.winners         the shapes that win a cell, with commas
 // A search on another design than the open one reads as "none".
 std::optional<QString> studyValue(Shell &, const QString &path);
 QStringList studyPaths(Shell &);   // those of the panels that hold a result

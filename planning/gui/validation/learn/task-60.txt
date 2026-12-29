@@ -1,0 +1,13 @@
+D-297 Task 60, 2026-12-29, claude/learn. NOT FINISHED: only the groundwork.
+Step 1: values and walk operations for the lessons sweep, results and regime.
+New lesson values: design:runtime.*, sweepSetup.*, regimeSetup.*, sweep.*,
+regimeMap.*, report.row.*. New walk operations: choose, type object:NAME.
+Build of evolver-gui, evolver-gui-unit and evolver-mcp in build-gui, rc 0.
+12 suites passed, 0 failed: learnIndex 170, learnSearch 55, learnStepChoices 37,
+tutorialBundled 32, tutorialBundledPractice 10, tutorialDesignValues 25,
+tutorialFormat2 61, tutorialFormat3 85, tutorialSchema 19, tutorialLoad 14,
+mcpLearn 169, mcpLessonDraft 41.
+learn-walk-design 225/225 38 s. learn-walk-split, tank-form, cavity and spin
+only, 199/199 36 s.
+Not tested yet: sweep.*, regimeMap.* and report.row.* against a real run, and
+the operation choose. The three lessons and route learn-walk-study do not exist.

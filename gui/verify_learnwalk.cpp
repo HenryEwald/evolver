@@ -36,6 +36,7 @@
 #include <QAbstractButton>
 #include <QAbstractSpinBox>
 #include <QAction>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
 #include <QDockWidget>
@@ -56,6 +57,7 @@
 #include <QStyleOptionViewItem>
 #include <QToolButton>
 #include <QTreeWidget>
+#include <QPointer>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScrollArea>
@@ -83,6 +85,14 @@ void showInPanel(QWidget *w)
             scroll->ensureWidgetVisible(w);
             QTest::qWait(20);
         }
+}
+
+// The last one with the name: a form on screen, not one that is closing.
+QWidget *visibleObject(Shell &shell, const QString &name)
+{
+    QWidget *found = nullptr;
+    for (auto *each : shell.findChildren<QWidget *>(name)) if (each->isVisible()) found = each;
+    return found;
 }
 
 // The kinds a learner does something on; the others only need Next.
@@ -658,8 +668,27 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         }, 3000);
         if (b) showInPanel(b);
         ok = b && b->isVisible() && b->isEnabled() && !b->visibleRegion().isEmpty();
-        if (ok) QTest::mouseClick(b, Qt::LeftButton);
+        // On a check box's own mark: the space beside its text is not part of it.
+        if (ok) QTest::mouseClick(b, Qt::LeftButton, {}, qobject_cast<QCheckBox *>(b) ? QPoint(10, b->height() / 2) : QPoint());
         else *why = object + " is not a button that can be clicked now";
+    } else if (op.contains("choose")) {
+        // A list box by its object name; the keys a learner may use to choose.
+        const QString object = op.value("choose").toString(), text = op.value("text").toString();
+        QComboBox *box = nullptr;
+        wait([&] { box = qobject_cast<QComboBox *>(visibleObject(shell, object)); return box && box->isEnabled(); }, 3000);
+        const int at = box ? box->findText(text) : -1;
+        ok = at >= 0 && box->isEnabled();
+        if (ok) {
+            showInPanel(box);
+            box->setFocus();
+            const QPointer<QComboBox> kept = box;   // the choice may rebuild its panel
+            while (kept && ok && kept->currentIndex() != at) {
+                const int before = kept->currentIndex();
+                QTest::keyClick(box, before < at ? Qt::Key_Down : Qt::Key_Up);
+                ok = !kept || kept->currentIndex() != before;
+            }
+            if (!ok) *why = object + " does not move to \"" + text + "\"";
+        } else *why = object + " offers no \"" + text + "\" now";
     } else if (op.contains("row")) {
         // A row of the Design browser by its text; "tick" clicks its check box.
         const QString text = op.value("row").toString();
@@ -684,7 +713,8 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         QElapsedTimer shown;
         shown.start();
         ok = wait([&] {
-            auto *field = player->resolve(target);
+            // A form's own field without a catalog entry goes by its object name.
+            auto *field = target.startsWith("object:") ? visibleObject(shell, target.mid(7)) : player->resolve(target);
             line = qobject_cast<QLineEdit *>(field);
             if (!line && qobject_cast<QAbstractSpinBox *>(field)) line = field->findChild<QLineEdit *>();
             return line && line->isVisible() && line->isEnabled() && !line->isReadOnly();
@@ -694,7 +724,8 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
             line->setFocus();
             line->selectAll();
             QTest::keyClicks(line, op.value("text").toString());
-            QTest::keyClick(line, Qt::Key_Return);
+            // Enter accepts a dialog, so only its last field takes it.
+            QTest::keyClick(line, op.value("enter").toBool(true) ? Qt::Key_Return : Qt::Key_Tab);
         } else {
             auto *tree = shell.findChild<QTreeWidget *>("designTree");
             *why = target + " is not a field that can be typed in now"

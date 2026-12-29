@@ -3,6 +3,8 @@
 #include "fluid/designchecks.h"
 #include "fluid/evaluator.h"
 #include "fluid/profiles.h"
+#include "fluid/regime.h"
+#include <QMap>
 
 namespace Tutorial {
 
@@ -19,6 +21,36 @@ std::optional<QString> designValue(const Fluid::FluidDesign &design, const QStri
             break;
         }
         return std::nullopt;
+    }
+    if (path.startsWith(QLatin1String("runtime."))) {
+        for (const auto &p : design.parameters)
+            if (p.name == path.mid(8)) return QString(p.runtime ? "true" : "false");
+        return std::nullopt;
+    }
+    if (path.startsWith(QLatin1String("sweepSetup."))) {
+        const auto &s = design.sweep;
+        const auto *body = design.feature(s.body);
+        if (!body) return path == "sweepSetup.body" ? std::optional<QString>("none") : std::nullopt;
+        const QMap<QString, QString> fields{{"body", body->name}, {"variable", s.variable}, {"from", s.from}, {"to", s.to}, {"step", s.step}};
+        const auto field = fields.constFind(path.mid(11));
+        return field == fields.constEnd() ? std::nullopt : std::optional<QString>(field->trimmed());
+    }
+    if (path.startsWith(QLatin1String("regimeSetup."))) {
+        const auto &r = design.regime;
+        if (path == "regimeSetup.shapes") {
+            QStringList names;
+            for (const auto &id : r.families)
+                if (const auto *f = design.feature(id)) names << f->name;
+            return names.isEmpty() ? QString("none") : names.join(", ");
+        }
+        if (path == "regimeSetup.angles") {
+            const auto list = Fluid::parseNumberList(r.angles, nullptr);
+            if (!list) return std::nullopt;
+            QStringList angles;
+            for (double a : *list) angles << QString::number(a);
+            return angles.join(", ");
+        }
+        return path == "regimeSetup.stage" ? std::optional<QString>(r.stage) : std::nullopt;
     }
     if (path.startsWith(QLatin1String("checks."))) {
         const QString what = path.mid(7);
@@ -123,6 +155,9 @@ QStringList designPaths(const Fluid::FluidDesign &design)
         const QString path = "wallAngle." + wall->name + "." + fluid->name;
         if (designValue(design, path)) list << path;
     }
+    if (designValue(design, "sweepSetup.from"))
+        for (const char *field : {"body", "variable", "from", "to", "step"}) list << QString("sweepSetup.") + field;
+    if (!design.regime.families.isEmpty()) list << "regimeSetup.shapes" << "regimeSetup.angles" << "regimeSetup.stage";
     list << "accelerationModel";
     if (designValue(design, "uniformGravity")) list << "uniformGravity";
     for (const auto &p : design.parameters)
