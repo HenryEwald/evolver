@@ -5,6 +5,8 @@
 //
 // Task 52: lesson_draft runs the maker's checks on a lesson an agent wrote. It
 // stores and shows nothing.
+//
+// Task 53: lesson_offer checks it again and shows it on a card in the chat.
 #include <QJsonObject>
 #include <QString>
 
@@ -16,7 +18,7 @@ class ToolRegistry;
 
 constexpr int LearnSearchMatches = 8, LearnSearchBytes = 4096;
 
-constexpr int AgentLessonBytes = 64 * 1024, AgentFiles = 4, AgentFileBytes = 256 * 1024, AgentProblems = 30;
+constexpr int AgentLessonBytes = 64 * 1024, AgentFiles = 4, AgentFileBytes = 256 * 1024, AgentProblems = 30, AgentNote = 300, AgentBasedOn = 5;
 
 // The draft of an agent's lesson: `lesson` as the format has it, but `practice`
 // may also be the id of a bundled tutorial, whose practice file it then uses, or

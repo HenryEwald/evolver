@@ -14,6 +14,8 @@ class QStackedWidget;
 
 namespace Help { struct Entry; }
 
+class Shell;
+
 namespace Learn {
 
 class CatalogPage;
@@ -26,6 +28,11 @@ class SearchResults;
 class SidePane;
 class TopicsPage;
 struct Match;
+
+// Opens and starts a tutorial, or resumes it: the one way for Learn and for a
+// tutorial an agent offers. `runsOn` is "practice", "own" or empty. On the user's
+// own model the start saves a checkpoint first.
+bool startTutorial(Shell &shell, const Entry &entry, bool resume, const QString &runsOn, QString *why = nullptr);
 
 class LearnWindow : public QDialog
 {

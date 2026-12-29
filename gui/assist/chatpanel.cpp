@@ -5,6 +5,7 @@
 #include "assist/agentoverlay.h"
 #include "assist/chatqueue.h"
 #include "assist/editorassist.h"
+#include "assist/lessonoffer.h"
 #include "assist/sessionsummary.h"
 #include "automation.h"
 #include "help/controlhelp.h"
@@ -369,6 +370,7 @@ QWidget *buildChatPanel(Shell &shell)
     card->setObjectName("agentPlanCard");
     card->hide();
     layout->addWidget(card);
+    if (shell.chat) layout->addWidget(LessonOffer::of(shell).card());   // D-297 Task 53
     auto *chips = new QWidget;
     chips->setObjectName("agentChatContext");
     auto *chipRow = new FlowLayout(chips);

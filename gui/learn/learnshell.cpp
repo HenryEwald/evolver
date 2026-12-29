@@ -100,17 +100,22 @@ QToolButton *Shell::createLearnButton()
     return button;
 }
 
+bool Learn::startTutorial(Shell &shell, const Entry &entry, bool resume, const QString &runsOn, QString *why)
+{
+    const QString path = entry.path;   // closing may drop the page's entry
+    if (shell.learnWindow) shell.learnWindow->hide();   // it would cover the coach card
+    // When the start is refused, the first panel stays, with the reason.
+    std::optional<Tutorial::RunOn> on;
+    if (!runsOn.isEmpty()) on = runsOn == "own" ? Tutorial::RunOn::Own : Tutorial::RunOn::Practice;
+    return shell.openTutorial(path, why) && shell.tutorial->start(resume, 0, on);
+}
+
 void Shell::showLearn(const QString &page, const QString &id)
 {
     if (!learnWindow) {
         learnWindow = new Learn::LearnWindow(this);
         learnWindow->startLesson = [this](const Learn::Entry &entry, bool resume, const QString &runsOn) {
-            const QString path = entry.path;   // closing may drop the page's entry
-            learnWindow->hide();   // it would cover the coach card
-            // When the start is refused, the first panel stays, with the reason.
-            std::optional<Tutorial::RunOn> on;
-            if (!runsOn.isEmpty()) on = runsOn == "own" ? Tutorial::RunOn::Own : Tutorial::RunOn::Practice;
-            if (openTutorial(path)) tutorial->start(resume, 0, on);
+            Learn::startTutorial(*this, entry, resume, runsOn);
         };
         learnWindow->showWhere = [this](const Help::Entry &control) {
             const auto &running = tutorial->session();

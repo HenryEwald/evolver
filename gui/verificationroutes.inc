@@ -16,6 +16,7 @@
 {"learn", verifyLearn, Parallel, Cube, Verify},
 {"learn-review", verifyLearnReview, Parallel, Cube, Verify},
 {"learn-own", verifyLearnOwn, Serial, Cube, Verify},
+{"learn-agent", verifyLearnAgent, Serial, Cube, Verify},
 {"learn-maker", verifyLearnMaker, Serial, Cube, Verify},
 {"learn-walk-current", verifyLearnWalkCurrent, Serial, Cube, Verify},
 {"learn-walk-split", verifyLearnWalkSplit, Serial, Cube, Verify},

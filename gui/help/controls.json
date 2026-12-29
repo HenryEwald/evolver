@@ -37591,6 +37591,87 @@
       "since": "D-258"
     },
     {
+      "id": "global.agentLessonStart",
+      "object": "agentLessonStart",
+      "workspace": "global",
+      "title": "Start (offered tutorial)",
+      "short": "Start the tutorial the agent made for you.",
+      "what": "On the card of an offered tutorial in the Agent dock: opens it at step 1. It reads Resume when you left it unfinished, and Start again when you finished it. The agent cannot press it.",
+      "sources": [
+        "gui/assist/lessonoffer.cpp:agentLessonStart",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "act": "trigger",
+      "how": "Choose Start. The coach card shows step 1. On your open model a checkpoint is saved first; otherwise a practice copy opens and your files stay as they are.",
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-297"
+    },
+    {
+      "id": "global.agentLessonSave",
+      "object": "agentLessonSave",
+      "workspace": "global",
+      "title": "Save (offered tutorial)",
+      "short": "Keep this tutorial in Learn, under My tutorials.",
+      "what": "Copies the tutorial the agent made, with its files, to your own tutorials. One that is not saved goes when the agent's session ends. The agent cannot press it.",
+      "sources": [
+        "gui/assist/lessonoffer.cpp:agentLessonSave",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "act": "trigger",
+      "how": "Choose Save, then find it in Learn, under My tutorials. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-297"
+    },
+    {
+      "id": "global.agentLessonPractice",
+      "object": "agentLessonPractice",
+      "workspace": "global",
+      "title": "A practice copy (offered tutorial)",
+      "short": "Run the offered tutorial on a copy of its own model.",
+      "what": "On the card of an offered tutorial that can run on a practice copy or on your open work: opens a fresh copy when you choose Start.",
+      "sources": [
+        "gui/assist/lessonoffer.cpp:agentLessonPractice",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "act": "trigger",
+      "how": "Choose it, then Start. The copy takes the place of the model or design in the window; your files stay as they are.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-297"
+    },
+    {
+      "id": "global.agentLessonOwn",
+      "object": "agentLessonOwn",
+      "workspace": "global",
+      "title": "My open model (offered tutorial)",
+      "short": "Run the offered tutorial on the model or design you have open.",
+      "what": "On the card of an offered tutorial that can run on a practice copy or on your open work: uses your open work when you choose Start.",
+      "sources": [
+        "gui/assist/lessonoffer.cpp:agentLessonOwn",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "act": "trigger",
+      "how": "Choose it, then Start. Evolve saves a checkpoint first and a design can be undone, so you can put your work back at the end.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-297"
+    },
+    {
       "id": "global.agentChatInput",
       "object": "agentChatInput",
       "workspace": "global",

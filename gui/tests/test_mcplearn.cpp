@@ -460,3 +460,70 @@ UNIT_SUITE(mcpLessonDraft)
     u.check(many.structured.value("problems").toArray().size() == AgentProblems && many.structured.value("count").toInt() == 41
                 && many.structured.value("problems").toArray().last().toObject().value("blocks").toBool(), "30 of 41 problems are listed: " + many.summary);
 }
+
+// D-297 Task 53: what lesson_offer passes on and refuses; the card itself is in
+// route learn-agent.
+UNIT_SUITE(mcpLessonOffer)
+{
+    using namespace Mcp;
+    struct Host : AssistHost {
+        int offers = 0;
+        QStringList basedOn;
+        QString note, title, busy;
+        QString offerLesson(Learn::Draft &draft, const QStringList &from, const QString &text, QString *why) override
+        {
+            if (!busy.isEmpty()) { *why = busy; return {}; }
+            basedOn = from;
+            note = text;
+            title = draft.lesson().value("title").toString();
+            draft.setId("made-2");
+            return QString("offer-%1").arg(++offers);
+        }
+        QJsonObject snapshot(int) override { return {}; }
+        QJsonObject describe(const QStringList &) override { return {}; }
+        QJsonObject highlight(const QStringList &, bool, int) override { return {}; }
+        QJsonObject callout(const QString &, const QString &, const QString &, const QString &, int) override { return {}; }
+        void clear(int) override {}
+        QJsonObject manual(const QString &, int) override { return {}; }
+    } host;
+    ToolRegistry headless, attached;
+    registerLearnTools(headless, nullptr, {});
+    registerLearnTools(attached, &host, {});
+    u.check(!headless.find("lesson_offer"), "a server without a window does not list it");
+    headless.setEnabledToolsets({"assist"});
+    attached.setEnabledToolsets({"assist"});
+    const auto *spec = attached.find("lesson_offer");
+    u.check(spec && !spec->readOnly && effect("lesson_offer", {}) == Effect::Propose && !protectedCall("lesson_offer", {}),
+            "effect Propose, which Only explain allows");
+    if (!spec || !headless.find("lesson_offer")) return;
+    auto run = [](const ToolRegistry &r, const QJsonObject &args) {
+        ToolResult out;
+        r.find("lesson_offer")->handler(args, ToolContext{}, [&](const ToolResult &x) { out = x; });
+        return out;
+    };
+    auto lesson = [](const QJsonValue &practice, const QString &target = "control:evolve.refine") {
+        QJsonObject o{{"format_version", 3}, {"kind", "evolver-tutorial"}, {"id", "made"}, {"title", "Refine once"},
+                      {"modules", QJsonArray{"one", "end"}},
+                      {"library", QJsonObject{{"one", QJsonObject{{"kind", "action"}, {"title", "Refine"}, {"text", "Choose Refine."}, {"workspace", "Evolve"},
+                                                                  {"target", target}, {"complete", "engine.refineSucceeded"}}},
+                                              {"end", QJsonObject{{"kind", "recap"}, {"title", "Done"}, {"text", "It is finer."}, {"complete", "continue"}}}}}};
+        if (!practice.isUndefined()) o.insert("practice", practice);
+        return o;
+    };
+    u.check(run(headless, {{"lesson", lesson("own")}}).summary == "requires an attached GUI session", "without a window it is refused");
+    const auto good = run(attached, {{"lesson", lesson("evolve-predict")}, {"based_on", QJsonArray{"mesh-target", "evolve-predict"}}, {"note", " For\nyour drop. "}});
+    u.check(!good.isError && good.structured == QJsonObject{{"offer_id", "offer-1"}, {"lesson", "made-2"}, {"state", "offered"}}
+                && host.basedOn == QStringList{"evolve-predict", "mesh-target"} && host.note == "For your drop." && host.title == "Refine once",
+            "a good one is offered, with the practice tutorial among those it is based on: " + good.summary);
+    const auto wrong = run(attached, {{"lesson", lesson("own", "control:no.such")}});
+    u.check(wrong.isError && wrong.summary.contains("1 to correct") && wrong.summary.contains("one: "), "one with a problem is not: " + wrong.summary);
+    const QStringList refused{
+        run(attached, {{"lesson", lesson(QJsonValue::Undefined)}}).summary,
+        run(attached, {{"lesson", lesson("own")}, {"based_on", QJsonArray{"no-such"}}}).summary,
+        run(attached, {{"lesson", lesson("own")}, {"note", QString(AgentNote + 1, 'a')}}).summary,
+        run(attached, {{"lesson", lesson(QJsonObject{{"model", "a.fe"}})}, {"files", QJsonObject{{"a.fe", "read\nsystem \"x\"\n"}}}}).summary};
+    u.check(refused[0].startsWith("Say what it works on") && refused[1].startsWith("based_on") && refused[2].startsWith("note")
+                && refused[3].contains("system"), "no practice, an unknown source, a long note, a file that runs a program: " + refused.join(" | "));
+    host.busy = "busy";
+    u.check(run(attached, {{"lesson", lesson("own")}}).summary == "busy" && host.offers == 1, "the window's reason is passed on");
+}

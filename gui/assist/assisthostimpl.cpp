@@ -4,6 +4,7 @@
 #include "assist/chatqueue.h"
 #include "assist/editorassist.h"
 #include "assist/fixledger.h"
+#include "assist/lessonoffer.h"
 #include "assist/uiinventory.h"
 #include "assist/uilayout.h"
 #include "actions.h"
@@ -416,7 +417,9 @@ public:
 
     QJsonObject tutorialState() override
     {
-        return shell_.tutorial ? shell_.tutorial->agentState() : QJsonObject{{"active", false}};
+        QJsonObject o = shell_.tutorial ? shell_.tutorial->agentState() : QJsonObject{{"active", false}};
+        if (const auto offer = shell_.chat ? LessonOffer::of(shell_).state() : QJsonObject(); !offer.isEmpty()) o["offer"] = offer;
+        return o;
     }
 
     bool tutorialNote(const QString &kind, QString *why) override
@@ -442,8 +445,19 @@ public:
 
     Learn::AdviceApp lessonApp() override { return shell_.adviceApp(); }
 
+    QString offerLesson(Learn::Draft &draft, const QStringList &basedOn, const QString &note, QString *why) override
+    {
+        if (!shell_.chat) { *why = "the chat is not available"; return {}; }
+        return LessonOffer::of(shell_).offer(draft, basedOn, note, why);
+    }
+
     QString lessonGuard(const QString &id) override
     {
+        if (shell_.chat) {   // an object path ends in the object's name
+            const auto *known = Help::find(id);
+            const QString object = known ? known->object : id.section('/', -1).section('[', 0, 0);
+            if (const QString why = LessonOffer::of(shell_).guard(object); !why.isEmpty()) return why;
+        }
         if (!shell_.tutorial) return {};
         const auto *e = Help::find(id);
         return shell_.tutorial->agentGuard(id, e ? e->object : QString());

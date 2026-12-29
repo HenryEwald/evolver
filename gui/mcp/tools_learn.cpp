@@ -161,6 +161,64 @@ void registerLessonDraft(ToolRegistry &tools, AssistHost *assist)
     tools.add(s);
 }
 
+// Task 53. In the toolset of the other tools that need the desktop window.
+void registerLessonOffer(ToolRegistry &tools, AssistHost *assist)
+{
+    ToolSpec s;
+    s.name = "lesson_offer";
+    s.title = "Offer a tutorial";
+    s.description = "Show the user a tutorial you wrote as a card in the chat, after lesson_draft passes; only the user can start or "
+                    "save it. Read tutorial_state (offer) for what they did.";
+    s.toolset = "assist";
+    s.inputSchema = objectSchema(
+        {{"lesson", prop("object", "As for lesson_draft; practice is required")},
+         {"files", prop("object", "As for lesson_draft")},
+         {"based_on", QJsonObject{{"type", "array"}, {"items", QJsonObject{{"type", "string"}}},
+                                  {"description", "Ids of the bundled tutorials you used, at most 5; the card links to them"}}},
+         {"note", prop("string", "One or two plain sentences on the card, 300 characters at most")}},
+        {"lesson"});
+    s.outputSchema = objectSchema({{"offer_id", prop("string", {})}, {"lesson", prop("string", "The id it runs under")},
+                                   {"state", prop("string", "offered")}},
+                                  {"offer_id", "lesson", "state"});
+    s.handler = [assist](const QJsonObject &a, ToolContext, ToolReply reply) {
+        if (!assist) { reply(failure("requires an attached GUI session")); return; }
+        const QJsonObject lesson = a.value("lesson").toObject();
+        const QString note = a.value("note").toString().simplified();
+        if (note.size() > AgentNote) { reply(failure("note must be 300 characters at most")); return; }
+        QStringList basedOn;
+        if (const QString id = lesson.value("practice").toString(); Learn::bundled().find(id)) basedOn << id;
+        for (const auto v : a.value("based_on").toArray()) {
+            const QString id = v.toString();
+            if (!Learn::bundled().find(id)) { reply(failure("based_on: there is no bundled tutorial \"" + clipped(id, 80) + "\"")); return; }
+            if (!basedOn.contains(id)) basedOn << id;
+        }
+        if (basedOn.size() > AgentBasedOn) { reply(failure("based_on: at most 5 tutorials")); return; }
+
+        Learn::Draft draft;
+        bool refused = false;
+        QString why = agentDraft(lesson, a.value("files").toObject(), &draft, &refused);
+        if (!why.isEmpty()) { reply(failure(refused ? why : why + ". Check it with lesson_draft first.")); return; }
+        QStringList blocking;
+        for (const auto &p : Learn::advise(draft, assist->lessonApp()))
+            if (p.blocks) blocking << (p.step.isEmpty() ? QString() : p.step + ": ") + clipped(p.text, 200);
+        if (!blocking.isEmpty()) {
+            reply(failure(QString("Not offered, %1 to correct (lesson_draft lists each with its fix): ").arg(blocking.size())
+                          + blocking.mid(0, 3).join("; ")));
+            return;
+        }
+        // Without one a step could change the user's model with no checkpoint.
+        if (!draft.lesson().contains("practice") && !draft.lesson().value("runs_on").toArray().contains("own")) {
+            reply(failure("Say what it works on: practice is a file in files, the id of a bundled tutorial, or \"own\" for the user's open work."));
+            return;
+        }
+        const QString id = assist->offerLesson(draft, basedOn, note, &why);
+        if (id.isEmpty()) { reply(failure(why)); return; }
+        reply({{{"offer_id", id}, {"lesson", draft.lesson().value("id")}, {"state", "offered"}},
+               id + " is on a card in the chat. The user decides whether to start it.", {}, false});
+    };
+    tools.add(s);
+}
+
 } // namespace
 
 QString agentDraft(const QJsonObject &lesson, const QJsonObject &files, Learn::Draft *draft, bool *refused)
@@ -290,5 +348,6 @@ void registerLearnTools(ToolRegistry &tools, AssistHost *assist, const QString &
     tools.add(s);
 
     registerLessonDraft(tools, assist);
+    registerLessonOffer(tools, assist);
 }
 }

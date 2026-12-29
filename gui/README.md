@@ -3127,6 +3127,18 @@ that can start another program is refused, and no other file is read. With the
 app attached it also checks that controls can be found and values are published;
 `not_checked` lists what was left out. Suite `mcpLessonDraft`.
 
+`lesson_offer` (same file, assist toolset) checks the lesson again and shows it as
+a card in the Chat tab (`assist/lessonoffer.{h,cpp}`, `agentLessonCard`): title,
+level, steps, minutes, what it works on, an optional `note`, and links to the
+bundled tutorials in `based_on`. It must say what it works on, so that a step never
+changes the open model without a checkpoint. It is allowed at Explain, as it changes
+nothing. Start uses `Learn::startTutorial`, as Learn does; Save adds it to My
+tutorials. `LessonOffer::guard` refuses both to the agent, and the Start and Resume
+buttons of Learn and the coach card. `tutorial_state` has `offer` with `state`
+(offered, started, finished), `step` and `saved`. A new offer takes the place of the
+last one. One that is not saved goes with End chat, Revoke or a disconnect, or when
+the tutorial is closed if it is open then. Suite `mcpLessonOffer`, route `learn-agent`.
+
 Attached changes follow the Agent dock level. Explain blocks document changes,
 engine commands and writes. Ask requires one approved step per invocation,
 including repeated calls. Send the complete arguments in each step and add

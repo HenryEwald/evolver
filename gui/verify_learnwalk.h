@@ -19,6 +19,7 @@ bool walkTest(Shell &, Engine &, const QDir &out, const QString &name, const QLi
 int verifyLearn(Shell &, Engine &, const QString &directory);   // --verify-learn (verify_learn.cpp)
 int verifyLearnReview(Shell &, Engine &, const QString &directory);   // --verify-learn-review (verify_learn.cpp)
 int verifyLearnOwn(Shell &, Engine &, const QString &directory);   // --verify-learn-own (verify_learnown.cpp)
+int verifyLearnAgent(Shell &, Engine &, const QString &directory);   // --verify-learn-agent (verify_learnagent.cpp)
 int verifyLearnMaker(Shell &, Engine &, const QString &directory);   // --verify-learn-maker (verify_learnmaker.cpp)
 int verifyLearnWalkCurrent(Shell &, Engine &, const QString &directory);   // --verify-learn-walk-current
 int verifyLearnWalkSplit(Shell &, Engine &, const QString &directory);   // --verify-learn-walk-split

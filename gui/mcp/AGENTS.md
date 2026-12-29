@@ -78,6 +78,9 @@ Use the existing ActionSpec registry rather than duplicating actions.
    (suite `mcpLearnSearch`). `lesson_draft` (suite `mcpLessonDraft`) reads an
    agent's lesson with `agentDraft`; use that for any tool that takes one, since
    it holds the limits and refuses files that can run other programs.
+   `lesson_offer` (suite `mcpLessonOffer`, route `learn-agent`) shows it on a
+   card. Only the user starts or saves it: a new control that starts a tutorial
+   must be added to `LessonOffer::guard`.
 10. Fix ledger: when an agent finds a tool, control or feature broken or
    unusable, it records it with `issue_record` (or by editing
    `planning/gui/fix-ledger.md` in the repository) instead of fixing it in

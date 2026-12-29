@@ -6,7 +6,7 @@ Effect effect(const QString &name,const QJsonObject &args)
 {
     if(name=="elements_query") return args.contains("to_file")?Effect::Write:Effect::Inspect;
     if(name=="engine_cancel" || name=="job_cancel") return Effect::Cancel;
-    if(name=="editor_propose" || name=="ui_plan_propose") return Effect::Propose;
+    if(name=="editor_propose" || name=="ui_plan_propose" || name=="lesson_offer") return Effect::Propose;
     static const QSet<QString> navigation{"editor_reveal","editor_mark","ui_highlight","ui_callout","ui_clear"};
     static const QSet<QString> inspect{
         "session_list","state_get","history_get","issue_list","ui_snapshot","ui_inventory","ui_capture",

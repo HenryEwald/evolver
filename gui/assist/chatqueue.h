@@ -66,6 +66,9 @@ public:
     // D-258 Task 20: the agent's plans; the Chat tab shows the newest as a
     // card. endSession cancels a pending plan and forgets every approval.
     PlanBook plans;
+    // D-297 Task 53: the agent's session is over (End chat, Revoke, disconnect):
+    // an unsaved lesson_offer is dropped.
+    std::function<void()> sessionEnded;
 
     // Calls done with the next unread user message, at once when one is
     // waiting, or with nothing after ms. A waiter whose call was cancelled

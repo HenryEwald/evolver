@@ -72,6 +72,15 @@ public:
     // D-297 Task 52: which controls the app has now and which values it
     // publishes, for lesson_draft; without a function that is not checked.
     virtual Learn::AdviceApp lessonApp() { return {}; }
+    // D-297 Task 53: shows a checked tutorial as a card in the chat, where only
+    // the user can start or save it. Returns the offer's id, or empty with `why`.
+    // tutorialState then has `offer`.
+    virtual QString offerLesson(Learn::Draft &draft, const QStringList &basedOn, const QString &note, QString *why)
+    {
+        Q_UNUSED(draft); Q_UNUSED(basedOn); Q_UNUSED(note);
+        *why = "requires an attached GUI session";
+        return {};
+    }
     virtual QString lessonGuard(const QString &id) { Q_UNUSED(id); return {}; }
     // D-258 Task 18: the Editor (gui/assist/editorassist.h has the replies).
     // Each returns {error} when it refuses; the default host has no Editor.
