@@ -191,6 +191,8 @@ bool knownWorkspace(const QString &);
 // resources); tests substitute an in-memory map.
 using FileReader = std::function<bool(const QString &path, QByteArray *bytes)>;
 FileReader fileSystemReader();
+// The file `relative` names in the file `declaring`.
+QString resolvePath(const QString &declaring, const QString &relative);
 
 Lesson load(const QString &path, QList<Diagnostic> *diagnostics,
             const FileReader &reader = fileSystemReader(), const ControlLookup &controls = Help::find);

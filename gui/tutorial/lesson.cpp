@@ -267,6 +267,12 @@ FileReader fileSystemReader()
     };
 }
 
+QString resolvePath(const QString &declaring, const QString &relative)
+{
+    if (QDir::isAbsolutePath(relative) || relative.startsWith(":/")) return QDir::cleanPath(relative);
+    return QDir::cleanPath(QFileInfo(declaring).path() + "/" + relative);
+}
+
 Annotation tagAnnotation(const QString &tag, const QString &target)
 {
     Annotation a;
@@ -287,12 +293,6 @@ const QSet<QString> stepKeys = keySet(stepFields());
 const QSet<QString> groupKeys = keySet(groupFields());
 const QSet<QString> annotationKeys = keySet(annotationFields());
 const QSet<QString> placements = keySet(placementNames());
-
-QString resolvePath(const QString &declaring, const QString &relative)
-{
-    if (QDir::isAbsolutePath(relative) || relative.startsWith(":/")) return QDir::cleanPath(relative);
-    return QDir::cleanPath(QFileInfo(declaring).path() + "/" + relative);
-}
 
 struct Loader {
     const FileReader &reader;

@@ -3184,6 +3184,11 @@ open Evolve. It sends no engine command. Start opens a practice copy through
   A step's `skill` is recorded when the step completes without Show solution or
   Reveal answer, and the lesson's `skills` when it finishes. An author preview
   records nothing. `learn/progress.{h,cpp}` reads and writes both keys.
+- `Learn::Draft` (`learn/draft.{h,cpp}`) is the document behind the tutorial
+  maker: the lesson as JSON, one flat list of steps, and its files in memory.
+  Every change is on its undo stack. `check()` runs the real loader on the
+  draft's own files, and its `step` and `field` are what `setField` takes.
+  `fromLesson` copies any lesson file, with shared modules turned into steps.
 - The Tutorial dock has the `workspaceIndependent` property. Design and Editor
   entry and Evolve panel collapse leave it as it is, and a layout restore puts
   it back while a lesson runs.
