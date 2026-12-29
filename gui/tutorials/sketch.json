@@ -1,0 +1,118 @@
+{
+  "category": "tool",
+  "format_version": 3,
+  "group": "Build geometry",
+  "icon": "ruler",
+  "id": "sketch",
+  "kind": "evolver-tutorial",
+  "level": "basic",
+  "library": {
+    "plane": {
+      "complete": "continue",
+      "kind": "read",
+      "target": "design.browser",
+      "text": "This design starts without any geometry. A sketch holds points and curves on one plane. Use XY to look straight at the outline.",
+      "title": "Pick a plane",
+      "workspace": "Design"
+    },
+    "sides": {
+      "card": {
+        "placement": "below"
+      },
+      "hints": [
+        "Look under Create for New sketch. Put the third point well away from the first two."
+      ],
+      "kind": "try",
+      "manual": {
+        "label": "Sketching",
+        "page": "../gui/user-guide.html#fluid-sketching"
+      },
+      "success": "The two ends are still separate.",
+      "target": "design.browser",
+      "text": "Choose New sketch and pick XY. Choose Line and click three corners of a triangle, leaving the last side open.",
+      "title": "Draw two sides",
+      "try": {
+        "criteria": [
+          {
+            "equals": 1,
+            "label": "Open chains",
+            "tolerance": 0,
+            "value": "design:openChains",
+            "wrong": "Use Line to connect the corners without returning to the start."
+          }
+        ],
+        "goal": "Make one open chain."
+      },
+      "workspace": "Design"
+    },
+    "close": {
+      "card": {
+        "placement": "below"
+      },
+      "hints": [
+        "If Line stopped, choose Line again and click the last point, then the first."
+      ],
+      "kind": "try",
+      "manual": {
+        "label": "Sketching",
+        "page": "../gui/user-guide.html#fluid-sketching"
+      },
+      "success": "The sketch now encloses a region.",
+      "target": "design.browser",
+      "text": "Click the first point to complete the triangle. Choose Finish sketch before checking the outline.",
+      "title": "Join the ends",
+      "try": {
+        "criteria": [
+          {
+            "equals": 1,
+            "label": "Closed profiles",
+            "tolerance": 0,
+            "value": "design:closedProfiles",
+            "wrong": "Snap the last segment to the first point. A small gap leaves the outline open."
+          },
+          {
+            "equals": 0,
+            "label": "Open chains",
+            "tolerance": 0,
+            "value": "design:openChains",
+            "wrong": "Connect the loose ends or remove the extra line."
+          }
+        ],
+        "goal": "Enclose one region with no loose ends."
+      },
+      "workspace": "Design"
+    },
+    "recap": {
+      "kind": "recap",
+      "text": "You joined the ends of an open chain. Next, Extrude and revolve a profile uses a closed outline to make two solids.",
+      "title": "What you made"
+    }
+  },
+  "minutes": 8,
+  "modules": [
+    "plane",
+    "sides",
+    "close",
+    "recap"
+  ],
+  "objective": "Turn an open chain into a closed profile on the XY plane.",
+  "practice": {
+    "design": "tank-form/empty.evfd"
+  },
+  "requires": "Start opens a practice copy in Design. You are asked first if you have unsaved edits. The live model stays unchanged.",
+  "result": "One closed triangle in a new sketch.",
+  "runs_on": [
+    "practice"
+  ],
+  "skills": [
+    "close-profile"
+  ],
+  "summary": "Draw a triangle and see when its edges enclose a region.",
+  "title": "Sketch a profile",
+  "tools": [
+    "design.browser",
+    "design.sketch_new",
+    "design.sketch_tool_line",
+    "design.sketch_finish"
+  ]
+}

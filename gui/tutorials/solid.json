@@ -1,0 +1,120 @@
+{
+  "category": "tool",
+  "format_version": 3,
+  "group": "Build geometry",
+  "icon": "ruler",
+  "id": "solid",
+  "kind": "evolver-tutorial",
+  "level": "intermediate",
+  "library": {
+    "profile": {
+      "complete": "continue",
+      "kind": "read",
+      "target": "design.browser",
+      "text": "The practice sketch named Profile contains a square and a construction line beside it. Press F over the view if the square is out of sight. The square supplies the area and the separate line gives you an axis.",
+      "title": "Find the square",
+      "workspace": "Design"
+    },
+    "straight": {
+      "card": {
+        "placement": "below"
+      },
+      "hints": [
+        "Use the solid option, keeping the ends capped."
+      ],
+      "kind": "try",
+      "manual": {
+        "label": "Command dialogs",
+        "page": "../gui/user-guide.html#fluid-commands"
+      },
+      "success": "Extrude carried the square straight out of its plane.",
+      "target": "design.browser",
+      "text": "Select Profile in the Browser and choose Extrude. Keep the default distance and accept the preview with OK.",
+      "title": "Make a prism",
+      "try": {
+        "criteria": [
+          {
+            "equals": 1,
+            "label": "Solid extrusions",
+            "tolerance": 0,
+            "value": "design:extrusions",
+            "wrong": "Select the sketch and accept the Extrude preview with OK."
+          }
+        ],
+        "goal": "Extrude the square into one solid."
+      },
+      "workspace": "Design"
+    },
+    "turn": {
+      "card": {
+        "placement": "below"
+      },
+      "hints": [
+        "The line lies outside the square, so the turn leaves a hole through the middle."
+      ],
+      "kind": "try",
+      "manual": {
+        "label": "Command dialogs",
+        "page": "../gui/user-guide.html#fluid-commands"
+      },
+      "success": "The square swept around the axis to make a ring.",
+      "target": "design.browser",
+      "text": "Select Profile again and choose Revolve. Use the construction line as the axis and keep the full turn, then choose OK.",
+      "title": "Turn the same square",
+      "try": {
+        "criteria": [
+          {
+            "equals": 1,
+            "label": "Solid revolutions",
+            "tolerance": 0,
+            "value": "design:revolutions",
+            "wrong": "Choose Revolve on Profile and accept the preview."
+          },
+          {
+            "equals": 1,
+            "label": "Solid extrusions",
+            "tolerance": 0,
+            "value": "design:extrusions",
+            "wrong": "Keep the extrusion active as well."
+          }
+        ],
+        "goal": "Keep both solids active."
+      },
+      "workspace": "Design"
+    },
+    "recap": {
+      "kind": "recap",
+      "text": "One outline gave you a prism and a ring. Next, Parameters and expressions links two dimensions so they change together.",
+      "title": "What you made"
+    }
+  },
+  "minutes": 8,
+  "modules": [
+    "profile",
+    "straight",
+    "turn",
+    "recap"
+  ],
+  "objective": "Make two solids from the same square.",
+  "practice": {
+    "design": "fixtures/square.evfd"
+  },
+  "prerequisites": [
+    "sketch"
+  ],
+  "requires": "Start opens a practice copy in Design. You are asked first if you have unsaved edits. The live model stays unchanged.",
+  "result": "An extrusion and a full revolution in one design.",
+  "runs_on": [
+    "practice"
+  ],
+  "skills": [
+    "sweep-profile"
+  ],
+  "summary": "Compare a straight sweep with a turn about an axis.",
+  "title": "Extrude and revolve a profile",
+  "tools": [
+    "design.browser",
+    "design.create_9",
+    "design.create_10"
+  ]
+}

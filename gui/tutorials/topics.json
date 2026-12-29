@@ -7,6 +7,9 @@
     "fix": ["Evolve", "Editor", "Design"]
   },
   "skills": {
+    "close-profile": "You can join an open chain into a closed sketch profile.",
+    "sweep-profile": "You can extrude a profile and revolve it around an axis.",
+    "link-parameters": "You can link dimensions with an expression and check the result.",
     "switch-workspaces": "You can find Evolve, Editor and Design and switch between them.",
     "search-actions": "You can find any operation by name.",
     "run-iterations": "You can take one iteration, run several and find each command in History.",
@@ -97,8 +100,8 @@
       "id": "fluids",
       "title": "Fluid models in Design",
       "summary": "Geometry, physics, solve and report.",
-      "lessons": ["mesh-target"],
-      "planned": ["sketch", "solid", "fluid", "loads", "sweep", "results"]
+      "lessons": ["sketch", "solid", "mesh-target"],
+      "planned": ["fluid", "loads", "sweep", "results"]
     },
     {
       "id": "studies",

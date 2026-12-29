@@ -1,0 +1,37 @@
+{
+  "lesson": "solid",
+  "steps": {
+    "straight": {
+      "do": [
+        {
+          "row": "Profile"
+        },
+        {
+          "act": "design.create_9"
+        },
+        {
+          "press": "commandDialogOk"
+        }
+      ],
+      "expect": {
+        "design:extrusions": 1
+      }
+    },
+    "turn": {
+      "do": [
+        {
+          "row": "Profile"
+        },
+        {
+          "act": "design.create_10"
+        },
+        {
+          "press": "commandDialogOk"
+        }
+      ],
+      "expect": {
+        "design:revolutions": 1
+      }
+    }
+  }
+}

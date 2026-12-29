@@ -586,6 +586,14 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
             list->scrollToItem(rows.first());
             QTest::mouseClick(list->viewport(), Qt::LeftButton, {}, list->visualItemRect(rows.first()).center());
         } else *why = "no visible row reads \"" + text + "\"";
+    } else if (op.contains("sketchPoint")) {
+        auto *view = shell.viewport;
+        const auto offset = op.value("sketchPoint").toArray();
+        const QPoint at = view->rect().center() + QPoint(offset.at(0).toInt(), offset.at(1).toInt());
+        const QPoint windowPoint = view->mapTo(&shell, at);
+        ok = offset.size() == 2 && view->rect().contains(at) && shell.childAt(windowPoint) == view;
+        if (ok) QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, {}, windowPoint);
+        else *why = "sketch point outside the visible canvas";
     } else if (op.contains("pick")) {
         // Clicks in the viewport until one picks an element of that type.
         const QString type = op.value("pick").toString();
@@ -946,4 +954,9 @@ int verifyLearnWalkFirst(Shell &shell, Engine &engine, const QString &directory)
 int verifyLearnWalkEvolve(Shell &shell, Engine &engine, const QString &directory)
 {
     return walkLessons(shell, engine, directory, {"own:undo-check", "own:select", "own:view", "undo-check", "select", "view", "export", "settings", "console", "hessian-opts", "topology"});
+}
+
+int verifyLearnWalkDesign(Shell &shell, Engine &engine, const QString &directory)
+{
+    return walkLessons(shell, engine, directory, {"sketch", "solid", "params"});
 }

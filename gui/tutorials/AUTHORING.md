@@ -119,6 +119,7 @@ and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 | `{"list": OBJECT, "text": TEXT}` | Clicks the first row of a list that contains TEXT |
 | `{"pick": TYPE}` | Clicks in the viewport until a `facet`, `edge` or `vertex` is selected |
 | `{"row": TEXT}` | Clicks a row of the Design browser; `"tick": true` clicks its check box |
+| `{"sketchPoint": [X, Y]}` | Clicks the visible sketch canvas at a pixel offset from its centre, positive right and down |
 | `{"type": TARGET, "text": TEXT}` | Types into a field and presses Enter, which `target.changed` needs |
 | `{"console": TEXT}` | Types a command into the console |
 | `{"open": "practice"}` | Chooses the practice model in File > Open recent |

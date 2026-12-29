@@ -2,6 +2,7 @@
 #include "tutorial/designvalue.h"
 #include "fluid/designchecks.h"
 #include "fluid/evaluator.h"
+#include "fluid/profiles.h"
 
 namespace Tutorial {
 
@@ -27,6 +28,26 @@ std::optional<QString> designValue(const Fluid::FluidDesign &design, const QStri
                      : what == "warnings" ? c.severity == Fluid::DesignCheck::Warning : c.code == what;
         return QString::number(count);
     }
+    if (path == "closedProfiles" || path == "openChains") {
+        int count = 0;
+        for (const auto &sketch : design.sketches) {
+            QStringList errors;
+            count += path == "closedProfiles" ? Fluid::profiles(sketch, &errors).size()
+                                              : Fluid::openChains(sketch, &errors).size();
+        }
+        return QString::number(count);
+    }
+    if (path == "extrusions" || path == "revolutions") {
+        const auto kind = path == "extrusions" ? Fluid::FeatureKind::Extrude : Fluid::FeatureKind::Revolve;
+        int count = 0;
+        for (const auto &f : design.features) {
+            if (f.suppressed || f.kind != kind) continue;
+            QStringList errors;
+            const auto solid = Fluid::sketchSolid(design, f, Fluid::Evaluator(design), &errors);
+            if (solid && !f.profileOpen && solid->volume > 0) ++count;
+        }
+        return QString::number(count);
+    }
     if (path == "activeShape") {
         // Template 17 keeps one starting shape active (End drop); the others are suppressed.
         QString active;
@@ -50,7 +71,8 @@ std::optional<QString> designValue(const Fluid::FluidDesign &design, const QStri
 QStringList designPaths(const Fluid::FluidDesign &design)
 {
     QStringList list;
-    if (design.features.isEmpty() && design.parameters.isEmpty()) return list;
+    if (!design.sketches.isEmpty()) list << "openChains" << "closedProfiles" << "extrusions" << "revolutions";
+    if (list.isEmpty() && design.features.isEmpty() && design.parameters.isEmpty()) return list;
     for (const auto &p : design.parameters)
         if (const QString path = "parameterValues." + p.name; designValue(design, path)) list << path;
     if (!designValue(design, "activeShape")->isEmpty()) list << "activeShape";

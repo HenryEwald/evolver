@@ -1,0 +1,27 @@
+{
+  "lesson": "params",
+  "steps": {
+    "link": {
+      "do": [
+        {
+          "row": "gap"
+        },
+        {
+          "type": "design.parameter:gap",
+          "text": "3*bridge_radius"
+        }
+      ]
+    },
+    "resize": {
+      "do": [
+        {
+          "row": "bridge_radius"
+        },
+        {
+          "type": "design.parameter:bridge_radius",
+          "text": "2"
+        }
+      ]
+    }
+  }
+}

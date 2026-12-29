@@ -193,6 +193,8 @@ QString valueLabel(const QString &path)
     if (path == "space_dimension") return "Space dimension";
     if (path.startsWith("counts.")) return "Number of " + path.mid(7);
     static const QHash<QString, QString> design{{"activeShape", "Active fluid shape"}, {"checks.errors", "Errors in Checks"},
+        {"closedProfiles", "Closed profiles"}, {"openChains", "Open chains"},
+        {"extrusions", "Solid extrusions"}, {"revolutions", "Solid revolutions"},
         {"checks.warnings", "Warnings in Checks"}, {"report.state", "Results report"},
         {"stability.verdict", "Stability verdict"}, {"stability.negative", "Negative eigenvalues"}, {"stability.lowest", "Lowest eigenvalue"},
         {"stability.newton", "Last Newton step"}, {"stability.mode", "Mode shown"}, {"stability.surface", "Surface shown by Stability"},
@@ -278,7 +280,7 @@ QList<ValueChoice> goalChoices(const QJsonObject &state, const QStringList &desi
 
 bool isCount(const QString &path)
 {
-    static const QRegularExpression count("^(counts\\.\\w+|space_dimension|design:(checks\\.\\w+|stability\\.(negative|mode)|limitFamily\\.(cases|bracketed|unresolved)|sequence\\.(frames|missing)))$");
+    static const QRegularExpression count("^(counts\\.\\w+|space_dimension|design:(closedProfiles|openChains|extrusions|revolutions|checks\\.\\w+|stability\\.(negative|mode)|limitFamily\\.(cases|bracketed|unresolved)|sequence\\.(frames|missing)))$");
     return count.match(path).hasMatch();
 }
 

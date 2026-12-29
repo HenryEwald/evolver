@@ -20,6 +20,11 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/console.json
     tutorials/hessian-opts.json
     tutorials/topology.json
+    tutorials/sketch.json
+    tutorials/solid.json
+    tutorials/params.json
+    tutorials/fixtures/square.evfd
+    tutorials/fixtures/05-plate-bridge.evfd
     tutorials/fixtures/two-bubbles.fe
     tutorials/fixtures/cube.fe
     tutorials/fixtures/cube-exercise.fe

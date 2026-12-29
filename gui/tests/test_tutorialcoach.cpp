@@ -848,6 +848,26 @@ UNIT_SUITE(tutorialValues)
 
 UNIT_SUITE(tutorialDesignValues)
 {
+    Fluid::FluidDesign drawing;
+    Fluid::Sketch outline;
+    outline.points = {{0, 0, 0}, {1, 2, 0}, {2, 1, 1}};
+    const auto side = [](int i) {
+        Fluid::SketchEntity edge{};
+        edge.id = edge.a = i;
+        edge.b = (i + 1) % 3;
+        edge.kind = Fluid::EntityKind::Line;
+        return edge;
+    };
+    outline.entities = {side(0), side(1)};
+    drawing.sketches.append(outline);
+    u.check(designValue(drawing, "closedProfiles") == QString("0") && designValue(drawing, "openChains") == QString("1"),
+            "two sides leave a triangle open");
+    drawing.sketches.first().entities.append(side(2));
+    u.check(designValue(drawing, "closedProfiles") == QString("1") && designValue(drawing, "openChains") == QString("0"),
+            "the closing edge makes one profile");
+    drawing.sketches.first().entities.last().construction = true;
+    u.check(designValue(drawing, "closedProfiles") == QString("0"), "a construction line cannot close the profile");
+
     QString why;
     auto design = Fluid::loadTemplate(":/tutorials/fixtures/elliptic-tube.fe", &why);
     u.check(design.has_value(), "the bundled tube fixture (template 17) reads as a design: " + why);

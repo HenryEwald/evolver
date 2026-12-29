@@ -1,0 +1,123 @@
+{
+  "category": "tool",
+  "format_version": 3,
+  "group": "Build geometry",
+  "icon": "ruler",
+  "id": "params",
+  "kind": "evolver-tutorial",
+  "level": "intermediate",
+  "library": {
+    "find": {
+      "complete": "continue",
+      "kind": "read",
+      "target": "design.browser",
+      "text": "In this copy of the plate bridge, look under Parameters in the Browser. The radius is {value:design:parameterValues.bridge_radius} mm and the gap is {value:design:parameterValues.gap} mm. Each starts as a separate number.",
+      "title": "Find the two dimensions",
+      "workspace": "Design"
+    },
+    "link": {
+      "card": {
+        "placement": "below"
+      },
+      "hints": [
+        "The star multiplies the radius by three. A number alone would lose the link."
+      ],
+      "kind": "try",
+      "success": "The expression gives a gap of {value:design:parameterValues.gap} mm.",
+      "target": "design.browser",
+      "text": "Select gap in the Browser. In Properties enter 3*bridge_radius in Expression and press Enter.",
+      "title": "Link the gap to the radius",
+      "try": {
+        "criteria": [
+          {
+            "label": "Expression",
+            "text": "3*bridge_radius",
+            "value": "design:parameters.gap",
+            "wrong": "Type 3*bridge_radius exactly, without spaces."
+          },
+          {
+            "equals": 3,
+            "label": "Gap in mm",
+            "tolerance": 0,
+            "value": "design:parameterValues.gap",
+            "wrong": "Keep bridge_radius at 1 for this step."
+          }
+        ],
+        "goal": "Set the gap with a formula."
+      },
+      "workspace": "Design"
+    },
+    "resize": {
+      "card": {
+        "placement": "below"
+      },
+      "hints": [
+        "Select bridge_radius in Parameters. Leave gap alone."
+      ],
+      "kind": "try",
+      "success": "The gap is now {value:design:parameterValues.gap} mm because the formula still uses the radius.",
+      "target": "design.browser",
+      "text": "Change only bridge_radius to 2 and press Enter. Predict the new gap before checking.",
+      "title": "Test the link",
+      "try": {
+        "criteria": [
+          {
+            "equals": 2,
+            "label": "Radius in mm",
+            "tolerance": 0,
+            "value": "design:parameterValues.bridge_radius",
+            "wrong": "Select bridge_radius and set its Expression to 2."
+          },
+          {
+            "equals": 6,
+            "label": "Gap in mm",
+            "tolerance": 0,
+            "value": "design:parameterValues.gap",
+            "wrong": "The gap should follow the radius automatically."
+          },
+          {
+            "label": "Expression",
+            "text": "3*bridge_radius",
+            "value": "design:parameters.gap",
+            "wrong": "Restore the expression in gap."
+          }
+        ],
+        "goal": "Double the radius and keep the formula."
+      },
+      "workspace": "Design"
+    },
+    "recap": {
+      "kind": "recap",
+      "text": "You changed one parameter and another followed it. Next, Configure a tank form uses dimensions to build a vessel.",
+      "title": "What you made"
+    }
+  },
+  "minutes": 6,
+  "modules": [
+    "find",
+    "link",
+    "resize",
+    "recap"
+  ],
+  "objective": "Keep the gap equal to three times the bridge radius as the radius changes.",
+  "practice": {
+    "design": "fixtures/05-plate-bridge.evfd"
+  },
+  "prerequisites": [
+    "design-tour"
+  ],
+  "requires": "Start opens a practice copy in Design. You are asked first if you have unsaved edits. The live model stays unchanged.",
+  "result": "A plate bridge whose gap follows its radius.",
+  "runs_on": [
+    "practice"
+  ],
+  "skills": [
+    "link-parameters"
+  ],
+  "summary": "Link plate spacing to the radius of a bridge.",
+  "title": "Parameters and expressions",
+  "tools": [
+    "design.browser",
+    "design.properties"
+  ]
+}
