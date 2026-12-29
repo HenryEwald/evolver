@@ -1,0 +1,206 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "channel",
+  "title": "Capillary channel",
+  "summary": "Work out the suction of a liquid plug in a flattened tube, check it in the engine, then flatten the tube further.",
+  "objective": "Predict the suction in a channel of any cross-section from its perimeter and area.",
+  "requires": "Start opens a practice design. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Apply and open Evolve.",
+  "result": "Two solved plugs whose suction matches the balance of forces on the cross-section.",
+  "category": "problem",
+  "group": "Tubes and channels",
+  "icon": "ev-problem-channel",
+  "level": "intermediate",
+  "minutes": 14,
+  "skills": [
+    "predict-channel-suction",
+    "use-section-balance"
+  ],
+  "tools": [
+    "design.browser",
+    "design.applyOpenEvolve",
+    "evolve.consoleInput"
+  ],
+  "prerequisites": [
+    "sessile"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "design": "tube.evfd"
+  },
+  "modules": [
+    "balance",
+    "apply",
+    "read",
+    "longer",
+    "flat",
+    "flow",
+    "recap"
+  ],
+  "library": {
+    "balance": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "title": "What the walls pull",
+      "text": "A plug of liquid fills part of this flattened tube, without gravity. Along the edge of each end the surface pulls on the wall with tension 1, at a contact angle of 60°. The section has perimeter 6.283 and area 2.959.",
+      "quiz": {
+        "type": "numeric",
+        "question": "How far is the pressure in the liquid below the pressure outside?",
+        "answer": 1.0619,
+        "tolerance": 0.006,
+        "feedback": [
+          {
+            "value": 1.83925,
+            "tolerance": 0.01,
+            "text": "That uses sin 60°. The part of the pull along the tube is the cosine of the contact angle."
+          },
+          {
+            "value": 2.1238,
+            "tolerance": 0.01,
+            "text": "That is the perimeter over the area. Only cos 60° = 0.5 of the pull acts along the tube."
+          },
+          {
+            "value": 0.53095,
+            "tolerance": 0.005,
+            "text": "That is half of the balance. The whole perimeter pulls at each end, so nothing is divided by 2 here."
+          }
+        ],
+        "explanation": "Suction × area = tension × cos 60° × perimeter. So the suction is 0.5 × 6.283 / 2.959 = 1.062, whatever the shape of the section."
+      },
+      "target": "design.viewport",
+      "card": {
+        "placement": "inside-tr"
+      }
+    },
+    "apply": {
+      "workspace": "Design",
+      "kind": "action",
+      "title": "Load the plug",
+      "text": "The design has the tube and a Plug in it. Choose Apply and open Evolve.",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "The engine has the two end surfaces of the plug. They are flat now, and the liquid between them is not drawn as a surface."
+    },
+    "read": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Measure the suction",
+      "text": "Type this line. It solves the plug and stores how far its pressure is below the outside:\n\nfluid_solve; solve; suction := -body[1].pressure",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The solve takes a few seconds.",
+        "To see the hollow ends, choose Standard views below the viewport, then Front."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#channels",
+        "label": "User guide: channels and tubes"
+      },
+      "try": {
+        "goal": "A suction close to 1.062.",
+        "criteria": [
+          {
+            "label": "Suction",
+            "value": "parameters[suction].value",
+            "wrong": "The suction reads {value}, and the balance gives 1.062. Solve the plug before you read its pressure: type the whole line.",
+            "equals": 1.0619,
+            "tolerance": 0.01,
+            "source": "Force balance on the section: tension × cos 60° × perimeter / area"
+          }
+        ]
+      },
+      "success": "The engine gives {value:parameters[suction].value|4}, and the balance gives 1.062. The engine did not use the balance: it only looked for the least energy.",
+      "solution": "fluid_solve; solve; suction := -body[1].pressure"
+    },
+    "longer": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "A longer plug",
+      "text": "The plug now has volume 12.",
+      "quiz": {
+        "type": "single",
+        "question": "What happens to the suction if you double the volume?",
+        "choices": [
+          {
+            "text": "It stays the same.",
+            "correct": true
+          },
+          {
+            "text": "It doubles.",
+            "feedback": "More liquid makes the plug longer. The perimeter and the area of the section do not change."
+          },
+          {
+            "text": "It halves.",
+            "feedback": "The two ends keep their shape and only move apart, so the pressure does not change."
+          }
+        ],
+        "explanation": "The volume is not in the balance. Once both ends have room for their own shape, a longer plug has the same suction."
+      }
+    },
+    "flat": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Flatten the tube",
+      "text": "AR is the width of the section over its height. Go to Design, select AR in the Browser and change its expression from 1.5 to 3. The perimeter stays 6.283, and the area falls to 2.156. Work out the new suction, then choose Apply and open Evolve and type the line again:\n\nfluid_solve; solve; suction := -body[1].pressure",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "AR is under Parameters in the Browser. Its expression is in Properties.",
+        "Press Up in the console to find the earlier line.",
+        "The solve takes up to ten seconds, because the flat section has a finer mesh."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#channels",
+        "label": "User guide: channels and tubes"
+      },
+      "try": {
+        "goal": "A solved plug in the flatter tube, with the suction you worked out.",
+        "criteria": [
+          {
+            "label": "Suction",
+            "value": "parameters[suction].value",
+            "wrong": "The suction reads {value}. For an area of 2.156 the balance gives 0.5 × 6.283 / 2.156. Set AR to 3, apply the design, then type the line.",
+            "equals": 1.45705,
+            "tolerance": 0.02,
+            "source": "Force balance on the section: tension × cos 60° × perimeter / area"
+          }
+        ]
+      },
+      "success": "The suction is now {value:parameters[suction].value|4}, and the balance gives 1.457. The same wall around less area pulls harder on the liquid."
+    },
+    "flow": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Which way it moves",
+      "text": "Now take one tube that is flat at one end and rounder at the other. A plug sits where the shape changes, with one of its ends in each part.",
+      "quiz": {
+        "type": "single",
+        "question": "Which way does the plug move?",
+        "choices": [
+          {
+            "text": "Into the flat part.",
+            "correct": true
+          },
+          {
+            "text": "Into the round part.",
+            "feedback": "Liquid goes to where its pressure is lowest. That is where the suction is strongest."
+          },
+          {
+            "text": "It stays.",
+            "feedback": "The two ends do not pull equally, so nothing holds the plug in place."
+          }
+        ],
+        "explanation": "The flat part has the stronger suction, so it draws the liquid in. Heat pipes and some tank devices use this to bring liquid to where it is needed."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Perimeter over area",
+      "text": "You predicted the suction of two channels from their perimeter, area and contact angle, and the engine agreed. The balance needs an end surface that comes to rest. Next, Liquid in a corner shows a channel where it may not."
+    }
+  }
+}

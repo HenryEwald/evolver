@@ -1,0 +1,283 @@
+{
+    "angles": [
+        {
+            "degrees": "th",
+            "fluid": "2b1c8359-0829-4029-bd76-1ec014d13af4",
+            "wall": "c6156353-7ec3-4292-a0ab-2f04dbb33e3a"
+        }
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "extent": "infinite",
+                "tube": "inside"
+            },
+            "distance": "4",
+            "fluid": "",
+            "gas_model": "fixed_volume",
+            "id": "c6156353-7ec3-4292-a0ab-2f04dbb33e3a",
+            "kind": "extrude",
+            "mesh_length": "",
+            "name": "Tube",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "122b90bf-a4c7-4c76-85ab-42a33e7c3060",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "host": "c6156353-7ec3-4292-a0ab-2f04dbb33e3a",
+                "shape": "plug",
+                "volume": "12"
+            },
+            "distance": "",
+            "fluid": "2b1c8359-0829-4029-bd76-1ec014d13af4",
+            "gas_model": "fixed_volume",
+            "id": "db2c1be8-738d-44ef-adf8-641b4f3f2f59",
+            "kind": "fluid_shape",
+            "mesh_length": "",
+            "name": "Plug",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "0",
+            "id": "3e707113-9ace-49e6-b4b0-67b14e7292ed",
+            "name": "Air",
+            "source": "Dimensionless practice value",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "1",
+            "id": "2b1c8359-0829-4029-bd76-1ec014d13af4",
+            "name": "Liquid",
+            "source": "Dimensionless practice value",
+            "tension": "1"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "bond": "0",
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": false,
+        "magnitude": "9.80665"
+    },
+    "id": "397d52c6-1f36-5d5b-88fd-409a4daae9b7",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.25"
+    },
+    "name": "Capillary channel",
+    "parameters": [
+        {
+            "expression": "1.5",
+            "id": "157aa1a7-086c-4278-800d-61c33d575f96",
+            "name": "AR",
+            "runtime": false
+        },
+        {
+            "expression": "pi/(2*(AR-1)+pi)",
+            "id": "791ce0a6-ee60-46f0-b0b4-e35ef8a3efb2",
+            "name": "RE",
+            "runtime": false
+        },
+        {
+            "expression": "(pi - pi*RE)/2",
+            "id": "086270df-f8a4-494c-af98-265be17fe168",
+            "name": "LF",
+            "runtime": false
+        },
+        {
+            "expression": "60",
+            "id": "2adb522f-2086-4c26-995d-fb57075dcb1d",
+            "name": "th",
+            "runtime": true
+        }
+    ],
+    "sketches": [
+        {
+            "constraints": [
+                {
+                    "expression": "-LF,0",
+                    "id": 0,
+                    "kind": "fixed",
+                    "refs": [
+                        0
+                    ]
+                },
+                {
+                    "expression": "LF,0",
+                    "id": 1,
+                    "kind": "fixed",
+                    "refs": [
+                        1
+                    ]
+                },
+                {
+                    "expression": "-LF,-RE",
+                    "id": 2,
+                    "kind": "fixed",
+                    "refs": [
+                        2
+                    ]
+                },
+                {
+                    "expression": "LF,-RE",
+                    "id": 3,
+                    "kind": "fixed",
+                    "refs": [
+                        3
+                    ]
+                },
+                {
+                    "expression": "LF,RE",
+                    "id": 4,
+                    "kind": "fixed",
+                    "refs": [
+                        4
+                    ]
+                },
+                {
+                    "expression": "-LF,RE",
+                    "id": 5,
+                    "kind": "fixed",
+                    "refs": [
+                        5
+                    ]
+                }
+            ],
+            "entities": [
+                {
+                    "a": 2,
+                    "b": 3,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 0,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 3,
+                    "b": 4,
+                    "centre": 1,
+                    "construction": false,
+                    "id": 1,
+                    "kind": "arc",
+                    "radius": 0.7585469929947761
+                },
+                {
+                    "a": 4,
+                    "b": 5,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 2,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 5,
+                    "b": 2,
+                    "centre": 0,
+                    "construction": false,
+                    "id": 3,
+                    "kind": "arc",
+                    "radius": 0.7585469929947761
+                }
+            ],
+            "face_feature": "",
+            "face_index": -1,
+            "id": "122b90bf-a4c7-4c76-85ab-42a33e7c3060",
+            "name": "Tube profile",
+            "offset": "0",
+            "plane": "xy",
+            "points": [
+                {
+                    "id": 0,
+                    "x": -0.37927349649738806,
+                    "y": 0
+                },
+                {
+                    "id": 1,
+                    "x": 0.37927349649738806,
+                    "y": 0
+                },
+                {
+                    "id": 2,
+                    "x": -0.37927349649738806,
+                    "y": -0.7585469929947761
+                },
+                {
+                    "id": 3,
+                    "x": 0.37927349649738806,
+                    "y": -0.7585469929947761
+                },
+                {
+                    "id": 4,
+                    "x": 0.37927349649738806,
+                    "y": 0.7585469929947761
+                },
+                {
+                    "id": 5,
+                    "x": -0.37927349649738806,
+                    "y": 0.7585469929947761
+                }
+            ]
+        }
+    ],
+    "study": {
+        "iterations": 20,
+        "refinements": 0,
+        "solver": "newton",
+        "tolerance": "1e-7"
+    },
+    "tensions": [],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "system": "dimensionless",
+        "tension": "mN/m"
+    }
+}

@@ -6523,6 +6523,22 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: not profiled. Probably the preview or the checks of the generated mesh, whose time grows faster than the number of facets.
 - Status: Observed
 
+### FIX-509: a plug in a tube with sharp corners settles at a wrong shape, and liquid does not run along the corners
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 63
+- Kind: broken
+- Class: product
+- Origin: D-297 Task 63
+- Tried: a Plug in a Tube wall with a triangular profile (inradius 1, volume 24, mesh 0.4 and 0.25); fluid_solve at a contact angle of 75°, then 400 iterations at 45°
+- Observed: at 75° the pressure is -0.638 (mesh 0.25: -0.686), and the reach into the corners is about 0.42. At 45°, below the critical angle of 60°, the reach stays near 0.7.
+- Expected: at 75° a pressure of -0.518 and a reach of 0.558 (part of a sphere). At 45° the liquid runs along the corners without end.
+- Error text: none. Checks gives only the warning that a contact line may pin at a corner.
+- Workaround: keep the contact line's vertex at each corner on the corner line with two constraints, as gui/tutorials/corner/corner.fe does. Then the pressure is -0.517 and the reach 0.548, and the liquid runs at 45°.
+- Session: Claude Code, 2026-12-29 (Learn Task 63)
+- Triage: the profile is one constraint, so vertices slide off the corner and an edge can then cut across it, where its wall integrals belong to neither wall. The generator could put the corner vertices on both walls.
+- Status: Reproduced
+
 ### FIX-505: Suite learnPackage fails on the sample paths in the lessons export and console
 
 - Date: 2026-12-29

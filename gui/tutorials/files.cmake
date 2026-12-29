@@ -108,6 +108,10 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/layers/layers.fe
     tutorials/solder/lesson.json
     tutorials/solder/joint.fe
+    tutorials/channel/lesson.json
+    tutorials/channel/tube.evfd
+    tutorials/corner/lesson.json
+    tutorials/corner/corner.fe
     tutorials/tank/lesson.json
     tutorials/tank/tank.evfd
     tutorials/catenoid/lesson.json

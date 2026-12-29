@@ -334,8 +334,7 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
                 check(set && counts && shownIn(page) == expected && none->isVisible() == expected.isEmpty(),
                       QString("%1 filtered by \"%2\" and level %3 shows the %4 of the index").arg(pageId, workspace).arg(level).arg(expected.size()));
             }
-        // Nothing is an advanced Editor tool yet; when one is, this says so. Every level has a problem,
-        // so the empty state is checked on Tools only.
+        // Every workspace and level has a tutorial since Task 61, so no filter here is empty.
         if (isTools) choose(page, "learnFilterWorkspace", "Editor");
         choose(page, "learnFilterLevel", isTools ? "3" : "1");
         const auto filtered = shownIn(page);
@@ -343,7 +342,7 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
         window->hide();
         shell.showLearn(pageId);
         QTest::qWait(30);
-        check(filtered.isEmpty() == isTools && shownIn(page) == filtered && none->isVisible() == isTools, pageId + " keeps its filters after another page and a close");
+        check(!filtered.isEmpty() && shownIn(page) == filtered && !none->isVisible(), pageId + " keeps its filters after another page and a close");
         Verify::captureWindow(window, out, pageId + (isTools ? "-none" : "-basic"));
         if (isTools) {
             auto clear = page->findChild<QPushButton *>("learnFilterClear");
