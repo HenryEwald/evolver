@@ -790,5 +790,5 @@ int verifyLearnWalkSplit(Shell &shell, Engine &engine, const QString &directory)
 // The tutorials and fix guides of the first content batch (Tasks 29 to 36).
 int verifyLearnWalkFirst(Shell &shell, Engine &engine, const QString &directory)
 {
-    return walkLessons(shell, engine, directory, {"converge", "refine", "stability", "hessian-step", "eigenmodes", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine", "fix-load", "fix-gen", "fix-wall"});
+    return walkLessons(shell, engine, directory, {"converge", "refine", "stability", "hessian-step", "eigenmodes", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine", "fix-load", "sessile", "catenoid", "fix-gen", "fix-wall"});
 }

@@ -23,6 +23,9 @@
     "design-to-engine": "You can take a design through its generated datafile into the live engine.",
     "complete-datafile": "You can complete the declarations of a datafile and check it in a disposable engine.",
     "repair-datafile": "You can find a fault in a datafile with Problems and repair it.",
+    "solve-plate-drop": "You can solve a drop on a plate and check its height against the spherical-cap formula.",
+    "set-bond-number": "You can add gravity with a Bond number and say what it does to a drop.",
+    "follow-to-limit": "You can follow a surface to the point where its shape stops existing.",
     "solve-tube-drop": "You can set up and solve a drop in an elliptic tube.",
     "check-energy": "You can check a solved energy against a known result.",
     "read-generated-datafile": "You can explain the constraints, quantities, mesh and driver of a tube datafile.",
@@ -70,8 +73,8 @@
       "id": "start",
       "title": "Start here",
       "summary": "From your first run to a solved drop.",
-      "lessons": ["evolve-first-run", "evolve-predict", "evolve-transfer", "design-tour", "tube-first-step"],
-      "planned": ["sessile"]
+      "lessons": ["evolve-first-run", "evolve-predict", "evolve-transfer", "design-tour", "tube-first-step", "sessile"],
+      "planned": []
     },
     {
       "id": "fluids",
@@ -105,8 +108,8 @@
       "id": "limits",
       "title": "Stability and limits",
       "summary": "Where shapes stop existing.",
-      "lessons": ["stability", "limit"],
-      "planned": ["pendant", "corner", "catenoid", "regime"]
+      "lessons": ["stability", "catenoid", "limit"],
+      "planned": ["pendant", "corner", "regime"]
     },
     {
       "id": "lowg",

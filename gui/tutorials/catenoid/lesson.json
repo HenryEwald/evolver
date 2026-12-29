@@ -1,0 +1,326 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "catenoid",
+  "title": "Soap film between two rings",
+  "summary": "Pull two rings apart in steps, predict what the film does past a known limit, and see it break into two discs.",
+  "objective": "Follow a surface to the point where its shape stops existing, and recognise that in a run.",
+  "requires": "Start opens a practice soap film in the live session, replacing the current model.",
+  "result": "A film followed past its limit, ending as two flat discs.",
+  "category": "problem",
+  "group": "Films and foams",
+  "icon": "ev-film",
+  "level": "basic",
+  "minutes": 10,
+  "skills": [
+    "follow-to-limit"
+  ],
+  "tools": [
+    "evolve.runCount",
+    "evolve.run",
+    "evolve.consoleInput"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "model": "rings.fe"
+  },
+  "modules": [
+    "settle",
+    "apart",
+    "near",
+    "limit",
+    "past",
+    "predict",
+    "cut",
+    "meaning",
+    "recap"
+  ],
+  "library": {
+    "settle": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Let the film settle",
+      "text": "A soap film hangs between two rings of radius 1 that are 0.8 apart. It starts as a cylinder. Soap films have the least area they can reach, so set the run count to 100 and choose Run.",
+      "target": "evolve.run",
+      "hints": [
+        "The run count is the number beside Run."
+      ],
+      "manual": {
+        "page": "catenoid.htm#catenoid example",
+        "label": "the catenoid"
+      },
+      "try": {
+        "goal": "A settled film between rings 0.8 apart.",
+        "criteria": [
+          {
+            "label": "ZMAX, half the distance",
+            "value": "parameters[ZMAX].value",
+            "equals": 0.4,
+            "tolerance": 1e-09,
+            "wrong": "ZMAX is {value}. This step needs 0.4."
+          },
+          {
+            "label": "Film area",
+            "value": "total_energy",
+            "equals": 4.8838,
+            "tolerance": 0.04,
+            "wrong": "The area is {value}. The settled film has about 4.88: run on.",
+            "source": "Catenoid r = a cosh(z/a) through rings of radius 1; the practice mesh is within 1% of it"
+          },
+          {
+            "label": "A run finished",
+            "event": "engine.runSucceeded",
+            "wrong": "No run has finished on this step yet. Choose Run."
+          }
+        ]
+      },
+      "success": "The film curved inward and its area is {value:total_energy|4}. This shape is a catenoid; its formula gives 4.884. The difference comes from the coarse mesh."
+    },
+    "apart": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Pull the rings apart",
+      "text": "ZMAX is half the distance between the rings. Type zmax := 0.6 in the console to put them 1.2 apart, then choose Run.",
+      "target": "evolve.consoleInput",
+      "solution": "zmax := 0.6",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "The new distance only moves the rings. The film needs the run to follow."
+      ],
+      "manual": {
+        "page": "catenoid.htm#catenoid example",
+        "label": "the catenoid"
+      },
+      "try": {
+        "goal": "A settled film between rings 1.2 apart.",
+        "criteria": [
+          {
+            "label": "ZMAX, half the distance",
+            "value": "parameters[ZMAX].value",
+            "equals": 0.6,
+            "tolerance": 1e-09,
+            "wrong": "ZMAX is {value}. This step needs 0.6."
+          },
+          {
+            "label": "Film area",
+            "value": "total_energy",
+            "equals": 6.9996,
+            "tolerance": 0.06,
+            "wrong": "The area is {value}. At this distance the settled film has about 6.96: run on.",
+            "source": "Catenoid r = a cosh(z/a) through rings of radius 1; the practice mesh is within 1% of it"
+          },
+          {
+            "label": "A run finished",
+            "event": "engine.runSucceeded",
+            "wrong": "No run has finished on this step yet. Choose Run."
+          }
+        ]
+      },
+      "success": "The neck is thinner and the area is {value:total_energy|4}. The film still settles."
+    },
+    "near": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "A little further",
+      "text": "Type zmax := 0.65 and choose Run. The rings are then 1.3 apart.",
+      "target": "evolve.consoleInput",
+      "solution": "zmax := 0.65",
+      "hints": [
+        "Look at the last areas in the console: do they still change much?"
+      ],
+      "manual": {
+        "page": "catenoid.htm#catenoid example",
+        "label": "the catenoid"
+      },
+      "try": {
+        "goal": "A settled film between rings 1.3 apart.",
+        "criteria": [
+          {
+            "label": "ZMAX, half the distance",
+            "value": "parameters[ZMAX].value",
+            "equals": 0.65,
+            "tolerance": 1e-09,
+            "wrong": "ZMAX is {value}. This step needs 0.65."
+          },
+          {
+            "label": "Film area",
+            "value": "total_energy",
+            "equals": 7.4398,
+            "tolerance": 0.08,
+            "wrong": "The area is {value}. At this distance the settled film has about 7.38: run on.",
+            "source": "Catenoid r = a cosh(z/a) through rings of radius 1; the practice mesh is within 1% of it"
+          },
+          {
+            "label": "A run finished",
+            "event": "engine.runSucceeded",
+            "wrong": "No run has finished on this step yet. Choose Run."
+          }
+        ]
+      },
+      "success": "A small step made the neck much thinner. The area is {value:total_energy|4} and the last iterations hardly change it. The film still holds."
+    },
+    "limit": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Where does it end?",
+      "text": "The Evolver manual's catenoid example, cat.fe, gives the smallest ring radius for which a catenoid exists: 1.5088795 when the rings are 2 apart. Only the ratio of distance to radius matters.",
+      "manual": {
+        "page": "catenoid.htm#catenoid example",
+        "label": "the catenoid"
+      },
+      "quiz": {
+        "type": "numeric",
+        "question": "Your rings have radius 1. What is the largest distance between them?",
+        "answer": 1.32549,
+        "tolerance": 0.006,
+        "feedback": [
+          {
+            "value": 0.66274,
+            "tolerance": 0.004,
+            "text": "That is half the distance, the limit for ZMAX. Double it."
+          },
+          {
+            "value": 3.01776,
+            "tolerance": 0.01,
+            "text": "Divide the distance 2 by the radius 1.5088795; do not multiply."
+          },
+          {
+            "value": 1.50888,
+            "tolerance": 0.006,
+            "text": "That is the radius in cat.fe, for rings 2 apart. Yours have radius 1, so divide 2 by it."
+          }
+        ],
+        "explanation": "2/1.5088795 = 1.3255, so ZMAX can be at most 0.6627. Your film at 1.3 is just inside."
+      }
+    },
+    "past": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Go past the limit",
+      "text": "Type zmax := 0.7, which puts the rings 1.4 apart. Set the run count to 50 and choose Run once.",
+      "target": "evolve.consoleInput",
+      "solution": "zmax := 0.7",
+      "hints": [
+        "If the neck has already closed, start the tutorial again and run fewer iterations here."
+      ],
+      "manual": {
+        "page": "catenoid.htm#catenoid example",
+        "label": "the catenoid"
+      },
+      "try": {
+        "goal": "Rings 1.4 apart, and one run.",
+        "criteria": [
+          {
+            "label": "ZMAX, half the distance",
+            "value": "parameters[ZMAX].value",
+            "equals": 0.7,
+            "tolerance": 1e-09,
+            "wrong": "ZMAX is {value}. This step needs 0.7."
+          },
+          {
+            "label": "A run finished",
+            "event": "engine.runSucceeded",
+            "wrong": "No run has finished on this step yet. Choose Run."
+          }
+        ]
+      },
+      "success": "The area is {value:total_energy|4}, and nothing has failed: the engine reports every iteration as usual. Look at the last areas in the console before you go on."
+    },
+    "predict": {
+      "workspace": "Evolve",
+      "kind": "predict",
+      "title": "Predict the next 50",
+      "text": "At 1.3 the area had settled after 100 iterations. The rings are now 1.4 apart, past the limit. Record what you expect of the next 50 iterations, then choose Run with the count at 50.",
+      "target": "evolve.run",
+      "complete": "prediction.explained",
+      "predict": {
+        "value": "total_energy",
+        "label": "Film area",
+        "question": "To two digits, 50 more iterations make the area...",
+        "choices": [
+          "decrease",
+          "unchanged",
+          "increase"
+        ],
+        "digits": 2,
+        "run": "engine.runSucceeded",
+        "retry": "same",
+        "explain": {
+          "decrease": "There is no catenoid to settle at. Each iteration still finds less area by making the neck thinner, so the film keeps moving until the neck closes.",
+          "unchanged": "The neck has closed to a thread, and this mesh cannot come apart by itself. That is not a settled film between two rings.",
+          "increase": "The area went up. The iterations only look for less area, so something else changed, such as the distance between the rings."
+        },
+        "discussion": "The film can only settle where a balanced shape exists. At 1.4 there is none between these rings. Choose Predict again and run once more."
+      },
+      "hints": [
+        "What does the formula of the last question say about a film at this distance?"
+      ],
+      "manual": {
+        "page": "catenoid.htm#catenoid example",
+        "label": "the catenoid"
+      },
+      "solution": "The area decreases: past the limit there is no catenoid, so the neck shrinks until it closes."
+    },
+    "cut": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Let the film break",
+      "text": "The neck has almost closed. Type this line to remove edges shorter than 0.15, split the film where the neck was, and run on:\n\nt 0.15; o; g 50",
+      "target": "evolve.consoleInput",
+      "solution": "t 0.15; o; g 50",
+      "hints": [
+        "If the neck is still open in the view, choose Run once more and then type the line again."
+      ],
+      "manual": {
+        "page": "catenoid.htm#catenoid example",
+        "label": "the catenoid, with the neck collapsing"
+      },
+      "try": {
+        "goal": "Two separate flat films.",
+        "criteria": [
+          {
+            "label": "Film area",
+            "value": "total_energy",
+            "equals": 6.12293,
+            "tolerance": 0.02,
+            "wrong": "The area is {value}. Two flat discs have about 6.12. Let the neck close first, then type the whole line.",
+            "source": "Two regular 16-sided polygons in circles of radius 1: 16 sin(22.5°)"
+          }
+        ]
+      },
+      "success": "Each ring now holds its own flat disc, and the area is {value:total_energy|4}. Two round discs have 2π, about 6.28; these have 16 sides."
+    },
+    "meaning": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "What did the run tell you?",
+      "text": "The run at 1.4 never settled, although the engine reported no error.",
+      "quiz": {
+        "type": "single",
+        "question": "Someone sends you a run whose energy keeps falling while a neck gets thinner. What do you check first?",
+        "choices": [
+          {
+            "text": "Whether a balanced shape exists for these values.",
+            "correct": true
+          },
+          {
+            "text": "Whether the iteration limit was too low.",
+            "feedback": "More iterations only close the neck. At 1.4 there was nothing to settle at."
+          },
+          {
+            "text": "Whether the film has the least area at every distance.",
+            "feedback": "It does not have to. At 1.2 apart the film has about 7.0 and two discs have 6.28, yet the film holds: a small push does not break it."
+          }
+        ],
+        "explanation": "Here a formula gave the limit. For other shapes, go back to the last value that settled and take smaller steps. A run that fails to settle is a sign of a limit, not a proof."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Past the limit",
+      "text": "You followed a film to 1.3 apart, worked out the limit of 1.3255 and saw the film break beyond it. Next, Find a limit by bracketing lets the program search for such a point."
+    }
+  }
+}

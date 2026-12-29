@@ -334,7 +334,8 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
                 check(set && counts && shownIn(page) == expected && none->isVisible() == expected.isEmpty(),
                       QString("%1 filtered by \"%2\" and level %3 shows the %4 of the index").arg(pageId, workspace).arg(level).arg(expected.size()));
             }
-        // Nothing is an advanced Editor tool or a basic problem yet; when one is, this says so.
+        // Nothing is an advanced Editor tool yet; when one is, this says so. Every level has a problem,
+        // so the empty state is checked on Tools only.
         if (isTools) choose(page, "learnFilterWorkspace", "Editor");
         choose(page, "learnFilterLevel", isTools ? "3" : "1");
         const auto filtered = shownIn(page);
@@ -342,16 +343,21 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
         window->hide();
         shell.showLearn(pageId);
         QTest::qWait(30);
-        check(filtered.isEmpty() && shownIn(page).isEmpty() && none->isVisible(), pageId + " keeps its filters after another page and a close");
-        Verify::captureWindow(window, out, pageId + "-none");
-        auto clear = page->findChild<QPushButton *>("learnFilterClear");
-        clear->setFocus();
-        QTest::keyClick(clear, Qt::Key_Return);
+        check(filtered.isEmpty() == isTools && shownIn(page) == filtered && none->isVisible() == isTools, pageId + " keeps its filters after another page and a close");
+        Verify::captureWindow(window, out, pageId + (isTools ? "-none" : "-basic"));
+        if (isTools) {
+            auto clear = page->findChild<QPushButton *>("learnFilterClear");
+            clear->setFocus();
+            QTest::keyClick(clear, Qt::Key_Return);
+        } else {
+            choose(page, "learnFilterLevel", "0");
+            page->findChild<QToolButton *>("learnFilterLevel_0")->setFocus();
+        }
         QTest::qWait(30);
         int all = 0;
         for (const auto &e : index.entries()) all += e.category == category;
         check(all && shownIn(page).size() == all && !none->isVisible() && window->isVisible()
-                  && qobject_cast<QToolButton *>(window->focusWidget()), pageId + ": Clear shows all and leaves the focus on a filter");
+                  && qobject_cast<QToolButton *>(window->focusWidget()), pageId + (isTools ? ": Clear shows all and leaves the focus on a filter" : ": All shows every problem again"));
         QTest::keyClick(window->focusWidget(), Qt::Key_Right);
         check(shownIn(page).size() < all, pageId + ": an arrow key moves the choice");
         choose(page, isTools ? "learnFilterWorkspace" : "learnFilterLevel", isTools ? "" : "0");

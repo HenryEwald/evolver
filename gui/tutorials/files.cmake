@@ -65,6 +65,10 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/fix-refine/coarse.fe
     tutorials/fix-load/lesson.json
     tutorials/fix-load/two-faults.fe
+    tutorials/sessile/lesson.json
+    tutorials/sessile/drop.evfd
+    tutorials/catenoid/lesson.json
+    tutorials/catenoid/rings.fe
     tutorials/fix-gen/lesson.json
     tutorials/fix-gen/too-big.evfd
     tutorials/fix-wall/lesson.json

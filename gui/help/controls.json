@@ -39386,6 +39386,26 @@
       "since": "D-297"
     },
     {
+      "id": "global.tutorialOpen.catenoid",
+      "object": "tutorialOpen.catenoid",
+      "workspace": "global",
+      "title": "Soap film between two rings",
+      "short": "Open the tutorial: Soap film between two rings",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"Soap film between two rings\". Pull two rings apart in steps, predict what the film does past a known limit, and see it break into two discs.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.tutorialOpen.converge",
       "object": "tutorialOpen.converge",
       "workspace": "global",
@@ -39678,6 +39698,26 @@
       ],
       "act": "trigger",
       "how": "Choose it in Learn. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.sessile",
+      "object": "tutorialOpen.sessile",
+      "workspace": "global",
+      "title": "Drop on a flat plate",
+      "short": "Open the tutorial: Drop on a flat plate",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"Drop on a flat plate\". Solve a drop without gravity, compare its height with the spherical-cap formula, then add gravity.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
