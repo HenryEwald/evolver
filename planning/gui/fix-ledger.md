@@ -6477,14 +6477,18 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 
 ### FIX-489: Route crash-capture finds no crash evidence
 
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 39; the Task 38 build fails the same way
+- Kind: broken
+- Class: verification
+- Origin: route `crash-capture`
+- Tried: `regressions.ps1 -Routes crash-capture`, with other routes and alone.
+- Observed: the GUI exits with an error as intended, but the profile's `crash` and `ledger` folders stay empty. "test profile has crash evidence" and "watchdog records the crash in the test ledger" fail.
+- Expected: crash evidence in the test profile, and a line in the test ledger.
+- Workaround: none.
+- Session: Claude Code, 2026-12-29 (Learn Task 39)
+- Triage: cause not known. The route passed in the Task 36 check, so it may be a setting of this PC.
 - Status: open
-- Found: 2026-12-29, D-297 Task 39.
-- Seen: `regressions.ps1 -Routes crash-capture` fails "test profile has crash
-  evidence" and "watchdog records the crash in the test ledger"; the GUI does
-  exit with an error. The profile's `crash` and `ledger` folders stay empty.
-- Not from Task 39: the Task 38 build fails the same two checks on the same day,
-  run alone. The cause is not known; it may be a setting of this PC, as the
-  route passed in the Task 36 check.
 
 ### FIX-488: Vertices slide along a Pinned edge and collapse the mesh in a long solve
 
