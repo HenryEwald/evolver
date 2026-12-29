@@ -98,7 +98,8 @@ void RecordStage::start()
     pause_ = button("makerRecordPause", "Pause", "Do something that is not part of the tutorial");
     connect(pause_, &QToolButton::clicked, this, [this] { pause(!paused_); });
     connect(button("makerRecordStop", "Stop", "Stop and put the steps in the tutorial"), &QToolButton::clicked, this, [this] { stop(); });
-    bar_->setStyleSheet("QToolBar { background: palette(highlight); } QLabel, QToolButton { color: palette(highlighted-text); font-weight: bold; }");
+    colourBar();
+    shell_.addToolBarBreak(Qt::TopToolBarArea);
     shell_.addToolBar(Qt::TopToolBarArea, bar_);
     show();
     qApp->installEventFilter(this);
@@ -299,8 +300,22 @@ void RecordStage::use(const SeenPtr &seen, const QString &value)
     add(v);
 }
 
+void RecordStage::colourBar()
+{
+    if (!bar_) return;
+    const auto accent = qApp->palette().color(QPalette::Highlight);
+    const auto css = QString("QToolBar { background: %1; } QLabel, QToolButton { color: %2; font-weight: bold; }").arg(accent.name(), Theme::readableOn(accent).name());
+    if (bar_->styleSheet() != css) bar_->setStyleSheet(css);
+}
+
 bool RecordStage::eventFilter(QObject *object, QEvent *event)
 {
+    if (recording_ && object == bar_) {
+        if (event->type() == QEvent::PaletteChange) colourBar();
+        // A layout restored on leaving a workspace puts the bar at the end of a ribbon's row.
+        if (event->type() == QEvent::Resize || event->type() == QEvent::Move)
+            QMetaObject::invokeMethod(this, [this] { if (bar_ && !shell_.toolBarBreak(bar_)) shell_.insertToolBarBreak(bar_); }, Qt::QueuedConnection);
+    }
     if (!recording_ || paused_) return false;
     const auto type = event->type();
     if (type == QEvent::Shortcut) {

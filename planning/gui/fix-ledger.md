@@ -6475,6 +6475,21 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Status: open
 
+### FIX-492: Show target does not reveal a command on another Design ribbon tab
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 47
+- Kind: broken
+- Class: product
+- Origin: Show target in the tutorial player, for a control on a ribbon tab that is not open
+- Tried: route `learn-maker`, record part: a recorded step with target `control:design.show_fluid_setup`, played with the DESIGN tab open (the command is on the FLUID tab).
+- Observed: no ring, and nothing on screen says where the command is.
+- Expected: Show target opens the ribbon tab that has the command and rings it, or the card says which tab to open.
+- Workaround: the author adds a step that opens the tab, or the learner opens it.
+- Session: Claude Code, 2026-12-29 (Learn Task 47)
+- Triage: open the command's tab before the ring is drawn. `gui/verify_learnrecord.cpp` deletes this recorded step before Test; keep the step once this is fixed.
+- Status: open
+
 ### FIX-491: A Try step that waits for a run does not count `g 5` typed in the console
 
 - Date: 2026-12-29

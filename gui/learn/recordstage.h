@@ -81,6 +81,7 @@ private:
     QPointer<QWidget> control_;     // of the last press; null when it has none
     QHash<QObject *, SeenPtr> seen_;
     QObject *connections_ = nullptr;   // owns the watches and what they are connected to
+    void colourBar();   // the text stays readable on the accent of each theme
     QToolBar *bar_ = nullptr;
     QLabel *label_ = nullptr;
     QToolButton *pause_ = nullptr;

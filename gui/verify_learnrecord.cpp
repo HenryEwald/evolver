@@ -41,7 +41,11 @@ void verifyLearnRecord(Shell &shell, Engine &engine, const QDir &out, const std:
     check(settled(), "the engine is ready");
     auto *maker = shell.maker();
     maker->make();
+    // The part before this one leaves a tutorial that is not saved.
+    if (auto *discard = shell.findChild<QAbstractButton *>("makerUnsavedDiscard")) discard->click();
+    QTest::qWait(50);
     auto &draft = maker->draft();
+    if (!check(draft.stepCount() == 0, "a new tutorial has no steps")) return;
     draft.setLessonField("title", "Three workspaces");
     draft.setLessonField("summary", "A recorded tour.");
     draft.setLessonField("objective", "Use three workspaces.");
@@ -110,7 +114,13 @@ void verifyLearnRecord(Shell &shell, Engine &engine, const QDir &out, const std:
     QTest::mouseClick(pause, Qt::LeftButton);
     check(label->text() == "Recording: 3 steps", "Continue goes on after the pause");
 
+    const auto ownRow = [&](const QString &where) {
+        check(wait([&] { return bar && bar->isVisible() && bar->width() > shell.width() * 9 / 10; }, 2000),
+              QString("the Recording bar has its own row %1 (%2 of %3)").arg(where).arg(bar ? bar->width() : 0).arg(shell.width()));
+    };
+    ownRow("in Evolve");
     press("workspace.editor", 4);
+    ownRow("in the Editor");
     check(maker->isVisible() && bar->isVisible(), "the maker and the bar stay in the Editor");
     press("control:editor.ideActivity_Outline", 5);
     press("workspace.design", 6);
@@ -119,6 +129,7 @@ void verifyLearnRecord(Shell &shell, Engine &engine, const QDir &out, const std:
     check(count() == 7, QString("which makes 7 steps, not %1").arg(count()));
     press("control:design.spinEnabled", 8);
     type("control:design.spinSpeed", "2", 9);
+    ownRow("in Design");
     Verify::captureWindow(&shell, out, "maker-recording");
     QTest::mouseClick(bar->findChild<QAbstractButton *>("makerRecordStop"), Qt::LeftButton);
     check(wait([&] { return !shell.findChild<QToolBar *>("makerRecordBar"); }) && !stage->recording() && draft.stepCount() == 9 && maker->step() == 0,
@@ -169,6 +180,20 @@ void verifyLearnRecord(Shell &shell, Engine &engine, const QDir &out, const std:
                                                     act("design.spinEnabled", true), typed("control:design.spinSpeed", "2")}),
           "the walk harness plays every step to its end (recorded-walk.txt)");
     check(wait([&] { return maker->isVisible() && !shell.tutorial->testing(); }), "and the maker is back");
+
+    // Leaving the Editor restores a layout from before the recording.
+    const int before = draft.stepCount();
+    shell.selectWorkspace(Shell::Workspace::Editor, Shell::WorkspaceReason::User);
+    QTest::qWait(100);
+    maker->record();
+    bar = shell.findChild<QToolBar *>("makerRecordBar");
+    shell.selectWorkspace(Shell::Workspace::Evolve, Shell::WorkspaceReason::User);
+    QTest::qWait(150);
+    ownRow("after the Editor is left");
+    Verify::captureWindow(&shell, out, "maker-recording-evolve");
+    maker->stopRecord();
+    if (draft.stepCount() != before) draft.undoStack()->undo();
+    check(draft.stepCount() == before, "the tutorial is as before");
 
     // Starting a tutorial ends a recording.
     maker->record();
