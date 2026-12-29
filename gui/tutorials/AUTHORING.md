@@ -120,7 +120,7 @@ and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 | `{"answer": V}` | Quiz: the text of the choice, a list of them, a number, or a region. Prediction: `decrease`, `increase` or `unchanged`. Blanks: `{"<blank>": "text"}` |
 | `{"folder": NAME}` | The folder dialog of Sequence returns this practice folder from now on |
 | `{"file": NAME}` | The file dialog of Import planar cavity returns this practice file from now on |
-| `{"until": VALUE, "text": TEXT, "seconds": N}` | Waits until a value reads TEXT, for a job in a private engine; its time is logged |
+| `{"until": VALUE, "text": TEXT, "seconds": N}` | Waits until a value reads TEXT, for a job in a private engine; its time is logged. `"above": N` in place of `text` waits for a number above N, as `parameters[gui_converge_steps].value` after Solve in Design |
 | `{"wait": EVENT, "seconds": N}` | Waits for an event since the last operation, 30 s by default |
 
 The walk presses the card's own buttons (Check, Next, Go to) itself. A batch route

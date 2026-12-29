@@ -1,0 +1,164 @@
+{
+  "lesson": "bridge",
+  "steps": {
+    "guess": {
+      "do": [
+        {
+          "answer": 3.1416
+        }
+      ]
+    },
+    "plates": {
+      "do": [
+        {
+          "act": "design.show_study"
+        },
+        {
+          "act": "design.designStudy_apply"
+        },
+        {
+          "wait": "model.loaded",
+          "seconds": 60
+        },
+        {
+          "act": "design.designStudy_solve"
+        },
+        {
+          "until": "parameters[gui_converge_steps].value",
+          "above": 0,
+          "seconds": 90
+        }
+      ],
+      "expect": {
+        "design:report.state": "none"
+      }
+    },
+    "force": {
+      "do": [
+        {
+          "act": "design.show_results"
+        },
+        {
+          "act": "design.fluidResultsUpdate"
+        },
+        {
+          "until": "design:report.state",
+          "text": "current",
+          "seconds": 20
+        }
+      ]
+    },
+    "expect": {
+      "do": [
+        {
+          "answer": "It stays the same."
+        }
+      ]
+    },
+    "rods": {
+      "do": [
+        {
+          "row": "Between plates"
+        },
+        {
+          "act": "design.suppress"
+        },
+        {
+          "row": "Between rods (suppressed)"
+        },
+        {
+          "act": "design.suppress"
+        },
+        {
+          "act": "design.show_study"
+        },
+        {
+          "act": "design.designStudy_apply"
+        },
+        {
+          "wait": "model.loaded",
+          "seconds": 60
+        },
+        {
+          "act": "design.designStudy_solve"
+        },
+        {
+          "until": "parameters[gui_converge_steps].value",
+          "above": 0,
+          "seconds": 90
+        },
+        {
+          "act": "design.show_results"
+        },
+        {
+          "act": "design.fluidResultsUpdate"
+        },
+        {
+          "until": "design:report.state",
+          "text": "current",
+          "seconds": 20
+        }
+      ],
+      "expect": {
+        "design:features.Between rods.suppressed": "false",
+        "design:checks.errors": 0
+      }
+    },
+    "spheres": {
+      "do": [
+        {
+          "row": "Between rods"
+        },
+        {
+          "act": "design.suppress"
+        },
+        {
+          "row": "Between spheres (suppressed)"
+        },
+        {
+          "act": "design.suppress"
+        },
+        {
+          "act": "design.show_study"
+        },
+        {
+          "act": "design.designStudy_apply"
+        },
+        {
+          "wait": "model.loaded",
+          "seconds": 60
+        },
+        {
+          "act": "design.designStudy_solve"
+        },
+        {
+          "until": "parameters[gui_converge_steps].value",
+          "above": 0,
+          "seconds": 90
+        }
+      ]
+    },
+    "work": {
+      "do": [
+        {
+          "act": "design.show_results"
+        },
+        {
+          "act": "design.fluidResultsVirtualWork"
+        },
+        {
+          "until": "design:report.state",
+          "text": "current",
+          "seconds": 20
+        }
+      ]
+    },
+    "meaning": {
+      "do": [
+        {
+          "answer": "Just as strong, in the opposite direction."
+        }
+      ]
+    }
+  }
+}

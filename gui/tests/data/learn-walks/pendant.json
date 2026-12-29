@@ -1,0 +1,129 @@
+{
+  "lesson": "pendant",
+  "steps": {
+    "apply": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ],
+      "expect": {
+        "parameters[bond_Liquid].value": 2
+      }
+    },
+    "rim": {
+      "do": [
+        {
+          "console": "fix vertex where on_boundary 1; fix edge where on_boundary 1"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ]
+    },
+    "solve": {
+      "before": [
+        {
+          "console": "drop_length := -min(vertex, z)"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ],
+      "do": [
+        {
+          "console": "fluid_solve; drop_length := -min(vertex, z)"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        },
+        {
+          "act": "stability.classify"
+        }
+      ],
+      "expect": {
+        "design:stability.lowest": {
+          "equals": 2.82,
+          "tolerance": 0.1
+        }
+      }
+    },
+    "short": {
+      "do": [
+        {
+          "console": "bond_Liquid := 3; g 20"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        },
+        {
+          "act": "stability.classify"
+        }
+      ]
+    },
+    "settle": {
+      "do": [
+        {
+          "console": "hessian; hessian; hessian; hessian; hessian"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        },
+        {
+          "act": "stability.classify"
+        }
+      ],
+      "expect": {
+        "design:stability.lowest": {
+          "equals": 1.69,
+          "tolerance": 0.05
+        },
+        "design:stability.negative": 0
+      }
+    },
+    "closer": {
+      "do": [
+        {
+          "console": "bond_Liquid := 3.1; hessian; hessian; hessian; hessian; hessian"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        },
+        {
+          "act": "stability.classify"
+        }
+      ],
+      "expect": {
+        "design:stability.lowest": {
+          "equals": 0.96,
+          "tolerance": 0.1
+        },
+        "design:stability.negative": 0
+      }
+    },
+    "past": {
+      "do": [
+        {
+          "console": "bond_Liquid := 3.5; g 700; drop_length := -min(vertex, z)"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ]
+    },
+    "verdict": {
+      "do": [
+        {
+          "answer": "The largest load lies between 3.1 and 3.5: stable below, with a falling lowest eigenvalue, and running away above."
+        }
+      ]
+    }
+  }
+}

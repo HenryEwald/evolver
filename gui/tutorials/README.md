@@ -345,7 +345,7 @@ that is not published, or a body volume the engine marks as not current, gives
   `design:features.NAME.suppressed` reads a feature's state. `design:checks.errors`,
   `design:checks.warnings` and `design:checks.CODE` count the rows of Design's
   Checks. Results of the panels:
-  `design:limitSearch.*`, `design:limitFamily.*`, `design:sequence.*` and `design:stability.*`, listed
+  `design:limitSearch.*`, `design:limitFamily.*`, `design:sequence.*`, `design:stability.*` and `design:report.*`, listed
   in `gui/tutorial/designvalue.h`. Give `text` to
   compare a string.
 - An event criterion has `event` (an outcome seen during the step) and an

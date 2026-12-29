@@ -40,6 +40,11 @@ std::optional<QString> designValue(const Fluid::FluidDesign &, const QString &pa
 //   stability.surface         "own", or "moved" while a mode or a pushed side shows
 //   stability.perturb         "none" or "done"
 //   stability.plusEnergy, .minusEnergy     energy of each relaxed side
+//   report.state              "none" or "current": Results holds a report of this
+//                             design and of the engine's surface as it is now
+//   report.force.WALL         normal force on the flat wall WALL (_ for each space), out of the liquid,
+//                             in units of tension times length (negative: a pull)
+//   report.workForce.OFFSET   force of Virtual work for the offset parameter OFFSET
 // A search on another design than the open one reads as "none".
 std::optional<QString> studyValue(Shell &, const QString &path);
 

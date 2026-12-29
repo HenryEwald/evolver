@@ -67,6 +67,10 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/fix-load/two-faults.fe
     tutorials/sessile/lesson.json
     tutorials/sessile/drop.evfd
+    tutorials/bridge/lesson.json
+    tutorials/bridge/bridges.evfd
+    tutorials/pendant/lesson.json
+    tutorials/pendant/hanging.evfd
     tutorials/catenoid/lesson.json
     tutorials/catenoid/rings.fe
     tutorials/fix-gen/lesson.json

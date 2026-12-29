@@ -1,4 +1,4 @@
-// Guided tutorials: results of the Study, Sequence and Stability panels for try-it
+// Guided tutorials: results of the Study, Results, Sequence and Stability panels for try-it
 // criteria and live values (see designvalue.h). It reads what the panels hold
 // and starts nothing.
 #include "tutorial/designvalue.h"
@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <cmath>
 
 namespace Tutorial {
 
@@ -62,6 +63,24 @@ std::optional<QString> sequenceValue(Shell &shell, const QString &what)
     return std::nullopt;
 }
 
+// The report is reset with every change of the design or the engine, so what is held is current.
+std::optional<QString> reportValue(Shell &shell, const QString &what)
+{
+    const auto &r = shell.fluidResults;
+    if (what == "state") return QString(r ? "current" : "none");
+    if (!r || !(r->sigma0 * r->L0 > 0)) return std::nullopt;
+    const double unit = r->sigma0 * r->L0;   // the panel's force in units of tension times length
+    const QString name = what.section('.', 1);
+    double force = NAN;
+    if (what.startsWith(QLatin1String("force."))) {
+        for (const auto &w : r->walls)
+            if (QString(w.name).replace(QChar(32), QChar(95)).startsWith(name + "_/_")) force = w.normalForce;
+    } else if (what.startsWith(QLatin1String("workForce."))) {
+        force = r->virtualForces.value(name, NAN);
+    }
+    return std::isfinite(force) ? std::optional<QString>(QString::number(force / unit, 'g', 17)) : std::nullopt;
+}
+
 } // namespace
 
 std::optional<QString> studyValue(Shell &shell, const QString &path)
@@ -71,6 +90,7 @@ std::optional<QString> studyValue(Shell &shell, const QString &path)
     if (path.startsWith(QLatin1String("limitFamily."))) return familyValue(shell, what);
     if (path.startsWith(QLatin1String("sequence."))) return sequenceValue(shell, what);
     if (path.startsWith(QLatin1String("stability."))) return Critical::panelValue(shell, what);
+    if (path.startsWith(QLatin1String("report."))) return reportValue(shell, what);
     return std::nullopt;
 }
 

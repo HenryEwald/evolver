@@ -1,0 +1,173 @@
+{
+    "angles": [
+        {
+            "degrees": "90",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "wall": "c1e0a3c9-242d-526d-ac02-9d793619aa74"
+        }
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "depth": "12",
+                "thickness": "1",
+                "width": "12"
+            },
+            "distance": "",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "gas_model": "fixed_volume",
+            "id": "c1e0a3c9-242d-526d-ac02-9d793619aa74",
+            "kind": "plate",
+            "mesh_length": "",
+            "name": "Plate",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "1",
+                "y": "0",
+                "z": "0"
+            },
+            "rotation_degrees": "180",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "contact_angle": "90",
+                "radius": "rim_radius",
+                "target_volume": "drop_volume"
+            },
+            "distance": "",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "gas_model": "fixed_volume",
+            "id": "9676c2d8-c7c8-5b71-b5ac-a5cb32ff08a3",
+            "kind": "spherical_cap",
+            "mesh_length": "",
+            "name": "Drop",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "1",
+                "y": "0",
+                "z": "0"
+            },
+            "rotation_degrees": "180",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "radius": "rim_radius"
+            },
+            "distance": "",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "gas_model": "fixed_volume",
+            "id": "a6595f7b-5076-5890-b743-c9f5dc480f85",
+            "kind": "ring",
+            "mesh_length": "",
+            "name": "Rim",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "pinned_edge",
+            "rotation_axis": {
+                "x": "1",
+                "y": "0",
+                "z": "0"
+            },
+            "rotation_degrees": "180",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "0",
+            "id": "2e9a01b1-452e-43c5-8d63-6e02289e20e1",
+            "name": "Air",
+            "source": "Dimensionless practice value",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "1",
+            "id": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "name": "Liquid",
+            "source": "Dimensionless practice value",
+            "tension": "1"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "enabled": true,
+        "magnitude": "9.80665",
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "bond": "2"
+    },
+    "id": "b53ab820-3126-5894-940d-daf344ecb535",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.25"
+    },
+    "name": "Hanging drop on a rim",
+    "parameters": [
+        {
+            "expression": "2",
+            "id": "1d2d97bb-1b41-5a36-a249-18da56317276",
+            "name": "drop_volume",
+            "runtime": false
+        },
+        {
+            "expression": "1",
+            "id": "9aa39bd9-d4de-5efc-8024-db48f17a6954",
+            "name": "rim_radius",
+            "runtime": false
+        }
+    ],
+    "sketches": [],
+    "study": {
+        "iterations": 20,
+        "refinements": 1,
+        "tolerance": "1e-7"
+    },
+    "tensions": [],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m",
+        "system": "dimensionless"
+    }
+}

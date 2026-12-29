@@ -39326,6 +39326,46 @@
       "since": "D-258"
     },
     {
+      "id": "global.tutorialOpen.bridge",
+      "object": "tutorialOpen.bridge",
+      "workspace": "global",
+      "title": "Liquid bridge between plates, rods or spheres",
+      "short": "Open the tutorial: Liquid bridge between plates, rods or spheres",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"Liquid bridge between plates, rods or spheres\". Solve a liquid bridge from three starting shapes and read how hard it pulls on its upper end.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.pendant",
+      "object": "tutorialOpen.pendant",
+      "workspace": "global",
+      "title": "Hanging drop and when it falls",
+      "short": "Open the tutorial: Hanging drop and when it falls",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"Hanging drop and when it falls\". Raise the load on a hanging drop, watch its lowest eigenvalue, and bracket the load it cannot carry.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.tutorialOpen.stability",
       "object": "tutorialOpen.stability",
       "workspace": "global",

@@ -467,6 +467,7 @@ QString designMissing(const QString &path)
     if (name.startsWith(QLatin1String("limitSearch.")) || name.startsWith(QLatin1String("limitFamily.")))
         return "no finished search gives " + name.section('.', 1);
     if (name.startsWith(QLatin1String("sequence."))) return "the shown frame gives no " + name.section('.', 1);
+    if (name.startsWith(QLatin1String("report."))) return QString("Results holds no such force of this design as it is now");
     return "the Design document has no " + name;
 }
 

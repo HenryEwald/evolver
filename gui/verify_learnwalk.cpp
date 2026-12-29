@@ -454,7 +454,7 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         QString now;
         const bool seen = wait([&] {
             now = player->publishedValues()(path).value_or(QString());
-            return now == wanted;
+            return op.contains("above") ? now.toDouble() > op.value("above").toDouble() : now == wanted;
         }, int(1000 * op.value("seconds").toDouble(30)));
         note(QString("%1 took %2 s").arg(path).arg(t.elapsed() / 1000.0, 0, 'f', 1));
         if (!seen) *why = path + " reads \"" + now + "\"";
@@ -790,5 +790,5 @@ int verifyLearnWalkSplit(Shell &shell, Engine &engine, const QString &directory)
 // The tutorials and fix guides of the first content batch (Tasks 29 to 36).
 int verifyLearnWalkFirst(Shell &shell, Engine &engine, const QString &directory)
 {
-    return walkLessons(shell, engine, directory, {"converge", "refine", "stability", "hessian-step", "eigenmodes", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine", "fix-load", "sessile", "catenoid", "fix-gen", "fix-wall"});
+    return walkLessons(shell, engine, directory, {"converge", "refine", "stability", "hessian-step", "eigenmodes", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine", "fix-load", "sessile", "catenoid", "bridge", "pendant", "fix-gen", "fix-wall"});
 }
