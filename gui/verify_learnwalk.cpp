@@ -95,6 +95,29 @@ QWidget *visibleObject(Shell &shell, const QString &name)
     return found;
 }
 
+// Types into the dialog that the next operation opens, and accepts it.
+void answerDialog(QTimer &answering, const QString &typed, bool &asked)
+{
+    QObject::connect(&answering, &QTimer::timeout, &answering, [&answering, typed, &asked] {
+        auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!dialog) return;
+        answering.stop();
+        if (auto *picker = qobject_cast<QFileDialog *>(dialog)) {
+            auto *name = picker->findChild<QLineEdit *>("fileNameEdit");
+            if (!name) return dialog->reject();
+            name->setText(QDir::toNativeSeparators(typed));
+            asked = true;
+            return dialog->accept();
+        }
+        auto *line = dialog->findChild<QLineEdit *>();
+        if (!line) return dialog->reject();
+        asked = true;
+        line->selectAll();
+        QTest::keyClicks(line, typed);
+        dialog->accept();
+    });
+}
+
 // The kinds a learner does something on; the others only need Next.
 bool needsWork(const QString &kind) { return kind != "read" && kind != "tour" && kind != "recap"; }
 
@@ -563,24 +586,7 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         for (auto *a : shell.menuBar()->actions()) if (!menu && a->menu() && QString(a->text()).remove('&') == in) menu = a->menu();
         bool asked = typed.isEmpty();
         QTimer answering;
-        QObject::connect(&answering, &QTimer::timeout, &answering, [&] {
-            auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
-            if (!dialog) return;
-            answering.stop();
-            if (auto *picker = qobject_cast<QFileDialog *>(dialog)) {
-                auto *name = picker->findChild<QLineEdit *>("fileNameEdit");
-                if (!name) return dialog->reject();
-                name->setText(QDir::toNativeSeparators(typed));
-                asked = true;
-                return dialog->accept();
-            }
-            auto *line = dialog->findChild<QLineEdit *>();
-            if (!line) return dialog->reject();
-            asked = true;
-            line->selectAll();
-            QTest::keyClicks(line, typed);
-            dialog->accept();
-        });
+        answerDialog(answering, typed, asked);
         if (!asked) answering.start(100);
         if (menu) menu->popup(shell.mapToGlobal(QPoint(40, 60)));
         for (auto *a : menu ? menu->actions() : QList<QAction *>())
@@ -668,9 +674,16 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         }, 3000);
         if (b) showInPanel(b);
         ok = b && b->isVisible() && b->isEnabled() && !b->visibleRegion().isEmpty();
+        // "dialog" is what the learner types in the dialog the button opens.
+        const QString typed = practicePath(op.value("dialog").toString());
+        bool asked = typed.isEmpty();
+        QTimer answering;
+        answerDialog(answering, typed, asked);
+        if (ok && !asked) answering.start(100);
         // On a check box's own mark: the space beside its text is not part of it.
         if (ok) QTest::mouseClick(b, Qt::LeftButton, {}, qobject_cast<QCheckBox *>(b) ? QPoint(10, b->height() / 2) : QPoint());
         else *why = object + " is not a button that can be clicked now";
+        if (ok && !asked) { ok = false; *why = object + " opened no dialog with a field"; }
     } else if (op.contains("choose")) {
         // A list box by its object name; the keys a learner may use to choose.
         const QString object = op.value("choose").toString(), text = op.value("text").toString();

@@ -11,3 +11,23 @@ learn-walk-design 225/225 38 s. learn-walk-split, tank-form, cavity and spin
 only, 199/199 36 s.
 Not tested yet: sweep.*, regimeMap.* and report.row.* against a real run, and
 the operation choose. The three lessons and route learn-walk-study do not exist.
+
+Step 2, 2026-12-29: walk operation press takes "dialog". Still NOT FINISHED.
+Committed state: learn-walk-design (cad only) 42/42, learn-walk-evolve (export
+only) 53/53; learnIndex 170, learnSearch 55, tutorialBundled 32,
+tutorialBundledPractice 10, 0 failed.
+Trials with draft lessons (not committed):
+- results: 61/61 in 28 s, with the CSV export through the new "dialog".
+- Fluid sweep: a design with a fixed face on the tank floor is refused
+  ("fixed disks and contact corners are unsupported"). A liquid that wets a
+  cylinder tank is refused ("one unambiguous closed container"), and in a domed
+  tank too ("centroid unavailable for container member 1"). A closed free
+  bubble in a domed tank has not been swept yet.
+- Regime map, template 16, mesh 0.25, one refinement, gradient solver, 30 and
+  60 deg: 472 s, and the End-cap drop and the Plug never exist together.
+- The same mesh without refinement and with the Newton solver, Flat drop and
+  Plug at 60 and 75 deg, V* 0.25 to 5 by 0.5 (min 0.25): 41 s with three maps
+  side by side. Plug energy per V*: 70.6 at 60 deg and 36.5 at 75 deg, as
+  cos(theta) P/A gives (70.60, 36.55). Drop to V* 4.05 (60) and 4.55 (75), ended
+  by solve_failed; Plug from 1.25 and 0.75, ended by self_proximity. At 75 deg
+  the energies cross near V* 4.0. The energy stage has not been run.

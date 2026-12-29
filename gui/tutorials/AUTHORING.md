@@ -114,7 +114,7 @@ and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 | `{"act": ID, "value": V}` | Operates a help catalog control. `action` is optional; `"confirm": BUTTON` answers the question it asks |
 | `{"click": TARGET}` | Clicks a target whose catalog entry has no `act` |
 | `{"menu": ACTION}` | Chooses a registry action, such as `design.show_fluid_setup`, in its menu of the menu bar |
-| `{"press": OBJECT}` | Clicks a button by its object name, for one without a catalog entry, such as `checkFix_CODE` in Checks |
+| `{"press": OBJECT}` | Clicks a button by its object name, for one without a catalog entry, such as `checkFix_CODE` in Checks. `"dialog": TEXT` types into the dialog it opens and accepts it |
 | `{"expect": {"label:OBJECT": TEXT}}` | Checks a reading during a step, before a dialog closes |
 | `{"menu": OBJECT, "in": MENU}` | Chooses an action by its object name in a menu, given by object name or by its title in the menu bar, such as `modelRedo` in `modelHistoryMenu`. `"dialog": TEXT` types into the dialog it opens and accepts it |
 | `{"list": OBJECT, "text": TEXT}` | Clicks the first row of a list that contains TEXT |
