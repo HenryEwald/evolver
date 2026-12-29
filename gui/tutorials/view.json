@@ -87,7 +87,7 @@
       "kind": "try",
       "title": "Cut it open",
       "target": "control:evolve.sectionHudButton",
-      "text": "Choose Section plane in the viewport controls, and then X in the panel that opens. The part of the surface on one side of the plane is hidden. Drag the arrow to move the cut.",
+      "text": "Choose Standard views, and then Isometric, to see the surface at an angle. Then choose Section plane in the viewport controls, and X in the panel that opens. The part of the surface on one side of the plane is hidden. Drag the arrow to move the cut.",
       "hints": [
         "Section plane is in the strip at the bottom of the viewport, and in the View menu.",
         "The plane cuts nothing until you choose a direction or drag its arrow. Flip in the panel keeps the other side."

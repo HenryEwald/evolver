@@ -6475,6 +6475,51 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Status: open
 
+### FIX-499: ui_act cannot trigger an action that is only in a menu
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 55
+- Kind: unusable
+- Class: product
+- Origin: writing the tutorial `view`
+- Tried: `ui_act` on Save view, which had no button.
+- Observed: the action could not be triggered.
+- Expected: an agent can use a command that the user can choose in a menu.
+- Workaround: none in general; Save view is now also an action of the viewport.
+- Session: Claude Code, 2026-12-29 (Learn Task 55)
+- Triage: noted by the first Task 55 session; the exact reply was not kept. Repeat it before a fix.
+- Status: open
+
+### FIX-498: Section plane help says turning it on sends clip_view on, but nothing is cut yet
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 55
+- Kind: wrong-doc
+- Class: product
+- Origin: writing the tutorial `view`
+- Tried: Section plane in the viewport controls, without choosing a direction.
+- Observed: the panel opens; the surface is cut only after a direction is chosen or the arrow is dragged.
+- Expected: the help entry says when the cut starts.
+- Workaround: choose X, Y or Z in the panel.
+- Session: Claude Code, 2026-12-29 (Learn Task 55)
+- Triage: `gui/help/controls.json`, the entry whose related control is `display.clip_view`.
+- Status: open
+
+### FIX-497: Help of the camera controls says they send view_matrix
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 55
+- Kind: wrong-doc
+- Class: product
+- Origin: writing the tutorial `view`
+- Tried: compared the entries of Fit, Home, Standard views and the viewport in `gui/help/controls.json` with `Viewport::commitCamera` (`gui/viewport.cpp`).
+- Observed: the entries say the final camera is sent as `view_matrix` assignments that appear in History. Moving the camera sends nothing; the engine gets the camera only before a command that reads its view.
+- Expected: the entries say that nothing is sent when the camera moves.
+- Workaround: none needed; only the text is wrong.
+- Session: Claude Code, 2026-12-29 (Learn Task 55)
+- Triage: about 20 entries; search the catalog for `view_matrix`. Their `command` fields need the same check.
+- Status: open
+
 ### FIX-496: manual_lookup does not find the user guide sections that control help names
 
 - Date: 2026-12-29
