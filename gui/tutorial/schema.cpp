@@ -125,6 +125,7 @@ QJsonObject schema()
                                    {"choices", QJsonObject{{"type", "array"}, {"minItems", 2}, {"uniqueItems", true},
                                                            {"items", QJsonObject{{"enum", array(directions())}}}}},
                                    {"tolerance", QJsonObject{{"type", "number"}, {"minimum", 0}}},
+                                   {"digits", QJsonObject{{"type", "integer"}, {"minimum", 1}, {"maximum", 15}}},
                                    {"run", QJsonObject{{"enum", QJsonArray{"engine.runSucceeded", "engine.stepSucceeded", "engine.commandSucceeded"}}}},
                                    {"explain", QJsonObject{{"type", "object"}, {"minProperties", 1}, {"additionalProperties", false},
                                                            {"properties", QJsonObject{{"decrease", text("")}, {"increase", text("")}, {"unchanged", text("")}}}}},

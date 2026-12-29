@@ -39205,6 +39205,26 @@
       "since": "D-258"
     },
     {
+      "id": "global.tutorialOpen.converge",
+      "object": "tutorialOpen.converge",
+      "workspace": "global",
+      "title": "Run to convergence",
+      "short": "Open the tutorial: Run to convergence",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"Run to convergence\". See why an energy that looks settled may not be, and let the engine decide when to stop.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.tutorialOpen.design-tour",
       "object": "tutorialOpen.design-tour",
       "workspace": "global",
@@ -39437,6 +39457,26 @@
       ],
       "act": "trigger",
       "how": "Choose it in Learn. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.refine",
+      "object": "tutorialOpen.refine",
+      "workspace": "global",
+      "title": "Refine and clean a mesh",
+      "short": "Open the tutorial: Refine and clean a mesh",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"Refine and clean a mesh\". Compare the energy on three meshes, then remove the short edges that refinement leaves.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],

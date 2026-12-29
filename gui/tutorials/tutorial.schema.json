@@ -723,6 +723,11 @@
                     "type": "array",
                     "uniqueItems": true
                 },
+                "digits": {
+                    "maximum": 15,
+                    "minimum": 1,
+                    "type": "integer"
+                },
                 "discussion": {
                     "description": "Shown after a wrong prediction, before the retry.",
                     "minLength": 1,

@@ -6475,6 +6475,22 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Status: open
 
+### FIX-482: The coach card cuts off "Reveal answer" on a step after a short help label
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 29
+- Kind: broken
+- Class: product
+- Origin: Tutorial coach card
+- Tried: Route learn-walk-first, lesson converge, step 2 (picture `converge-02-predict.png`), in two runs.
+- Observed: The third footer button reads "eal ans"; its label is wider than the button. The same step kind in evolve-predict shows it whole.
+- Expected: The whole label.
+- Error text: none
+- Workaround: none needed; the button is there and Hint and Record prediction are whole
+- Session: Claude Code, 2026-12-29 (Learn Task 29)
+- Triage: not examined. `Card::setHelp` changes the text of buttons that are already laid out. Not known whether the label corrects itself after a moment.
+- Status: open
+
 ### FIX-481: Make it a Tube wall can clear the check and still leave the wall out of the model
 
 - Date: 2026-12-29

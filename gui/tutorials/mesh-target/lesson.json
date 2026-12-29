@@ -21,6 +21,7 @@
     "design.meshTargetCap",
     "evolve.refine"
   ],
+  "prerequisites": ["refine"],
   "practice": {
     "design": "gas-in-tank.evfd"
   },

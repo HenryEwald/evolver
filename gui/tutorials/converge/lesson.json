@@ -1,0 +1,193 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "converge",
+  "title": "Run to convergence",
+  "summary": "See why an energy that looks settled may not be, and let the engine decide when to stop.",
+  "objective": "Tell an energy that has settled from one that is only changing slowly.",
+  "requires": "Start opens a practice drop in the live session, replacing the current model, or uses the model you have open after saving a checkpoint.",
+  "result": "A run that ended because the energy settled, not because it reached its limit.",
+  "category": "tool",
+  "group": "Run and solve",
+  "icon": "target",
+  "level": "intermediate",
+  "minutes": 6,
+  "skills": [
+    "run-to-convergence"
+  ],
+  "tools": [
+    "evolve.solverConvergeRun",
+    "evolve.solverConvergeTolerance",
+    "evolve.solverConvergeLimit",
+    "evolve.converge"
+  ],
+  "prerequisites": [
+    "evolve-first-run"
+  ],
+  "runs_on": [
+    "practice",
+    "own"
+  ],
+  "practice": {
+    "model": "mound.fe"
+  },
+  "modules": [
+    "watch",
+    "predict",
+    "converge",
+    "settle",
+    "meaning",
+    "recap"
+  ],
+  "library": {
+    "watch": {
+      "workspace": "Evolve",
+      "kind": "action",
+      "title": "Watch the energy",
+      "text": "The energy now is {value:total_energy|6}. Choose Run with the count at 10, and read the energy column in the console. Look at how little the last iterations change it.",
+      "target": "evolve.run",
+      "complete": "engine.runSucceeded",
+      "requires": "model",
+      "hints": [
+        "Run is on the Workflow toolbar. F5 runs from the keyboard."
+      ],
+      "manual": {
+        "page": "single.htm#g",
+        "label": "the g command"
+      },
+      "success": "The energy is {value:total_energy|6}. One iteration near the end changes it only a little, which is easy to mistake for a settled surface."
+    },
+    "predict": {
+      "workspace": "Evolve",
+      "kind": "predict",
+      "title": "Predict ten more",
+      "text": "Will ten more iterations change the fourth digit of the energy? Record what you expect, then choose Run with the count at 10. A change of less than half a unit in the fourth digit counts as unchanged.",
+      "target": "evolve.run",
+      "complete": "prediction.explained",
+      "predict": {
+        "value": "total_energy",
+        "label": "Total energy",
+        "question": "To four digits, ten more iterations make the total energy...",
+        "choices": [
+          "decrease",
+          "unchanged",
+          "increase"
+        ],
+        "digits": 4,
+        "run": "engine.runSucceeded",
+        "explain": {
+          "decrease": "Small changes add up: each iteration takes off a little, and ten of them reach the fourth digit. The surface was slow, not settled.",
+          "unchanged": "Ten iterations do not reach the fourth digit, so this energy is settled to about four digits. Later digits can still move.",
+          "increase": "The energy went up. That happens when the step is too large, or when the volume is still being corrected."
+        },
+        "discussion": "Compare the change of one iteration with half a unit in the fourth digit, then multiply it by ten. Choose Predict again and run once more."
+      },
+      "hints": [
+        "Read the last two energies in the console. What is their difference, and what is ten times that?"
+      ],
+      "manual": {
+        "page": "single.htm#g",
+        "label": "the g command"
+      },
+      "solution": "For the practice drop the energy decreases: every iteration still lowers it, and ten of them change the fourth digit."
+    },
+    "converge": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Let the engine watch",
+      "text": "Open the Evolution panel and find Run to convergence. It iterates until one iteration changes the energy by less than Energy change below, or until Iteration limit. Leave both fields as they are and choose Run to convergence.",
+      "target": "control:evolve.solverConvergeRun",
+      "hints": [
+        "The panel rail in Evolve opens the Evolution panel.",
+        "The two fields start at 1e-8 and 200."
+      ],
+      "manual": {
+        "page": "commands.htm#do",
+        "label": "the do loop it sends"
+      },
+      "try": {
+        "goal": "One finished run to convergence.",
+        "criteria": [
+          {
+            "label": "Run to convergence finished",
+            "event": "engine.commandSucceeded",
+            "command": "gui_converge_steps",
+            "wrong": "No Run to convergence has finished on this step yet."
+          }
+        ]
+      },
+      "success": "It ran {value:parameters[gui_converge_steps].value} iterations, and the last one changed the energy by {value:sqrt((parameters[gui_converge_previous].value - total_energy)^2)|3}. If that is more than the number in Energy change below, the limit stopped the run, not the energy."
+    },
+    "settle": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Make the energy stop it",
+      "text": "A run that ends at its limit has not converged. Set Iteration limit to 2000 and choose Run to convergence again. It goes on from where the surface is now.",
+      "target": "control:evolve.solverConvergeRun",
+      "hints": [
+        "Iteration limit is above the Run to convergence button in the Evolution panel.",
+        "On your own model, choose a change that is small beside your energy. Energy change below also takes an expression, such as abs(total_energy)*1e-8.",
+        "If a large model takes too long, Stop ends the run safely."
+      ],
+      "manual": {
+        "page": "commands.htm#do",
+        "label": "the do loop it sends"
+      },
+      "try": {
+        "goal": "A last iteration that changes the energy by less than one part in 100 million.",
+        "criteria": [
+          {
+            "label": "Run to convergence finished",
+            "event": "engine.commandSucceeded",
+            "command": "gui_converge_steps",
+            "wrong": "No Run to convergence has finished on this step yet."
+          },
+          {
+            "label": "Last change beside the energy",
+            "value": "sqrt((parameters[gui_converge_previous].value - total_energy)^2) / sqrt(total_energy^2)",
+            "below": 1e-08,
+            "wrong": "The last iteration still changed the energy by {value} of its size. Raise Iteration limit, or lower Energy change below, and run again."
+          }
+        ]
+      },
+      "success": "This run took {value:parameters[gui_converge_steps].value} iterations and its last change was {value:sqrt((parameters[gui_converge_previous].value - total_energy)^2)|3}. The energy is {value:total_energy|8}.",
+      "annotations": [
+        {
+          "target": "control:evolve.solverConvergeLimit",
+          "label": "Iteration limit",
+          "text": "Set it to 2000."
+        }
+      ]
+    },
+    "meaning": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "What it proves",
+      "text": "The run stopped because one iteration changed the energy very little.",
+      "quiz": {
+        "type": "single",
+        "question": "What do you know now?",
+        "choices": [
+          {
+            "text": "On this mesh, more iterations of this kind will hardly change the energy.",
+            "correct": true
+          },
+          {
+            "text": "The energy is the exact answer for the real drop.",
+            "feedback": "The mesh is made of flat triangles. A finer mesh can give another energy, which only refinement shows."
+          },
+          {
+            "text": "The surface is stable.",
+            "feedback": "A small change also happens at a balance point that is not a minimum. The Hessian tools test stability."
+          }
+        ],
+        "explanation": "Convergence is about one mesh and one method. The error of the mesh, and stability, need their own checks."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Settled, not only slow",
+      "text": "You let the energy end the run and checked that the limit did not. Next, Refine and clean a mesh shows how much of the energy comes from the mesh itself."
+    }
+  }
+}

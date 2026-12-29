@@ -385,6 +385,9 @@ that is not published, or a body volume the engine marks as not current, gives
   from the snapshot the engine published before the run and the first one after
   it, and quotes both strings. The lesson never sends `print` or `recalc`.
   A change of at most `tolerance` (absolute) counts as `unchanged`.
+- `digits` (1 to 15) in place of `tolerance` counts a change of at most half a unit
+  in that significant digit of the value before the run as `unchanged`. Use it in a
+  lesson that runs on the learner's own model.
 - A matching prediction shows the comparison and `explain` for the direction
   the engine reported, then Continue. A wrong one shows `discussion` and
   Predict again; the step is not done until a run matches. Reveal answer shows

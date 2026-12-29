@@ -1,0 +1,157 @@
+{
+  "lesson": "refine",
+  "steps": {
+    "first": {
+      "do": [
+        {
+          "act": "evolve.solverConvergeRun"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        },
+        {
+          "console": "mesh1_energy := total_energy"
+        }
+      ],
+      "expect": {
+        "total_energy": {
+          "equals": 4.03566,
+          "tolerance": 1e-05
+        }
+      }
+    },
+    "second": {
+      "before": [
+        {
+          "act": "evolve.solverConvergeRun"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        },
+        {
+          "console": "mesh2_energy := total_energy"
+        }
+      ],
+      "do": [
+        {
+          "act": "evolve.refine"
+        },
+        {
+          "wait": "engine.refineSucceeded",
+          "seconds": 30
+        },
+        {
+          "act": "evolve.solverConvergeRun"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        },
+        {
+          "console": "mesh2_energy := total_energy"
+        }
+      ],
+      "expect": {
+        "counts.facets": 84
+      }
+    },
+    "expect": {
+      "do": [
+        {
+          "answer": "clearly smaller"
+        }
+      ]
+    },
+    "third": {
+      "do": [
+        {
+          "act": "evolve.refine"
+        },
+        {
+          "wait": "engine.refineSucceeded",
+          "seconds": 30
+        },
+        {
+          "act": "evolve.solverConvergeRun"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        },
+        {
+          "console": "mesh3_energy := total_energy"
+        }
+      ],
+      "expect": {
+        "counts.facets": 324,
+        "parameters[mesh3_energy].value": {
+          "below": 3.86
+        },
+        "sqrt((parameters[mesh3_energy].value - parameters[mesh2_energy].value)^2) / sqrt((parameters[mesh2_energy].value - parameters[mesh1_energy].value)^2)": {
+          "below": 0.25
+        }
+      }
+    },
+    "equiangulate": {
+      "do": [
+        {
+          "act": "evolve.meshEquiangulateWhole"
+        }
+      ]
+    },
+    "average": {
+      "do": [
+        {
+          "act": "evolve.meshAverageWhole"
+        }
+      ]
+    },
+    "clean": {
+      "before": [
+        {
+          "console": "shortest_edge := min(edges, length); average_edge := avg(edges, length)"
+        }
+      ],
+      "do": [
+        {
+          "act": "evolve.meshWeedField",
+          "value": "0.55*average_edge"
+        },
+        {
+          "act": "evolve.meshWeedApply"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        },
+        {
+          "console": "shortest_edge := min(edges, length); average_edge := avg(edges, length)"
+        }
+      ],
+      "expect": {
+        "parameters[shortest_edge].value": {
+          "above": 0.1
+        }
+      }
+    },
+    "settle": {
+      "do": [
+        {
+          "act": "evolve.solverConvergeRun"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ],
+      "expect": {
+        "total_energy": {
+          "equals": 3.848,
+          "tolerance": 0.002
+        }
+      }
+    }
+  }
+}

@@ -53,7 +53,7 @@ QString directionText(const QString &d)
 PredictDef parsePredict(const QJsonObject &o, const ErrorFn &error)
 {
     PredictDef p;
-    unknownKeys(o, {"value", "label", "question", "choices", "tolerance", "run", "explain", "discussion", "retry"}, "predict.", error);
+    unknownKeys(o, {"value", "label", "question", "choices", "tolerance", "digits", "run", "explain", "discussion", "retry"}, "predict.", error);
     p.value = o.value("value").toString("total_energy");
     if (p.value.trimmed().isEmpty()) error("predict.value", "must name a published state value, e.g. total_energy");
     p.label = o.value("label").toString(p.value == "total_energy" ? QString("Total energy") : p.value);
@@ -74,6 +74,11 @@ PredictDef parsePredict(const QJsonObject &o, const ErrorFn &error)
     if (!tol.isUndefined() && (!tol.isDouble() || tol.toDouble() < 0))
         error("predict.tolerance", "must be a number of at least 0 (absolute, in the value's units)");
     p.tolerance = tol.toDouble(0);
+    const auto digits = o.value("digits");
+    p.digits = digits.toInt(0);
+    if (!digits.isUndefined() && (!digits.isDouble() || digits.toDouble() != p.digits || p.digits < 1 || p.digits > 15))
+        error("predict.digits", "must be a whole number from 1 to 15 (significant digits)");
+    else if (p.digits && !tol.isUndefined()) error("predict.digits", "use either digits or tolerance");
     p.run = o.value("run").toString("engine.runSucceeded");
     if (!observedEvents.contains(p.run))
         error("predict.run", "must be engine.runSucceeded, engine.stepSucceeded or engine.commandSucceeded");
@@ -105,7 +110,9 @@ PredictionResult judgePrediction(const PredictDef &p, const QString &predicted, 
         return r;
     }
     r.delta = a - b;
-    r.observed = std::abs(r.delta) <= p.tolerance ? "unchanged" : r.delta < 0 ? "decrease" : "increase";
+    // Digits follow the size of the value, so they also fit a learner's own model.
+    const double tolerance = p.digits && b != 0 ? 0.5 * std::pow(10.0, std::floor(std::log10(std::abs(b))) - p.digits + 1) : p.tolerance;
+    r.observed = std::abs(r.delta) <= tolerance ? "unchanged" : r.delta < 0 ? "decrease" : "increase";
     const QString change = r.observed == "unchanged"
                                ? QString("it stayed the same")
                                : QString("it %1 by %2").arg(r.observed == "decrease" ? "decreased" : "increased")

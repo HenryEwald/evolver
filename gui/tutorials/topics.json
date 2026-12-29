@@ -12,6 +12,9 @@
     "run-iterations": "You can take one iteration, run several and find each command in History.",
     "predict-energy": "You can read the total energy and predict how an iteration or a refinement changes it.",
     "refine-and-run": "You can refine and evolve a surface without step-by-step labels.",
+    "run-to-convergence": "You can run until the energy settles and tell that from reaching the iteration limit.",
+    "compare-meshes": "You can compare energies on three meshes and judge how much comes from the mesh.",
+    "clean-mesh": "You can equiangulate, average and remove short edges without changing the answer.",
     "find-design-tools": "You can find the ribbon, the browser, the properties and the apply controls in Design.",
     "design-to-engine": "You can take a design through its generated datafile into the live engine.",
     "complete-datafile": "You can complete the declarations of a datafile and check it in a disposable engine.",
@@ -78,8 +81,8 @@
       "id": "trust",
       "title": "Results you can trust",
       "summary": "Mesh, convergence and stability.",
-      "lessons": [],
-      "planned": ["converge", "refine", "fix-refine", "stability", "hessian-step", "eigenmodes"]
+      "lessons": ["converge", "refine"],
+      "planned": ["fix-refine", "stability", "hessian-step", "eigenmodes"]
     },
     {
       "id": "files",

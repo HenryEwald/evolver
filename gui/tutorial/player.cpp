@@ -1345,6 +1345,7 @@ void Player::commandFinished(const QString &outcome)
         if (isStepCommand(QString(), runCommand_)) seen_ << "engine.stepSucceeded\t" + runCommand_;
         if (isRunCommand(QString(), runCommand_)) seen_ << "engine.runSucceeded\t" + runCommand_;
         if (isLoadCommand(QString(), runCommand_)) seen_ << "model.loaded\t" + runCommand_;
+        if (classifyCommand(QString(), runCommand_).event == "engine.refineSucceeded") seen_ << "engine.refineSucceeded\t" + runCommand_;
         if (eventSeen) {
             // The outcomes of a step that waits for none of them, such as a try step.
             const QString event = classifyCommand(QString(), runCommand_).event;

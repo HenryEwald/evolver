@@ -35,6 +35,7 @@ struct PredictDef {
     QString question;                 // asked above the choices
     QStringList choices;              // directions offered, in order
     double tolerance = 0;             // |after - before| <= tolerance counts as unchanged
+    int digits = 0;                   // or half a unit in this significant digit of the value before
     QString run;                      // the observed operation: an engine.* event
     QHash<QString, QString> explain;  // by observed direction: why it moved that way
     QString discussion;               // shown after a wrong prediction, before the retry

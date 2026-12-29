@@ -43,6 +43,10 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/cavity/empty.evfd
     tutorials/cavity/box.stl
     tutorials/cavity/leak.stl
+    tutorials/converge/lesson.json
+    tutorials/converge/mound.fe
+    tutorials/refine/lesson.json
+    tutorials/refine/mound.fe
     tutorials/fix-gen/lesson.json
     tutorials/fix-gen/too-big.evfd
     tutorials/fix-wall/lesson.json
