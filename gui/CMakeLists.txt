@@ -612,6 +612,7 @@ if (EVOLVER_BUILD_MCP)
   qt_add_resources(evolver-mcp fluid-templates-mcp PREFIX "/fluid" BASE fluid FILES ${EVOLVER_FLUID_TEMPLATES})
   # D-297 Task 50: the Learn resources read the bundled tutorials and the control help (the GUI hosts have both).
   target_sources(evolver-mcp PRIVATE learn/index.cpp learn/search.cpp learn/draft.cpp learn/stepchoices.cpp learn/quickguide.cpp help/controlhelp.cpp
+    learn/advice.cpp learn/exercisemake.cpp learn/package.cpp
     ide/manualindex.cpp ide/fekeywords.cpp
     tutorial/lesson.cpp tutorial/exercise.cpp tutorial/practice.cpp tutorial/activity.cpp)
   qt_add_resources(evolver-mcp tutorials-mcp PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})

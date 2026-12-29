@@ -6,6 +6,7 @@
 // has none, and every assist tool then answers "requires an attached GUI
 // session". Everything here runs on the GUI thread and changes nothing but
 // the overlay.
+#include "learn/advice.h"
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QStringList>
@@ -68,6 +69,9 @@ public:
     // when there is none.
     virtual QString runningTutorial() const { return {}; }
     virtual QString tutorialLibrary() const { return {}; }
+    // D-297 Task 52: which controls the app has now and which values it
+    // publishes, for lesson_draft; without a function that is not checked.
+    virtual Learn::AdviceApp lessonApp() { return {}; }
     virtual QString lessonGuard(const QString &id) { Q_UNUSED(id); return {}; }
     // D-258 Task 18: the Editor (gui/assist/editorassist.h has the replies).
     // Each returns {error} when it refuses; the default host has no Editor.

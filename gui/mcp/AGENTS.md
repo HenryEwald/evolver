@@ -75,7 +75,9 @@ Use the existing ActionSpec registry rather than duplicating actions.
 9. Learn resources (`resources_learn.cpp`, D-297): a new lesson field that
    holds an answer must not pass `withoutAnswers`. Suite `mcpLearn`. The Learn
    tools are in `tools_learn.cpp`; `learn_search` replies stay within 4 KB
-   (suite `mcpLearnSearch`).
+   (suite `mcpLearnSearch`). `lesson_draft` (suite `mcpLessonDraft`) reads an
+   agent's lesson with `agentDraft`; use that for any tool that takes one, since
+   it holds the limits and refuses files that can run other programs.
 10. Fix ledger: when an agent finds a tool, control or feature broken or
    unusable, it records it with `issue_record` (or by editing
    `planning/gui/fix-ledger.md` in the repository) instead of fixing it in

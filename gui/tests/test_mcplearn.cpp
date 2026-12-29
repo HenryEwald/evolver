@@ -2,6 +2,7 @@
 #include "learnquestions.h"
 #include "help/controlhelp.h"
 #include "ide/manualindex.h"
+#include "learn/advice.h"
 #include "learn/draft.h"
 #include "learn/index.h"
 #include "mcp/assisthost.h"
@@ -310,4 +311,152 @@ UNIT_SUITE(mcpLearnSearch)
                 && own.structured.value("truncated").toBool() && bytes(own) <= LearnSearchBytes,
             QString("the user's tutorials are found: %1 in %2 bytes").arg(list.size()).arg(bytes(own)));
     u.check(matches(headless, {{"query", "quokka"}}).isEmpty(), "but not without a window");
+}
+
+// D-297 Task 52: lesson_draft, with and without a desktop window.
+UNIT_SUITE(mcpLessonDraft)
+{
+    using namespace Mcp;
+    struct Host : AssistHost {
+        Learn::AdviceApp lessonApp() override
+        {
+            Learn::AdviceApp app;
+            app.found = [](const QString &target) { return target != "evolve.refine"; };
+            app.published = [](const QString &path) { return path == "total_energy" ? std::optional<QString>("6") : std::nullopt; };
+            return app;
+        }
+        QJsonObject snapshot(int) override { return {}; }
+        QJsonObject describe(const QStringList &) override { return {}; }
+        QJsonObject highlight(const QStringList &, bool, int) override { return {}; }
+        QJsonObject callout(const QString &, const QString &, const QString &, const QString &, int) override { return {}; }
+        void clear(int) override {}
+        QJsonObject manual(const QString &, int) override { return {}; }
+    } host;
+    ToolRegistry headless, attached;   // with the toolsets a server has by default
+    registerLearnTools(headless, nullptr, {});
+    registerLearnTools(attached, &host, {});
+    const auto *spec = headless.find("lesson_draft");
+    u.check(spec && spec->readOnly && effect("lesson_draft", {}) == Effect::Inspect, "a read-only tool of effect Inspect, also without a window");
+    if (!spec) return;
+    auto run = [](const ToolRegistry &r, const QJsonObject &lesson, const QJsonObject &files = {}) {
+        ToolResult out;
+        r.find("lesson_draft")->handler({{"lesson", lesson}, {"files", files}}, ToolContext{}, [&](const ToolResult &x) { out = x; });
+        return out;
+    };
+    auto problem = [](const ToolResult &r, const QString &step, const QString &field) {
+        for (const auto v : r.structured.value("problems").toArray())
+            if (v.toObject().value("step") == step && v.toObject().value("field") == field) return v.toObject();
+        return QJsonObject();
+    };
+    auto show = [](const ToolResult &r) { return r.summary + " " + QString::fromUtf8(QJsonDocument(r.structured).toJson(QJsonDocument::Compact)).left(700); };
+
+    const QJsonObject predict{{"kind", "predict"}, {"title", "Predict"}, {"text", "Choose, then run."}, {"workspace", "Evolve"},
+                              {"target", "evolve.run"}, {"complete", "prediction.explained"},
+                              {"predict", QJsonObject{{"value", "total_energy"}, {"question", "The energy will"}, {"run", "engine.runSucceeded"},
+                                                      {"choices", QJsonArray{"decrease", "increase"}}, {"discussion", "What held it up?"},
+                                                      {"explain", QJsonObject{{"decrease", "It goes down."}, {"increase", "It does not."}}}}}};
+    const QJsonObject recap{{"kind", "recap"}, {"title", "Done"}, {"text", "You ran it. Refine next."}, {"complete", "continue"}};
+    auto lessonOf = [&](const QJsonObject &first, const QJsonValue &practice) {
+        QJsonObject o{{"format_version", 3}, {"kind", "evolver-tutorial"}, {"id", "made"}, {"title", "Made for you"},
+                      {"modules", QJsonArray{"one", "end"}}, {"library", QJsonObject{{"one", first}, {"end", recap}}}};
+        if (!practice.isUndefined()) o.insert("practice", practice);
+        return o;
+    };
+    auto with = [](QJsonObject o, const QString &key, const QJsonValue &v) { o.insert(key, v); return o; };
+    const QString cube = "vertices\n1 0 0 0\n";
+    const QJsonObject model{{"model", "drop.fe"}};
+    const auto good = lessonOf(predict, model);
+
+    // Good ones, with each kind of practice.
+    const auto fine = run(headless, good, {{"drop.fe", cube}});
+    u.check(!fine.isError && fine.structured.value("passes").toBool() && fine.structured.value("count") == 0
+                && fine.structured.value("not_checked").toArray().size() == 2, "a good lesson passes, and what was not checked is named: " + show(fine));
+    const auto live = run(attached, good, {{"drop.fe", cube}});
+    u.check(live.structured.value("passes").toBool() && live.structured.value("not_checked").toArray().isEmpty(), "with a window all is checked: " + show(live));
+    u.check(run(headless, lessonOf(predict, "evolve-predict")).structured.value("count") == 0, "practice by the id of a bundled tutorial");
+    u.check(run(headless, lessonOf(predict, "own")).structured.value("count") == 0, "practice on the user's own work");
+    Learn::Draft draft;
+    bool refused = true;
+    u.check(agentDraft(lessonOf(predict, "evolve-predict"), {}, &draft, &refused).isEmpty() && !refused && draft.files().size() == 1
+                && draft.files().first().contains("vertices"), "the bundled practice file is in the draft");
+    u.check(agentDraft(lessonOf(predict, "own"), {}, &draft, &refused).isEmpty() && draft.lesson().value("runs_on").toArray() == QJsonArray{"own"}
+                && !draft.lesson().contains("practice"), "own sets runs_on");
+
+    // Each kind of problem has its step, field and fix.
+    struct Case { QString what; QJsonObject lesson; QString step, field, fix; bool blocks; };
+    const QJsonObject own = lessonOf(predict, "own");
+    const QList<Case> cases{
+        {"no title", with(own, "title", ""), "", "title", "a value", true},
+        {"unknown lesson field", with(own, "colour", "red"), "", "colour", "Allowed here: ", true},
+        {"unknown step field", lessonOf(with(predict, "colour", "red"), "own"), "one", "colour", "Allowed here: ", true},
+        {"unknown control", lessonOf(with(predict, "target", "control:no.such"), "own"), "one", "target", "learn_search", true},
+        {"unknown event", lessonOf(with(recap, "complete", "no.event"), "own"), "one", "complete", "engine.runSucceeded", true},
+        {"missing file", good, "", "practice.model", "in files", true},
+        {"unknown practice", lessonOf(predict, "no-such-lesson"), "", "practice", "bundled tutorial", true},
+        {"a level that does not exist", with(own, "level", "expert"), "", "level", "Correct", true},
+        {"long text", lessonOf(with(predict, "text", QString(501, 'a')), "own"), "one", "text", "Shorten", false},
+        {"no text", lessonOf(with(predict, "text", ""), "own"), "one", "text", "", true},
+        {"no recap", with(own, "modules", QJsonArray{"one"}), "", "modules", "End with a recap", false},
+        {"nothing decided", with(own, "modules", QJsonArray{"end"}), "", "modules", "Add a Try", false},
+        {"another file's step", with(own, "modules", QJsonArray{"common.json#search.find"}), "", "modules", "library", true},
+        {"old format", with(own, "format_version", 9), "", "format_version", "format_version to 3", true},
+    };
+    for (const auto &c : cases) {
+        const auto r = run(headless, c.lesson);
+        const auto p = problem(r, c.step, c.field);
+        const bool complete = !p.isEmpty() && !p.value("problem").toString().isEmpty() && !p.value("fix").toString().isEmpty();
+        u.check(!r.isError && complete && p.value("fix").toString().contains(c.fix) && (!c.blocks || !r.structured.value("passes").toBool(true))
+                    && (c.what == "no text" || p.value("blocks").toBool() == c.blocks), c.what + ": " + show(r));
+    }
+    const QJsonObject tryStep{{"kind", "try"}, {"title", "Try"}, {"text", "Refine."}, {"workspace", "Evolve"}, {"target", "evolve.refine"},
+                              {"try", QJsonObject{{"criteria", QJsonArray{QJsonObject{{"label", "Area"}, {"value", "total_area"}, {"equals", 1}, {"tolerance", 1}}}}}}};
+    const auto now = run(attached, lessonOf(tryStep, "own"));
+    u.check(problem(now, "one", "target").value("fix").toString().startsWith("Open its panel")
+                && problem(now, "one", "try.criteria[0].value").value("problem").toString().contains("total_area is not published")
+                && !problem(now, "one", "target").value("blocks").toBool(true), "a control not found and a value not published are advice: " + show(now));
+    const auto blind = run(headless, lessonOf(tryStep, "own"));
+    u.check(problem(blind, "one", "target").isEmpty() && blind.structured.value("not_checked").toArray().size() == 2, "neither without a window");
+
+    // Exercises: a solution that fails, and what an edit or a blank brings in.
+    auto blank = [&](const QString &solution, const QJsonArray &edits = {}) {
+        QJsonObject exercise{{"document", "blanks.fe"},
+                             {"blanks", QJsonArray{QJsonObject{{"id", "gap"}, {"label", "Gap"}, {"solution", solution},
+                                                               {"check", QJsonObject{{"type", "token"}, {"accept", QJsonArray{"3"}}}}}}}};
+        if (!edits.isEmpty()) exercise.insert("edits", edits);
+        return lessonOf({{"kind", "blank"}, {"title", "Fill in"}, {"text", "Type it."}, {"workspace", "Editor"},
+                         {"complete", "exercise.passed"}, {"exercise", exercise}}, "own");
+    };
+    const QJsonObject gaps{{"blanks.fe", "vertices\n1 0 0 {{blank:gap}}\n// end\n"}};
+    const auto wrong = run(headless, blank("4"), gaps);
+    u.check(problem(wrong, "one", "exercise.blanks[0].solution").value("fix").toString().contains("accepted"), "a solution that does not pass: " + show(wrong));
+    const auto right = run(headless, blank("3"), gaps);
+    u.check(right.structured.value("passes").toBool() && QJsonDocument(right.structured).toJson().contains("not run in the engine"),
+            "an exercise passes, and the engine check is named as left out: " + show(right));
+    u.check(run(headless, blank("system \"x\""), gaps).isError, "a solution that runs a program is refused");
+    u.check(run(headless, blank("3", {QJsonObject{{"find", "// end"}, {"replace", "exec \"x\""}}}), gaps).isError, "so is an edit");
+
+    // Files.
+    const auto evil = run(headless, good, {{"drop.fe", cube + "read\nsystem \"calc\"\n"}});
+    u.check(evil.isError && evil.summary.contains("system (line 4)"), "a datafile with system is refused: " + evil.summary);
+    u.check(run(headless, good, {{"drop.fe", cube + "read\nlist vertices | \"more\"\n"}}).isError && run(headless, good, {{"drop.evfd", "exec \"x\""}}).isError
+                && !run(headless, good, {{"drop.fe", cube + "// system\n"}}).isError, "a pipe and exec too, a comment not");
+    for (const QString name : {"../drop.fe", "C:/drop.fe", "/drop.fe", "drop.cmd", "nul.fe", ""})
+        u.check(run(headless, good, {{name, cube}}).isError, "refused name: " + name);
+    u.check(run(headless, good, {{"a.fe", cube}, {"A.FE", cube}}).isError && run(headless, good, {{"a.fe", 5}}).isError
+                && run(headless, lessonOf(predict, "evolve-predict"), {{"cube.fe", cube}, {"fixtures/cube.fe", cube}}).isError,
+            "two of one name and a file that is not text are refused");
+    QJsonObject five;
+    for (int i = 0; i < 5; ++i) five.insert(QString("%1.fe").arg(i), cube);
+    u.check(run(headless, good, five).isError && run(headless, good, {{"drop.fe", QString(AgentFileBytes + 1, 'a')}}).isError
+                && run(headless, with(good, "summary", QString(AgentLessonBytes, 'a'))).isError, "a fifth file, a large file and a large lesson are refused");
+    u.check(!run(headless, lessonOf(predict, QJsonObject{{"model", ":/tutorials/fixtures/cube.fe"}})).structured.value("passes").toBool(true)
+                && !run(headless, lessonOf(predict, QJsonObject{{"model", QStringLiteral(EVOLVER_SOURCE_ROOT "/fe/cube.fe")}})).structured.value("passes").toBool(true),
+            "a lesson reads no other file");
+
+    // Many problems: the list is cut, blocking ones first.
+    QJsonObject bad = predict;
+    for (int i = 0; i < 40; ++i) bad.insert(QString("wrong%1").arg(i), 1);
+    const auto many = run(headless, with(lessonOf(bad, "own"), "modules", QJsonArray{"one"}));
+    u.check(many.structured.value("problems").toArray().size() == AgentProblems && many.structured.value("count").toInt() == 41
+                && many.structured.value("problems").toArray().last().toObject().value("blocks").toBool(), "30 of 41 problems are listed: " + many.summary);
 }

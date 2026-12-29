@@ -3118,6 +3118,15 @@ with the resource address to read, and `truncated` when more matched. Without th
 desktop app it reads the manual from `doc/` at the first search that needs it;
 with the app it also finds the user's own tutorials. Suite `mcpLearnSearch`.
 
+`lesson_draft` (same file, core toolset) checks a lesson an agent wrote with the
+maker's own checks (`Learn::advise`) and returns each problem with its step,
+field and fix. `lesson` is at most 64 KB; `files` maps at most four `.fe` or
+`.evfd` names to text of at most 256 KB each. `practice` may also be the id of a
+bundled tutorial, whose practice file is then used, or `own`. A file or exercise
+that can start another program is refused, and no other file is read. With the
+app attached it also checks that controls can be found and values are published;
+`not_checked` lists what was left out. Suite `mcpLessonDraft`.
+
 Attached changes follow the Agent dock level. Explain blocks document changes,
 engine commands and writes. Ask requires one approved step per invocation,
 including repeated calls. Send the complete arguments in each step and add

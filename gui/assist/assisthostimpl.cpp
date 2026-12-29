@@ -440,6 +440,8 @@ public:
         return shell_.tutorial ? shell_.tutorial->practiceRoot + "/library" : QString();
     }
 
+    Learn::AdviceApp lessonApp() override { return shell_.adviceApp(); }
+
     QString lessonGuard(const QString &id) override
     {
         if (!shell_.tutorial) return {};

@@ -29,7 +29,7 @@ namespace Authoring { class EditorDocument; class DisposableValidation; struct F
 namespace Fluid { class SeedSweepRunner; }
 namespace Ide { class EditorWorkspace; }
 namespace Tutorial { class Player; }
-namespace Learn { class Index; class LearnWindow; class MakerDock; class RecordStage; }
+namespace Learn { struct AdviceApp; class Index; class LearnWindow; class MakerDock; class RecordStage; }
 namespace Help { class HelpFilter; }
 namespace Settings { struct Spec; }
 namespace Assist { class AgentOverlay; class ChatQueue; }
@@ -559,6 +559,7 @@ public:
     QString makerCommand;   // the author's command that runs now
     void makerCommandFinished(const QString &outcome);
     Learn::MakerDock *maker();
+    Learn::AdviceApp adviceApp();   // the controls and values a tutorial's check can ask for
     void keepMakerColumn();   // a workspace puts its own panels below it
     bool openLearnLink(const QString &url);
     // D-297 Task 24: opens in Learn the details of the guide for this notice;

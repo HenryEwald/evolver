@@ -164,6 +164,20 @@ void Shell::keepMakerColumn()
     resizeDocks({makerDock}, {width}, Qt::Horizontal);
 }
 
+Learn::AdviceApp Shell::adviceApp()
+{
+    Learn::AdviceApp app;
+    app.found = [this](const QString &target) {
+        if (const QString id = Tutorial::controlTarget(target); !id.isEmpty()) return Help::locate(this, QString(), id).widget != nullptr;
+        const auto *info = Tutorial::findTarget(target);
+        QWidget *hidden = nullptr;
+        return !info || !info->dock.isEmpty() || Tutorial::Coach::namedTarget(this, info->objectName, false, &hidden) || hidden
+            || findChild<QAction *>(info->objectName);   // a toolbar or menu command has no named widget
+    };
+    if (tutorial) app.published = [this](const QString &path) { return tutorial->publishedValues()(path); };
+    return app;
+}
+
 Learn::MakerDock *Shell::maker()
 {
     if (!makerDock) {
@@ -178,14 +192,7 @@ Learn::MakerDock *Shell::maker()
         makerDock->picker = new Learn::Picker(pick, makerDock);
         makerDock->picker->leaveOut = makerDock;
         makerDock->published = [this] { return engine && engine->haveState ? engine->stateValues : QJsonObject(); };
-        makerDock->app.found = [this](const QString &target) {
-            if (const QString id = Tutorial::controlTarget(target); !id.isEmpty()) return Help::locate(this, QString(), id).widget != nullptr;
-            const auto *info = Tutorial::findTarget(target);
-            QWidget *hidden = nullptr;
-            return !info || !info->dock.isEmpty() || Tutorial::Coach::namedTarget(this, info->objectName, false, &hidden) || hidden
-                || findChild<QAction *>(info->objectName);   // a toolbar or menu command has no named widget
-        };
-        makerDock->app.published = [this](const QString &path) { return tutorial->publishedValues()(path); };
+        makerDock->app = adviceApp();
         makerDock->goals.designPaths = [this] { return Tutorial::designPaths(design) + Tutorial::studyPaths(*this); };
         makerDock->goals.designValue = [this](const QString &path) {
             const auto value = Tutorial::studyValue(*this, path);

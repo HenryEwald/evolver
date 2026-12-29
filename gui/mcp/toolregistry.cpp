@@ -18,6 +18,8 @@ Effect effect(const QString &name,const QJsonObject &args)
         "oracle_solve",
         // D-297 Task 51: reads the tutorials, the control help and the manual.
         "learn_search",
+        // D-297 Task 52: checks the lesson it is given; stores and shows nothing.
+        "lesson_draft",
         // Fix-ledger records go to the ledger the user configured, not to the model or project.
         "issue_record","session_summary"};
     static const QSet<QString> engine{
