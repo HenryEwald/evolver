@@ -1,33 +1,64 @@
-# Surface Evolver 2.70a — desktop edition
+# Surface Evolver 2.70a — Windows desktop edition
 
-Ken Brakke's **Surface Evolver** minimizes the energy of surfaces under
-constraints: soap films, liquid drops and bridges, capillary surfaces in tanks
-and channels, strings and higher-dimensional simplices. This repository keeps
-the original C engine (2.70a, merged from 2.30c) and adds a native Windows
-desktop application around it, built for low-gravity and capillary
-fluid-statics work.
+**[Download the Windows beta (64-bit)](https://github.com/HenryEwald/evolver/releases/download/v2.70a-beta.1/SurfaceEvolver-2.70a-win64-setup.exe)**
+· [Latest stable installer](https://github.com/HenryEwald/evolver/releases/latest/download/SurfaceEvolver-2.70a-win64-setup.exe)
+· [All releases](https://github.com/HenryEwald/evolver/releases)
 
-The desktop app does not reimplement the engine. The legacy C program runs as
-an isolated `evolver-engine` process and is the only numerical authority.
-Every GUI action becomes an engine command you could type yourself, and every
-fluid design compiles to a plain `.fe` datafile that replays in the plain CLI.
+Choose **Beta 1** to try Learn. Choose **stable** for optional STEP and IGES
+import. Both installers use the same application folder and filename.
+Check the SHA-256 hash in the [beta release notes](https://github.com/HenryEwald/evolver/releases/tag/v2.70a-beta.1)
+before installing the beta.
+
+Model soap films, liquid bridges and capillary surfaces in tanks and channels.
+Build a fluid model visually, edit its `.fe` datafile and watch the surface
+evolve as its energy decreases under constraints.
+
+The desktop app runs Kenneth Brakke's Surface Evolver in a separate
+`evolver-engine` process. The engine performs all numerical calculations.
+You can run the same `.fe` datafiles in the classic command-line program.
 
 ![Evolve workspace with an evolved double bubble](.github/images/evolve.png)
 
-## Download
+## Try the public beta
 
-**[Download the Windows installer (64-bit)](https://github.com/HenryEwald/evolver/releases/latest/download/SurfaceEvolver-2.70a-win64-setup.exe)**
-· [All releases](https://github.com/HenryEwald/evolver/releases)
+1. On **64-bit Windows 10 or 11** with an OpenGL-capable GPU, run the
+   installer. The default per-user installation needs no administrator rights.
+2. Open **Surface Evolver** from the Start menu. Save any open work before
+   starting the lesson. It replaces the active model with a practice copy of `cube.fe`.
+3. Choose **Help → Tutorials → Open Learn** and search for **First run in Evolve**.
+   On stable builds with the earlier menu, choose **Help → Tutorials → First run in Evolve**.
+4. Follow the coach through one iteration, then ten more. Watch the cube
+   round out as energy falls and volume stays near its target. Open **History**
+   to see the commands you ran.
 
-- Windows 10 or 11, x86_64, with an OpenGL-capable GPU.
-- Installs per user; no administrator rights needed.
-- Includes the desktop app, the engine, the `evolver` command-line program,
-  sample datafiles and scripts, the HTML manual and an optional CAD import component
-  (STEP and IGES).
-- Associates `.fe` datafiles and `.dmp` snapshots with the app.
-- Each release lists the installer's SHA-256 hash in its notes.
+The installer also includes the CLI, examples, scripts and HTML manual.
+Look under **Surface Evolver** in the Start menu for the **Desktop user guide**
+and **Surface Evolver manual**. You can open `.fe` models and `.dmp` snapshots
+from Windows Explorer.
 
-Linux and macOS users can build the command-line program from source (below).
+### Learn preview
+
+Beta 1 includes **35 tutorials** covering 20 tools, 7 problem types and
+8 troubleshooting guides. The [full tutorial plan](planning/gui/2026-12-27-learn-design.md)
+targets 67. Press **Ctrl+Alt+G** to open Learn.
+
+- **Find a lesson** by tool, problem, topic or symptom. Check the estimated
+  time and difficulty, from Basic to Advanced. Eight short lessons replace
+  the former SE-FIT tour.
+- **Get help while working.** Press **F1** on a control for a quick guide and
+  related lessons. Guides that run on your own model save a checkpoint first.
+- **Make and share tutorials.** The tutorial maker lets you pick controls
+  on screen, record actions, test steps and share a lesson with its practice
+  files in one `.evtutorial` file.
+- **Ask a connected agent** to find a lesson or propose one for your open
+  model. You decide whether to start or save it.
+
+### Send feedback
+
+[Open a GitHub issue](https://github.com/HenryEwald/evolver/issues/new) with the release tag,
+Windows version, steps to reproduce, and what you expected and observed.
+For a tutorial issue, include the lesson title and step. For an unexpected
+numerical result, include the commands and a small model you can share.
 
 ## What the desktop app does
 
@@ -43,15 +74,15 @@ Three workspaces share one engine and one live model.
 
 ![Design workspace with a liquid bridge between two spheres](.github/images/design.png)
 
-Other features:
+### More features
 
 - **Fluid templates**: sessile, pendant and inclined drops, liquid bridges,
   tank rings, double bubbles, vane tanks, capillary channels and more.
 - **Analysis**: stability checks, critical-fill and critical-point search,
   parameter sweeps and regime maps, with results exported as tables and figures.
-- **CAD import**: bring container walls in from STEP or IGES files (OpenCASCADE).
-- **Guided tutorials** inside the app, plus Collicott's fluid-mechanics notes
-  in [`reference/collicott-guide/`](reference/collicott-guide/README.md).
+- **CAD import** is available in the stable installer for STEP and IGES files.
+- [Collicott's fluid-mechanics notes](reference/collicott-guide/README.md)
+  cover wetting, gravity and stability in capillary models.
 - **Checkpoints and recovery**: snapshots, crash recovery and a full command
   history that replays in the CLI.
 - **Keyboard parity**: every action has a menu entry, a shortcut and a place
@@ -62,16 +93,19 @@ Other features:
 
 ## Command-line quick start
 
-The classic interface is still here. After installing, open
-**Surface Evolver command line** from the Start menu, or build from source and run:
+On Windows, open **Surface Evolver command line** from the Start menu
+and enter `cube.fe` at the datafile prompt.
+
+For a Unix build, run these commands from the repository root after
+[building from source](#build-from-source).
 
 ```sh
-export EVOLVERPATH=$PWD/fe:$PWD/doc
+export EVOLVERPATH="$PWD/fe:$PWD/doc"
 bin/evolver fe/cube.fe
 ```
 
 At the `Enter command:` prompt, try `g 10` (ten iterations), `r` (refine),
-`g 10` again, `s` (show), and `q` to quit. The full command reference is in the
+`g 10` again, then `q` twice to leave the model and exit. The full command reference is in the
 HTML manual in [`doc/`](doc/) and through `help` at the prompt.
 
 ## Build from source
