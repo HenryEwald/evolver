@@ -9,6 +9,11 @@
 #include "learn/learnwindow.h"
 #include "learn/link.h"
 #include "learn/maker.h"
+#include "learn/picker.h"
+#include "fluid/gizmo.h"
+#include "help/helpfilter.h"
+#include "ide/editorworkspace.h"
+#include "viewport.h"
 #include "shell.h"
 #include "theme.h"
 #include "tutorial/player.h"
@@ -19,6 +24,42 @@
 #include <QStatusBar>
 #include <QTimer>
 #include <QToolButton>
+
+// The Design shape at a screen position, as a step names it (feature:NAME).
+static bool designShapeAt(Shell &shell, const QPoint &global, QString *name, QRect *outline)
+{
+    auto view = shell.viewport;
+    if (shell.workspace() != Shell::Workspace::Design || !view || !view->isVisible()) return false;
+    const auto &scene = view->designScene();
+    const QMatrix4x4 clip = view->projectionMatrix() * view->camera.modelView();
+    const QSize size = view->size();
+    const auto pick = Fluid::pickDesign(scene, clip, size, QPointF(view->mapFromGlobal(global)));
+    if (!pick.hit) return false;
+    const Fluid::Feature *feature = nullptr;
+    for (const auto &f : shell.design.features) if (f.id == pick.feature) feature = &f;
+    if (!feature || feature->name.isEmpty() || feature->name != feature->name.trimmed()) return false;
+    // A tutorial takes the first shape of a name.
+    for (const auto &f : shell.design.features) {
+        if (f.name != feature->name || f.suppressed) continue;
+        if (&f != feature) return false;
+        break;
+    }
+    QRectF box;
+    for (const auto &t : scene.triangles) {
+        if (!(t.feature == feature->id)) continue;
+        for (const auto &p : t.p) {
+            const QVector4D c = clip * QVector4D(p[0], p[1], p[2], 1.f);
+            if (c.w() <= 0.f) continue;
+            const QPointF at((c.x() / c.w() + 1) / 2 * size.width(), (1 - c.y() / c.w()) / 2 * size.height());
+            if (box.isNull()) box = QRectF(at, QSizeF(1, 1));
+            box = box.united(QRectF(at, QSizeF(1, 1)));
+        }
+    }
+    const QRect shown = box.toAlignedRect().intersected(view->rect());
+    *name = feature->name;
+    *outline = QRect(view->mapToGlobal(shown.topLeft()), shown.size());
+    return !shown.isEmpty();
+}
 
 void Shell::buildLearn(QMenu *help)
 {
@@ -114,6 +155,15 @@ Learn::MakerDock *Shell::maker()
 {
     if (!makerDock) {
         makerDock = new Learn::MakerDock(tutorial->practiceRoot, this);
+        Learn::Picker::Host pick;
+        pick.window = this;
+        pick.help = controlHelp;
+        pick.editor = [this]() -> Ide::FeEditor * {
+            return editorWorkspace && workspace() == Workspace::Editor ? editorWorkspace->currentEditor() : nullptr;
+        };
+        pick.shapeAt = [this](const QPoint &global, QString *name, QRect *outline) { return designShapeAt(*this, global, name, outline); };
+        makerDock->picker = new Learn::Picker(pick, makerDock);
+        makerDock->picker->leaveOut = makerDock;
         makerDock->saved = [this] { if (learnWindow && learnWindow->isVisible()) learnWindow->refreshPages(); };
         // A column of its own, so that the Inspector or Properties stays in view.
         addDockWidget(Qt::RightDockWidgetArea, makerDock, Qt::Horizontal);

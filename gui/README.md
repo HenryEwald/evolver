@@ -3201,7 +3201,9 @@ open Evolve. It sends no engine command. Start opens a practice copy through
   `StepForm` (`learn/makerstep.{h,cpp}`) is the form of the selected step: the
   shared fields, and a derived class for a kind with fields of its own.
   `learn/stepchoices.{h,cpp}` lists the controls and the Done when events a step
-  may use (suite `learnStepChoices`). Ways in
+  may use (suite `learnStepChoices`). `Learn::Picker` (`learn/picker.{h,cpp}`) is
+  Pick on screen: an application event filter that outlines what is under the
+  pointer and gives its target; clicks and keys reach nothing else. Ways in
   are `make`, `edit`, `copy` and `recover`; each asks first when something is
   unsaved. `Shell::keepMakerColumn` keeps it in a column of its own. Exit counts
   it in `unsavedDocuments`. `makerTest` and `makerRecord` show only when their

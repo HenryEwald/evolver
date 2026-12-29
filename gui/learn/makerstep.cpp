@@ -12,6 +12,7 @@
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QLineEdit>
+#include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -224,6 +225,7 @@ private:
                     set(path + "title", controlLabel(target).section(" (", 0, 0));
             });
         };
+        row.control->setPick(pick_);
         field("Control", row.control, column);
         row.title = new QLineEdit;
         row.title->setObjectName("makerStopTitle");
@@ -270,8 +272,27 @@ ControlField::ControlField(const QString &name, const QString &label, QWidget *p
     edit_->setAccessibleName(label);
     edit_->setPlaceholderText("Type part of a control's name");
     edit_->setClearButtonEnabled(true);
-    column->addWidget(edit_);
-    note_ = note("No control has this name. Choose one from the list.");
+    auto line = new QHBoxLayout;
+    line->setSpacing(4);
+    line->addWidget(edit_, 1);
+    pick_ = new QToolButton;
+    pick_->setObjectName(QString(name).replace("Control", "Pick"));
+    pick_->setToolTip("Pick on screen");
+    pick_->setAccessibleName("Pick on screen, " + label.toLower());
+    pick_->setAutoRaise(true);
+    Theme::themed(pick_, "mouse-pointer-click");
+    pick_->hide();
+    connect(pick_, &QToolButton::clicked, this, [this] {
+        say("Click a control. The wheel or Up takes what is around it, Down goes back. Hold Ctrl to scroll or to change the workspace. Esc cancels.");
+        start_([field = QPointer<ControlField>(this)](const QString &target) {
+            if (!field) return;
+            field->note_->hide();
+            if (!target.isEmpty()) field->choose(target);
+        });
+    });
+    line->addWidget(pick_);
+    column->addLayout(line);
+    note_ = note({});
     note_->setObjectName(name + "Unknown");
     note_->hide();
     column->addWidget(note_);
@@ -306,6 +327,28 @@ void ControlField::setWorkspace(const QString &workspace)
     model_->setStringList(labels);
 }
 
+void ControlField::say(const QString &text)
+{
+    note_->setText(text);
+    note_->show();
+}
+
+void ControlField::setPick(const PickStart &start)
+{
+    start_ = start;
+    pick_->setVisible(bool(start_));
+}
+
+void ControlField::choose(const QString &target)
+{
+    const QString in = controlWorkspace(target);
+    if (!workspace_.isEmpty() && !in.isEmpty() && in != workspace_)
+        return say(QString("%1 is not in %2, the workspace of this step.").arg(controlLabel(target), workspace_));
+    edit_->setModified(false);
+    if (target != target_ && chosen) chosen(target);
+    setTarget(target);
+}
+
 void ControlField::setTarget(const QString &target)
 {
     // A name half typed stays while another field changes.
@@ -325,7 +368,7 @@ void ControlField::commit(const QString &text)
 {
     if (!edit_->isModified() && text == edit_->text() && text == (target_.isEmpty() ? QString() : controlLabel(target_))) return;
     const QString target = controlTyped(text);
-    if (target.isEmpty() && !text.trimmed().isEmpty()) return note_->show();
+    if (target.isEmpty() && !text.trimmed().isEmpty()) return say("No control has this name. Choose one from the list.");
     edit_->setModified(false);
     if (target != target_ && chosen) chosen(target);
     setTarget(target);
@@ -356,10 +399,11 @@ void HintLines::setLines(const QStringList &lines)
 
 // ---- The shared form ---------------------------------------------------------
 
-StepForm *StepForm::make(const QString &kind, Draft &draft, QObject *keys)
+StepForm *StepForm::make(const QString &kind, Draft &draft, QObject *keys, const ControlField::PickStart &pick)
 {
     StepForm *form = kind == "action" ? new ActionForm(kind, draft, keys)
                      : kind == "tour" ? static_cast<StepForm *>(new TourForm(kind, draft, keys)) : new StepForm(kind, draft, keys);
+    form->pick_ = pick;
     form->build();
     return form;
 }
@@ -416,6 +460,7 @@ void StepForm::build()
     if (kind_ != "tour" && kind_ != "challenge") {
         control_ = new ControlField("makerStepControl", "Control");
         control_->chosen = [this](const QString &target) { setControl(target); };
+        control_->setPick(pick_);
         field("Control", control_);
     }
 

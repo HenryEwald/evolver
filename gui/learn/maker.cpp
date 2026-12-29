@@ -5,6 +5,7 @@
 #include "learn/learncard.h"
 #include "learn/makerabout.h"
 #include "learn/makerstep.h"
+#include "learn/picker.h"
 #include "responsive.h"
 #include "theme.h"
 
@@ -397,7 +398,9 @@ void MakerDock::refreshForm()
     }
     if (step_ >= 0) {
         if (!form_) {
-            form_ = StepForm::make(kind, draft_, this);
+            form_ = StepForm::make(kind, draft_, this, picker ? ControlField::PickStart([this](std::function<void(const QString &)> then) {
+                picker->start([then](const Picked &p) { then(p.target); });
+            }) : ControlField::PickStart());
             formScroll_->setWidget(form_);
             form_->show();
             if (isVisible()) fitWidth();
@@ -686,6 +689,7 @@ bool MakerDock::save()
 
 void MakerDock::closeEvent(QCloseEvent *event)
 {
+    if (picker) picker->cancel();
     if (closing_ || !unsaved()) return QDockWidget::closeEvent(event);
     event->ignore();
     whenSafe("The maker is closing.", [this] {

@@ -23,15 +23,22 @@ class ControlField : public QWidget
 public:
     ControlField(const QString &name, const QString &label, QWidget *parent = nullptr);
     void setTarget(const QString &target);
+    void choose(const QString &target);            // as if it was chosen from the list
     void setWorkspace(const QString &workspace);   // offers its controls and those of every workspace; empty for all
     QLineEdit *edit() const { return edit_; }
     std::function<void(const QString &)> chosen;   // a target, or empty
+    // Pick on screen: starts it and calls back with the target, empty when cancelled.
+    using PickStart = std::function<void(std::function<void(const QString &)>)>;
+    void setPick(const PickStart &start);          // the button is not there without one
 
 private:
     void commit(const QString &text);
+    void say(const QString &text);
     QString target_, workspace_;
     QLineEdit *edit_ = nullptr;
     QLabel *note_ = nullptr;
+    QToolButton *pick_ = nullptr;
+    PickStart start_;
     QStringListModel *model_ = nullptr;
 };
 
@@ -52,7 +59,7 @@ class StepForm : public QWidget
 public:
     // The form for `kind`. `keys` filters the events of each field: the maker
     // keeps Undo, Redo, Save and the wheel for itself.
-    static StepForm *make(const QString &kind, Draft &draft, QObject *keys);
+    static StepForm *make(const QString &kind, Draft &draft, QObject *keys, const ControlField::PickStart &pick = {});
     QString kind() const { return kind_; }
     void read(int step);   // reads the step from the draft; -1 lets go of it
     void focusField(const QString &field);   // a step field, as in a diagnostic
@@ -74,6 +81,7 @@ protected:
     void together(const QString &text, const std::function<void()> &change);   // one undo step
     void setWorkspace(const QString &workspace) { set("workspace", workspace.isEmpty() ? QJsonValue(QJsonValue::Undefined) : QJsonValue(workspace)); }
 
+    ControlField::PickStart pick_;     // for each ControlField
     Draft &draft_;
     int step_ = -1;
     bool filling_ = false;

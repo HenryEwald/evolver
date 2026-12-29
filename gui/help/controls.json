@@ -39966,6 +39966,26 @@
       "since": "D-297"
     },
     {
+      "id": "global.makerStepPick",
+      "object": "makerStepPick",
+      "workspace": "global",
+      "title": "Pick the step control on screen",
+      "short": "Choose the control by clicking it.",
+      "what": "Outlines the control under the pointer and shows its name. A click makes it the control of the step.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStepControl",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it, then click the control. The wheel or Up takes what is around it, Down goes back. Hold Ctrl to scroll or to change the workspace. Esc or a right click cancels. The click presses nothing, and nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.makerStepDone",
       "object": "makerStepDone",
       "workspace": "global",
@@ -40198,6 +40218,26 @@
       ],
       "act": "set",
       "how": "Type part of its name, then choose it from the list. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStopPick",
+      "object": "makerStopPick",
+      "workspace": "global",
+      "title": "Pick the stop control on screen",
+      "short": "Choose the control by clicking it.",
+      "what": "Outlines the control under the pointer and shows its name. A click makes it the control of this stop.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStopControl",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it, then click the control. The wheel or Up takes what is around it, Down goes back. Hold Ctrl to scroll or to change the workspace. Esc or a right click cancels. The click presses nothing, and nothing is sent to the engine.",
       "effects": [
         "none"
       ],

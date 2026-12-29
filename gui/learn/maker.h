@@ -21,6 +21,7 @@ class QToolButton;
 namespace Learn {
 
 class MakerAbout;
+class Picker;
 class StepForm;
 
 // How the maker names a step kind and says when to use it, in menu order.
@@ -57,6 +58,7 @@ public:
     void showTab(const QString &id);   // "steps", "about" or "check"
 
     std::function<void()> saved;       // the library changed
+    Picker *picker = nullptr;          // Pick on screen; its buttons are not there without it
     // Tasks 45 and 47 set these. Until then their buttons are not there.
     std::function<void()> test, record;
     std::function<QString()> chooseFile;   // replaces the file dialog in checks
