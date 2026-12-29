@@ -3,6 +3,7 @@
 
 #include "learn/index.h"
 #include "learn/levelbadge.h"
+#include "learn/makerfields.h"
 #include "theme.h"
 
 #include <QCheckBox>
@@ -34,36 +35,6 @@ QStringList strings(const QJsonValue &v)
 QJsonValue list(const QStringList &ids)
 {
     return ids.isEmpty() ? QJsonValue(QJsonValue::Undefined) : QJsonValue(QJsonArray::fromStringList(ids));
-}
-
-QLabel *note(const QString &text)
-{
-    auto label = new QLabel(text);
-    label->setTextFormat(Qt::PlainText);
-    label->setWordWrap(true);
-    label->setProperty("mutedNote", true);
-    return label;
-}
-
-QPlainTextEdit *lines(const QString &name, const QString &placeholder)
-{
-    auto edit = new QPlainTextEdit;
-    edit->setObjectName(name);
-    edit->setPlaceholderText(placeholder);
-    edit->setTabChangesFocus(true);
-    edit->setFixedHeight(edit->fontMetrics().lineSpacing() * 3 + 14);
-    return edit;
-}
-
-// A longer name must not widen the dock.
-QComboBox *combo(const QString &name)
-{
-    auto box = new QComboBox;
-    box->setObjectName(name);
-    box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    box->setMinimumContentsLength(12);
-    box->setFocusPolicy(Qt::StrongFocus);
-    return box;
 }
 
 const QList<QPair<QString, QString>> categories{{"tool", "Tools"}, {"problem", "Problems"}, {"fix", "Fix something"}};

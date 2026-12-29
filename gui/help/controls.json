@@ -39886,6 +39886,426 @@
       "since": "D-297"
     },
     {
+      "id": "global.makerStepTitle",
+      "object": "makerStepTitle",
+      "workspace": "global",
+      "title": "Step title",
+      "short": "The title of the step.",
+      "what": "The title on the card, and in the list of steps.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStepTitle",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the title. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStepText",
+      "object": "makerStepText",
+      "workspace": "global",
+      "title": "Step text",
+      "short": "What the learner reads.",
+      "what": "The text on the card. For a step the learner does, it says what to do and why.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStepText",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the text. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStepWorkspace",
+      "object": "makerStepWorkspace",
+      "workspace": "global",
+      "title": "Step workspace",
+      "short": "Where the step takes place.",
+      "what": "The workspace the step belongs to. It limits the controls of a tour and the choices under Done when.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStepWorkspace",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose a workspace, or Any workspace. Choosing a control sets it too. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStepControl",
+      "object": "makerStepControl",
+      "workspace": "global",
+      "title": "Step control",
+      "short": "The control the card points at.",
+      "what": "The control that the step rings and explains, or that the learner uses.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStepControl",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type part of its name, then choose it from the list. Clear the field for a step without a control. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStepDone",
+      "object": "makerStepDone",
+      "workspace": "global",
+      "title": "Done when",
+      "short": "What completes the step.",
+      "what": "What the learner has to do before the step counts as done. The list has only what the chosen control and workspace allow.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStepDone",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose a control first, then one of the sentences. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStepHint",
+      "object": "makerStepHint",
+      "workspace": "global",
+      "title": "Hint (tutorial maker)",
+      "short": "Help the learner can ask for.",
+      "what": "Up to three hints, shown one at a time when the learner asks. The first should say where to look.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStepHint",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a hint. The next line appears then. An empty hint is removed when you leave it. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStepSolution",
+      "object": "makerStepSolution",
+      "workspace": "global",
+      "title": "Solution (tutorial maker)",
+      "short": "The answer, shown on request.",
+      "what": "The full answer, which the learner sees only after asking for it.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStepSolution",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the solution, or leave it empty. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStepSuccess",
+      "object": "makerStepSuccess",
+      "workspace": "global",
+      "title": "Note after success",
+      "short": "Shown when the step is done.",
+      "what": "A short explanation on the card after the step is done.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStepSuccess",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the note, or leave it empty. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStepManual",
+      "object": "makerStepManual",
+      "workspace": "global",
+      "title": "Manual page (tutorial maker)",
+      "short": "A page to read more in.",
+      "what": "The page of the manual that the card links to, such as commands.htm#refine.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStepManual",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the page name, and # with a place on it if you like. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStepSkill",
+      "object": "makerStepSkill",
+      "workspace": "global",
+      "title": "Skill it shows",
+      "short": "The skill this step proves.",
+      "what": "When the learner completes the step, Learn counts this skill as known.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStepSkill",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose a skill, or No skill. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStepAdvanced",
+      "object": "makerStepAdvanced",
+      "workspace": "global",
+      "title": "Advanced (tutorial maker)",
+      "short": "Card size, dimming, agent hints.",
+      "what": "Settings that few steps need: the card size, the dimming around the control, and hints for an attached agent.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStepAdvanced",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "toggle",
+      "how": "Choose Advanced to show or hide them. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerCardWidth",
+      "object": "makerCardWidth",
+      "workspace": "global",
+      "title": "Card width",
+      "short": "The width of the card.",
+      "what": "The width of the card on the screen, from 300 to 420. Automatic suits most steps.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerCardWidth",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a width, or go down to Automatic. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerDimming",
+      "object": "makerDimming",
+      "workspace": "global",
+      "title": "Dimming",
+      "short": "How the rest of the window looks.",
+      "what": "Whether the window around the control is dimmed, dimmed and blocked, or left as it is.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerDimming",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose one. Automatic suits most steps. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerAgentHint",
+      "object": "makerAgentHint",
+      "workspace": "global",
+      "title": "Hint for an attached agent",
+      "short": "Hints an agent gives first.",
+      "what": "Up to three hints that an attached agent uses to help the learner. The card does not show them.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerAgentHint",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a hint. The next line appears then. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStopAdd",
+      "object": "makerStopAdd",
+      "workspace": "global",
+      "title": "Add stop",
+      "short": "Add a stop to the tour.",
+      "what": "Adds a stop at the end of the tour. Each stop points at one control.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStopAdd",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Add stop, then a control. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStopControl",
+      "object": "makerStopControl",
+      "workspace": "global",
+      "title": "Stop control",
+      "short": "The control the stop points at.",
+      "what": "The control that the tour rings at this stop. It must be in the workspace of the step.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStopControl",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type part of its name, then choose it from the list. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStopTitle",
+      "object": "makerStopTitle",
+      "workspace": "global",
+      "title": "Stop title",
+      "short": "The title of the stop.",
+      "what": "The title on the card at this stop. Choosing a control fills it in when it is empty.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStopTitle",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the title. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStopText",
+      "object": "makerStopText",
+      "workspace": "global",
+      "title": "Stop text",
+      "short": "What to notice at the stop.",
+      "what": "The text on the card at this stop.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStopText",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the text. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStopUp",
+      "object": "makerStopUp",
+      "workspace": "global",
+      "title": "Move the stop up",
+      "short": "Move the stop one place up.",
+      "what": "Moves this stop before the one above it.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStopUp",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Move the stop up. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStopDown",
+      "object": "makerStopDown",
+      "workspace": "global",
+      "title": "Move the stop down",
+      "short": "Move the stop one place down.",
+      "what": "Moves this stop after the one below it.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStopDown",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Move the stop down. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStopRemove",
+      "object": "makerStopRemove",
+      "workspace": "global",
+      "title": "Remove the stop",
+      "short": "Remove the stop.",
+      "what": "Takes this stop out of the tour.",
+      "sources": [
+        "gui/learn/makerstep.cpp:makerStopRemove",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Remove the stop. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.learnOpen",
       "object": "learnOpen",
       "workspace": "global",

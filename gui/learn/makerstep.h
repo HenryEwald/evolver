@@ -1,0 +1,103 @@
+#pragma once
+// D-297 Task 40: the maker's form for the selected step. StepForm has the
+// fields every kind shares; a kind with more of its own derives from it.
+#include "learn/draft.h"
+
+#include <QWidget>
+#include <functional>
+
+class QComboBox;
+class QLabel;
+class QLineEdit;
+class QPlainTextEdit;
+class QSpinBox;
+class QStringListModel;
+class QToolButton;
+class QVBoxLayout;
+
+namespace Learn {
+
+// A line to type part of a control's name in and choose it from a list.
+class ControlField : public QWidget
+{
+public:
+    ControlField(const QString &name, const QString &label, QWidget *parent = nullptr);
+    void setTarget(const QString &target);
+    void setWorkspace(const QString &workspace);   // offers its controls and those of every workspace; empty for all
+    QLineEdit *edit() const { return edit_; }
+    std::function<void(const QString &)> chosen;   // a target, or empty
+
+private:
+    void commit(const QString &text);
+    QString target_, workspace_;
+    QLineEdit *edit_ = nullptr;
+    QLabel *note_ = nullptr;
+    QStringListModel *model_ = nullptr;
+};
+
+// Up to three short texts, for a list field of the step. The next line appears
+// when the one before it has text.
+class HintLines : public QWidget
+{
+public:
+    HintLines(const QString &name, const QString &label, QWidget *parent = nullptr);
+    void setLines(const QStringList &lines);
+    QList<QLineEdit *> edits;
+    std::function<void(int, const QString &)> typed;
+    std::function<void()> left;   // the focus left a line: empty ones can go
+};
+
+class StepForm : public QWidget
+{
+public:
+    // The form for `kind`. `keys` filters the events of each field: the maker
+    // keeps Undo, Redo, Save and the wheel for itself.
+    static StepForm *make(const QString &kind, Draft &draft, QObject *keys);
+    QString kind() const { return kind_; }
+    void read(int step);   // reads the step from the draft; -1 lets go of it
+    void focusField(const QString &field);   // a step field, as in a diagnostic
+
+protected:
+    StepForm(const QString &kind, Draft &draft, QObject *keys);
+    // What the kind adds after the text, and how it is read from the step.
+    virtual void addOwn() {}
+    virtual void readOwn(const QJsonObject &) {}
+    virtual QWidget *ownField(const QString &) { return nullptr; }
+    virtual void controlChanged() {}   // the control or workspace changed, in the same undo step
+
+    QJsonObject step() const { return draft_.step(step_); }
+    void set(const QString &path, const QJsonValue &value);
+    void setText(const QString &path, const QString &text);   // empty removes it
+    void field(const QString &label, QWidget *control);
+    void field(const QString &label, QWidget *control, QVBoxLayout *column);
+    void watch(QWidget *root);         // passes the events of the fields in it to `keys`
+    void together(const QString &text, const std::function<void()> &change);   // one undo step
+    void setWorkspace(const QString &workspace) { set("workspace", workspace.isEmpty() ? QJsonValue(QJsonValue::Undefined) : QJsonValue(workspace)); }
+
+    Draft &draft_;
+    int step_ = -1;
+    bool filling_ = false;
+    QVBoxLayout *column_ = nullptr;
+
+private:
+    void build();
+    void setControl(const QString &target);
+    void typeLine(const QString &key, int line, const QString &text);
+    void tidyLines(const QString &key);
+    void setManual(const QString &page);
+    void setCard(const QString &key, const QJsonValue &value);
+
+    const QString kind_;
+    QObject *keys_;
+    QString shownId_;
+    QLineEdit *title_ = nullptr, *manual_ = nullptr;
+    QComboBox *workspace_ = nullptr, *skill_ = nullptr, *scrim_ = nullptr;
+    ControlField *control_ = nullptr;
+    QPlainTextEdit *text_ = nullptr, *solution_ = nullptr, *success_ = nullptr;
+    HintLines *hints_ = nullptr, *agentHints_ = nullptr;
+    QToolButton *advanced_ = nullptr;
+    QWidget *advancedPage_ = nullptr;
+    QSpinBox *width_ = nullptr;
+};
+
+} // namespace Learn

@@ -4,6 +4,7 @@
 #include "docktitle.h"
 #include "learn/learncard.h"
 #include "learn/makerabout.h"
+#include "learn/makerstep.h"
 #include "responsive.h"
 #include "theme.h"
 
@@ -27,6 +28,7 @@
 #include <QPlainTextEdit>
 #include <QScrollArea>
 #include <QSpinBox>
+#include <QSplitter>
 #include <QStyle>
 #include <QTabWidget>
 #include <QTimer>
@@ -119,6 +121,9 @@ MakerDock::MakerDock(const QString &root, QWidget *window)
     refresh();
 }
 
+// The undo stack clears itself as it goes, and would refresh what is gone by then.
+MakerDock::~MakerDock() { disconnect(draft_.undoStack(), nullptr, this, nullptr); }
+
 void MakerDock::build()
 {
     auto body = new QWidget;
@@ -198,7 +203,8 @@ void MakerDock::build()
         if (step >= 0) {
             showTab("steps");
             selectStep(step);
-            steps_->setFocus();
+            if (field.isEmpty()) steps_->setFocus();
+            else form_->focusField(field);
         } else if (item->flags() & Qt::ItemIsSelectable) {
             if (field == "modules") return showTab("steps");
             showTab("about");
@@ -284,7 +290,21 @@ QWidget *MakerDock::buildSteps()
     });
     delete_ = tool("makerStepDelete", "Delete the step (Delete)", "trash-2", [this] { removeStep(); });
     column->addLayout(row);
-    return page;
+
+    // The selected step's form is below the list, and has most of the room.
+    auto split = new QSplitter(Qt::Vertical);
+    split->setObjectName("makerStepsSplit");
+    split->setChildrenCollapsible(false);
+    split->addWidget(page);
+    formScroll_ = new QScrollArea;
+    formScroll_->setObjectName("makerFormScroll");
+    Responsive::makeVerticalScroll(formScroll_);
+    formScroll_->hide();
+    split->addWidget(formScroll_);
+    split->setStretchFactor(0, 1);
+    split->setStretchFactor(1, 2);
+    split->setSizes({250, 500});
+    return split;
 }
 
 // ---- Steps -------------------------------------------------------------------
@@ -294,7 +314,7 @@ void MakerDock::addStep(const QString &kind)
     const int made = draft_.addStep(kind, step_ < 0 ? -1 : step_ + 1);
     if (made < 0) return;
     selectStep(made);
-    steps_->setFocus();
+    form_->focusField("title");
 }
 
 void MakerDock::moveStep(int to)
@@ -358,7 +378,40 @@ void MakerDock::refresh()
     down_->setEnabled(step_ >= 0 && step_ < count - 1);
     duplicate_->setEnabled(step_ >= 0);
     delete_->setEnabled(step_ >= 0);
+    refreshForm();
     about_->refresh();
+}
+
+// The form of the selected step. It is kept while the kind stays the same.
+void MakerDock::refreshForm()
+{
+    const QString kind = step_ < 0 ? QString() : draft_.step(step_).value("kind").toString();
+    if (form_ && (step_ < 0 || form_->kind() != kind)) {
+        const bool focused = window()->focusWidget() && form_->isAncestorOf(window()->focusWidget());
+        form_->read(-1);   // what it still sends goes nowhere
+        if (focused) steps_->setFocus();
+        formScroll_->takeWidget();
+        form_->hide();
+        form_->deleteLater();   // a key in one of its fields may have led here
+        form_ = nullptr;
+    }
+    if (step_ >= 0) {
+        if (!form_) {
+            form_ = StepForm::make(kind, draft_, this);
+            formScroll_->setWidget(form_);
+            form_->show();
+            if (isVisible()) fitWidth();
+        }
+        form_->read(step_);
+    }
+    formScroll_->setVisible(step_ >= 0);
+}
+
+// No page scrolls sideways, whatever the font and scale.
+void MakerDock::fitWidth()
+{
+    const int page = qMax(about_->minimumSizeHint().width(), form_ ? form_->minimumSizeHint().width() : 0);
+    setMinimumWidth(qMax(300, page + style()->pixelMetric(QStyle::PM_ScrollBarExtent) + 4));
 }
 
 void MakerDock::refreshCheck()
@@ -501,8 +554,7 @@ void MakerDock::opened(const QString &savedId, bool toSteps)
     const bool first = !isVisible();
     show();
     raise();
-    // The About page never scrolls sideways, whatever the font and scale.
-    setMinimumWidth(qMax(300, about_->minimumSizeHint().width() + style()->pixelMetric(QStyle::PM_ScrollBarExtent) + 4));
+    fitWidth();
     if (auto window = qobject_cast<QMainWindow *>(parentWidget()); window && first && !isFloating())
         window->resizeDocks({this}, {DefaultWidth}, Qt::Horizontal);
     if (toSteps) steps_->setFocus();

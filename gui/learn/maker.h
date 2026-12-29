@@ -13,6 +13,7 @@ class QLabel;
 class QListWidget;
 class QMessageBox;
 class QPushButton;
+class QScrollArea;
 class QTabWidget;
 class QTimer;
 class QToolButton;
@@ -20,6 +21,7 @@ class QToolButton;
 namespace Learn {
 
 class MakerAbout;
+class StepForm;
 
 // How the maker names a step kind and says when to use it, in menu order.
 struct KindInfo {
@@ -33,6 +35,7 @@ class MakerDock : public QDockWidget
 public:
     // `root` is Player::practiceRoot: the library and the kept drafts are under it.
     MakerDock(const QString &root, QWidget *window);
+    ~MakerDock() override;
 
     // Ways in. Each asks first when the open tutorial has unsaved changes, and
     // shows the dock. A file that cannot be read leaves the open one and says why.
@@ -50,6 +53,7 @@ public:
     const Library &library() const { return library_; }
     int step() const { return step_; } // the selected one, -1 when there is none
     void selectStep(int step);
+    StepForm *form() const { return form_; }   // of the selected step; null when there is none
     void showTab(const QString &id);   // "steps", "about" or "check"
 
     std::function<void()> saved;       // the library changed
@@ -71,6 +75,8 @@ private:
     void whenSafe(const QString &what, std::function<void()> then);
     void opened(const QString &savedId, bool toSteps);
     void refresh();
+    void refreshForm();
+    void fitWidth();
     void refreshCheck();
     void say(const QString &text, bool problem = false);
     bool shortcut(QEvent *event);
@@ -95,6 +101,8 @@ private:
     QTabWidget *tabs_ = nullptr;
     QListWidget *steps_ = nullptr, *checks_ = nullptr;
     MakerAbout *about_ = nullptr;
+    QScrollArea *formScroll_ = nullptr;
+    StepForm *form_ = nullptr;
 };
 
 } // namespace Learn

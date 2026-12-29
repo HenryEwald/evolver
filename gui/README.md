@@ -3197,7 +3197,11 @@ open Evolve. It sends no engine command. Start opens a practice copy through
   and writes nothing; its warnings name each `.fe`, `.dmp` or `.cmd` file that
   uses `system`, `exec`, `geompipe` or a pipe. Suite `learnPackage`.
 - `Learn::MakerDock` (`learn/maker.{h,cpp}`, `Shell::maker()`) is the tutorial
-  maker, a dock over one `Draft`; `makerabout.{h,cpp}` is its About tab. Ways in
+  maker, a dock over one `Draft`; `makerabout.{h,cpp}` is its About tab.
+  `StepForm` (`learn/makerstep.{h,cpp}`) is the form of the selected step: the
+  shared fields, and a derived class for a kind with fields of its own.
+  `learn/stepchoices.{h,cpp}` lists the controls and the Done when events a step
+  may use (suite `learnStepChoices`). Ways in
   are `make`, `edit`, `copy` and `recover`; each asks first when something is
   unsaved. `Shell::keepMakerColumn` keeps it in a column of its own. Exit counts
   it in `unsavedDocuments`. `makerTest` and `makerRecord` show only when their

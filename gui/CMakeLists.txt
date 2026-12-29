@@ -333,12 +333,12 @@ qt_add_resources(evolver-gui-unit tutorials-p5-course-unit PREFIX "/tutorials/aa
     FILES ${EVOLVER_P5_COURSE_FILES})
 # Learn (D-297): the tutorial index, search and progress.
 qt6_wrap_cpp(EVOLVER_LEARN_MOC learn/progress.h)
-target_sources(evolver-gui PRIVATE learn/index.cpp learn/search.cpp learn/progress.cpp learn/quickguide.cpp learn/levelbadge.cpp learn/link.cpp learn/draft.cpp learn/package.cpp learn/library.cpp learn/autosave.cpp ${EVOLVER_LEARN_MOC}
+target_sources(evolver-gui PRIVATE learn/index.cpp learn/search.cpp learn/progress.cpp learn/quickguide.cpp learn/levelbadge.cpp learn/link.cpp learn/draft.cpp learn/package.cpp learn/library.cpp learn/autosave.cpp learn/stepchoices.cpp ${EVOLVER_LEARN_MOC}
   learn/learnwindow.cpp learn/learncard.cpp learn/learnpages.cpp learn/learndetail.cpp learn/learnresults.cpp learn/learnshell.cpp
-  learn/maker.cpp learn/makerabout.cpp verify_learn.cpp verify_learnown.cpp verify_learnmaker.cpp)   # Task 12: the window and its route
-target_sources(evolver-gui-unit PRIVATE learn/index.cpp learn/search.cpp learn/progress.cpp learn/quickguide.cpp learn/levelbadge.cpp learn/link.cpp learn/draft.cpp learn/package.cpp learn/library.cpp learn/autosave.cpp ${EVOLVER_LEARN_MOC}
+  learn/maker.cpp learn/makerabout.cpp learn/makerstep.cpp verify_learn.cpp verify_learnown.cpp verify_learnmaker.cpp)   # Task 12: the window and its route
+target_sources(evolver-gui-unit PRIVATE learn/index.cpp learn/search.cpp learn/progress.cpp learn/quickguide.cpp learn/levelbadge.cpp learn/link.cpp learn/draft.cpp learn/package.cpp learn/library.cpp learn/autosave.cpp learn/stepchoices.cpp ${EVOLVER_LEARN_MOC}
   tests/test_learnindex.cpp tests/test_learnsearch.cpp tests/test_learnprogress.cpp tests/test_learnquickguide.cpp
-  tests/test_learnlevelbadge.cpp tests/test_learnlinks.cpp tests/test_learnfixoffer.cpp tests/test_learndraft.cpp tests/test_learnpackage.cpp)
+  tests/test_learnlevelbadge.cpp tests/test_learnlinks.cpp tests/test_learnfixoffer.cpp tests/test_learndraft.cpp tests/test_learnstepchoices.cpp tests/test_learnpackage.cpp)
 set_source_files_properties(tests/test_learnsearch.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 target_sources(evolver-gui-unit PRIVATE fluid/commandhandles.cpp fluid/designsketchscene.cpp tests/test_commandhandles.cpp)

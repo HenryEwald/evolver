@@ -1,20 +1,26 @@
 // D-297 Task 39: the tutorial maker in the real window. A tutorial is made, its
 // steps ordered and its About filled in; closing asks once; a copy of a bundled
-// tutorial can be started; and a draft left by a crash is offered.
+// tutorial can be started; and a draft left by a crash is offered. Task 40: one
+// step of each reading, action and tour kind is made by keyboard only.
 #include "engine.h"
 #include "learn/learnpages.h"
 #include "learn/learnwindow.h"
 #include "learn/makerabout.h"
 #include "learn/maker.h"
+#include "learn/makerstep.h"
+#include "learn/stepchoices.h"
 #include "shell.h"
 #include "tutorial/player.h"
 #include "verify_learnwalk.h"
 #include "verifycapture.h"
 #include "viewport.h"
 
+#include <QAbstractItemView>
 #include <QAction>
+#include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCompleter>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -211,7 +217,7 @@ int verifyLearnMaker(Shell &shell, Engine &engine, const QString &directory)
     for (int i = 0; i < checks->count(); ++i) if (checks->item(i)->text().startsWith("Step 6")) row = i;
     if (check(row >= 0, "a problem names its step")) {
         emit checks->itemActivated(checks->item(row));
-        check(tabs->currentIndex() == 0 && maker->step() == 5, "and leads to it");
+        check(tabs->currentIndex() == 0 && maker->step() == 5 && maker->form() && maker->form()->isAncestorOf(shell.focusWidget()), "and leads to its field");
     }
 
     // The dock at its narrowest, and in every workspace.
@@ -219,7 +225,8 @@ int verifyLearnMaker(Shell &shell, Engine &engine, const QString &directory)
         maker->showTab(id);
         shell.resizeDocks({maker}, {maker->minimumWidth()}, Qt::Horizontal);
         QTest::qWait(80);
-        check(maker->findChild<QScrollArea *>("makerAboutScroll")->horizontalScrollBar()->maximum() == 0 && button("makerSave")->isVisible()
+        check(maker->findChild<QScrollArea *>("makerAboutScroll")->horizontalScrollBar()->maximum() == 0
+                  && maker->findChild<QScrollArea *>("makerFormScroll")->horizontalScrollBar()->maximum() == 0 && button("makerSave")->isVisible()
                   && maker->widget()->rect().contains(QRect(button("makerSave")->mapTo(maker->widget(), QPoint()), button("makerSave")->size())),
               QString("the %1 tab fits at %2 px").arg(id).arg(maker->width()));
         Verify::captureWindow(&shell, out, QString("narrow-") + id);
@@ -341,6 +348,182 @@ int verifyLearnMaker(Shell &shell, Engine &engine, const QString &directory)
     check(!QFile::exists(left) && !mine->findChild<QPushButton *>("learnMineRecover"), "and then it is gone");
     shell.confirmDiscard = asks;
     learn->hide();
+
+    // The step forms, with keys alone. Each key goes where the user's would.
+    maker->make();
+    const auto press = [&](Qt::Key key, Qt::KeyboardModifiers m = Qt::NoModifier) {
+        QWidget *w = QApplication::activePopupWidget();
+        if (!w) w = shell.focusWidget();
+        if (w) QTest::keyClick(w, key, m);
+    };
+    const auto type = [&](const QString &t) { if (auto w = shell.focusWidget()) QTest::keyClicks(w, t); };
+    const auto at = [&](const QString &object) { return shell.focusWidget() && shell.focusWidget()->objectName() == object; };
+    const auto tabTo = [&](const QString &object, bool back = false) {
+        for (int i = 0; i < 80 && !at(object); ++i) press(back ? Qt::Key_Backtab : Qt::Key_Tab, back ? Qt::ShiftModifier : Qt::NoModifier);
+        return at(object) || check(false, "Tab reaches " + object);
+    };
+    const auto addStep = [&](const QString &kind) {
+        const int before = draft.stepCount();
+        tabTo("makerAdd", true);
+        // At once: a window behind others can lose its menu within a moment.
+        const auto choose = [&press, menu, kind] {
+            for (int i = 0; i < 12 && !(menu->activeAction() && menu->activeAction()->objectName() == "makerAdd_" + kind); ++i) press(Qt::Key_Down);
+            press(Qt::Key_Return);
+        };
+        press(Qt::Key_Space);
+        if (check(menu->isVisible(), "Space opens Add step")) choose();
+        const bool made = wait([&] { return draft.stepCount() == before + 1 && !menu->isVisible(); }, 2000);
+        return check(made && at("makerStepTitle") && draft.step(maker->step()).value("kind").toString() == kind,
+                     QString("keys add a %1 step and lead to its title (%2 steps, menu %3, focus %4)").arg(kind).arg(draft.stepCount())
+                         .arg(menu->isVisible() ? "open" : "closed", shell.focusWidget() ? shell.focusWidget()->objectName() : "none"));
+    };
+    // Types part of a name and takes the first match that is `target`.
+    const auto pick = [&](const QString &text, const QString &target) {
+        type(text);
+        auto edit = qobject_cast<QLineEdit *>(shell.focusWidget());
+        auto list = edit && edit->completer() ? edit->completer()->popup() : nullptr;
+        if (!check(list && wait([&] { return list->isVisible(); }, 1000), "typing \"" + text + "\" lists controls")) return;
+        const QString label = Learn::controlLabel(target);
+        for (int i = 0; i < 30 && list->currentIndex().data().toString() != label; ++i) press(Qt::Key_Down);
+        press(Qt::Key_Return);
+        check(wait([&] { return edit->text() == label && !list->isVisible(); }, 1000), "Down and Enter choose " + label);
+        QTest::qWait(30);
+    };
+    const auto choice = [&](const QString &object, const QString &value) {
+        if (!tabTo(object)) return;
+        auto box = qobject_cast<QComboBox *>(shell.focusWidget());
+        for (int i = 0; i < box->count() && box->currentData().toString() != value; ++i) press(Qt::Key_Down);
+        check(box->currentData().toString() == value, object + " offers " + value);
+    };
+    const auto now = [&] { return draft.step(maker->step()); };
+    type("By keyboard");
+    tabTo("qt_tabwidget_tabbar", true);
+    press(Qt::Key_Left);
+    check(tabs->currentIndex() == 0, "the arrow keys change the tab");
+
+    if (!addStep("read")) return finish();
+    type("Look at the surface");
+    tabTo("makerStepText");
+    type("The viewport shows it.");
+    tabTo("makerStepControl");
+    pick("viewport (evo", "evolve.viewport");
+    check(now() == QJsonObject{{"kind", "read"}, {"title", "Look at the surface"}, {"text", "The viewport shows it."}, {"target", "evolve.viewport"}, {"workspace", "Evolve"}},
+          "a reading step has its title, text, control and workspace");
+
+    addStep("action");
+    type("Refine the mesh");
+    tabTo("makerStepText");
+    type("Refine once.");
+    auto done = maker->findChild<QComboBox *>("makerStepDone");
+    check(done && done->findData("target.activated") < 0 && done->currentIndex() < 0, "Done when waits for a control");
+    tabTo("makerStepControl");
+    pick("refine (evo", "evolve.refine");
+    check(now().value("complete").toString() == "target.activated" && done->findData("target.changed") < 0 && done->findData("design.valueChanged") < 0
+              && done->findData("engine.refineSucceeded") >= 0 && done->currentText().endsWith('.'), "a button offers what it can do, as sentences");
+    press(Qt::Key_Z, Qt::ControlModifier);
+    check(!now().contains("target") && !now().contains("workspace") && !now().contains("complete"), "one Undo takes the control and what came with it back");
+    press(Qt::Key_Y, Qt::ControlModifier);
+    choice("makerStepDone", "engine.refineSucceeded");
+    tabTo("makerStepHint");
+    auto hints = maker->findChildren<QLineEdit *>("makerStepHint");
+    check(hints.size() == 3 && !hints[1]->isVisible(), "one hint line at first");
+    type("In the toolbar");
+    press(Qt::Key_Tab);
+    type("Ctrl+R");
+    check(hints[2]->isVisible() && shell.focusWidget() == hints[1], "the next line comes as one is filled");
+    tabTo("makerStepSolution");
+    type("Choose Refine.");
+    tabTo("makerStepSuccess");
+    type("Four times the facets.");
+    tabTo("makerStepManual");
+    type("commands.htm#refine");
+    tabTo("makerStepSkill");
+    press(Qt::Key_Down);
+    check(tabTo("makerStepAdvanced") && !maker->findChild<QSpinBox *>("makerCardWidth")->isVisible(), "Advanced is closed");
+    press(Qt::Key_Space);
+    tabTo("makerCardWidth");
+    press(Qt::Key_A, Qt::ControlModifier);
+    type("400");
+    choice("makerDimming", "none");
+    tabTo("makerAgentHint");
+    type("Ask what refining does.");
+    check(now().value("complete") == "engine.refineSucceeded" && now().value("hints").toArray() == QJsonArray({"In the toolbar", "Ctrl+R"})
+              && now().value("solution") == "Choose Refine." && now().value("success") == "Four times the facets." && now().value("manual") == "commands.htm#refine"
+              && now().value("skill") == Learn::bundled().skillIds().value(0) && now().value("card").toObject() == QJsonObject{{"width", 400}}
+              && now().value("scrim") == "none" && now().value("agent_hints").toArray() == QJsonArray{"Ask what refining does."},
+          "an action step has all the shared fields: " + QJsonDocument(now()).toJson(QJsonDocument::Compact));
+    QTest::qWait(80);   // the page grew
+    check(maker->findChild<QScrollArea *>("makerFormScroll")->horizontalScrollBar()->maximum() == 0, "the form does not scroll sideways");
+    Verify::captureWindow(&shell, out, "form-advanced");
+    tabTo("makerStepHint", true);
+    if (shell.focusWidget() != hints[0]) { tabTo("makerStepDone", true); press(Qt::Key_Tab); }
+    press(Qt::Key_A, Qt::ControlModifier);
+    press(Qt::Key_Delete);
+    check(hints[0]->text().isEmpty() && hints[1]->text() == "Ctrl+R", "an emptied hint stays while it is edited");
+    press(Qt::Key_Tab);
+    check(now().value("hints").toArray() == QJsonArray{"Ctrl+R"}, "and goes when it is left");
+    maker->form()->focusField("complete");
+    inThemes("form-action");
+
+    addStep("tour");
+    type("Around Design");
+    tabTo("makerStepText");
+    type("Two places to know.");
+    const auto addStop = [&] { tabTo("makerStopAdd"); press(Qt::Key_Space); QTest::qWait(30); };
+    addStop();
+    check(at("makerStopControl"), "Add stop leads to its control");
+    pick("properties (des", "design.properties");
+    tabTo("makerStopText");
+    type("Its values.");
+    addStop();
+    type("refine (evo");
+    auto stopEdit = qobject_cast<QLineEdit *>(shell.focusWidget());
+    check(stopEdit && stopEdit->completer()->completionCount() == 0, "a stop offers no control of another workspace");
+    press(Qt::Key_A, Qt::ControlModifier);
+    pick("browser (des", "design.browser");
+    tabTo("makerStopText");
+    type("Its features.");
+    addStop();
+    const auto stops = [&] { return now().value("stops").toArray(); };
+    check(stops().size() == 3 && now().value("workspace") == "Design", "three stops in Design");
+    tabTo("makerStopRemove", true);   // the third's
+    press(Qt::Key_Space);
+    QTest::qWait(30);
+    check(stops().size() == 2 && at("makerStopAdd"), "one is removed");
+    tabTo("makerStopUp", true);
+    press(Qt::Key_Space);
+    check(stops() == QJsonArray({QJsonObject{{"target", "design.browser"}, {"title", "Browser"}, {"text", "Its features."}},
+                                 QJsonObject{{"target", "design.properties"}, {"title", "Properties"}, {"text", "Its values."}}}),
+          "a stop has its control, a title from it and a text, and moves up: " + QJsonDocument(stops()).toJson(QJsonDocument::Compact));
+    inThemes("form-tour");
+
+    addStep("recap");
+    type("What you did");
+    tabTo("makerStepText");
+    type("You refined once.");
+    tabTo("makerStepControl");
+    type("nothing like this");
+    press(Qt::Key_Tab);
+    auto unknown = maker->findChild<QLabel *>("makerStepControlUnknown");
+    check(unknown && unknown->isVisible() && !now().contains("target"), "an unknown control is said and not taken");
+    tabTo("makerStepControl", true);
+    press(Qt::Key_A, Qt::ControlModifier);
+    press(Qt::Key_Delete);
+    check(!unknown->isVisible(), "and the note goes with it");
+    QStringList faults;
+    for (const auto &d : draft.check()) faults << d.text();
+    check(draft.stepCount() == 4 && faults.isEmpty(), "the four steps have no problem: " + faults.join("; "));
+    press(Qt::Key_S, Qt::ControlModifier);
+    const bool plays = check(!maker->unsaved(), "Ctrl+S in a field saves them")
+        && check(shell.openTutorial(libraryPath + "/by-keyboard/lesson.json", &why), "and they can be played " + why);
+    if (plays) shell.tutorial->close();
+    for (int width : {0, 1}) {
+        maker->selectStep(width ? 2 : 1);
+        shell.resizeDocks({maker}, {maker->minimumWidth()}, Qt::Horizontal);
+        QTest::qWait(80);
+        check(maker->findChild<QScrollArea *>("makerFormScroll")->horizontalScrollBar()->maximum() == 0, QString("the form fits at %1 px").arg(maker->width()));
+        Verify::captureWindow(&shell, out, width ? "narrow-tour" : "narrow-action");
+    }
 
     maker->close();
     check(!maker->isVisible() && !dialog(), "a saved tutorial closes without a question");
