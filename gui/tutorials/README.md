@@ -6,8 +6,38 @@ Help > Tutorials > Open lesson file. The file is checked completely before the
 lesson starts. Each problem is listed in the Tutorial dock with the file,
 module, step and field it is in.
 
-The simplest way to start is to copy `design-tour.json`, give it a new `id`,
-and edit the text.
+You do not have to write JSON: the tutorial maker writes the same file (see
+"Make a lesson with the tutorial maker"). To write one by hand, copy
+`design-tour.json`, give it a new `id`, and edit the text.
+
+## Make a lesson with the tutorial maker
+
+Learn > My tutorials > Make one opens the maker (D-297). The user guide section
+"Make a tutorial" explains each field. What an author of this folder needs:
+
+- The maker writes format version 3. A saved tutorial is a folder in the
+  tutorials folder of the user's local data, `library/<id>/`, with `lesson.json`
+  and its datafiles. An unfinished one is saved also and listed as such.
+- Copy to my tutorials makes an editable copy of a bundled lesson, with its
+  modules written out as steps of the lesson. It gets an `id` of its own.
+- Share writes a `.evtutorial` file: one JSON file with the lesson and its files
+  (`gui/learn/package.h`).
+- To bundle a tutorial made there, copy its folder here, choose the `id`, and
+  do what "Format version 3" says about `files.cmake` and `topics.json`. Then
+  add a walk in the real window (`gui/verify_learnwalk.cpp`).
+
+These fields have no form. Write them in the file afterwards: `icon`,
+`tools`, `problems`, `offer_on`, `skip_if`, `annotations`, `card.placement`,
+`try.checkpoint`, and shared module files. The maker keeps a field it has no form for.
+
+| Category | Steps that work well | Clicks, with the test |
+| --- | --- | --- |
+| `tool` | read, action, quiz, recap | 48 |
+| `problem` | read, a recorded action, predict, try, recap | 61 |
+| `fix` | read, repair, recap | 42 |
+
+The clicks are those of route `learn-maker` (`gui/verify_learnwhole.cpp`), which
+makes, plays and saves these three from an empty start; it writes `clicks.txt`.
 
 ## The coach and the Lesson panel
 
@@ -482,7 +512,8 @@ own target while the lesson runs.
   from the same catalog as the loader; the loader also checks what a schema
   cannot (files exist, references resolve, no cycles, blank markers).
 - Ctrl+Alt+T moves keyboard focus into the coach card (or the Tutorial panel),
-  to the next thing to do. Tab moves between its buttons; Space presses one.
+  to the next thing to do: the choices of an unanswered question, else the main
+  action. With no tutorial open it goes to the tutorial maker. Tab moves between its buttons; Space presses one.
 
 ## Build a lesson from modules and a fixture
 

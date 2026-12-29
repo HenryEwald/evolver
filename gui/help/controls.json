@@ -38626,7 +38626,7 @@
       "workspace": "global",
       "title": "Focus tutorial",
       "short": "Ctrl+Alt+T moves the focus into the coach card or panel.",
-      "what": "Moves the keyboard focus into the coach card (or the Tutorial panel), to the next thing to do.",
+      "what": "Moves the keyboard focus into the coach card (or the Tutorial panel), to the next thing to do. With no tutorial open it goes to the tutorial maker: to the form, from the form to the list of steps, or to Stop while Record is on.",
       "sources": [
         "gui/tutorial/player.cpp:tutorialFocusShortcut",
         "gui/user-guide.html#tutorials"

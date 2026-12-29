@@ -6475,6 +6475,34 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Status: open
 
+### FIX-494: The copies of a test stay open in the Editor
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 48
+- Kind: broken
+- Class: product
+- Origin: Test in the tutorial maker, with a Repair step
+- Tried: route `learn-maker`, part `whole-fix`: test a tutorial with a repair, repair the file, then choose Stop.
+- Observed: the learner's repaired copy stays open and unsaved in front of the author's own copy.
+- Expected: the Editor is as it was before the test.
+- Workaround: close the copy by hand.
+- Session: Claude Code, 2026-12-29 (Learn Task 49)
+- Status: fixed in Learn Task 49 (`MakerStage::ended`); [check](validation/learn/maker.txt)
+
+### FIX-493: Check says that a visible toolbar command cannot be found
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 48
+- Kind: broken
+- Class: product
+- Origin: Check in the tutorial maker, for a step that points at Refine
+- Tried: route `learn-maker`, part `whole-tools`: pick Refine on screen, then open Check.
+- Observed: "The control "evolve.refine" cannot be found in the app now", with Refine in the toolbar.
+- Expected: no advice. The button belongs to an action and has no name of its own.
+- Workaround: none needed; the advice does not stop sharing.
+- Session: Claude Code, 2026-12-29 (Learn Task 49)
+- Status: fixed in Learn Task 49 (`AdviceApp::found` in `gui/learn/learnshell.cpp`); [check](validation/learn/maker.txt)
+
 ### FIX-492: Show target does not reveal a command on another Design ribbon tab
 
 - Date: 2026-12-29

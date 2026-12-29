@@ -1,0 +1,55 @@
+Tutorial maker check (D-297 Task 49), 2026-12-29. Source: the commit that adds this file. Raw evidence is in
+build-regression/t49 (not committed). The part is gui/verify_learnwhole.cpp of route learn-maker
+(EVOLVER_MAKER_ONLY=whole-tools, -problems, -fix, -keys).
+
+One tutorial of each category, from an empty start and with the maker alone. Each was made, played to its end in Test,
+passed Check with no line, and saved. The clicks are mouse presses on what is under the pointer. Four presses in About are
+counted, not made: Learn, My tutorials, and two in the file dialog; the double click on a number of the
+datafile is counted as 2. Characters are typed text.
+
+                          clicks  characters
+Tools     About             13        95
+          Read               4        57
+          Do                 7        32
+          Quiz               9       175
+          Recap              3        34
+          Test               8         0
+          Check, Save        4         0
+          all               48       393
+Problems  About             13        80
+          Read               4        59
+          Recorded step      5        53
+          Predict            9       161
+          Try               11       146
+          Recap              3        49
+          Test              12         0
+          Check, Save        4         0
+          all               61       548
+Fix       About             13        87
+          Read               4        59
+          Repair             9        70
+          Recap              3        54
+          Test               9         1
+          Check, Save        4         0
+          all               42       271
+
+By keyboard alone, the Tools tutorial again: 141 keys with its test (249 characters), then 65 keys for a recording, the
+minutes, Check and Save.
+
+What got in the way, fixed here:
+- Check said that Refine cannot be found while it was in the toolbar (FIX-493).
+- The learner's copies of a test stayed open and unsaved in the Editor (FIX-494).
+- No key led from the app to the maker or to Stop while recording. Ctrl+Alt+T does now, and goes from the form to the list
+  of steps: a recap step takes 8 keys, not 27.
+- Ctrl+Alt+T went to Check on a question without an answer; it goes to the first choice now.
+
+Screens: both themes, each step of the three tutorials, at 150% and 100% (QT_SCALE_FACTOR 0.66666667 on a 150% screen). No
+form scrolls sideways. All four parts pass at both scales.
+
+Routes at 150%: learn-maker 984/984 (whole), learn 316, learn-review 36, learn-own 80, control-help 60, ui-inventory 5,
+workspace-navigation 181, tutorial 62, tutorial-exercise 64, tutorial-coach 192, tutorial-practice, ide-preview 40,
+tutorial-author 29: all pass. With others side by side, tutorial-author (keyboard focus) and tutorial-coach check 121
+(FIX-478) failed once; both passed when run again.
+Unit: 48 suite runs, no failed check.
+
+Not checked: the native file dialog itself; a real mouse by hand; the Problems and Fix tutorials by keyboard alone.

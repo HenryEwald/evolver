@@ -2576,53 +2576,7 @@ until you change it or close Evolver.</p>
 done, ticks those and marks the next one. Fix something lists guides by what
 went wrong, with the likely cause. My tutorials lists
 the ones in your own library folder.</p>
-<p>To make a tutorial, choose Make one on My tutorials. To start from one of the
-tutorials below, open its details and choose Copy to my tutorials. Both open the
-tutorial maker, a panel at the right of the window; Edit on My tutorials opens it
-again. Steps adds, orders and removes steps, and the form below the list holds the
-selected step. The step's card is shown on the app beside its control; its title and text can
-be typed there. Test plays the tutorial from the start, and the button beside it from
-the selected step, with practice files of its own and without recording progress or
-skills; Stop in the Testing bar returns to the maker at the step you reached. Record makes
-the steps for you: choose it, carry out the task in the app, and choose Stop in the
-Recording bar. Each control you use, value you enter and command you send becomes one
-step after the selected one; Pause leaves out what does not belong. A command that
-fails is listed and left out, as is what the agent does. The texts come from the
-help of each control and are marked "edit this text" until you change them. To point at a control, type part of its name and choose it, or use
-Pick on screen beside the field and click the control: it is outlined with its name
-and nothing is pressed. The wheel or Up takes what is around it, Ctrl lets you scroll
-or change the workspace, and Esc cancels. Done
-when then lists what the learner can do with it. A quiz asks for one right answer,
-several, a number with a tolerance and units, a click on the contact line, the free
-surface or the wall, or the gaps in a sentence; Add gap puts a gap at the cursor. Why
-not is what the card says after that wrong answer. A prediction compares a value
-before and after a run: choose one from the list, which shows what the open model has
-now, and write why the run gives each result. A blank or a repair works on a
-datafile: choose Open in the Editor for a copy of the practice file, or Choose file
-for another one. For blanks, select a part of a line and choose Make this a blank.
-List the right answers, or let the engine judge a blank by a value it reads from the
-file; Keep the edits takes other changes of the copy. For a repair, add a fault to
-the copy, choose Use as the faulty file, and choose which error of the Problems list
-the learner is shown. Check with the engine loads your solved file and the one the
-learner starts from: the first must pass and the second must not. A Try step has a
-goal and what is measured: choose a value of the engine or the open design and say
-whether it has to be near, below or above a number, or exactly a text. Use the current
-value fills in what it is now, with a suggested tolerance to change. Add outcome asks
-for something that has to finish, from what was seen while Test or Record was on. A
-challenge is a list of operations in the order the learner has to carry them out. About holds what Learn shows, and
-Check lists what is still missing. Save puts the tutorial in My tutorials, also
-when it is not finished. The maker has its own Undo. If Evolver stops before you
-save, My tutorials offers the draft the next time.</p>
-<p>To send a tutorial, choose Share on My tutorials, or the Share button of the
-maker, which saves first. A sheet lists the steps, the files and the size, and warns
-when a text or file holds a folder of your computer or your user name. Save file
-writes one <code>.evtutorial</code> file with the tutorial and its files. To add one
-you received, choose Import on My tutorials, open it with File &gt; Open model, or drop
-it on the window. The sheet shows the title, level, steps and files before anything is
-written, and names each datafile or command file that can run other programs; choose
-Add anyway only when you trust who made it. A file without that warning is not
-proven safe. An imported tutorial never starts by itself.
-Delete moves one of your own tutorials to the recycle bin.</p>
+<p><a href="#learn-make">Make a tutorial</a> explains the tutorial maker, sharing and importing.</p>
 <p>This version has 35 tutorials:</p>
 <ul>
 <li>Evolve: First run in Evolve; Predict, run, explain; Refine and run on your
@@ -2773,8 +2727,102 @@ search, a study family and saved sequences. Start opens a practice design, with
 sample files beside it where they are needed. Find them in Learn, under the topic
 Forms, studies and export; Export a solid STL is on the Tools page.</p>
 <p>Ctrl+Alt+T moves the keyboard focus into the coach card (or the Tutorial
-panel), to the next thing to do; Enter runs the card's main action, Alt+Left
+panel), to the next thing to do, such as the choices of a question; Enter runs the card's main action, Alt+Left
 goes back and Esc pauses. Tab and Space work as in any dialog.</p>
+<h3 id="learn-make">Make a tutorial</h3>
+<p>The tutorial maker is a panel at the right of the window. You need no other
+program and no file format. A short tutorial of four or five steps takes about 50
+clicks and the typing of its texts.</p>
+<ol>
+<li>Open the model that the tutorial is about, so that the maker can offer its
+values.</li>
+<li>Choose Learn, My tutorials, <strong>Make one</strong>. To start from a
+tutorial that comes with Evolver, open its details and choose Copy to my tutorials.
+Edit on My tutorials opens one of yours again.</li>
+<li>Fill in <strong>About</strong>: a title, one sentence for the card in Learn, a
+category, a group, a level and what the learner can do afterwards. Choose the
+practice file: each learner gets a fresh copy of it.</li>
+<li>Open <strong>Steps</strong> and choose Add step, or let Record make the
+steps.</li>
+<li>Choose <strong>Test</strong> to play the tutorial as a learner sees it.</li>
+<li>Open <strong>Check</strong>, choose a line to go to its field, and correct
+it.</li>
+<li>Choose <strong>Save</strong> (Ctrl+S). The tutorial is now in My
+tutorials.</li>
+</ol>
+<p>Three plans that work:</p>
+<ul>
+<li><strong>Tools</strong>, for one control: Read, Do, Quiz, Recap.</li>
+<li><strong>Problems</strong>, for a task with a result: Read, recorded steps,
+Predict, Try, Recap.</li>
+<li><strong>Fix something</strong>, for a fault: Read, Repair, Recap.</li>
+</ul>
+<h4 id="learn-make-steps">Steps and controls</h4>
+<p>The list adds, orders and removes steps, and the form below it holds the
+selected step. The step's card is shown on the app beside its control; its title and
+text can be typed there also.</p>
+<p>To point at a control, type part of its name and choose it, or use Pick on screen
+beside the field and click the control. The control is outlined with its name and
+nothing is pressed. The wheel or Up takes what is around it, Ctrl lets you scroll or
+change the workspace, and Esc cancels. Done when then lists what the learner can do
+with that control.</p>
+<p><strong>Record</strong> makes the steps for you: choose it, carry out the task in
+the app, and choose Stop in the Recording bar. Each control you use, value you enter
+and command you send becomes one step after the selected one. Pause leaves out what
+does not belong. A command that fails is listed and left out, as is what the agent
+does. The texts come from the help of each control and are marked "edit this text"
+until you change them.</p>
+<h4 id="learn-make-questions">Questions</h4>
+<p>A <strong>quiz</strong> asks for one right answer, several, a number with a
+tolerance and units, a click on the contact line, the free surface or the wall, or
+the gaps in a sentence; Add gap puts a gap at the cursor. Why not is what the card
+says after that wrong answer. A <strong>prediction</strong> compares a value before
+and after a run: choose one from the list, which shows what the open model has now,
+and write why the run gives each result.</p>
+<h4 id="learn-make-files">Blanks and repairs</h4>
+<p>Both work on a datafile. Choose Open in the Editor for a copy of the practice
+file, or Choose file for another one.</p>
+<ul>
+<li>For <strong>blanks</strong>, select a part of a line and choose Make this a
+blank. List the right answers, or let the engine judge a blank by a value it reads
+from the file. Keep the edits takes other changes of the copy.</li>
+<li>For a <strong>repair</strong>, add a fault to the copy, choose Use as the faulty
+file, and choose which error of the Problems list the learner is shown.</li>
+</ul>
+<p>Check with the engine loads your solved file and the one the learner starts from:
+the first must pass and the second must not.</p>
+<h4 id="learn-make-goals">Goals and challenges</h4>
+<p>A <strong>Try</strong> step has a goal and what is measured. Choose a value of the
+engine or the open design and say whether it has to be near, below or above a number,
+or exactly a text. Use the current value fills in what it is now, with a suggested
+tolerance to change. Add outcome asks for something that has to finish, from what was
+seen while Test or Record was on. A <strong>challenge</strong> is a list of
+operations in the order the learner has to carry them out.</p>
+<h4 id="learn-make-test">Test, check and save</h4>
+<p>Test plays the tutorial from the start, and the button beside it from the selected
+step. A test has practice files of its own and records no progress or skills. Stop in
+the Testing bar returns to the maker at the step you reached, and closes the copies
+that the test opened in the Editor.</p>
+<p>In Check, an Error stops sharing and an Advice does not. Save works also when the
+tutorial is not finished. The maker has its own Undo. If Evolver stops before you
+save, My tutorials offers the draft the next time.</p>
+<h4 id="learn-make-keys">With the keyboard</h4>
+<p>Ctrl+Alt+G opens Learn. While the maker is open and no tutorial runs, Ctrl+Alt+T
+goes from the app to the form, and from the form to the list of steps; Tab goes on
+from there to Add step. While Record is on it goes to Stop, and in a test it
+goes to the card, where Finish or the cross returns to the maker. In the list, Alt+Up and Alt+Down move a step and Delete removes
+it.</p>
+<h4 id="learn-make-share">Share and import</h4>
+<p>To send a tutorial, choose Share on My tutorials, or the Share button of the
+maker, which saves first. A sheet lists the steps, the files and the size, and warns
+when a text or file holds a folder of your computer or your user name. Save file
+writes one <code>.evtutorial</code> file with the tutorial and its files. To add one
+you received, choose Import on My tutorials, open it with File &gt; Open model, or drop
+it on the window. The sheet shows the title, level, steps and files before anything is
+written, and names each datafile or command file that can run other programs; choose
+Add anyway only when you trust who made it. A file without that warning is not
+proven safe. An imported tutorial never starts by itself.
+Delete moves one of your own tutorials to the recycle bin.</p>
 <p>For lesson authors: Help &gt; Tutorials &gt; Validate and preview lesson
 checks a lesson file and lists each problem with its file, module, step and
 field. Validate again rereads it after you save. Choose a step and Preview from

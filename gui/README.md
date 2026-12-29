@@ -3225,7 +3225,9 @@ open Evolve. It sends no engine command. Start opens a practice copy through
   `Learn::Recorder` (suite `learnRecorder`) makes one step of each number. A
   recorded step has `recorded: true` until its text is edited. `Learn::Autosave` (`learn/autosave.{h,cpp}`) writes unsaved
   work to `<practiceRoot>/maker/` a second after a change, with a lock file; one
-  whose lock is free was left by a crash. Gate: `--verify-learn-maker <directory>` (serial).
+  whose lock is free was left by a crash. `Player::focusOther` sends Ctrl+Alt+T to
+  `MakerDock::takeFocus` when no tutorial is open. Gate: `--verify-learn-maker <directory>` (serial);
+  `EVOLVER_MAKER_ONLY=whole-tools` (`-problems`, `-fix`, `-keys`) makes one whole tutorial and writes `clicks.txt`.
 - The Tutorial dock has the `workspaceIndependent` property. Design and Editor
   entry and Evolve panel collapse leave it as it is, and a layout restore puts
   it back while a lesson runs.

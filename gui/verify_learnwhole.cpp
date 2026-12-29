@@ -536,10 +536,9 @@ void verifyLearnWhole(Shell &shell, Engine &engine, const QDir &out, const std::
         check(finished(), "every step is done by keyboard");
         Verify::captureWindow(&shell, out, "whole-keys-finished");
         toCard();
-        for (int i = 0; i < 30 && shell.tutorial->testing() && !(focus()->objectName() == "makerTestStop"); ++i) key(Qt::Key_Tab);
-        check(at("makerTestStop") , "Tab reaches Stop in the Testing bar, focus is " + focus()->objectName());
+        check(at("tutorialCardPrimary"), "Ctrl+Alt+T leads to Finish: " + focus()->objectName());
         key(Qt::Key_Space);
-        check(wait([&] { return maker->isVisible() && !shell.tutorial->testing(); }), "and Space returns to the maker");
+        if (!check(wait([&] { return maker->isVisible() && !shell.tutorial->testing(); }), "and Space returns to the maker")) return;
         QTest::qWait(100);
     }
     told("Test");
