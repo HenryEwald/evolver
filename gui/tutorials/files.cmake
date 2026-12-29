@@ -18,6 +18,9 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/export.json
     tutorials/settings.json
     tutorials/console.json
+    tutorials/hessian-opts.json
+    tutorials/topology.json
+    tutorials/fixtures/two-bubbles.fe
     tutorials/fixtures/cube.fe
     tutorials/fixtures/cube-exercise.fe
     tutorials/fixtures/cube-repair.fe

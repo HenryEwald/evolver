@@ -1,0 +1,54 @@
+{
+  "lesson": "hessian-opts",
+  "steps": {
+    "pin": {
+      "do": [
+        {
+          "console": "fix vertex where on_constraint 1; fix edge where on_constraint 1; hessian_normal on; hessian; hessian; hessian"
+        }
+      ]
+    },
+    "raw_low": {
+      "do": [
+        {
+          "console": "linear_metric off; ritz(0,3); raw_low := eigenvalues[1]"
+        }
+      ]
+    },
+    "area_low": {
+      "do": [
+        {
+          "console": "linear_metric on; ritz(0,3); area_low := eigenvalues[1]"
+        }
+      ]
+    },
+    "refine": {
+      "do": [
+        {
+          "console": "r; hessian; hessian; hessian"
+        }
+      ]
+    },
+    "fine_raw": {
+      "do": [
+        {
+          "console": "linear_metric off; ritz(0,3); fine_raw := eigenvalues[1]"
+        }
+      ]
+    },
+    "fine_area": {
+      "do": [
+        {
+          "console": "linear_metric on; ritz(0,3); fine_area := eigenvalues[1]"
+        }
+      ]
+    },
+    "compare": {
+      "do": [
+        {
+          "answer": "linear_metric on"
+        }
+      ]
+    }
+  }
+}

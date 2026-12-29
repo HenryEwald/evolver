@@ -945,5 +945,5 @@ int verifyLearnWalkFirst(Shell &shell, Engine &engine, const QString &directory)
 // The other tutorials on Evolve's own tools (Tasks 55 to 57).
 int verifyLearnWalkEvolve(Shell &shell, Engine &engine, const QString &directory)
 {
-    return walkLessons(shell, engine, directory, {"own:undo-check", "own:select", "own:view", "undo-check", "select", "view", "export", "settings", "console"});
+    return walkLessons(shell, engine, directory, {"own:undo-check", "own:select", "own:view", "undo-check", "select", "view", "export", "settings", "console", "hessian-opts", "topology"});
 }

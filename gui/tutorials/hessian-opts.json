@@ -1,0 +1,280 @@
+{
+  "category": "tool",
+  "format_version": 3,
+  "group": "Hessian and stability",
+  "icon": "sigma",
+  "id": "hessian-opts",
+  "kind": "evolver-tutorial",
+  "level": "advanced",
+  "minutes": 8,
+  "modules": [
+    "pin",
+    "raw_low",
+    "area_low",
+    "refine",
+    "fine_raw",
+    "fine_area",
+    "compare",
+    "factor",
+    "recap"
+  ],
+  "objective": "Choose a metric for comparing the lowest eigenvalue across meshes.",
+  "practice": {
+    "model": "converge/mound.fe"
+  },
+  "prerequisites": [
+    "hessian-step"
+  ],
+  "requires": "Start replaces the current model with a practice copy.",
+  "result": "Four readings for a drop with a pinned rim.",
+  "runs_on": [
+    "practice"
+  ],
+  "skills": [
+    "compare-spectra"
+  ],
+  "summary": "Measure the same drop twice on each mesh and see how weighting by area affects the result.",
+  "title": "Hessian settings that matter",
+  "tools": [
+    "evolve.consoleInput"
+  ],
+  "library": {
+    "pin": {
+      "kind": "try",
+      "manual": {
+        "label": "hessian_normal",
+        "page": "toggle.htm#hessian_normal"
+      },
+      "solution": "fix vertex where on_constraint 1; fix edge where on_constraint 1; hessian_normal on; hessian; hessian; hessian",
+      "success": "Keep the rim fixed on both meshes. Only the metric will change between readings on each mesh.",
+      "target": "control:evolve.consoleInput",
+      "text": "Fix the contact line so the drop cannot slide across the table. Keep ordinary surface motion normal to the film. Enter fix vertex where on_constraint 1; fix edge where on_constraint 1; hessian_normal on; hessian; hessian; hessian in Console.",
+      "title": "Pin the rim and settle the drop",
+      "try": {
+        "criteria": [
+          {
+            "equals": 3.8910110742964,
+            "label": "Settled energy",
+            "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
+            "tolerance": 1e-08,
+            "value": "total_energy",
+            "wrong": "Settled energy reads {value}. Check the command and the mesh."
+          }
+        ],
+        "goal": "Pin the rim and settle the drop"
+      },
+      "workspace": "Evolve"
+    },
+    "raw_low": {
+      "kind": "try",
+      "manual": {
+        "label": "ritz",
+        "page": "eigentut.htm#ritz"
+      },
+      "solution": "linear_metric off; ritz(0,3); raw_low := eigenvalues[1]",
+      "success": "Your lowest eigenvalue is {value:parameters[raw_low].value|7}. Compare within the same metric across meshes.",
+      "target": "control:evolve.consoleInput",
+      "text": "Ritz finds values near zero. Check that the count below zero is zero, then record row 1. Enter linear_metric off; ritz(0,3); raw_low := eigenvalues[1] in Console.",
+      "title": "Coarse mesh with the metric off",
+      "try": {
+        "criteria": [
+          {
+            "equals": 0.5169290423968,
+            "label": "Lowest eigenvalue",
+            "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
+            "tolerance": 1e-08,
+            "value": "parameters[raw_low].value",
+            "wrong": "Lowest eigenvalue reads {value}. Check the command and the mesh."
+          },
+          {
+            "equals": 84,
+            "label": "Mesh facets",
+            "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
+            "tolerance": 0,
+            "value": "counts.facets",
+            "wrong": "Mesh facets reads {value}. Check the command and the mesh."
+          }
+        ],
+        "goal": "Coarse mesh with the metric off"
+      },
+      "workspace": "Evolve"
+    },
+    "area_low": {
+      "kind": "try",
+      "manual": {
+        "label": "linear_metric",
+        "page": "toggle.htm#linear_metric"
+      },
+      "solution": "linear_metric on; ritz(0,3); area_low := eigenvalues[1]",
+      "success": "Your lowest eigenvalue is {value:parameters[area_low].value|7}. Compare within the same metric across meshes.",
+      "target": "control:evolve.consoleInput",
+      "text": "Weight motion by surface area and save the first row again. Enter linear_metric on; ritz(0,3); area_low := eigenvalues[1] in Console.",
+      "title": "Coarse mesh with the metric on",
+      "try": {
+        "criteria": [
+          {
+            "equals": 6.56773171697173,
+            "label": "Lowest eigenvalue",
+            "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
+            "tolerance": 1e-08,
+            "value": "parameters[area_low].value",
+            "wrong": "Lowest eigenvalue reads {value}. Check the command and the mesh."
+          },
+          {
+            "equals": 84,
+            "label": "Mesh facets",
+            "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
+            "tolerance": 0,
+            "value": "counts.facets",
+            "wrong": "Mesh facets reads {value}. Check the command and the mesh."
+          }
+        ],
+        "goal": "Coarse mesh with the metric on"
+      },
+      "workspace": "Evolve"
+    },
+    "refine": {
+      "kind": "try",
+      "manual": {
+        "label": "hessian iteration",
+        "page": "eigentut.htm#hessian iteration"
+      },
+      "solution": "r; hessian; hessian; hessian",
+      "success": "Use this same refined drop for both remaining readings.",
+      "target": "control:evolve.consoleInput",
+      "text": "Split the triangles once and repeat the three Hessian steps. Enter r; hessian; hessian; hessian in Console.",
+      "title": "Refine and settle again",
+      "try": {
+        "criteria": [
+          {
+            "equals": 324,
+            "label": "Fine mesh facets",
+            "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
+            "tolerance": 0,
+            "value": "counts.facets",
+            "wrong": "Fine mesh facets reads {value}. Check the command and the mesh."
+          },
+          {
+            "equals": 3.86599736928846,
+            "label": "Fine mesh energy",
+            "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
+            "tolerance": 1e-08,
+            "value": "total_energy",
+            "wrong": "Fine mesh energy reads {value}. Check the command and the mesh."
+          }
+        ],
+        "goal": "Refine and settle again"
+      },
+      "workspace": "Evolve"
+    },
+    "fine_raw": {
+      "kind": "try",
+      "manual": {
+        "label": "ritz",
+        "page": "eigentut.htm#ritz"
+      },
+      "solution": "linear_metric off; ritz(0,3); fine_raw := eigenvalues[1]",
+      "success": "Your lowest eigenvalue is {value:parameters[fine_raw].value|7}. Compare within the same metric across meshes.",
+      "target": "control:evolve.consoleInput",
+      "text": "Turn area weighting off and save the new lowest value. Enter linear_metric off; ritz(0,3); fine_raw := eigenvalues[1] in Console.",
+      "title": "Fine mesh with the metric off",
+      "try": {
+        "criteria": [
+          {
+            "equals": 0.138862679947755,
+            "label": "Lowest eigenvalue",
+            "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
+            "tolerance": 1e-08,
+            "value": "parameters[fine_raw].value",
+            "wrong": "Lowest eigenvalue reads {value}. Check the command and the mesh."
+          },
+          {
+            "equals": 324,
+            "label": "Mesh facets",
+            "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
+            "tolerance": 0,
+            "value": "counts.facets",
+            "wrong": "Mesh facets reads {value}. Check the command and the mesh."
+          }
+        ],
+        "goal": "Fine mesh with the metric off"
+      },
+      "workspace": "Evolve"
+    },
+    "fine_area": {
+      "kind": "try",
+      "manual": {
+        "label": "linear_metric",
+        "page": "toggle.htm#linear_metric"
+      },
+      "solution": "linear_metric on; ritz(0,3); fine_area := eigenvalues[1]",
+      "success": "Your lowest eigenvalue is {value:parameters[fine_area].value|7}. Compare within the same metric across meshes.",
+      "target": "control:evolve.consoleInput",
+      "text": "Restore area weighting and save the last reading. Enter linear_metric on; ritz(0,3); fine_area := eigenvalues[1] in Console.",
+      "title": "Fine mesh with the metric on",
+      "try": {
+        "criteria": [
+          {
+            "equals": 6.509285087771912,
+            "label": "Lowest eigenvalue",
+            "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
+            "tolerance": 1e-08,
+            "value": "parameters[fine_area].value",
+            "wrong": "Lowest eigenvalue reads {value}. Check the command and the mesh."
+          },
+          {
+            "equals": 324,
+            "label": "Mesh facets",
+            "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
+            "tolerance": 0,
+            "value": "counts.facets",
+            "wrong": "Mesh facets reads {value}. Check the command and the mesh."
+          }
+        ],
+        "goal": "Fine mesh with the metric on"
+      },
+      "workspace": "Evolve"
+    },
+    "compare": {
+      "kind": "quiz",
+      "manual": {
+        "label": "hessian metric",
+        "page": "eigentut.htm#hessian metric"
+      },
+      "quiz": {
+        "choices": [
+          {
+            "feedback": "Compare the fraction lost from each starting value.",
+            "text": "linear_metric off"
+          },
+          {
+            "correct": true,
+            "text": "linear_metric on"
+          }
+        ],
+        "explanation": "The area metric approximates an integral over the surface. Counting each vertex equally makes the scale more sensitive to refinement.",
+        "question": "Which setting gives the smaller relative change?",
+        "type": "single"
+      },
+      "text": "With the metric off, refinement takes {value:parameters[raw_low].value|6} to {value:parameters[fine_raw].value|6}. With it on, {value:parameters[area_low].value|6} becomes {value:parameters[fine_area].value|6}.",
+      "title": "Compare the two pairs",
+      "workspace": "Evolve"
+    },
+    "factor": {
+      "complete": "continue",
+      "kind": "read",
+      "manual": {
+        "label": "Sparse matrix factoring",
+        "page": "eigentut.htm#hessian caveats"
+      },
+      "text": "YSMP, minimum degree and METIS (when installed) are ways to factor the sparse matrix. Leave that choice alone when testing the effect of the metric.",
+      "title": "Keep the factorizer fixed",
+      "workspace": "Evolve"
+    },
+    "recap": {
+      "kind": "recap",
+      "text": "You compared two meshes with the same pinned rim and normal motion. Next, try Eigenvalue probe, modes and perturbation.",
+      "title": "Compare like with like"
+    }
+  }
+}

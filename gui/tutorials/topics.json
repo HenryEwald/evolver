@@ -22,6 +22,8 @@
     "write-procedure": "You can define and call a procedure in Console.",
     "set-view": "You can turn and fit the view, use a standard view and save your own.",
     "cut-section": "You can look inside a surface with the section plane.",
+    "compare-spectra": "You can compare the lowest eigenvalue across meshes with and without area weighting.",
+    "split-contact": "You can merge two bubble tips and split the contact with Pop.",
     "compare-meshes": "You can compare energies on three meshes and judge how much comes from the mesh.",
     "clean-mesh": "You can equiangulate, average and remove short edges without changing the answer.",
     "classify-point": "You can classify a surface at equilibrium and say what a positive lowest eigenvalue shows.",
@@ -109,7 +111,7 @@
       "id": "trust",
       "title": "Results you can trust",
       "summary": "Mesh, convergence and stability.",
-      "lessons": ["converge", "refine", "fix-refine", "stability", "hessian-step", "eigenmodes"],
+      "lessons": ["converge", "refine", "fix-refine", "stability", "hessian-step", "hessian-opts", "eigenmodes", "topology"],
       "planned": []
     },
     {
