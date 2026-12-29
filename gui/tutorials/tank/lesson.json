@@ -1,0 +1,401 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "tank",
+  "title": "Propellant tank at low gravity",
+  "summary": "See how fill, contact angle and Bond number decide where the liquid sits, and whether it covers the outlet.",
+  "objective": "Work out where the liquid sits in a tank from its fill fraction, contact angle and Bond number, and check it with a solve.",
+  "requires": "Start opens a practice tank in Design. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Apply and open Evolve.",
+  "result": "Solved surfaces of a half-full and of a nearly empty tank, each checked against a known shape.",
+  "category": "problem",
+  "group": "Tanks",
+  "icon": "ev-tank",
+  "level": "intermediate",
+  "minutes": 16,
+  "skills": [
+    "place-tank-liquid",
+    "check-outlet"
+  ],
+  "tools": [
+    "design.applyOpenEvolve",
+    "design.suppress",
+    "design.designBondNumber",
+    "evolve.consoleInput"
+  ],
+  "prerequisites": [
+    "tank-form"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "design": "tank.evfd"
+  },
+  "modules": [
+    "fill",
+    "apply",
+    "level",
+    "angle",
+    "low",
+    "loadlow",
+    "depth",
+    "sits",
+    "ring",
+    "loadring",
+    "bare",
+    "verdict",
+    "recap"
+  ],
+  "library": {
+    "fill": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "target": "design.viewport",
+      "card": {
+        "placement": "inside-tr"
+      },
+      "title": "How much liquid?",
+      "text": "This tank is a cylinder of radius 1 and height 2, with its outlet in the middle of the floor. The fill fraction is the liquid volume divided by the tank volume. The liquid fills half the tank.",
+      "quiz": {
+        "type": "numeric",
+        "question": "What is the liquid volume?",
+        "answer": 3.14159,
+        "tolerance": 0.01,
+        "feedback": [
+          {
+            "value": 6.28319,
+            "tolerance": 0.02,
+            "text": "That is the volume of the whole tank, πR²H. The fill fraction is 0.5."
+          },
+          {
+            "value": 1.5708,
+            "tolerance": 0.01,
+            "text": "That is a quarter of the tank. The tank is 2 high, so its volume is 2π."
+          }
+        ],
+        "explanation": "Half of πR²H = 2π is π. A flat surface would stand at level 1."
+      }
+    },
+    "apply": {
+      "workspace": "Design",
+      "kind": "action",
+      "title": "Load the half-full tank",
+      "text": "Choose Apply and open Evolve. There is no gravity yet: the Bond number is 0.",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "The engine holds the liquid's free surface, still flat at level 1. The wall and the floor are constraints."
+    },
+    "level": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Let the surface settle",
+      "text": "The liquid meets the wall at 30°, so it wets the tank. Type this line. It solves the surface and keeps its level in the centre and at the wall:\n\nfluid_solve; centre_level := min(vertex, z); wall_level := max(vertex, z)",
+      "target": "evolve.consoleInput",
+      "solution": "fluid_solve; centre_level := min(vertex, z); wall_level := max(vertex, z)",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The solve takes a few seconds."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-reference",
+        "label": "User guide: fluid reference"
+      },
+      "try": {
+        "goal": "The two levels of the surface without gravity.",
+        "criteria": [
+          {
+            "label": "The solve finished",
+            "event": "engine.commandSucceeded",
+            "command": "fluid_solve",
+            "wrong": "fluid_solve has not finished on this step yet."
+          },
+          {
+            "label": "Level in the centre",
+            "value": "parameters[centre_level].value",
+            "equals": 0.7434,
+            "tolerance": 0.012,
+            "wrong": "The level is {value}; the known shape gives 0.743. Type the whole line, so that the level is measured after the solve.",
+            "source": "Spherical surface in a cylinder: centre level = V/π − s(1/2 − s²/6), s = (1 − sin θ)/cos θ, with V = π and R = 1"
+          },
+          {
+            "label": "Level at the wall",
+            "value": "parameters[wall_level].value",
+            "equals": 1.3208,
+            "tolerance": 0.012,
+            "wrong": "The level is {value}; the known shape gives 1.321. Type the whole line.",
+            "source": "Spherical surface in a cylinder: centre level = V/π − s(1/2 − s²/6), s = (1 − sin θ)/cos θ, with V = π and R = 1"
+          }
+        ]
+      },
+      "success": "The liquid climbed the wall to {value:parameters[wall_level].value|3} and sank to {value:parameters[centre_level].value|3} in the centre. Without gravity the surface is part of a sphere, which gives 1.321 and 0.743."
+    },
+    "angle": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "A liquid that avoids the wall",
+      "text": "Now let the liquid meet the wall at 150°, as mercury nearly does on glass. Before you press Enter, think which level will be higher. In this model theta_Liquid_Tank_1 is the angle at the side wall. Type this line:\n\ntheta_Liquid_Tank_1 := 150; g 50; solve; centre_level := max(vertex, z); wall_level := min(vertex, z)",
+      "target": "evolve.consoleInput",
+      "solution": "theta_Liquid_Tank_1 := 150; g 50; solve; centre_level := max(vertex, z); wall_level := min(vertex, z)",
+      "hints": [
+        "Show me types the line for you. The solve takes a few seconds."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-reference",
+        "label": "User guide: fluid reference"
+      },
+      "try": {
+        "goal": "The two levels at a contact angle of 150°.",
+        "criteria": [
+          {
+            "label": "Contact angle",
+            "value": "parameters[theta_Liquid_Tank_1].value",
+            "equals": 150,
+            "tolerance": 1e-09,
+            "wrong": "The contact angle is {value}. Type the whole line."
+          },
+          {
+            "label": "Level in the centre",
+            "value": "parameters[centre_level].value",
+            "equals": 1.2566,
+            "tolerance": 0.012,
+            "wrong": "The level is {value}; the known shape gives 1.257. Type the whole line.",
+            "source": "Spherical surface in a cylinder: centre level = V/π − s(1/2 − s²/6), s = (1 − sin θ)/cos θ, with V = π and R = 1"
+          }
+        ]
+      },
+      "success": "The surface turned over: {value:parameters[centre_level].value|3} in the centre and {value:parameters[wall_level].value|3} at the wall. Most propellants wet a metal tank with an angle near 0°, so they behave like the first case."
+    },
+    "low": {
+      "workspace": "Design",
+      "kind": "try",
+      "title": "Nearly empty, with a thruster on",
+      "text": "Now fill only 10% of the tank. In the Browser, suppress Half-full pool and bring back Low pool. Then, in Fluid setup, set Bond number to 10. It compares the push of a small thruster with surface tension: Bo = ρgR²/σ.",
+      "target": "design.browser",
+      "hints": [
+        "Right-click a feature in the Browser and choose Suppress. On a suppressed feature the same command brings it back.",
+        "Fluid setup is a panel at the side. To open it, type its name in Search actions, at the top right."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#acceleration",
+        "label": "User guide: Acceleration"
+      },
+      "try": {
+        "goal": "Only Low pool is active.",
+        "criteria": [
+          {
+            "label": "Half-full pool is suppressed",
+            "value": "design:features.Half-full pool.suppressed",
+            "text": "true",
+            "wrong": "Half-full pool is still active. Suppress it in the Browser."
+          },
+          {
+            "label": "Low pool is active",
+            "value": "design:features.Low pool.suppressed",
+            "text": "false",
+            "wrong": "Low pool is still suppressed. Bring it back in the Browser."
+          }
+        ]
+      },
+      "success": "The design now starts from a flat pool at level 0.2. Its contact angle is still 30°: the console changed only the engine."
+    },
+    "loadlow": {
+      "workspace": "Design",
+      "kind": "action",
+      "title": "Load the low pool",
+      "text": "Choose Apply and open Evolve.",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "The engine holds the low pool, with Bond number 10."
+    },
+    "depth": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Is the outlet covered?",
+      "text": "Type this line. It solves the pool and keeps the depth of liquid above the outlet:\n\nfluid_solve; outlet_depth := min(vertex, z)",
+      "target": "evolve.consoleInput",
+      "solution": "fluid_solve; outlet_depth := min(vertex, z)",
+      "hints": [
+        "Show me types the line for you. The solve takes a few seconds."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#acceleration",
+        "label": "User guide: Acceleration"
+      },
+      "try": {
+        "goal": "The depth of liquid above the outlet.",
+        "criteria": [
+          {
+            "label": "The solve finished",
+            "event": "engine.commandSucceeded",
+            "command": "fluid_solve",
+            "wrong": "fluid_solve has not finished on this step yet."
+          },
+          {
+            "label": "Bond number",
+            "value": "parameters[bond_Liquid].value",
+            "equals": 10,
+            "tolerance": 1e-09,
+            "wrong": "The Bond number is {value}. Set it to 10 in Design, then apply again."
+          },
+          {
+            "label": "Depth above the outlet",
+            "value": "parameters[outlet_depth].value",
+            "equals": 0.0833,
+            "tolerance": 0.01,
+            "wrong": "The depth is {value}; integration gives 0.083. Load the low pool from Design, then type the whole line.",
+            "source": "Numerical integration of the axisymmetric Young-Laplace equation, R = 1, V = 0.2π, θ = 30°, Bo = 10"
+          }
+        ]
+      },
+      "success": "The outlet is covered, by {value:parameters[outlet_depth].value|3}. The liquid still climbs the wall, but the thruster keeps the surface nearly flat."
+    },
+    "sits": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "The thruster stops",
+      "text": "The Bond number goes back to 0, and 10% of the tank is still full. A flat surface would stand at level 0.2. In the half-full tank without gravity, the centre stood 0.257 below the flat level.",
+      "quiz": {
+        "type": "single",
+        "question": "Where does the liquid sit now?",
+        "choices": [
+          {
+            "text": "In a ring where the wall meets the floor; the centre of the floor is bare.",
+            "correct": true
+          },
+          {
+            "text": "In a pool that covers the whole floor, thinner in the centre.",
+            "feedback": "The centre would stand at 0.2 − 0.257, which is below the floor. The pool has to open there."
+          },
+          {
+            "text": "In a ball that floats away from the walls.",
+            "feedback": "A liquid that wets the wall stays on it. A ball would suit a contact angle near 180°."
+          }
+        ],
+        "explanation": "As long as liquid covers the floor, the dip in the centre does not depend on the fill. At 30° without gravity, a pool below about 13% fill cannot cover the floor."
+      }
+    },
+    "ring": {
+      "workspace": "Design",
+      "kind": "try",
+      "title": "Start from a ring",
+      "text": "The engine cannot open a hole in a pool by itself, so give it a ring to start from. In the Browser, suppress Low pool and bring back Low ring. Then set Bond number back to 0 in Fluid setup.",
+      "target": "design.browser",
+      "hints": [
+        "Right-click a feature in the Browser and choose Suppress. On a suppressed feature the same command brings it back.",
+        "Fluid setup is a panel at the side. To open it, type its name in Search actions, at the top right."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#acceleration",
+        "label": "User guide: Acceleration"
+      },
+      "try": {
+        "goal": "Only Low ring is active.",
+        "criteria": [
+          {
+            "label": "Low pool is suppressed",
+            "value": "design:features.Low pool.suppressed",
+            "text": "true",
+            "wrong": "Low pool is still active. Suppress it in the Browser."
+          },
+          {
+            "label": "Low ring is active",
+            "value": "design:features.Low ring.suppressed",
+            "text": "false",
+            "wrong": "Low ring is still suppressed. Bring it back in the Browser."
+          }
+        ]
+      },
+      "success": "The ring holds the same volume as the pool: 10% of the tank."
+    },
+    "loadring": {
+      "workspace": "Design",
+      "kind": "action",
+      "title": "Load the ring",
+      "text": "Choose Apply and open Evolve.",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "The engine holds the ring. Its inner edge can slide on the floor and its outer edge on the wall."
+    },
+    "bare": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "How wide is the bare spot?",
+      "text": "Type this line. It solves the ring and keeps the radius of the dry disc in the middle of the floor:\n\nfluid_solve; bare_radius := min(vertex, sqrt(x^2 + y^2))",
+      "target": "evolve.consoleInput",
+      "solution": "fluid_solve; bare_radius := min(vertex, sqrt(x^2 + y^2))",
+      "hints": [
+        "Show me types the line for you. The solve takes a few seconds."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-reference",
+        "label": "User guide: fluid reference"
+      },
+      "try": {
+        "goal": "The radius of the bare spot around the outlet.",
+        "criteria": [
+          {
+            "label": "The solve finished",
+            "event": "engine.commandSucceeded",
+            "command": "fluid_solve",
+            "wrong": "fluid_solve has not finished on this step yet."
+          },
+          {
+            "label": "Bond number",
+            "value": "parameters[bond_Liquid].value",
+            "equals": 0,
+            "tolerance": 1e-09,
+            "wrong": "The Bond number is {value}. Set it to 0 in Design, then apply again."
+          },
+          {
+            "label": "Bare radius",
+            "value": "parameters[bare_radius].value",
+            "equals": 0.4527,
+            "tolerance": 0.02,
+            "wrong": "The radius is {value}; integration gives 0.453. Load the ring from Design, then type the whole line.",
+            "source": "Numerical integration of the axisymmetric Young-Laplace equation, R = 1, ring of V = 0.2π, θ = 30°, Bo = 0"
+          }
+        ]
+      },
+      "success": "The ring settles and leaves a dry disc of radius {value:parameters[bare_radius].value|3}. The outlet would draw gas, although the tank holds as much liquid as before."
+    },
+    "verdict": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Read the tank",
+      "text": "Your two runs at 10% fill differ in the Bond number and in the starting shape.",
+      "quiz": {
+        "type": "single",
+        "question": "What do they show?",
+        "choices": [
+          {
+            "text": "The Bond number decides here: a bare outlet at 0 and a covered one at 10.",
+            "correct": true
+          },
+          {
+            "text": "The starting shape decides, so either result can be had at any Bond number.",
+            "feedback": "At Bond number 0 a pool of this volume would dip below the floor, and at 10 a ring of this volume does not exist. Each starting shape fits its case."
+          },
+          {
+            "text": "The outlet is covered at every Bond number above 0.",
+            "feedback": "You solved only 0 and 10. The change lies somewhere between them."
+          }
+        ],
+        "explanation": "These are shapes at rest. They do not show how long the liquid takes to settle, or what flow into the outlet does to it."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Where the liquid sits",
+      "text": "You placed the liquid in a tank with three numbers. The contact angle says whether it climbs the wall, the Bond number how flat the surface is, and the fill whether the dip in the centre reaches the floor. Next, Reach a limit can search for the Bond number at which a shape is lost."
+    }
+  }
+}

@@ -39766,6 +39766,26 @@
       "since": "D-297"
     },
     {
+      "id": "global.tutorialOpen.tank",
+      "object": "tutorialOpen.tank",
+      "workspace": "global",
+      "title": "Propellant tank at low gravity",
+      "short": "Open the tutorial: Propellant tank at low gravity",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"Propellant tank at low gravity\". See how fill, contact angle and Bond number decide where the liquid sits, and whether it covers the outlet.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.tutorialOpen.tank-form",
       "object": "tutorialOpen.tank-form",
       "workspace": "global",

@@ -29,6 +29,8 @@
     "read-wall-force": "You can read the force of a liquid on a flat or curved wall.",
     "bracket-load": "You can bracket the load at which a hanging drop has no stable shape.",
     "judge-failed-solve": "You can tell a solve that stopped too early from a shape that does not exist.",
+    "place-tank-liquid": "You can tell from fill, contact angle and Bond number where the liquid in a tank sits.",
+    "check-outlet": "You can check whether the liquid in a tank covers its outlet.",
     "follow-to-limit": "You can follow a surface to the point where its shape stops existing.",
     "solve-tube-drop": "You can set up and solve a drop in an elliptic tube.",
     "check-energy": "You can check a solved energy against a known result.",
@@ -119,8 +121,8 @@
       "id": "lowg",
       "title": "Low-gravity tanks",
       "summary": "Tanks, vanes, bubbles and spin.",
-      "lessons": ["limit"],
-      "planned": ["tank", "loads", "bubble", "vanes"]
+      "lessons": ["tank", "limit"],
+      "planned": ["loads", "bubble", "vanes"]
     },
     {
       "id": "auto",

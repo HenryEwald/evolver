@@ -71,6 +71,8 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/bridge/bridges.evfd
     tutorials/pendant/lesson.json
     tutorials/pendant/hanging.evfd
+    tutorials/tank/lesson.json
+    tutorials/tank/tank.evfd
     tutorials/catenoid/lesson.json
     tutorials/catenoid/rings.fe
     tutorials/fix-gen/lesson.json

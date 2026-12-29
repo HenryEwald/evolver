@@ -1,0 +1,339 @@
+{
+    "angles": [
+        {
+            "degrees": "theta",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "wall": "0b289407-d392-5665-b4e2-8c5518c09033"
+        }
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": true,
+            "dims": {
+                "height": "tank_height",
+                "radius": "tank_radius",
+                "wall": "0.05*tank_radius"
+            },
+            "distance": "",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "gas_model": "fixed_volume",
+            "id": "0b289407-d392-5665-b4e2-8c5518c09033",
+            "kind": "cylinder_tank",
+            "mesh_length": "",
+            "name": "Tank",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "1",
+                "y": "0",
+                "z": "0"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "height": "half_fill*tank_height",
+                "radius": "tank_radius"
+            },
+            "distance": "",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "gas_model": "fixed_volume",
+            "id": "70bca9be-3ec4-5f3b-821a-728d8f10cd3c",
+            "kind": "cylinder",
+            "mesh_length": "",
+            "name": "Half-full pool",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": 3,
+            "convex": false,
+            "dims": {
+                "profile_index": "0",
+                "target_volume": "low_fill*pi*tank_radius^2*tank_height"
+            },
+            "distance": "1",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "gas_model": "fixed_volume",
+            "id": "47f43cb1-1fbe-5386-a7e3-c64810ea472f",
+            "kind": "revolve",
+            "mesh_length": "",
+            "name": "Low ring",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "baafed20-6aa6-4293-9a8e-a93331dae5e0",
+            "suppressed": true,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "height": "low_fill*tank_height",
+                "radius": "tank_radius"
+            },
+            "distance": "",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "gas_model": "fixed_volume",
+            "id": "a6350110-f9fe-533d-8966-08de465de2c1",
+            "kind": "cylinder",
+            "mesh_length": "",
+            "name": "Low pool",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": true,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "0",
+            "id": "2e9a01b1-452e-43c5-8d63-6e02289e20e1",
+            "name": "Air",
+            "source": "Dimensionless practice value",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "1",
+            "id": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "name": "Liquid",
+            "source": "Dimensionless practice value",
+            "tension": "1"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "enabled": true,
+        "magnitude": "9.80665",
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "bond": "0"
+    },
+    "id": "388a1c48-8738-5989-a50b-6b2ad2cd513c",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.2"
+    },
+    "name": "Low-gravity tank",
+    "parameters": [
+        {
+            "expression": "1",
+            "id": "03feed55-1522-59e7-a426-4f23d3c66251",
+            "name": "tank_radius",
+            "runtime": false
+        },
+        {
+            "expression": "2",
+            "id": "992348d7-da61-5329-bd7c-668f4b26ce30",
+            "name": "tank_height",
+            "runtime": false
+        },
+        {
+            "expression": "30",
+            "id": "cd348f8d-b8cf-5ded-870c-b3cf0a06ddb5",
+            "name": "theta",
+            "runtime": false
+        },
+        {
+            "expression": "0.5",
+            "id": "ff76281d-c57d-59d4-ae5d-5fdd56a7a1e3",
+            "name": "half_fill",
+            "runtime": false
+        },
+        {
+            "expression": "0.1",
+            "id": "6348a5f0-3ab0-549c-9a75-f7b674462151",
+            "name": "low_fill",
+            "runtime": false
+        }
+    ],
+    "sketches": [
+        {
+            "constraints": [
+                {
+                    "expression": "tank_radius/2,0",
+                    "id": 0,
+                    "kind": "fixed",
+                    "refs": [
+                        0
+                    ]
+                },
+                {
+                    "expression": "tank_radius,0",
+                    "id": 1,
+                    "kind": "fixed",
+                    "refs": [
+                        1
+                    ]
+                },
+                {
+                    "expression": "tank_radius,0.48*tank_radius",
+                    "id": 2,
+                    "kind": "fixed",
+                    "refs": [
+                        2
+                    ]
+                },
+                {
+                    "expression": "0,0",
+                    "id": 3,
+                    "kind": "fixed",
+                    "refs": [
+                        3
+                    ]
+                },
+                {
+                    "expression": "0,tank_radius",
+                    "id": 4,
+                    "kind": "fixed",
+                    "refs": [
+                        4
+                    ]
+                }
+            ],
+            "entities": [
+                {
+                    "a": 0,
+                    "b": 1,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 0,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 1,
+                    "b": 2,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 1,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 2,
+                    "b": 0,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 2,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 3,
+                    "b": 4,
+                    "centre": -1,
+                    "construction": true,
+                    "id": 3,
+                    "kind": "line",
+                    "radius": 0
+                }
+            ],
+            "face_feature": "",
+            "face_index": -1,
+            "id": "baafed20-6aa6-4293-9a8e-a93331dae5e0",
+            "name": "Sketch 1",
+            "offset": "0",
+            "plane": "xz",
+            "points": [
+                {
+                    "id": 0,
+                    "x": 0.5,
+                    "y": 0
+                },
+                {
+                    "id": 1,
+                    "x": 1,
+                    "y": 0
+                },
+                {
+                    "id": 2,
+                    "x": 1,
+                    "y": 0.48
+                },
+                {
+                    "id": 3,
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "id": 4,
+                    "x": 0,
+                    "y": 1
+                }
+            ]
+        }
+    ],
+    "study": {
+        "iterations": 20,
+        "refinements": 1,
+        "tolerance": "1e-7"
+    },
+    "tensions": [],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m",
+        "system": "dimensionless"
+    }
+}

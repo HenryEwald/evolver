@@ -1,0 +1,188 @@
+{
+  "lesson": "tank",
+  "steps": {
+    "fill": {
+      "do": [
+        {
+          "answer": 3.1416
+        }
+      ]
+    },
+    "apply": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ],
+      "expect": {
+        "parameters[bond_Liquid].value": 0
+      }
+    },
+    "level": {
+      "before": [
+        {
+          "console": "centre_level := min(vertex, z); wall_level := max(vertex, z)"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "do": [
+        {
+          "console": "fluid_solve; centre_level := min(vertex, z); wall_level := max(vertex, z)"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "expect": {
+        "bodies[1].target_volume": {
+          "equals": 3.14159,
+          "tolerance": 0.02
+        }
+      }
+    },
+    "angle": {
+      "do": [
+        {
+          "console": "theta_Liquid_Tank_1 := 150; g 50; solve; centre_level := max(vertex, z); wall_level := min(vertex, z)"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "expect": {
+        "parameters[wall_level].value": {
+          "equals": 0.6792,
+          "tolerance": 0.012
+        }
+      }
+    },
+    "low": {
+      "do": [
+        {
+          "row": "Half-full pool"
+        },
+        {
+          "act": "design.suppress"
+        },
+        {
+          "row": "Low pool (suppressed)"
+        },
+        {
+          "act": "design.suppress"
+        },
+        {
+          "act": "design.show_fluid_setup"
+        },
+        {
+          "type": "control:design.designBondNumber",
+          "text": "10"
+        }
+      ],
+      "expect": {
+        "design:checks.errors": 0,
+        "field:designBondNumber": "10"
+      }
+    },
+    "loadlow": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ],
+      "expect": {
+        "parameters[bond_Liquid].value": 10,
+        "parameters[theta_Liquid_Tank_1].value": 30
+      }
+    },
+    "depth": {
+      "do": [
+        {
+          "console": "fluid_solve; outlet_depth := min(vertex, z)"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "expect": {
+        "bodies[1].target_volume": {
+          "equals": 0.62832,
+          "tolerance": 0.005
+        }
+      }
+    },
+    "sits": {
+      "do": [
+        {
+          "answer": "In a ring where the wall meets the floor; the centre of the floor is bare."
+        }
+      ]
+    },
+    "ring": {
+      "do": [
+        {
+          "row": "Low pool"
+        },
+        {
+          "act": "design.suppress"
+        },
+        {
+          "row": "Low ring (suppressed)"
+        },
+        {
+          "act": "design.suppress"
+        },
+        {
+          "act": "design.show_fluid_setup"
+        },
+        {
+          "type": "control:design.designBondNumber",
+          "text": "0"
+        }
+      ],
+      "expect": {
+        "design:checks.errors": 0,
+        "field:designBondNumber": "0"
+      }
+    },
+    "loadring": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ],
+      "expect": {
+        "parameters[bond_Liquid].value": 0
+      }
+    },
+    "bare": {
+      "do": [
+        {
+          "console": "fluid_solve; bare_radius := min(vertex, sqrt(x^2 + y^2))"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "expect": {
+        "bodies[1].target_volume": {
+          "equals": 0.62832,
+          "tolerance": 0.001
+        }
+      }
+    },
+    "verdict": {
+      "do": [
+        {
+          "answer": "The Bond number decides here: a bare outlet at 0 and a covered one at 10."
+        }
+      ]
+    }
+  }
+}
