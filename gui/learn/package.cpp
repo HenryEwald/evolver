@@ -2,6 +2,7 @@
 #include "learn/package.h"
 
 #include <QCryptographicHash>
+#include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -119,6 +120,63 @@ QStringList outsideCommands(const QByteArray &s)
         }
     }
     return found;
+}
+
+namespace {
+
+// Every text in a JSON value, one on each line.
+void texts(const QJsonValue &value, QString *out)
+{
+    if (value.isString()) *out += value.toString() + '\n';
+    else if (value.isArray()) for (const auto item : value.toArray()) texts(item, out);
+    else if (value.isObject()) for (const auto item : value.toObject()) texts(item, out);
+}
+
+QString personal(const QString &text, bool binary, const QStringList &names, bool lines)
+{
+    // Binary data has short strings that look like a path by chance.
+    static const QRegularExpression windows(R"((?<![A-Za-z0-9])[A-Za-z]:[\\/]+[\w$.~-]{2,}[^\s"'<>|*?;]*)"),
+        windowsLong(R"((?<![A-Za-z0-9])[A-Za-z]:[\\/]+[A-Za-z0-9$._~-]{5,})"),
+        network(R"((?<![\\\w:])\\{2,4}[A-Za-z0-9][\w.-]*\\+[\w$.-]+)"),
+        unix(R"((?<![\w.:/~-])/(?:home|Users|mnt|media|Volumes)/[^\s"'<>|*?;]+)");
+    QStringList found;
+    const auto look = [&](const QRegularExpression &pattern) {
+        const auto m = pattern.match(text);
+        if (!m.hasMatch()) return;
+        found << m.captured().left(80) + (lines && !binary ? QString(" (line %1)").arg(QStringView(text).left(m.capturedStart()).count('\n') + 1) : QString());
+    };
+    if (binary) look(windowsLong);
+    else for (const auto *p : {&windows, &network, &unix}) look(*p);
+    for (const auto &name : names)
+        look(QRegularExpression("(?<![\\p{L}\\p{N}])" + QRegularExpression::escape(name) + "(?![\\p{L}\\p{N}])",
+                                QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption));
+    return found.join(", ");
+}
+
+} // namespace
+
+QStringList personalDetails(const Draft &draft, const QStringList &names)
+{
+    QStringList found;
+    QString own;
+    texts(draft.lesson(), &own);
+    if (const auto what = personal(own, false, names, false); !what.isEmpty()) found << "The tutorial's text: " + what;
+    const auto files = usedFiles(draft);
+    for (auto it = files.cbegin(); it != files.cend(); ++it) {
+        const bool binary = it->contains('\0');
+        QString what = personal(it.key(), false, names, false);
+        if (what.isEmpty()) what = personal(binary ? QString::fromLatin1(*it) : QString::fromUtf8(*it), binary, names, true);
+        if (!what.isEmpty()) found << it.key() + ": " + what;
+    }
+    return found;
+}
+
+QStringList userNames()
+{
+    QStringList names;
+    for (const auto &name : {qEnvironmentVariable("USERNAME"), qEnvironmentVariable("USER"), QDir::home().dirName()})
+        if (name.size() >= 3 && !names.contains(name, Qt::CaseInsensitive)) names << name;
+    return names;
 }
 
 namespace Package {

@@ -175,6 +175,15 @@ void MakerDock::build()
     connect(record_, &QPushButton::clicked, this, [this] { if (record) record(); });
     bar->addWidget(record_);
     bar->addStretch();
+    share_ = tool("makerShare", "Save, then share as one file", "upload");
+    connect(share_, &QToolButton::clicked, this, [this] {
+        if ((unsaved() || savedId_.isEmpty()) && !save()) return;
+        refreshCheck();
+        if (!errors_) return share();
+        showTab("check");
+        say("The tutorial can be shared when nothing under Check is marked Error.", true);
+    });
+    bar->addWidget(share_);
     save_ = new EnterButton("Save");
     save_->setObjectName("makerSave");
     save_->setToolTip("Save in My tutorials (Ctrl+S)");
@@ -374,6 +383,8 @@ void MakerDock::refresh()
     testHere_->setEnabled(step_ >= 0);
     record_->setVisible(bool(record));
     record_->setEnabled(!recording_);
+    share_->setVisible(bool(share));
+    share_->setEnabled(!recording_ && count);
 
     filling_ = true;
     while (steps_->count() > count) delete steps_->takeItem(steps_->count() - 1);
@@ -740,6 +751,18 @@ bool MakerDock::save()
                  : QString("Saved in My tutorials."));
     if (saved) saved();
     return true;
+}
+
+void MakerDock::removed(const QString &id)
+{
+    if (id.isEmpty() || id != savedId_) return;
+    if (stopRecord) stopRecord();
+    savedId_.clear();
+    if (unsaved()) return say("This tutorial was deleted from My tutorials. Save keeps it as a new one.");
+    Draft empty;
+    draft_.fromLesson(":/new/lesson.json", nullptr, [&](const QString &, QByteArray *bytes) { *bytes = empty.toJson(); return true; });
+    dropKept();
+    hide();
 }
 
 void MakerDock::closeEvent(QCloseEvent *event)

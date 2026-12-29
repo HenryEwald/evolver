@@ -591,7 +591,9 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
               && minePage->entries()[0].origin == Learn::Origin::Library, "a filled library lists what loads, by title");
     int extra = 0;
     for (auto b : minePage->findChildren<QPushButton *>()) extra += b->isVisible();
-    check(extra == 3 && minePage->findChildren<QPushButton *>("learnMineEdit").size() == 2, "each has Edit, below Make one; Share and Delete are not shown yet");
+    bool each = extra == 8;
+    for (const char *name : {"learnMineEdit", "learnMineShare", "learnMineDelete"}) each &= minePage->findChildren<QPushButton *>(name).size() == 2;
+    check(each, "each has Edit, Share and Delete, below Make one and Import");
     QList<int> counts;
     for (int i = 0; i < rail->count(); ++i) counts << rail->item(i)->data(Qt::UserRole + 1).toInt();
     check(counts == QList<int>({0, Learn::countOn("tools"), Learn::countOn("problems"), Learn::countOn("topics"), Learn::countOn("fix"), 2}),

@@ -110,6 +110,7 @@ public:
     std::function<void()> askAgent;
     // Phase 6 (Tasks 38 to 45) sets these. Until then their buttons are not there.
     std::function<void()> make;
+    std::function<void()> importFile;   // Task 48
     // Tutorials that do not load yet: edit() opens them. Task 39.
     std::function<QList<Library::Unfinished>()> unfinished;
     // Drafts a window that did not close left behind.
@@ -132,7 +133,7 @@ private:
     QList<class LessonRow *> rows_;
     QWidget *list_ = nullptr;
     QLabel *none_ = nullptr;
-    QPushButton *make_ = nullptr, *ask_ = nullptr;
+    QPushButton *make_ = nullptr, *import_ = nullptr, *ask_ = nullptr;
     class QTimer *poll_ = nullptr;
 };
 

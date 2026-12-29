@@ -3196,6 +3196,10 @@ open Evolve. It sends no engine command. Start opens a practice copy through
   at most). `read` checks paths, types, sizes and SHA-256 sums, runs the loader,
   and writes nothing; its warnings name each `.fe`, `.dmp` or `.cmd` file that
   uses `system`, `exec`, `geompipe` or a pipe. Suite `learnPackage`.
+- `Learn::Share` (`learn/share.{h,cpp}`, `Share::of(shell)`) has the Share, Import
+  and Delete sheets, and takes a `.evtutorial` file dropped on the main or the
+  Learn window. `Shell::openSharedDatafile` sends such a file there, never to the
+  engine. `personalDetails` (`learn/package.h`) finds folders and the user name.
 - `Learn::MakerDock` (`learn/maker.{h,cpp}`, `Shell::maker()`) is the tutorial
   maker, a dock over one `Draft`; `makerabout.{h,cpp}` is its About tab.
   `StepForm` (`learn/makerstep.{h,cpp}`) is the form of the selected step: the

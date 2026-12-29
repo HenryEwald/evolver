@@ -7,6 +7,7 @@
 // Nothing here computes a model value: energy, counts and the volume residual
 // come from the engine's published snapshot (D-008).
 #include "learn/recordstage.h"
+#include "learn/share.h"
 #include "shell.h"
 #include "commandhistory.h"
 #include "modelhistory.h"
@@ -295,8 +296,9 @@ void Shell::buildWorkflow()
     connect(openAction,&QAction::triggered,this,[this] {
         const auto before=currentPrompt();
         const auto path=QFileDialog::getOpenFileName(this,"Load Evolver model",
-            Install::openDirectory(QDir::currentPath()),"Evolver datafiles (*.fe);;All files (*)");
+            Install::openDirectory(QDir::currentPath()),"Evolver datafiles (*.fe);;Shared tutorials (*.evtutorial);;All files (*)");
         if(path.isEmpty()) return;
+        if(Learn::Share::isShared(path)) { Learn::Share::of(*this).import(path); return; }
         const auto after=currentPrompt();
         if(before.session!=after.session || before.execution!=after.execution ||
            before.id!=after.id || before.context!=after.context) {
@@ -924,6 +926,12 @@ bool Shell::openModel(const QString &path,const QString &origin,bool share)
 
 bool Shell::openSharedDatafile(const QString &path,const QString &origin,QString *why)
 {
+    // D-297 Task 48: a shared tutorial shows what it holds; the engine never reads it.
+    if(Learn::Share::isShared(path)) {
+        Learn::Share::of(*this).import(path);
+        if(why) why->clear();
+        return false;
+    }
     const bool share=QFileInfo(path).suffix().compare("fe",Qt::CaseInsensitive)==0;
     if(openModel(path,origin,share)) return true;
     const QString message="Open model needs a ready engine or the startup file-name prompt.";

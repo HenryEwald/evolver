@@ -18,4 +18,6 @@ void verifyLearnGoals(Shell &shell, Engine &engine, const QDir &out, const std::
 void verifyLearnTest(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);
 // Task 47: Record, then Test (verify_learnrecord.cpp).
 void verifyLearnRecord(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);
+// Task 48: share, delete, import and play (verify_learnshare.cpp).
+void verifyLearnShare(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);
 void verifyLearnForms(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);

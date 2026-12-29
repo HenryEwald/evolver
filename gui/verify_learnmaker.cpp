@@ -8,6 +8,7 @@
 // A goal and a challenge are in verify_learngoals.cpp (EVOLVER_MAKER_ONLY=goals).
 // Task 45: the card and Test are in verify_learntest.cpp (EVOLVER_MAKER_ONLY=test).
 // Task 47: Record is in verify_learnrecord.cpp (EVOLVER_MAKER_ONLY=record).
+// Task 48: sharing is in verify_learnshare.cpp (EVOLVER_MAKER_ONLY=share).
 #include "engine.h"
 #include "learn/learnpages.h"
 #include "learn/learnwindow.h"
@@ -82,6 +83,11 @@ int verifyLearnMaker(Shell &shell, Engine &engine, const QString &directory)
 
     if (qEnvironmentVariable("EVOLVER_MAKER_ONLY") == "record") {
         verifyLearnRecord(shell, engine, out, check);
+        return finish();
+    }
+
+    if (qEnvironmentVariable("EVOLVER_MAKER_ONLY") == "share") {
+        verifyLearnShare(shell, engine, out, check);
         return finish();
     }
 
@@ -575,5 +581,6 @@ int verifyLearnMaker(Shell &shell, Engine &engine, const QString &directory)
     verifyLearnGoals(shell, engine, out, check);
     verifyLearnTest(shell, engine, out, check);
     verifyLearnRecord(shell, engine, out, check);
+    verifyLearnShare(shell, engine, out, check);
     return finish();
 }

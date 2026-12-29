@@ -39246,6 +39246,86 @@
       "since": "D-297"
     },
     {
+      "id": "global.learnMineImport",
+      "object": "learnMineImport",
+      "workspace": "global",
+      "title": "Import a tutorial",
+      "short": "Add a shared .evtutorial file to My tutorials.",
+      "what": "Reads a shared tutorial and shows its title, level, steps and files, and which files can run other programs. Nothing is written before you choose Add, and nothing starts by itself.",
+      "sources": [
+        "gui/learn/learnpages.cpp:learnMineImport",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Import and select the file, or drop the file on the window. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnMineShare",
+      "object": "learnMineShare",
+      "workspace": "global",
+      "title": "Share (My tutorials)",
+      "short": "Save this tutorial as one file for others.",
+      "what": "Shows what the shared file holds and its size, and warns when a file names a folder of this computer or your user name. The .evtutorial file has the tutorial and the files it uses.",
+      "sources": [
+        "gui/learn/learnpages.cpp:learnMineShare",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Share beside the tutorial, then Save file. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnMineDelete",
+      "object": "learnMineDelete",
+      "workspace": "global",
+      "title": "Delete (My tutorials)",
+      "short": "Move this tutorial to the recycle bin.",
+      "what": "Moves the folder of one of your own tutorials, with its files, to the recycle bin after a question. Restore it from there to get it back.",
+      "sources": [
+        "gui/learn/learnpages.cpp:learnMineDelete",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Delete beside the tutorial, then confirm. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerShare",
+      "object": "makerShare",
+      "workspace": "global",
+      "title": "Share (tutorial maker)",
+      "short": "Save the tutorial, then share it as one file.",
+      "what": "Saves the tutorial in My tutorials and shows what the shared file will hold. A tutorial with a problem marked Error under Check cannot be shared.",
+      "sources": [
+        "gui/learn/maker.cpp:makerShare",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose the Share button beside Save. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.learnMineRecover",
       "object": "learnMineRecover",
       "workspace": "global",

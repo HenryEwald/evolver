@@ -16,6 +16,11 @@ QString pathProblem(const QString &path);
 // {"system (line 12)", "a pipe (line 30)"}. Comments and strings do not count.
 QStringList outsideCommands(const QByteArray &script);
 
+// What in the tutorial can say who made it: an absolute path, or one of `names`
+// as a word. One text for each file, for example "cube.fe: C:\\Users\\Ann (line 2)".
+QStringList personalDetails(const Draft &draft, const QStringList &names);
+QStringList userNames();   // the account's, of three letters or more
+
 namespace Package {
 constexpr int Version = 1;
 constexpr qint64 MaxBytes = 50 * 1024 * 1024;   // of the whole shared file

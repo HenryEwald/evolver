@@ -505,6 +505,11 @@ MinePage::MinePage(QWidget *parent) : QWidget(parent)
     Theme::setRole(make_, "primary", "plus");
     connect(make_, &QPushButton::clicked, this, [this] { if (make) make(); });
     row->addWidget(make_);
+    import_ = new EnterButton("Import...");
+    import_->setObjectName("learnMineImport");
+    Theme::setRole(import_, "command", "download");
+    connect(import_, &QPushButton::clicked, this, [this] { if (importFile) importFile(); });
+    row->addWidget(import_);
     ask_ = new EnterButton("Ask the agent");
     ask_->setObjectName("learnMineAsk");
     Theme::setRole(ask_, "command", "bot");
@@ -523,6 +528,7 @@ MinePage::MinePage(QWidget *parent) : QWidget(parent)
     connect(poll_, &QTimer::timeout, this, [this] { showAgent(); });
     list_->hide();
     make_->hide();
+    import_->hide();
     ask_->hide();
 }
 
@@ -546,6 +552,7 @@ void MinePage::refresh()
     none_->setVisible(empty);
     list_->setVisible(!empty);
     make_->setVisible(bool(make));
+    import_->setVisible(bool(importFile));
     showAgent();
 }
 
@@ -598,6 +605,7 @@ void MinePage::build()
         const QString title = named(unfinished_[i].entry.title);
         auto side = note("learnMineUnfinished", title, "Not finished: " + unfinished_[i].reason);
         if (edit) button(side, "learnMineEdit", "Edit", "command", "pencil", title, [this, i] { edit(Entry(unfinished_[i].entry)); });
+        if (remove) button(side, "learnMineDelete", "Delete", "caution", "trash-2", title, [this, i] { remove(Entry(unfinished_[i].entry)); });
     }
     for (int i = 0; i < entries_.size(); ++i) {
         const Entry &e = entries_[i];

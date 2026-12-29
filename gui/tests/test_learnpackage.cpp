@@ -221,6 +221,34 @@ UNIT_SUITE(learnPackage)
     bin.trash = [](const QString &) { return false; };
     u.check(!bin.remove("mine", &why) && why.contains("recycle bin") && QFileInfo::exists(home), "a refused move is reported");
 
+    // What names the author or this computer.
+    for (const auto &e : bundled().entries()) {
+        Draft own;
+        const bool ok = own.fromLesson(e.path);
+        const auto told = personalDetails(own, {"Quentin"});
+        u.check(ok && told.isEmpty(), e.id + " holds no path or name " + told.join("; "));
+    }
+    const auto told = [&](const QByteArray &data, const QString &path = "cube.fe") {
+        Draft one;
+        one.setLessonField("title", "Mine");
+        one.addFile(path, data);
+        one.setLessonField("practice.model", path);
+        return personalDetails(one, {"Quentin"}).join("; ");
+    };
+    for (const char *text : {"// C:\\Users\\x\\a.fe", "read \"d:/work/a.cmd\"", "{\"p\": \"C:\\\\Users\\\\x\"}", "file:///C:/data/x", "\\\\server\\share\\a.fe",
+                             "/home/ann/a.fe", "/mnt/c/data", "// by quentin", "(QUENTIN)"})
+        u.check(told("vertices\n" + QByteArray(text)).startsWith("cube.fe: ") && told("vertices\n" + QByteArray(text)).endsWith("(line 2)"),
+                QString("found %1: %2").arg(text, told("vertices\n" + QByteArray(text))));
+    for (const char *text : {"https://example.org/x", "a/b/c", "x ? 1:/2", "\\\\ two", "quentins", "quentin2", "../home/x", "c:=/2", "1:2"})
+        u.check(told(text).isEmpty(), QString("not a path or name %1: %2").arg(text, told(text)));
+    u.check(told(QByteArray("\0\0C:\\ab\0", 8)).isEmpty() && told(QByteArray("\0\0C:\\Users\\x\0", 13)) == "cube.fe: C:\\Users", "binary data needs a longer path: " + told(QByteArray("\0\0C:\\Users\\x\0", 13)));
+    u.check(told("vertices\n", "quentin.fe").contains("quentin.fe: quentin"), "a file's name counts");
+    {
+        Draft text;
+        text.setLessonField("summary", "Made by Quentin.");
+        u.check(personalDetails(text, {"Quentin"}).join("; ") == "The tutorial's text: Quentin", "so does the tutorial's own text");
+    }
+
     // Test mode writes only inside its profile.
     const QString profile = TestWritePolicy::profileRoot();
     QDir().mkpath(temp.filePath("profile"));

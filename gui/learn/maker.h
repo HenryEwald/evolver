@@ -47,6 +47,7 @@ public:
     void recover(const QString &keptFile);  // from kept()
 
     bool save();
+    void removed(const QString &id);   // it was deleted from the library
     bool unsaved();
     QString name() const;              // the title, or "Untitled"
     QByteArray revision();             // what Exit's consent covers; empty when saved
@@ -73,6 +74,7 @@ public:
     // Test from a step on (MakerStage), and Record (RecordStage). Without one its buttons are not there.
     std::function<void(int from)> test;
     std::function<void()> record;
+    std::function<void()> share;           // the draft, saved and without errors
     std::function<void()> stopRecord;      // puts the steps in the draft; does nothing when not recording
     // The list of what was recorded takes the place of the pages.
     void setRecording(bool on);
@@ -115,7 +117,7 @@ private:
 
     QLabel *title_ = nullptr, *message_ = nullptr, *none_ = nullptr;
     QToolButton *undo_ = nullptr, *redo_ = nullptr;
-    QToolButton *testHere_ = nullptr;
+    QToolButton *testHere_ = nullptr, *share_ = nullptr;
     QToolButton *up_ = nullptr, *down_ = nullptr, *duplicate_ = nullptr, *delete_ = nullptr;
     QPushButton *test_ = nullptr, *record_ = nullptr, *save_ = nullptr;
     QTabWidget *tabs_ = nullptr;

@@ -13,6 +13,7 @@
 #include "learn/maker.h"
 #include "learn/picker.h"
 #include "learn/recordstage.h"
+#include "learn/share.h"
 #include "fluid/gizmo.h"
 #include "help/helpfilter.h"
 #include "ide/editorworkspace.h"
@@ -77,6 +78,7 @@ void Shell::buildLearn(QMenu *help)
     open->setToolTip("Tutorials and help for every tool");
     Theme::themed(open, "graduation-cap");
     connect(open, &QAction::triggered, this, [this] { showLearn(); });
+    Learn::Share::of(*this);   // takes a dropped .evtutorial file from now on
     // After a crash the draft is named once; My tutorials offers it.
     QTimer::singleShot(2000, this, [this] {
         if (tutorial && !Learn::Autosave(tutorial->practiceRoot).left().isEmpty())
@@ -130,6 +132,10 @@ void Shell::showLearn(const QString &page, const QString &id)
         const auto inMaker = [this](auto run) { learnWindow->hide(); run(*maker()); };
         mine->make = [inMaker] { inMaker([](Learn::MakerDock &m) { m.make(); }); };
         mine->edit = [inMaker](const Learn::Entry &e) { inMaker([&](Learn::MakerDock &m) { m.edit(e.path); }); };
+        mine->importFile = [this] { Learn::Share::of(*this).import(); };
+        mine->share = [this](const Learn::Entry &e) { Learn::Share::of(*this).share(e); };
+        mine->remove = [this](const Learn::Entry &e) { Learn::Share::of(*this).remove(e); };
+        learnWindow->setAcceptDrops(true);
         mine->unfinished = [library] { return library().unfinished(); };
         mine->kept = [this] { return Learn::Autosave(tutorial->practiceRoot).left(); };
         mine->recover = [inMaker](const QString &file) { inMaker([&](Learn::MakerDock &m) { m.recover(file); }); };
@@ -207,6 +213,7 @@ Learn::MakerDock *Shell::maker()
         };
         new Learn::MakerStage(*this, *makerDock);
         recordStage = new Learn::RecordStage(*this, *makerDock);
+        makerDock->share = [this] { Learn::Share::of(*this).share(makerDock->draft()); };
         makerDock->saved = [this] { if (learnWindow && learnWindow->isVisible()) learnWindow->refreshPages(); };
         // A column of its own, so that the Inspector or Properties stays in view.
         addDockWidget(Qt::RightDockWidgetArea, makerDock, Qt::Horizontal);

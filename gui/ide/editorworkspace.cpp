@@ -647,6 +647,11 @@ int EditorWorkspace::indexOfPath(const QString &path) const
 bool EditorWorkspace::openChosenFile(const QString &path,QString *why)
 {
     REFRESH_PROBE("EditorWorkspace::openChosenFile");
+    // The window shows what a shared tutorial holds; it is no text to edit.
+    if(openModelFile && QFileInfo(path).suffix().compare("evtutorial",Qt::CaseInsensitive)==0) {
+        openModelFile(path,why);
+        return true;
+    }
     if(!openFile(path,why)) return false;
     if(openModelFile && QFileInfo(path).suffix().compare("fe",Qt::CaseInsensitive)==0) {
         // Keep the source available for repairs if the engine cannot load it.
@@ -1583,7 +1588,7 @@ void EditorWorkspace::ribbonAction(const QString &id)
     QString why;
     if(id=="editor.new") newDocument();
     else if(id=="editor.open") {
-        const QString path=QFileDialog::getOpenFileName(this,"Open in Editor",QString(),"Evolver files (*.fe *.cmd);;All files (*)");
+        const QString path=QFileDialog::getOpenFileName(this,"Open in Editor",QString(),"Evolver files (*.fe *.cmd);;Shared tutorials (*.evtutorial);;All files (*)");
         if(!path.isEmpty() && !openChosenFile(path,&why) && statusMessage) statusMessage(why);
     } else if(id=="editor.save" && editor) {
         if(!save(currentIndex(),&why) && statusMessage) statusMessage(why);
