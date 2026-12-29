@@ -6503,7 +6503,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: close it again.
 - Session: Claude Code, 2026-12-29 (Learn Task 42)
 - Triage: from the source, not confirmed by a run of its own. `restoreState(beforeDesignLayout)` (gui/fluid/designworkspace.cpp) and `restoreState(beforeEditorLayout)` (gui/ideshell.cpp) also restore docks with `workspaceIndependent` as they were on entry. Keep the current visibility of the maker across them.
-- Status: open
+- Status: fixed (Learn Task 45, branch claude/learn: a workspace switch keeps the maker open or closed; checked in verify_learntest.cpp)
 
 ### FIX-489: Route crash-capture finds no crash evidence
 

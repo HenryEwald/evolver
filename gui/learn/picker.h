@@ -46,6 +46,7 @@ public:
     void start(std::function<void(Picked)> done);
     void cancel();   // calls `done` with an empty target
     bool active() const { return active_; }
+    std::function<void()> starting;   // takes off the screen what is in the way
     QPointer<QWidget> leaveOut;   // cannot be picked: the maker
 
     // What is outlined now, and what the label beside the pointer says.

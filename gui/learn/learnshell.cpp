@@ -4,6 +4,7 @@
 #include "assist/chatpanel.h"
 #include "automation.h"
 #include "engine.h"
+#include "learn/makerstage.h"
 #include "learn/index.h"
 #include "learn/learnpages.h"
 #include "learn/learnresults.h"
@@ -194,6 +195,7 @@ Learn::MakerDock *Shell::maker()
         desk.chooseFile = [this] {
             return makerDock->chooseFile ? makerDock->chooseFile() : QFileDialog::getOpenFileName(makerDock, "Choose a datafile", {}, "Datafiles (*.fe)");
         };
+        new Learn::MakerStage(*this, *makerDock);
         makerDock->saved = [this] { if (learnWindow && learnWindow->isVisible()) learnWindow->refreshPages(); };
         // A column of its own, so that the Inspector or Properties stays in view.
         addDockWidget(Qt::RightDockWidgetArea, makerDock, Qt::Horizontal);

@@ -24,6 +24,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSignalBlocker>
 #include <QTextEdit>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -266,6 +267,41 @@ Card::Card(QWidget *window) : QFrame(window)
     hide();
 }
 
+Card::Card(QWidget *window, std::function<void(const QString &, const QString &)> edited) : Card(window)
+{
+    auto *body = static_cast<QVBoxLayout *>(body_->layout());
+    titleEdit_ = new QLineEdit;
+    titleEdit_->setObjectName("makerCardTitle");
+    titleEdit_->setAccessibleName("Step title");
+    titleEdit_->setPlaceholderText("Step title");
+    titleEdit_->setFont(title_->font());
+    body->insertWidget(body->indexOf(title_), titleEdit_);
+    textEdit_ = new QPlainTextEdit;
+    textEdit_->setObjectName("makerCardText");
+    textEdit_->setAccessibleName("Step text");
+    textEdit_->setPlaceholderText("What the learner reads on this step");
+    textEdit_->setTabChangesFocus(true);
+    textEdit_->setFixedHeight(textEdit_->fontMetrics().lineSpacing() * 6 + 12);
+    body->insertWidget(body->indexOf(text_), textEdit_);
+    title_->hide();
+    text_->hide();
+    connect(titleEdit_, &QLineEdit::textEdited, this, [edited](const QString &t) { edited("title", t); });
+    connect(textEdit_, &QPlainTextEdit::textChanged, this, [this, edited] { edited("text", textEdit_->toPlainText()); });
+    for (auto *w : {static_cast<QWidget *>(map_), static_cast<QWidget *>(pause_), static_cast<QWidget *>(leave_), static_cast<QWidget *>(back_)})
+        w->hide();
+    setPrimary("Next", false);
+    // The player's card is found by these names.
+    setObjectName("makerCard");
+    setAccessibleName("Tutorial step being edited");
+    setAccessibleDescription("The selected step as the learner sees it. Its title and text can be typed here.");
+    for (auto *w : findChildren<QWidget *>()) {
+        QString name = w->objectName();
+        if (name.startsWith("tutorialCard")) w->setObjectName(name.replace("tutorialCard", "makerCard"));
+        else if (name.startsWith("coach")) w->setObjectName("makerCard_" + name);
+    }
+    restyle();
+}
+
 void Card::setPaused(bool paused)
 {
     pause_->setText(paused ? QString::fromUtf8("▶") : QString::fromUtf8("❚❚"));
@@ -295,12 +331,22 @@ void Card::setStepLabel(const QString &text)
 
 void Card::setTitle(const QString &t)
 {
+    if (titleEdit_) {
+        if (titleEdit_->text() != t) titleEdit_->setText(t);
+        return;
+    }
     title_->setText(t);
     title_->setVisible(!t.isEmpty());
 }
 
 void Card::setText(const QString &t)
 {
+    if (textEdit_) {
+        if (textEdit_->toPlainText() == t) return;
+        const QSignalBlocker quiet(textEdit_);
+        textEdit_->setPlainText(t);
+        return;
+    }
     text_->setText(t);
     text_->setVisible(!t.isEmpty());
 }
@@ -449,6 +495,7 @@ void Card::restyle()
                            rgba(mix(back, text, 0.82)), rgba(fbBack), rgba(withAlpha(hue, 0.45)), rgba(text),
                            rgba(withAlpha(muted, 0.6)))
                 + primaryButtonRule("QPushButton#tutorialCardPrimary");
+    if (titleEdit_) css.replace("tutorialCard", "makerCard");
     setStyleSheet(css);
     if (auto *shadow = dynamic_cast<CardShadow *>(graphicsEffect()))
         shadow->setColor(withAlpha(p.color(QPalette::Shadow), 0.55));

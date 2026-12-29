@@ -162,8 +162,12 @@ void MakerDock::build()
     test_ = new EnterButton("Test");
     test_->setObjectName("makerTest");
     Theme::setRole(test_, "command", "play");
-    connect(test_, &QPushButton::clicked, this, [this] { if (test) test(); });
+    test_->setToolTip("Play the tutorial from the start");
+    connect(test_, &QPushButton::clicked, this, [this] { if (test) test(0); });
     bar->addWidget(test_);
+    testHere_ = tool("makerTestHere", "Test from the selected step", "step-forward");
+    connect(testHere_, &QToolButton::clicked, this, [this] { if (test && step_ >= 0) test(step_); });
+    bar->addWidget(testHere_);
     record_ = new EnterButton("Record");
     record_->setObjectName("makerRecord");
     Theme::setRole(record_, "command", "circle-dot");
@@ -338,6 +342,7 @@ void MakerDock::selectStep(int step)
 }
 
 void MakerDock::showTab(const QString &id) { tabs_->setCurrentIndex(id == "about" ? 1 : id == "check" ? 2 : 0); }
+QString MakerDock::shownTab() const { return QStringList{"steps", "about", "check"}.value(tabs_->currentIndex()); }
 
 // ---- What is shown -----------------------------------------------------------
 
@@ -357,6 +362,8 @@ void MakerDock::refresh()
     undo_->setEnabled(draft_.undoStack()->canUndo());
     redo_->setEnabled(draft_.undoStack()->canRedo());
     test_->setVisible(bool(test));
+    testHere_->setVisible(bool(test));
+    testHere_->setEnabled(step_ >= 0);
     record_->setVisible(bool(record));
 
     filling_ = true;

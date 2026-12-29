@@ -150,6 +150,15 @@ public:
     bool openForAuthor(const QString &path, QList<Diagnostic> *diagnostics = nullptr);
     bool validateAgain();
     bool preview(int index);
+    // D-297 Task 45: plays a tutorial being made, from any step, as a learner
+    // sees it. Practice files go to practiceRoot/testing and neither progress
+    // nor skills are recorded. False, with the reason, when it cannot start.
+    // testEnded names the step the run stopped at.
+    bool test(const QString &path, int from, QString *why);
+    bool testing() const { return testing_; }
+    std::function<void(int step)> testEnded;
+    QPointer<QWidget> testBar;   // stays above the scrim, so that Stop can be clicked
+    bool cardOpen() const { return cardOpen_; }   // a lesson is open, started or not
     bool authoring() const { return author_; }
     bool previewing() const { return preview_; }
     // D-297 Task 18: Show me where. A guide of one step that brings the control
@@ -362,6 +371,9 @@ protected:
 
 private:
     void build();
+    void endTest();
+    QString runRoot() const { return testing_ ? practiceRoot + "/testing" : practiceRoot; }
+    bool testing_ = false;
     // Overlay coach presentation (playercard.cpp).
     void buildCard();
     void renderCard();

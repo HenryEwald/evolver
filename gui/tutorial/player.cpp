@@ -481,6 +481,29 @@ bool Player::openForAuthor(const QString &path, QList<Diagnostic> *diagnostics)
     return ok;
 }
 
+bool Player::test(const QString &path, int from, QString *why)
+{
+    QList<Diagnostic> problems;
+    if (!open(path, &problems)) {
+        if (why) *why = problems.isEmpty() ? QString("the tutorial cannot be opened") : problems.first().text();
+        close();
+        return false;
+    }
+    testing_ = preview_ = true;
+    if (start(false, from)) return true;
+    if (why) *why = feedbackText_;
+    close();
+    return false;
+}
+
+void Player::endTest()
+{
+    if (!testing_) return;
+    testing_ = preview_ = false;
+    const int last = int(session_.lesson().steps.size()) - 1;
+    if (testEnded) testEnded(qBound(0, session_.current(), qMax(0, last)));
+}
+
 bool Player::validateAgain()
 {
     if (!author_ || lessonPath_.isEmpty()) return false;
@@ -524,6 +547,7 @@ void Player::showWhere(const Help::Entry &control)
 
 bool Player::present(const Lesson &lesson)
 {
+    endTest();
     author_ = false;
     preview_ = false;
     guide_ = false;
@@ -556,14 +580,14 @@ QString Player::practiceCopy() const
 {
     const auto &l = session_.lesson();
     if (own_ || l.practiceModel.isEmpty()) return QString();
-    return QDir::cleanPath(practiceRoot + "/" + l.id + "/" + QFileInfo(l.practiceModel).fileName());
+    return QDir::cleanPath(runRoot() + "/" + l.id + "/" + QFileInfo(l.practiceModel).fileName());
 }
 
 QString Player::practiceDesignCopy() const
 {
     const auto &l = session_.lesson();
     if (own_ || l.practiceDesign.isEmpty()) return QString();
-    return QDir::cleanPath(practiceRoot + "/" + l.id + "/" + QFileInfo(l.practiceDesign).fileName());
+    return QDir::cleanPath(runRoot() + "/" + l.id + "/" + QFileInfo(l.practiceDesign).fileName());
 }
 
 namespace {
@@ -631,7 +655,7 @@ bool Player::begin(bool resuming, int from)
     const auto lesson = session_.lesson();
     // Sample files the learner opens by hand; a resume restores only missing ones.
     for (const auto &file : lesson.practiceFiles) {
-        const QString to = QDir::cleanPath(practiceRoot + "/" + lesson.id + "/" + file);
+        const QString to = QDir::cleanPath(runRoot() + "/" + lesson.id + "/" + file);
         if (resuming && QFileInfo::exists(to)) continue;
         if (!freshCopy(QDir::cleanPath(QFileInfo(lesson.path).path() + "/" + file), to)) {
             setFeedback("Could not create the sample file " + QDir::toNativeSeparators(to) + ".", true);
@@ -700,7 +724,7 @@ bool Player::startOwn(bool resuming, int from)
         own_ = onDesign_ = host_.markDesign && host_.markDesign(&designMark_, &why);
         if (!own_) {
             ownRefused_ = true;
-            preview_ = false;
+            preview_ = testing_;
             setFeedback("The tutorial did not start on your design: " + sentence(why.isEmpty() ? "Design is not available" : why), true);
             render();
             return false;
@@ -716,7 +740,7 @@ bool Player::startOwn(bool resuming, int from)
     auto refused = [this](const QString &why) {
         saving_ = false;
         ownRefused_ = true;
-        preview_ = false;
+        preview_ = testing_;
         setFeedback("The tutorial did not start, because your model could not be saved: " + sentence(why), true);
         render();
     };
@@ -765,6 +789,7 @@ QString Player::tryCheckpoint(const Step &s) const
 void Player::closeTo(bool toLearn)
 {
     const QString id = next_.isEmpty() ? session_.lesson().id : next_;
+    if (testing_) toLearn = false;   // back to the maker, not to Learn
     close();   // it keeps the learner's place
     if (auto back = backToLearn; toLearn && back) back(id);
 }
@@ -876,6 +901,8 @@ void Player::restoreOwn(bool toLearn)
 void Player::close()
 {
     if (session_.state() == Session::State::Active || session_.state() == Session::State::Paused) saveProgress();
+    const bool wasTesting = testing_;
+    const int stoppedAt = session_.current(), count = int(session_.lesson().steps.size());
     session_.exit();
     own_ = onDesign_ = saving_ = restoring_ = false;
     ++ownToken_;
@@ -894,6 +921,10 @@ void Player::close()
     runTick_->stop();
     if (map_) map_->close();
     renderCard();
+    if (wasTesting) {
+        testing_ = preview_ = false;
+        if (testEnded) testEnded(qBound(0, stoppedAt, qMax(0, count - 1)));
+    }
 }
 
 bool Player::showsOwnPill() const
@@ -1410,7 +1441,7 @@ void Player::documentDetached(const QString &designPath, const QByteArray &sourc
     }
     // The bytes Detach opened are kept beside the practice design: the next
     // exercise is built from them, even after a restart.
-    const QString folder = QDir::cleanPath(practiceRoot + "/" + session_.lesson().id + "/detached");
+    const QString folder = QDir::cleanPath(runRoot() + "/" + session_.lesson().id + "/detached");
     QDir().mkpath(folder);
     const QString path = folder + "/" + (own_ && designPath.isEmpty() ? QString("design") : QFileInfo(own_ ? designPath : copy).completeBaseName()) + ".fe";
     QString problem;
@@ -1993,8 +2024,9 @@ void Player::refresh()
     }
     if (!overlay_->isVisible()) overlay_->show();
     const auto siblings = host_.window->children();
-    if (!siblings.isEmpty() && siblings.last() != overlay_ && siblings.last() != card_) overlay_->raise();
+    if (!siblings.isEmpty() && siblings.last() != overlay_ && siblings.last() != card_ && siblings.last() != testBar) overlay_->raise();
     if (card_ && card_->isVisible()) card_->raise();
+    if (testBar) testBar->raise();
     // The dock's context line depends on what is visible now.
     const Context before = context_;
     if (before != Context::Review) {
@@ -2039,7 +2071,7 @@ void Player::render()
         parts << QString("%1 steps.").arg(lesson.steps.size());
         intro_->setText(parts.join("\n\n"));
     } else if (finished) {
-        title_->setText((preview_ ? "Preview complete: " : "Lesson complete: ") + lesson.title);
+        title_->setText((preview_ && !testing_ ? "Preview complete: " : "Lesson complete: ") + lesson.title);
         // Milestone 5: which steps were done independently and with what help.
         const QString byWorkspace = workspaceRecap(session_);
         QString text = "What you did:\n" + recapLines(session_).join("\n") + (byWorkspace.isEmpty() ? QString() : "\n" + byWorkspace);
@@ -2047,7 +2079,7 @@ void Player::render()
         if (const auto *next = nextLesson()) text += "\n\nNext tutorial: " + next->title;
         intro_->setText(text);
     } else {
-        title_->setText((preview_ ? "Preview: " : QString()) + lesson.title);
+        title_->setText((preview_ && !testing_ ? "Preview: " : QString()) + lesson.title);
     }
     intro_->setVisible(!lesson.valid() || intro || finished);
     // Milestone 5: the author's Validate and preview controls.
@@ -2342,7 +2374,7 @@ bool Player::openExercise(bool overwrite, QString *why)
         if (why) *why = "The exercise template is invalid: " + err + ".";
         return false;
     }
-    const QString folder = QDir::cleanPath(practiceRoot + "/" + session_.lesson().id);
+    const QString folder = QDir::cleanPath(runRoot() + "/" + session_.lesson().id);
     QDir().mkpath(folder);
     // A detached exercise's copy is named after the design, beside it.
     const QFileInfo base(s->exercise.fromDetached
@@ -2671,7 +2703,7 @@ QString Player::checkpointCopy(const QString &name) const
 {
     const QString fixture = session_.lesson().checkpoints.value(name);
     if (fixture.isEmpty()) return QString();
-    return QDir::cleanPath(practiceRoot + "/" + session_.lesson().id + "/checkpoints/" + QFileInfo(fixture).fileName());
+    return QDir::cleanPath(runRoot() + "/" + session_.lesson().id + "/checkpoints/" + QFileInfo(fixture).fileName());
 }
 
 bool Player::checkTry()

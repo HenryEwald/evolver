@@ -138,6 +138,7 @@ void Picker::start(std::function<void(Picked)> done)
 {
     cancel();
     tail_.stop();
+    if (starting) starting();
     done_ = std::move(done);
     active_ = true;
     passing_ = pressed_ = rightDown_ = tailRelease_ = false;

@@ -56,6 +56,8 @@ public:
     void selectStep(int step);
     StepForm *form() const { return form_; }   // of the selected step; null when there is none
     void showTab(const QString &id);   // "steps", "about" or "check"
+    QString shownTab() const;
+    void say(const QString &text, bool problem = false);   // the line under the pages
 
     std::function<void()> saved;       // the library changed
     Picker *picker = nullptr;          // Pick on screen; its buttons are not there without it
@@ -65,8 +67,9 @@ public:
     void watchOutcomes(bool on);
     void commandDone(const QString &command);   // one the author sent, without an error
     ExerciseDesk desk;                 // the Editor and the engine for blanks and repairs
-    // Tasks 45 and 47 set these. Until then their buttons are not there.
-    std::function<void()> test, record;
+    // Test from a step on, and Record (Task 47). Without one its buttons are not there.
+    std::function<void(int from)> test;
+    std::function<void()> record;
     std::function<QString()> chooseFile;   // replaces the file dialog in checks
 
     static constexpr int DefaultWidth = 400;
@@ -86,7 +89,6 @@ private:
     void refreshForm();
     void fitWidth();
     void refreshCheck();
-    void say(const QString &text, bool problem = false);
     bool shortcut(QEvent *event);
     void choosePractice();
     void addStep(const QString &kind);
@@ -104,6 +106,7 @@ private:
 
     QLabel *title_ = nullptr, *message_ = nullptr, *none_ = nullptr;
     QToolButton *undo_ = nullptr, *redo_ = nullptr;
+    QToolButton *testHere_ = nullptr;
     QToolButton *up_ = nullptr, *down_ = nullptr, *duplicate_ = nullptr, *delete_ = nullptr;
     QPushButton *test_ = nullptr, *record_ = nullptr, *save_ = nullptr;
     QTabWidget *tabs_ = nullptr;

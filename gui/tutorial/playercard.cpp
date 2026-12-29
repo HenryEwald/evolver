@@ -480,7 +480,7 @@ void Player::renderCard()
         card_->setBack(false, false);
     } else if (state == Session::State::Finished) {
         card_->setStep(total, total, "recap", 1);
-        card_->setStepLabel(preview_ ? "Preview complete" : "Lesson complete");
+        card_->setStepLabel(preview_ && !testing_ ? "Preview complete" : "Lesson complete");
         card_->setTitle(lesson.title);
         QStringList lines;
         for (const auto &l : recapLines(session_)) lines << l.toHtmlEscaped();

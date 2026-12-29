@@ -14,4 +14,6 @@ void lookAtForm(Shell &shell, const QDir &out, const std::function<bool(bool, co
 void verifyLearnExercise(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);
 // Task 44: a try and a challenge, made and played (verify_learngoals.cpp).
 void verifyLearnGoals(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);
+// Task 45: typing on the step's card, and testing (verify_learntest.cpp).
+void verifyLearnTest(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);
 void verifyLearnForms(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);

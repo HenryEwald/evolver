@@ -39366,6 +39366,102 @@
       "since": "D-297"
     },
     {
+      "id": "global.makerTest",
+      "object": "makerTest",
+      "workspace": "global",
+      "title": "Test (tutorial maker)",
+      "short": "Play the tutorial from the start.",
+      "what": "Plays the tutorial as it is now, as a learner sees it, with practice files of its own. Progress and skills are not recorded.",
+      "sources": [
+        "gui/learn/maker.cpp:makerTest",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Test. Stop in the Testing bar brings the maker back at the step the test reached.",
+      "effects": [
+        "file",
+        "mesh"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerTestHere",
+      "object": "makerTestHere",
+      "workspace": "global",
+      "title": "Test from this step (tutorial maker)",
+      "short": "Play the tutorial from the selected step.",
+      "what": "Plays the tutorial as it is now from the selected step. What earlier steps would have done has not been done.",
+      "sources": [
+        "gui/learn/maker.cpp:makerTestHere",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Select a step, then choose the button beside Test.",
+      "effects": [
+        "file",
+        "mesh"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerTestStop",
+      "object": "makerTestStop",
+      "workspace": "global",
+      "title": "Stop testing (tutorial maker)",
+      "short": "Stop the test and go back to the maker.",
+      "what": "Ends the test run. The maker returns with the step selected where the test stopped.",
+      "sources": [
+        "gui/learn/makerstage.cpp:makerTestStop",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Stop in the Testing bar.",
+      "effects": ["none"],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerCardTitle",
+      "object": "makerCardTitle",
+      "workspace": "global",
+      "title": "Step title on the card (tutorial maker)",
+      "short": "Type the step's title on its card.",
+      "what": "The title of the selected step, typed on the card where the learner will read it.",
+      "sources": [
+        "gui/tutorial/card.cpp:makerCardTitle",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Select a step in the maker, then type in the card's title.",
+      "effects": ["none"],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerCardText",
+      "object": "makerCardText",
+      "workspace": "global",
+      "title": "Step text on the card (tutorial maker)",
+      "short": "Type the step's text on its card.",
+      "what": "The text of the selected step, typed on the card where the learner will read it.",
+      "sources": [
+        "gui/tutorial/card.cpp:makerCardText",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Select a step in the maker, then type in the card.",
+      "effects": ["none"],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.makerSave",
       "object": "makerSave",
       "workspace": "global",

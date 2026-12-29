@@ -18,6 +18,8 @@
 #include <functional>
 
 class QLabel;
+class QLineEdit;
+class QPlainTextEdit;
 class QProgressBar;
 class QScrollArea;
 class QPushButton;
@@ -33,6 +35,12 @@ public:
     enum class Feedback { None, Correct, TryAgain, CouldNotCheck, Info };
 
     explicit Card(QWidget *window);
+    // D-297 Task 45: the maker's card. Title and text are fields that report
+    // what is typed ("title" or "text"); the buttons of a run are not there.
+    // setTitle and setText then take plain text. Its object names say makerCard.
+    Card(QWidget *window, std::function<void(const QString &field, const QString &text)> edited);
+    QLineEdit *titleEdit() const { return titleEdit_; }
+    QPlainTextEdit *textEdit() const { return textEdit_; }
 
     // progress is 0-1000; step "STEP 4 OF 12 · TRY IT" is built from the parts.
     void setStep(int number, int total, const QString &kind, double progress);
@@ -96,6 +104,8 @@ protected:
 
 private:
     void restyle();
+    QLineEdit *titleEdit_ = nullptr;
+    QPlainTextEdit *textEdit_ = nullptr;
     QProgressBar *progress_ = nullptr;
     QLabel *icon_ = nullptr, *step_ = nullptr, *title_ = nullptr, *text_ = nullptr, *reach_ = nullptr, *feedbackLabel_ = nullptr;
     QToolButton *map_ = nullptr, *pause_ = nullptr, *ask_ = nullptr, *leave_ = nullptr;
