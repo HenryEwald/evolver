@@ -3189,6 +3189,13 @@ open Evolve. It sends no engine command. Start opens a practice copy through
   Every change is on its undo stack. `check()` runs the real loader on the
   draft's own files, and its `step` and `field` are what `setField` takes.
   `fromLesson` copies any lesson file, with shared modules turned into steps.
+- `Learn::Library` (`learn/library.{h,cpp}`) keeps the user's tutorials in
+  `<practiceRoot>/library/<id>/`: all files of a save or none, never a bundled
+  id, and `remove` uses the recycle bin. `Learn::Package` (`learn/package.{h,cpp}`)
+  writes and reads the shared file `NAME.evtutorial` (JSON, 50 MB and 200 files
+  at most). `read` checks paths, types, sizes and SHA-256 sums, runs the loader,
+  and writes nothing; its warnings name each `.fe`, `.dmp` or `.cmd` file that
+  uses `system`, `exec`, `geompipe` or a pipe. Suite `learnPackage`.
 - The Tutorial dock has the `workspaceIndependent` property. Design and Editor
   entry and Evolve panel collapse leave it as it is, and a layout restore puts
   it back while a lesson runs.
