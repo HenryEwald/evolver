@@ -24,3 +24,4 @@ int verifyLearnMaker(Shell &, Engine &, const QString &directory);   // --verify
 int verifyLearnWalkCurrent(Shell &, Engine &, const QString &directory);   // --verify-learn-walk-current
 int verifyLearnWalkSplit(Shell &, Engine &, const QString &directory);   // --verify-learn-walk-split
 int verifyLearnWalkFirst(Shell &, Engine &, const QString &directory);   // --verify-learn-walk-first
+int verifyLearnWalkEvolve(Shell &, Engine &, const QString &directory);  // --verify-learn-walk-evolve

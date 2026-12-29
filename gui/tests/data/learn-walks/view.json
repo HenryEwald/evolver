@@ -1,0 +1,66 @@
+{
+  "lesson": "view",
+  "steps": {
+    "fit": {
+      "do": [
+        {
+          "act": "evolve.hud_fitViewAction"
+        }
+      ]
+    },
+    "front": {
+      "do": [
+        {
+          "act": "viewport.front"
+        }
+      ]
+    },
+    "save": {
+      "do": [
+        {
+          "menu": "saveNamedViewAction",
+          "in": "View",
+          "dialog": "front"
+        }
+      ]
+    },
+    "cut": {
+      "before": [
+        {
+          "act": "evolve.sectionHudButton"
+        }
+      ],
+      "do": [
+        {
+          "press": "sectionPanelAxis0"
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ],
+      "expect": {
+        "display.clip_view": "true"
+      }
+    },
+    "same": {
+      "do": [
+        {
+          "answer": "It stays the same"
+        }
+      ]
+    },
+    "whole": {
+      "do": [
+        {
+          "act": "evolve.sectionHudButton"
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ],
+      "expect": {
+        "display.clip_view": "false"
+      }
+    }
+  }
+}

@@ -104,6 +104,7 @@ does not publish is read from the window or the disk, as a text it must contain:
 `label:OBJECT` for a label, `field:OBJECT` for the value of a field, list or tick box
 (`on` or `off`), `file:NAME` for a file in the practice folder, `notice:` for the newest
 notice, `shown:OBJECT` for a widget on screen (`yes, enabled`, `yes, disabled` or `no`),
+`enabled:ACTION` for an action by its object name (`yes` or `no`),
 `clear:OBJECT` for a widget the coach card does not cover (`yes` or `no`),
 and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 
@@ -113,6 +114,9 @@ and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 | `{"click": TARGET}` | Clicks a target whose catalog entry has no `act` |
 | `{"menu": ACTION}` | Chooses a registry action, such as `design.show_fluid_setup`, in its menu of the menu bar |
 | `{"press": OBJECT}` | Clicks a button by its object name, for one without a catalog entry, such as `checkFix_CODE` in Checks |
+| `{"menu": OBJECT, "in": MENU}` | Chooses an action by its object name in a menu, given by object name or by its title in the menu bar, such as `modelRedo` in `modelHistoryMenu`. `"dialog": TEXT` types into the dialog it opens and accepts it |
+| `{"list": OBJECT, "text": TEXT}` | Clicks the first row of a list that contains TEXT |
+| `{"pick": TYPE}` | Clicks in the viewport until a `facet`, `edge` or `vertex` is selected |
 | `{"row": TEXT}` | Clicks a row of the Design browser; `"tick": true` clicks its check box |
 | `{"type": TARGET, "text": TEXT}` | Types into a field and presses Enter, which `target.changed` needs |
 | `{"console": TEXT}` | Types a command into the console |
@@ -129,5 +133,6 @@ is a function in `gui/verify_learnwalk.cpp` that passes its lesson ids to
 `walkLessons`, with a row in `verificationroutes.inc` and `regression-routes.txt`.
 The route's folder has `checks.txt`, with the measured values of each `try`
 check, and a picture of every step. Look at the pictures before you finish.
+An id written `own:ID` plays the lesson on the model that is open, as My open model does.
 While you work on one lesson, set `EVOLVER_WALK_ONLY` to its id (or several, with commas) to leave
 out the others; run the whole route once at the end.

@@ -47,7 +47,9 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMenu>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QStyle>
 #include <QStyleOptionViewItem>
@@ -71,6 +73,16 @@ constexpr int EngineLimit = 120000;   // ms; a longer run needs its own wait ope
 const QString walkFolder = QStringLiteral("gui/tests/data/learn-walks/");
 
 QString area(const QRect &r) { return QString("%1,%2 %3x%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()); }
+
+// Scrolls every panel around it, as a learner does.
+void showInPanel(QWidget *w)
+{
+    for (auto *up = w->parentWidget(); up; up = up->parentWidget())
+        if (auto *scroll = qobject_cast<QScrollArea *>(up); scroll && scroll->widget() && scroll->widget()->isAncestorOf(w)) {
+            scroll->ensureWidgetVisible(w);
+            QTest::qWait(20);
+        }
+}
 
 // The kinds a learner does something on; the others only need Next.
 bool needsWork(const QString &kind) { return kind != "read" && kind != "tour" && kind != "recap"; }
@@ -284,6 +296,11 @@ bool Walk::readPlace(const QString &place, QString *text) const
         *text = !w || !w->isVisible() ? "no" : w->isEnabled() ? "yes, enabled" : "yes, disabled";
         return true;
     }
+    if (what == "enabled") {
+        auto *a = shell.findChild<QAction *>(id);
+        if (a) *text = a->isEnabled() ? "yes" : "no";
+        return a;
+    }
     if (what == "clear") {
         auto *w = shell.findChild<QWidget *>(id);
         const auto *card = player->card();
@@ -305,7 +322,7 @@ bool Walk::readPlace(const QString &place, QString *text) const
 
 void Walk::expect(const QString &name, QJsonObject values)
 {
-    static const QRegularExpression places("^(label|field|file|drawn|notice|shown|clear):");
+    static const QRegularExpression places("^(label|field|file|drawn|notice|shown|enabled|clear):");
     for (const auto &place : values.keys()) {
         if (!places.match(place).hasMatch()) continue;
         const QString wanted = values.take(place).toString();
@@ -485,11 +502,7 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         // waits for a button that a panel turns on just after the last value.
         if (auto *w = entry && !entry->object.isEmpty() ? shell.findChild<QWidget *>(entry->object) : nullptr; w && w->isVisible()) {
             wait([&] { return w->isEnabled(); }, 2000);
-            for (auto *up = w->parentWidget(); up; up = up->parentWidget())
-                if (auto *scroll = qobject_cast<QScrollArea *>(up); scroll && scroll->widget() && scroll->widget()->isAncestorOf(w)) {
-                    scroll->ensureWidgetVisible(w);
-                    QTest::qWait(20);
-                }
+            showInPanel(w);
         }
         QJsonObject args{{"target", id}, {"action", op.value("action").toString(entry ? entry->act : QString())}};
         if (op.contains("value")) args["value"] = op.value("value");
@@ -514,6 +527,65 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         *why = !asked ? "no question offered " + button : !reply->has_value() ? QString("no reply") 
                        : (*reply)->value("error").toString();
         ok = why->isEmpty();
+    } else if (op.contains("in")) {
+        // An action by its object name, in a menu that fills itself as it opens.
+        // "dialog" is what the learner types in the dialog it opens, before OK.
+        const QString in = op.value("in").toString(), name = op.value("menu").toString(), typed = op.value("dialog").toString();
+        auto *menu = shell.findChild<QMenu *>(in);
+        for (auto *a : shell.menuBar()->actions()) if (!menu && a->menu() && QString(a->text()).remove('&') == in) menu = a->menu();
+        bool asked = typed.isEmpty();
+        QTimer answering;
+        QObject::connect(&answering, &QTimer::timeout, &answering, [&] {
+            auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!dialog) return;
+            answering.stop();
+            auto *line = dialog->findChild<QLineEdit *>();
+            if (!line) return dialog->reject();
+            asked = true;
+            line->selectAll();
+            QTest::keyClicks(line, typed);
+            dialog->accept();
+        });
+        if (!asked) answering.start(100);
+        if (menu) menu->popup(shell.mapToGlobal(QPoint(40, 60)));
+        for (auto *a : menu ? menu->actions() : QList<QAction *>())
+            if (!ok && a->objectName() == name && a->isEnabled()) {
+                menu->setActiveAction(a);
+                ok = menu->isVisible() && menu->activeAction() == a;
+                break;
+            }
+        if (ok) QTest::keyClick(menu, Qt::Key_Return);
+        if (menu) menu->close();
+        if (!ok) *why = name + " cannot be chosen in that menu now";
+        else if (!asked) { ok = false; *why = name + " opened no dialog with a field"; }
+    } else if (op.contains("list")) {
+        // A row of a list, by a part of its text.
+        const QString text = op.value("text").toString();
+        auto *list = shell.findChild<QListWidget *>(op.value("list").toString());
+        const auto rows = list && list->isVisible() ? list->findItems(text, Qt::MatchContains) : QList<QListWidgetItem *>();
+        ok = !rows.isEmpty();
+        if (ok) {
+            showInPanel(list);
+            list->scrollToItem(rows.first());
+            QTest::mouseClick(list->viewport(), Qt::LeftButton, {}, list->visualItemRect(rows.first()).center());
+        } else *why = "no visible row reads \"" + text + "\"";
+    } else if (op.contains("pick")) {
+        // Clicks in the viewport until one picks an element of that type.
+        const QString type = op.value("pick").toString();
+        auto *view = shell.viewport;
+        const QPoint middle = view->rect().center();
+        auto picked = [&] {
+            auto *l = shell.findChild<QLabel *>("selectionType");
+            return l && l->text() == type && view->property("selectionCurrent").toBool();
+        };
+        for (int r = 20; r <= 260 && !ok; r += 40)
+            for (const QPoint &d : {QPoint(1, 0), QPoint(1, 1), QPoint(-1, 1), QPoint(-1, 0), QPoint(1, -1), QPoint(-1, -1)}) {
+                const QPoint at = middle + QPoint(d.x() * r, d.y() * r * 2 / 3);
+                QTest::mouseClick(view, Qt::LeftButton, {}, at);
+                ok = wait(picked, 700);
+                if (ok) { note(QString("picked a %1 at %2,%3").arg(type).arg(at.x()).arg(at.y())); break; }
+            }
+        if (!ok) *why = "no click in the viewport picks a " + type;
     } else if (op.contains("menu")) {
         const QString id = op.value("menu").toString();
         ok = chooseInMenu(shell, id);
@@ -543,7 +615,15 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
     } else if (op.contains("press")) {
         // A button that depends on the model, such as a check's fix, has no catalog entry.
         const QString object = op.value("press").toString();
-        auto *b = shell.findChild<QAbstractButton *>(object);
+        // The last one with the name: a form on screen, not one that is closing.
+        // A panel turns its buttons on, or makes them again, after a new selection.
+        QAbstractButton *b = nullptr;
+        wait([&] {
+            b = nullptr;
+            for (auto *each : shell.findChildren<QAbstractButton *>(object)) if (!b || each->isVisible()) b = each;
+            return b && b->isVisible() && b->isEnabled();
+        }, 3000);
+        if (b) showInPanel(b);
         ok = b && b->isVisible() && b->isEnabled() && !b->visibleRegion().isEmpty();
         if (ok) QTest::mouseClick(b, Qt::LeftButton);
         else *why = object + " is not a button that can be clicked now";
@@ -692,8 +772,11 @@ bool Walk::step(int index, const QJsonObject &entry)
     return true;
 }
 
-void Walk::play(const QString &id)
+// "own:ID" plays the lesson on the model that is open, after its checkpoint.
+void Walk::play(const QString &name)
 {
+    const bool own = name.startsWith("own:");
+    const QString id = own ? name.mid(4) : name;
     QElapsedTimer clock;
     clock.start();
     lessonId = id;
@@ -719,7 +802,8 @@ void Walk::play(const QString &id)
     check(unknown.isEmpty(), id + ": every step the walk names is in the lesson " + unknown.join(", "));
     rest();
     const QString start = card->primaryButton()->text();
-    if (!check(start.startsWith("Start") && press() && wait([&] { return on(0); }, 30000), id + ": Start enters step 1")) {
+    if (own) check(player->start(false, {}, Tutorial::RunOn::Own), id + ": it takes the open model");
+    if (!check(start.startsWith("Start") && (own || press()) && wait([&] { return on(0); }, 30000), id + ": Start enters step 1")) {
         note(player->feedback());
         player->close();
         return;
@@ -734,12 +818,12 @@ void Walk::play(const QString &id)
     check(missingValues == 0, QString("%1: no live value is missing (%2 texts with values)").arg(id).arg(valueTexts));
     check(returnFailures == 0, QString("%1: Back then Return came back to the same step %2 times of %3").arg(id).arg(returns - returnFailures).arg(returns));
     if (finished) {
-        check(session().completedCount() == lesson.steps.size() && card->primaryButton()->text() == "Finish" && press() && !card->isVisible(),
+        check(session().completedCount() == lesson.steps.size() && card->primaryButton()->text() == (own ? "Keep the changes" : "Finish") && press() && !card->isVisible(),
               id + ": the closing card shows every step done and Finish closes it");
     } else {
         player->close();
     }
-    note(QString("%1 took %2 s").arg(id).arg(clock.elapsed() / 1000.0, 0, 'f', 1));
+    note(QString("%1 took %2 s").arg(name).arg(clock.elapsed() / 1000.0, 0, 'f', 1));
 }
 
 void Walk::playTest(const QString &name, const QList<QJsonObject> &steps)
@@ -839,4 +923,10 @@ int verifyLearnWalkSplit(Shell &shell, Engine &engine, const QString &directory)
 int verifyLearnWalkFirst(Shell &shell, Engine &engine, const QString &directory)
 {
     return walkLessons(shell, engine, directory, {"converge", "refine", "stability", "hessian-step", "eigenmodes", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine", "fix-load", "sessile", "catenoid", "bridge", "pendant", "tank", "fix-gen", "fix-wall"});
+}
+
+// The other tutorials on Evolve's own tools (Tasks 55 to 57).
+int verifyLearnWalkEvolve(Shell &shell, Engine &engine, const QString &directory)
+{
+    return walkLessons(shell, engine, directory, {"own:undo-check", "own:select", "own:view", "undo-check", "select", "view"});
 }

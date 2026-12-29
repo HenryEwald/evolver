@@ -12,6 +12,9 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/evolve-predict.json
     tutorials/evolve-transfer.json
     tutorials/tube-first-step.json
+    tutorials/undo-check.json
+    tutorials/select.json
+    tutorials/view.json
     tutorials/fixtures/cube.fe
     tutorials/fixtures/cube-exercise.fe
     tutorials/fixtures/cube-repair.fe

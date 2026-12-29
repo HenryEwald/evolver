@@ -1608,6 +1608,7 @@ void Shell::attachEngine(Engine *controller)
                 if(!replaced)p.views.append(saved);
                 viewport->setPresentation(p);
             });saveView->setObjectName("saveNamedViewAction");
+            viewport->addAction(saveView);   // as the standard views: a tutorial can ring the viewport for it
             saveView->setProperty("navigationId","viewport.save_view");
             auto saved=view->addMenu("Views");saved->setObjectName("namedViewsMenu");
             connect(saved,&QMenu::aboutToShow,this,[this,saved] {

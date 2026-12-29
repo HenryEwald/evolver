@@ -1,0 +1,87 @@
+{
+  "lesson": "undo-check",
+  "steps": {
+    "change": {
+      "do": [
+        {
+          "act": "evolve.refine"
+        }
+      ],
+      "expect": {
+        "counts.facets": 96
+      }
+    },
+    "undo": {
+      "do": [
+        {
+          "act": "evolve.modelUndo",
+          "confirm": "Restore"
+        }
+      ],
+      "expect": {
+        "counts.facets": 24
+      }
+    },
+    "redo": {
+      "do": [
+        {
+          "menu": "modelRedo",
+          "in": "modelHistoryMenu"
+        }
+      ],
+      "expect": {
+        "counts.facets": 96
+      }
+    },
+    "save": {
+      "do": [
+        {
+          "act": "evolve.checkpointLabel",
+          "value": "refined"
+        },
+        {
+          "act": "evolve.checkpointCreate"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 30
+        }
+      ]
+    },
+    "which": {
+      "do": [
+        {
+          "answer": "The checkpoint"
+        }
+      ]
+    },
+    "restore": {
+      "before": [
+        {
+          "act": "evolve.run"
+        }
+      ],
+      "do": [
+        {
+          "list": "checkpointList",
+          "text": "refined"
+        },
+        {
+          "act": "evolve.checkpointRestore"
+        },
+        {
+          "wait": "model.loaded",
+          "seconds": 30
+        }
+      ],
+      "expect": {
+        "counts.facets": 96,
+        "total_energy": {
+          "equals": 6,
+          "tolerance": 1e-09
+        },
+        "enabled:modelUndo": "no"
+      }
+    }
+  }
+}

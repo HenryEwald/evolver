@@ -1,0 +1,80 @@
+{
+  "lesson": "select",
+  "steps": {
+    "pick": {
+      "do": [
+        {
+          "pick": "facet"
+        },
+        {
+          "press": "inspect_area"
+        },
+        {
+          "press": "runButton"
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ]
+    },
+    "zoom": {
+      "do": [
+        {
+          "act": "evolve.hud_viewport.selection"
+        }
+      ]
+    },
+    "browse": {
+      "do": [
+        {
+          "act": "evolve.browseType",
+          "value": "vertices"
+        },
+        {
+          "list": "browseList",
+          "text": "vertex[1]"
+        },
+        {
+          "press": "inspect_valence"
+        },
+        {
+          "press": "runButton"
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ],
+      "expect": {
+        "label:selectionType": "vertex"
+      }
+    },
+    "stale": {
+      "do": [
+        {
+          "answer": "Nothing, so you pick again"
+        }
+      ]
+    },
+    "refine": {
+      "do": [
+        {
+          "act": "evolve.hud_fitViewAction"
+        },
+        {
+          "pick": "facet"
+        },
+        {
+          "act": "evolve.meshRefineSelected"
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ],
+      "expect": {
+        "counts.facets": {
+          "above": 24
+        }
+      }
+    }
+  }
+}

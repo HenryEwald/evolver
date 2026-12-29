@@ -1,0 +1,168 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "select",
+  "title": "Select and inspect elements",
+  "summary": "Pick a facet or a vertex, read its values and change only that part of the mesh.",
+  "objective": "Find one element, read an exact value from it and act on it alone.",
+  "requires": "Start opens a practice cube in the live session, replacing the current model, or uses the model you have open after saving a checkpoint.",
+  "result": "Exact values of a facet and a vertex, and a mesh refined in one place.",
+  "category": "tool",
+  "group": "Mesh and elements",
+  "icon": "focus",
+  "level": "basic",
+  "minutes": 5,
+  "skills": [
+    "inspect-element",
+    "act-on-selection"
+  ],
+  "tools": [
+    "evolve.selection",
+    "evolve.viewport",
+    "evolve.browseType",
+    "evolve.inspect_valence",
+    "evolve.hud_viewport.selection",
+    "evolve.meshRefineSelected"
+  ],
+  "runs_on": [
+    "practice",
+    "own"
+  ],
+  "practice": {
+    "model": "fixtures/cube.fe"
+  },
+  "modules": [
+    "pick",
+    "zoom",
+    "browse",
+    "stale",
+    "refine",
+    "recap"
+  ],
+  "library": {
+    "pick": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Pick a facet",
+      "target": "control:evolve.selection",
+      "text": "Click the middle of a facet in the viewport. The Selection panel shows what you picked. Choose Read area there, and then Send command.",
+      "hints": [
+        "A click near a corner picks a vertex and one near a line picks an edge. Type in the panel says which you have.",
+        "The panel rail in Evolve opens the Selection panel. Scroll down in it to find Read area."
+      ],
+      "manual": {
+        "page": "elements.htm#facet area",
+        "label": "facet area"
+      },
+      "try": {
+        "goal": "The area of one facet, read from the engine.",
+        "criteria": [
+          {
+            "label": "Facet area read",
+            "event": "engine.commandSucceeded",
+            "command": "facet\\[[0-9]+\\]\\.area",
+            "wrong": "No facet area has been read on this step yet. Pick a facet, choose Read area, then Send command."
+          }
+        ]
+      },
+      "success": "The Selection panel and the console show the area. The number in brackets, as in facet[5], is the element's ID; you can use it in commands."
+    },
+    "zoom": {
+      "workspace": "Evolve",
+      "kind": "action",
+      "title": "Look closer",
+      "target": "control:evolve.hud_viewport.selection",
+      "complete": "target.activated",
+      "requires": "model",
+      "text": "Choose Zoom to selection in the viewport controls. It fills the view with the element you picked.",
+      "hints": [
+        "It is in the strip at the bottom of the viewport, near Fit. The Z key does the same."
+      ],
+      "success": "Only the view moved. Fit (Ctrl+F) shows the whole model again."
+    },
+    "browse": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Find one in the list",
+      "target": "control:evolve.selection",
+      "text": "The Element browser in the Selection panel lists elements by number. Set it to vertices, click a row, then choose Read valence and Send command.",
+      "hints": [
+        "Next and Previous turn the pages of a long list.",
+        "Read valence appears below the list when a vertex is selected."
+      ],
+      "manual": {
+        "page": "elements.htm#vertex valence",
+        "label": "vertex valence"
+      },
+      "try": {
+        "goal": "The valence of one vertex.",
+        "criteria": [
+          {
+            "label": "Vertex valence read",
+            "event": "engine.commandSucceeded",
+            "command": "vertex\\[[0-9]+\\]\\.valence",
+            "wrong": "No vertex valence has been read on this step yet. Select a vertex, choose Read valence, then Send command."
+          }
+        ]
+      },
+      "success": "The valence is the number of edges that meet at the vertex. The browser finds an element you cannot see or click."
+    },
+    "stale": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "When the model changes",
+      "text": "A selection names one element of the model that is loaded now.",
+      "quiz": {
+        "type": "single",
+        "question": "You select a facet and then load another model. What is selected?",
+        "choices": [
+          {
+            "text": "Nothing, so you pick again",
+            "correct": true
+          },
+          {
+            "text": "The facet with the same number",
+            "feedback": "The same number can be a quite different facet in another model, so Evolver does not guess."
+          },
+          {
+            "text": "The nearest facet",
+            "feedback": "Evolver does not look for one. A selection is one exact element."
+          }
+        ],
+        "explanation": "Loading a model clears the selection, and so does Undo, because it loads a state. After a run, the elements are the same ones, so Evolver checks the selection and keeps it."
+      }
+    },
+    "refine": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Change only that part",
+      "target": "control:evolve.meshRefineSelected",
+      "text": "The mesh has {value:counts.facets} facets. Click a facet in the viewport, then choose Refine selection in the Mesh panel, under Selected elements.",
+      "hints": [
+        "The panel rail in Evolve opens the Mesh panel. The line above the buttons names the element they act on.",
+        "The buttons under Whole model act on everything, whatever you selected."
+      ],
+      "manual": {
+        "page": "commands.htm#refine",
+        "label": "the refine command"
+      },
+      "try": {
+        "goal": "One facet refined.",
+        "criteria": [
+          {
+            "label": "Selection refined",
+            "event": "engine.commandSucceeded",
+            "command": "^\\s*refine\\s+(facet|edge)\\[",
+            "wrong": "No selected element has been refined on this step yet. Pick a facet, then choose Refine selection."
+          }
+        ]
+      },
+      "success": "The mesh has {value:counts.facets} facets. Refine on the toolbar would have made four of every facet."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "One element at a time",
+      "text": "You picked elements in the view and in the list, read exact values, and refined one place. Next, Viewport, section plane and saved views shows how to see inside a surface."
+    }
+  }
+}

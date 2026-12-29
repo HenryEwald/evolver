@@ -65,8 +65,8 @@ UNIT_SUITE(learnIndex)
                                       "tube-first-step", "editor-first-datafile", "editor-repair",
                                       "p5-elliptic-end-drop", "aae518-project5-course", "mesh-target", "spin", "export-solid",
                                       "limit", "study-family", "sequences", "tank-form", "cavity", "fix-gen", "fix-wall", "converge", "refine",
-                                      "stability", "hessian-step", "eigenmodes", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine", "fix-load", "sessile", "catenoid", "bridge", "pendant", "tank"};
-        const QStringList onOwn = {"fix-gen", "fix-wall", "converge", "refine", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine"};
+                                      "stability", "hessian-step", "eigenmodes", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine", "fix-load", "sessile", "catenoid", "bridge", "pendant", "tank", "undo-check", "select", "view"};
+        const QStringList onOwn = {"fix-gen", "fix-wall", "converge", "refine", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine", "undo-check", "select", "view"};
         for (const auto &id : expected) {
             const auto *e = index.find(id);
             u.check(e && !e->category.isEmpty() && !e->group.isEmpty() && !e->icon.isEmpty() && !e->level.isEmpty()
@@ -86,7 +86,7 @@ UNIT_SUITE(learnIndex)
                     && index.find("editor-repair")->workspace == "Editor"
                     && index.find("evolve-first-run")->workspace == "Evolve",
                 "the workspace is the first one the steps use");
-        u.check(index.groups("tool") == QStringList({"Run and solve", "Hessian and stability", "Mesh and elements", "Build geometry", "Set up physics", "Solve and study", "Datafiles"}),
+        u.check(index.groups("tool") == QStringList({"Run and solve", "Hessian and stability", "Mesh and elements", "View and export", "Build geometry", "Set up physics", "Solve and study", "Datafiles"}),
                 "bundled groups are in page order: " + index.groups("tool").join(", "));
         u.check(index.groups("fix") == QStringList({"Evolve", "Editor", "Design"}), "the fix guides are grouped by workspace");
         // The texts Design shows today: a reworded check loses its guide here.
@@ -131,7 +131,7 @@ UNIT_SUITE(learnIndex)
     for (const char *path : {":/tutorials/evolve-first-run.json", ":/tutorials/evolve-predict.json", ":/tutorials/evolve-transfer.json",
                              ":/tutorials/design-tour.json", ":/tutorials/tube-first-step.json", ":/tutorials/editor-first-datafile.json",
                              ":/tutorials/editor-repair.json", ":/tutorials/p5-elliptic/lesson.json", ":/tutorials/tank-form/lesson.json", ":/tutorials/cavity/lesson.json",
-                             ":/tutorials/converge/lesson.json", ":/tutorials/refine/lesson.json", ":/tutorials/stability/lesson.json", ":/tutorials/hessian-step/lesson.json", ":/tutorials/eigenmodes/lesson.json", ":/tutorials/fix-up/lesson.json", ":/tutorials/fix-vol/lesson.json", ":/tutorials/fix-spike/lesson.json", ":/tutorials/fix-hess/lesson.json", ":/tutorials/fix-refine/lesson.json", ":/tutorials/fix-load/lesson.json", ":/tutorials/sessile/lesson.json", ":/tutorials/catenoid/lesson.json", ":/tutorials/bridge/lesson.json", ":/tutorials/pendant/lesson.json", ":/tutorials/tank/lesson.json", ":/tutorials/fix-gen/lesson.json", ":/tutorials/fix-wall/lesson.json",
+                             ":/tutorials/converge/lesson.json", ":/tutorials/refine/lesson.json", ":/tutorials/stability/lesson.json", ":/tutorials/hessian-step/lesson.json", ":/tutorials/eigenmodes/lesson.json", ":/tutorials/fix-up/lesson.json", ":/tutorials/fix-vol/lesson.json", ":/tutorials/fix-spike/lesson.json", ":/tutorials/fix-hess/lesson.json", ":/tutorials/fix-refine/lesson.json", ":/tutorials/fix-load/lesson.json", ":/tutorials/sessile/lesson.json", ":/tutorials/catenoid/lesson.json", ":/tutorials/bridge/lesson.json", ":/tutorials/pendant/lesson.json", ":/tutorials/tank/lesson.json", ":/tutorials/undo-check.json", ":/tutorials/select.json", ":/tutorials/view.json", ":/tutorials/fix-gen/lesson.json", ":/tutorials/fix-wall/lesson.json",
                              ":/tutorials/mesh-target/lesson.json", ":/tutorials/spin/lesson.json", ":/tutorials/export-solid/lesson.json",
                              ":/tutorials/limit/lesson.json", ":/tutorials/study-family/lesson.json", ":/tutorials/sequences/lesson.json",
                              ":/tutorials/aae518-project5/project5-lesson.json"}) {
@@ -139,7 +139,7 @@ UNIT_SUITE(learnIndex)
         files += Tutorial::load(path, &d).valid() && d.isEmpty();
         for (const auto &x : d) u.check(false, x.text());
     }
-    u.check(files == 35 && Learn::bundled().entries().size() == files, "the index holds every bundled lesson");
+    u.check(files == 38 && Learn::bundled().entries().size() == files, "the index holds every bundled lesson");
 
     {   // The library folder: by title, and only what loads under an id of its own.
         QTemporaryDir folder;

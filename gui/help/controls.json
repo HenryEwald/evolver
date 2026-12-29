@@ -42583,6 +42583,66 @@
       "since": "D-297"
     },
     {
+      "id": "global.tutorialOpen.undo-check",
+      "object": "tutorialOpen.undo-check",
+      "workspace": "global",
+      "title": "Undo, History and checkpoints",
+      "short": "Open the tutorial: Undo, History and checkpoints",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"Undo, History and checkpoints\". Take a change back with Undo, then save a surface you can return to later.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.select",
+      "object": "tutorialOpen.select",
+      "workspace": "global",
+      "title": "Select and inspect elements",
+      "short": "Open the tutorial: Select and inspect elements",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"Select and inspect elements\". Pick a facet or a vertex, read its values and change only that part of the mesh.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.view",
+      "object": "tutorialOpen.view",
+      "workspace": "global",
+      "title": "Viewport, section plane and saved views",
+      "short": "Open the tutorial: Viewport, section plane and saved views",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"Viewport, section plane and saved views\". Turn the view, keep one you like and cut the surface open to look inside.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.tutorialOpen.sequences",
       "object": "tutorialOpen.sequences",
       "workspace": "global",

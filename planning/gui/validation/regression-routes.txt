@@ -162,6 +162,7 @@ learn-maker
 learn-walk-current
 learn-walk-split
 learn-walk-first
+learn-walk-evolve
 motion
 ui-sweep
 control-help
