@@ -1,0 +1,44 @@
+D-297 Task 55 verification, 2026-12-29
+Branch claude/learn, changes 21033d39..aadfe1ed (e39fa8f4 and aadfe1ed).
+Rebuilt evolver-gui and evolver-gui-unit in build-gui with Qt 6.8.3 and MinGW 13.1.
+Both SHA-256 hashes match their respective copies in ../evolver/bin/.
+
+Real-window run 20261229-145109-383aa701 passed 350/350 in 43 s with no retry.
+planning/gui/validation/regressions.ps1 -Build build-gui -Engine ../evolver/bin/evolver-engine.exe -Routes learn-walk-evolve -Out build-regression/t55/recheck
+Local log at build-regression/t55/recheck/learn-walk-evolve/checks.txt.
+Each cell gives the passing Finish check number and elapsed walk time.
+
+Lesson       Open model       Practice copy
+undo-check   #68   7.9 s      #242  7.0 s
+select       #119  7.3 s      #292  7.2 s
+view         #177  5.3 s      #349  5.3 s
+
+Both modes checked events and control states. No numerical tolerance was used.
+- undo-check exercised Undo and Redo. Reloads produced model.loaded and r
+  produced engine.refineSucceeded. The dump and go 10 commands succeeded.
+  Loading the saved checkpoint produced model.loaded.
+  Manual references are doc/single.htm#r and doc/commands.htm#dump.
+- select read facet area and vertex valence and refined the selected facet.
+  All three commands produced engine.commandSucceeded. The open model used
+  facet 57 and the practice copy used facet 11. Both used vertex 1.
+  The walk checks the reads, without comparing values to a numerical baseline.
+  See doc/elements.htm#facet area, doc/elements.htm#vertex valence and
+  doc/commands.htm#refine.
+- view exercised Fit, Front and Save view, then used the isometric view for
+  the cut. Section plane matched true when enabled and false when disabled.
+  See doc/graphics.htm#clip view.
+
+Eight unit suites rerun from the worktree root, 462 passed and 0 failed.
+learnIndex 148, learnSearch 55, learnStepChoices 37, tutorialBundled 32,
+tutorialBundledPractice 10, controlHelp 32, controlHelpLint 12, mcpLearn 136.
+Local logs are build-regression/t55/recheck-*.txt.
+
+Earlier coverage from Claude's run 20261229-133210-c6854d20 (final.log)
+included learn-walk-current 294/294, learn-walk-split 471/471,
+learn-walk-first 1156/1156, navigation 141/141, learn-own 80/80,
+control-help 60/60, learn-maker 984/984 and learn 316/316.
+These eight wider routes were not repeated during this verification.
+
+Recorded for fixing in planning/gui/fix-ledger.md by the original card
+FIX-497 camera control help, FIX-498 section plane help and FIX-499 menu-only
+actions in ui_act. No new findings during verification.
