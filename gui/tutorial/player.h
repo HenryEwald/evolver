@@ -98,6 +98,7 @@ public:
         std::function<bool(const QString &path)> openDesign;
         std::function<QString()> designPath;
         std::function<QRect(const QString &feature)> featureRect;
+        std::function<bool(const QString &object)> showControl;   // builds and shows a panel made on first use
         std::function<void(QDockWidget *)> revealDock;      // shows (and renders) a closed panel
         // Milestone 5. publishedState is the engine's last state snapshot
         // (protocol v1 values) and stateRevision its revision, read and never

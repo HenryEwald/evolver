@@ -31,6 +31,15 @@ std::optional<QString> designValue(const Fluid::FluidDesign &, const QString &pa
 //   sequence.folder, .file, .state      names, "none" without a folder
 //   sequence.frames, .missing           counts
 //   sequence.curvature        mean curvature of the shown frame
+//   stability.verdict         "none", "outdated", "minimum", "saddle", "marginal",
+//                             "not critical" or "unknown"
+//   stability.negative, .lowest, .newton   of a verdict that is not outdated: the
+//                             count of negative eigenvalues, the lowest eigenvalue,
+//                             the last Newton step in mean edge lengths
+//   stability.mode            the mode Show mode shows, 0 for none
+//   stability.surface         "own", or "moved" while a mode or a pushed side shows
+//   stability.perturb         "none" or "done"
+//   stability.plusEnergy, .minusEnergy     energy of each relaxed side
 // A search on another design than the open one reads as "none".
 std::optional<QString> studyValue(Shell &, const QString &path);
 

@@ -12,6 +12,7 @@
 // applied engine's text, the private seed-sweep children's text and the
 // regime-map workers' transcripts. It never sends a command.
 #include <QString>
+#include <optional>
 class Shell;
 
 namespace Critical {
@@ -19,6 +20,12 @@ namespace Critical {
 // Opens the dock for a stability.* id (Classify point also starts the check
 // when the engine is ready); false for any other id.
 bool runAction(Shell &, const QString &id);
+
+// The panel's button or list `object` (stabilityShowMode, ...): builds and shows
+// the dock on the tab that holds it, and sends nothing. False for any other name.
+bool showControl(Shell &, const QString &object);
+// What the dock shows, for a tutorial's stability.* values (tutorial/designvalue.h).
+std::optional<QString> panelValue(Shell &, const QString &what);
 
 // Shell engine hooks. Each is a no-op until the Stability dock exists,
 // except the monitor's feed, which always keeps the applied engine's traces.

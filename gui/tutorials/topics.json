@@ -15,6 +15,10 @@
     "run-to-convergence": "You can run until the energy settles and tell that from reaching the iteration limit.",
     "compare-meshes": "You can compare energies on three meshes and judge how much comes from the mesh.",
     "clean-mesh": "You can equiangulate, average and remove short edges without changing the answer.",
+    "classify-point": "You can classify a surface at equilibrium and say what a positive lowest eigenvalue shows.",
+    "hessian-steps": "You can settle an energy with Hessian steps and tell when Hessian seek is safer.",
+    "eigenvalue-probe": "You can count the negative eigenvalues of a surface that balances.",
+    "unstable-mode": "You can show an unstable mode and follow it to a stable surface.",
     "find-design-tools": "You can find the ribbon, the browser, the properties and the apply controls in Design.",
     "design-to-engine": "You can take a design through its generated datafile into the live engine.",
     "complete-datafile": "You can complete the declarations of a datafile and check it in a disposable engine.",
@@ -81,8 +85,8 @@
       "id": "trust",
       "title": "Results you can trust",
       "summary": "Mesh, convergence and stability.",
-      "lessons": ["converge", "refine"],
-      "planned": ["fix-refine", "stability", "hessian-step", "eigenmodes"]
+      "lessons": ["converge", "refine", "stability", "hessian-step", "eigenmodes"],
+      "planned": ["fix-refine"]
     },
     {
       "id": "files",
@@ -95,8 +99,8 @@
       "id": "limits",
       "title": "Stability and limits",
       "summary": "Where shapes stop existing.",
-      "lessons": ["limit"],
-      "planned": ["stability", "pendant", "corner", "catenoid", "regime"]
+      "lessons": ["stability", "limit"],
+      "planned": ["pendant", "corner", "catenoid", "regime"]
     },
     {
       "id": "lowg",

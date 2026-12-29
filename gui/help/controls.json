@@ -10822,6 +10822,127 @@
       "since": "FIX-068"
     },
     {
+      "id": "evolve.stabilityClassify",
+      "object": "stabilityClassify",
+      "workspace": "global",
+      "title": "Classify point in the Stability panel",
+      "short": "Classify the surface: minimum, saddle, marginal or not critical.",
+      "what": "Takes Newton steps from a saved copy, counts the negative, zero and positive eigenvalues, finds the lowest ones, and puts the surface back.",
+      "sources": [
+        "gui/criticalpanel.cpp:stabilityClassify",
+        "gui/user-guide.html#stability"
+      ],
+      "manual": "../gui/user-guide.html#stability",
+      "act": "trigger",
+      "how": "Open Analysis > Classify point. The button is on the Classify tab of the Stability panel.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "D-297",
+      "when": "Use at equilibrium. Away from it the verdict is Not a critical point, and the eigenvalues say nothing about stability."
+    },
+    {
+      "id": "evolve.stabilityShowMode",
+      "object": "stabilityShowMode",
+      "workspace": "global",
+      "title": "Show mode",
+      "short": "Move the surface along the selected mode.",
+      "what": "Moves the surface along the eigenvector of the selected mode, by the chosen largest move, and colours facets blue inward and red outward.",
+      "sources": [
+        "gui/criticalpanel.cpp:stabilityShowMode",
+        "gui/user-guide.html#stability"
+      ],
+      "manual": "../gui/user-guide.html#stability",
+      "act": "trigger",
+      "how": "Open Analysis > Modes. Classify the surface first, then select a mode in the list.",
+      "effects": [
+        "mesh"
+      ],
+      "undo": "none",
+      "since": "D-297"
+    },
+    {
+      "id": "evolve.stabilityRestore",
+      "object": "stabilityRestore",
+      "workspace": "global",
+      "title": "Restore surface",
+      "short": "Put back the surface that Show mode moved.",
+      "what": "Puts the saved shape and the facet colours back after Show mode.",
+      "sources": [
+        "gui/criticalpanel.cpp:stabilityRestore",
+        "gui/user-guide.html#stability"
+      ],
+      "manual": "../gui/user-guide.html#stability",
+      "act": "trigger",
+      "how": "Open Analysis > Modes. The button is on after Show mode has moved the surface.",
+      "effects": [
+        "mesh"
+      ],
+      "undo": "none",
+      "since": "D-297"
+    },
+    {
+      "id": "evolve.stabilityPerturbRun",
+      "object": "stabilityPerturbRun",
+      "workspace": "global",
+      "title": "Perturb and relax",
+      "short": "Push along a mode both ways and relax each push.",
+      "what": "Moves the surface along the mode by plus and minus the largest move, relaxes each side with single iterations, reports where each ends, and puts the surface back.",
+      "sources": [
+        "gui/criticalpanel.cpp:stabilityPerturbRun",
+        "gui/user-guide.html#stability"
+      ],
+      "manual": "../gui/user-guide.html#stability",
+      "act": "trigger",
+      "how": "Open Analysis > Perturb. Classify the surface first; both directions are ticked at the start.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "D-297"
+    },
+    {
+      "id": "evolve.stabilityLoadPlus",
+      "object": "stabilityLoadPlus",
+      "workspace": "global",
+      "title": "Load the + side",
+      "short": "Keep the relaxed surface of the + side.",
+      "what": "Shows the surface that the push along the eigenvector relaxed to, and keeps it as the model until Restore.",
+      "sources": [
+        "gui/criticalpanel.cpp:stabilityLoadPlus",
+        "gui/user-guide.html#stability"
+      ],
+      "manual": "../gui/user-guide.html#stability",
+      "act": "trigger",
+      "how": "Open Analysis > Perturb. The button is on after Perturb and relax.",
+      "effects": [
+        "mesh"
+      ],
+      "undo": "none",
+      "since": "D-297"
+    },
+    {
+      "id": "evolve.stabilityLoadMinus",
+      "object": "stabilityLoadMinus",
+      "workspace": "global",
+      "title": "Load the − side",
+      "short": "Keep the relaxed surface of the − side.",
+      "what": "Shows the surface that the push against the eigenvector relaxed to, and keeps it as the model until Restore.",
+      "sources": [
+        "gui/criticalpanel.cpp:stabilityLoadMinus",
+        "gui/user-guide.html#stability"
+      ],
+      "manual": "../gui/user-guide.html#stability",
+      "act": "trigger",
+      "how": "Open Analysis > Perturb. The button is on after Perturb and relax.",
+      "effects": [
+        "mesh"
+      ],
+      "undo": "none",
+      "since": "D-297"
+    },
+    {
       "id": "evolve.stateRecalculate",
       "object": "stateRecalculate",
       "workspace": "evolve",
@@ -39203,6 +39324,66 @@
       "undo": "none",
       "manual": "../gui/user-guide.html#tutorials",
       "since": "D-258"
+    },
+    {
+      "id": "global.tutorialOpen.stability",
+      "object": "tutorialOpen.stability",
+      "workspace": "global",
+      "title": "Hessian tools: is this surface stable?",
+      "short": "Open the tutorial: Hessian tools: is this surface stable?",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"Hessian tools: is this surface stable?\". Classify a surface, first too early and then at equilibrium, and read what its lowest eigenvalue says.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.hessian-step",
+      "object": "tutorialOpen.hessian-step",
+      "workspace": "global",
+      "title": "Hessian step and Hessian seek",
+      "short": "Open the tutorial: Hessian step and Hessian seek",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"Hessian step and Hessian seek\". Settle a nearly finished surface in a few Newton steps, and learn when that step is not safe.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.eigenmodes",
+      "object": "tutorialOpen.eigenmodes",
+      "workspace": "global",
+      "title": "Eigenvalue probe, modes and perturbation",
+      "short": "Open the tutorial: Eigenvalue probe, modes and perturbation",
+      "what": "Opens a tutorial from Learn or Help > Tutorials: \"Eigenvalue probe, modes and perturbation\". Count the negative eigenvalues of a soap film that balances but is not stable, see its unstable mode, and push it both ways.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn or Help > Tutorials. The card shows what the tutorial teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
     },
     {
       "id": "global.tutorialOpen.converge",

@@ -47,6 +47,12 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/converge/mound.fe
     tutorials/refine/lesson.json
     tutorials/refine/mound.fe
+    tutorials/stability/lesson.json
+    tutorials/stability/mound.fe
+    tutorials/hessian-step/lesson.json
+    tutorials/hessian-step/mound.fe
+    tutorials/eigenmodes/lesson.json
+    tutorials/eigenmodes/thin.fe
     tutorials/fix-gen/lesson.json
     tutorials/fix-gen/too-big.evfd
     tutorials/fix-wall/lesson.json

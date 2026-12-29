@@ -1,6 +1,7 @@
 // Guided tutorials: the shell side (Help > Tutorials and the player's host).
 // The player reaches the window only through these callbacks; a practice
 // model is opened through Shell::openModel, the same route as File > Open.
+#include "criticalpanel.h"
 #include "shell.h"
 #include "../appsettings.h"
 #include "../settings/settingsstore.h"
@@ -166,6 +167,7 @@ void Shell::buildTutorials(QMenu *help)
     host.designPath = [this] { return designPath; };
     // Show target: a Design panel is rendered only while shown, so showing
     // its dock also renders it (as showDesignPanel does).
+    host.showControl = [this](const QString &object) { return Critical::showControl(*this, object); };
     host.revealDock = [this](QDockWidget *d) {
         d->show();
         d->raise();

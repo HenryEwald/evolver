@@ -6475,6 +6475,38 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Status: open
 
+### FIX-484: The Stability panel is wider than its dock
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 30
+- Kind: broken
+- Class: product
+- Origin: Stability panel
+- Tried: Route learn-walk-first, lessons stability and eigenmodes, window 1600 px wide (pictures `stability-02-early-meaning.png`, `eigenmodes-05-perturb.png`).
+- Observed: Verdict text, the notes and the Restore button on the Perturb tab run past the right edge; a horizontal scroll bar appears.
+- Expected: The notes wrap and the buttons fit or stack at the default dock width.
+- Error text: none
+- Workaround: widen the dock or scroll sideways
+- Session: Claude Code, 2026-12-29 (Learn Task 30)
+- Triage: not examined; the Perturb tab holds four buttons in one row, which may set the width of all tabs.
+- Status: open
+
+### FIX-483: Mode colours stay on the film after Perturb puts it back
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 30
+- Kind: broken
+- Class: product
+- Origin: Stability panel
+- Tried: Show mode, then Perturb and relax without Restore surface; then Load + (lesson eigenmodes, pictures 05 to 07).
+- Observed: The shape returns to the saved surface, but the facets keep the red of the mode, also on the loaded side.
+- Expected: The saved facet colours return with the surface.
+- Error text: none
+- Workaround: Restore surface or Restore puts shape and colours back
+- Session: Claude Code, 2026-12-29 (Learn Task 30)
+- Triage: not examined; perturbCommand probably restores coordinates only, while restoreCommand also restores the colours.
+- Status: open
+
 ### FIX-482: The coach card cuts off "Reveal answer" on a step after a short help label
 
 - Date: 2026-12-29

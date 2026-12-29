@@ -1,7 +1,8 @@
-// Guided tutorials: results of the Study and Sequence panels for try-it
+// Guided tutorials: results of the Study, Sequence and Stability panels for try-it
 // criteria and live values (see designvalue.h). It reads what the panels hold
 // and starts nothing.
 #include "tutorial/designvalue.h"
+#include "criticalpanel.h"
 #include "export/sequencepanel.h"
 #include "fluid/limitsearchpanel.h"
 #include "shell.h"
@@ -69,6 +70,7 @@ std::optional<QString> studyValue(Shell &shell, const QString &path)
     if (path.startsWith(QLatin1String("limitSearch."))) return limitValue(shell, what);
     if (path.startsWith(QLatin1String("limitFamily."))) return familyValue(shell, what);
     if (path.startsWith(QLatin1String("sequence."))) return sequenceValue(shell, what);
+    if (path.startsWith(QLatin1String("stability."))) return Critical::panelValue(shell, what);
     return std::nullopt;
 }
 

@@ -323,7 +323,7 @@ public:
     // Classify
     std::optional<ClassifyResult> last; Verdict now; bool stale = false; QString classifyMessage;
     // Modes and perturb
-    bool saved = false, displaced = false; QString modeMessage;
+    bool saved = false, displaced = false; int shownMode = 0; QString modeMessage;   // shownMode: 0 while no mode is shown
     std::optional<PerturbResult> perturb; QString perturbMessage;
     QVector<Sample> samples;
     Thresholds thresholds;
@@ -531,7 +531,7 @@ public:
     }
     void reset(const QString &why)
     {
-        last.reset(); perturb.reset(); samples.clear(); saved = false; displaced = false; stale = false;
+        last.reset(); perturb.reset(); samples.clear(); saved = false; displaced = false; shownMode = 0; stale = false;
         classifyMessage = why; modeMessage.clear(); perturbMessage.clear();
         session = shell.engine ? shell.engine->session : QString(); generation = shell.engine ? shell.engine->stateGeneration : 0;
         ownSurface = shell.engine ? surfaceKey() : QString();
@@ -617,6 +617,7 @@ public:
             const auto r = parseMode(text);
             if (text.contains("gui_cp_restore_failed")) { modeMessage = "The mesh changed since the surface was saved; Classify again."; saved = false; displaced = false; break; }
             saved = true; displaced = true;
+            shownMode = r.valid ? r.mode : 0;
             if (r.valid) {
                 modeMessage = QString("Mode %1 (λ %2): largest move %3 mean edges, energy change %4.").arg(r.mode).arg(num(r.lambda)).arg(num(r.moved, 3)).arg(num(r.energyChange));
                 if (!r.bins.isEmpty() && r.bins.size() == 5)
@@ -626,20 +627,20 @@ public:
         }
         case Op::Restore: {
             const auto r = parseRestore(text);
-            if (r.restored) { displaced = false; saved = false; modeMessage = perturbMessage = QString("Surface restored (energy %1).").arg(num(r.energy, 12)); }
+            if (r.restored) { displaced = false; saved = false; shownMode = 0; modeMessage = perturbMessage = QString("Surface restored (energy %1).").arg(num(r.energy, 12)); }
             else modeMessage = perturbMessage = "Could not restore: " + r.error;
             break;
         }
         case Op::Perturb: {
             const auto r = parsePerturb(text, perturbTol());
             if (text.contains("gui_cp_restore_failed") && r.sides.isEmpty()) { perturbMessage = "The mesh changed since the surface was saved; Classify again."; saved = false; displaced = false; break; }
-            saved = true; displaced = !r.restored; perturb = r;
+            saved = true; displaced = !r.restored; shownMode = 0; perturb = r;
             perturbMessage = r.valid ? r.summary : "Perturb did not finish: " + (r.error.isEmpty() ? outcome : r.error) + (r.restored ? QString() : QString(" Restore puts the saved copy back."));
             break;
         }
         case Op::Load: {
             const auto m = QRegularExpression("gui_cp_loaded\\s+(-?\\d+)\\s+(\\S+)").match(text);
-            if (m.hasMatch()) { displaced = true; perturbMessage = QString("Showing the %1 side's relaxed surface (energy %2). Restore puts the start back.").arg(m.captured(1).toInt() > 0 ? "+" : "−").arg(m.captured(2)); }
+            if (m.hasMatch()) { displaced = true; shownMode = 0; perturbMessage = QString("Showing the %1 side's relaxed surface (energy %2). Restore puts the start back.").arg(m.captured(1).toInt() > 0 ? "+" : "−").arg(m.captured(2)); }
             else perturbMessage = "Could not load that side: the mesh changed.";
             break;
         }
@@ -889,6 +890,48 @@ bool runAction(Shell &s, const QString &id)
     if (p && id == "stability.classify" && p->notReady().isEmpty()) p->runClassify();
     else if (p) p->render();
     return true;
+}
+
+bool showControl(Shell &s, const QString &object)
+{
+    if (!object.startsWith("stability") || object.contains('.')) return false;
+    auto dock = stabilityDock(s);
+    auto *p = panel(s);
+    auto *control = p ? p->findChild<QWidget *>(object) : nullptr;
+    if (!control) return false;
+    dock->show(); dock->raise();
+    for (int i = 0; i < p->tabs->count(); ++i)
+        if (p->tabs->widget(i)->isAncestorOf(control)) p->tabs->setCurrentIndex(i);
+    return true;
+}
+
+std::optional<QString> panelValue(Shell &s, const QString &what)
+{
+    const auto *p = panel(s);
+    const bool have = p && p->last && p->last->valid;
+    if (what == "verdict") {
+        if (!have) return QString("none");
+        if (p->stale) return QString("outdated");
+        switch (p->now.type) {
+        case PointType::NotCritical: return QString("not critical");
+        case PointType::Minimum: return QString("minimum");
+        case PointType::Saddle: return QString("saddle");
+        case PointType::Marginal: return QString("marginal");
+        case PointType::Unknown: break;
+        }
+        return QString("unknown");
+    }
+    if (what == "mode") return QString::number(p ? p->shownMode : 0);
+    if (what == "surface") return QString(p && p->displaced ? "moved" : "own");
+    if (what == "perturb") return QString(p && p->perturb && p->perturb->valid ? "done" : "none");
+    if (p && p->perturb && p->perturb->valid)
+        for (const auto &side : p->perturb->sides)
+            if (side.valid && what == (side.sign > 0 ? "plusEnergy" : "minusEnergy")) return QString::number(side.energy, 'g', 17);
+    if (!have || p->stale) return std::nullopt;
+    if (what == "negative") return QString::number(p->last->negative);
+    if (what == "lowest") return QString::number(p->last->lambdaMin, 'g', 17);
+    if (what == "newton" && !p->last->newtonSteps.isEmpty()) return QString::number(p->last->newtonSteps.last(), 'g', 17);
+    return std::nullopt;
 }
 
 void engineFinished(Shell &s, const QString &outcome)

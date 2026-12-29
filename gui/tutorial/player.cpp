@@ -1827,9 +1827,10 @@ void Player::revealTarget()
 
 void Player::revealControl(const QString &targetId)
 {
+    const auto *e = Help::find(controlTarget(targetId));
+    if (e && host_.showControl) host_.showControl(e->object);
     QWidget *c = targetControl(targetId);
     if (!c) {
-        const auto *e = Help::find(controlTarget(targetId));
         if (e && e->workspace == "design") seekDesignPanel(targetId, 0, session_.token());
         else revealFailed_ = targetId;
         return;
@@ -1932,7 +1933,7 @@ QString Player::howToReach(const QString &targetId) const
         // Show target can still raise a control in the main window or in a
         // panel, and a Design control whose panel is not built yet.
         const QWidget *window = at.widget ? at.widget->window() : nullptr;
-        if (!window ? e->workspace == "design"
+        if (!window ? e->workspace == "design" || e->object.startsWith("stability")
                     : window == host_.window || window->isVisible() || qobject_cast<const QDockWidget *>(window))
             return QString();
     }

@@ -1,0 +1,97 @@
+{
+  "lesson": "eigenmodes",
+  "steps": {
+    "settle": {
+      "do": [
+        {
+          "act": "evolve.analysisHessian"
+        },
+        {
+          "act": "evolve.analysisHessian"
+        }
+      ]
+    },
+    "probe": {
+      "do": [
+        {
+          "console": "eigenprobe 0"
+        }
+      ]
+    },
+    "classify": {
+      "do": [
+        {
+          "act": "stability.classify"
+        }
+      ],
+      "expect": {
+        "label:stabilityVerdict": "Saddle, index 1",
+        "design:stability.negative": 1,
+        "design:stability.lowest": {
+          "below": -1
+        }
+      }
+    },
+    "mode": {
+      "do": [
+        {
+          "press": "stabilityShowMode"
+        }
+      ],
+      "expect": {
+        "total_energy": {
+          "below": 7.1049
+        }
+      }
+    },
+    "perturb": {
+      "do": [
+        {
+          "press": "stabilityPerturbRun"
+        }
+      ],
+      "expect": {
+        "design:stability.surface": "own",
+        "design:stability.plusEnergy": {
+          "below": 7.1
+        },
+        "design:stability.minusEnergy": {
+          "below": 7.1
+        }
+      }
+    },
+    "load": {
+      "before": [
+        {
+          "press": "stabilityLoadMinus"
+        }
+      ],
+      "do": [
+        {
+          "press": "stabilityLoadPlus"
+        }
+      ]
+    },
+    "meaning": {
+      "do": [
+        {
+          "answer": "It is a local minimum for the rings as they are now."
+        }
+      ]
+    },
+    "count": {
+      "do": [
+        {
+          "act": "stability.classify"
+        }
+      ],
+      "expect": {
+        "label:stabilityVerdict": "Minimum",
+        "design:stability.negative": 0,
+        "design:stability.lowest": {
+          "above": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "lesson": "hessian-step",
+  "steps": {
+    "step": {
+      "do": [
+        {
+          "act": "evolve.analysisHessian"
+        }
+      ]
+    },
+    "settle": {
+      "do": [
+        {
+          "act": "evolve.analysisHessian"
+        },
+        {
+          "act": "evolve.analysisHessian"
+        }
+      ]
+    },
+    "warn": {
+      "before": [
+        {
+          "act": "evolve.analysisHessian"
+        }
+      ],
+      "do": [
+        {
+          "act": "evolve.refine"
+        },
+        {
+          "act": "evolve.analysisHessian"
+        }
+      ],
+      "expect": {
+        "counts.facets": 324
+      }
+    },
+    "warn.meaning": {
+      "do": [
+        {
+          "answer": "At a saddle, where the surface balances but is not stable."
+        }
+      ]
+    },
+    "seek": {
+      "do": [
+        {
+          "act": "evolve.analysisSeek"
+        }
+      ],
+      "expect": {
+        "total_energy": {
+          "below": 3.85322
+        }
+      }
+    },
+    "order": {
+      "do": [
+        {
+          "answer": "Iterate first, then Hessian seek or Hessian step, then classify the point."
+        }
+      ]
+    }
+  }
+}

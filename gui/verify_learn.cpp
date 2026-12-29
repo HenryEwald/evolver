@@ -808,7 +808,7 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     QTest::keyClicks(search, "hessian");
     settle();
     check(results->isVisible() && !stack->isVisible() && window->focusWidget() == search, "typing shows the results in place of the page");
-    // Today no tutorial is about the Hessian; the first of these to come must lead.
+    // A tutorial about the Hessian must lead.
     const bool written = index.find("hessian-step") || index.find("stability");
     const QString first = matchAt(1).id;
     check(headers() == (written ? QStringList{"Tutorials", "Quick guides for controls", "Manual"} : QStringList{"Quick guides for controls", "Manual"})
@@ -817,7 +817,8 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     check(kindOf(0) == Results::Header && found->currentRow() == 1 && !matchAt(1).titleSpans.isEmpty(), "the first result is chosen and its words are marked");
     const int more = rowOf(Results::More);
     check(more > 0 && rowFor("design.ribbon_stability_classify") + rowFor("stability.classify") < 0, "a long section is cut, with a Show all row");
-    for (int i = found->currentRow(); i < more; ++i) key(Qt::Key_Down);
+    // Down passes over section titles, so it takes fewer presses than there are rows.
+    for (int i = 0; i < more && found->currentRow() < more; ++i) key(Qt::Key_Down);
     check(found->currentRow() == more, "Down reaches Show all");
     key(Qt::Key_Return);
     settle();
