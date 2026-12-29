@@ -400,7 +400,7 @@ void MakerDock::refreshForm()
         if (!form_) {
             form_ = StepForm::make(kind, draft_, this, picker ? ControlField::PickStart([this](std::function<void(const QString &)> then) {
                 picker->start([then](const Picked &p) { then(p.target); });
-            }) : ControlField::PickStart(), published);
+            }) : ControlField::PickStart(), published, &desk);
             formScroll_->setWidget(form_);
             form_->show();
             if (isVisible()) fitWidth();
@@ -546,6 +546,7 @@ void MakerDock::dropKept()
 void MakerDock::opened(const QString &savedId, bool toSteps)
 {
     savedId_ = savedId;
+    desk.copies.clear();   // another tutorial may have the same step ids
     step_ = draft_.stepCount() ? 0 : -1;
     keep_->stop();
     autosave_.remove();   // what the last draft left; whenSafe has asked about it

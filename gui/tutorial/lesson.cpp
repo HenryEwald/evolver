@@ -570,6 +570,7 @@ struct Loader {
                     QByteArray bytes, edited, source;
                     QList<BlankRange> ranges;
                     QString why;
+                    if (!s.exercise.repair.solved.isEmpty()) read(s.exercise.repair.solved, &bytes, path, moduleId, "exercise.repair.solved");
                     if (read(s.exercise.document, &bytes, path, moduleId, "exercise.document")) {
                         bytes.replace("\r\n", "\n");
                         if (!applyEdits(bytes, s.exercise.edits, &edited, &why))

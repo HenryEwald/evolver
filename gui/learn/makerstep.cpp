@@ -387,16 +387,18 @@ void HintLines::setLines(const QStringList &lines)
 
 // ---- The shared form ---------------------------------------------------------
 
-StepForm *StepForm::make(const QString &kind, Draft &draft, QObject *keys, const ControlField::PickStart &pick, const Published &published)
+StepForm *StepForm::make(const QString &kind, Draft &draft, QObject *keys, const ControlField::PickStart &pick, const Published &published, ExerciseDesk *desk)
 {
     StepForm *form = nullptr;
     if (kind == "action") form = new ActionForm(kind, draft, keys);
     else if (kind == "tour") form = new TourForm(kind, draft, keys);
     else if (kind == "quiz") form = makeQuizForm(draft, keys);
     else if (kind == "predict") form = makePredictForm(draft, keys);
+    else if ((kind == "blank" || kind == "repair") && desk) form = makeExerciseForm(kind, draft, keys);
     else form = new StepForm(kind, draft, keys);
     form->pick_ = pick;
     form->published_ = published;
+    form->desk_ = desk;
     form->build();
     return form;
 }
@@ -577,6 +579,12 @@ void StepForm::showControl(bool on)
 void StepForm::set(const QString &path, const QJsonValue &value)
 {
     if (!filling_) draft_.setField(step_, path, value);
+}
+
+FormAccess StepForm::access()
+{
+    return {[this] { return step(); }, [this](const QString &path, const QJsonValue &value) { set(path, value); },
+            [this](const QString &text, const std::function<void()> &change) { together(text, change); }, [this](QWidget *w) { watch(w); }};
 }
 
 void StepForm::setText(const QString &path, const QString &text)

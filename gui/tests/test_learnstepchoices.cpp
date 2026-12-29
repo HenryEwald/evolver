@@ -1,11 +1,14 @@
 // D-297 Task 40: what the maker offers for a step.
 #include "unit.h"
+#include "learn/draft.h"
+#include "learn/exercisemake.h"
 #include "learn/index.h"
 #include "learn/stepchoices.h"
 #include "tutorial/activity.h"
 #include "tutorial/lesson.h"
 
 #include <QJsonArray>
+#include <QRegularExpression>
 #include <QSet>
 
 using namespace Learn;
@@ -86,6 +89,51 @@ UNIT_SUITE(learnStepChoices)
             "the published numbers have names: " + values.join(", "));
     const auto empty = publishedChoices({});
     u.check(empty.size() == 2 && empty[0].value.isEmpty() && valueLabel("design:x") == "design:x", "without a model energy and area are still offered");
+
+    // The files of a blank or repair step (Task 43).
+    const QJsonArray two{QJsonObject{{"id", "b"}, {"solution", "2"}}, QJsonObject{{"id", "a"}, {"check", QJsonObject{{"accept", QJsonArray{"one"}}}}}};
+    const QByteArray templ = "x {{blank:a}} y {{blank:b}}\n{{blank:c}}";
+    QList<Tutorial::BlankRange> at;
+    const QByteArray full = filledIn(templ, two, true, &at);
+    u.check(full == "x one y 2\n{{blank:c}}" && at[0].begin == 8 && at[0].end == 9 && at[1].begin == 2 && markedUp(full, two, at) == templ,
+            "answers go into a file and out again");
+    u.check(filledIn(templ, two, false) == "x  y \n{{blank:c}}", "the learner's file has the blanks empty");
+    const QString message = "Edge 12 (line 4): vertex 9 not defined. a\\b";
+    u.check(QRegularExpression("^" + problemPattern(message) + "$").match(message).hasMatch()
+                && !QRegularExpression(problemPattern(message)).match("Edge 12 line 4: vertex 9 not defined!").hasMatch(), "an error is found by its own text");
+    Draft files;
+    files.addFile("Cube.fe", "1");
+    files.addFile("cube-2.fe", "2");
+    u.check(freeName(files, "cube.fe", "3") == "cube-3.fe" && freeName(files, "Cube.fe", "1") == "Cube.fe", "a file does not take the name of another");
+
+    // The solved file must pass and the learner's must not.
+    const auto run = [](bool accepted, const char *volume = "1") {
+        Tutorial::EngineRun r;
+        r.accepted = accepted;
+        if (!accepted) r.firstError = "line 3: syntax error";
+        else r.state = QJsonObject{{"counts", QJsonObject{{"edges", 12}}}, {"bodies", QJsonArray{QJsonObject{{"ordinal", "1"}, {"target_volume", volume}}}}};
+        return r;
+    };
+    Tutorial::Exercise fill, mend;
+    fill.blanks << Tutorial::BlankDef{"b", "B", {"token", {"2"}}, {}, {}, "2", {}};
+    mend.repair.problem = "syntax";
+    const QList<Tutorial::BlankRange> place{{8, 9, false}};
+    const auto made = [&](const Tutorial::Exercise &e, const Tutorial::EngineRun &solved, const Tutorial::EngineRun &start, const char *answer = "2") {
+        return compareRuns(e, {answer}, place, solved, start);
+    };
+    u.check(made(fill, run(true), run(false)).ok && made(fill, run(true), run(true, "3")).ok && made(mend, run(true), run(false)).ok, "they differ");
+    u.check(!made(fill, run(true), run(true)).ok && !made(mend, run(true), run(true, "3")).ok, "a text the engine takes either way is no exercise");
+    u.check(!made(fill, run(false), run(false)).ok && !made(mend, run(false), run(false)).ok && !made(fill, run(true), run(false), "3").ok,
+            "a solved file that fails, or an answer that is not accepted, is told");
+    Tutorial::EngineRun unrun = run(false);
+    unrun.infrastructure = true;
+    u.check(made(mend, run(true), unrun).text.startsWith("Could not check"), "an engine that did not run proves nothing");
+    fill.engine = mend.engine = {{"bodies[1].target_volume", 1, 1e-9, "", ""}};
+    u.check(made(fill, run(true), run(true, "0")).ok && made(mend, run(true), run(true, "0")).ok && !made(mend, run(true), run(true)).ok
+                && !made(fill, run(true, "2"), run(false)).ok, "with a value to read it is the value that must differ");
+    QStringList loaded;
+    for (const auto &v : loadedChoices(run(true).state)) loaded << v.label + "=" + v.value;
+    u.check(loaded == QStringList({"Number of edges=12", "Target volume of body 1=1"}), "the values of a loaded file have names: " + loaded.join(", "));
 
     // What the bundled tutorials use is offered.
     QStringList missing;

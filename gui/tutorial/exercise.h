@@ -71,6 +71,7 @@ struct TemplateEdit {
 struct RepairDef {
     QString problem;         // matched against Problems messages, case-insensitive
     QString explanation;     // shown once the repaired copy loads
+    QString solved;          // the file without the fault, for the maker's check; the learner never sees it
     bool present() const { return !problem.isEmpty(); }
 };
 

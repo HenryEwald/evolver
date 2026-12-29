@@ -40573,7 +40573,7 @@
       "short": "Add a wrong answer to expect.",
       "what": "Adds a wrong answer that the learner is likely to give, with its Why not.",
       "sources": [
-        "gui/learn/makerquiz.cpp:makerWrongAdd",
+        "gui/learn/makerrows.cpp:makerWrongAdd",
         "gui/user-guide.html#tutorials"
       ],
       "act": "trigger",
@@ -40593,7 +40593,7 @@
       "short": "A wrong answer to expect.",
       "what": "An answer that gets its own Why not. A number counts within the tolerance.",
       "sources": [
-        "gui/learn/makerquiz.cpp:makerWrongAnswer",
+        "gui/learn/makerrows.cpp:makerWrongAnswer",
         "gui/user-guide.html#tutorials"
       ],
       "act": "set",
@@ -40613,7 +40613,7 @@
       "short": "Remove the wrong answer.",
       "what": "Takes this wrong answer and its Why not out.",
       "sources": [
-        "gui/learn/makerquiz.cpp:makerWrongRemove",
+        "gui/learn/makerrows.cpp:makerWrongRemove",
         "gui/user-guide.html#tutorials"
       ],
       "act": "trigger",
@@ -40633,7 +40633,7 @@
       "short": "Why this answer is wrong.",
       "what": "The text on the card when the learner gives this answer.",
       "sources": [
-        "gui/learn/makerquiz.cpp:makerWrongWhy",
+        "gui/learn/makerrows.cpp:makerWrongWhy",
         "gui/user-guide.html#tutorials"
       ],
       "act": "set",
@@ -40678,6 +40678,366 @@
       ],
       "act": "set",
       "how": "Type what the learner clicked instead. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerExerciseOpen",
+      "object": "makerExerciseOpen",
+      "workspace": "global",
+      "title": "Open in the Editor (exercise)",
+      "short": "Open the step's datafile in the Editor.",
+      "what": "Opens a copy of the file for you to work on. The blanks in it are marked. The tutorial changes only when you keep the edits or make a blank.",
+      "sources": [
+        "gui/learn/makerexercise.cpp:makerExerciseOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Open in the Editor. The copy opens in its own tab. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerExerciseChoose",
+      "object": "makerExerciseChoose",
+      "workspace": "global",
+      "title": "Choose file (exercise)",
+      "short": "Use another datafile for this step.",
+      "what": "Takes a datafile into the tutorial for this step. Without one the step uses the practice file under About. The blanks or the fault of the old file go.",
+      "sources": [
+        "gui/learn/makerexercise.cpp:makerExerciseChoose",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose the file. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerExerciseKeep",
+      "object": "makerExerciseKeep",
+      "workspace": "global",
+      "title": "Keep the edits, or Use as the faulty file",
+      "short": "Take the copy in the Editor into the tutorial.",
+      "what": "For blanks: the edited text and answers. For a repair: the copy becomes the file with the fault, and the first error that Problems lists is the one the learner is shown.",
+      "sources": [
+        "gui/learn/makerexercise.cpp:makerExerciseKeep",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Edit the copy in the Editor, then choose the button. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerBlank",
+      "object": "makerBlank",
+      "workspace": "global",
+      "title": "Make this a blank",
+      "short": "Turn the selected text into a blank.",
+      "what": "The learner gets the file with this text left out. The text is the right answer at first.",
+      "sources": [
+        "gui/learn/makerexercise.cpp:makerBlank",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Open the file in the Editor, select a part of one line, then choose Make this a blank. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerBlankRemove",
+      "object": "makerBlankRemove",
+      "workspace": "global",
+      "title": "Remove the blank",
+      "short": "Put the answer back as plain text.",
+      "what": "The text stays in the file and is no longer a blank. Its answers and the value that judged it go.",
+      "sources": [
+        "gui/learn/makerrows.cpp:BlankRows",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Remove the blank. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerBlankName",
+      "object": "makerBlankName",
+      "workspace": "global",
+      "title": "Name in messages (blank)",
+      "short": "What the card calls the blank.",
+      "what": "The name in messages such as \"Volume is empty.\"",
+      "sources": [
+        "gui/learn/makerrows.cpp:BlankRows",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a short name. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerBlankJudge",
+      "object": "makerBlankJudge",
+      "workspace": "global",
+      "title": "Judged by",
+      "short": "Who says whether the answer is right.",
+      "what": "A list of right answers compares the text. What the engine reads loads the learner's file in a separate engine and compares a value, so 1, 1.0 and 2/2 all pass.",
+      "sources": [
+        "gui/learn/makerrows.cpp:BlankRows",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Choose one. With the engine, choose the value further down. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerBlankAnswer",
+      "object": "makerBlankAnswer",
+      "workspace": "global",
+      "title": "Right answers (blank)",
+      "short": "Answers that are right.",
+      "what": "Any of these is right. Whole numbers are compared as numbers.",
+      "sources": [
+        "gui/learn/makerrows.cpp:BlankRows",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type an answer; another line appears for the next. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerBlankCapitals",
+      "object": "makerBlankCapitals",
+      "workspace": "global",
+      "title": "Capital letters must match (blank)",
+      "short": "Tell large and small letters apart.",
+      "what": "When off, Volume and volume are the same answer.",
+      "sources": [
+        "gui/learn/makerrows.cpp:BlankRows",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "toggle",
+      "how": "Turn it on or off. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerReadAdd",
+      "object": "makerReadAdd",
+      "workspace": "global",
+      "title": "Add value",
+      "short": "Add a value the engine must read.",
+      "what": "The learner passes only when a separate engine reads this value from the learner's file.",
+      "sources": [
+        "gui/learn/makerexercise.cpp:makerReadAdd",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Add value, then choose the value. The list is read from your file by a separate engine; the live model is not touched. Undo in the maker takes it back.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerReadRemove",
+      "object": "makerReadRemove",
+      "workspace": "global",
+      "title": "Remove the value",
+      "short": "Remove the value.",
+      "what": "The check no longer looks at it.",
+      "sources": [
+        "gui/learn/makerexercise.cpp:makerReadRemove",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Remove the value. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerReadValue",
+      "object": "makerReadValue",
+      "workspace": "global",
+      "title": "Value the engine must read",
+      "short": "What the engine must read.",
+      "what": "A count, a target volume, a parameter, the energy or another number the engine has right after it loads the file.",
+      "sources": [
+        "gui/learn/makerexercise.cpp:makerReadValue",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Choose a value. Its right value and a tolerance are filled in from your own file. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerReadEquals",
+      "object": "makerReadEquals",
+      "workspace": "global",
+      "title": "Right value",
+      "short": "The right value.",
+      "what": "The number the engine must read from the learner's file.",
+      "sources": [
+        "gui/learn/makerexercise.cpp:makerReadEquals",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a number. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerReadTolerance",
+      "object": "makerReadTolerance",
+      "workspace": "global",
+      "title": "Tolerance (value)",
+      "short": "How far off is still right.",
+      "what": "The largest difference from the right value that still passes. 0 is fine for a count.",
+      "sources": [
+        "gui/learn/makerexercise.cpp:makerReadTolerance",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a number of at least 0. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerReadWrong",
+      "object": "makerReadWrong",
+      "workspace": "global",
+      "title": "Why not (value)",
+      "short": "Shown when the value differs.",
+      "what": "The text on the card when the engine reads another value. {value} stands for what it read.",
+      "sources": [
+        "gui/learn/makerexercise.cpp:makerReadWrong",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type what is wrong with it. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerRepairProblem",
+      "object": "makerRepairProblem",
+      "workspace": "global",
+      "title": "Error in Problems",
+      "short": "The error the learner is shown.",
+      "what": "Show the problem on the card selects this error in the Problems list of the Editor.",
+      "sources": [
+        "gui/learn/makerexercise.cpp:makerRepairProblem",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Open the faulty file in the Editor, then choose one of the errors that Problems lists. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerExerciseExplanation",
+      "object": "makerExerciseExplanation",
+      "workspace": "global",
+      "title": "Explanation (datafile)",
+      "short": "Shown when the check passes.",
+      "what": "The text on the card after the right answer or repair.",
+      "sources": [
+        "gui/learn/makerexercise.cpp:makerExerciseExplanation",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type why it is right. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerExerciseCheck",
+      "object": "makerExerciseCheck",
+      "workspace": "global",
+      "title": "Check with the engine",
+      "short": "Check the exercise as a learner would.",
+      "what": "Loads your solved file and the file the learner starts from in a separate engine. The solved one must pass, and the other must not.",
+      "sources": [
+        "gui/learn/makerexercise.cpp:makerExerciseCheck",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Check with the engine. The result is shown below the button. The live model is not touched.",
       "effects": [
         "none"
       ],
@@ -40733,7 +41093,7 @@
       "short": "Remove the gap.",
       "what": "Takes the gap out of the sentence, with its answers.",
       "sources": [
-        "gui/learn/makerquiz.cpp:makerGapRemove",
+        "gui/learn/makerrows.cpp:BlankRows",
         "gui/user-guide.html#tutorials"
       ],
       "act": "trigger",
@@ -40753,7 +41113,7 @@
       "short": "What the card calls the gap.",
       "what": "The name in messages such as \"Radius is empty.\"",
       "sources": [
-        "gui/learn/makerquiz.cpp:makerGapName",
+        "gui/learn/makerrows.cpp:BlankRows",
         "gui/user-guide.html#tutorials"
       ],
       "act": "set",
@@ -40773,7 +41133,7 @@
       "short": "An answer that is right.",
       "what": "Up to six answers that are all right. Whole numbers are compared as numbers.",
       "sources": [
-        "gui/learn/makerquiz.cpp:makerGapAnswer",
+        "gui/learn/makerrows.cpp:BlankRows",
         "gui/user-guide.html#tutorials"
       ],
       "act": "set",
@@ -40793,7 +41153,7 @@
       "short": "Whether capitals count.",
       "what": "When it is on, Area and area are different answers.",
       "sources": [
-        "gui/learn/makerquiz.cpp:makerGapCapitals",
+        "gui/learn/makerrows.cpp:BlankRows",
         "gui/user-guide.html#tutorials"
       ],
       "act": "toggle",

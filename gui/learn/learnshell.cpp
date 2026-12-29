@@ -21,6 +21,7 @@
 #include "help/controlhelp.h"
 
 #include <QAction>
+#include <QFileDialog>
 #include <QMenu>
 #include <QStatusBar>
 #include <QTimer>
@@ -166,6 +167,27 @@ Learn::MakerDock *Shell::maker()
         makerDock->picker = new Learn::Picker(pick, makerDock);
         makerDock->picker->leaveOut = makerDock;
         makerDock->published = [this] { return engine && engine->haveState ? engine->stateValues : QJsonObject(); };
+        auto &desk = makerDock->desk;
+        const auto at = [this](const QString &path) { return editorWorkspace ? editorWorkspace->indexOfPath(path) : -1; };
+        desk.folder = tutorial->practiceRoot + "/making";
+        desk.open = [this, at](const QString &path, QString *why) -> Ide::FeEditor * {
+            selectWorkspace(Workspace::Editor, WorkspaceReason::User);   // it is built on first use
+            if (!editorWorkspace || !editorWorkspace->openFile(path, why)) return nullptr;
+            editorWorkspace->setCurrent(at(path));
+            return editorWorkspace->currentEditor();
+        };
+        desk.shown = [this, at](const QString &path) { return at(path) < 0 ? nullptr : editorWorkspace->editorAt(at(path)); };
+        desk.save = [this, at](const QString &path) { if (at(path) >= 0) editorWorkspace->save(at(path)); };
+        desk.problems = [this, at](const QString &path) {
+            QStringList errors;
+            if (at(path) >= 0)
+                for (const auto &p : editorWorkspace->problemsAt(at(path))) if (p.severity == Ide::LintError) errors << p.message;
+            return errors;
+        };
+        desk.engineExecutable = [this] { return engine ? engine->executablePath() : QString(); };
+        desk.chooseFile = [this] {
+            return makerDock->chooseFile ? makerDock->chooseFile() : QFileDialog::getOpenFileName(makerDock, "Choose a datafile", {}, "Datafiles (*.fe)");
+        };
         makerDock->saved = [this] { if (learnWindow && learnWindow->isVisible()) learnWindow->refreshPages(); };
         // A column of its own, so that the Inspector or Properties stays in view.
         addDockWidget(Qt::RightDockWidgetArea, makerDock, Qt::Horizontal);

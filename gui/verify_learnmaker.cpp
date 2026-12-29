@@ -3,7 +3,8 @@
 // tutorial can be started; and a draft left by a crash is offered. Task 40: one
 // step of each reading, action and tour kind is made by keyboard only. Task 41:
 // controls are picked on screen (verify_learnpick.cpp). Task 42: quizzes and a
-// prediction are made and played (verify_learnforms.cpp).
+// prediction are made and played (verify_learnforms.cpp). Task 43: a blank
+// and a repair (verify_learnexercise.cpp); EVOLVER_MAKER_ONLY=exercise runs these alone.
 #include "engine.h"
 #include "learn/learnpages.h"
 #include "learn/learnwindow.h"
@@ -65,6 +66,11 @@ int verifyLearnMaker(Shell &shell, Engine &engine, const QString &directory)
     check(wait([&] { return engine.haveState && !engine.busy(); }, 20000), "the engine is ready");
     const auto commands = engine.stateValues.value("state_revision").toString();
     const int designIndex = shell.designUndo.index();
+
+    if (qEnvironmentVariable("EVOLVER_MAKER_ONLY") == "exercise") {   // for work on this part; the gate runs all
+        verifyLearnExercise(shell, engine, out, check);
+        return finish();
+    }
 
     // Ways in: Make one.
     shell.showLearn("mine");
@@ -533,6 +539,7 @@ int verifyLearnMaker(Shell &shell, Engine &engine, const QString &directory)
     check(!maker->isVisible() && !dialog(), "a saved tutorial closes without a question");
     check(engine.stateValues.value("state_revision").toString() == commands && shell.designUndo.index() == designIndex, "the model and the design were not touched");
     verifyLearnPick(shell, engine, out, check);
-    verifyLearnForms(shell, engine, out, check);   // last: it plays, so the model changes
+    verifyLearnForms(shell, engine, out, check);   // from here on it plays, so the model changes
+    verifyLearnExercise(shell, engine, out, check);
     return finish();
 }

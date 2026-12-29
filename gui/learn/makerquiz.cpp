@@ -3,207 +3,20 @@
 #include "learn/makerstep.h"
 
 #include "learn/learncard.h"
-#include "learn/makerfields.h"
+#include "learn/makerrows.h"
 #include "learn/stepchoices.h"
 #include "theme.h"
-#include "tutorial/exercise.h"
 
 #include <QButtonGroup>
-#include <QCheckBox>
-#include <QDoubleValidator>
 #include <QHBoxLayout>
 #include <QJsonArray>
-#include <QLocale>
-#include <QPushButton>
 #include <QRadioButton>
-#include <QToolButton>
 
 namespace Learn {
 
 namespace {
 
 const QJsonValue none(QJsonValue::Undefined);
-using Write = std::function<void(const QString &path, const QJsonValue &value)>;
-
-// A number, written as in a datafile. Text that is not one yet, such as "-", is
-// kept while the cursor is there and writes nothing.
-class NumberField : public QLineEdit
-{
-public:
-    explicit NumberField(const QString &name)
-    {
-        setObjectName(name);
-        auto number = new QDoubleValidator(this);
-        QLocale plain = QLocale::c();
-        plain.setNumberOptions(QLocale::RejectGroupSeparator);
-        number->setLocale(plain);
-        setValidator(number);
-        connect(this, &QLineEdit::textEdited, this, [this] { if (typed) typed(value()); });
-    }
-    QJsonValue value() const
-    {
-        bool ok = false;
-        const double x = text().trimmed().toDouble(&ok);
-        return ok ? QJsonValue(x) : none;
-    }
-    void setValue(const QJsonValue &v)
-    {
-        const auto now = value();
-        if (v.isDouble() ? now == v : now.isUndefined() && hasFocus()) return;
-        fill(this, v.isDouble() ? QLocale::c().toString(v.toDouble(), 'g', QLocale::FloatingPointShortest) : v.toString());
-    }
-    std::function<void(const QJsonValue &)> typed;
-
-protected:
-    void focusOutEvent(QFocusEvent *e) override
-    {
-        QLineEdit::focusOutEvent(e);
-        if (value().isUndefined()) clear();
-    }
-};
-
-QPlainTextEdit *whyLines(const QString &name)
-{
-    auto e = lines(name, "Shown when the learner gives this answer");
-    e->setFixedHeight(e->fontMetrics().lineSpacing() * 2 + 14);
-    return e;
-}
-
-QToolButton *removeButton(const QString &name, const QString &text, const QString &what)
-{
-    auto b = new QToolButton;
-    b->setObjectName(name);
-    b->setAutoRaise(true);
-    b->setToolTip(text);
-    b->setAccessibleName(text + ", " + what);
-    Theme::themed(b, "trash-2");
-    return b;
-}
-
-QLabel *bold(const QString &text)
-{
-    auto label = new QLabel(text);
-    label->setTextFormat(Qt::PlainText);
-    label->setStyleSheet("font-weight: bold;");
-    return label;
-}
-
-QPushButton *addButton(const QString &name, const QString &text, QVBoxLayout *column)
-{
-    auto b = new EnterButton(text);
-    b->setObjectName(name);
-    Theme::setRole(b, "command", "plus");
-    auto line = new QHBoxLayout;
-    line->addWidget(b);
-    line->addStretch();
-    column->addLayout(line);
-    return b;
-}
-
-// Drops the rows past `count` and makes those that are missing.
-template <class Row, class Make> void fitRows(QVBoxLayout *column, QList<Row> &rows, qsizetype count, Make make)
-{
-    while (rows.size() > count) {
-        auto box = rows.takeLast().box;
-        column->removeWidget(box);
-        box->hide();
-        box->deleteLater();   // its own click may have led here
-    }
-    while (rows.size() < count) make();
-}
-
-// Wrong answers the author expects, each with its Why not.
-class WrongAnswers : public QWidget
-{
-public:
-    WrongAnswers(const QString &base, bool number, const Write &write, const std::function<void(QWidget *)> &watch)
-        : base_(base), number_(number), write_(write), watch_(watch)
-    {
-        auto column = plainColumn(this);
-        column->addWidget(new QLabel("Wrong answers to expect"));
-        auto list = new QWidget;
-        column_ = plainColumn(list);
-        column_->setSpacing(10);
-        column->addWidget(list);
-        add_ = addButton("makerWrongAdd", "Add wrong answer", column);
-        connect(add_, &QPushButton::clicked, this, [this] {
-            const auto i = rows_.size();
-            write_(QString("%1[%2]").arg(base_).arg(i), number_ ? QJsonObject{{"text", ""}} : QJsonObject{{"answer", ""}, {"text", ""}});
-            if (i < rows_.size()) rows_[i].answer->setFocus();
-        });
-    }
-
-    void read(const QJsonArray &list)
-    {
-        fitRows(column_, rows_, list.size(), [this] { addRow(); });
-        for (int i = 0; i < list.size(); ++i) {
-            const auto o = list[i].toObject();
-            if (number_) static_cast<NumberField *>(rows_[i].answer)->setValue(o.value("value"));
-            else fill(rows_[i].answer, o.value("answer").toVariant().toString());
-            fill(rows_[i].why, o.value("text").toString());
-        }
-    }
-
-    QWidget *at(const QString &rest) const   // "[1].text"
-    {
-        const int i = rest.section('[', 1).section(']', 0, 0).toInt();
-        if (!rest.contains('[') || i >= rows_.size()) return add_;
-        return rest.endsWith(".text") ? static_cast<QWidget *>(rows_[i].why) : rows_[i].answer;
-    }
-
-private:
-    struct Row {
-        QWidget *box;
-        QLineEdit *answer;
-        QPlainTextEdit *why;
-    };
-
-    void addRow()
-    {
-        const int i = int(rows_.size());
-        const QString path = QString("%1[%2]").arg(base_).arg(i), name = QString("wrong answer %1").arg(i + 1);
-        Row row;
-        row.box = new QWidget;
-        auto column = plainColumn(row.box);
-        auto head = new QHBoxLayout;
-        head->setSpacing(4);
-        if (number_) {
-            auto number = new NumberField("makerWrongAnswer");
-            number->typed = [this, path](const QJsonValue &v) { write_(path + ".value", v); };
-            row.answer = number;
-        } else {
-            row.answer = new QLineEdit;
-            row.answer->setObjectName("makerWrongAnswer");
-            connect(row.answer, &QLineEdit::textEdited, this, [this, path](const QString &t) { write_(path + ".answer", t); });
-        }
-        row.answer->setPlaceholderText("A wrong answer");
-        row.answer->setAccessibleName("W" + name.mid(1));
-        head->addWidget(row.answer, 1);
-        auto remove = removeButton("makerWrongRemove", "Remove the wrong answer", name);
-        connect(remove, &QToolButton::clicked, this, [this, path] {
-            add_->setFocus();
-            write_(rows_.size() == 1 ? base_ : path, none);
-        });
-        head->addWidget(remove);
-        column->addLayout(head);
-        column->addWidget(new QLabel("Why not"));
-        row.why = whyLines("makerWrongWhy");
-        row.why->setAccessibleName("Why not, " + name);
-        connect(row.why, &QPlainTextEdit::textChanged, this, [this, path, e = row.why] { write_(path + ".text", e->toPlainText()); });
-        column->addWidget(row.why);
-        column_->addWidget(row.box);
-        rows_ << row;
-        watch_(row.box);
-    }
-
-    const QString base_;
-    const bool number_;
-    Write write_;
-    std::function<void(QWidget *)> watch_;
-    QVBoxLayout *column_;
-    QPushButton *add_;
-    QList<Row> rows_;
-};
 
 class QuizForm : public StepForm
 {
@@ -277,21 +90,14 @@ protected:
         if (place_ && part == "regions") return place_;
         if (gapText_ && part == "text") return gapText_;
         if (gapText_ && part == "blanks") {
-            if (!item || i >= gaps_.size()) return gapAdd_;
-            const QString rest = name.section(']', 1);
-            if (rest.startsWith(".feedback")) return gaps_[i].wrong->at(rest.mid(9));
-            return rest.startsWith(".check") ? static_cast<QWidget *>(gaps_[i].answers) : gaps_[i].name;
+            auto w = gaps_->at(name.mid(11));
+            return w ? w : gapAdd_;
         }
         return type_;
     }
 
 private:
     QJsonObject quiz() const { return step().value("quiz").toObject(); }
-    Write writer() { return [this](const QString &path, const QJsonValue &value) { set(path, value); }; }
-    WrongAnswers *wrongAnswers(const QString &base, bool number)
-    {
-        return new WrongAnswers(base, number, writer(), [this](QWidget *w) { watch(w); });
-    }
 
     void setType(const QString &type)
     {
@@ -319,7 +125,7 @@ private:
         }
         choices_.clear();
         whys_.clear();
-        gaps_.clear();
+        gaps_ = nullptr;
         group_ = nullptr;
         answer_ = tolerance_ = nullptr;
         units_ = nullptr;
@@ -362,7 +168,7 @@ private:
             units_->setPlaceholderText("Shown after the number, if it has any");
             connect(units_, &QLineEdit::textEdited, this, [this](const QString &t) { setText("quiz.units", t); });
             field("Units", units_, column);
-            wrong_ = wrongAnswers("quiz.feedback", true);
+            wrong_ = new WrongAnswers("quiz.feedback", true, access());
             wrong_->setContentsMargins(0, 8, 0, 0);
             column->addWidget(wrong_);
         } else if (type == "hotspot") {
@@ -388,7 +194,10 @@ private:
             field("Sentence", gapText_, column);
             gapAdd_ = addButton("makerGapAdd", "Add gap", column);
             connect(gapAdd_, &QPushButton::clicked, this, [this] { addGap(); });
-            rowList();
+            gaps_ = new BlankRows("makerGap", "quiz.blanks", access(), false);
+            gaps_->title = [](int, const QJsonObject &b) { return "{" + b.value("id").toString() + "}"; };
+            gaps_->remove = [this](int i) { removeGap(i); };
+            column->addWidget(gaps_);
         }
         holder_->addWidget(page_);
         watch(page_);
@@ -516,15 +325,6 @@ private:
 
     // ---- Gaps
 
-    struct Gap {
-        QWidget *box;
-        QLabel *id;
-        QLineEdit *name;
-        HintLines *answers;
-        QCheckBox *capitals;
-        WrongAnswers *wrong;
-    };
-
     QStringList gapIds() const
     {
         QStringList ids;
@@ -533,27 +333,10 @@ private:
         return ids;
     }
 
-    static QStringList answersOf(const QJsonObject &blank)
-    {
-        QStringList list;
-        for (const auto a : blank.value("check").toObject().value("accept").toArray()) list << a.toVariant().toString();
-        return list;
-    }
-
     void readGaps(const QJsonObject &q)
     {
         fill(gapText_, gapsShown(q.value("text").toString(), gapIds()));
-        const auto list = q.value("blanks").toArray();
-        fitRows(rows_, gaps_, list.size(), [this] { addGapRow(); });
-        for (int i = 0; i < list.size(); ++i) {
-            const auto b = list[i].toObject(), check = b.value("check").toObject();
-            gaps_[i].id->setText("{" + b.value("id").toString() + "}");
-            fill(gaps_[i].name, b.value("label").toString());
-            gaps_[i].answers->setLines(answersOf(b));
-            gaps_[i].capitals->setChecked(check.value("case").toString() != "insensitive");
-            gaps_[i].capitals->setVisible(check.value("type").toString() != "integer");
-            gaps_[i].wrong->read(b.value("feedback").toArray());
-        }
+        gaps_->read(q.value("blanks").toArray());
     }
 
     void addGap()
@@ -564,87 +347,24 @@ private:
         const QString id = "gap" + QString::number(n);
         QString shown = gapText_->toPlainText();
         shown.insert(gapText_->textCursor().position(), "{" + id + "}");
-        const auto i = gaps_.size();
+        const auto i = gaps_->count();
         together("Add gap", [&] {
             set(QString("quiz.blanks[%1]").arg(i), QJsonObject{{"id", id}, {"label", QString("Gap %1").arg(n)},
                 {"check", QJsonObject{{"type", "token"}, {"accept", QJsonArray()}, {"case", "insensitive"}}}});
             set("quiz.text", gapsStored(shown, ids + QStringList{id}));
         });
-        if (i < gaps_.size()) gaps_[i].answers->edits[0]->setFocus();
+        gaps_->focusAnswer(int(i));
     }
 
-    void addGapRow()
+    void removeGap(int i)
     {
-        const int i = int(gaps_.size());
-        const QString path = QString("quiz.blanks[%1]").arg(i);
-        Gap row;
-        row.box = new QWidget;
-        auto column = plainColumn(row.box);
-        auto head = new QHBoxLayout;
-        head->setSpacing(2);
-        row.id = bold({});
-        head->addWidget(row.id);
-        head->addStretch();
-        auto remove = removeButton("makerGapRemove", "Remove the gap", QString("gap %1").arg(i + 1));
-        connect(remove, &QToolButton::clicked, this, [this, i, path] {
-            const QString id = quiz().value("blanks").toArray().at(i).toObject().value("id").toString();
-            QString text = quiz().value("text").toString();
-            text.remove("{{blank:" + id + "}}");
-            gapAdd_->setFocus();
-            together("Remove gap", [&] {
-                set(path, none);
-                set("quiz.text", text);
-            });
-        });
-        head->addWidget(remove);
-        column->addLayout(head);
-        row.name = new QLineEdit;
-        row.name->setObjectName("makerGapName");
-        connect(row.name, &QLineEdit::textEdited, this, [this, path](const QString &t) { set(path + ".label", t); });
-        field("Name in messages", row.name, column);
-        row.answers = new HintLines("makerGapAnswer", "Right answer", 6);
-        row.answers->edits[0]->setPlaceholderText("Any of these is right");
-        row.answers->typed = [this, i](int line, const QString &t) { setAnswer(i, line, t); };
-        row.answers->left = [this, i, path] {
-            QStringList kept;
-            const auto all = answersOf(quiz().value("blanks").toArray().at(i).toObject());
-            for (const auto &a : all) if (!a.trimmed().isEmpty()) kept << a;
-            if (kept != all) set(path + ".check.accept", QJsonArray::fromStringList(kept));
-        };
-        field("Right answers", row.answers, column);
-        row.capitals = new QCheckBox("Capital letters must match");
-        row.capitals->setObjectName("makerGapCapitals");
-        connect(row.capitals, &QCheckBox::clicked, this, [this, path](bool on) { set(path + ".check.case", on ? none : QJsonValue("insensitive")); });
-        column->addWidget(row.capitals);
-        row.wrong = wrongAnswers(path + ".feedback", false);
-        column->addWidget(row.wrong);
-        rows_->addWidget(row.box);
-        gaps_ << row;
-        watch(row.box);
-    }
-
-    // Whole numbers are compared as numbers, so that 03 is 3; the rest as text.
-    void setAnswer(int gap, int line, const QString &text)
-    {
-        const QString path = QString("quiz.blanks[%1].check").arg(gap), item = QString("%1.accept[%2]").arg(path).arg(line);
-        const auto blank = quiz().value("blanks").toArray().at(gap).toObject();
-        auto answers = answersOf(blank);
-        while (answers.size() <= line) answers << QString();
-        answers[line] = text;
-        bool whole = true;
-        int given = 0;
-        for (const auto &a : std::as_const(answers)) {
-            if (a.trimmed().isEmpty()) continue;
-            ++given;
-            bool ok = false;
-            a.trimmed().toLongLong(&ok);
-            whole &= ok;
-        }
-        const QString type = given && whole ? "integer" : "token";
-        if (type == blank.value("check").toObject().value("type").toString()) return set(item, text);
-        together("Edit step", [&] {
-            set(item, text);
-            set(path + ".type", type);
+        const QString id = quiz().value("blanks").toArray().at(i).toObject().value("id").toString();
+        QString text = quiz().value("text").toString();
+        text.remove("{{blank:" + id + "}}");
+        gapAdd_->setFocus();
+        together("Remove gap", [&] {
+            set(QString("quiz.blanks[%1]").arg(i), none);
+            set("quiz.text", text);
         });
     }
 
@@ -661,7 +381,7 @@ private:
     QList<QuizKind> places_;
     QList<Choice> choices_;
     QList<QPlainTextEdit *> whys_;
-    QList<Gap> gaps_;
+    BlankRows *gaps_ = nullptr;
 };
 
 } // namespace

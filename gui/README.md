@@ -3201,7 +3201,9 @@ open Evolve. It sends no engine command. Start opens a practice copy through
   `StepForm` (`learn/makerstep.{h,cpp}`) is the form of the selected step: the
   shared fields, and a derived class for a kind with fields of its own.
   `makerquiz.cpp` has one page for each type of question, `makerpredict.cpp` the
-  prediction.
+  prediction, and `makerexercise.cpp` the blank and repair forms, which work on a
+  copy in the Editor (`<practiceRoot>/making/`) through `ExerciseDesk`; shared rows
+  are in `makerrows.{h,cpp}`, the file and check logic in `exercisemake.{h,cpp}`.
   `learn/stepchoices.{h,cpp}` lists the controls and the Done when events a step
   may use, the types of question and the values the engine publishes (suite
   `learnStepChoices`). `Learn::Picker` (`learn/picker.{h,cpp}`) is

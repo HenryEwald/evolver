@@ -29,6 +29,33 @@
 #include <QSpinBox>
 #include <QtTest/QTest>
 
+// The page fits, Tab goes down it, and there are pictures of both schemes.
+void lookAtForm(Shell &shell, const QDir &out, const std::function<bool(bool, const QString &)> &check, const QString &name, const QString &focus)
+{
+    QTest::qWait(60);
+    auto maker = shell.maker();
+    auto form = maker->form();
+    QString wrong;
+    QWidget *last = nullptr, *first = form->findChild<QWidget *>("makerStepTitle");
+    int fields = 0;
+    for (auto w = first; w; w = w->nextInFocusChain()) {
+        if (w == first && last) break;
+        if (!form->isAncestorOf(w) || !w->isVisible() || !(w->focusPolicy() & Qt::TabFocus) || w->focusProxy()) continue;
+        const auto top = [form](QWidget *x) { return x->mapTo(form, QPoint()).y(); };
+        if (last && top(w) + w->height() <= top(last)) wrong += " " + last->objectName() + ">" + w->objectName();
+        last = w;
+        ++fields;
+    }
+    check(wrong.isEmpty() && fields > 10, QString("%1: Tab goes down its %2 fields%3").arg(name).arg(fields).arg(wrong));
+    check(maker->findChild<QScrollArea *>("makerFormScroll")->horizontalScrollBar()->maximum() == 0, name + ": the form does not scroll sideways");
+    form->focusField(focus);
+    for (int theme : {1, 2}) {
+        if (auto scheme = shell.findChild<QAction *>("themeScheme" + QString::number(theme))) scheme->trigger();
+        QTest::qWait(120);
+        form->grab().save(out.filePath("form-" + name + (theme == 1 ? "-dark.png" : "-light.png")));   // all of it, also below the fold
+    }
+}
+
 void verifyLearnForms(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check)
 {
     const auto wait = [](auto done, int limit = 5000) {
@@ -83,30 +110,7 @@ void verifyLearnForms(Shell &shell, Engine &engine, const QDir &out, const std::
         type("makerStepTitle", title);
         type("makerStepText", "Think first.");
     };
-    // The page fits, Tab goes down it, and there are pictures of both schemes.
-    const auto look = [&](const QString &name) {
-        QTest::qWait(60);
-        auto form = maker->form();
-        QString wrong;
-        QWidget *last = nullptr, *first = find("makerStepTitle");
-        int fields = 0;
-        for (auto w = first; w; w = w->nextInFocusChain()) {
-            if (w == first && last) break;
-            if (!form->isAncestorOf(w) || !w->isVisible() || !(w->focusPolicy() & Qt::TabFocus) || w->focusProxy()) continue;
-            const auto top = [form](QWidget *x) { return x->mapTo(form, QPoint()).y(); };
-            if (last && top(w) + w->height() <= top(last)) wrong += " " + last->objectName() + ">" + w->objectName();
-            last = w;
-            ++fields;
-        }
-        check(wrong.isEmpty() && fields > 10, QString("%1: Tab goes down its %2 fields%3").arg(name).arg(fields).arg(wrong));
-        check(maker->findChild<QScrollArea *>("makerFormScroll")->horizontalScrollBar()->maximum() == 0, name + ": the form does not scroll sideways");
-        maker->form()->focusField(name == "predict" ? "predict.value" : "quiz.type");
-        for (int theme : {1, 2}) {
-            if (auto scheme = shell.findChild<QAction *>("themeScheme" + QString::number(theme))) scheme->trigger();
-            QTest::qWait(120);
-            form->grab().save(out.filePath("form-" + name + (theme == 1 ? "-dark.png" : "-light.png")));   // all of it, also below the fold
-        }
-    };
+    const auto look = [&](const QString &name) { lookAtForm(shell, out, check, name, name == "predict" ? "predict.value" : "quiz.type"); };
     const auto field = [&](const QString &path, const QString &object) {
         maker->form()->focusField(path);
         return shell.focusWidget() && shell.focusWidget()->objectName() == object;

@@ -55,6 +55,9 @@ struct ValueChoice {
     QString path, label, value;
 };
 QList<ValueChoice> publishedChoices(const QJsonObject &state);
+// What the engine reads from a datafile, without a run: dimension, counts,
+// target volumes, parameters, quantities, energy and area.
+QList<ValueChoice> loadedChoices(const QJsonObject &state);
 QString valueLabel(const QString &path);   // "Volume of body 1"; the path itself when it has no name
 
 } // namespace Learn

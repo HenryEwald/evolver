@@ -966,6 +966,11 @@
                     "description": "A regular expression for the Problems entry to offer (case-insensitive).",
                     "minLength": 1,
                     "type": "string"
+                },
+                "solved": {
+                    "description": "The file without the fault, relative to this file. The maker checks with it; the learner never sees it.",
+                    "minLength": 1,
+                    "type": "string"
                 }
             },
             "required": [

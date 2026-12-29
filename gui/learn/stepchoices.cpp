@@ -44,6 +44,7 @@ const QList<ControlChoice> &controlChoices()
 QString controlLabel(const QString &target)
 {
     for (const auto &c : controlChoices()) if (c.target == target) return c.label;
+    if (const QString blank = Tutorial::blankTarget(target); !blank.isEmpty()) return "Blank " + blank + " in the datafile";
     return target;
 }
 
@@ -188,10 +189,13 @@ QString valueLabel(const QString &path)
 {
     if (path == "total_energy") return "Total energy";
     if (path == "total_area") return "Total area";
-    static const QRegularExpression item("^(bodies|quantities|parameters)\\[([^\\]]+)\\]\\.(volume|pressure|value)$");
+    if (path == "space_dimension") return "Space dimension";
+    if (path.startsWith("counts.")) return "Number of " + path.mid(7);
+    static const QRegularExpression item("^(bodies|quantities|parameters)\\[([^\\]]+)\\]\\.(volume|pressure|value|target_volume)$");
     const auto m = item.match(path);
     if (!m.hasMatch()) return path;
     const QString list = m.captured(1), name = m.captured(2), what = m.captured(3);
+    if (list == "bodies" && what == "target_volume") return "Target volume of body " + name;
     if (list == "bodies" && what != "value") return (what == "volume" ? "Volume of body " : "Pressure of body ") + name;
     if (list == "quantities" && what == "value") return "Quantity " + name;
     if (list == "parameters" && what == "value") return "Parameter " + name;
@@ -218,6 +222,25 @@ QList<ValueChoice> publishedChoices(const QJsonObject &state)
     // The app keeps some of its own numbers in parameters.
     for (const auto p : state.value("parameters").toArray())
         if (const QString name = p.toObject().value("name").toString(); !name.startsWith("gui_")) add("parameters[" + name + "].value");
+    return list;
+}
+
+QList<ValueChoice> loadedChoices(const QJsonObject &state)
+{
+    QList<ValueChoice> list;
+    const auto add = [&](const QString &path) {
+        const QString value = Tutorial::stateValue(state, path);
+        bool number = false;
+        value.toDouble(&number);
+        if (number) list << ValueChoice{path, valueLabel(path), value};
+    };
+    add("space_dimension");
+    for (const char *what : {"vertices", "edges", "facets", "bodies"}) add(QString("counts.") + what);
+    for (const auto b : state.value("bodies").toArray())
+        add("bodies[" + b.toObject().value("ordinal").toVariant().toString() + "].target_volume");
+    // A body's volume and pressure are not calculated before a run.
+    for (const auto &c : publishedChoices(state))
+        if (!c.value.isEmpty() && !c.path.startsWith("bodies[")) list << c;
     return list;
 }
 

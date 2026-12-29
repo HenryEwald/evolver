@@ -8,4 +8,8 @@
 class Engine;
 class Shell;
 
+// Checks the Tab order and width of the selected step's form and saves pictures.
+void lookAtForm(Shell &shell, const QDir &out, const std::function<bool(bool, const QString &)> &check, const QString &name, const QString &focus);
+// Task 43: a blank and a repair, made and played (verify_learnexercise.cpp).
+void verifyLearnExercise(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);
 void verifyLearnForms(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);

@@ -3,6 +3,7 @@
 // fields every kind shares; a kind with more of its own derives from it.
 #include "learn/draft.h"
 
+#include <QHash>
 #include <QWidget>
 #include <functional>
 
@@ -14,6 +15,7 @@ class QSpinBox;
 class QStringListModel;
 class QToolButton;
 class QVBoxLayout;
+namespace Ide { class FeEditor; }
 
 namespace Learn {
 
@@ -54,6 +56,27 @@ public:
     std::function<void()> left;   // the focus left a line: empty ones can go
 };
 
+// What the rows of a form use of it, by the names of the form's own functions.
+struct FormAccess {
+    std::function<QJsonObject()> step;
+    std::function<void(const QString &path, const QJsonValue &value)> set;
+    std::function<void(const QString &text, const std::function<void()> &change)> together;
+    std::function<void(QWidget *)> watch;
+};
+
+// What a datafile exercise needs of the program: the Editor for the author's
+// working copies, and an engine of their own to load them. The maker keeps one.
+struct ExerciseDesk {
+    std::function<Ide::FeEditor *(const QString &path, QString *why)> open;   // opens it in the Editor and shows it
+    std::function<Ide::FeEditor *(const QString &path)> shown;                // null when it is not open
+    std::function<void(const QString &path)> save;
+    std::function<QStringList(const QString &path)> problems;                 // the errors the Problems list has for it
+    std::function<QString()> engineExecutable;
+    std::function<QString()> chooseFile;
+    QString folder;                    // for the working copies
+    QHash<QString, QString> copies;    // a step's working copy, by step id
+};
+
 class StepForm : public QWidget
 {
 public:
@@ -61,7 +84,7 @@ public:
     // keeps Undo, Redo, Save and the wheel for itself.
     // `published` gives the engine's last state, for the values a step can name.
     using Published = std::function<QJsonObject()>;
-    static StepForm *make(const QString &kind, Draft &draft, QObject *keys, const ControlField::PickStart &pick = {}, const Published &published = {});
+    static StepForm *make(const QString &kind, Draft &draft, QObject *keys, const ControlField::PickStart &pick = {}, const Published &published = {}, ExerciseDesk *desk = nullptr);
     QString kind() const { return kind_; }
     void read(int step);   // reads the step from the draft; -1 lets go of it
     void focusField(const QString &field);   // a step field, as in a diagnostic
@@ -74,6 +97,7 @@ protected:
     virtual QWidget *ownField(const QString &) { return nullptr; }
     virtual void controlChanged() {}   // the control or workspace changed, in the same undo step
 
+    FormAccess access();
     QJsonObject step() const { return draft_.step(step_); }
     void set(const QString &path, const QJsonValue &value);
     void setText(const QString &path, const QString &text);   // empty removes it
@@ -86,6 +110,7 @@ protected:
 
     ControlField::PickStart pick_;     // for each ControlField
     Published published_;
+    ExerciseDesk *desk_ = nullptr;
     Draft &draft_;
     int step_ = -1;
     bool filling_ = false;
@@ -116,5 +141,6 @@ private:
 
 StepForm *makeQuizForm(Draft &draft, QObject *keys);      // makerquiz.cpp
 StepForm *makePredictForm(Draft &draft, QObject *keys);   // makerpredict.cpp
+StepForm *makeExerciseForm(const QString &kind, Draft &draft, QObject *keys);   // makerexercise.cpp: blank and repair
 
 } // namespace Learn

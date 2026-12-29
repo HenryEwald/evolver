@@ -110,7 +110,8 @@ QJsonObject schema()
                                 {"replace", text("The replacement; may carry {{blank:ID}} markers.")}},
                                {"find", "replace"}, "One edit that turns a source into a template."));
     defs.insert("repair", object({{"problem", nonEmpty("A regular expression for the Problems entry to offer (case-insensitive).")},
-                                  {"explanation", text("Shown once the repaired copy loads.")}},
+                                  {"explanation", text("Shown once the repaired copy loads.")},
+                                  {"solved", nonEmpty("The file without the fault, relative to this file. The maker checks with it; the learner never sees it.")}},
                                  {"problem"}, "Diagnose and repair: the fixture has an authored fault and no blanks."));
     defs.insert("exercise", object({{"document", nonEmpty("A fixture template relative to this file, or \"detached\".")},
                                     {"edits", listOf(ref("edit"), "Applied to the template before its markers are read.")},

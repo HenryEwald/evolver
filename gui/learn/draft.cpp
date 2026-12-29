@@ -208,10 +208,12 @@ struct Flattener {
         if (o.value("exercise").isObject()) {
             auto e = o.value("exercise").toObject();
             const auto document = e.value("document");
-            if (document.isString() && document.toString() != "detached") {
-                e.insert("document", take(document, declaring));
-                o.insert("exercise", e);
+            if (document.isString() && document.toString() != "detached") e.insert("document", take(document, declaring));
+            if (auto repair = e.value("repair").toObject(); repair.value("solved").isString()) {
+                repair.insert("solved", take(repair.value("solved"), declaring));
+                e.insert("repair", repair);
             }
+            o.insert("exercise", e);
         }
         const QString id = uniqueId(steps, instance);
         steps.insert(id, o);

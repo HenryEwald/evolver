@@ -18,6 +18,7 @@
 #include "help/controllocator.h"
 #include "tutorial/exerciseview.h"
 #include "authoring/validation.h"
+#include "tutorial/enginerun.h"
 #include "ide/feeditor.h"
 #include <Qsci/qsciscintillabase.h>
 
@@ -2540,19 +2541,7 @@ void Player::engineChecked(Authoring::DisposableValidation *v, quint64 token, qu
         report(r);
         return;
     }
-    EngineRun run;
-    run.accepted = result.accepted;
-    run.failure = result.failure;
-    run.state = result.state;
-    static const QStringList infrastructure = {"executable does not exist", "timed out", "working directory",
-                                               "Could not create", "Could not write"};
-    for (const auto &k : infrastructure) run.infrastructure |= !result.accepted && result.failure.contains(k);
-    for (const auto &d : result.engineDiagnostics)
-        if (d.severity == "error" && !d.message.trimmed().isEmpty()) {
-            run.firstError = (d.line > 0 ? QString("line %1: ").arg(d.line) : QString()) + d.message.trimmed();
-            break;
-        }
-    report(checkEngine(exercise_->exercise(), run));
+    report(checkEngine(exercise_->exercise(), engineRun(result)));
 }
 
 void Player::report(const CheckReport &r)

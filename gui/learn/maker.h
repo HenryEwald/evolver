@@ -4,6 +4,7 @@
 // outside the user's own tutorials.
 #include "learn/autosave.h"
 #include "learn/library.h"
+#include "learn/makerstep.h"
 
 #include <QDockWidget>
 #include <QPointer>
@@ -22,7 +23,6 @@ namespace Learn {
 
 class MakerAbout;
 class Picker;
-class StepForm;
 
 // How the maker names a step kind and says when to use it, in menu order.
 struct KindInfo {
@@ -60,6 +60,7 @@ public:
     std::function<void()> saved;       // the library changed
     Picker *picker = nullptr;          // Pick on screen; its buttons are not there without it
     std::function<QJsonObject()> published;   // the engine's last state; empty without one
+    ExerciseDesk desk;                 // the Editor and the engine for blanks and repairs
     // Tasks 45 and 47 set these. Until then their buttons are not there.
     std::function<void()> test, record;
     std::function<QString()> chooseFile;   // replaces the file dialog in checks

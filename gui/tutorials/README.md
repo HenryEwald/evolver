@@ -416,6 +416,8 @@ is, with a fault you wrote into it.
 - Check repair loads the learner's text in the disposable engine. It passes when
   the engine accepts it and every `engine` check holds. Otherwise the dock
   quotes the engine's first error.
+- `repair.solved` may name the file without the fault. The tutorial maker checks
+  with it; the learner never sees it.
 
 ### Independent challenge
 
