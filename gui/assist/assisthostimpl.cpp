@@ -420,6 +420,20 @@ public:
         return shell_.tutorial->noteHelpUsed(why);
     }
 
+    QString runningTutorial() const override
+    {
+        if (!shell_.tutorial) return {};
+        using State = Tutorial::Session::State;
+        const auto &session = shell_.tutorial->session();
+        const bool over = session.state() == State::Finished || session.state() == State::Exited;
+        return over ? QString() : session.lesson().id;
+    }
+
+    QString tutorialLibrary() const override
+    {
+        return shell_.tutorial ? shell_.tutorial->practiceRoot + "/library" : QString();
+    }
+
     QString lessonGuard(const QString &id) override
     {
         if (!shell_.tutorial) return {};

@@ -22,6 +22,7 @@
 #include "tools_classify.h"
 #include "tools_mesh.h"
 #include "tools_research.h"
+#include "resources_learn.h"
 #include "version.h"
 #include "runstore.h"
 #include <QJsonDocument>
@@ -82,6 +83,7 @@ void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionMa
     Mcp::registerClassifyTools(tools,sessions);   // SE-FIT C4
     Mcp::registerChannelJobTools(tools,sessions,pool,jobs);
     Mcp::registerResearchTools(tools,resources,sessions);
+    registerLearnResources(resources,assist);   // D-297 Task 50
     Policy manualPolicy; manualPolicy.addRoot(docRoot,false);
     resources.add({"evolver://manual/{page}","manual","Manual page","Allowed repository manual HTML page","text/html",[&sessions,docRoot,manualPolicy](const QString &uri)->std::optional<QByteArray> {
         const auto page=uri.mid(QString("evolver://manual/").size());

@@ -529,6 +529,8 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
               "tutorial_state reads the lesson, step 2 (quiz), its prompt and options: " + state.summary);
         check(!dumped.contains("correct") && !dumped.contains("Step is go 1") && !dumped.contains("That is Run"),
               "tutorial_state leaves out the answer, the explanation and the choice feedback");
+        check(assist->runningTutorial() == "coach-quiz" && assist->tutorialLibrary() == player->practiceRoot + "/library",
+              "the Learn resources know the running lesson and the folder of the user's tutorials");
         check(!player->agentGuard({}, "tutorialQuizChoice_1").isEmpty() && !stubAct("global.tutorialCardPrimary").isEmpty(),
               "ui_act refuses a quiz choice and the card's Check");
         const bool before = player->session().help(1).shown;
@@ -611,6 +613,7 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
               .arg(player->session().help(2).attempts).arg(player->session().help(3).attempts));
     QTest::mouseClick(primary, Qt::LeftButton);
     check(wait([&] { return player->session().state() == Tutorial::Session::State::Finished; }, 2000), "the last quiz finishes the lesson");
+    check(assist->runningTutorial().isEmpty(), "a finished lesson no longer counts as running");
     const QString recap = card->textLabel()->text();
     note("recap: " + QString(recap).replace("<br>", " | "));
     // D-258 Task 17: tutorial_note marked the single quiz with help.

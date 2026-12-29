@@ -488,6 +488,7 @@ list(APPEND EVOLVER_MCP_SOURCES mcp/hosttools.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/studyhost.cpp)   # S4 study host
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_cad.cpp)   # D-259 Task 29
 list(APPEND EVOLVER_MCP_SOURCES assist/fixledger.cpp mcp/tools_issues.cpp)   # D-258 Tasks 9-10
+list(APPEND EVOLVER_MCP_SOURCES mcp/resources_learn.cpp)   # D-297 Task 50
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_assist.cpp)   # D-258 Task 12
 list(APPEND EVOLVER_MCP_SOURCES assist/chatqueue.cpp)   # D-258 Task 13
 list(APPEND EVOLVER_MCP_SOURCES assist/consentgate.cpp)   # D-258 Task 15
@@ -546,6 +547,7 @@ target_sources(evolver-gui-unit PRIVATE assist/uiinventory.cpp assist/uilayout.c
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpassist.cpp tests/test_testwritepolicy.cpp)
 # D-258 Task 24: tools.csv, instructions and guides drift test.
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdrift.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_mcplearn.cpp)   # D-297 Task 50
 set_source_files_properties(tests/test_mcpdrift.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 target_sources(evolver-gui-unit PRIVATE automationhost.cpp tests/test_mcpautomationhost.cpp)
@@ -608,6 +610,13 @@ if (EVOLVER_BUILD_MCP)
     fluid/faceconvert.cpp fluid/designcommandmodel.cpp fluid/designcommandedit.cpp fluid/designmeasure.cpp fluid/modify.cpp
     fluid/commandwiring.cpp fluid/gizmo.cpp)
   qt_add_resources(evolver-mcp fluid-templates-mcp PREFIX "/fluid" BASE fluid FILES ${EVOLVER_FLUID_TEMPLATES})
+  # D-297 Task 50: the Learn resources read the bundled tutorials and the control help (the GUI hosts have both).
+  target_sources(evolver-mcp PRIVATE learn/index.cpp learn/draft.cpp learn/stepchoices.cpp learn/quickguide.cpp help/controlhelp.cpp
+    tutorial/lesson.cpp tutorial/exercise.cpp tutorial/practice.cpp tutorial/activity.cpp)
+  qt_add_resources(evolver-mcp tutorials-mcp PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})
+  qt_add_resources(evolver-mcp tutorials-p5-course-mcp PREFIX "/tutorials/aae518-project5" BASE ${EVOLVER_P5_COURSE_DIR}
+    FILES ${EVOLVER_P5_COURSE_FILES})
+  qt_add_resources(evolver-mcp control-help-mcp PREFIX "/help" BASE help FILES help/controls.json)
   target_compile_definitions(evolver-mcp PRIVATE CJSON_NESTING_LIMIT=16)
   set_target_properties(evolver-mcp PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/gui/bin")
   target_compile_options(evolver-mcp PRIVATE $<$<CXX_COMPILER_ID:GNU>:-Wall;-Wextra;-Wpedantic>)

@@ -72,7 +72,9 @@ Use the existing ActionSpec registry rather than duplicating actions.
    attached GUI and return an error without one. A new control needs a help
    catalog entry in `gui/help/controls.json` so `ui_snapshot`, `ui_describe`
    and `ui_act` can resolve it.
-9. Fix ledger: when an agent finds a tool, control or feature broken or
+9. Learn resources (`resources_learn.cpp`, D-297): a new lesson field that
+   holds an answer must not pass `withoutAnswers`. Suite `mcpLearn`.
+10. Fix ledger: when an agent finds a tool, control or feature broken or
    unusable, it records it with `issue_record` (or by editing
    `planning/gui/fix-ledger.md` in the repository) instead of fixing it in
    the same session. A fix sets the entry's Status to `fixed` with the

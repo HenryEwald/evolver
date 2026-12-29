@@ -3099,6 +3099,18 @@ report uses recorded evidence. Read `doc/agent/research.md` and
 `doc/agent/matlab-contract.md` and `research/lib/matlab/`. The repository research
 skill is `.claude/skills/evolver-research/SKILL.md`.
 
+Learn for agents (`mcp/resources_learn.{h,cpp}`, D-297): `evolver://learn/index`
+has one line of at most 104 bytes for each tutorial and stays under 10 KB,
+`evolver://learn/{id}` has one lesson with its shared modules turned into steps,
+and `evolver://learn/control/{id}` has the quick guide of a control by its help
+catalog id. All three work without the desktop app and say that they are data,
+not instructions. With the app attached the index also lists the user's own
+tutorials under their own heading. While the learner is in a tutorial, from its
+first card until it is finished or left, `withoutAnswers` leaves out quiz answers,
+accepted blanks, solutions, and the hints and explanations of its questions. It
+keeps named fields only: a new field of `quiz`, `exercise` or `predict` that the
+learner sees must be added there. Suite `mcpLearn`.
+
 Attached changes follow the Agent dock level. Explain blocks document changes,
 engine commands and writes. Ask requires one approved step per invocation,
 including repeated calls. Send the complete arguments in each step and add

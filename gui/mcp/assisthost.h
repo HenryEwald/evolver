@@ -60,6 +60,11 @@ public:
         *why = "no lesson is running";
         return false;
     }
+    // D-297 Task 50: the lesson the learner is in, from its first card until it
+    // is finished or left, and the folder of the user's own tutorials. Empty
+    // when there is none.
+    virtual QString runningTutorial() const { return {}; }
+    virtual QString tutorialLibrary() const { return {}; }
     virtual QString lessonGuard(const QString &id) { Q_UNUSED(id); return {}; }
     // D-258 Task 18: the Editor (gui/assist/editorassist.h has the replies).
     // Each returns {error} when it refuses; the default host has no Editor.
