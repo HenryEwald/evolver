@@ -182,7 +182,8 @@ Learn::MakerDock *Shell::maker()
             if (const QString id = Tutorial::controlTarget(target); !id.isEmpty()) return Help::locate(this, QString(), id).widget != nullptr;
             const auto *info = Tutorial::findTarget(target);
             QWidget *hidden = nullptr;
-            return !info || !info->dock.isEmpty() || Tutorial::Coach::namedTarget(this, info->objectName, false, &hidden) || hidden;
+            return !info || !info->dock.isEmpty() || Tutorial::Coach::namedTarget(this, info->objectName, false, &hidden) || hidden
+                || findChild<QAction *>(info->objectName);   // a toolbar or menu command has no named widget
         };
         makerDock->app.published = [this](const QString &path) { return tutorial->publishedValues()(path); };
         makerDock->goals.designPaths = [this] { return Tutorial::designPaths(design) + Tutorial::studyPaths(*this); };
@@ -213,6 +214,14 @@ Learn::MakerDock *Shell::maker()
         };
         new Learn::MakerStage(*this, *makerDock);
         recordStage = new Learn::RecordStage(*this, *makerDock);
+        // Ctrl+Alt+T without a tutorial: to the maker, or to Stop while it records.
+        tutorial->focusOther = [this] {
+            if (!makerDock->isVisible()) return false;
+            if (!makerDock->recording()) return makerDock->takeFocus(), true;
+            auto stop = findChild<QWidget *>("makerRecordStop");
+            if (stop) stop->setFocus(Qt::ShortcutFocusReason);
+            return stop != nullptr;
+        };
         makerDock->share = [this] { Learn::Share::of(*this).share(makerDock->draft()); };
         makerDock->saved = [this] { if (learnWindow && learnWindow->isVisible()) learnWindow->refreshPages(); };
         // A column of its own, so that the Inspector or Properties stays in view.

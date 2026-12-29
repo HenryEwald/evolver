@@ -59,6 +59,7 @@ public:
     StepForm *form() const { return form_; }   // of the selected step; null when there is none
     void showTab(const QString &id);   // "steps", "about" or "check"
     QString shownTab() const;
+    void takeFocus();                  // to the first field of what is shown; from the form to the list
     void say(const QString &text, bool problem = false);   // the line under the pages
 
     std::function<void()> saved;       // the library changed

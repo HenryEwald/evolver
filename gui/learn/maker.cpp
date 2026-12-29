@@ -361,6 +361,17 @@ void MakerDock::selectStep(int step)
 void MakerDock::showTab(const QString &id) { tabs_->setCurrentIndex(id == "about" ? 1 : id == "check" ? 2 : 0); }
 QString MakerDock::shownTab() const { return QStringList{"steps", "about", "check"}.value(tabs_->currentIndex()); }
 
+void MakerDock::takeFocus()
+{
+    raise();
+    // From the form, back to the list: Add step is the next Tab after it.
+    if (form_ && tabs_->currentIndex() == 0 && window()->focusWidget() && form_->isAncestorOf(window()->focusWidget())) return steps_->setFocus(Qt::ShortcutFocusReason);
+    if (tabs_->currentIndex() == 1) about_->focusField("title");
+    else if (tabs_->currentIndex() == 2) checks_->setFocus(Qt::ShortcutFocusReason);
+    else if (form_) form_->focusField("title");
+    else if (auto add = findChild<QWidget *>("makerAdd")) add->setFocus(Qt::ShortcutFocusReason);
+}
+
 // ---- What is shown -----------------------------------------------------------
 
 QString MakerDock::name() const

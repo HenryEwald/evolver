@@ -1,6 +1,8 @@
 #include "learn/makerstage.h"
 
 #include "learn/library.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 #include "learn/maker.h"
 #include "learn/package.h"
 #include "learn/learnwindow.h"
@@ -179,6 +181,16 @@ void MakerStage::ended(int step)
         bar_->setObjectName({});
         bar_->deleteLater();
         bar_ = nullptr;
+    }
+    // The learner's copies are of the test only: the next one makes them again.
+    if (auto *ide = shell_.editorWorkspace) {
+        const QString folder = QDir::cleanPath(QFileInfo(shell_.tutorial->practiceRoot + "/testing").absoluteFilePath()) + "/";
+        for (int i = ide->documentCount() - 1; i >= 0; --i) {
+            const QString path = ide->pathAt(i);
+            if (path.isEmpty() || !QDir::cleanPath(QFileInfo(path).absoluteFilePath()).startsWith(folder, Qt::CaseInsensitive)) continue;
+            ide->editorAt(i)->setModified(false);   // so that closing does not ask
+            ide->closeDocument(i);
+        }
     }
     maker_.watchOutcomes(false);
     maker_.show();

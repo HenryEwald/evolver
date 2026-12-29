@@ -389,12 +389,19 @@ void Player::build()
     connect(focus, &QShortcut::activated, this, [this] {
         // In coach mode the card takes focus: its primary action, else its first control.
         if (coachMode() && card_ && card_->isVisible()) {
+            // A question without an answer comes before Check.
+            QAbstractButton *first = nullptr;
+            bool answered = false;
+            for (auto *c : card_->findChildren<QAbstractButton *>(QRegularExpression("^(tutorialQuizChoice_|tutorialCardPredict_)")))
+                if (c->isVisible() && c->isEnabled()) { answered |= c->isChecked(); if (!first) first = c; }
+            if (first && !answered) { first->setFocus(Qt::ShortcutFocusReason); return; }
             if (auto *p = card_->primaryButton(); p->isVisible() && p->isEnabled()) { p->setFocus(Qt::ShortcutFocusReason); return; }
             for (auto *c : card_->findChildren<QWidget *>())
                 if (c->isVisible() && c->isEnabled() && (c->focusPolicy() & Qt::TabFocus)) { c->setFocus(Qt::ShortcutFocusReason); return; }
             card_->setFocus(Qt::ShortcutFocusReason);
             return;
         }
+        if (!active() && focusOther && focusOther()) return;
         if (!dock_->isVisible()) return;
         dock_->raise();
         // The next thing to do: a choice to predict, the context action, Continue, Check...
