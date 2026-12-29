@@ -6480,7 +6480,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 39; the Task 38 build fails the same way
 - Kind: broken
-- Class: verification
+- Class: harness
 - Origin: route `crash-capture`
 - Tried: `regressions.ps1 -Routes crash-capture`, with other routes and alone.
 - Observed: the GUI exits with an error as intended, but the profile's `crash` and `ledger` folders stay empty. "test profile has crash evidence" and "watchdog records the crash in the test ledger" fail.
