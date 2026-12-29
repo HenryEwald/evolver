@@ -42,12 +42,12 @@ private:
     QStringListModel *model_ = nullptr;
 };
 
-// Up to three short texts, for a list field of the step. The next line appears
+// Up to three (or `most`) short texts, for a list field of the step. The next line appears
 // when the one before it has text.
 class HintLines : public QWidget
 {
 public:
-    HintLines(const QString &name, const QString &label, QWidget *parent = nullptr);
+    HintLines(const QString &name, const QString &label, int most = 3);
     void setLines(const QStringList &lines);
     QList<QLineEdit *> edits;
     std::function<void(int, const QString &)> typed;
@@ -59,7 +59,9 @@ class StepForm : public QWidget
 public:
     // The form for `kind`. `keys` filters the events of each field: the maker
     // keeps Undo, Redo, Save and the wheel for itself.
-    static StepForm *make(const QString &kind, Draft &draft, QObject *keys, const ControlField::PickStart &pick = {});
+    // `published` gives the engine's last state, for the values a step can name.
+    using Published = std::function<QJsonObject()>;
+    static StepForm *make(const QString &kind, Draft &draft, QObject *keys, const ControlField::PickStart &pick = {}, const Published &published = {});
     QString kind() const { return kind_; }
     void read(int step);   // reads the step from the draft; -1 lets go of it
     void focusField(const QString &field);   // a step field, as in a diagnostic
@@ -75,13 +77,15 @@ protected:
     QJsonObject step() const { return draft_.step(step_); }
     void set(const QString &path, const QJsonValue &value);
     void setText(const QString &path, const QString &text);   // empty removes it
-    void field(const QString &label, QWidget *control);
-    void field(const QString &label, QWidget *control, QVBoxLayout *column);
-    void watch(QWidget *root);         // passes the events of the fields in it to `keys`
+    QLabel *field(const QString &label, QWidget *control);
+    QLabel *field(const QString &label, QWidget *control, QVBoxLayout *column);
+    void watch(QWidget *root);         // passes the events of the fields in it to `keys`, and orders the Tab key
+    void showControl(bool on);         // off for a question that has its own place
     void together(const QString &text, const std::function<void()> &change);   // one undo step
     void setWorkspace(const QString &workspace) { set("workspace", workspace.isEmpty() ? QJsonValue(QJsonValue::Undefined) : QJsonValue(workspace)); }
 
     ControlField::PickStart pick_;     // for each ControlField
+    Published published_;
     Draft &draft_;
     int step_ = -1;
     bool filling_ = false;
@@ -89,6 +93,7 @@ protected:
 
 private:
     void build();
+    void orderTabs();
     void setControl(const QString &target);
     void typeLine(const QString &key, int line, const QString &text);
     void tidyLines(const QString &key);
@@ -101,11 +106,15 @@ private:
     QLineEdit *title_ = nullptr, *manual_ = nullptr;
     QComboBox *workspace_ = nullptr, *skill_ = nullptr, *scrim_ = nullptr;
     ControlField *control_ = nullptr;
+    QLabel *controlLabel_ = nullptr;
     QPlainTextEdit *text_ = nullptr, *solution_ = nullptr, *success_ = nullptr;
     HintLines *hints_ = nullptr, *agentHints_ = nullptr;
     QToolButton *advanced_ = nullptr;
     QWidget *advancedPage_ = nullptr;
     QSpinBox *width_ = nullptr;
 };
+
+StepForm *makeQuizForm(Draft &draft, QObject *keys);      // makerquiz.cpp
+StepForm *makePredictForm(Draft &draft, QObject *keys);   // makerpredict.cpp
 
 } // namespace Learn

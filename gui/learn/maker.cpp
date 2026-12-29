@@ -400,7 +400,7 @@ void MakerDock::refreshForm()
         if (!form_) {
             form_ = StepForm::make(kind, draft_, this, picker ? ControlField::PickStart([this](std::function<void(const QString &)> then) {
                 picker->start([then](const Picked &p) { then(p.target); });
-            }) : ControlField::PickStart());
+            }) : ControlField::PickStart(), published);
             formScroll_->setWidget(form_);
             form_->show();
             if (isVisible()) fitWidth();

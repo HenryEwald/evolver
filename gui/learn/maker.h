@@ -59,6 +59,7 @@ public:
 
     std::function<void()> saved;       // the library changed
     Picker *picker = nullptr;          // Pick on screen; its buttons are not there without it
+    std::function<QJsonObject()> published;   // the engine's last state; empty without one
     // Tasks 45 and 47 set these. Until then their buttons are not there.
     std::function<void()> test, record;
     std::function<QString()> chooseFile;   // replaces the file dialog in checks

@@ -3200,8 +3200,11 @@ open Evolve. It sends no engine command. Start opens a practice copy through
   maker, a dock over one `Draft`; `makerabout.{h,cpp}` is its About tab.
   `StepForm` (`learn/makerstep.{h,cpp}`) is the form of the selected step: the
   shared fields, and a derived class for a kind with fields of its own.
+  `makerquiz.cpp` has one page for each type of question, `makerpredict.cpp` the
+  prediction.
   `learn/stepchoices.{h,cpp}` lists the controls and the Done when events a step
-  may use (suite `learnStepChoices`). `Learn::Picker` (`learn/picker.{h,cpp}`) is
+  may use, the types of question and the values the engine publishes (suite
+  `learnStepChoices`). `Learn::Picker` (`learn/picker.{h,cpp}`) is
   Pick on screen: an application event filter that outlines what is under the
   pointer and gives its target; clicks and keys reach nothing else. Ways in
   are `make`, `edit`, `copy` and `recover`; each asks first when something is

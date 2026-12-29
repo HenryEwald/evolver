@@ -25,10 +25,6 @@ namespace Learn {
 
 namespace {
 
-// A field that already says it keeps its cursor.
-void fill(QLineEdit *e, const QString &t) { if (e->text() != t) e->setText(t); }
-void fill(QPlainTextEdit *e, const QString &t) { if (e->toPlainText() != t) e->setPlainText(t); }
-
 // Chooses the item with `id`, adding one for a value this build does not offer.
 void choose(QComboBox *box, const QString &id)
 {
@@ -44,14 +40,6 @@ QStringList linesOf(const QJsonObject &step, const QString &key)
     QStringList list;
     for (const auto item : v.toArray()) list << item.toString();
     return list;
-}
-
-QVBoxLayout *plainColumn(QWidget *owner)
-{
-    auto column = new QVBoxLayout(owner);
-    column->setContentsMargins(0, 0, 0, 0);
-    column->setSpacing(4);
-    return column;
 }
 
 // "Done when" for a step the learner does.
@@ -236,8 +224,8 @@ private:
         row.text->setAccessibleName(name + ", text");
         connect(row.text, &QPlainTextEdit::textChanged, this, [this, path, e = row.text] { set(path + "text", e->toPlainText()); });
         field("Text", row.text, column);
-        watch(row.box);
         rows_->addWidget(row.box);
+        watch(row.box);
         rowList_ << row;
     }
 
@@ -374,10 +362,10 @@ void ControlField::commit(const QString &text)
     setTarget(target);
 }
 
-HintLines::HintLines(const QString &name, const QString &label, QWidget *parent) : QWidget(parent)
+HintLines::HintLines(const QString &name, const QString &label, int most)
 {
     auto column = plainColumn(this);
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < most; ++i) {
         auto e = new QLineEdit;
         e->setObjectName(name);
         e->setAccessibleName(QString("%1 %2").arg(label).arg(i + 1));
@@ -399,11 +387,16 @@ void HintLines::setLines(const QStringList &lines)
 
 // ---- The shared form ---------------------------------------------------------
 
-StepForm *StepForm::make(const QString &kind, Draft &draft, QObject *keys, const ControlField::PickStart &pick)
+StepForm *StepForm::make(const QString &kind, Draft &draft, QObject *keys, const ControlField::PickStart &pick, const Published &published)
 {
-    StepForm *form = kind == "action" ? new ActionForm(kind, draft, keys)
-                     : kind == "tour" ? static_cast<StepForm *>(new TourForm(kind, draft, keys)) : new StepForm(kind, draft, keys);
+    StepForm *form = nullptr;
+    if (kind == "action") form = new ActionForm(kind, draft, keys);
+    else if (kind == "tour") form = new TourForm(kind, draft, keys);
+    else if (kind == "quiz") form = makeQuizForm(draft, keys);
+    else if (kind == "predict") form = makePredictForm(draft, keys);
+    else form = new StepForm(kind, draft, keys);
     form->pick_ = pick;
+    form->published_ = published;
     form->build();
     return form;
 }
@@ -413,9 +406,9 @@ StepForm::StepForm(const QString &kind, Draft &draft, QObject *keys) : draft_(dr
     setObjectName("makerStepForm");
 }
 
-void StepForm::field(const QString &text, QWidget *control) { field(text, control, column_); }
+QLabel *StepForm::field(const QString &text, QWidget *control) { return field(text, control, column_); }
 
-void StepForm::field(const QString &text, QWidget *control, QVBoxLayout *column)
+QLabel *StepForm::field(const QString &text, QWidget *control, QVBoxLayout *column)
 {
     auto label = new QLabel(text);
     label->setContentsMargins(0, column->count() && column == column_ ? 8 : 0, 0, 0);
@@ -423,6 +416,7 @@ void StepForm::field(const QString &text, QWidget *control, QVBoxLayout *column)
     if (control->accessibleName().isEmpty()) control->setAccessibleName(text);
     column->addWidget(label);
     column->addWidget(control);
+    return label;
 }
 
 void StepForm::build()
@@ -461,7 +455,7 @@ void StepForm::build()
         control_ = new ControlField("makerStepControl", "Control");
         control_->chosen = [this](const QString &target) { setControl(target); };
         control_->setPick(pick_);
-        field("Control", control_);
+        controlLabel_ = field("Control", control_);
     }
 
     addOwn();
@@ -549,6 +543,35 @@ void StepForm::watch(QWidget *root)
     for (auto w : root->findChildren<QWidget *>())
         if (qobject_cast<QLineEdit *>(w) || qobject_cast<QPlainTextEdit *>(w) || qobject_cast<QComboBox *>(w) || qobject_cast<QSpinBox *>(w))
             w->installEventFilter(keys_);
+    orderTabs();
+}
+
+// Tab goes down the page. Qt puts a field made later at the end instead.
+void StepForm::orderTabs()
+{
+    QWidget *last = nullptr;
+    const std::function<void(QLayout *)> walk = [&](QLayout *layout) {
+        for (int i = 0; i < layout->count(); ++i) {
+            auto item = layout->itemAt(i);
+            if (item->layout()) walk(item->layout());
+            auto w = item->widget();
+            if (!w) continue;
+            if (w->focusPolicy() & Qt::TabFocus && !w->focusProxy()) {
+                if (last) setTabOrder(last, w);
+                last = w;
+            } else if (w->layout()) {
+                walk(w->layout());
+            }
+        }
+    };
+    walk(column_);
+}
+
+void StepForm::showControl(bool on)
+{
+    controlLabel_->setVisible(on);
+    control_->setVisible(on);
+    workspace_->setEnabled(on);
 }
 
 void StepForm::set(const QString &path, const QJsonValue &value)

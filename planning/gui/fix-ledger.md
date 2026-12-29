@@ -6475,6 +6475,21 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Status: open
 
+### FIX-490: The closed tutorial maker comes back when Design or the Editor is left
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 42
+- Kind: broken
+- Class: product
+- Origin: `makerDock` and the layout that Design and the Editor restore on leaving
+- Tried: route `learn-maker`: the maker is closed after a save, then a tutorial starts in Evolve (pictures `play-1` to `play-6`).
+- Observed: the maker is on screen again, with the saved tutorial.
+- Expected: a closed maker stays closed until Make one, Edit or Copy.
+- Workaround: close it again.
+- Session: Claude Code, 2026-12-29 (Learn Task 42)
+- Triage: from the source, not confirmed by a run of its own. `restoreState(beforeDesignLayout)` (gui/fluid/designworkspace.cpp) and `restoreState(beforeEditorLayout)` (gui/ideshell.cpp) also restore docks with `workspaceIndependent` as they were on entry. Keep the current visibility of the maker across them.
+- Status: open
+
 ### FIX-489: Route crash-capture finds no crash evidence
 
 - Date: 2026-12-29

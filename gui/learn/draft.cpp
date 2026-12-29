@@ -1,6 +1,8 @@
 // D-297 Task 37: a tutorial being made (see draft.h).
 #include "learn/draft.h"
 
+#include "learn/stepchoices.h"
+
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -103,7 +105,7 @@ QJsonObject emptyLesson()
 QJsonObject newStep(const QString &kind)
 {
     QJsonObject o{{"kind", kind}, {"title", ""}, {"text", ""}};
-    if (kind == "quiz") o.insert("quiz", QJsonObject{{"type", "single"}});
+    if (kind == "quiz") o.insert("quiz", quizAs({}, "single"));
     if (kind == "try") o.insert("try", QJsonObject());
     if (kind == "blank" || kind == "repair") {
         o.insert("workspace", "Editor");

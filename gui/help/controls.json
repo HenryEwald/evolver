@@ -40346,6 +40346,646 @@
       "since": "D-297"
     },
     {
+      "id": "global.makerQuizType",
+      "object": "makerQuizType",
+      "workspace": "global",
+      "title": "Kind of question",
+      "short": "The kind of answer the learner gives.",
+      "what": "One right answer, several, a number, a click on the model, or gaps in a sentence.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerQuizType",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose one. The question and its explanation stay; what the new kind cannot hold goes. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerQuizQuestion",
+      "object": "makerQuizQuestion",
+      "workspace": "global",
+      "title": "Question (tutorial maker)",
+      "short": "The question on the card.",
+      "what": "What the learner has to answer.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerQuizQuestion",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the question. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerQuizExplanation",
+      "object": "makerQuizExplanation",
+      "workspace": "global",
+      "title": "Explanation",
+      "short": "Shown when the answer is right.",
+      "what": "The text on the card after a right answer.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerQuizExplanation",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type why the answer is right. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerChoiceAdd",
+      "object": "makerChoiceAdd",
+      "workspace": "global",
+      "title": "Add choice",
+      "short": "Add a choice to the question.",
+      "what": "Adds a choice at the end. A question has at least two.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerChoiceAdd",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Add choice, then type it. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerChoiceRight",
+      "object": "makerChoiceRight",
+      "workspace": "global",
+      "title": "Right answer (choice)",
+      "short": "Whether this choice is right.",
+      "what": "Marks the choice as a right answer. The other choices have a Why not.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerChoiceRight",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "toggle",
+      "how": "Choose it at each right answer. A question with one right answer moves the mark. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerChoiceRemove",
+      "object": "makerChoiceRemove",
+      "workspace": "global",
+      "title": "Remove the choice",
+      "short": "Remove the choice.",
+      "what": "Takes this choice out of the question.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerChoiceRemove",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Remove the choice. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerChoiceText",
+      "object": "makerChoiceText",
+      "workspace": "global",
+      "title": "Choice",
+      "short": "What the learner can choose.",
+      "what": "The text of this choice on the card.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerChoiceText",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the choice. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerChoiceWhy",
+      "object": "makerChoiceWhy",
+      "workspace": "global",
+      "title": "Why not (choice)",
+      "short": "Why this choice is wrong.",
+      "what": "The text on the card when the learner takes this choice.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerChoiceWhy",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type what is wrong with it. Without it the card only asks to try again. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerQuizAnswer",
+      "object": "makerQuizAnswer",
+      "workspace": "global",
+      "title": "Right answer (number)",
+      "short": "The number that is right.",
+      "what": "The number the learner has to give.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerQuizAnswer",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a number, such as 3.14 or 2e-3. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerQuizTolerance",
+      "object": "makerQuizTolerance",
+      "workspace": "global",
+      "title": "Tolerance (quiz)",
+      "short": "How far off is still right.",
+      "what": "The largest difference from the right answer that still counts. The card shows it after ±.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerQuizTolerance",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a number above 0. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerQuizUnits",
+      "object": "makerQuizUnits",
+      "workspace": "global",
+      "title": "Units (quiz)",
+      "short": "The units of the answer.",
+      "what": "The units the card shows after the number. The learner may type them or leave them out.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerQuizUnits",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the units, or nothing for a plain number. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerWrongAdd",
+      "object": "makerWrongAdd",
+      "workspace": "global",
+      "title": "Add wrong answer",
+      "short": "Add a wrong answer to expect.",
+      "what": "Adds a wrong answer that the learner is likely to give, with its Why not.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerWrongAdd",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Add wrong answer, then type it and why it is wrong. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerWrongAnswer",
+      "object": "makerWrongAnswer",
+      "workspace": "global",
+      "title": "Wrong answer",
+      "short": "A wrong answer to expect.",
+      "what": "An answer that gets its own Why not. A number counts within the tolerance.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerWrongAnswer",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the wrong answer. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerWrongRemove",
+      "object": "makerWrongRemove",
+      "workspace": "global",
+      "title": "Remove the wrong answer",
+      "short": "Remove the wrong answer.",
+      "what": "Takes this wrong answer and its Why not out.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerWrongRemove",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Remove the wrong answer. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerWrongWhy",
+      "object": "makerWrongWhy",
+      "workspace": "global",
+      "title": "Why not (wrong answer)",
+      "short": "Why this answer is wrong.",
+      "what": "The text on the card when the learner gives this answer.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerWrongWhy",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type what is wrong with it. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerPlaceRight",
+      "object": "makerPlaceRight",
+      "workspace": "global",
+      "title": "Right place",
+      "short": "Where the learner has to click.",
+      "what": "The contact line, the free surface or the wall of the model in Evolve.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerPlaceRight",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose the place. The practice model must have it. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerPlaceWhy",
+      "object": "makerPlaceWhy",
+      "workspace": "global",
+      "title": "Why not (place)",
+      "short": "Why this place is wrong.",
+      "what": "The text on the card when the learner clicks this place.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerPlaceWhy",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type what the learner clicked instead. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerGapText",
+      "object": "makerGapText",
+      "workspace": "global",
+      "title": "Sentence",
+      "short": "The sentence with its gaps.",
+      "what": "The sentence or formula on the card. {gap1} is a field for the learner to fill in.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerGapText",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the sentence. Add gap puts a gap at the cursor. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerGapAdd",
+      "object": "makerGapAdd",
+      "workspace": "global",
+      "title": "Add gap",
+      "short": "Add a gap at the cursor.",
+      "what": "Puts a gap in the sentence, and its answers below.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerGapAdd",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Put the cursor where the gap goes, then choose Add gap. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerGapRemove",
+      "object": "makerGapRemove",
+      "workspace": "global",
+      "title": "Remove the gap",
+      "short": "Remove the gap.",
+      "what": "Takes the gap out of the sentence, with its answers.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerGapRemove",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Remove the gap. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerGapName",
+      "object": "makerGapName",
+      "workspace": "global",
+      "title": "Name in messages",
+      "short": "What the card calls the gap.",
+      "what": "The name in messages such as \"Radius is empty.\"",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerGapName",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a short name. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerGapAnswer",
+      "object": "makerGapAnswer",
+      "workspace": "global",
+      "title": "Right answer (gap)",
+      "short": "An answer that is right.",
+      "what": "Up to six answers that are all right. Whole numbers are compared as numbers.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerGapAnswer",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type an answer. The next line appears then. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerGapCapitals",
+      "object": "makerGapCapitals",
+      "workspace": "global",
+      "title": "Capital letters must match",
+      "short": "Whether capitals count.",
+      "what": "When it is on, Area and area are different answers.",
+      "sources": [
+        "gui/learn/makerquiz.cpp:makerGapCapitals",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "toggle",
+      "how": "Choose it to turn it on or off. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerPredictValue",
+      "object": "makerPredictValue",
+      "workspace": "global",
+      "title": "Value to predict",
+      "short": "The value the learner predicts.",
+      "what": "A value the engine publishes, compared before and after the run. The list shows what the open model has now.",
+      "sources": [
+        "gui/learn/makerpredict.cpp:makerPredictValue",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose a value. To use one of your practice model, open that model in Evolve first. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerPredictName",
+      "object": "makerPredictName",
+      "workspace": "global",
+      "title": "Name on the card (prediction)",
+      "short": "What the card calls the value.",
+      "what": "The name of the value in the text about the result.",
+      "sources": [
+        "gui/learn/makerpredict.cpp:makerPredictName",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a name. It is filled in when you choose a value. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerPredictQuestion",
+      "object": "makerPredictQuestion",
+      "workspace": "global",
+      "title": "Question (prediction)",
+      "short": "What the learner predicts.",
+      "what": "The question above the choices. Say what the learner will do.",
+      "sources": [
+        "gui/learn/makerpredict.cpp:makerPredictQuestion",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the question. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerPredictRun",
+      "object": "makerPredictRun",
+      "workspace": "global",
+      "title": "What the learner does (prediction)",
+      "short": "The action that is compared.",
+      "what": "The value is compared before and after this: a run, a single step or any command.",
+      "sources": [
+        "gui/learn/makerpredict.cpp:makerPredictRun",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose one. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerPredictChoice",
+      "object": "makerPredictChoice",
+      "workspace": "global",
+      "title": "Choices (prediction)",
+      "short": "A result the learner can expect.",
+      "what": "Which results the card offers: the value decreases, increases or stays the same.",
+      "sources": [
+        "gui/learn/makerpredict.cpp:makerPredictChoice",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "toggle",
+      "how": "Choose at least two. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerPredictWhy",
+      "object": "makerPredictWhy",
+      "workspace": "global",
+      "title": "Why (prediction)",
+      "short": "Why the run gives this result.",
+      "what": "The text on the card when the run gives this result. The result can also be one you did not offer.",
+      "sources": [
+        "gui/learn/makerpredict.cpp:makerPredictWhy",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the reason for each result. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerPredictDiscussion",
+      "object": "makerPredictDiscussion",
+      "workspace": "global",
+      "title": "After a wrong prediction",
+      "short": "What to think about next.",
+      "what": "The text on the card after a wrong prediction, before another try.",
+      "sources": [
+        "gui/learn/makerpredict.cpp:makerPredictDiscussion",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a hint that does not give the answer. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerPredictRetry",
+      "object": "makerPredictRetry",
+      "workspace": "global",
+      "title": "Another try starts",
+      "short": "The model of the next try.",
+      "what": "A fresh practice copy, or the model as the run left it.",
+      "sources": [
+        "gui/learn/makerpredict.cpp:makerPredictRetry",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose one. A fresh copy suits most predictions. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerPredictDigits",
+      "object": "makerPredictDigits",
+      "workspace": "global",
+      "title": "Digits compared",
+      "short": "When the value counts as the same.",
+      "what": "How many digits of the value are compared. A change in later digits counts as the same.",
+      "sources": [
+        "gui/learn/makerpredict.cpp:makerPredictDigits",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a number from 1 to 15, or go down to All. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.learnOpen",
       "object": "learnOpen",
       "workspace": "global",

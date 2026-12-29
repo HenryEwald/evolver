@@ -3,7 +3,9 @@
 #include <QComboBox>
 #include <QFontMetrics>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPlainTextEdit>
+#include <QVBoxLayout>
 
 namespace Learn {
 
@@ -35,6 +37,18 @@ inline QComboBox *combo(const QString &name)
     box->setMinimumContentsLength(12);
     box->setFocusPolicy(Qt::StrongFocus);
     return box;
+}
+
+// A field that already says it keeps its cursor.
+inline void fill(QLineEdit *e, const QString &t) { if (e->text() != t) e->setText(t); }
+inline void fill(QPlainTextEdit *e, const QString &t) { if (e->toPlainText() != t) e->setPlainText(t); }
+
+inline QVBoxLayout *plainColumn(QWidget *owner)
+{
+    auto column = new QVBoxLayout(owner);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(4);
+    return column;
 }
 
 } // namespace Learn

@@ -2,7 +2,8 @@
 // steps ordered and its About filled in; closing asks once; a copy of a bundled
 // tutorial can be started; and a draft left by a crash is offered. Task 40: one
 // step of each reading, action and tour kind is made by keyboard only. Task 41:
-// controls are picked on screen (verify_learnpick.cpp).
+// controls are picked on screen (verify_learnpick.cpp). Task 42: quizzes and a
+// prediction are made and played (verify_learnforms.cpp).
 #include "engine.h"
 #include "learn/learnpages.h"
 #include "learn/learnwindow.h"
@@ -12,6 +13,7 @@
 #include "learn/stepchoices.h"
 #include "shell.h"
 #include "tutorial/player.h"
+#include "verify_learnforms.h"
 #include "verify_learnpick.h"
 #include "verify_learnwalk.h"
 #include "verifycapture.h"
@@ -531,5 +533,6 @@ int verifyLearnMaker(Shell &shell, Engine &engine, const QString &directory)
     check(!maker->isVisible() && !dialog(), "a saved tutorial closes without a question");
     check(engine.stateValues.value("state_revision").toString() == commands && shell.designUndo.index() == designIndex, "the model and the design were not touched");
     verifyLearnPick(shell, engine, out, check);
+    verifyLearnForms(shell, engine, out, check);   // last: it plays, so the model changes
     return finish();
 }

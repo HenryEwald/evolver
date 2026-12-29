@@ -3,6 +3,7 @@
 #include "actions.h"
 #include "assist/chatpanel.h"
 #include "automation.h"
+#include "engine.h"
 #include "learn/index.h"
 #include "learn/learnpages.h"
 #include "learn/learnresults.h"
@@ -164,6 +165,7 @@ Learn::MakerDock *Shell::maker()
         pick.shapeAt = [this](const QPoint &global, QString *name, QRect *outline) { return designShapeAt(*this, global, name, outline); };
         makerDock->picker = new Learn::Picker(pick, makerDock);
         makerDock->picker->leaveOut = makerDock;
+        makerDock->published = [this] { return engine && engine->haveState ? engine->stateValues : QJsonObject(); };
         makerDock->saved = [this] { if (learnWindow && learnWindow->isVisible()) learnWindow->refreshPages(); };
         // A column of its own, so that the Inspector or Properties stays in view.
         addDockWidget(Qt::RightDockWidgetArea, makerDock, Qt::Horizontal);

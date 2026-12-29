@@ -2,9 +2,12 @@
 #include "learn/stepchoices.h"
 
 #include "help/controlhelp.h"
+#include "tutorial/exercise.h"
 #include "tutorial/lesson.h"
 
 #include <QHash>
+#include <QJsonArray>
+#include <QRegularExpression>
 #include <QSet>
 #include <algorithm>
 
@@ -120,6 +123,102 @@ QString doneText(const QString &event)
     if (!e) return event;
     QString text = e->description;
     return text.replace("the step's target", "the control").replace("the lesson's", "the tutorial's");
+}
+
+const QList<QuizKind> &quizKinds()
+{
+    static const QList<QuizKind> list = {{"single", "One right answer"}, {"multi", "Several right answers"}, {"numeric", "A number"},
+                                         {"hotspot", "Click a place"}, {"blank", "Fill in"}};
+    return list;
+}
+
+const QList<QuizKind> &quizPlaces()
+{
+    static const QList<QuizKind> list = {{"contact-line", "Contact line"}, {"free-surface", "Free surface"}, {"wall", "Wall"}};
+    return list;
+}
+
+QJsonObject quizAs(const QJsonObject &quiz, const QString &type)
+{
+    QJsonObject o{{"type", type}};
+    for (const char *key : {"question", "explanation", "in"})
+        if (quiz.contains(key)) o.insert(key, quiz.value(key));
+    const QString was = quiz.value("type").toString();
+    if (type == "single" || type == "multi") {
+        auto choices = quiz.value("choices").toArray();
+        while (choices.size() < 2) choices << QJsonObject{{"text", ""}};
+        bool one = false;
+        for (int i = 0; type == "single" && i < choices.size(); ++i) {   // the first right one stays right
+            auto c = choices[i].toObject();
+            if (!c.value("correct").toBool()) continue;
+            if (one) c.remove("correct");
+            one = true;
+            choices[i] = c;
+        }
+        o.insert("choices", choices);
+    } else if (type == was) {
+        return quiz;
+    } else if (type == "hotspot") {
+        QJsonArray regions;
+        for (const auto &p : quizPlaces()) regions << QJsonObject{{"id", p.type}};
+        o.insert("target", "evolve.viewport");
+        o.insert("regions", regions);
+    } else if (type == "blank") {
+        o.insert("text", "");
+        o.insert("blanks", QJsonArray());
+    }
+    return o;
+}
+
+QString gapsShown(const QString &text, const QStringList &ids)
+{
+    QString out = text;
+    for (const auto &id : ids) out.replace("{{blank:" + id + "}}", "{" + id + "}");
+    return out;
+}
+
+QString gapsStored(const QString &shown, const QStringList &ids)
+{
+    QString out = shown;
+    for (const auto &id : ids) out.replace("{" + id + "}", "{{blank:" + id + "}}");
+    return out;
+}
+
+QString valueLabel(const QString &path)
+{
+    if (path == "total_energy") return "Total energy";
+    if (path == "total_area") return "Total area";
+    static const QRegularExpression item("^(bodies|quantities|parameters)\\[([^\\]]+)\\]\\.(volume|pressure|value)$");
+    const auto m = item.match(path);
+    if (!m.hasMatch()) return path;
+    const QString list = m.captured(1), name = m.captured(2), what = m.captured(3);
+    if (list == "bodies" && what != "value") return (what == "volume" ? "Volume of body " : "Pressure of body ") + name;
+    if (list == "quantities" && what == "value") return "Quantity " + name;
+    if (list == "parameters" && what == "value") return "Parameter " + name;
+    return path;
+}
+
+QList<ValueChoice> publishedChoices(const QJsonObject &state)
+{
+    QList<ValueChoice> list;
+    const auto add = [&](const QString &path, bool always = false) {
+        const QString value = Tutorial::stateValue(state, path);
+        bool number = false;
+        value.toDouble(&number);
+        if (number || always) list << ValueChoice{path, valueLabel(path), number ? value : QString()};
+    };
+    add("total_energy", true);
+    add("total_area", true);
+    for (const auto b : state.value("bodies").toArray()) {
+        const QString at = "bodies[" + b.toObject().value("ordinal").toVariant().toString() + "]";
+        add(at + ".volume");
+        add(at + ".pressure");
+    }
+    for (const auto q : state.value("quantities").toArray()) add("quantities[" + q.toObject().value("name").toString() + "].value");
+    // The app keeps some of its own numbers in parameters.
+    for (const auto p : state.value("parameters").toArray())
+        if (const QString name = p.toObject().value("name").toString(); !name.startsWith("gui_")) add("parameters[" + name + "].value");
+    return list;
 }
 
 } // namespace Learn

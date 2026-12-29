@@ -1,8 +1,10 @@
 #pragma once
 // D-297 Task 40: what the maker offers for a step: the controls it can point at
 // and the ways it can be done. Pure logic: no widget, no engine.
+#include <QJsonObject>
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 namespace Learn {
 
@@ -30,5 +32,29 @@ struct DoneChoice {
 // The events that can complete an action step there, as plain sentences.
 QList<DoneChoice> doneChoices(const DoneContext &);
 QString doneText(const QString &event);   // the sentence of any event
+
+// The kinds of question, in the maker's words.
+struct QuizKind {
+    QString type, text;
+};
+const QList<QuizKind> &quizKinds();
+// `quiz` turned into another type: what both can hold stays, the rest goes, and
+// what the type fixes is added.
+QJsonObject quizAs(const QJsonObject &quiz, const QString &type);
+// The places a click in the Evolve view can mean.
+const QList<QuizKind> &quizPlaces();
+
+// The text of a fill-in question as the maker shows it, with {gap1} for the
+// file's {{blank:gap1}}. Only the gaps in `ids` count as such.
+QString gapsShown(const QString &text, const QStringList &ids);
+QString gapsStored(const QString &shown, const QStringList &ids);
+
+// The numbers the engine publishes in `state`, for a prediction. Energy and
+// area are always there; `value` is empty when there is none now.
+struct ValueChoice {
+    QString path, label, value;
+};
+QList<ValueChoice> publishedChoices(const QJsonObject &state);
+QString valueLabel(const QString &path);   // "Volume of body 1"; the path itself when it has no name
 
 } // namespace Learn
