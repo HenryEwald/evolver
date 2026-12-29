@@ -6475,6 +6475,22 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Status: open
 
+### FIX-481: Make it a Tube wall can clear the check and still leave the wall out of the model
+
+- Date: 2026-12-29
+- Build: branch claude/learn at 491f4383
+- Kind: broken
+- Class: product
+- Origin: Design checks
+- Tried: A sphere of radius 0.7 inside an extruded circle of radius 1 that is not a Tube wall, no gravity. Checks > Make it a Tube wall, then Apply and open Evolve.
+- Observed: `guard_missing` is gone, but the generated datafile has no constraint, so the surface can still pass through the wall. The generator only warns that the liquid does not touch the wall.
+- Expected: The wall holds the liquid, or Checks keeps saying that it does not.
+- Error text: the liquid Drop does not touch Tube, so Tube is not in the generated model
+- Workaround: use a starting shape on the Tube wall (Place fluid)
+- Session: Claude Code, 2026-12-29 (Learn Task 33)
+- Triage: `designChecks` skips a Tube wall when it looks for `guard_missing`; `generator.cpp` adds the guard only for a wall in contact. The guide `fix-wall` teaches the workaround and reads the constraint count.
+- Status: open
+
 ### FIX-480: Export STL can take seconds to read a small surface
 
 - Date: 2026-12-28

@@ -465,7 +465,7 @@ FixPage::FixPage(const Index &index, QWidget *parent) : QWidget(parent)
     auto column = pageColumn(this, "learnFix");
     const auto groups = sectionsOf(index, "fix");
     auto intro = new QLabel(groups.isEmpty() ? "There are no guides yet."
-                                             : "These guides work on the model you have open. Each one saves a checkpoint first.");
+                                             : "Start a guide on a practice copy, or on the model you have open, which is saved as a checkpoint first. A Design guide can undo its changes to your design.");
     intro->setObjectName("learnFixIntro");
     intro->setWordWrap(true);
     column->addWidget(intro);

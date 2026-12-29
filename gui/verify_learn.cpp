@@ -1168,7 +1168,7 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     }
 
     // Task 24: a notice offers the fix guide that fits its text. The guides are
-    // the check's own, as none is bundled yet.
+    // the check's own; the bundled ones are tried on the design check.
     {
         const QString unknown = "learn_route_undefined", other = "print vertex[9999].x", missing = out.filePath("no-such-model.fe");
         auto offered = [&](const QString &id, const QString &source, const QString &match) {
@@ -1306,8 +1306,16 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
         refreshDesignChecks(shell);
         settle();
         message = shell.findChild<QLabel *>("checkSelect_no_support");
+        if (message) emit message->linkActivated("guide");
+        check(message && openedGuide("fix-gen"), "the bundled guide for a blocked design opens from the same row");
+        const Learn::Index noGuides;
+        shell.fixGuides = &noGuides;
+        refreshDesignChecks(shell);
+        settle();
+        message = shell.findChild<QLabel *>("checkSelect_no_support");
         check(message && !message->text().contains("href='guide'") && message->contextMenuPolicy() == Qt::DefaultContextMenu,
               "without a guide the row is as before");
+        shell.fixGuides = nullptr;
 
         // Last, as it leaves no model: a load that fails is a load error.
         if (banner && offer) {

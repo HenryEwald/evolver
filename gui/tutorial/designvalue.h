@@ -9,6 +9,9 @@
 //   activeShape               the name of the only fluid shape that is not
 //                             suppressed (empty when there is none or several)
 //   features.NAME.suppressed  "true" or "false"
+//   checks.errors, .warnings  how many rows of that kind Design > Checks lists
+//   checks.CODE               how many rows have that code (guard_missing); 0
+//                             for a code that no check uses, too
 #include "fluid/fluiddesign.h"
 #include <QString>
 #include <optional>

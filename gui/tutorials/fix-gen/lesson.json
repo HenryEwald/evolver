@@ -1,0 +1,166 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "fix-gen",
+  "title": "A design will not generate",
+  "summary": "Usually Checks lists an error, and the first one is the place to start.",
+  "objective": "Find the check that blocks a design, clear it and generate the datafile.",
+  "requires": "Start opens a practice design, or uses your open one. If your Design document has unsaved changes, you are asked before the practice copy opens. The last step replaces the live model.",
+  "result": "A design without errors, and its datafile in the engine.",
+  "category": "fix",
+  "group": "Design",
+  "icon": "octagon-x",
+  "level": "basic",
+  "minutes": 3,
+  "skills": [
+    "fix-design-errors"
+  ],
+  "tools": [
+    "design.checks",
+    "design.designChecksChip"
+  ],
+  "runs_on": [
+    "practice",
+    "own"
+  ],
+  "offer_on": [
+    {
+      "source": "design-check",
+      "match": "^Too big for a drop here"
+    },
+    {
+      "source": "design-check",
+      "match": "^Starting shape is outside the wall"
+    },
+    {
+      "source": "design-check",
+      "match": "^Choose the wall this fluid sits in"
+    },
+    {
+      "source": "design-check",
+      "match": "^Only one starting shape can solve at a time"
+    },
+    {
+      "source": "design-check",
+      "match": "^Contact line would cross from face to face"
+    },
+    {
+      "source": "design-check",
+      "match": "^Profile too concave for a level-set wall"
+    },
+    {
+      "source": "design-check",
+      "match": "^A face can be a wall, constraint, pinned edge or boundary curve"
+    },
+    {
+      "source": "design-check",
+      "match": " has no support under gravity"
+    }
+  ],
+  "practice": {
+    "design": "too-big.evfd"
+  },
+  "modules": [
+    "open",
+    "which",
+    "fix",
+    "confirm",
+    "recap"
+  ],
+  "library": {
+    "open": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.designChecksChip",
+      "complete": "target.activated",
+      "title": "Find the reason",
+      "text": "Is this your symptom: Generate says to fix the design checks first, and no datafile appears? Choose the checks count in the status bar. It opens the Checks list.",
+      "hints": [
+        "The count is at the right end of the status bar, at the bottom of the window.",
+        "Checks is also in the Inspect group of the DESIGN tab."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#design-checks",
+        "label": "User guide: Checks"
+      },
+      "success": "Errors in the list: {value:design:checks.errors}. Warnings: {value:design:checks.warnings}."
+    },
+    "which": {
+      "kind": "quiz",
+      "workspace": "Design",
+      "target": "control:design.designChecksChip",
+      "title": "Know what blocks",
+      "text": "Each row has a mark for its kind: error, warning or information.",
+      "manual": {
+        "page": "../gui/user-guide.html#design-checks",
+        "label": "User guide: Checks"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "Which rows stop the program from generating a datafile?",
+        "choices": [
+          {
+            "text": "Only the errors.",
+            "correct": true
+          },
+          {
+            "text": "Errors and warnings.",
+            "feedback": "A warning is passed on with the generated study, but it does not stop it."
+          },
+          {
+            "text": "Every row.",
+            "feedback": "Information rows only tell you something about the model."
+          }
+        ],
+        "explanation": "Clear the errors first and one at a time, because one fault can hide another or cause it."
+      }
+    },
+    "fix": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "control:design.designChecksChip",
+      "title": "Change one thing",
+      "text": "Take the first error. If its row has a button, choose it; otherwise choose the message to select the feature, and change it in Properties. Repeat until no error is left.\n\nIn the practice design the drop is wider than its tube, so the button changes it to a plug.",
+      "hints": [
+        "In the practice design, choose Change shape to Plug.",
+        "If the list is hidden, choose the checks count in the status bar again.",
+        "A change you do not want is one Undo in Design."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#design-checks",
+        "label": "User guide: Checks"
+      },
+      "try": {
+        "goal": "A design with no error in Checks.",
+        "criteria": [
+          {
+            "label": "Errors in Checks",
+            "value": "design:checks.errors",
+            "equals": 0,
+            "tolerance": 0,
+            "wrong": "Checks still lists {value} error(s). Take the first one in the list."
+          }
+        ]
+      },
+      "success": "No error is left. The list was computed again after your change, so it describes the design as it is now."
+    },
+    "confirm": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "title": "Confirm that it generates",
+      "text": "Choose Apply and open Evolve. The program generates the datafile and loads it into the engine.",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon.",
+        "If it is refused, open Checks again and clear the next error."
+      ],
+      "success": "The engine holds the generated surface, with {value:counts.facets} facets. The design generates again."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "The design generates",
+      "text": "You opened Checks, cleared the errors and confirmed the result in the engine. If a warning says that the surface can pass through a wall, the guide Liquid passes through a wall is next."
+    }
+  }
+}

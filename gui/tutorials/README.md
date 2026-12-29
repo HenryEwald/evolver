@@ -342,7 +342,9 @@ that is not published, or a body volume the engine marks as not current, gives
   `design:parameters.AR` reads the expression as typed and
   `design:parameterValues.AR` reads its numeric value using the Design evaluator.
   `design:activeShape` reads the only unsuppressed starting shape and
-  `design:features.NAME.suppressed` reads a feature's state. Results of the panels:
+  `design:features.NAME.suppressed` reads a feature's state. `design:checks.errors`,
+  `design:checks.warnings` and `design:checks.CODE` count the rows of Design's
+  Checks. Results of the panels:
   `design:limitSearch.*`, `design:limitFamily.*` and `design:sequence.*`, listed
   in `gui/tutorial/designvalue.h`. Give `text` to
   compare a string.

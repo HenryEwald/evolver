@@ -18,5 +18,6 @@
 {"learn-own", verifyLearnOwn, Serial, Cube, Verify},
 {"learn-walk-current", verifyLearnWalkCurrent, Serial, Cube, Verify},
 {"learn-walk-split", verifyLearnWalkSplit, Serial, Cube, Verify},
+{"learn-walk-first", verifyLearnWalkFirst, Serial, Cube, Verify},
 {"viewer", verifyViewer, Parallel, NoModel, Preference},
 {"early-fixes", verifyEarlyFixes, Parallel, Cube, Verify},

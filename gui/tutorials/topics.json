@@ -27,7 +27,9 @@
     "export-stl": "You can export one body as a closed STL with its unit.",
     "find-limit": "You can bracket a limit with a search and say what the bracket shows.",
     "run-study-family": "You can run a study family and tell a bracketed case from an unresolved one.",
-    "play-sequence": "You can play saved surfaces and compare their mean curvature."
+    "play-sequence": "You can play saved surfaces and compare their mean curvature.",
+    "fix-design-errors": "You can find why a design will not generate and clear the error.",
+    "fix-wall-crossing": "You can tell a missing wall constraint from a mesh that is too coarse near a curved wall."
   },
   "synonyms": [
     ["wetting", "wettability", "contact angle"],

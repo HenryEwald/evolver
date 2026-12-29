@@ -42,4 +42,8 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/cavity/lesson.json
     tutorials/cavity/empty.evfd
     tutorials/cavity/box.stl
-    tutorials/cavity/leak.stl)
+    tutorials/cavity/leak.stl
+    tutorials/fix-gen/lesson.json
+    tutorials/fix-gen/too-big.evfd
+    tutorials/fix-wall/lesson.json
+    tutorials/fix-wall/unguarded.evfd)

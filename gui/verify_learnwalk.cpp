@@ -47,7 +47,10 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
+#include <QStyle>
+#include <QStyleOptionViewItem>
 #include <QToolButton>
+#include <QTreeWidget>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScrollArea>
@@ -514,6 +517,29 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
             if (!ok) *why = target + " is not in the menu of its folded group";
         } else if (ok) QTest::mouseClick(b, Qt::LeftButton);
         else *why = target + " is not a button that can be clicked now";
+    } else if (op.contains("press")) {
+        // A button that depends on the model, such as a check's fix, has no catalog entry.
+        const QString object = op.value("press").toString();
+        auto *b = shell.findChild<QAbstractButton *>(object);
+        ok = b && b->isVisible() && b->isEnabled() && !b->visibleRegion().isEmpty();
+        if (ok) QTest::mouseClick(b, Qt::LeftButton);
+        else *why = object + " is not a button that can be clicked now";
+    } else if (op.contains("row")) {
+        // A row of the Design browser by its text; "tick" clicks its check box.
+        const QString text = op.value("row").toString();
+        auto *tree = shell.findChild<QTreeWidget *>("designTree");
+        const auto rows = tree && tree->isVisible() ? tree->findItems(text, Qt::MatchExactly | Qt::MatchRecursive) : QList<QTreeWidgetItem *>();
+        ok = rows.size() == 1;
+        if (ok) {
+            tree->scrollToItem(rows.first());
+            const QRect at = tree->visualItemRect(rows.first());
+            QStyleOptionViewItem o;
+            o.initFrom(tree);
+            o.rect = at;
+            o.features = QStyleOptionViewItem::HasCheckIndicator;
+            const QRect box = tree->style()->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &o, tree);
+            QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, op.value("tick").toBool() ? box.center() : QPoint(at.center().x(), at.center().y()));
+        } else *why = QString("%1 browser rows read \"%2\"").arg(rows.size()).arg(text);
     } else if (op.contains("type")) {
         // The keys a learner presses: a value set by code commits nothing.
         const QString target = op.value("type").toString();
@@ -742,4 +768,10 @@ int verifyLearnWalkCurrent(Shell &shell, Engine &engine, const QString &director
 int verifyLearnWalkSplit(Shell &shell, Engine &engine, const QString &directory)
 {
     return walkLessons(shell, engine, directory, {"tank-form", "cavity", "mesh-target", "spin", "export-solid", "sequences", "limit", "study-family"});
+}
+
+// The tutorials and fix guides of the first content batch (Tasks 29 to 36).
+int verifyLearnWalkFirst(Shell &shell, Engine &engine, const QString &directory)
+{
+    return walkLessons(shell, engine, directory, {"fix-gen", "fix-wall"});
 }

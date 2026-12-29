@@ -1,5 +1,6 @@
 // Guided tutorials: Design document values for try-it criteria (see designvalue.h).
 #include "tutorial/designvalue.h"
+#include "fluid/designchecks.h"
 #include "fluid/evaluator.h"
 
 namespace Tutorial {
@@ -17,6 +18,14 @@ std::optional<QString> designValue(const Fluid::FluidDesign &design, const QStri
             break;
         }
         return std::nullopt;
+    }
+    if (path.startsWith(QLatin1String("checks."))) {
+        const QString what = path.mid(7);
+        int count = 0;
+        for (const auto &c : Fluid::designChecks(design))
+            count += what == "errors" ? c.severity == Fluid::DesignCheck::Error
+                     : what == "warnings" ? c.severity == Fluid::DesignCheck::Warning : c.code == what;
+        return QString::number(count);
     }
     if (path == "activeShape") {
         // Template 17 keeps one starting shape active (End drop); the others are suppressed.

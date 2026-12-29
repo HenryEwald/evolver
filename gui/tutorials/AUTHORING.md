@@ -111,6 +111,8 @@ and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 | --- | --- |
 | `{"act": ID, "value": V}` | Operates a help catalog control. `action` is optional |
 | `{"click": TARGET}` | Clicks a target whose catalog entry has no `act` |
+| `{"press": OBJECT}` | Clicks a button by its object name, for one without a catalog entry, such as `checkFix_CODE` in Checks |
+| `{"row": TEXT}` | Clicks a row of the Design browser; `"tick": true` clicks its check box |
 | `{"type": TARGET, "text": TEXT}` | Types into a field and presses Enter, which `target.changed` needs |
 | `{"console": TEXT}` | Types a command into the console |
 | `{"open": "practice"}` | Chooses the practice model in File > Open recent |

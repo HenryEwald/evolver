@@ -10,7 +10,7 @@ Native Windows Qt desktop application with a C engine; not a web project.
 - Budgets: one brief per task; read source in batches of at most 600 lines; keep each tool output under 12,000 tokens (prefer 4,000); send build and route logs to a file, then show errors and the last 40 lines.
 - Working records live in `.sdd/learn/` (local, excluded from git by `task-brief.ps1`). Evidence goes to `planning/gui/validation/learn/`.
 - Branch `claude/learn` from `main`, in the worktree `../evolver-learn`. Files that belong to other work stay untouched. No merge, push, publish, install or uninstall.
-- Stop for the user after Tasks 20, 28, 36, 49 and 66. Approval is never inferred from elapsed time.
+- The stops for the user after Tasks 28, 36, 49 and 66 are lifted: on 2026-12-29 the user wrote "You are free to progress until the end of the plan". Task 20 was approved before. Still record the evidence each card asks for.
 - Fix-ledger rule: anything found broken outside the card's scope goes to `planning/gui/fix-ledger.md` and the report's "Recorded for fixing".
 
 ## Controller prompt
@@ -24,8 +24,7 @@ You coordinate planning/gui/2026-12-27-learn-plan.md. For task N:
 5. If the reviewer finds blocking issues, send them back once; a second
    failure stops for the user.
 6. Copy the report's "Recorded for fixing" list into your session summary.
-Stop after Tasks 20, 28, 36, 49 and 66 for the user. Show the evidence the
-card asks for and wait for an answer.
+Do not stop for approval (lifted 2026-12-29). Keep the evidence the card asks for.
 ```
 
 ## Implementer prompt

@@ -14,3 +14,4 @@ int verifyLearnReview(Shell &, Engine &, const QString &directory);   // --verif
 int verifyLearnOwn(Shell &, Engine &, const QString &directory);   // --verify-learn-own (verify_learnown.cpp)
 int verifyLearnWalkCurrent(Shell &, Engine &, const QString &directory);   // --verify-learn-walk-current
 int verifyLearnWalkSplit(Shell &, Engine &, const QString &directory);   // --verify-learn-walk-split
+int verifyLearnWalkFirst(Shell &, Engine &, const QString &directory);   // --verify-learn-walk-first

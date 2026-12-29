@@ -159,6 +159,7 @@ learn-review
 learn-own
 learn-walk-current
 learn-walk-split
+learn-walk-first
 motion
 ui-sweep
 control-help
