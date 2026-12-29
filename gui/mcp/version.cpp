@@ -1,7 +1,7 @@
 #include "version.h"
 namespace Mcp {
 QString serverVersion() { return QStringLiteral("0.2.0"); }
-QString catalogVersion() { return QStringLiteral("1.70.0"); }
+QString catalogVersion() { return QStringLiteral("1.71.0"); }
 
 QStringList instructionGuides()
 {
@@ -23,6 +23,8 @@ QString serverInstructions()
         "Automation; default ask). \"explain\" allows no change. \"ask\" requires ui_plan_propose and approval. Then use "
         "ui_act, design_edit or action_run so the user sees each step. Never complete a tutorial step or press Check "
         "answer.\n"
+        "Learning: when the user wants to learn a tool or task, call learn_search with one to three key words and read evolver://guide/tutorials before "
+        "you write an explanation or a tutorial.\n"
         "Broken things: when a tool, control or feature fails or cannot be used, call issue_record right away, then "
         "continue or stop. Before you finish, call session_summary; it lists every recorded issue under \"Recorded for "
         "fixing\".\n"

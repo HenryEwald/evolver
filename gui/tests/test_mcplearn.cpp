@@ -375,6 +375,12 @@ UNIT_SUITE(mcpLessonDraft)
     u.check(live.structured.value("passes").toBool() && live.structured.value("not_checked").toArray().isEmpty(), "with a window all is checked: " + show(live));
     u.check(run(headless, lessonOf(predict, "evolve-predict")).structured.value("count") == 0, "practice by the id of a bundled tutorial");
     u.check(run(headless, lessonOf(predict, "own")).structured.value("count") == 0, "practice on the user's own work");
+    // Task 54: the example in the agent guide is one that passes, as the guide says.
+    QFile guide(":/agent-guides/tutorials.md");
+    u.check(guide.open(QIODevice::ReadOnly | QIODevice::Text), "the guide for tutorials opens");
+    const auto example = QJsonDocument::fromJson(QString::fromUtf8(guide.readAll()).section("```json", 1, 1).section("```", 0, 0).toUtf8()).object();
+    const auto shown = run(headless, example);
+    u.check(!example.isEmpty() && shown.structured.value("count") == 0, "the guide's example has no problem and no advice: " + show(shown));
     Learn::Draft draft;
     bool refused = true;
     u.check(agentDraft(lessonOf(predict, "evolve-predict"), {}, &draft, &refused).isEmpty() && !refused && draft.files().size() == 1

@@ -6475,6 +6475,34 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Status: open
 
+### FIX-496: manual_lookup does not find the user guide sections that control help names
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 54
+- Kind: broken
+- Class: product
+- Origin: agent trial, "how do I turn my drop into something I can 3D print?"
+- Tried: `ui_describe` of `design.stlExport_save`, then `manual_lookup` with its manual link: `../gui/user-guide.html#stl-export`, `user-guide.html#stl-export`, `stl`.
+- Observed: "no manual section for ..." each time.
+- Expected: the section that the help entry links to.
+- Workaround: `learn_search` finds the tutorial and the controls.
+- Session: Claude Code, 2026-12-29 (Learn Task 54)
+- Status: open
+
+### FIX-495: Tutorials cannot write their files in test mode
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 53
+- Kind: broken
+- Class: product
+- Origin: agent trial in a test profile
+- Tried: `lesson_offer` with a lesson that passes, in a window started with `--test-mode`.
+- Observed: "the tutorial could not be written: Test mode writes only inside the test profile". The tutorials folder was the user's own, outside the profile.
+- Expected: practice copies, the library and offers are kept in the profile.
+- Workaround: none
+- Session: Claude Code, 2026-12-29 (Learn Task 54)
+- Status: fixed in Learn Task 54 (`gui/main.cpp`, route `test-mode` check); [trial](validation/learn/agent-trial.md)
+
 ### FIX-494: The copies of a test stay open in the Editor
 
 - Date: 2026-12-29

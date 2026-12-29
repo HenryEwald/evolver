@@ -3139,6 +3139,9 @@ buttons of Learn and the coach card. `tutorial_state` has `offer` with `state`
 last one. One that is not saved goes with End chat, Revoke or a disconnect, or when
 the tutorial is closed if it is open then. Suite `mcpLessonOffer`, route `learn-agent`.
 
+`doc/agent/tutorials.md` (`evolver://guide/tutorials`) tells an agent when to use
+these and how to make a lesson. Its example lesson is checked in `mcpLessonDraft`.
+
 Attached changes follow the Agent dock level. Explain blocks document changes,
 engine commands and writes. Ask requires one approved step per invocation,
 including repeated calls. Send the complete arguments in each step and add
