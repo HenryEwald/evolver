@@ -23,6 +23,12 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/sketch.json
     tutorials/solid.json
     tutorials/params.json
+    tutorials/fluid.json
+    tutorials/loads.json
+    tutorials/cad.json
+    tutorials/fixtures/ring.evfd
+    tutorials/fixtures/01-sessile-drop.evfd
+    tutorials/drum.step
     tutorials/fixtures/square.evfd
     tutorials/fixtures/05-plate-bridge.evfd
     tutorials/fixtures/two-bubbles.fe

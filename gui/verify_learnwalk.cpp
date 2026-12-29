@@ -343,6 +343,7 @@ void Walk::expect(const QString &name, QJsonObject values)
             return readPlace(place, &text) && (place.startsWith("field:") ? text == wanted : text.contains(wanted));
         }, 20000);
         if (t.elapsed() > 1000) note(QString("%1 took %2 s").arg(place).arg(t.elapsed() / 1000.0, 0, 'f', 1));
+        if (ok && place.startsWith("label:")) note(place + " measured " + text.left(300));
         check(ok, QString("%1: %2 holds \"%3\"").arg(name, place, wanted) + (ok ? QString() : ", but reads \"" + text.left(200) + "\""));
     }
     if (values.isEmpty()) return;
@@ -422,6 +423,9 @@ bool Walk::answer(const Step &s, const QJsonValue &value, QString *why)
             field->setFocus();
             field->clear();
             QTest::keyClicks(field, it->toVariant().toString());
+            if (s.quiz.type == "numeric")
+                note(QString("Numeric answer: measured %1, wanted %2 within %3")
+                     .arg(field->text()).arg(s.quiz.answer, 0, 'g', 16).arg(s.quiz.tolerance));
         }
     } else {
         // The choices by their text, so reordering them cannot change the answer.
@@ -465,6 +469,10 @@ bool Walk::edit(const QJsonObject &o, QString *why)
 bool Walk::operate(int index, const QJsonObject &op, QString *why)
 {
     const Step &s = session().lesson().steps[index];
+    if (op.contains("expect")) {
+        expect(s.instanceId, op.value("expect").toObject());
+        return true;
+    }
     if (op.contains("wait")) {
         const QString event = op.value("wait").toString();
         const int limit = int(1000 * op.value("seconds").toDouble(30));
@@ -671,17 +679,26 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
     } else if (op.contains("type")) {
         // The keys a learner presses: a value set by code commits nothing.
         const QString target = op.value("type").toString();
-        auto *field = player->resolve(target);
-        auto *line = qobject_cast<QLineEdit *>(field);
-        if (!line && qobject_cast<QAbstractSpinBox *>(field)) line = field->findChild<QLineEdit *>();
-        ok = line && line->isVisible() && line->isEnabled() && !line->isReadOnly();
+        // Properties shows the field of a row a moment after the row is clicked.
+        QLineEdit *line = nullptr;
+        QElapsedTimer shown;
+        shown.start();
+        ok = wait([&] {
+            auto *field = player->resolve(target);
+            line = qobject_cast<QLineEdit *>(field);
+            if (!line && qobject_cast<QAbstractSpinBox *>(field)) line = field->findChild<QLineEdit *>();
+            return line && line->isVisible() && line->isEnabled() && !line->isReadOnly();
+        }, 5000);
+        if (shown.elapsed() > 20) note(QString("%1 waited %2 ms").arg(target).arg(shown.elapsed()));
         if (ok) {
             line->setFocus();
             line->selectAll();
             QTest::keyClicks(line, op.value("text").toString());
             QTest::keyClick(line, Qt::Key_Return);
         } else {
-            *why = target + " is not a field that can be typed in now";
+            auto *tree = shell.findChild<QTreeWidget *>("designTree");
+            *why = target + " is not a field that can be typed in now"
+                + (tree && tree->currentItem() ? ", the selected row is " + tree->currentItem()->text(0) : QString());
         }
     } else if (op.contains("console")) {
         auto *input = shell.findChild<QLineEdit *>("consoleInput");
@@ -958,5 +975,5 @@ int verifyLearnWalkEvolve(Shell &shell, Engine &engine, const QString &directory
 
 int verifyLearnWalkDesign(Shell &shell, Engine &engine, const QString &directory)
 {
-    return walkLessons(shell, engine, directory, {"sketch", "solid", "params"});
+    return walkLessons(shell, engine, directory, {"sketch", "solid", "params", "fluid", "loads", "cad"});
 }

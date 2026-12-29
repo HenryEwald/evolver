@@ -194,6 +194,9 @@ QString valueLabel(const QString &path)
     if (path.startsWith("counts.")) return "Number of " + path.mid(7);
     static const QHash<QString, QString> design{{"activeShape", "Active fluid shape"}, {"checks.errors", "Errors in Checks"},
         {"closedProfiles", "Closed profiles"}, {"openChains", "Open chains"},
+        {"convertedWalls", "Converted walls"},
+        {"stepReferences", "STEP references in mm"}, {"uniformGravity", "Uniform gravity"},
+        {"accelerationModel", "Acceleration field"},
         {"extrusions", "Solid extrusions"}, {"revolutions", "Solid revolutions"},
         {"checks.warnings", "Warnings in Checks"}, {"report.state", "Results report"},
         {"stability.verdict", "Stability verdict"}, {"stability.negative", "Negative eigenvalues"}, {"stability.lowest", "Lowest eigenvalue"},
@@ -206,6 +209,8 @@ QString valueLabel(const QString &path)
         {"sequence.frames", "Sequence frames"}, {"sequence.missing", "Sequence frames missing"}, {"sequence.curvature", "Mean curvature of the frame"}};
     if (path.startsWith("design:")) {
         const QString what = path.mid(7);
+        if (what.startsWith("liquid.")) return "Liquid in " + what.mid(7);
+        if (what.startsWith("wallAngle.")) return "Wall angle in degrees for " + what.mid(10);
         if (what.startsWith("parameterValues.")) return "Design parameter " + what.mid(16);
         if (what.startsWith("parameters.")) return "Expression of design parameter " + what.mid(11);
         if (what.startsWith("features.") && what.endsWith(".suppressed")) return what.mid(9, what.size() - 20) + " suppressed";
@@ -280,7 +285,7 @@ QList<ValueChoice> goalChoices(const QJsonObject &state, const QStringList &desi
 
 bool isCount(const QString &path)
 {
-    static const QRegularExpression count("^(counts\\.\\w+|space_dimension|design:(closedProfiles|openChains|extrusions|revolutions|checks\\.\\w+|stability\\.(negative|mode)|limitFamily\\.(cases|bracketed|unresolved)|sequence\\.(frames|missing)))$");
+    static const QRegularExpression count("^(counts\\.\\w+|space_dimension|design:(convertedWalls|stepReferences|closedProfiles|openChains|extrusions|revolutions|checks\\.\\w+|stability\\.(negative|mode)|limitFamily\\.(cases|bracketed|unresolved)|sequence\\.(frames|missing)))$");
     return count.match(path).hasMatch();
 }
 

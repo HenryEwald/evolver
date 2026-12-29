@@ -375,6 +375,12 @@ that is not published, or a body volume the engine marks as not current, gives
   `design:openChains` and `design:closedProfiles` count sketch chains and regions.
   `design:extrusions` and `design:revolutions` count unsuppressed solids made
   from closed profiles with positive volume.
+  `design:liquid.NAME` reads the fluid assigned to an active liquid feature.
+  `design:wallAngle.WALL.FLUID` evaluates the wall contact angle in degrees.
+  `design:uniformGravity` reads the enabled gravity magnitude and
+  `design:accelerationModel` reads the field selection.
+  `design:stepReferences` counts STEP references in millimetres and
+  `design:convertedWalls` counts active walls linked to a reference.
   `design:activeShape` reads the only unsuppressed starting shape and
   `design:features.NAME.suppressed` reads a feature's state. `design:checks.errors`,
   `design:checks.warnings` and `design:checks.CODE` count the rows of Design's

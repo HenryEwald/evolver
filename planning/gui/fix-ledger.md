@@ -6475,6 +6475,22 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Status: open
 
+### FIX-502: ui_act cannot select the orbital gravity gradient radio button
+
+- Date: 2026-12-29
+- Build: claude/learn, ed4319c0 with Task 59 lessons
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Open Fluid setup on the sessile drop and use the catalogued select action for design.accelerationModel_gradient.
+- Observed: The action fails with "design.accelerationModel_gradient is a QRadioButton, which ui_act cannot select in".
+- Expected: The advertised action selects Orbital gravity gradient.
+- Workaround: Click the radio button. The Learn walk uses its press operation.
+- Session: Codex, 2026-12-29 (Learn Task 59)
+- Evidence: [Task 59](validation/learn/task-59.txt), run 20261229-155417-e0924509 check 73.
+- Triage: open
+- Status: Reported
+
 ### FIX-501: learn-walk-evolve sometimes misses the refinement after Redo
 
 - Date: 2026-12-29

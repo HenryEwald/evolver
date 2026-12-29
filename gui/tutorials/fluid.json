@@ -1,0 +1,122 @@
+{
+  "category": "tool",
+  "format_version": 3,
+  "group": "Set up physics",
+  "icon": "ruler",
+  "id": "fluid",
+  "kind": "evolver-tutorial",
+  "level": "basic",
+  "library": {
+    "start": {
+      "card": {
+        "placement": "below"
+      },
+      "complete": "continue",
+      "kind": "read",
+      "manual": {
+        "label": "Fluid roles",
+        "page": "../gui/user-guide.html#fluid-roles"
+      },
+      "target": "design.browser",
+      "text": "Tank supplies the wall. Ring is a solid with the Ghost role, so it marks a possible starting shape without adding any liquid. Water and air are already in Fluid setup.",
+      "title": "Find the empty region",
+      "workspace": "Design"
+    },
+    "place": {
+      "card": {
+        "placement": "below"
+      },
+      "hints": [
+        "Select the revolved Ring, leaving Tank as a wall."
+      ],
+      "kind": "try",
+      "manual": {
+        "label": "Fluid roles",
+        "page": "../gui/user-guide.html#fluid-roles"
+      },
+      "success": "The ring now holds water, with air as the ambient fluid.",
+      "target": "design.browser",
+      "text": "Select Ring in the Browser. Choose Liquid to use that volume as the starting body of water.",
+      "title": "Give Ring the Liquid role",
+      "try": {
+        "criteria": [
+          {
+            "label": "Liquid in Ring",
+            "source": "Tank ring design, Water and Air in Fluid setup",
+            "text": "Water",
+            "value": "design:liquid.Ring",
+            "wrong": "Select the revolved Ring, leaving Tank as a wall."
+          }
+        ],
+        "goal": "Give Ring the Liquid role."
+      },
+      "workspace": "Design"
+    },
+    "angle": {
+      "card": {
+        "placement": "below"
+      },
+      "hints": [
+        "In the practice design, Water / Tank uses theta, initially 45 degrees."
+      ],
+      "kind": "try",
+      "manual": {
+        "label": "Fluid roles",
+        "page": "../gui/user-guide.html#fluid-roles"
+      },
+      "success": "The wall energy depends on the cosine of this angle. You set the wetting condition here. The interface still needs a solve to settle.",
+      "target": "design.browser",
+      "text": "In the Browser select theta under Parameters. Enter 60 in Expression and press Enter.",
+      "title": "Set the wall angle to 60 degrees",
+      "try": {
+        "criteria": [
+          {
+            "equals": 60,
+            "label": "Contact angle in degrees",
+            "source": "Collicott, chapter 4, wetting energy. Water / Tank uses theta in the ring design.",
+            "tolerance": 0,
+            "value": "design:wallAngle.Tank.Water",
+            "wrong": "In the practice design, Water / Tank uses theta, initially 45 degrees."
+          }
+        ],
+        "goal": "Set the wall angle to 60 degrees."
+      },
+      "workspace": "Design"
+    },
+    "recap": {
+      "kind": "recap",
+      "text": "You placed water and set the wall condition. Next, Gravity, tide and Bond number compares gravity with surface tension.",
+      "title": "What you made"
+    }
+  },
+  "minutes": 8,
+  "modules": [
+    "start",
+    "place",
+    "angle",
+    "recap"
+  ],
+  "objective": "Assign the liquid region and change the water contact angle at the tank.",
+  "practice": {
+    "design": "fixtures/ring.evfd"
+  },
+  "prerequisites": [
+    "design-tour"
+  ],
+  "requires": "Start opens a practice copy in Design. You are asked first if you have unsaved edits. The live model stays unchanged.",
+  "result": "A ring of water with a specified wall angle.",
+  "runs_on": [
+    "practice"
+  ],
+  "skills": [
+    "assign-liquid"
+  ],
+  "summary": "Put water in a ring around a tank wall.",
+  "title": "Place fluid and set contact angles",
+  "tools": [
+    "design.browser",
+    "design.role_liquid",
+    "design.properties",
+    "design.show_fluid_setup"
+  ]
+}

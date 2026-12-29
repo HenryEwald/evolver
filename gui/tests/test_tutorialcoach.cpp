@@ -849,6 +849,36 @@ UNIT_SUITE(tutorialValues)
 UNIT_SUITE(tutorialDesignValues)
 {
     Fluid::FluidDesign drawing;
+    Fluid::ReferenceBody ref;
+    ref.id = "ref";
+    ref.source.format = "step";
+    ref.source.units = "mm";
+    drawing.references << ref;
+    Fluid::Feature wall;
+    wall.role = Fluid::Role::Wall;
+    wall.link.reference = ref.id;
+    drawing.features << wall;
+    u.check(designValue(drawing, "stepReferences") == QString("1") &&
+            designValue(drawing, "convertedWalls") == QString("1"), "a STEP part and its linked wall count separately");
+    drawing.references.clear();
+    u.check(designValue(drawing, "convertedWalls") == QString("0"), "a missing reference cannot count as a conversion");
+    drawing.features.clear();
+    auto ring = Fluid::loadTemplate(":/tutorials/fixtures/ring.evfd", nullptr);
+    u.check(ring && designValue(*ring, "liquid.Ring") == QString() &&
+            designValue(*ring, "wallAngle.Tank.Water") == QString("45"), "the practice ring starts empty at 45 degrees");
+    if (ring) {
+        ring->features.first().role = Fluid::Role::Liquid;
+        ring->angles.first().degrees = "2*30";
+        u.check(designValue(*ring, "liquid.Ring") == QString("Water") &&
+                designValue(*ring, "wallAngle.Tank.Water") == QString("60"), "read the assigned fluid and evaluated wall field");
+    }
+    drawing.gravity.enabled = true;
+    drawing.gravity.magnitude = "5";
+    u.check(designValue(drawing, "uniformGravity") == QString("5"), "the enabled uniform load is readable");
+    drawing.gravity.enabled = false;
+    drawing.acceleration.model = "gradient";
+    u.check(!designValue(drawing, "uniformGravity") && designValue(drawing, "accelerationModel") == QString("gradient"),
+            "gradient alone has no uniform load");
     Fluid::Sketch outline;
     outline.points = {{0, 0, 0}, {1, 2, 0}, {2, 1, 1}};
     const auto side = [](int i) {
