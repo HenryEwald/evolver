@@ -1,0 +1,295 @@
+{
+ "format_version": 3,
+ "kind": "evolver-tutorial",
+ "id": "quantities",
+ "title": "Named quantities and methods",
+ "summary": "Measure a drop and write its gravity as named integrals.",
+ "objective": "Declare a named quantity that measures and one that adds energy, and check the second against the built-in gravity.",
+ "requires": "Start opens a practice datafile in the Editor. A later step applies it, which replaces the live model.",
+ "result": "A drop whose weight is an integral of your own, equal to the built-in gravity.",
+ "category": "tool",
+ "group": "Physics by hand",
+ "icon": "sigma",
+ "level": "advanced",
+ "minutes": 12,
+ "skills": [
+  "declare-quantities"
+ ],
+ "tools": [
+  "editor.applyOpenEvolve",
+  "editor.ribbon_editor_quantity"
+ ],
+ "prerequisites": [
+  "constraints"
+ ],
+ "modules": [
+  "kinds",
+  "declare",
+  "apply",
+  "solve",
+  "swap",
+  "recap"
+ ],
+ "library": {
+  "kinds": {
+   "kind": "quiz",
+   "workspace": "Editor",
+   "title": "Three uses of a quantity",
+   "text": "A named quantity is an integral with a name. Its kind says what the engine does with the value: energy adds it to the energy, fixed holds it at a target, info_only reports it.",
+   "hints": [
+    "Which kind leaves the shape alone?"
+   ],
+   "manual": {
+    "page": "quants.htm#named quantities",
+    "label": "named quantities"
+   },
+   "quiz": {
+    "type": "single",
+    "question": "You want to read the wet area under a drop and leave its shape alone. Which kind?",
+    "choices": [
+     {
+      "text": "info_only",
+      "correct": true
+     },
+     {
+      "text": "fixed",
+      "feedback": "This holds the wet area at a target, and so changes the shape."
+     },
+     {
+      "text": "energy",
+      "feedback": "This makes wet area cost energy, as a contact angle does, and so changes the shape."
+     }
+    ],
+    "explanation": "You can change an info_only quantity into a fixed one later, with fix and its name."
+   }
+  },
+  "declare": {
+   "kind": "blank",
+   "workspace": "Editor",
+   "target": "editor.problems",
+   "card": {
+    "placement": "above"
+   },
+   "complete": "exercise.passed",
+   "title": "Declare two quantities",
+   "text": "Complete contact_area: its kind, and the method that integrates a vector along edges. Then complete q3 of weight. Gravity is the integral of z over the volume, and the engine sees only the surface, so q3 must be a function whose z derivative is z. Choose Check answer.",
+   "annotations": [
+    {
+     "target": "blank:kind",
+     "label": "Kind",
+     "text": "It measures only."
+    },
+    {
+     "target": "blank:method",
+     "label": "Method",
+     "text": "What is integrated, and over which elements."
+    },
+    {
+     "target": "blank:weight",
+     "label": "Vertical component",
+     "text": "Its z derivative must be z."
+    }
+   ],
+   "hints": [
+    "The contact line is made of edges, and −y dx is a vector integrand.",
+    "By the divergence theorem the volume integral of z is the flux of (0, 0, F) out of the surface, where dF/dz = z."
+   ],
+   "manual": {
+    "page": "quants.htm#facet_vector_integral",
+    "label": "facet_vector_integral"
+   },
+   "exercise": {
+    "document": "fixtures/quantities.fe",
+    "explanation": "The block is 1.5 high with a base of 1: its wet area is 1 and its weight energy is 1.5²/2 = 1.125.",
+    "blanks": [
+     {
+      "id": "kind",
+      "label": "Kind of contact_area",
+      "choices": [
+       "energy",
+       "fixed",
+       "info_only"
+      ],
+      "check": {
+       "type": "token",
+       "accept": [
+        "info_only"
+       ]
+      },
+      "feedback": [
+       {
+        "answer": "energy",
+        "text": "This would add the wet area to the energy."
+       },
+       {
+        "answer": "fixed",
+        "text": "This would hold the wet area at a target."
+       }
+      ],
+      "solution": "info_only"
+     },
+     {
+      "id": "method",
+      "label": "Method of contact_area",
+      "choices": [
+       "edge_scalar_integral",
+       "edge_vector_integral",
+       "facet_vector_integral"
+      ],
+      "check": {
+       "type": "token",
+       "accept": [
+        "edge_vector_integral"
+       ]
+      },
+      "feedback": [
+       {
+        "answer": "edge_scalar_integral",
+        "text": "A scalar integral multiplies by the length of the edge. It does not know dx."
+       },
+       {
+        "answer": "facet_vector_integral",
+        "text": "The contact line is made of edges, not facets."
+       }
+      ],
+      "solution": "edge_vector_integral"
+     },
+     {
+      "id": "weight",
+      "label": "Vertical component of weight",
+      "check": {
+       "type": "engine"
+      },
+      "feedback": [
+       {
+        "answer": "z",
+        "text": "The z derivative of z is 1, so this gives the volume."
+       },
+       {
+        "answer": "z^2",
+        "text": "The z derivative of z^2 is 2 z, twice too much."
+       }
+      ],
+      "solution": "z^2/2"
+     }
+    ],
+    "engine": [
+     {
+      "value": "quantities[contact_area].value",
+      "equals": 1,
+      "tolerance": 1e-09,
+      "wrong": "The engine reads a contact_area of {value}. The base of the block is 1."
+     },
+     {
+      "value": "quantities[weight].value",
+      "equals": 1.125,
+      "tolerance": 1e-09,
+      "blank": "weight",
+      "wrong": "The engine reads a weight of {value}. The volume integral of z over the block is 1.125."
+     }
+    ]
+   },
+   "success": "Edges 1 to 4 name contact_area, so only they count. weight uses global_method, so it takes every facet."
+  },
+  "apply": {
+   "kind": "action",
+   "workspace": "Editor",
+   "target": "editor.applyOpenEvolve",
+   "complete": "evolve.appliedPracticeShown",
+   "title": "Load your datafile",
+   "text": "Choose Apply and open Evolve. This replaces the live model with your file.",
+   "success": "Before the first run contact_area reads {value:quantities[contact_area].value|4} and weight {value:quantities[weight].value|4}."
+  },
+  "solve": {
+   "kind": "try",
+   "workspace": "Evolve",
+   "target": "control:evolve.consoleInput",
+   "text": "In Console, send r; g 5 three times, then solve. At the step limit send solve again, until it says converged. Then send Q, which reports both quantities, and by_hand := total_energy.",
+   "title": "Let your gravity act",
+   "hints": [
+    "Send r; g 5; r; g 5; r; g 5; solve on one line, then solve once more, Q, and by_hand := total_energy.",
+    "A run needs only what enters the energy, so it does not update an info_only quantity. Q does, and so does print contact_area.value."
+   ],
+   "solution": "r; g 5; r; g 5; r; g 5; solve; solve; Q; by_hand := total_energy",
+   "manual": {
+    "page": "quants.htm#named quantities",
+    "label": "named quantities"
+   },
+   "success": "The wet area is {value:quantities[contact_area].value|4}. Without gravity the half sphere has 2.515, so the weight makes the drop broader.",
+   "try": {
+    "goal": "A drop in balance, and its energy kept in by_hand.",
+    "criteria": [
+     {
+      "label": "Balance of surface, weight and pressure",
+      "value": "(2*total_energy+2*quantities[weight].value)/(3*bodies[1].pressure*bodies[1].volume)",
+      "equals": 1,
+      "tolerance": 0.002,
+      "source": "scaling all lengths at balance: 2 (surface energy) + 4 (weight energy) = 3 pV",
+      "wrong": "The ratio is {value} and must be 1. The drop is not in balance yet: solve again."
+     },
+     {
+      "label": "Wet area",
+      "value": "quantities[contact_area].value",
+      "above": 2.55,
+      "source": "half sphere without gravity: πR² = 2.515",
+      "wrong": "contact_area reads {value}, but the drop is broader than that. Send Q to bring it up to date."
+     },
+     {
+      "label": "Kept energy",
+      "value": "parameters[by_hand].value-total_energy",
+      "equals": 0,
+      "tolerance": 1e-09,
+      "wrong": "by_hand differs from the energy by {value}. Send by_hand := total_energy after the solve."
+     }
+    ]
+   }
+  },
+  "swap": {
+   "kind": "try",
+   "workspace": "Evolve",
+   "target": "control:evolve.consoleInput",
+   "text": "Now let the built-in gravity do the same work. Send weight.modulus := 0 to turn your quantity off, then G 1 for the built-in gravity, and solve until it converges.",
+   "title": "Compare with the built-in gravity",
+   "hints": [
+    "The modulus multiplies a quantity, so 0 turns it off.",
+    "Send the three commands one after the other: weight.modulus := 0, then G 1, then solve."
+   ],
+   "solution": "weight.modulus := 0\nG 1\nsolve",
+   "manual": {
+    "page": "quants.htm#quantity modulus",
+    "label": "the modulus"
+   },
+   "success": "By hand {value:parameters[by_hand].value|4}, built in {value:total_energy|4}. The body has density 1, so both are the same integral.",
+   "try": {
+    "goal": "The same energy with weight turned off.",
+    "criteria": [
+     {
+      "label": "weight is off",
+      "value": "quantities[weight].value",
+      "equals": 0,
+      "tolerance": 1e-12,
+      "wrong": "weight still adds {value}. Send weight.modulus := 0."
+     },
+     {
+      "label": "Solved",
+      "event": "engine.commandSucceeded",
+      "command": "\\bsolve\\b",
+      "wrong": "Send solve after G 1."
+     },
+     {
+      "label": "Difference in energy",
+      "value": "total_energy-parameters[by_hand].value",
+      "equals": 0,
+      "tolerance": 0.001,
+      "wrong": "The energies differ by {value}. Is the built-in gravity 1, and the surface solved?"
+     }
+    ]
+   }
+  },
+  "recap": {
+   "kind": "recap",
+   "title": "Integrals with a name",
+   "text": "You measured with info_only and added an energy of your own, then checked it against a result you trust. Use the same check for any energy that you write by hand. Next, Console commands and scripts turns such steps into a procedure."
+  }
+ }
+}

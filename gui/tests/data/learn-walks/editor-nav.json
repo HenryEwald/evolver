@@ -1,0 +1,91 @@
+{
+ "lesson": "editor-nav",
+ "steps": {
+  "editor": {
+   "do": [
+    {
+     "click": "workspace.editor"
+    }
+   ]
+  },
+  "source": {
+   "do": [
+    {
+     "click": "control:editor.ideOpenLiveSource"
+    },
+    {
+     "answer": 5
+    }
+   ],
+   "expect": {
+    "shown:ideOpenLiveSource": "no"
+   }
+  },
+  "outline": {
+   "do": [
+    {
+     "click": "control:editor.ideActivity_Outline"
+    }
+   ]
+  },
+  "procedure": {
+   "before": [
+    {
+     "answer": -2
+    }
+   ],
+   "do": [
+    {
+     "outline": "gogo3"
+    },
+    {
+     "answer": 5
+    }
+   ],
+   "expect": {
+    "shown:ideOutline": "yes, enabled"
+   }
+  },
+  "math": {
+   "do": [
+    {
+     "menu": "ideMathMode_preview",
+     "in": "ideMathMode"
+    },
+    {
+     "outline": "constraint 1"
+    },
+    {
+     "answer": "x3 = 0"
+    }
+   ],
+   "expect": {
+    "checked:ideMathMode_preview": "on"
+   }
+  },
+  "find": {
+   "before": [
+    {
+     "answer": 4
+    }
+   ],
+   "do": [
+    {
+     "click": "control:editor.ribbon_editor_find"
+    },
+    {
+     "type": "control:editor.ideFindText",
+     "text": "no_refine"
+    },
+    {
+     "expect": {
+      "label:ideFindCount": "of 5"
+     }
+    },
+    {
+     "answer": 5
+    }
+   ]
+  }
+ }
+}

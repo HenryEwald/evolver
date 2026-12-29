@@ -6475,6 +6475,22 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Status: open
 
+### FIX-506: recalc leaves an info_only quantity at its old value in the published state
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 61
+- Kind: broken
+- Class: engine
+- Origin: D-297 Task 61
+- Tried: a datafile with an info_only edge_vector_integral quantity; r; g 5; solve; recalc
+- Observed: quantities[contact_area].value still reads 1, the value at load, after the solve and after recalc. The real value is 2.81.
+- Expected: After recalc (and the Inspector's Recalculate) every published quantity is current, or it is marked as old.
+- Error text: none
+- Workaround: Q, or print contact_area.value, updates it. The tutorial quantities teaches Q.
+- Session: Claude Code, 2026-12-29 (Learn Task 61)
+- Triage: calc_energy() evaluates Q_ENERGY quantities only (src/calcforc.c); Q runs calc_content(Q_INFO|Q_ENERGY|Q_FIXED) (src/command.c). Not checked: what the Inspector says about the value after Recalculate.
+- Status: Reproduced
+
 ### FIX-505: Suite learnPackage fails on the sample paths in the lessons export and console
 
 - Date: 2026-12-29

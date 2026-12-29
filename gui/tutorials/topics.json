@@ -7,6 +7,9 @@
     "fix": ["Evolve", "Editor", "Design"]
   },
   "skills": {
+    "navigate-datafile": "You can find a parameter, a procedure and every use of a word in a long datafile.",
+    "write-wall-integrals": "You can write the energy and content integrals of a wall and check them on a known shape.",
+    "declare-quantities": "You can declare a named quantity that measures or adds energy and check its value.",
     "sweep-parameter": "You can sweep a design parameter and check the ends against a known shape.",
     "read-report-sources": "You can read a solve report and tell engine values, formulas and estimates apart.",
     "regime-map": "You can map which starting shape exists and which has the least energy.",
@@ -127,8 +130,8 @@
       "id": "files",
       "title": "Datafiles by hand",
       "summary": "Read, repair and write the engine's own language.",
-      "lessons": ["editor-first-datafile", "editor-repair", "console"],
-      "planned": ["editor-nav", "constraints", "quantities"]
+      "lessons": ["editor-first-datafile", "editor-repair", "editor-nav", "constraints", "quantities", "console"],
+      "planned": []
     },
     {
       "id": "limits",

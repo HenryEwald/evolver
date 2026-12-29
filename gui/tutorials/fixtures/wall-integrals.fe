@@ -1,0 +1,55 @@
+// wall-integrals.fe: practice copy for "Write constraints and energy integrals".
+// A drop on a horizontal plane at z = plane, as in fe/mound.fe. The wet part of
+// the plane has no facets: constraint 1 supplies its energy and its volume.
+
+PARAMETER angle = 60     // contact angle inside the liquid, degrees
+PARAMETER plane = 0.5    // height of the plane
+
+gravity_constant 0
+
+#define WALLT  (-cos(angle*pi/180))   // energy of one unit of wet area
+
+constraint 1   /* the plane */
+formula: z = plane
+energy:        /* integrated along the contact line */
+e1: {{blank:energy}}
+e2: 0
+e3: 0
+content:       /* the same for the volume of the body */
+c1: {{blank:content}}
+c2: 0
+c3: 0
+
+vertices
+1  -0.5 -0.5 plane      constraint 1
+2   0.5 -0.5 plane      constraint 1
+3   0.5  0.5 plane      constraint 1
+4  -0.5  0.5 plane      constraint 1
+5  -0.5 -0.5 plane + 1
+6   0.5 -0.5 plane + 1
+7   0.5  0.5 plane + 1
+8  -0.5  0.5 plane + 1
+
+edges  /* 1 to 4 are the contact line, counter-clockwise seen from above */
+1   1 2   constraint 1
+2   2 3   constraint 1
+3   3 4   constraint 1
+4   4 1   constraint 1
+5   5 6
+6   6 7
+7   7 8
+8   8 5
+9   1 5
+10  2 6
+11  3 7
+12  4 8
+
+faces  /* four sides and the top; the bottom, on the plane, is left out */
+1   1 10 -5  -9
+2   2 11 -6 -10
+3   3 12 -7 -11
+4   4  9 -8 -12
+5   5  6  7   8
+
+bodies
+1   1 2 3 4 5   volume 1

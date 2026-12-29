@@ -1,0 +1,192 @@
+{
+ "format_version": 3,
+ "kind": "evolver-tutorial",
+ "id": "editor-nav",
+ "title": "Outline, math view and find",
+ "summary": "Find your way in a long datafile.",
+ "objective": "Go to any part of a datafile and read its formulas.",
+ "requires": "Start replaces the current model with a practice copy and reads its source in the Editor. You change nothing in it.",
+ "result": "You can find a parameter, a procedure and every use of a word in a file you did not write.",
+ "category": "tool",
+ "group": "Datafiles",
+ "icon": "file-text",
+ "level": "basic",
+ "minutes": 6,
+ "skills": [
+  "navigate-datafile"
+ ],
+ "tools": [
+  "editor.ideActivity_Outline",
+  "editor.ribbon_editor_math",
+  "editor.ribbon_editor_find",
+  "editor.ideOpenLiveSource"
+ ],
+ "practice": {
+  "model": "fixtures/mound.fe"
+ },
+ "modules": [
+  "editor",
+  "source",
+  "outline",
+  "procedure",
+  "math",
+  "find",
+  "recap"
+ ],
+ "library": {
+  "editor": {
+   "kind": "action",
+   "target": "workspace.editor",
+   "complete": "workspace.Editor",
+   "title": "Go to the Editor",
+   "text": "The model in Evolve is a drop on a table, read from the datafile mound.fe. Choose Editor to read that file.",
+   "success": "The Editor shows text. The model in Evolve stays as it is until you apply a file."
+  },
+  "source": {
+   "kind": "quiz",
+   "workspace": "Editor",
+   "annotations": [
+    {
+     "target": "control:editor.ideOpenLiveSource",
+     "label": "Open live source",
+     "text": "Opens the file behind the model."
+    }
+   ],
+   "title": "Open the source of the model",
+   "text": "Choose Open live source, above the text. If mound.fe is open already, click its tab.",
+   "hints": [
+    "The line numbers are on the left of the text. Look for the word PARAMETER."
+   ],
+   "manual": {
+    "page": "datafile.htm",
+    "label": "the datafile"
+   },
+   "quiz": {
+    "type": "numeric",
+    "question": "On which line is the parameter angle declared?",
+    "answer": 5,
+    "tolerance": 0.1,
+    "feedback": [
+     {
+      "value": 9,
+      "text": "Line 9 uses angle. The declaration begins with PARAMETER."
+     }
+    ],
+    "explanation": "Line 5 declares angle, in degrees. You can change a parameter later without editing the file."
+   }
+  },
+  "outline": {
+   "kind": "action",
+   "workspace": "Editor",
+   "target": "control:editor.ideActivity_Outline",
+   "complete": "target.activated",
+   "title": "Show the outline",
+   "text": "Choose Outline in the bar on the left. It lists the sections of the file and what each one declares.",
+   "success": "A click on a row goes to its line. The row of the line you are in is selected."
+  },
+  "procedure": {
+   "kind": "quiz",
+   "workspace": "Editor",
+   "target": "control:editor.ideActivity_Outline",
+   "title": "Go to a procedure",
+   "text": "In Outline, find gogo3 near the end and click it. Read the line it takes you to: G sets the strength of gravity.",
+   "hints": [
+    "The procedures are in the read section, the last one in Outline. Open its row if it is folded."
+   ],
+   "manual": {
+    "page": "single.htm#G",
+    "label": "G"
+   },
+   "quiz": {
+    "type": "numeric",
+    "question": "Which gravity does gogo3 set?",
+    "answer": 5,
+    "tolerance": 0.01,
+    "feedback": [
+     {
+      "value": -2,
+      "text": "That is gogo4, where the drop hangs."
+     },
+     {
+      "value": -5,
+      "text": "That is gogo5, where the drop falls off."
+     },
+     {
+      "value": 90,
+      "text": "That is the contact angle. Gravity follows the letter G."
+     }
+    ],
+    "explanation": "gogo3 runs the drop with gravity 5. The outline took you there without scrolling."
+   }
+  },
+  "math": {
+   "kind": "quiz",
+   "workspace": "Editor",
+   "target": "control:editor.ribbon_editor_math",
+   "title": "Read a formula as math",
+   "text": "Choose Math, then Rendered, raw at caret. Click constraint 1 in Outline: line 12 now draws a formula. Click in that line to see the plain text again.",
+   "hints": [
+    "The formula under the caret is always plain text. Click in line 12 and read it."
+   ],
+   "manual": {
+    "page": "constrnt.htm#level set constraints",
+    "label": "level set constraints"
+   },
+   "quiz": {
+    "type": "single",
+    "question": "Line 12 draws x₃ = 0, the table top. What does the datafile hold there?",
+    "choices": [
+     {
+      "text": "x3 = 0",
+      "correct": true
+     },
+     {
+      "text": "z = 0",
+      "feedback": "That means the same, but it is not what the file says. Click in line 12."
+     },
+     {
+      "text": "x^3 = 0",
+      "feedback": "A power is drawn above the line. This 3 is below it: the third coordinate."
+     }
+    ],
+    "explanation": "x3 is the third coordinate, and z is another name for it. The math view changes only how the file looks."
+   }
+  },
+  "find": {
+   "kind": "quiz",
+   "workspace": "Editor",
+   "target": "control:editor.ribbon_editor_find",
+   "title": "Find every use of a word",
+   "text": "Choose Find and type no_refine. The find bar counts the matches, and F3 goes to the next one.",
+   "hints": [
+    "The count is beside the find field."
+   ],
+   "manual": {
+    "page": "datafile.htm#edges section",
+    "label": "the edges section"
+   },
+   "quiz": {
+    "type": "numeric",
+    "question": "How many times does no_refine occur?",
+    "answer": 5,
+    "tolerance": 0.1,
+    "feedback": [
+     {
+      "value": 4,
+      "text": "Four edges have it. Press F3 again: a face has it too."
+     },
+     {
+      "value": 1,
+      "text": "The count reads \"1 of\" the total. Take the total."
+     }
+    ],
+    "explanation": "Four edges and one face have it. They draw the table, and refining leaves them alone."
+   }
+  },
+  "recap": {
+   "kind": "recap",
+   "title": "Any file, any place",
+   "text": "You opened the source of a model, went to a procedure through Outline, read a formula and counted a word. Next, Complete a cube datafile has you write a part yourself."
+  }
+ }
+}

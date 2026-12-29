@@ -29,6 +29,12 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/sweep.json
     tutorials/results.json
     tutorials/regime.json
+    tutorials/editor-nav.json
+    tutorials/constraints.json
+    tutorials/quantities.json
+    tutorials/fixtures/mound.fe
+    tutorials/fixtures/wall-integrals.fe
+    tutorials/fixtures/quantities.fe
     tutorials/fixtures/bubble-in-tank.evfd
     tutorials/fixtures/flattened-tube.evfd
     tutorials/fixtures/ring.evfd

@@ -1,0 +1,109 @@
+{
+ "lesson": "quantities",
+ "steps": {
+  "kinds": {
+   "before": [
+    {
+     "answer": "fixed"
+    }
+   ],
+   "do": [
+    {
+     "answer": "info_only"
+    }
+   ]
+  },
+  "declare": {
+   "before": [
+    {
+     "answer": {
+      "kind": "info_only",
+      "method": "edge_vector_integral",
+      "weight": "z"
+     }
+    }
+   ],
+   "do": [
+    {
+     "answer": {
+      "weight": "0.5*z*z"
+     }
+    }
+   ]
+  },
+  "apply": {
+   "do": [
+    {
+     "click": "editor.applyOpenEvolve"
+    }
+   ],
+   "expect": {}
+  },
+  "solve": {
+   "before": [
+    {
+     "console": "by_hand := 1"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    }
+   ],
+   "do": [
+    {
+     "console": "r; g 5; r; g 5; r; g 5; solve"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "solve"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "Q"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "by_hand := total_energy"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    }
+   ]
+  },
+  "swap": {
+   "before": [
+    {
+     "console": "weight.modulus := 0"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "solve"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    }
+   ],
+   "do": [
+    {
+     "console": "G 1"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "solve"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    }
+   ]
+  }
+ }
+}

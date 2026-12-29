@@ -56,6 +56,7 @@
 #include <QStyle>
 #include <QStyleOptionViewItem>
 #include <QToolButton>
+#include <QTreeView>
 #include <QTreeWidget>
 #include <QPointer>
 #include <QPushButton>
@@ -615,6 +616,22 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
             list->scrollToItem(rows.first());
             QTest::mouseClick(list->viewport(), Qt::LeftButton, {}, list->visualItemRect(rows.first()).center());
         } else *why = "no visible row reads \"" + text + "\"";
+    } else if (op.contains("outline")) {
+        // A row of the Editor's outline, by a part of its text.
+        const QString text = op.value("outline").toString();
+        auto *tree = qobject_cast<QTreeView *>(visibleObject(shell, "ideOutline"));
+        QModelIndex row;
+        if (tree) {
+            const auto found = tree->model()->match(tree->model()->index(0, 0), Qt::DisplayRole, text, 1, Qt::MatchContains | Qt::MatchRecursive);
+            if (!found.isEmpty()) row = found.first();
+        }
+        ok = row.isValid();
+        if (ok) {
+            tree->scrollTo(row);   // opens the rows above it
+            QTest::qWait(50);
+            note("outline row " + row.data().toString());
+            QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(row).center());
+        } else *why = "no outline row reads \"" + text + "\"";
     } else if (op.contains("sketchPoint")) {
         auto *view = shell.viewport;
         const auto offset = op.value("sketchPoint").toArray();
@@ -1044,4 +1061,11 @@ int verifyLearnWalkDesign(Shell &shell, Engine &engine, const QString &directory
 int verifyLearnWalkStudy(Shell &shell, Engine &engine, const QString &directory)
 {
     return walkLessons(shell, engine, directory, {"sweep", "results", "regime"});
+}
+
+// Datafiles by hand. The walk of `constraints` also compares the gradient of
+// the learner's integrands with a finite difference of the energy.
+int verifyLearnWalkEditor(Shell &shell, Engine &engine, const QString &directory)
+{
+    return walkLessons(shell, engine, directory, {"editor-nav", "constraints", "quantities"});
 }

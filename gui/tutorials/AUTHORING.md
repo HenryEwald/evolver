@@ -38,6 +38,8 @@ prerequisites and practice source of each planned lesson.
 - Do not follow one `read` step with two more. Use a `tour` or an `action`.
 - Any catalogued control can be a target as `control:ID`. If it is in a dialog,
   the step's own text says how to open the dialog (FIX-477).
+- Do not target a control that the work itself hides, as Open live source: the card
+  then offers Show target in place of Next. Use an annotation on it.
 - A ribbon button can be a target. When its group is folded into one button, the
   ring is on that button; say in a hint which command to choose in its menu.
 
@@ -118,6 +120,7 @@ and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 | `{"expect": {"label:OBJECT": TEXT}}` | Checks a reading during a step, before a dialog closes |
 | `{"menu": OBJECT, "in": MENU}` | Chooses an action by its object name in a menu, given by object name or by its title in the menu bar, such as `modelRedo` in `modelHistoryMenu`. `"dialog": TEXT` types into the dialog it opens and accepts it |
 | `{"list": OBJECT, "text": TEXT}` | Clicks the first row of a list that contains TEXT |
+| `{"outline": TEXT}` | Clicks the first row of the Editor's outline that contains TEXT |
 | `{"pick": TYPE}` | Clicks in the viewport until a `facet`, `edge` or `vertex` is selected |
 | `{"tab": TEXT}` | Clicks a tab, by its text |
 | `{"row": TEXT}` | Clicks a row of the Design browser; `"tick": true` clicks its check box |

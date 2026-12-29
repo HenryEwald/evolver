@@ -3217,7 +3217,7 @@ shell reports: workspace switches, a command sent and its outcome, and Apply and
 open Evolve. It sends no engine command. Start opens a practice copy through
 `Shell::openModel`, so the copy is recorded in History like any other open.
 
-- Bundled lessons: 52, listed in `tutorials/files.cmake` and compiled in as
+- Bundled lessons: 55, listed in `tutorials/files.cmake` and compiled in as
   `:/tutorials/...` resources. `tutorials/topics.json` gives their order.
   Several use the shared modules in `tutorials/common.json`.
 - Progress is stored per lesson in the GUI settings (`tutorials/progress/<id>`)
@@ -3430,6 +3430,9 @@ switches to the dock.
   `--verify-learn-walk-study <directory>` (serial) runs a fill sweep of four
   cases, reads a solve report and runs a regime map of two shapes, about a
   minute and a half in all.
+  `--verify-learn-walk-editor <directory>` (serial) finds places in a datafile,
+  writes the wall integrals of a drop and two named quantities. It compares
+  the energy with exact shapes and its gradient with a finite difference.
   `tutorials/AUTHORING.md` tells how to write a lesson and
   its walk file.
 
