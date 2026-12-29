@@ -10,6 +10,7 @@
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLocale>
 #include <QProgressBar>
 #include <QScrollArea>
 #include <QTimer>
@@ -492,13 +493,12 @@ void FixPage::refresh()
 MinePage::MinePage(QWidget *parent) : QWidget(parent)
 {
     auto column = pageColumn(this, "learnMine");
-    none_ = new QWidget;
+    none_ = new QLabel("You have no tutorials of your own yet.");
     none_->setObjectName("learnMineNone");
-    auto empty = new QVBoxLayout(none_);
-    empty->setContentsMargins(0, 14, 0, 0);
-    empty->setSpacing(10);
-    empty->addWidget(new QLabel("You have no tutorials of your own yet."));
+    none_->setContentsMargins(0, 14, 0, 0);
+    column->addWidget(none_);
     auto row = new QHBoxLayout;
+    row->setContentsMargins(0, 8, 0, 0);
     row->setSpacing(8);
     make_ = new EnterButton("Make one");
     make_->setObjectName("learnMineMake");
@@ -511,8 +511,7 @@ MinePage::MinePage(QWidget *parent) : QWidget(parent)
     connect(ask_, &QPushButton::clicked, this, [this] { if (askAgent) askAgent(); });
     row->addWidget(ask_);
     row->addStretch();
-    empty->addLayout(row);
-    column->addWidget(none_);
+    column->addLayout(row);
     list_ = new QWidget;
     auto rows = new QVBoxLayout(list_);
     rows->setContentsMargins(0, 8, 0, 0);
@@ -530,17 +529,22 @@ MinePage::MinePage(QWidget *parent) : QWidget(parent)
 void MinePage::refresh()
 {
     entries_ = libraryEntries(folder ? folder() : QString(), bundled());
+    unfinished_ = unfinished ? unfinished() : QList<Library::Unfinished>();
+    kept_ = kept ? kept() : QList<Autosave::Left>();
     // Rows are kept while they say the same, so a progress change leaves the focus alone.
     QStringList shown;
     for (const auto &e : std::as_const(entries_))
         shown << e.id << e.path << e.title << e.summary << e.level << facts(e) << e.contentVersion << e.stepIds << QString();
+    for (const auto &u : std::as_const(unfinished_)) shown << u.entry.path << u.entry.title << u.reason << QString();
+    for (const auto &k : std::as_const(kept_)) shown << k.file << k.savedAt.toString(Qt::ISODateWithMs) << QString();
     if (shown != shown_) {
         shown_ = shown;
         build();
     }
     for (auto row : std::as_const(rows_)) row->refresh();
-    none_->setVisible(entries_.isEmpty());
-    list_->setVisible(!entries_.isEmpty());
+    const bool empty = entries_.isEmpty() && unfinished_.isEmpty() && kept_.isEmpty();
+    none_->setVisible(empty);
+    list_->setVisible(!empty);
     make_->setVisible(bool(make));
     showAgent();
 }
@@ -552,6 +556,48 @@ void MinePage::build()
         item->widget()->hide();
         item->widget()->deleteLater();   // its own click may have led here
         delete item;
+    }
+    // A line of text with buttons, for what cannot be started.
+    const auto note = [this](const QString &name, const QString &title, const QString &text) {
+        auto line = new Panel;
+        line->setObjectName(name);
+        auto side = new QHBoxLayout(line);
+        side->setContentsMargins(12, 8, 8, 8);
+        side->setSpacing(6);
+        auto words = new QVBoxLayout;
+        words->setSpacing(2);
+        auto head = new QLabel(title), below = new QLabel(text);
+        below->setProperty("mutedNote", true);
+        for (auto label : {head, below}) {
+            label->setTextFormat(Qt::PlainText);
+            label->setWordWrap(true);
+            words->addWidget(label);
+        }
+        side->addLayout(words, 1);
+        list_->layout()->addWidget(line);
+        return side;
+    };
+    const auto button = [this](QHBoxLayout *side, const QString &name, const QString &text, const QString &role, const QString &icon,
+                               const QString &title, std::function<void()> run) {
+        auto b = new EnterButton(text);
+        b->setObjectName(name);
+        b->setAccessibleName(text + " " + title);
+        Theme::setRole(b, role, icon);
+        connect(b, &QPushButton::clicked, this, run);
+        side->addWidget(b);
+    };
+    const auto named = [](const QString &title) { return title.trimmed().isEmpty() ? QString("Untitled") : title; };
+    for (const auto &k : std::as_const(kept_)) {
+        const QString title = named(k.title);
+        auto side = note("learnMineKept", "Unsaved draft: " + title,
+                         "Kept from " + QLocale().toString(k.savedAt.toLocalTime(), QLocale::ShortFormat) + ", when the program stopped.");
+        button(side, "learnMineRecover", "Open", "primary", "pencil", title, [this, file = k.file] { if (recover) recover(QString(file)); });
+        button(side, "learnMineDiscard", "Discard", "caution", "trash-2", title, [this, file = k.file] { if (discardKept) discardKept(QString(file)); });
+    }
+    for (int i = 0; i < unfinished_.size(); ++i) {
+        const QString title = named(unfinished_[i].entry.title);
+        auto side = note("learnMineUnfinished", title, "Not finished: " + unfinished_[i].reason);
+        if (edit) button(side, "learnMineEdit", "Edit", "command", "pencil", title, [this, i] { edit(Entry(unfinished_[i].entry)); });
     }
     for (int i = 0; i < entries_.size(); ++i) {
         const Entry &e = entries_[i];
@@ -571,14 +617,14 @@ void MinePage::build()
             button->setObjectName(a.name);
             button->setAccessibleName(a.text + " " + e.title);
             Theme::setRole(button, a.role, a.icon);
-            connect(button, &QPushButton::clicked, this, [this, run = a.run, i] { run(entries_[i]); });
+            connect(button, &QPushButton::clicked, this, [this, run = a.run, i] { run(Entry(entries_[i])); });
             side->addWidget(button);
         }
         list_->layout()->addWidget(line);
     }
 }
 
-void MinePage::showAgent() { ask_->setVisible(askAgent && agentAttached && agentAttached()); }
+void MinePage::showAgent() { ask_->setVisible(!none_->isHidden() && askAgent && agentAttached && agentAttached()); }
 
 void MinePage::showEvent(QShowEvent *event)
 {

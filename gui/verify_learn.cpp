@@ -557,8 +557,8 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     auto noneYet = minePage->findChild<QWidget *>("learnMineNone");
     auto make = minePage->findChild<QPushButton *>("learnMineMake"), ask = minePage->findChild<QPushButton *>("learnMineAsk");
     const bool agentNow = shell.automation && !shell.automation->client().isEmpty();
-    check(noneYet->isVisible() && rowsIn(minePage).isEmpty() && !make->isVisible() && !agentNow && !ask->isVisible(),
-          "an empty library says so, with no Make one and, without an agent, no Ask the agent");
+    check(noneYet->isVisible() && rowsIn(minePage).isEmpty() && make->isVisible() && !agentNow && !ask->isVisible(),
+          "an empty library says so, with Make one and, without an agent, no Ask the agent");
     inThemes(window, "mine-empty");
     const auto realAgent = minePage->agentAttached;
     minePage->agentAttached = [] { return true; };
@@ -591,7 +591,7 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
               && minePage->entries()[0].origin == Learn::Origin::Library, "a filled library lists what loads, by title");
     int extra = 0;
     for (auto b : minePage->findChildren<QPushButton *>()) extra += b->isVisible();
-    check(!extra, "Edit, Share and Delete are not shown yet");
+    check(extra == 3 && minePage->findChildren<QPushButton *>("learnMineEdit").size() == 2, "each has Edit, below Make one; Share and Delete are not shown yet");
     QList<int> counts;
     for (int i = 0; i < rail->count(); ++i) counts << rail->item(i)->data(Qt::UserRole + 1).toInt();
     check(counts == QList<int>({0, Learn::countOn("tools"), Learn::countOn("problems"), Learn::countOn("topics"), Learn::countOn("fix"), 2}),

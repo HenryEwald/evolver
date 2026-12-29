@@ -42,6 +42,7 @@ Entry entryOf(const Tutorial::Lesson &l)
     e.icon = l.icon;
     e.level = l.level;
     e.workspace = firstWorkspace(l);
+    e.objective = l.objective;
     e.minutes = l.minutes;
     e.steps = int(l.steps.size());
     e.contentVersion = l.contentVersion;
@@ -189,6 +190,13 @@ QStringList Index::groups(const QString &category) const
     for (const auto &g : groupOrder_.value(category))
         if (used.removeOne(g)) list << g;
     return list << used;   // a group topics.json does not name comes last
+}
+
+QStringList Index::skillIds() const
+{
+    QStringList ids = skills_.keys();
+    std::sort(ids.begin(), ids.end(), [this](const QString &a, const QString &b) { return skills_.value(a) < skills_.value(b); });
+    return ids;
 }
 
 QList<const Entry *> Index::teaching(const QString &catalogId) const

@@ -191,6 +191,7 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
     });
     detail_ = new DetailPane;
     detail_->start = [this](const Entry &entry, bool resume, const QString &runsOn) { if (startLesson) startLesson(entry, resume, runsOn); };
+    detail_->copy = [this](const Entry &entry) { if (copyLesson) copyLesson(entry); };
     detail_->chosen = choose;
     detail_->back = [this] { closeDetail(); };
     detail_->hide();

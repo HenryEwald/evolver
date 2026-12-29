@@ -94,6 +94,7 @@ bool Shell::selectWorkspace(Workspace target,WorkspaceReason reason)
         if(target==Workspace::Editor) setEditorMode(true);
         if(target==Workspace::Design) setDesignMode(true);
         refreshEvolveStartPanel();
+        keepMakerColumn();
     },Motion::Standard,false,QPoint(),QRect(0,header,width(),qMax(0,height()-header)));
     lastWorkspaceReason=reason;
     // D-258 Task 11: the agent's rings belong to the workspace left; the

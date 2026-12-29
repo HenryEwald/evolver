@@ -3196,6 +3196,14 @@ open Evolve. It sends no engine command. Start opens a practice copy through
   at most). `read` checks paths, types, sizes and SHA-256 sums, runs the loader,
   and writes nothing; its warnings name each `.fe`, `.dmp` or `.cmd` file that
   uses `system`, `exec`, `geompipe` or a pipe. Suite `learnPackage`.
+- `Learn::MakerDock` (`learn/maker.{h,cpp}`, `Shell::maker()`) is the tutorial
+  maker, a dock over one `Draft`; `makerabout.{h,cpp}` is its About tab. Ways in
+  are `make`, `edit`, `copy` and `recover`; each asks first when something is
+  unsaved. `Shell::keepMakerColumn` keeps it in a column of its own. Exit counts
+  it in `unsavedDocuments`. `makerTest` and `makerRecord` show only when their
+  callback is set. `Learn::Autosave` (`learn/autosave.{h,cpp}`) writes unsaved
+  work to `<practiceRoot>/maker/` a second after a change, with a lock file; one
+  whose lock is free was left by a crash. Gate: `--verify-learn-maker <directory>` (serial).
 - The Tutorial dock has the `workspaceIndependent` property. Design and Editor
   entry and Evolve panel collapse leave it as it is, and a layout restore puts
   it back while a lesson runs.

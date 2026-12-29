@@ -52,6 +52,8 @@ public:
     std::function<void(const Help::Entry &)> showWhere;
     // The answers to the search field. The shell connects its manual and agent.
     SearchResults *results() const { return results_; }
+    std::function<void(const Entry &)> copyLesson;   // Copy to my tutorials
+    void refreshPages();                            // progress or the library changed
     std::function<void(const QUrl &)> openManual;   // replaces the system browser in checks
     MinePage *mine() const { return mine_; }   // the shell connects its folder, agent and commands
 
@@ -68,7 +70,6 @@ protected:
 private:
     void showPage(const QString &page);
     void showId(const QString &id);
-    void refreshPages();
     void fitRail();
     void countRail();
     void fitDetail();

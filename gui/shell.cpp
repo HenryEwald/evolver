@@ -14,6 +14,7 @@
 #include "motionwidgets.h"
 #include "feedback.h"
 #include "tutorial/player.h"
+#include "learn/maker.h"
 #include "workspacechrome.h"
 #include "criticalpanel.h"
 #include "fluid/meshtargetpanel.h"
@@ -1159,6 +1160,7 @@ void Shell::resetLayout()
         }
         browser->setCollapsed(false);
         resizeDocks({propertiesDock}, {330}, Qt::Horizontal);
+        keepMakerColumn();
         return;
     }
     selectWorkspace(Workspace::Evolve);
@@ -1913,5 +1915,6 @@ void Shell::closeEvent(QCloseEvent *event)
     }
     // Retire only this window's marker on a clean exit.
     if(recoveryScanned) writeRecoveryRecord(true);
+    if(makerDock) makerDock->dropKept();   // saved, or given up at Exit's question
     QMainWindow::closeEvent(event);
 }

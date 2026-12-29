@@ -50,6 +50,8 @@ public:
 
     // `runsOn` is the choice under Work on: "practice", "own", or empty when there is none.
     std::function<void(const Entry &, bool resume, const QString &runsOn)> start;
+    // Task 39: Copy to my tutorials, on a bundled one.
+    std::function<void(const Entry &)> copy;
 
 private:
     Entry entry_;

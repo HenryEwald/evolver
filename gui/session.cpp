@@ -28,6 +28,7 @@
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QHash>
+#include "learn/maker.h"
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -83,6 +84,7 @@ QStringList Shell::unsavedDocuments() const
     if(!designUndo.isClean()) list<<"the Design document";
     if(editorWorkspace)
         for(const auto &name:editorWorkspace->unsavedNames()) list<<"the Editor document "+name;
+    if(makerDock && makerDock->unsaved()) list<<"the tutorial \""+makerDock->name()+"\"";
     return list;
 }
 
@@ -103,6 +105,7 @@ QStringList Shell::unsavedRevisions() const
             keys<<"editor:"+QString::number(quintptr(editor),16)+"@"+QString::fromLatin1(
                 QCryptographicHash::hash(editor->text().toUtf8(),QCryptographicHash::Sha256).toHex());
         }
+    if(makerDock && makerDock->unsaved()) keys<<"maker@"+QString::fromLatin1(makerDock->revision());
     return keys;
 }
 

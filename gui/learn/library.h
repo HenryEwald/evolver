@@ -15,6 +15,10 @@ public:
     QString folder() const { return folder_; }
     // What Learn shows: see libraryEntries. An unfinished tutorial is left out, with its reason in `problems`.
     QList<Entry> list(QStringList *problems = nullptr) const;
+    // The tutorials that list() leaves out because they are not finished, by
+    // title, with the first reason: id (the folder's name), path and title are set.
+    struct Unfinished { Entry entry; QString reason; };
+    QList<Unfinished> unfinished() const;
     // An id made from a title, free in the library and among the bundled ones.
     QString uniqueId(const QString &title) const;
 

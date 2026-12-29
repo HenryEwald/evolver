@@ -127,7 +127,7 @@ void DockTitle::install(QDockWidget *dock)
         {"program","play"},{"designBrowser","list-tree"},{"designProperties","settings-2"},
         {"designFluidDock","ev-fluids"},{"designMeshDock","ev-mesh"},
         {"designStudyDock","ev-run"},{"designResultsDock","ev-results"},
-        {"mesh","ev-mesh"},{"displayPanel","eye"},{"files","folder-open"},{"checkpoints","save"},
+        {"mesh","ev-mesh"},{"displayPanel","eye"},{"files","folder-open"},{"checkpoints","save"},{"makerDock","pencil"},
         {"selection","target"},{"evolution","step-forward"},{"advancedAnalysis","search"},{"source","terminal"}};
     dock->setToolTip(dock->windowTitle());
     if(names.contains(dock->objectName()))dock->setWindowTitle(names.value(dock->objectName()));

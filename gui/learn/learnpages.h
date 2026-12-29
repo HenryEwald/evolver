@@ -1,6 +1,7 @@
 #pragma once
 // D-297 Task 13: the contents of the Learn window's pages.
-#include "learn/index.h"
+#include "learn/autosave.h"
+#include "learn/library.h"
 
 #include <QWidget>
 #include <functional>
@@ -109,6 +110,11 @@ public:
     std::function<void()> askAgent;
     // Phase 6 (Tasks 38 to 45) sets these. Until then their buttons are not there.
     std::function<void()> make;
+    // Tutorials that do not load yet: edit() opens them. Task 39.
+    std::function<QList<Library::Unfinished>()> unfinished;
+    // Drafts a window that did not close left behind.
+    std::function<QList<Autosave::Left>()> kept;
+    std::function<void(const QString &file)> recover, discardKept;
     std::function<void(const Entry &)> edit, share, remove;
 
 protected:
@@ -120,9 +126,12 @@ private:
     void showAgent();
 
     QList<Entry> entries_;
+    QList<Library::Unfinished> unfinished_;
+    QList<Autosave::Left> kept_;
     QStringList shown_;   // what the rows were built from
     QList<class LessonRow *> rows_;
-    QWidget *list_ = nullptr, *none_ = nullptr;
+    QWidget *list_ = nullptr;
+    QLabel *none_ = nullptr;
     QPushButton *make_ = nullptr, *ask_ = nullptr;
     class QTimer *poll_ = nullptr;
 };

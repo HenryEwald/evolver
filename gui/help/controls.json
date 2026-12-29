@@ -39206,6 +39206,686 @@
       "since": "D-297"
     },
     {
+      "id": "global.learnMineMake",
+      "object": "learnMineMake",
+      "workspace": "global",
+      "title": "Make one (My tutorials)",
+      "short": "Open the tutorial maker with an empty tutorial.",
+      "what": "Closes the Learn window and opens the tutorial maker beside the app.",
+      "sources": [
+        "gui/learn/learnpages.cpp:learnMineMake",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Make one. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnMineEdit",
+      "object": "learnMineEdit",
+      "workspace": "global",
+      "title": "Edit (My tutorials)",
+      "short": "Open this tutorial in the maker.",
+      "what": "Closes the Learn window and opens one of your own tutorials in the tutorial maker. An unfinished one can be opened too.",
+      "sources": [
+        "gui/learn/learnpages.cpp:learnMineEdit",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Edit beside the tutorial. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnMineRecover",
+      "object": "learnMineRecover",
+      "workspace": "global",
+      "title": "Open the unsaved draft",
+      "short": "Bring back a draft kept when the program stopped.",
+      "what": "The maker keeps unsaved work every second. When the program stops without closing, My tutorials offers what was kept.",
+      "sources": [
+        "gui/learn/learnpages.cpp:learnMineRecover",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Open, then Save in the maker. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnMineDiscard",
+      "object": "learnMineDiscard",
+      "workspace": "global",
+      "title": "Discard the unsaved draft",
+      "short": "Delete a draft kept when the program stopped.",
+      "what": "Deletes the kept draft after a question. A tutorial that you saved is not changed.",
+      "sources": [
+        "gui/learn/learnpages.cpp:learnMineDiscard",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Discard, then confirm. It cannot be undone. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.learnCopy",
+      "object": "learnCopy",
+      "workspace": "global",
+      "title": "Copy to my tutorials",
+      "short": "Make your own version of this tutorial.",
+      "what": "Saves a copy of a bundled tutorial and its files in My tutorials, then opens the copy in the tutorial maker.",
+      "sources": [
+        "gui/learn/learndetail.cpp:learnCopy",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Open a tutorial's details and choose Copy to my tutorials. The original is not changed. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerDock",
+      "object": "makerDock",
+      "workspace": "global",
+      "title": "Tutorial maker",
+      "short": "Make or change your own tutorial.",
+      "what": "A panel beside the live app that holds one tutorial: its steps, what Learn says about it, and the problems found in it.",
+      "sources": [
+        "gui/learn/maker.cpp:makerDock",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Open Learn, then My tutorials, and choose Make one or Edit. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerUndo",
+      "object": "makerUndo",
+      "workspace": "global",
+      "title": "Undo (tutorial maker)",
+      "short": "Undo the last change to the tutorial.",
+      "what": "Takes back the last change made in the tutorial maker. The design and the model have their own Undo.",
+      "sources": [
+        "gui/learn/maker.cpp:makerUndo",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Undo, or press Ctrl+Z in the maker. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerRedo",
+      "object": "makerRedo",
+      "workspace": "global",
+      "title": "Redo (tutorial maker)",
+      "short": "Redo the change to the tutorial.",
+      "what": "Repeats a change that Undo took back in the tutorial maker.",
+      "sources": [
+        "gui/learn/maker.cpp:makerRedo",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Redo, or press Ctrl+Y in the maker. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerSave",
+      "object": "makerSave",
+      "workspace": "global",
+      "title": "Save (tutorial maker)",
+      "short": "Save the tutorial in My tutorials.",
+      "what": "Writes the tutorial and the files it uses to your own tutorials. An unfinished tutorial can be saved too.",
+      "sources": [
+        "gui/learn/maker.cpp:makerSave",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Save, or press Ctrl+S in the maker. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerSteps",
+      "object": "makerSteps",
+      "workspace": "global",
+      "title": "Steps (tutorial maker)",
+      "short": "Choose or reorder the steps.",
+      "what": "Lists the steps of the tutorial in order, each with the icon of its kind.",
+      "sources": [
+        "gui/learn/maker.cpp:makerSteps",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Select a step. Drag it, or press Alt+Up or Alt+Down, to move it. Delete removes it. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerAdd",
+      "object": "makerAdd",
+      "workspace": "global",
+      "title": "Add step",
+      "short": "Add a step after the selected one.",
+      "what": "Offers the ten kinds of step, each with a line on when to use it.",
+      "sources": [
+        "gui/learn/maker.cpp:makerAdd",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Add step, then a kind. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStepUp",
+      "object": "makerStepUp",
+      "workspace": "global",
+      "title": "Move up (tutorial maker)",
+      "short": "Move the step one place up.",
+      "what": "Moves the selected step before the one above it.",
+      "sources": [
+        "gui/learn/maker.cpp:makerStepUp",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Move up, or press Alt+Up in the list. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStepDown",
+      "object": "makerStepDown",
+      "workspace": "global",
+      "title": "Move down (tutorial maker)",
+      "short": "Move the step one place down.",
+      "what": "Moves the selected step after the one below it.",
+      "sources": [
+        "gui/learn/maker.cpp:makerStepDown",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Move down, or press Alt+Down in the list. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStepDuplicate",
+      "object": "makerStepDuplicate",
+      "workspace": "global",
+      "title": "Duplicate the step",
+      "short": "Add a copy of the step after it.",
+      "what": "Copies the selected step with all its settings.",
+      "sources": [
+        "gui/learn/maker.cpp:makerStepDuplicate",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Select a step and choose Duplicate the step. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerStepDelete",
+      "object": "makerStepDelete",
+      "workspace": "global",
+      "title": "Delete the step",
+      "short": "Remove the step from the tutorial.",
+      "what": "Removes the selected step.",
+      "sources": [
+        "gui/learn/maker.cpp:makerStepDelete",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Select a step and choose Delete the step, or press Delete. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerChecks",
+      "object": "makerChecks",
+      "workspace": "global",
+      "title": "Check (tutorial maker)",
+      "short": "What is missing or wrong in the tutorial.",
+      "what": "Lists the problems that keep the tutorial from starting. They are looked for again after each change.",
+      "sources": [
+        "gui/learn/maker.cpp:makerChecks",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Double-click a problem, or press Enter on it, to go to its step or field. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerTitle",
+      "object": "makerTitle",
+      "workspace": "global",
+      "title": "Title (tutorial maker)",
+      "short": "The name of the tutorial.",
+      "what": "The title on the card in Learn. The first Save also names the tutorial's folder after it.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerTitle",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the title. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerSummary",
+      "object": "makerSummary",
+      "workspace": "global",
+      "title": "Summary (tutorial maker)",
+      "short": "One sentence for the card in Learn.",
+      "what": "The text below the title in Learn.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerSummary",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type one sentence. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerCategory",
+      "object": "makerCategory",
+      "workspace": "global",
+      "title": "Category (tutorial maker)",
+      "short": "Tools, Problems or Fix something.",
+      "what": "Says what sort of tutorial it is. The groups below follow the category.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerCategory",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose a category. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerGroup",
+      "object": "makerGroup",
+      "workspace": "global",
+      "title": "Group (tutorial maker)",
+      "short": "The section it belongs to.",
+      "what": "The section of the category that the tutorial belongs to.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerGroup",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose a category first, then a group. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerLevel_1",
+      "object": "makerLevel_1",
+      "workspace": "global",
+      "title": "Basic (tutorial maker)",
+      "short": "No earlier knowledge needed.",
+      "what": "Marks the tutorial as basic: one bar in Learn.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerLevel_1",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose Basic. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerLevel_2",
+      "object": "makerLevel_2",
+      "workspace": "global",
+      "title": "Intermediate (tutorial maker)",
+      "short": "The learner can run a model.",
+      "what": "Marks the tutorial as intermediate: two bars in Learn.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerLevel_2",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose Intermediate. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerLevel_3",
+      "object": "makerLevel_3",
+      "workspace": "global",
+      "title": "Advanced (tutorial maker)",
+      "short": "The learner knows the theory.",
+      "what": "Marks the tutorial as advanced: three bars in Learn.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerLevel_3",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose Advanced. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerMinutes",
+      "object": "makerMinutes",
+      "workspace": "global",
+      "title": "Minutes (tutorial maker)",
+      "short": "How long the tutorial takes.",
+      "what": "The time shown in Learn, from 1 to 120 minutes, or Not set.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerMinutes",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the minutes. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerMinutesSuggest",
+      "object": "makerMinutesSuggest",
+      "workspace": "global",
+      "title": "Use the suggested minutes",
+      "short": "Take the time worked out from the steps.",
+      "what": "Sets the minutes from the number and kind of the steps. It is an estimate.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerMinutesSuggest",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it to take the suggestion. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerObjective",
+      "object": "makerObjective",
+      "workspace": "global",
+      "title": "You will (tutorial maker)",
+      "short": "What the learner can do afterwards.",
+      "what": "Shown to the learner before the first step.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerObjective",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type what the learner will be able to do. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerSkill",
+      "object": "makerSkill",
+      "workspace": "global",
+      "title": "Add a skill",
+      "short": "A skill that the tutorial teaches.",
+      "what": "Learn uses skills to say what a tutorial teaches and what the learner already knows.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerSkill",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose a skill from the list. The cross beside a skill removes it. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerBefore",
+      "object": "makerBefore",
+      "workspace": "global",
+      "title": "Before this (tutorial maker)",
+      "short": "A tutorial to do first.",
+      "what": "Learn lists these tutorials before the start. They do not block it.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerBefore",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose a tutorial from the list. The cross beside a tutorial removes it. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerRunsPractice",
+      "object": "makerRunsPractice",
+      "workspace": "global",
+      "title": "A practice copy (tutorial maker)",
+      "short": "The tutorial can run on its own file.",
+      "what": "The learner works on a copy of the practice file, so nothing of theirs changes.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerRunsPractice",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "toggle",
+      "how": "Tick it. At least one choice stays on. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerRunsOwn",
+      "object": "makerRunsOwn",
+      "workspace": "global",
+      "title": "The learner's open work (tutorial maker)",
+      "short": "The tutorial can run on what is open.",
+      "what": "The learner can choose to work on their open model or design, and put it back at the end.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerRunsOwn",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "toggle",
+      "how": "Tick it when the steps suit any model. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerPracticeChoose",
+      "object": "makerPracticeChoose",
+      "workspace": "global",
+      "title": "Choose the practice file",
+      "short": "The model or design the learner works on.",
+      "what": "Copies a datafile (.fe) or a design (.evfd) into the tutorial. A datafile opens in Evolve and a design in Design.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerPracticeChoose",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose the file. A later change to the original does not change the tutorial. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerPracticeClear",
+      "object": "makerPracticeClear",
+      "workspace": "global",
+      "title": "Use no practice file",
+      "short": "The tutorial starts with what is open.",
+      "what": "Takes the practice file out of the tutorial.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerPracticeClear",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Use no file. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerSkillRemove",
+      "object": "makerSkillRemove",
+      "workspace": "global",
+      "title": "Remove a skill",
+      "short": "Take this skill off the list.",
+      "what": "Takes one skill off the list in the tutorial maker.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerSkillRemove",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose the cross beside it. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerBeforeRemove",
+      "object": "makerBeforeRemove",
+      "workspace": "global",
+      "title": "Remove a tutorial to do first",
+      "short": "Take this tutorial off the list.",
+      "what": "Takes one tutorial off the list in the tutorial maker.",
+      "sources": [
+        "gui/learn/makerabout.cpp:makerBeforeRemove",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose the cross beside it. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.learnOpen",
       "object": "learnOpen",
       "workspace": "global",

@@ -53,6 +53,9 @@ public:
     bool setField(int step, const QString &path, const QJsonValue &value);
     // Likewise for the lesson's own fields; not the steps, format or kind.
     bool setLessonField(const QString &path, const QJsonValue &value);
+    // The id it is saved under. Not a change of the author's, so not undone: an
+    // undo can bring an earlier id back, and the maker sets it again to save.
+    void setId(const QString &id) { state_.lesson.insert("id", id); }
     // Adds or replaces a file. False when it is unchanged or when the path is
     // absolute, leaves the lesson's folder or names the lesson file itself.
     bool addFile(const QString &path, const QByteArray &bytes);

@@ -28,6 +28,29 @@ Library::Library(const QString &folder, const Index &bundled)
 
 QList<Entry> Library::list(QStringList *problems) const { return libraryEntries(folder_, bundled_, problems); }
 
+QList<Library::Unfinished> Library::unfinished() const
+{
+    QList<Unfinished> list;
+    for (const auto &dir : QDir(folder_).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+        const QString path = dir.absoluteFilePath() + "/lesson.json";
+        Draft draft;
+        QList<Tutorial::Diagnostic> problems;
+        if (!QFile::exists(path)) continue;
+        Tutorial::load(path, &problems);
+        // One that the maker cannot open is not offered here; the log names it.
+        if (problems.isEmpty() || !draft.fromLesson(path)) continue;
+        Unfinished u;
+        u.entry.id = dir.fileName();
+        u.entry.path = path;
+        u.entry.title = draft.lesson().value("title").toString();
+        u.entry.origin = Origin::Library;
+        u.reason = draft.stepCount() ? problems.first().message : QString("it has no steps yet");
+        list << u;
+    }
+    std::stable_sort(list.begin(), list.end(), [](const auto &a, const auto &b) { return a.entry.title.localeAwareCompare(b.entry.title) < 0; });
+    return list;
+}
+
 bool Library::taken(const QString &id) const
 {
     for (const auto &e : bundled_.entries())

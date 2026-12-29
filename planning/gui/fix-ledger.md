@@ -6475,6 +6475,17 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Status: open
 
+### FIX-489: Route crash-capture finds no crash evidence
+
+- Status: open
+- Found: 2026-12-29, D-297 Task 39.
+- Seen: `regressions.ps1 -Routes crash-capture` fails "test profile has crash
+  evidence" and "watchdog records the crash in the test ledger"; the GUI does
+  exit with an error. The profile's `crash` and `ledger` folders stay empty.
+- Not from Task 39: the Task 38 build fails the same two checks on the same day,
+  run alone. The cause is not known; it may be a setting of this PC, as the
+  route passed in the Task 36 check.
+
 ### FIX-488: Vertices slide along a Pinned edge and collapse the mesh in a long solve
 
 - Date: 2026-12-29

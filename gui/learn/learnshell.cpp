@@ -8,6 +8,7 @@
 #include "learn/learnresults.h"
 #include "learn/learnwindow.h"
 #include "learn/link.h"
+#include "learn/maker.h"
 #include "shell.h"
 #include "theme.h"
 #include "tutorial/player.h"
@@ -16,6 +17,7 @@
 #include <QAction>
 #include <QMenu>
 #include <QStatusBar>
+#include <QTimer>
 #include <QToolButton>
 
 void Shell::buildLearn(QMenu *help)
@@ -27,6 +29,11 @@ void Shell::buildLearn(QMenu *help)
     open->setToolTip("Tutorials and help for every tool");
     Theme::themed(open, "graduation-cap");
     connect(open, &QAction::triggered, this, [this] { showLearn(); });
+    // After a crash the draft is named once; My tutorials offers it.
+    QTimer::singleShot(2000, this, [this] {
+        if (tutorial && !Learn::Autosave(tutorial->practiceRoot).left().isEmpty())
+            statusBar()->showMessage("An unsaved tutorial draft was kept. Open Learn, then My tutorials.", 15000);
+    });
 }
 
 QToolButton *Shell::createLearnButton()
@@ -70,6 +77,20 @@ void Shell::showLearn(const QString &page, const QString &id)
             learnWindow->hide();   // it would cover the Agent dock
             Assist::askAgentAbout(*this, QString());
         };
+        // The maker (Task 39). Learn would cover it, so it steps aside.
+        const auto library = [this] { return Learn::Library(tutorial->practiceRoot + "/library"); };
+        const auto inMaker = [this](auto run) { learnWindow->hide(); run(*maker()); };
+        mine->make = [inMaker] { inMaker([](Learn::MakerDock &m) { m.make(); }); };
+        mine->edit = [inMaker](const Learn::Entry &e) { inMaker([&](Learn::MakerDock &m) { m.edit(e.path); }); };
+        mine->unfinished = [library] { return library().unfinished(); };
+        mine->kept = [this] { return Learn::Autosave(tutorial->practiceRoot).left(); };
+        mine->recover = [inMaker](const QString &file) { inMaker([&](Learn::MakerDock &m) { m.recover(file); }); };
+        mine->discardKept = [this](const QString &file) {
+            if (!askDiscard("This draft was kept when the program stopped, and it is saved nowhere else.")) return;
+            Learn::Autosave::discard(file);
+            learnWindow->refreshPages();
+        };
+        learnWindow->copyLesson = [inMaker](const Learn::Entry &e) { inMaker([&](Learn::MakerDock &m) { m.copy(e.path); }); };
         auto results = learnWindow->results();
         results->agentAttached = mine->agentAttached;
         results->askAgent = [this](const QString &text) {
@@ -79,6 +100,26 @@ void Shell::showLearn(const QString &page, const QString &id)
         results->loadManual(Actions::documentationRoot());
     }
     learnWindow->open(page, id);
+}
+
+void Shell::keepMakerColumn()
+{
+    if (!makerDock || makerDock->isHidden() || makerDock->isFloating() || dockWidgetArea(makerDock) != Qt::RightDockWidgetArea) return;
+    const int width = makerDock->width();
+    addDockWidget(Qt::RightDockWidgetArea, makerDock, Qt::Horizontal);
+    resizeDocks({makerDock}, {width}, Qt::Horizontal);
+}
+
+Learn::MakerDock *Shell::maker()
+{
+    if (!makerDock) {
+        makerDock = new Learn::MakerDock(tutorial->practiceRoot, this);
+        makerDock->saved = [this] { if (learnWindow && learnWindow->isVisible()) learnWindow->refreshPages(); };
+        // A column of its own, so that the Inspector or Properties stays in view.
+        addDockWidget(Qt::RightDockWidgetArea, makerDock, Qt::Horizontal);
+        makerDock->hide();
+    }
+    return makerDock;
 }
 
 std::function<void()> Shell::fixGuide(const QString &source, const QString &text)

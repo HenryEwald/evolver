@@ -12,6 +12,7 @@ int walkLessons(Shell &, Engine &, const QString &out, const QStringList &ids);
 int verifyLearn(Shell &, Engine &, const QString &directory);   // --verify-learn (verify_learn.cpp)
 int verifyLearnReview(Shell &, Engine &, const QString &directory);   // --verify-learn-review (verify_learn.cpp)
 int verifyLearnOwn(Shell &, Engine &, const QString &directory);   // --verify-learn-own (verify_learnown.cpp)
+int verifyLearnMaker(Shell &, Engine &, const QString &directory);   // --verify-learn-maker (verify_learnmaker.cpp)
 int verifyLearnWalkCurrent(Shell &, Engine &, const QString &directory);   // --verify-learn-walk-current
 int verifyLearnWalkSplit(Shell &, Engine &, const QString &directory);   // --verify-learn-walk-split
 int verifyLearnWalkFirst(Shell &, Engine &, const QString &directory);   // --verify-learn-walk-first

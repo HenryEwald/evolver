@@ -29,7 +29,7 @@ namespace Authoring { class EditorDocument; class DisposableValidation; struct F
 namespace Fluid { class SeedSweepRunner; }
 namespace Ide { class EditorWorkspace; }
 namespace Tutorial { class Player; }
-namespace Learn { class Index; class LearnWindow; }
+namespace Learn { class Index; class LearnWindow; class MakerDock; }
 namespace Help { class HelpFilter; }
 namespace Settings { struct Spec; }
 namespace Assist { class AgentOverlay; class ChatQueue; }
@@ -553,6 +553,10 @@ public:
     // last page. openLearnLink is true when the link used evolver-learn:.
     Learn::LearnWindow *learnWindow=nullptr;
     void showLearn(const QString &page={},const QString &id={});
+    // D-297 Task 39: the tutorial maker, made on first use and hidden.
+    Learn::MakerDock *makerDock=nullptr;
+    Learn::MakerDock *maker();
+    void keepMakerColumn();   // a workspace puts its own panels below it
     bool openLearnLink(const QString &url);
     // D-297 Task 24: opens in Learn the details of the guide for this notice;
     // empty when no guide fits. `source` is an `offer_on` source.

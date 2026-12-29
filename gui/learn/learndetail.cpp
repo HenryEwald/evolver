@@ -197,6 +197,7 @@ void DetailPane::setEntry(const Entry &entry)
     QStringList outcomes;
     for (const auto &skill : entry.skills)
         if (const QString text = outcome(bundled().skillText(skill)); !text.isEmpty()) outcomes << text;
+    if (outcomes.isEmpty() && entry.origin != Origin::Bundled && !entry.objective.isEmpty()) outcomes << entry.objective;
     if (!outcomes.isEmpty()) {
         column->addWidget(heading("You will"));
         column->addWidget(list(outcomes, "ul", "learnDetailSkills"));
@@ -242,6 +243,15 @@ void DetailPane::setEntry(const Entry &entry)
     if (!entry.stepTitles.isEmpty()) {
         column->addWidget(heading("Steps"));
         column->addWidget(list(entry.stepTitles, "ol", "learnDetailSteps"));
+    }
+    if (copy && entry.origin == Origin::Bundled) {
+        auto button = new EnterButton("Copy to my tutorials");
+        button->setObjectName("learnCopy");
+        button->setToolTip("Make your own version and open it in the tutorial maker");
+        Theme::setRole(button, "command", "copy");
+        connect(button, &QPushButton::clicked, this, [this] { if (copy) copy(Entry(entry_)); });
+        column->addSpacing(8);
+        column->addWidget(button, 0, Qt::AlignLeft);
     }
     column->addStretch(1);
 

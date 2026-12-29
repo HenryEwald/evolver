@@ -13,6 +13,7 @@ enum class Origin { Bundled, Library, Agent };
 
 struct Entry {
     QString id, path, title, summary, category, group, icon, level;
+    QString objective;   // the author's own "You will"
     QString workspace;   // the first one a step names, or its target belongs to
     int minutes = 0, steps = 0;
     QString contentVersion;   // with stepIds, decides whether a saved run can be resumed
@@ -43,6 +44,10 @@ public:
     const Entry *find(const QString &id) const;
     // The category's groups that have an entry, in page order.
     QStringList groups(const QString &category) const;
+    // All groups topics.json has for the category, also those without an entry.
+    QStringList allGroups(const QString &category) const { return groupOrder_.value(category); }
+    // The ids of the skills topics.json has, by their text.
+    QStringList skillIds() const;
     QString skillText(const QString &skill) const { return skills_.value(skill); }
     // Groups of phrases that mean the same to search (topics.json "synonyms").
     const QList<QStringList> &synonyms() const { return synonyms_; }
