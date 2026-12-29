@@ -3174,7 +3174,7 @@ shell reports: workspace switches, a command sent and its outcome, and Apply and
 open Evolve. It sends no engine command. Start opens a practice copy through
 `Shell::openModel`, so the copy is recorded in History like any other open.
 
-- Bundled lessons: 27, listed in `tutorials/files.cmake` and compiled in as
+- Bundled lessons: 30, listed in `tutorials/files.cmake` and compiled in as
   `:/tutorials/...` resources. `tutorials/topics.json` gives their order.
   Several use the shared modules in `tutorials/common.json`.
 - Progress is stored per lesson in the GUI settings (`tutorials/progress/<id>`)
@@ -3335,7 +3335,7 @@ switches to the dock.
   Finish with the operations in `tests/data/learn-walks/<id>.json`. Gate:
   `--verify-learn-walk-current <directory>` (serial) plays the seven lessons
   without a long solve; `--verify-learn-walk-split <directory>` (serial) plays the
-  tank form, cavity, mesh target, spin, STL export, saved sequence, limit search and study family lessons; `--verify-learn-walk-first <directory>` (serial) plays the convergence, mesh and stability lessons and the Evolve and Design fix guides. `tutorials/AUTHORING.md` tells how to write a lesson and
+  tank form, cavity, mesh target, spin, STL export, saved sequence, limit search and study family lessons; `--verify-learn-walk-first <directory>` (serial) plays the convergence, mesh and stability lessons and the fix guides. `tutorials/AUTHORING.md` tells how to write a lesson and
   its walk file.
 
 ### Independent practice and author tools (milestone 5, D-249)

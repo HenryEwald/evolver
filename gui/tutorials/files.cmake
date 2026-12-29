@@ -59,6 +59,12 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/fix-vol/drift.fe
     tutorials/fix-spike/lesson.json
     tutorials/fix-spike/sliver.fe
+    tutorials/fix-hess/lesson.json
+    tutorials/fix-hess/far.fe
+    tutorials/fix-refine/lesson.json
+    tutorials/fix-refine/coarse.fe
+    tutorials/fix-load/lesson.json
+    tutorials/fix-load/two-faults.fe
     tutorials/fix-gen/lesson.json
     tutorials/fix-gen/too-big.evfd
     tutorials/fix-wall/lesson.json

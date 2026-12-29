@@ -38,6 +38,9 @@
     "fix-energy-rise": "You can tell a scale that is too large from a surface that settles, and let the engine choose the step.",
     "fix-volume-drift": "You can tell whether the engine holds a volume and give a body a target.",
     "fix-slivers": "You can measure the worst facet and remove slivers before you run on.",
+    "fix-hessian-step": "You can take back a bad Hessian step and bring a surface close enough to balance for a good one.",
+    "fix-mesh-dependence": "You can say from three meshes how many digits of an energy to trust.",
+    "fix-load-errors": "You can work through the errors of a datafile that will not load, first error first.",
     "fix-design-errors": "You can find why a design will not generate and clear the error.",
     "fix-wall-crossing": "You can tell a missing wall constraint from a mesh that is too coarse near a curved wall."
   },
@@ -88,8 +91,8 @@
       "id": "trust",
       "title": "Results you can trust",
       "summary": "Mesh, convergence and stability.",
-      "lessons": ["converge", "refine", "stability", "hessian-step", "eigenmodes"],
-      "planned": ["fix-refine"]
+      "lessons": ["converge", "refine", "fix-refine", "stability", "hessian-step", "eigenmodes"],
+      "planned": []
     },
     {
       "id": "files",

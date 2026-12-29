@@ -47,6 +47,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMessageBox>
 #include <QStyle>
 #include <QStyleOptionViewItem>
 #include <QToolButton>
@@ -55,6 +56,7 @@
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QTextStream>
+#include <QTimer>
 #include <QWindow>
 #include <QtTest/QTest>
 #include <memory>
@@ -491,9 +493,24 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         if (op.contains("value")) args["value"] = op.value("value");
         // Shared: a reply that comes after the limit must not touch this frame.
         auto reply = std::make_shared<std::optional<QJsonObject>>();
+        // A question that the control asks runs its event loop inside uiAct.
+        const QString button = op.value("confirm").toString();
+        bool asked = button.isEmpty();
+        QTimer answering;
+        QObject::connect(&answering, &QTimer::timeout, &answering, [&] {
+            auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            if (!box) return;
+            for (auto *b : box->buttons())
+                if (b->text().remove('&') == button) { asked = true; answering.stop(); b->click(); return; }
+            answering.stop();
+            box->reject();
+        });
+        if (!asked) answering.start(100);
         Assist::uiAct(shell, args, [reply](QJsonObject r) { *reply = r; }, [] { return true; });
         wait([&] { return reply->has_value(); }, 15000);
-        *why = !reply->has_value() ? QString("no reply") : (*reply)->value("error").toString();
+        answering.stop();
+        *why = !asked ? "no question offered " + button : !reply->has_value() ? QString("no reply") 
+                       : (*reply)->value("error").toString();
         ok = why->isEmpty();
     } else if (op.contains("click")) {
         // A lesson target the agent may not operate, with a learner's click.
@@ -773,5 +790,5 @@ int verifyLearnWalkSplit(Shell &shell, Engine &engine, const QString &directory)
 // The tutorials and fix guides of the first content batch (Tasks 29 to 36).
 int verifyLearnWalkFirst(Shell &shell, Engine &engine, const QString &directory)
 {
-    return walkLessons(shell, engine, directory, {"converge", "refine", "stability", "hessian-step", "eigenmodes", "fix-up", "fix-vol", "fix-spike", "fix-gen", "fix-wall"});
+    return walkLessons(shell, engine, directory, {"converge", "refine", "stability", "hessian-step", "eigenmodes", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine", "fix-load", "fix-gen", "fix-wall"});
 }

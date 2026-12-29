@@ -1,0 +1,30 @@
+{
+  "lesson": "fix-load",
+  "steps": {
+    "repair": {
+      "before": [
+        {
+          "edit": {
+            "find": "1.O",
+            "replace": "1.0"
+          }
+        }
+      ],
+      "do": [
+        {
+          "edit": {
+            "find": "11  3 70",
+            "replace": "11  3 7"
+          }
+        }
+      ]
+    },
+    "vanish": {
+      "do": [
+        {
+          "answer": "They were only results of it: faces 2 and 3 use edge 11, which named a wrong vertex."
+        }
+      ]
+    }
+  }
+}

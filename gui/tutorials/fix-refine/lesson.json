@@ -1,0 +1,220 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "fix-refine",
+  "title": "The answer changes when I refine",
+  "summary": "The mesh is still too coarse for the digits you quote.",
+  "objective": "Compare the energy on three meshes and say how many digits of it you can trust.",
+  "requires": "Start opens a practice model in place of the live one, or uses your open model and saves a checkpoint of it first. Two refinements make 16 times as many facets, so choose a small model.",
+  "result": "Three settled energies side by side.",
+  "category": "fix",
+  "group": "Evolve",
+  "icon": "ev-mesh",
+  "level": "basic",
+  "minutes": 3,
+  "skills": [
+    "fix-mesh-dependence"
+  ],
+  "tools": [
+    "evolve.solverConvergeRun",
+    "evolve.refine",
+    "evolve.consoleInput"
+  ],
+  "runs_on": [
+    "practice",
+    "own"
+  ],
+  "practice": {
+    "model": "coarse.fe"
+  },
+  "modules": [
+    "first",
+    "second",
+    "third",
+    "trust",
+    "recap"
+  ],
+  "library": {
+    "first": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Settle and keep the first value",
+      "text": "Is this your symptom: you refine, and the energy you noted is no longer right? First let this mesh settle: choose Run to convergence in the Evolution panel. Then type mesh1_energy := total_energy.",
+      "target": "control:evolve.solverConvergeRun",
+      "solution": "mesh1_energy := total_energy",
+      "hints": [
+        "An energy belongs to one mesh, so let it settle before you compare.",
+        "Run to convergence is in the Evolution panel, which the panel rail opens. Its fields can stay at 1e-8 and 200."
+      ],
+      "manual": {
+        "page": "commands.htm#variable assignment",
+        "label": "variable assignment"
+      },
+      "try": {
+        "goal": "A settled energy, kept as mesh1_energy.",
+        "criteria": [
+          {
+            "label": "Run to convergence finished",
+            "event": "engine.commandSucceeded",
+            "command": "gui_converge_steps",
+            "wrong": "No Run to convergence has finished on this step yet."
+          },
+          {
+            "label": "Last change beside the energy",
+            "value": "sqrt((parameters[gui_converge_previous].value - total_energy)^2) / sqrt(total_energy^2)",
+            "below": 1e-06,
+            "wrong": "The last iteration changed the energy by {value} of its size. Run to convergence again."
+          },
+          {
+            "label": "Energy of mesh 1 recorded",
+            "value": "parameters[mesh1_energy].value / total_energy",
+            "equals": 1,
+            "tolerance": 1e-07,
+            "wrong": "mesh1_energy is not the energy the model has now. Type mesh1_energy := total_energy after the run."
+          }
+        ]
+      },
+      "success": "Mesh 1 has {value:counts.facets} facets and gives {value:parameters[mesh1_energy].value|6}.",
+      "annotations": [
+        {
+          "target": "evolve.consoleInput",
+          "label": "Command input",
+          "text": "Type the command here; Enter sends it."
+        }
+      ]
+    },
+    "second": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Refine and settle again",
+      "text": "Choose Refine once: every edge is halved and every facet becomes four. Then choose Run to convergence again, and type mesh2_energy := total_energy.",
+      "target": "evolve.consoleInput",
+      "solution": "mesh2_energy := total_energy",
+      "hints": [
+        "Refine alone does not move the surface. The new vertices must settle first.",
+        "Refine is on the Workflow toolbar (Ctrl+R).",
+        "Run to convergence is in the Evolution panel, which the panel rail opens. Its fields can stay at 1e-8 and 200."
+      ],
+      "manual": {
+        "page": "single.htm#r",
+        "label": "the r command"
+      },
+      "try": {
+        "goal": "A settled energy on the finer mesh, kept as mesh2_energy.",
+        "criteria": [
+          {
+            "label": "Refine finished",
+            "event": "engine.refineSucceeded",
+            "wrong": "The mesh was not refined on this step. Choose Refine once."
+          },
+          {
+            "label": "Run to convergence finished",
+            "event": "engine.commandSucceeded",
+            "command": "gui_converge_steps",
+            "wrong": "No Run to convergence has finished on this step yet."
+          },
+          {
+            "label": "Last change beside the energy",
+            "value": "sqrt((parameters[gui_converge_previous].value - total_energy)^2) / sqrt(total_energy^2)",
+            "below": 1e-06,
+            "wrong": "The last iteration changed the energy by {value} of its size. Run to convergence again."
+          },
+          {
+            "label": "Energy of mesh 2 recorded",
+            "value": "parameters[mesh2_energy].value / total_energy",
+            "equals": 1,
+            "tolerance": 1e-07,
+            "wrong": "mesh2_energy is not the energy the model has now. Type mesh2_energy := total_energy after the run."
+          }
+        ]
+      },
+      "success": "Mesh 2 gives {value:parameters[mesh2_energy].value|6}, a change of {value:parameters[mesh2_energy].value - parameters[mesh1_energy].value|3}. A small change is normal; how fast it shrinks is what counts."
+    },
+    "third": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Refine once more",
+      "text": "Choose Refine, then Run to convergence, and type mesh3_energy := total_energy. The check compares the two changes.",
+      "target": "evolve.consoleInput",
+      "solution": "mesh3_energy := total_energy",
+      "hints": [
+        "The steps are the same as on the second mesh.",
+        "Run to convergence is in the Evolution panel, which the panel rail opens. Its fields can stay at 1e-8 and 200."
+      ],
+      "manual": {
+        "page": "single.htm#r",
+        "label": "the r command"
+      },
+      "try": {
+        "goal": "A second change that is smaller than the first.",
+        "criteria": [
+          {
+            "label": "Refine finished",
+            "event": "engine.refineSucceeded",
+            "wrong": "The mesh was not refined on this step. Choose Refine once."
+          },
+          {
+            "label": "Run to convergence finished",
+            "event": "engine.commandSucceeded",
+            "command": "gui_converge_steps",
+            "wrong": "No Run to convergence has finished on this step yet."
+          },
+          {
+            "label": "Last change beside the energy",
+            "value": "sqrt((parameters[gui_converge_previous].value - total_energy)^2) / sqrt(total_energy^2)",
+            "below": 1e-06,
+            "wrong": "The last iteration changed the energy by {value} of its size. Run to convergence again."
+          },
+          {
+            "label": "Energy of mesh 3 recorded",
+            "value": "parameters[mesh3_energy].value / total_energy",
+            "equals": 1,
+            "tolerance": 1e-07,
+            "wrong": "mesh3_energy is not the energy the model has now. Type mesh3_energy := total_energy after the run."
+          },
+          {
+            "label": "Second change beside the first",
+            "value": "sqrt((parameters[mesh3_energy].value - parameters[mesh2_energy].value)^2) / sqrt((parameters[mesh2_energy].value - parameters[mesh1_energy].value)^2)",
+            "below": 1,
+            "wrong": "The second change is {value} times the first, so the energy is not settling with the mesh. Check that each mesh had converged."
+          }
+        ]
+      },
+      "success": "The second change is {value:sqrt((parameters[mesh3_energy].value - parameters[mesh2_energy].value)^2) / sqrt((parameters[mesh2_energy].value - parameters[mesh1_energy].value)^2)|2} of the first. The practice drop is part of a sphere, whose exact energy is the cube root of 45π/8, or 2.6047."
+    },
+    "trust": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Judge the last value",
+      "text": "The last change was {value:parameters[mesh3_energy].value - parameters[mesh2_energy].value|3}. With flat facets, each refinement leaves about a quarter of the error.",
+      "manual": {
+        "page": "single.htm#r",
+        "label": "the r command"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "About how far is mesh 3 still from the answer on an infinitely fine mesh?",
+        "choices": [
+          {
+            "text": "About a third of the last change.",
+            "correct": true
+          },
+          {
+            "text": "Not at all, because the run converged.",
+            "feedback": "The run settled this mesh. It says nothing about a finer one."
+          },
+          {
+            "text": "Three times the last change.",
+            "feedback": "That would mean that the changes grow. Yours shrink with each refinement."
+          }
+        ],
+        "explanation": "A quarter, plus a quarter of that, and so on, adds up to a third. Quote only the digits that this error leaves alone."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Your three meshes",
+      "text": "<p>You compared three meshes and saw how much of the answer belongs to the mesh. </p><table><tr><td></td><td align=\"right\">&nbsp;&nbsp;Energy</td><td align=\"right\">&nbsp;&nbsp;Change</td></tr><tr><td>Mesh 1</td><td align=\"right\">&nbsp;&nbsp;{value:parameters[mesh1_energy].value|6}</td><td align=\"right\">&nbsp;&nbsp;</td></tr><tr><td>Mesh 2</td><td align=\"right\">&nbsp;&nbsp;{value:parameters[mesh2_energy].value|6}</td><td align=\"right\">&nbsp;&nbsp;{value:parameters[mesh2_energy].value - parameters[mesh1_energy].value|3}</td></tr><tr><td>Mesh 3</td><td align=\"right\">&nbsp;&nbsp;{value:parameters[mesh3_energy].value|6}</td><td align=\"right\">&nbsp;&nbsp;{value:parameters[mesh3_energy].value - parameters[mesh2_energy].value|3}</td></tr></table><p>If the changes do not shrink, look for slivers or a model that has not settled. Next, Refine and clean a mesh improves the triangles too.</p>"
+    }
+  }
+}

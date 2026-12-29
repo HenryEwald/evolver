@@ -1,0 +1,67 @@
+{
+  "lesson": "fix-hess",
+  "steps": {
+    "symptom": {
+      "do": [
+        {
+          "console": "before_energy := total_energy; hessian"
+        }
+      ],
+      "expect": {
+        "total_energy": {
+          "above": 5
+        }
+      }
+    },
+    "cause": {
+      "do": [
+        {
+          "answer": "Far from balance the bowl is a poor guess, so the step goes too far or the wrong way."
+        }
+      ]
+    },
+    "back": {
+      "do": [
+        {
+          "act": "evolve.modelUndo",
+          "confirm": "Restore"
+        }
+      ],
+      "expect": {
+        "total_energy": {
+          "equals": 3.70525,
+          "tolerance": 0.0001
+        }
+      }
+    },
+    "settle": {
+      "before": [
+        {
+          "console": "g 5"
+        }
+      ],
+      "do": [
+        {
+          "console": "g 30"
+        }
+      ],
+      "expect": {
+        "total_energy": {
+          "below": 2.75
+        }
+      }
+    },
+    "confirm": {
+      "do": [
+        {
+          "console": "before_energy := total_energy; hessian_seek; hessian"
+        }
+      ],
+      "expect": {
+        "total_energy": {
+          "below": 2.6215
+        }
+      }
+    }
+  }
+}

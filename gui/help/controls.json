@@ -39786,6 +39786,66 @@
       "since": "D-297"
     },
     {
+      "id": "global.tutorialOpen.fix-hess",
+      "object": "tutorialOpen.fix-hess",
+      "workspace": "global",
+      "title": "Hessian step fails or makes it worse",
+      "short": "Open the fix guide: Hessian step fails or makes it worse",
+      "what": "Opens a fix guide from Learn: \"Hessian step fails or makes it worse\". The surface is probably still far from balance, or the engine does not know the pressures yet.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn, or choose Fix guide on the error it fits. The card shows what the guide needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.fix-refine",
+      "object": "tutorialOpen.fix-refine",
+      "workspace": "global",
+      "title": "The answer changes when I refine",
+      "short": "Open the fix guide: The answer changes when I refine",
+      "what": "Opens a fix guide from Learn: \"The answer changes when I refine\". The mesh is still too coarse for the digits you quote.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn. The card shows what the guide needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.fix-load",
+      "object": "tutorialOpen.fix-load",
+      "workspace": "global",
+      "title": "A datafile will not load",
+      "short": "Open the fix guide: A datafile will not load",
+      "what": "Opens a fix guide from Learn: \"A datafile will not load\". Go to the first error and work down.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn, or choose Fix guide on the error it fits. The card shows what the guide needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.tutorialOpen.fix-gen",
       "object": "tutorialOpen.fix-gen",
       "workspace": "global",
