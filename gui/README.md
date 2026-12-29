@@ -3204,6 +3204,9 @@ open Evolve. It sends no engine command. Start opens a practice copy through
   prediction, and `makerexercise.cpp` the blank and repair forms, which work on a
   copy in the Editor (`<practiceRoot>/making/`) through `ExerciseDesk`; shared rows
   are in `makerrows.{h,cpp}`, the file and check logic in `exercisemake.{h,cpp}`.
+  `makertry.cpp` has the goal and challenge forms. A goal's values come from
+  `published` and `GoalSource` (`Tutorial::designPaths`, `studyPaths`), its outcomes
+  from `MakerDock::watchOutcomes(on)`, which notes each command the author sends.
   `learn/stepchoices.{h,cpp}` lists the controls and the Done when events a step
   may use, the types of question and the values the engine publishes (suite
   `learnStepChoices`). `Learn::Picker` (`learn/picker.{h,cpp}`) is

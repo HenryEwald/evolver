@@ -66,24 +66,6 @@
 namespace Tutorial {
 
 namespace {
-// Toolbar, menu and keyboard equivalents of Step and Run count, as does the
-// console's own spelling of the same registry command (actions.cpp evolve.go).
-bool isStepCommand(const QString &origin, const QString &command)
-{
-    static const QRegularExpression one("^\\s*(go\\s+1|'g'(\\s+1)?)\\s*;?\\s*$");
-    return origin == "Step" || one.match(command).hasMatch();
-}
-bool isRunCommand(const QString &origin, const QString &command)
-{
-    static const QRegularExpression many("^\\s*(go|'g')\\s+([0-9]+)\\s*;?\\s*$");
-    const auto m = many.match(command);
-    return origin == "Run" || (m.hasMatch() && m.captured(2).toInt() > 1);
-}
-bool isLoadCommand(const QString &origin, const QString &command)
-{
-    return origin.contains("startup prompt") || command.trimmed().startsWith("load ");
-}
-
 QLabel *wrapped(const QString &name)
 {
     auto l = new QLabel;
@@ -1342,11 +1324,7 @@ void Player::commandFinished(const QString &outcome)
     // Format version 2: the outcomes a try step's event criteria read. Only a
     // command sent during this step counts (its token), and only a success.
     if (!runCommand_.isEmpty() && outcome == "ok" && runToken_ == session_.token() && session_.state() == Session::State::Active) {
-        seen_ << "engine.commandSucceeded\t" + runCommand_;
-        if (isStepCommand(QString(), runCommand_)) seen_ << "engine.stepSucceeded\t" + runCommand_;
-        if (isRunCommand(QString(), runCommand_)) seen_ << "engine.runSucceeded\t" + runCommand_;
-        if (isLoadCommand(QString(), runCommand_)) seen_ << "model.loaded\t" + runCommand_;
-        if (classifyCommand(QString(), runCommand_).event == "engine.refineSucceeded") seen_ << "engine.refineSucceeded\t" + runCommand_;
+        seen_ << outcomesOf(runCommand_);
         if (eventSeen) {
             // The outcomes of a step that waits for none of them, such as a try step.
             const QString event = classifyCommand(QString(), runCommand_).event;

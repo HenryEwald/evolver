@@ -17,6 +17,7 @@
 #include "viewport.h"
 #include "shell.h"
 #include "theme.h"
+#include "tutorial/designvalue.h"
 #include "tutorial/player.h"
 #include "help/controlhelp.h"
 
@@ -167,6 +168,11 @@ Learn::MakerDock *Shell::maker()
         makerDock->picker = new Learn::Picker(pick, makerDock);
         makerDock->picker->leaveOut = makerDock;
         makerDock->published = [this] { return engine && engine->haveState ? engine->stateValues : QJsonObject(); };
+        makerDock->goals.designPaths = [this] { return Tutorial::designPaths(design) + Tutorial::studyPaths(*this); };
+        makerDock->goals.designValue = [this](const QString &path) {
+            const auto value = Tutorial::studyValue(*this, path);
+            return value ? value : Tutorial::designValue(design, path);
+        };
         auto &desk = makerDock->desk;
         const auto at = [this](const QString &path) { return editorWorkspace ? editorWorkspace->indexOfPath(path) : -1; };
         desk.folder = tutorial->practiceRoot + "/making";
@@ -194,6 +200,12 @@ Learn::MakerDock *Shell::maker()
         makerDock->hide();
     }
     return makerDock;
+}
+
+void Shell::makerCommandFinished(const QString &outcome)
+{
+    if (makerDock && outcome == "ok") makerDock->commandDone(makerCommand);
+    makerCommand.clear();
 }
 
 std::function<void()> Shell::fixGuide(const QString &source, const QString &text)

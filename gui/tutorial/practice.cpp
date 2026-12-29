@@ -131,6 +131,16 @@ PredictionResult judgePrediction(const PredictDef &p, const QString &predicted, 
     return r;
 }
 
+QString challengeLabel(const QString &event, int iterations)
+{
+    if (event == "model.loaded") return "Load the model";
+    if (event == "engine.refineSucceeded") return "Refine the mesh";
+    if (iterations > 0) return QString("Run %1 iterations").arg(iterations);
+    if (event == "engine.stepSucceeded") return "Take one step";
+    if (event == "engine.runSucceeded") return "Run";
+    return "Send a command";
+}
+
 ChallengeDef parseChallenge(const QJsonObject &o, const ErrorFn &error)
 {
     ChallengeDef c;
@@ -165,14 +175,7 @@ ChallengeDef parseChallenge(const QJsonObject &o, const ErrorFn &error)
         if (!challengeEvents.contains(op.event))
             error(field + ".event", "unknown challenge operation \"" + op.event
                                         + "\" (model.loaded, engine.refineSucceeded, engine.stepSucceeded, engine.runSucceeded or engine.commandSucceeded)");
-        if (op.label.isEmpty()) {
-            if (op.event == "model.loaded") op.label = "Load the model";
-            else if (op.event == "engine.refineSucceeded") op.label = "Refine the mesh";
-            else if (op.iterations > 0) op.label = QString("Run %1 iterations").arg(op.iterations);
-            else if (op.event == "engine.stepSucceeded") op.label = "Take one step";
-            else if (op.event == "engine.runSucceeded") op.label = "Run";
-            else op.label = "Send a command";
-        }
+        if (op.label.isEmpty()) op.label = challengeLabel(op.event, op.iterations);
         c.operations << op;
     }
     return c;
@@ -236,6 +239,32 @@ Observed classifyCommand(const QString &origin, const QString &command)
     }
     o.event = "engine.commandSucceeded";
     return o;
+}
+
+bool isStepCommand(const QString &origin, const QString &command)
+{
+    static const QRegularExpression one("^\\s*(go\\s+1|'g'(\\s+1)?)\\s*;?\\s*$");
+    return origin == "Step" || one.match(command).hasMatch();
+}
+bool isRunCommand(const QString &origin, const QString &command)
+{
+    static const QRegularExpression many("^\\s*(go|'g')\\s+([0-9]+)\\s*;?\\s*$");
+    const auto m = many.match(command);
+    return origin == "Run" || (m.hasMatch() && m.captured(2).toInt() > 1);
+}
+bool isLoadCommand(const QString &origin, const QString &command)
+{
+    return origin.contains("startup prompt") || command.trimmed().startsWith("load ");
+}
+
+QStringList outcomesOf(const QString &command)
+{
+    QStringList list{"engine.commandSucceeded\t" + command};
+    if (isStepCommand(QString(), command)) list << "engine.stepSucceeded\t" + command;
+    if (isRunCommand(QString(), command)) list << "engine.runSucceeded\t" + command;
+    if (isLoadCommand(QString(), command)) list << "model.loaded\t" + command;
+    if (classifyCommand(QString(), command).event == "engine.refineSucceeded") list << "engine.refineSucceeded\t" + command;
+    return list;
 }
 
 Assistance classify(const StepHelp &h, bool answerStep)

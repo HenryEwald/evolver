@@ -14,6 +14,7 @@
 //                             for a code that no check uses, too
 #include "fluid/fluiddesign.h"
 #include <QString>
+#include <QStringList>
 #include <optional>
 
 class Shell;
@@ -21,6 +22,8 @@ class Shell;
 namespace Tutorial {
 
 std::optional<QString> designValue(const Fluid::FluidDesign &, const QString &path);
+// The paths above that have a value in the design now; none for an empty design.
+QStringList designPaths(const Fluid::FluidDesign &);
 
 // Results the Design panels hold (D-297 Task 26); they are not in the document.
 //   limitSearch.result        "none", "crossing" or "unresolved"
@@ -47,5 +50,6 @@ std::optional<QString> designValue(const Fluid::FluidDesign &, const QString &pa
 //   report.workForce.OFFSET   force of Virtual work for the offset parameter OFFSET
 // A search on another design than the open one reads as "none".
 std::optional<QString> studyValue(Shell &, const QString &path);
+QStringList studyPaths(Shell &);   // those of the panels that hold a result
 
 } // namespace Tutorial

@@ -94,4 +94,29 @@ std::optional<QString> studyValue(Shell &shell, const QString &path)
     return std::nullopt;
 }
 
+QStringList studyPaths(Shell &shell)
+{
+    QStringList list;
+    // The first of each group says whether the panel holds anything.
+    const auto add = [&](const QString &group, const QStringList &names) {
+        for (const auto &name : names) {
+            const auto v = studyValue(shell, group + name);
+            if (v && !v->isEmpty() && *v != "none") list << group + name;
+            else if (name == names[0]) return;
+        }
+    };
+    QStringList report{"state"};
+    if (const auto &r = shell.fluidResults) {
+        for (const auto &w : r->walls)
+            if (const QString name = "force." + w.name.section(" / ", 0, 0).replace(QChar(32), QChar(95)); !report.contains(name)) report << name;
+        for (const auto &offset : r->virtualForces.keys()) report << "workForce." + offset;
+    }
+    add("report.", report);
+    add("stability.", {"verdict", "negative", "lowest", "newton", "mode", "surface", "perturb", "plusEnergy", "minusEnergy"});
+    add("limitSearch.", {"result", "parameter", "lower", "upper", "width"});
+    add("limitFamily.", {"result", "cases", "bracketed", "unresolved"});
+    add("sequence.", {"folder", "file", "state", "frames", "missing", "curvature"});
+    return list;
+}
+
 } // namespace Tutorial

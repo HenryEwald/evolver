@@ -6475,6 +6475,21 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Status: open
 
+### FIX-491: A Try step that waits for a run does not count `g 5` typed in the console
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 44
+- Kind: broken
+- Class: product
+- Origin: `isRunCommand` and `isStepCommand` (gui/tutorial/practice.cpp)
+- Tried: route `learn-maker`: `g 5` and `go 5` sent from the console while the maker notes outcomes.
+- Observed: `go 5` counts as `engine.runSucceeded`, `g 5` only as `engine.commandSucceeded`. The same holds for a goal of a Try step and an action step, as both use these functions. A challenge and a prediction use `classifyCommand`, which takes both.
+- Expected: `g 5` counts as a run, and `g` or `g 1` as a step.
+- Workaround: use the Run button or type `go 5`.
+- Session: Claude Code, 2026-12-29 (Learn Task 44)
+- Triage: let both patterns take a bare `g`, as `classifyCommand` does, then run the tutorial routes and all lesson walks: a step may rely on the difference.
+- Status: open
+
 ### FIX-490: The closed tutorial maker comes back when Design or the Editor is left
 
 - Date: 2026-12-29

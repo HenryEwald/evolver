@@ -2,12 +2,9 @@
 // can expect of it, and why each result comes about.
 #include "learn/makerstep.h"
 
-#include "learn/makerfields.h"
-#include "learn/stepchoices.h"
+#include "learn/makerrows.h"
 
-#include <QAbstractItemView>
 #include <QCheckBox>
-#include <QFocusEvent>
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QSpinBox>
@@ -15,26 +12,6 @@
 namespace Learn {
 
 namespace {
-
-// Its list is read again each time it is about to be used.
-class ValueBox : public QComboBox
-{
-public:
-    std::function<void()> refresh;
-    void showPopup() override
-    {
-        refresh();
-        view()->setMinimumWidth(view()->sizeHintForColumn(0) + 24);
-        QComboBox::showPopup();
-    }
-
-protected:
-    void focusInEvent(QFocusEvent *e) override
-    {
-        refresh();
-        QComboBox::focusInEvent(e);
-    }
-};
 
 class PredictForm : public StepForm
 {
@@ -44,11 +21,7 @@ public:
 protected:
     void addOwn() override
     {
-        value_ = new ValueBox;
-        value_->setObjectName("makerPredictValue");
-        value_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-        value_->setMinimumContentsLength(12);
-        value_->setFocusPolicy(Qt::StrongFocus);
+        value_ = new ValueBox("makerPredictValue");
         value_->refresh = [this] { listValues(); };
         connect(value_, &QComboBox::activated, this, [this](int i) { setValue(value_->itemData(i).toString()); });
         field("Value", value_);
@@ -156,20 +129,7 @@ private:
     void listValues()
     {
         if (step_ < 0) return;
-        auto list = publishedChoices(published_ ? published_() : QJsonObject());
-        bool there = false;
-        for (const auto &v : std::as_const(list)) there |= v.path == path();
-        if (!there) list << ValueChoice{path(), valueLabel(path()), {}};   // of a model that is not open
-        while (value_->count() > list.size()) value_->removeItem(value_->count() - 1);
-        for (int i = 0; i < list.size(); ++i) {
-            const auto &v = list[i];
-            const QString text = v.label + (v.value.isEmpty() ? QString(" (no value now)") : ": " + QString::number(v.value.toDouble(), 'g', 6));
-            if (i >= value_->count()) value_->addItem({});
-            value_->setItemText(i, text);
-            value_->setItemData(i, v.path);
-            value_->setItemData(i, v.path, Qt::ToolTipRole);
-        }
-        value_->setCurrentIndex(value_->findData(path()));
+        value_->show(publishedChoices(published_ ? published_() : QJsonObject()), path());
     }
 
     void setValue(const QString &to)

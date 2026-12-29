@@ -12,4 +12,6 @@ class Shell;
 void lookAtForm(Shell &shell, const QDir &out, const std::function<bool(bool, const QString &)> &check, const QString &name, const QString &focus);
 // Task 43: a blank and a repair, made and played (verify_learnexercise.cpp).
 void verifyLearnExercise(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);
+// Task 44: a try and a challenge, made and played (verify_learngoals.cpp).
+void verifyLearnGoals(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);
 void verifyLearnForms(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);

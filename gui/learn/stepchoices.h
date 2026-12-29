@@ -5,6 +5,8 @@
 #include <QList>
 #include <QString>
 #include <QStringList>
+#include <functional>
+#include <optional>
 
 namespace Learn {
 
@@ -58,6 +60,21 @@ QList<ValueChoice> publishedChoices(const QJsonObject &state);
 // What the engine reads from a datafile, without a run: dimension, counts,
 // target volumes, parameters, quantities, energy and area.
 QList<ValueChoice> loadedChoices(const QJsonObject &state);
+// What a goal can measure now: the engine's numbers, and the design: values in
+// `design` as `read` gives them. A value may be a text.
+QList<ValueChoice> goalChoices(const QJsonObject &state, const QStringList &design, const std::function<std::optional<QString>(const QString &)> &read);
+// A tolerance to start from: 0 for a count, else 1% of the value in one digit.
+double suggestedTolerance(const QString &path, double value);
+bool isCount(const QString &path);
+
+// Outcomes a goal can wait for, from those seen ("event\tcommand").
+struct OutcomeChoice {
+    QString event, command, label;   // command is a regular expression; empty for any
+};
+QList<OutcomeChoice> outcomeChoices(const QStringList &seen);
+QString outcomePattern(const QString &command);   // finds that command only
+QString outcomeLabel(const QString &event, const QString &pattern);
+
 QString valueLabel(const QString &path);   // "Volume of body 1"; the path itself when it has no name
 
 } // namespace Learn

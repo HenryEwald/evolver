@@ -387,18 +387,21 @@ void HintLines::setLines(const QStringList &lines)
 
 // ---- The shared form ---------------------------------------------------------
 
-StepForm *StepForm::make(const QString &kind, Draft &draft, QObject *keys, const ControlField::PickStart &pick, const Published &published, ExerciseDesk *desk)
+StepForm *StepForm::make(const QString &kind, Draft &draft, QObject *keys, const ControlField::PickStart &pick, const Published &published, ExerciseDesk *desk, GoalSource *goals)
 {
     StepForm *form = nullptr;
     if (kind == "action") form = new ActionForm(kind, draft, keys);
     else if (kind == "tour") form = new TourForm(kind, draft, keys);
     else if (kind == "quiz") form = makeQuizForm(draft, keys);
     else if (kind == "predict") form = makePredictForm(draft, keys);
+    else if (kind == "try") form = makeTryForm(draft, keys);
+    else if (kind == "challenge") form = makeChallengeForm(draft, keys);
     else if ((kind == "blank" || kind == "repair") && desk) form = makeExerciseForm(kind, draft, keys);
     else form = new StepForm(kind, draft, keys);
     form->pick_ = pick;
     form->published_ = published;
     form->desk_ = desk;
+    form->goals_ = goals;
     form->build();
     return form;
 }

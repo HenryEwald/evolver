@@ -8,6 +8,7 @@
 #include "learn/picker.h"
 #include "responsive.h"
 #include "theme.h"
+#include "tutorial/practice.h"
 
 #include <QCloseEvent>
 #include <QComboBox>
@@ -400,7 +401,7 @@ void MakerDock::refreshForm()
         if (!form_) {
             form_ = StepForm::make(kind, draft_, this, picker ? ControlField::PickStart([this](std::function<void(const QString &)> then) {
                 picker->start([then](const Picked &p) { then(p.target); });
-            }) : ControlField::PickStart(), published, &desk);
+            }) : ControlField::PickStart(), published, &desk, &goals);
             formScroll_->setWidget(form_);
             form_->show();
             if (isVisible()) fitWidth();
@@ -408,6 +409,20 @@ void MakerDock::refreshForm()
         form_->read(step_);
     }
     formScroll_->setVisible(step_ >= 0);
+}
+
+void MakerDock::watchOutcomes(bool on)
+{
+    goals.watching = on;
+    if (on) goals.seen.clear();
+    refreshForm();
+}
+
+void MakerDock::commandDone(const QString &command)
+{
+    if (!goals.watching || command.trimmed().isEmpty()) return;
+    goals.seen << Tutorial::outcomesOf(command);
+    refreshForm();
 }
 
 // No page scrolls sideways, whatever the font and scale.
@@ -546,6 +561,7 @@ void MakerDock::dropKept()
 void MakerDock::opened(const QString &savedId, bool toSteps)
 {
     savedId_ = savedId;
+    goals.seen.clear();
     desk.copies.clear();   // another tutorial may have the same step ids
     step_ = draft_.stepCount() ? 0 : -1;
     keep_->stop();

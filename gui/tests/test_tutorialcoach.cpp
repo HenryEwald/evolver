@@ -856,6 +856,11 @@ UNIT_SUITE(tutorialDesignValues)
             "parameters.AR and parameters.th are the template's expressions, 2 and 30");
     u.check(!designValue(*design, "parameters.nope"), "an unknown parameter has no value");
     u.check(designValue(*design, "activeShape") == QString("End drop"), "End drop is the only unsuppressed starting shape");
+    const auto paths = designPaths(*design);
+    QStringList unread;
+    for (const auto &path : paths) if (!designValue(*design, path)) unread << path;
+    u.check(paths.contains("parameterValues.AR") && paths.contains("activeShape") && paths.contains("checks.errors") && paths.contains("features.Plug.suppressed")
+                && unread.isEmpty() && designPaths({}).isEmpty(), "every listed path has a value: " + paths.join(", ") + "; not read: " + unread.join(", "));
     u.check(designValue(*design, "features.End drop.suppressed") == QString("false")
                 && designValue(*design, "features.Plug.suppressed") == QString("true"),
             "features.NAME.suppressed reads the flag");

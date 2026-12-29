@@ -1425,6 +1425,7 @@ void Shell::attachEngine(Engine *controller)
         if(agentCommandActive) *agentCommandActive=false;
         if(agentCommandFinished) agentCommandFinished(outcome);
         if(tutorial) tutorial->commandFinished(outcome);
+        makerCommandFinished(outcome);
         observeDatafileLoad();
         renderModelTree();
         consoleCommandFinished();

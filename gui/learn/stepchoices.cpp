@@ -10,6 +10,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <algorithm>
+#include <cmath>
 
 namespace Learn {
 
@@ -191,6 +192,25 @@ QString valueLabel(const QString &path)
     if (path == "total_area") return "Total area";
     if (path == "space_dimension") return "Space dimension";
     if (path.startsWith("counts.")) return "Number of " + path.mid(7);
+    static const QHash<QString, QString> design{{"activeShape", "Active fluid shape"}, {"checks.errors", "Errors in Checks"},
+        {"checks.warnings", "Warnings in Checks"}, {"report.state", "Results report"},
+        {"stability.verdict", "Stability verdict"}, {"stability.negative", "Negative eigenvalues"}, {"stability.lowest", "Lowest eigenvalue"},
+        {"stability.newton", "Last Newton step"}, {"stability.mode", "Mode shown"}, {"stability.surface", "Surface shown by Stability"},
+        {"stability.perturb", "Perturbation"}, {"stability.plusEnergy", "Energy of the plus side"}, {"stability.minusEnergy", "Energy of the minus side"},
+        {"limitSearch.result", "Limit search result"}, {"limitSearch.parameter", "Limit search parameter"}, {"limitSearch.lower", "Limit, lower end"},
+        {"limitSearch.upper", "Limit, upper end"}, {"limitSearch.width", "Limit, width of the bracket"}, {"limitFamily.result", "Limit family result"},
+        {"limitFamily.cases", "Limit family cases"}, {"limitFamily.bracketed", "Limit family cases bracketed"}, {"limitFamily.unresolved", "Limit family cases unresolved"},
+        {"sequence.folder", "Sequence folder"}, {"sequence.file", "Sequence file"}, {"sequence.state", "Sequence frame state"},
+        {"sequence.frames", "Sequence frames"}, {"sequence.missing", "Sequence frames missing"}, {"sequence.curvature", "Mean curvature of the frame"}};
+    if (path.startsWith("design:")) {
+        const QString what = path.mid(7);
+        if (what.startsWith("parameterValues.")) return "Design parameter " + what.mid(16);
+        if (what.startsWith("parameters.")) return "Expression of design parameter " + what.mid(11);
+        if (what.startsWith("features.") && what.endsWith(".suppressed")) return what.mid(9, what.size() - 20) + " suppressed";
+        if (what.startsWith("report.force.")) return "Force on " + what.mid(13);
+        if (what.startsWith("report.workForce.")) return "Virtual work force for " + what.mid(17);
+        return design.value(what, path);
+    }
     static const QRegularExpression item("^(bodies|quantities|parameters)\\[([^\\]]+)\\]\\.(volume|pressure|value|target_volume)$");
     const auto m = item.match(path);
     if (!m.hasMatch()) return path;
@@ -241,6 +261,71 @@ QList<ValueChoice> loadedChoices(const QJsonObject &state)
     // A body's volume and pressure are not calculated before a run.
     for (const auto &c : publishedChoices(state))
         if (!c.value.isEmpty() && !c.path.startsWith("bodies[")) list << c;
+    return list;
+}
+
+QList<ValueChoice> goalChoices(const QJsonObject &state, const QStringList &design, const std::function<std::optional<QString>(const QString &)> &read)
+{
+    auto list = publishedChoices(state);
+    for (const char *what : {"vertices", "edges", "facets", "bodies"}) {
+        const QString path = QString("counts.") + what, value = Tutorial::stateValue(state, path);
+        if (!value.isEmpty()) list << ValueChoice{path, valueLabel(path), value};
+    }
+    for (const auto &path : design)
+        if (const auto value = read(path)) list << ValueChoice{"design:" + path, valueLabel("design:" + path), *value};
+    return list;
+}
+
+bool isCount(const QString &path)
+{
+    static const QRegularExpression count("^(counts\\.\\w+|space_dimension|design:(checks\\.\\w+|stability\\.(negative|mode)|limitFamily\\.(cases|bracketed|unresolved)|sequence\\.(frames|missing)))$");
+    return count.match(path).hasMatch();
+}
+
+double suggestedTolerance(const QString &path, double value)
+{
+    if (isCount(path)) return 0;
+    return value == 0 ? 0.001 : QString::number(std::abs(value) / 100, 'g', 1).toDouble();
+}
+
+QString outcomePattern(const QString &command)
+{
+    QString text = command.trimmed();
+    while (text.endsWith(';')) text = text.chopped(1).trimmed();
+    return "^\\s*" + QRegularExpression::escape(text) + "\\s*;?\\s*$";
+}
+
+QString outcomeLabel(const QString &event, const QString &pattern)
+{
+    if (!pattern.isEmpty()) {
+        // A pattern made here is shown as the command it finds.
+        static const QRegularExpression ends("^\\^\\\\s\\*(.+)\\\\s\\*;\\?\\\\s\\*\\$$"), escaped("\\\\(.)");
+        const QString command = ends.match(pattern).captured(1).replace(escaped, "\\1");
+        const bool plain = !command.isEmpty() && outcomePattern(command) == pattern;
+        return plain ? QString("\"%1\" finished").arg(command) : "A command like " + pattern + " finished";
+    }
+    if (event == "model.loaded") return "A model was loaded";
+    if (event == "engine.refineSucceeded") return "The mesh was refined";
+    if (event == "engine.stepSucceeded") return "A step finished";
+    if (event == "engine.runSucceeded") return "A run finished";
+    if (event == "engine.commandSucceeded") return "Any command finished";
+    return event;
+}
+
+QList<OutcomeChoice> outcomeChoices(const QStringList &seen)
+{
+    QList<OutcomeChoice> list;
+    QSet<QString> had;
+    for (const auto &s : seen) {
+        const QString event = s.section('\t', 0, 0), command = s.section('\t', 1);
+        // A load names a file on this computer, so only the outcome itself is offered.
+        const bool any = event != "engine.commandSucceeded";
+        if (!any && command.trimmed().startsWith("load ")) continue;
+        const QString pattern = any ? QString() : outcomePattern(command), label = outcomeLabel(event, pattern);
+        if (had.contains(label)) continue;
+        had << label;
+        list << OutcomeChoice{event, pattern, label};
+    }
     return list;
 }
 

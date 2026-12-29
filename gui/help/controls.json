@@ -40566,6 +40566,406 @@
       "since": "D-297"
     },
     {
+      "id": "global.makerTryGoal",
+      "object": "makerTryGoal",
+      "workspace": "global",
+      "title": "Goal",
+      "short": "What the learner has to reach.",
+      "what": "The sentence at the top of the card that says what to reach. The values and outcomes below it decide whether it is reached.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerTryGoal",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the goal. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerTryAdd",
+      "object": "makerTryAdd",
+      "workspace": "global",
+      "title": "Add value",
+      "short": "Add a value to measure.",
+      "what": "Adds a value of the engine or the design that has to be near, below or above a number when the learner chooses Check.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerTryAdd",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Add value, then choose the value and the number. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerTryAddOutcome",
+      "object": "makerTryAddOutcome",
+      "workspace": "global",
+      "title": "Add outcome",
+      "short": "Add something that has to finish.",
+      "what": "Adds an outcome the learner has to bring about in the step, such as a run or one command. It can be used once Test or Record has seen an outcome.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerTryAddOutcome",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Carry out the step in Test or Record, choose Add outcome, then choose what the learner has to do. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerTryValue",
+      "object": "makerTryValue",
+      "workspace": "global",
+      "title": "Value to measure",
+      "short": "What the goal measures.",
+      "what": "A value the engine or the open design publishes. The list shows what each one is now.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerTryValue",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose a value. To see those of your practice model, open that model in Evolve first. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerTryRelation",
+      "object": "makerTryRelation",
+      "workspace": "global",
+      "title": "How it is compared",
+      "short": "Near, below, above or exactly.",
+      "what": "How the value is compared: near a number within the tolerance, below or above it, or exactly a text such as minimum.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerTryRelation",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose is near, is below, is above or is exactly. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerTryNumber",
+      "object": "makerTryNumber",
+      "workspace": "global",
+      "title": "Number (goal)",
+      "short": "The number it is compared with.",
+      "what": "The number the value has to be near, below or above.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerTryNumber",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a number, or choose Use the current value. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerTryTolerance",
+      "object": "makerTryTolerance",
+      "workspace": "global",
+      "title": "Tolerance (goal)",
+      "short": "How far off still passes.",
+      "what": "The largest difference from the number that still passes. Use the current value suggests one: 0 for a count, about 1% for other values.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerTryTolerance",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a number of at least 0. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerTryText",
+      "object": "makerTryText",
+      "workspace": "global",
+      "title": "Text (goal)",
+      "short": "The text the value has to be.",
+      "what": "The exact text the value has to be, such as minimum for a stability verdict or true for a suppressed feature.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerTryText",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type the text, or choose Use the current value. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerTryNow",
+      "object": "makerTryNow",
+      "workspace": "global",
+      "title": "Use the current value",
+      "short": "Fill in what it is now.",
+      "what": "Fills in what the value is in the open model or design now, and suggests a tolerance for a number it has to be near.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerTryNow",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Bring the model to the result you want, then choose Use the current value. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerTryOutcome",
+      "object": "makerTryOutcome",
+      "workspace": "global",
+      "title": "Outcome",
+      "short": "What has to finish.",
+      "what": "Something that finished since you started Test or Record: one command, or any run, step, refinement or load.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerTryOutcome",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose an outcome. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerTryName",
+      "object": "makerTryName",
+      "workspace": "global",
+      "title": "Name on the card (goal)",
+      "short": "What the card calls it.",
+      "what": "The name of this value or outcome on the card. Each needs its own.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerTryName",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a name. It is filled in when you choose a value or outcome. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerTryWhy",
+      "object": "makerTryWhy",
+      "workspace": "global",
+      "title": "Why not (goal)",
+      "short": "Shown when it does not pass.",
+      "what": "The text on the card when this value or outcome does not pass. {value} stands for what was measured.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerTryWhy",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type what the learner should think about. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerTryRemove",
+      "object": "makerTryRemove",
+      "workspace": "global",
+      "title": "Remove it (goal)",
+      "short": "Remove the value or outcome.",
+      "what": "Takes this value or outcome out of the goal.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerTryRemove",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Remove it. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerOperationAdd",
+      "object": "makerOperationAdd",
+      "workspace": "global",
+      "title": "Add operation",
+      "short": "Add an operation at the end.",
+      "what": "Adds an operation the learner has to carry out after those above it.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerOperationAdd",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Add operation, then choose what it is. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerOperation",
+      "object": "makerOperation",
+      "workspace": "global",
+      "title": "Operation",
+      "short": "What the learner does here.",
+      "what": "The operation that counts at this place: load a model, refine the mesh, Step, Run or another command.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerOperation",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "select",
+      "how": "Choose an operation. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerOperationCount",
+      "object": "makerOperationCount",
+      "workspace": "global",
+      "title": "Iterations in all",
+      "short": "How many iterations it takes.",
+      "what": "The iterations that Step and Run have to add up to. Any number means that one Step or Run is enough.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerOperationCount",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a number of iterations; 0 stands for any number. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerOperationName",
+      "object": "makerOperationName",
+      "workspace": "global",
+      "title": "Name on the card (operation)",
+      "short": "What the card calls the operation.",
+      "what": "The line for this operation in the list on the card. Without one the card uses the gray text.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerOperationName",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Type a few words. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerOperationUp",
+      "object": "makerOperationUp",
+      "workspace": "global",
+      "title": "Move the operation up",
+      "short": "Move the operation one place up.",
+      "what": "Moves this operation before the one above it.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerOperationUp",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Move the operation up. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerOperationDown",
+      "object": "makerOperationDown",
+      "workspace": "global",
+      "title": "Move the operation down",
+      "short": "Move the operation one place down.",
+      "what": "Moves this operation after the one below it.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerOperationDown",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Move the operation down. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerOperationRemove",
+      "object": "makerOperationRemove",
+      "workspace": "global",
+      "title": "Remove the operation",
+      "short": "Remove the operation.",
+      "what": "Takes this operation out of the list.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerOperationRemove",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Remove the operation. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.makerWrongAdd",
       "object": "makerWrongAdd",
       "workspace": "global",

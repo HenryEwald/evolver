@@ -47,4 +47,16 @@ std::optional<QString> designValue(const Fluid::FluidDesign &design, const QStri
     return std::nullopt;
 }
 
+QStringList designPaths(const Fluid::FluidDesign &design)
+{
+    QStringList list;
+    if (design.features.isEmpty() && design.parameters.isEmpty()) return list;
+    for (const auto &p : design.parameters)
+        if (const QString path = "parameterValues." + p.name; designValue(design, path)) list << path;
+    if (!designValue(design, "activeShape")->isEmpty()) list << "activeShape";
+    list << "checks.errors" << "checks.warnings";
+    for (const auto &f : design.features) list << "features." + f.name + ".suppressed";
+    return list;
+}
+
 } // namespace Tutorial

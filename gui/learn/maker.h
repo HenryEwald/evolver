@@ -60,6 +60,10 @@ public:
     std::function<void()> saved;       // the library changed
     Picker *picker = nullptr;          // Pick on screen; its buttons are not there without it
     std::function<QJsonObject()> published;   // the engine's last state; empty without one
+    GoalSource goals;                  // Design values and the outcomes seen, for goals
+    // Test and Record call this as they start and end. Starting drops the outcomes seen before.
+    void watchOutcomes(bool on);
+    void commandDone(const QString &command);   // one the author sent, without an error
     ExerciseDesk desk;                 // the Editor and the engine for blanks and repairs
     // Tasks 45 and 47 set these. Until then their buttons are not there.
     std::function<void()> test, record;

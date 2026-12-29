@@ -75,6 +75,8 @@ struct ChallengeDef {
     bool present() const { return !operations.isEmpty(); }
 };
 
+// What the card calls an operation that has no label of its own.
+QString challengeLabel(const QString &event, int iterations);
 ChallengeDef parseChallenge(const QJsonObject &, const ErrorFn &error);
 
 struct ChallengeProgress {
@@ -100,6 +102,14 @@ bool challengeDone(const ChallengeDef &, const ChallengeProgress &);
 // its iteration count. `origin` is the dispatch origin ("Step", "Run",
 // "Refine", "console", ...).
 Observed classifyCommand(const QString &origin, const QString &command);
+
+// Toolbar, menu and keyboard equivalents of Step and Run count, as does the
+// console's own spelling of the same registry command (actions.cpp evolve.go).
+bool isStepCommand(const QString &origin, const QString &command);
+bool isRunCommand(const QString &origin, const QString &command);
+bool isLoadCommand(const QString &origin, const QString &command);
+// The outcomes a finished command counts as in a try step, each "event\tcommand".
+QStringList outcomesOf(const QString &command);
 
 // ---- Recap -----------------------------------------------------------------
 

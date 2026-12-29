@@ -4,7 +4,9 @@
 #include "learn/learncard.h"
 #include "theme.h"
 
+#include <QAbstractItemView>
 #include <QDoubleValidator>
+#include <QFocusEvent>
 #include <QHBoxLayout>
 #include <QLocale>
 
@@ -81,6 +83,48 @@ QPushButton *addButton(const QString &name, const QString &text, QVBoxLayout *co
     line->addStretch();
     column->addLayout(line);
     return b;
+}
+
+// ---- Values ------------------------------------------------------------------
+
+ValueBox::ValueBox(const QString &name)
+{
+    setObjectName(name);
+    setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    setMinimumContentsLength(12);
+    setFocusPolicy(Qt::StrongFocus);
+}
+
+void ValueBox::show(QList<ValueChoice> list, const QString &path)
+{
+    bool there = false;
+    for (const auto &v : std::as_const(list)) there |= v.path == path;
+    if (!there) list << ValueChoice{path, path.isEmpty() ? QString("Choose a value") : valueLabel(path), {}};   // of a model that is not open
+    while (count() > list.size()) removeItem(count() - 1);
+    for (int i = 0; i < list.size(); ++i) {
+        const auto &v = list[i];
+        bool number = false;
+        const double x = v.value.toDouble(&number);
+        const QString now = v.path.isEmpty() ? QString() : v.value.isEmpty() ? QString(" (no value now)") : ": " + (number ? QString::number(x, 'g', 6) : v.value);
+        if (i >= count()) addItem({});
+        setItemText(i, v.label + now);
+        setItemData(i, v.path);
+        setItemData(i, v.path, Qt::ToolTipRole);
+    }
+    setCurrentIndex(findData(path));
+}
+
+void ValueBox::showPopup()
+{
+    refresh();
+    view()->setMinimumWidth(view()->sizeHintForColumn(0) + 24);
+    QComboBox::showPopup();
+}
+
+void ValueBox::focusInEvent(QFocusEvent *e)
+{
+    refresh();
+    QComboBox::focusInEvent(e);
 }
 
 // ---- Wrong answers -----------------------------------------------------------

@@ -6,6 +6,7 @@
 #include <QHash>
 #include <QWidget>
 #include <functional>
+#include <optional>
 
 class QComboBox;
 class QLabel;
@@ -77,6 +78,15 @@ struct ExerciseDesk {
     QHash<QString, QString> copies;    // a step's working copy, by step id
 };
 
+// What a goal can measure in Design, and the outcomes seen since Test or Record
+// started. The maker keeps one.
+struct GoalSource {
+    std::function<QStringList()> designPaths;   // without "design:", as they are now
+    std::function<std::optional<QString>(const QString &path)> designValue;
+    QStringList seen;                           // "event\tcommand"
+    bool watching = false;
+};
+
 class StepForm : public QWidget
 {
 public:
@@ -84,7 +94,7 @@ public:
     // keeps Undo, Redo, Save and the wheel for itself.
     // `published` gives the engine's last state, for the values a step can name.
     using Published = std::function<QJsonObject()>;
-    static StepForm *make(const QString &kind, Draft &draft, QObject *keys, const ControlField::PickStart &pick = {}, const Published &published = {}, ExerciseDesk *desk = nullptr);
+    static StepForm *make(const QString &kind, Draft &draft, QObject *keys, const ControlField::PickStart &pick = {}, const Published &published = {}, ExerciseDesk *desk = nullptr, GoalSource *goals = nullptr);
     QString kind() const { return kind_; }
     void read(int step);   // reads the step from the draft; -1 lets go of it
     void focusField(const QString &field);   // a step field, as in a diagnostic
@@ -111,6 +121,7 @@ protected:
     ControlField::PickStart pick_;     // for each ControlField
     Published published_;
     ExerciseDesk *desk_ = nullptr;
+    GoalSource *goals_ = nullptr;
     Draft &draft_;
     int step_ = -1;
     bool filling_ = false;
@@ -142,5 +153,8 @@ private:
 StepForm *makeQuizForm(Draft &draft, QObject *keys);      // makerquiz.cpp
 StepForm *makePredictForm(Draft &draft, QObject *keys);   // makerpredict.cpp
 StepForm *makeExerciseForm(const QString &kind, Draft &draft, QObject *keys);   // makerexercise.cpp: blank and repair
+
+StepForm *makeTryForm(Draft &draft, QObject *keys);       // makertry.cpp
+StepForm *makeChallengeForm(Draft &draft, QObject *keys);
 
 } // namespace Learn

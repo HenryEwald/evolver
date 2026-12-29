@@ -6,6 +6,7 @@
 #include "learn/stepchoices.h"
 #include "tutorial/activity.h"
 #include "tutorial/lesson.h"
+#include "tutorial/practice.h"
 
 #include <QJsonArray>
 #include <QRegularExpression>
@@ -89,6 +90,26 @@ UNIT_SUITE(learnStepChoices)
             "the published numbers have names: " + values.join(", "));
     const auto empty = publishedChoices({});
     u.check(empty.size() == 2 && empty[0].value.isEmpty() && valueLabel("design:x") == "design:x", "without a model energy and area are still offered");
+
+    // What a goal can measure and wait for (Task 44).
+    values.clear();
+    const auto read = [](const QString &path) { return path == "gone" ? std::nullopt : std::optional<QString>(path == "parameterValues.AR" ? "2" : "minimum"); };
+    for (const auto &v : goalChoices(QJsonObject{{"counts", QJsonObject{{"facets", 24}}}}, {"parameterValues.AR", "stability.verdict", "gone", "features.End drop.suppressed"}, read))
+        values << v.path + "=" + v.label + "=" + v.value;
+    u.check(values == QStringList({"total_energy=Total energy=", "total_area=Total area=", "counts.facets=Number of facets=24", "design:parameterValues.AR=Design parameter AR=2",
+                                   "design:stability.verdict=Stability verdict=minimum", "design:features.End drop.suppressed=End drop suppressed=minimum"}),
+            "a goal can use the engine and the design: " + values.join(", "));
+    u.check(suggestedTolerance("total_energy", 4.836) == 0.05 && suggestedTolerance("total_energy", -120) == 1 && suggestedTolerance("total_energy", 0) > 0
+                && suggestedTolerance("counts.facets", 24) == 0 && suggestedTolerance("design:checks.guard_missing", 1) == 0, "a tolerance is suggested");
+    QStringList seen = Tutorial::outcomesOf("g 10; ") + Tutorial::outcomesOf("r") + Tutorial::outcomesOf("go 5") + Tutorial::outcomesOf("go 5") + Tutorial::outcomesOf("load \"C:/me/a.fe\"");
+    QStringList outcomes;
+    for (const auto &o : outcomeChoices(seen)) outcomes << o.label;
+    u.check(outcomes == QStringList({"\"g 10\" finished", "\"r\" finished", "The mesh was refined", "\"go 5\" finished", "A run finished", "A model was loaded"}),
+            "outcomes are offered once, and no file of this computer: " + outcomes.join(", "));
+    const QString odd = "print total_energy*(1+2) >> \"a.txt\"";
+    const QRegularExpression finds(outcomePattern(odd + ";"));
+    u.check(finds.match("  " + odd + " ; ").hasMatch() && !finds.match(odd + "x").hasMatch() && outcomeLabel("engine.commandSucceeded", outcomePattern(odd)) == "\"" + odd + "\" finished"
+                && outcomeLabel("engine.commandSucceeded", "^(g|go) 5$").startsWith("A command like"), "a command is found by its own text and shown as typed");
 
     // The files of a blank or repair step (Task 43).
     const QJsonArray two{QJsonObject{{"id", "b"}, {"solution", "2"}}, QJsonObject{{"id", "a"}, {"check", QJsonObject{{"accept", QJsonArray{"one"}}}}}};

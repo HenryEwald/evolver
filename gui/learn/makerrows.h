@@ -3,6 +3,7 @@
 // share: a number, the wrong answers to expect, and the blanks of a list.
 #include "learn/makerfields.h"
 #include "learn/makerstep.h"
+#include "learn/stepchoices.h"
 
 #include <QCheckBox>
 #include <QJsonArray>
@@ -42,6 +43,19 @@ template <class Row, class Make> void fitRows(QVBoxLayout *column, QList<Row> &r
     }
     while (rows.size() < count) make();
 }
+
+// A list of values, read again each time it is about to be used.
+class ValueBox : public QComboBox
+{
+public:
+    explicit ValueBox(const QString &name);
+    void show(QList<ValueChoice> list, const QString &path);   // `path` is chosen, and added when it is not in the list
+    std::function<void()> refresh;
+    void showPopup() override;
+
+protected:
+    void focusInEvent(QFocusEvent *e) override;
+};
 
 // Wrong answers the author expects, each with its Why not. `base` is the path of the list.
 class WrongAnswers : public QWidget
