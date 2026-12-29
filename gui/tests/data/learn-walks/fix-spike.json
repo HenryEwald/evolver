@@ -1,0 +1,75 @@
+{
+  "lesson": "fix-spike",
+  "steps": {
+    "symptom": {
+      "do": [
+        {
+          "console": "worst_facet := min(facets ff where not fixed, 4*sqrt(3)*ff.area/sum(ff.edge, length^2)); average_edge := avg(edges where not fixed, length)"
+        }
+      ],
+      "expect": {
+        "parameters[worst_facet].value": {
+          "below": 0.1
+        }
+      }
+    },
+    "cause": {
+      "do": [
+        {
+          "answer": "All vertices share one scale, and it must be small enough for the smallest facet."
+        }
+      ]
+    },
+    "short": {
+      "before": [
+        {
+          "console": "worst_facet := min(facets ff where not fixed, 4*sqrt(3)*ff.area/sum(ff.edge, length^2)); average_edge := avg(edges where not fixed, length)"
+        }
+      ],
+      "do": [
+        {
+          "act": "evolve.meshWeedField",
+          "value": "0.5*average_edge"
+        },
+        {
+          "act": "evolve.meshWeedApply"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        },
+        {
+          "console": "worst_facet := min(facets ff where not fixed, 4*sqrt(3)*ff.area/sum(ff.edge, length^2)); average_edge := avg(edges where not fixed, length)"
+        }
+      ],
+      "expect": {
+        "parameters[worst_facet].value": {
+          "above": 0.5
+        }
+      }
+    },
+    "swap": {
+      "do": [
+        {
+          "act": "evolve.meshEquiangulateWhole"
+        }
+      ]
+    },
+    "confirm": {
+      "do": [
+        {
+          "console": "g 10; worst_facet := min(facets ff where not fixed, 4*sqrt(3)*ff.area/sum(ff.edge, length^2)); average_edge := avg(edges where not fixed, length)"
+        }
+      ],
+      "expect": {
+        "parameters[worst_facet].value": {
+          "above": 0.5
+        },
+        "bodies[1].volume": {
+          "equals": 1,
+          "tolerance": 1e-06
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "fix-up",
+  "title": "Energy goes up or the surface jumps",
+  "summary": "Usually the motion scale is too large, or the start is far from settled.",
+  "objective": "Find out why the energy rises, let the engine choose the step and confirm that the energy falls.",
+  "requires": "Start opens a practice model in place of the live one, or uses your open model and saves a checkpoint of it first.",
+  "result": "A model whose energy falls again.",
+  "category": "fix",
+  "group": "Evolve",
+  "icon": "octagon-x",
+  "level": "basic",
+  "minutes": 3,
+  "skills": [
+    "fix-energy-rise"
+  ],
+  "tools": [
+    "evolve.run",
+    "evolve.consoleInput",
+    "evolve.solverOptimizeApply",
+    "evolve.solverFixScale",
+    "evolve.solverScaleField",
+    "evolve.solverPublishedToggle"
+  ],
+  "runs_on": [
+    "practice",
+    "own"
+  ],
+  "practice": {
+    "model": "jump.fe"
+  },
+  "modules": [
+    "symptom",
+    "cause",
+    "change",
+    "confirm",
+    "recap"
+  ],
+  "library": {
+    "symptom": {
+      "workspace": "Evolve",
+      "kind": "action",
+      "target": "evolve.run",
+      "complete": "engine.runSucceeded",
+      "requires": "model",
+      "title": "See the energy rise",
+      "text": "Is this your symptom: the energy column in the console grows from line to line, or the surface jumps? The energy now is {value:total_energy|6}. Choose Run with the count at 10 and read the column.",
+      "hints": [
+        "Run is on the Workflow toolbar. F5 runs from the keyboard."
+      ],
+      "manual": {
+        "page": "single.htm#g",
+        "label": "the g command"
+      },
+      "success": "The energy is {value:total_energy|6} now. An iteration should lower it. If yours fell all the way, you need another guide."
+    },
+    "cause": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "target": "control:evolve.solverPublishedToggle",
+      "title": "Check the step length",
+      "text": "Each iteration moves the vertices along the force, multiplied by the scale. Your scale mode is {value:solver.scale_mode} and the scale is {value:solver.scale|4}.",
+      "manual": {
+        "page": "iterate.htm#scale factor",
+        "label": "scale factor"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "What makes the energy grow with every iteration when the scale is fixed?",
+        "choices": [
+          {
+            "text": "The scale is too large, so each move goes past the lower energy.",
+            "correct": true
+          },
+          {
+            "text": "The mesh has too many facets.",
+            "feedback": "More facets do not raise the energy. They do need a shorter step, so a scale that worked before a refinement can be too large after it."
+          },
+          {
+            "text": "The volume is being corrected.",
+            "feedback": "A correction can raise the energy for an iteration or two. It does not make it grow every time."
+          }
+        ],
+        "explanation": "A move that is too long overshoots, and the next one starts from a worse surface. In optimizing mode the engine looks for the best length before each move."
+      }
+    },
+    "change": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "target": "evolve.consoleInput",
+      "title": "Let the engine choose the step",
+      "text": "Turn optimizing mode on, with 1 as the longest scale allowed. Change nothing else yet. Type:\n\noptimize 1",
+      "hints": [
+        "Type it in the command input below the console and press Enter.",
+        "If the mode was optimizing already, look at Motion multiplier in the Evolution panel: it should be 1. A start far from settled can also jump; then use a smaller bound, such as 0.1."
+      ],
+      "solution": "optimize 1",
+      "manual": {
+        "page": "iterate.htm#optimizing scale",
+        "label": "optimizing scale"
+      },
+      "try": {
+        "goal": "A scale that the engine chooses.",
+        "criteria": [
+          {
+            "label": "Scale mode",
+            "value": "solver.scale_mode",
+            "text": "optimizing",
+            "wrong": "The scale mode is {value}. Type optimize 1."
+          }
+        ]
+      },
+      "success": "The engine now tries several lengths before each move and never goes past the bound, {value:solver.scale_limit|4}."
+    },
+    "confirm": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "target": "evolve.consoleInput",
+      "title": "Confirm that the energy falls",
+      "text": "Keep the energy of this moment and run again, in one line. Type:\n\nbefore_energy := total_energy; g 10",
+      "hints": [
+        "Type it in the command input below the console and press Enter.",
+        "If the surface is badly bent, Undo model step takes it back to before the bad run."
+      ],
+      "solution": "before_energy := total_energy; g 10",
+      "manual": {
+        "page": "single.htm#g",
+        "label": "the g command"
+      },
+      "try": {
+        "goal": "Ten iterations that do not raise the energy.",
+        "criteria": [
+          {
+            "label": "Energy kept, then a run",
+            "event": "engine.commandSucceeded",
+            "command": "before_energy\\s*:=\\s*total_energy\\s*;\\s*(g|go)\\s*\\d+",
+            "wrong": "Type the whole line on this step, so that the energy is kept just before the run."
+          },
+          {
+            "label": "Change beside the energy",
+            "value": "(total_energy - parameters[before_energy].value) / sqrt(total_energy^2)",
+            "below": 1e-09,
+            "wrong": "The energy changed by {value} of its size, and it should not go up. Use a smaller bound, or go back with Undo model step and try again."
+          }
+        ]
+      },
+      "success": "The energy went from {value:parameters[before_energy].value|6} to {value:total_energy|6}. The engine chose a scale of {value:solver.scale|3}."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "The energy falls again",
+      "text": "You saw the energy rise, found the step length behind it and let the engine choose it. Next, Run to convergence shows when to stop. If the surface still jumps in one place, the guide Spikes or slivers in the mesh is for you."
+    }
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "fix-spike",
+  "title": "Spikes or slivers in the mesh",
+  "summary": "Edges became too short or too long while the surface moved.",
+  "objective": "Measure the worst facet, clean the mesh and confirm that the surface runs on with good triangles.",
+  "requires": "Start opens a practice model in place of the live one, or uses your open model and saves a checkpoint of it first. The model needs a surface made of facets.",
+  "result": "A mesh without slivers, and a run on it.",
+  "category": "fix",
+  "group": "Evolve",
+  "icon": "triangle-alert",
+  "level": "basic",
+  "minutes": 3,
+  "skills": [
+    "fix-slivers"
+  ],
+  "tools": [
+    "evolve.meshWeedField",
+    "evolve.meshWeedApply",
+    "evolve.meshEquiangulateWhole",
+    "evolve.consoleInput"
+  ],
+  "runs_on": [
+    "practice",
+    "own"
+  ],
+  "offer_on": [
+    {
+      "source": "engine-error",
+      "match": "^Zero area around vertex"
+    },
+    {
+      "source": "engine-error",
+      "match": "^Edge .* has zero length, so its spring force has no direction"
+    }
+  ],
+  "practice": {
+    "model": "sliver.fe"
+  },
+  "modules": [
+    "symptom",
+    "cause",
+    "short",
+    "swap",
+    "confirm",
+    "recap"
+  ],
+  "library": {
+    "symptom": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "target": "evolve.consoleInput",
+      "title": "Measure the worst facet",
+      "text": "Is this your symptom: needles or thin triangles in the view, or iterations that hardly move? Type this line to measure the shape of the worst facet:\n\nworst_facet := min(facets ff where not fixed, 4*sqrt(3)*ff.area/sum(ff.edge, length^2)); average_edge := avg(edges where not fixed, length)",
+      "hints": [
+        "Show me types the line into the command input for you. Press Enter to send it.",
+        "The first part compares the area of each facet with its edges: 1 is an equal-sided triangle, near 0 is a sliver."
+      ],
+      "solution": "worst_facet := min(facets ff where not fixed, 4*sqrt(3)*ff.area/sum(ff.edge, length^2)); average_edge := avg(edges where not fixed, length)",
+      "manual": {
+        "page": "commands.htm#aggregate functions",
+        "label": "aggregate functions"
+      },
+      "try": {
+        "goal": "The shape of the worst facet, measured.",
+        "criteria": [
+          {
+            "label": "Facets measured",
+            "event": "engine.commandSucceeded",
+            "command": "worst_facet\\s*:=\\s*min",
+            "wrong": "The line has not run on this step yet."
+          }
+        ]
+      },
+      "success": "The worst facet scores {value:parameters[worst_facet].value|3}, where 1 is an equal-sided triangle. Below 0.2 it is a sliver."
+    },
+    "cause": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "target": "control:evolve.meshWeedApply",
+      "title": "Know why it matters",
+      "text": "One sliver can slow the whole surface.",
+      "manual": {
+        "page": "iterate.htm#scale factor",
+        "label": "scale factor"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "Why do a few very short edges slow every iteration?",
+        "choices": [
+          {
+            "text": "All vertices share one scale, and it must be small enough for the smallest facet.",
+            "correct": true
+          },
+          {
+            "text": "Short edges take longer to compute.",
+            "feedback": "Each edge costs the same. The number of edges matters for that, not their length."
+          },
+          {
+            "text": "Short edges hold more energy.",
+            "feedback": "A soap film's energy is its area, and slivers have very little of it."
+          }
+        ],
+        "explanation": "More iterations do not remove a sliver. Clean the mesh first, then run on."
+      }
+    },
+    "short": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "target": "control:evolve.meshWeedApply",
+      "title": "Remove the short edges",
+      "text": "Open the Mesh panel, type 0.5*average_edge in Delete edges shorter than, and choose Apply (the tick beside it). Then send the line from the first step again.",
+      "hints": [
+        "The panel rail in Evolve opens the Mesh panel.",
+        "The up arrow in the command input brings an earlier line back.",
+        "If slivers stay, their edges are long: choose Equiangulate in the Mesh panel, then measure again.",
+        "If you need the short edges for fine detail, use a smaller part of the average."
+      ],
+      "solution": "worst_facet := min(facets ff where not fixed, 4*sqrt(3)*ff.area/sum(ff.edge, length^2)); average_edge := avg(edges where not fixed, length)",
+      "manual": {
+        "page": "commands.htm#edgeweed",
+        "label": "the edgeweed command"
+      },
+      "try": {
+        "goal": "No facet that scores below 0.2.",
+        "criteria": [
+          {
+            "label": "Facets measured",
+            "event": "engine.commandSucceeded",
+            "command": "worst_facet\\s*:=\\s*min",
+            "wrong": "Measure on this step, after your last change to the mesh."
+          },
+          {
+            "label": "Worst facet",
+            "value": "parameters[worst_facet].value",
+            "above": 0.2,
+            "wrong": "The worst facet scores {value}. Delete the short edges or choose Equiangulate, then measure again."
+          }
+        ]
+      },
+      "success": "The worst facet scores {value:parameters[worst_facet].value|3} now. {value:counts.facets} facets are left."
+    },
+    "swap": {
+      "workspace": "Evolve",
+      "kind": "action",
+      "target": "control:evolve.meshEquiangulateWhole",
+      "complete": "target.activated",
+      "title": "Even out the rest",
+      "text": "Choose Equiangulate in the Mesh panel. It swaps the shared edge of two facets where that makes better triangles.",
+      "hints": [
+        "Equiangulate is in the Mesh panel, for the whole model."
+      ],
+      "manual": {
+        "page": "commands.htm#equiangulate",
+        "label": "the equiangulate command"
+      },
+      "success": "The console says how many edges were switched. None means that no swap would help."
+    },
+    "confirm": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "target": "evolve.consoleInput",
+      "title": "Confirm with a run",
+      "text": "Run on and measure once more, in one line. Type:\n\ng 10; worst_facet := min(facets ff where not fixed, 4*sqrt(3)*ff.area/sum(ff.edge, length^2)); average_edge := avg(edges where not fixed, length)",
+      "hints": [
+        "Show me types the line into the command input for you."
+      ],
+      "solution": "g 10; worst_facet := min(facets ff where not fixed, 4*sqrt(3)*ff.area/sum(ff.edge, length^2)); average_edge := avg(edges where not fixed, length)",
+      "manual": {
+        "page": "single.htm#g",
+        "label": "the g command"
+      },
+      "try": {
+        "goal": "Ten iterations that leave no sliver.",
+        "criteria": [
+          {
+            "label": "Run, then measured",
+            "event": "engine.commandSucceeded",
+            "command": "^\\s*(g|go)\\s*\\d+\\s*;\\s*worst_facet\\s*:=\\s*min",
+            "wrong": "Type the whole line on this step, so that the measurement follows the run."
+          },
+          {
+            "label": "Worst facet",
+            "value": "parameters[worst_facet].value",
+            "above": 0.2,
+            "wrong": "The worst facet scores {value} after the run. Slivers that come back show where the surface wants to break or needs a finer mesh."
+          }
+        ]
+      },
+      "success": "After the run the worst facet scores {value:parameters[worst_facet].value|3}, and the scale is {value:solver.scale|3}. The energy is {value:total_energy|6}."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "The mesh is clean",
+      "text": "You measured the worst facet, removed the short edges and confirmed the mesh with a run. Clean again after each large move. Next, Refine and clean a mesh shows how much of the energy comes from the mesh."
+    }
+  }
+}

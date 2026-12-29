@@ -6475,6 +6475,54 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Status: open
 
+### FIX-487: No fix guide is offered for an engine warning
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 31
+- Kind: broken
+- Class: product
+- Origin: Evolve error banner and Learn
+- Tried: Read `Shell` (`engine->commandFinished`, `engine->diagnostic`) for the fix guides of Learn Task 31.
+- Observed: `fixGuide` is asked only after a command that failed. Messages such as "Motion would have increased energy. Restoring coordinates." (1865) and "Volume or quantity constraints don't converge in 10 projections." (1055) are warnings, so `fix-up` and `fix-vol` are never offered on them.
+- Expected: A warning that a guide explains offers that guide.
+- Error text: none
+- Workaround: open Learn > Fix something
+- Session: Claude Code, 2026-12-29 (Learn Task 31)
+- Triage: from the source, not from a run. `offer_on` has no source for warnings.
+- Status: open
+
+### FIX-486: Optimize with bound does nothing when only the scale mode would change
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 31
+- Kind: broken
+- Class: product
+- Origin: Evolution panel, Scale
+- Tried: Fixed the scale (`optimize off`) with the bound at 1, then chose Apply beside Optimize with bound with the field still at 1.
+- Observed: No command is sent; the console says that the field is already 1. The scale stays fixed.
+- Expected: `optimize 1` is sent, because the mode changes.
+- Error text: "[No change: solverOptimizeField is already 1 at published precision; no command sent]"
+- Workaround: type `optimize 1` in the command input, or type another bound
+- Session: Claude Code, 2026-12-29 (Learn Task 31)
+- Triage: `valueRow` in `gui/evolution.cpp` compares only the published `scale_limit`, not `scale_mode`.
+- Status: open
+
+### FIX-485: The volume of a body without a target is old after a run, and shown as current
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 31
+- Kind: broken
+- Class: product
+- Origin: Engine state, Model panel and Inspector
+- Tried: A drop whose body has no target volume (`gui/tutorials/fix-vol/drift.fe`); Run with the count at 10, then read `bodies[1].volume` of the published state.
+- Observed: It reads 1, the volume at load, while `print body[1].volume` gives 0.789.
+- Expected: The volume after the run, or `volumes_current` false.
+- Error text: none
+- Workaround: the command `v` computes the volume, and the state then has it
+- Session: Claude Code, 2026-12-29 (Learn Task 31)
+- Triage: `iterate()` calls `calc_content` only for fixed volumes or an ambient pressure, and does not clear `web.vol_flag`, which `src/bridge.c` publishes as `volumes_current`.
+- Status: open
+
 ### FIX-484: The Stability panel is wider than its dock
 
 - Date: 2026-12-29

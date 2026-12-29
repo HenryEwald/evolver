@@ -39726,6 +39726,66 @@
       "since": "D-297"
     },
     {
+      "id": "global.tutorialOpen.fix-up",
+      "object": "tutorialOpen.fix-up",
+      "workspace": "global",
+      "title": "Energy goes up or the surface jumps",
+      "short": "Open the fix guide: Energy goes up or the surface jumps",
+      "what": "Opens a fix guide from Learn: \"Energy goes up or the surface jumps\". Usually the motion scale is too large, or the start is far from settled.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn. The card shows what the guide needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.fix-vol",
+      "object": "tutorialOpen.fix-vol",
+      "workspace": "global",
+      "title": "Volume does not hold",
+      "short": "Open the fix guide: Volume does not hold",
+      "what": "Opens a fix guide from Learn: \"Volume does not hold\". The body has no target volume, or its volume is counted wrongly in the datafile.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn, or choose Fix guide on the error it fits. The card shows what the guide needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.tutorialOpen.fix-spike",
+      "object": "tutorialOpen.fix-spike",
+      "workspace": "global",
+      "title": "Spikes or slivers in the mesh",
+      "short": "Open the fix guide: Spikes or slivers in the mesh",
+      "what": "Opens a fix guide from Learn: \"Spikes or slivers in the mesh\". Edges became too short or too long while the surface moved.",
+      "sources": [
+        "gui/learn/index.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose it in Learn, or choose Fix guide on the error it fits. The card shows what the guide needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.tutorialOpen.fix-gen",
       "object": "tutorialOpen.fix-gen",
       "workspace": "global",

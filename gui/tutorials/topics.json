@@ -35,6 +35,9 @@
     "find-limit": "You can bracket a limit with a search and say what the bracket shows.",
     "run-study-family": "You can run a study family and tell a bracketed case from an unresolved one.",
     "play-sequence": "You can play saved surfaces and compare their mean curvature.",
+    "fix-energy-rise": "You can tell a scale that is too large from a surface that settles, and let the engine choose the step.",
+    "fix-volume-drift": "You can tell whether the engine holds a volume and give a body a target.",
+    "fix-slivers": "You can measure the worst facet and remove slivers before you run on.",
     "fix-design-errors": "You can find why a design will not generate and clear the error.",
     "fix-wall-crossing": "You can tell a missing wall constraint from a mesh that is too coarse near a curved wall."
   },

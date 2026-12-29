@@ -53,6 +53,12 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/hessian-step/mound.fe
     tutorials/eigenmodes/lesson.json
     tutorials/eigenmodes/thin.fe
+    tutorials/fix-up/lesson.json
+    tutorials/fix-up/jump.fe
+    tutorials/fix-vol/lesson.json
+    tutorials/fix-vol/drift.fe
+    tutorials/fix-spike/lesson.json
+    tutorials/fix-spike/sliver.fe
     tutorials/fix-gen/lesson.json
     tutorials/fix-gen/too-big.evfd
     tutorials/fix-wall/lesson.json
