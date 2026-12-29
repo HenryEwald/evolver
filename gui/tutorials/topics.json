@@ -7,6 +7,12 @@
     "fix": ["Evolve", "Editor", "Design"]
   },
   "skills": {
+    "hold-tilted-drop": "You can judge from its contact angles whether a tilted plate holds a drop.",
+    "know-no-hysteresis": "You can say why a drop on a tilted plate slides in the model unless its edge is held.",
+    "check-three-fluid-ring": "You can check the angles where three fluids meet against their tensions.",
+    "predict-spreading": "You can tell from three tensions whether one liquid spreads over another.",
+    "read-pad-force": "You can measure the force that brings a shifted solder joint into line.",
+    "find-joint-height": "You can find the height at which a solder joint carries its load.",
     "navigate-datafile": "You can find a parameter, a procedure and every use of a word in a long datafile.",
     "write-wall-integrals": "You can write the energy and content integrals of a wall and check them on a known shape.",
     "declare-quantities": "You can declare a named quantity that measures or adds energy and check its value.",

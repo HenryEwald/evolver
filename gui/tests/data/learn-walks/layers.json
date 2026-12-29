@@ -1,0 +1,70 @@
+{
+  "lesson": "layers",
+  "steps": {
+    "wedge": {
+      "do": [
+        {
+          "answer": 50.9
+        }
+      ]
+    },
+    "apply": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ]
+    },
+    "settle": {
+      "before": [
+        {
+          "console": "ring_angles()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "do": [
+        {
+          "console": "fluid_solve; settle; ring_angles()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 120
+        }
+      ],
+      "expect": {
+        "parameters[air_angle].value": {
+          "equals": 147.78,
+          "tolerance": 4
+        }
+      }
+    },
+    "other": {
+      "do": [
+        {
+          "answer": "It gets steeper: the oil makes its contact with the water smaller."
+        }
+      ]
+    },
+    "change": {
+      "do": [
+        {
+          "console": "tension_Water_Light_oil := 60/72.75; settle; ring_angles()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 120
+        }
+      ]
+    },
+    "spread": {
+      "do": [
+        {
+          "answer": 42.75
+        }
+      ]
+    }
+  }
+}

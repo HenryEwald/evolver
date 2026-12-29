@@ -1,0 +1,263 @@
+// layers.fe, practice design of the tutorial Two liquids in layers
+
+read
+// settle: tidies the mesh and solves, three times over. The layers change their
+// shape a lot, so one solve is not enough.
+settle := {
+  { u; V; t 0.015; u; V; solve; } 3;
+}
+
+// ring_angles: the mean angle of each fluid at the ring where water, oil and air
+// meet. Three facets meet at each edge of that ring. ring_height is its lowest
+// point above the floor: at 0 the oil would touch the floor, which this model
+// does not hold.
+procedure ring_angles ( ) {
+  local ex, ey, ez, len, dot, size, whole, wx, wy, wz, ox, oy, oz, ix, iy, iz;
+  oil_angle := 0;
+  water_angle := 0;
+  air_angle := 0;
+  whole := 0;
+  ring_height := min(edge ee where valence == 3, min(ee.vertex, z));
+  foreach edge ee where valence == 3 do {
+    len := ee.length;
+    foreach ee.facet ff do {
+      ex := avg(ff.vertex, x) - avg(ee.vertex, x);
+      ey := avg(ff.vertex, y) - avg(ee.vertex, y);
+      ez := avg(ff.vertex, z) - avg(ee.vertex, z);
+      dot := (ex*ee.x + ey*ee.y + ez*ee.z)/len^2;
+      ex -= dot*ee.x;
+      ey -= dot*ee.y;
+      ez -= dot*ee.z;
+      size := sqrt(ex^2 + ey^2 + ez^2);
+      if ff.frontbody + ff.backbody == 3 then {
+        ix := ex/size; iy := ey/size; iz := ez/size;
+      } else if ff.frontbody + ff.backbody == 2 then {
+        ox := ex/size; oy := ey/size; oz := ez/size;
+      } else {
+        wx := ex/size; wy := ey/size; wz := ez/size;
+      };
+    };
+    oil_angle += len*acos(ox*ix + oy*iy + oz*iz)*180/pi;
+    water_angle += len*acos(wx*ix + wy*iy + wz*iz)*180/pi;
+    air_angle += len*acos(wx*ox + wy*oy + wz*oz)*180/pi;
+    whole += len;
+  };
+  oil_angle /= whole;
+  water_angle /= whole;
+  air_angle /= whole;
+  printf "oil %.1f  water %.1f  air %.1f  ring_height %.3f\n", oil_angle, water_angle, air_angle, ring_height;
+}
+
+/* evolver-design 1
+{
+    "angles": [
+        {
+            "degrees": "60",
+            "fluid": "c0d9cb37-17bc-495d-bb53-1d2406fb6e6a",
+            "wall": "60b556f4-3d1b-4b54-8683-2e2e53948220"
+        },
+        {
+            "degrees": "60",
+            "fluid": "79d71696-eb49-4457-b56b-1faf4878f10e",
+            "wall": "60b556f4-3d1b-4b54-8683-2e2e53948220"
+        }
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "depth": "8",
+                "height": "4",
+                "wall": "0.5",
+                "width": "8"
+            },
+            "distance": "",
+            "fluid": "c0d9cb37-17bc-495d-bb53-1d2406fb6e6a",
+            "gas_model": "fixed_volume",
+            "id": "60b556f4-3d1b-4b54-8683-2e2e53948220",
+            "kind": "box_tank",
+            "mesh_length": "",
+            "name": "Tank",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "height": "water_depth",
+                "radius": "layer_radius",
+                "target_volume": "water_volume"
+            },
+            "distance": "",
+            "fluid": "c0d9cb37-17bc-495d-bb53-1d2406fb6e6a",
+            "gas_model": "fixed_volume",
+            "id": "764f5044-3a42-4cb3-9290-2e636994a2b9",
+            "kind": "cylinder",
+            "mesh_length": "",
+            "name": "Water layer",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "height": "oil_depth",
+                "radius": "layer_radius",
+                "target_volume": "oil_volume"
+            },
+            "distance": "",
+            "fluid": "79d71696-eb49-4457-b56b-1faf4878f10e",
+            "gas_model": "fixed_volume",
+            "id": "4fc4eac8-157b-430d-afa6-66e3d9d9b756",
+            "kind": "cylinder",
+            "mesh_length": "",
+            "name": "Oil layer",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "water_depth"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1.204",
+            "id": "0b3a318f-9dda-4f5e-827a-1c99077bcb84",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "998.21",
+            "id": "c0d9cb37-17bc-495d-bb53-1d2406fb6e6a",
+            "name": "Water",
+            "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+            "tension": "72.75"
+        },
+        {
+            "ambient": false,
+            "density": "850",
+            "id": "79d71696-eb49-4457-b56b-1faf4878f10e",
+            "name": "Light oil",
+            "source": "User supplied",
+            "tension": "30"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": true,
+        "magnitude": "9.80665"
+    },
+    "id": "f41ef52d-0861-46d8-8ab0-35738edf3d46",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.25"
+    },
+    "name": "Oil on water",
+    "parameters": [
+        {
+            "expression": "1.5",
+            "id": "2b1bb4d8-57de-4f8e-a873-a1ea10663b68",
+            "name": "layer_radius",
+            "runtime": false
+        },
+        {
+            "expression": "1",
+            "id": "8d2fa219-dce0-464f-8e3c-92e52e3101c0",
+            "name": "water_depth",
+            "runtime": false
+        },
+        {
+            "expression": "1",
+            "id": "27b470e5-d10c-493a-a7ae-cb6894964315",
+            "name": "oil_depth",
+            "runtime": false
+        },
+        {
+            "expression": "20",
+            "id": "5d885b06-e74c-5167-b8b0-3d88820085c0",
+            "name": "water_volume",
+            "runtime": false
+        },
+        {
+            "expression": "1",
+            "id": "b48ede44-8c8f-53b9-9b4b-f3139fc52db5",
+            "name": "oil_volume",
+            "runtime": false
+        }
+    ],
+    "sketches": [],
+    "study": {
+        "iterations": 20,
+        "refinements": 0,
+        "tolerance": "1e-7"
+    },
+    "tensions": [
+        {
+            "a": "c0d9cb37-17bc-495d-bb53-1d2406fb6e6a",
+            "b": "79d71696-eb49-4457-b56b-1faf4878f10e",
+            "tension": "50"
+        }
+    ],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m"
+    }
+}
+*/

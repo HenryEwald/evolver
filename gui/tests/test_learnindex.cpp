@@ -65,7 +65,7 @@ UNIT_SUITE(learnIndex)
                                       "tube-first-step", "editor-first-datafile", "editor-repair",
                                       "p5-elliptic-end-drop", "aae518-project5-course", "mesh-target", "spin", "export-solid",
                                       "limit", "study-family", "sequences", "tank-form", "cavity", "fix-gen", "fix-wall", "converge", "refine",
-                                      "stability", "hessian-step", "eigenmodes", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine", "fix-load", "sessile", "catenoid", "bridge", "pendant", "tank", "undo-check", "select", "view", "export", "settings", "console", "hessian-opts", "topology", "sketch", "solid", "params", "fluid", "loads", "cad", "sweep", "results", "regime", "editor-nav", "constraints", "quantities"};
+                                      "stability", "hessian-step", "eigenmodes", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine", "fix-load", "sessile", "catenoid", "bridge", "pendant", "tank", "undo-check", "select", "view", "export", "settings", "console", "hessian-opts", "topology", "sketch", "solid", "params", "fluid", "loads", "cad", "sweep", "results", "regime", "editor-nav", "constraints", "quantities", "inclined", "layers", "solder"};
         const QStringList onOwn = {"fix-gen", "fix-wall", "converge", "refine", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine", "undo-check", "select", "view"};
         for (const auto &id : expected) {
             const auto *e = index.find(id);
@@ -133,7 +133,7 @@ UNIT_SUITE(learnIndex)
                              ":/tutorials/editor-repair.json", ":/tutorials/p5-elliptic/lesson.json", ":/tutorials/tank-form/lesson.json", ":/tutorials/cavity/lesson.json",
                              ":/tutorials/converge/lesson.json", ":/tutorials/refine/lesson.json", ":/tutorials/stability/lesson.json", ":/tutorials/hessian-step/lesson.json", ":/tutorials/eigenmodes/lesson.json", ":/tutorials/fix-up/lesson.json", ":/tutorials/fix-vol/lesson.json", ":/tutorials/fix-spike/lesson.json", ":/tutorials/fix-hess/lesson.json", ":/tutorials/fix-refine/lesson.json", ":/tutorials/fix-load/lesson.json", ":/tutorials/sessile/lesson.json", ":/tutorials/catenoid/lesson.json", ":/tutorials/bridge/lesson.json", ":/tutorials/pendant/lesson.json", ":/tutorials/tank/lesson.json", ":/tutorials/undo-check.json", ":/tutorials/select.json", ":/tutorials/view.json", ":/tutorials/export.json", ":/tutorials/settings.json", ":/tutorials/console.json", ":/tutorials/hessian-opts.json", ":/tutorials/topology.json",
                              ":/tutorials/sketch.json", ":/tutorials/solid.json", ":/tutorials/params.json",
-                             ":/tutorials/fluid.json", ":/tutorials/loads.json", ":/tutorials/cad.json", ":/tutorials/sweep.json", ":/tutorials/results.json", ":/tutorials/regime.json", ":/tutorials/editor-nav.json", ":/tutorials/constraints.json", ":/tutorials/quantities.json", ":/tutorials/fix-gen/lesson.json", ":/tutorials/fix-wall/lesson.json",
+                             ":/tutorials/fluid.json", ":/tutorials/loads.json", ":/tutorials/cad.json", ":/tutorials/sweep.json", ":/tutorials/results.json", ":/tutorials/regime.json", ":/tutorials/editor-nav.json", ":/tutorials/constraints.json", ":/tutorials/quantities.json", ":/tutorials/inclined/lesson.json", ":/tutorials/layers/lesson.json", ":/tutorials/solder/lesson.json", ":/tutorials/fix-gen/lesson.json", ":/tutorials/fix-wall/lesson.json",
                              ":/tutorials/mesh-target/lesson.json", ":/tutorials/spin/lesson.json", ":/tutorials/export-solid/lesson.json",
                              ":/tutorials/limit/lesson.json", ":/tutorials/study-family/lesson.json", ":/tutorials/sequences/lesson.json",
                              ":/tutorials/aae518-project5/project5-lesson.json"}) {
@@ -141,7 +141,7 @@ UNIT_SUITE(learnIndex)
         files += Tutorial::load(path, &d).valid() && d.isEmpty();
         for (const auto &x : d) u.check(false, x.text());
     }
-    u.check(files == 55 && Learn::bundled().entries().size() == files, "the index holds every bundled lesson");
+    u.check(files == 58 && Learn::bundled().entries().size() == files, "the index holds every bundled lesson");
 
     {   // The library folder: by title, and only what loads under an id of its own.
         QTemporaryDir folder;

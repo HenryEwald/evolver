@@ -1,0 +1,33 @@
+D-297 Task 62, 2026-12-29, claude/learn. Lessons inclined, layers and solder,
+route learn-walk-problems. FINISHED.
+
+Route learn-walk-problems 180/180 in 49 s (inclined 17, layers 19, solder 15 s
+when run side by side). 43 suites of the Learn and tutorial list: all pass but
+learnPackage (FIX-505, from Task 56).
+
+inclined (template 03 in model units: V 2, rim 1, Bond number 1)
+- Force the rim takes against Bo V sin(tilt): 0.6707 for 0.6840 at 20 deg,
+  ratio 0.981 at 10 deg. Tolerance 0.03 (0.04 for the ratio). In engine trials
+  from 5 to 40 deg it read 2 to 3% low.
+- Angles: 96.8 front, 72.1 back at 20 deg; 90.6 and 78.1 at 10 deg.
+- Without the rim: 200 conjugate gradient steps at 10 deg move the contact line
+  1.05 down the plate while the energy falls. Check: above 0.1.
+
+layers (template 10 with 20 mm3 of water and 1 mm3 of oil)
+- Angle in the oil, water-oil tension 50: 49.8 for 50.9 deg; 60: 76.9 for 77.3.
+  Water 158.2 for 161.3. Tolerance 4 deg.
+- With the template's own volumes the oil slides sideways until the ring where
+  the three fluids meet reaches the floor, which the model does not hold. The
+  angles still passed: the picture showed it. So the lesson has little oil, and
+  it checks the lowest point of the ring (0.466, must be above 0.2).
+- The drift is slow but does not end: more settle calls bring the ring lower.
+
+solder (template 08: pads 0.5 mm, 0.45 mm3, height 0.8 mm)
+- Sideways force at a shift of 0.25 mm: -162.2 uN; slope of the solved energy
+  between 0.24 and 0.26 mm: -158.3. At 0.125 mm: -81.8. Tolerance 8.
+- Upward force in line: -108.6 uN at 0.5 mm; integrating the Young-Laplace
+  equation of a round column gives -110.1. At 0.485 mm: +91.0.
+
+Recorded, not fixed: FIX-507 (own text with a name of the generated text),
+FIX-508 (Design held up by a fine two-liquid mesh).
+Not run: the other learn-walk routes, learn-maker, learn-own, 100% scale.

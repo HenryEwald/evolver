@@ -1,0 +1,144 @@
+{
+  "lesson": "solder",
+  "steps": {
+    "guess": {
+      "do": [
+        {
+          "answer": "Back, in the −y direction."
+        }
+      ]
+    },
+    "apply": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ]
+    },
+    "side": {
+      "before": [
+        {
+          "console": "pad_force()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "do": [
+        {
+          "console": "fix vertex where on_boundary 1 or on_boundary 2; fix edge where on_boundary 1 or on_boundary 2; fluid_solve; solve; solve; pad_force()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "expect": {
+        "parameters[lift_force].value": {
+          "equals": -861,
+          "tolerance": 30
+        }
+      }
+    },
+    "half": {
+      "do": [
+        {
+          "click": "workspace.design"
+        },
+        {
+          "row": "pad_shift"
+        },
+        {
+          "type": "design.parameter:pad_shift",
+          "text": "0.125"
+        },
+        {
+          "act": "design.applyOpenEvolve"
+        },
+        {
+          "wait": "model.loaded",
+          "seconds": 60
+        },
+        {
+          "console": "fix vertex where on_boundary 1 or on_boundary 2; fix edge where on_boundary 1 or on_boundary 2; fluid_solve; solve; solve; pad_force()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ]
+    },
+    "carry": {
+      "before": [
+        {
+          "click": "workspace.design"
+        },
+        {
+          "row": "pad_shift"
+        },
+        {
+          "type": "design.parameter:pad_shift",
+          "text": "0"
+        },
+        {
+          "click": "workspace.design"
+        },
+        {
+          "row": "column_height"
+        },
+        {
+          "type": "design.parameter:column_height",
+          "text": "0.5"
+        },
+        {
+          "act": "design.applyOpenEvolve"
+        },
+        {
+          "wait": "model.loaded",
+          "seconds": 60
+        },
+        {
+          "console": "fix vertex where on_boundary 1 or on_boundary 2; fix edge where on_boundary 1 or on_boundary 2; fluid_solve; solve; solve; pad_force()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "do": [
+        {
+          "click": "workspace.design"
+        },
+        {
+          "row": "column_height"
+        },
+        {
+          "type": "design.parameter:column_height",
+          "text": "0.485"
+        },
+        {
+          "act": "design.applyOpenEvolve"
+        },
+        {
+          "wait": "model.loaded",
+          "seconds": 60
+        },
+        {
+          "console": "fix vertex where on_boundary 1 or on_boundary 2; fix edge where on_boundary 1 or on_boundary 2; fluid_solve; solve; solve; pad_force()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ]
+    },
+    "more": {
+      "do": [
+        {
+          "answer": "Higher."
+        }
+      ]
+    }
+  }
+}

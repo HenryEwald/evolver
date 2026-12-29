@@ -1069,3 +1069,9 @@ int verifyLearnWalkEditor(Shell &shell, Engine &engine, const QString &directory
 {
     return walkLessons(shell, engine, directory, {"editor-nav", "constraints", "quantities"});
 }
+
+// Drops and joints. Each solved shape is checked against a balance of forces.
+int verifyLearnWalkProblems(Shell &shell, Engine &engine, const QString &directory)
+{
+    return walkLessons(shell, engine, directory, {"inclined", "layers", "solder"});
+}

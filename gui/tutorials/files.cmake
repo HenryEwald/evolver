@@ -102,6 +102,12 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/bridge/bridges.evfd
     tutorials/pendant/lesson.json
     tutorials/pendant/hanging.evfd
+    tutorials/inclined/lesson.json
+    tutorials/inclined/tilted.fe
+    tutorials/layers/lesson.json
+    tutorials/layers/layers.fe
+    tutorials/solder/lesson.json
+    tutorials/solder/joint.fe
     tutorials/tank/lesson.json
     tutorials/tank/tank.evfd
     tutorials/catenoid/lesson.json

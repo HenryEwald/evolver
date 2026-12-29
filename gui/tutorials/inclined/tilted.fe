@@ -1,0 +1,227 @@
+// tilted.fe, practice design of the tutorial Drop on a tilted plate
+
+read
+// The edges of the contact line are the only ones with one facet.
+// rim_angles gives the largest and the smallest contact angle there, inside the
+// liquid, and hold_force: the pull of the surface down the plate, summed over the
+// contact line, that the rim has to take. plate_pull is the weight along the plate.
+procedure rim_angles ( ) {
+  local lo, hi, left, right, size, nx, nz, len, edge_angle, ex, ey, ez, dot;
+  lo := min(edge ee where valence == 1, min(ee.vertex, z));
+  hi := max(edge ee where valence == 1, max(ee.vertex, z));
+  left := min(edge ee where valence == 1, min(ee.vertex, x));
+  right := max(edge ee where valence == 1, max(ee.vertex, x));
+  size := sqrt((hi - lo)^2 + (right - left)^2);
+  nx := (hi - lo)/size;
+  nz := (right - left)/size;
+  plate_tilt := asin(nx)*180/pi;
+  plate_pull := bond_Liquid*body[1].volume*nx;
+  front_angle := 0;
+  back_angle := 180;
+  hold_force := 0;
+  foreach edge ee where valence == 1 do {
+    len := ee.length;
+    foreach ee.facet ff do {
+      edge_angle := acos((ff.x*nx + ff.z*nz)/sqrt(ff.x^2 + ff.y^2 + ff.z^2))*180/pi;
+      if edge_angle > front_angle then front_angle := edge_angle;
+      if edge_angle < back_angle then back_angle := edge_angle;
+      ex := avg(ff.vertex, x) - avg(ee.vertex, x);
+      ey := avg(ff.vertex, y) - avg(ee.vertex, y);
+      ez := avg(ff.vertex, z) - avg(ee.vertex, z);
+      dot := (ex*ee.x + ey*ee.y + ez*ee.z)/len^2;
+      ex -= dot*ee.x;
+      ey -= dot*ee.y;
+      ez -= dot*ee.z;
+      hold_force += len*(ex*nz - ez*nx)/sqrt(ex^2 + ey^2 + ez^2);
+    };
+  };
+  printf "tilt %.2f  front %.2f  back %.2f  hold_force %.4f\n", plate_tilt, front_angle, back_angle, hold_force;
+}
+
+// contact_shift: how far the middle of the contact line is down the plate.
+procedure contact_shift ( ) {
+  shift := avg(edge ee where valence == 1, avg(ee.vertex, sqrt(x^2 + z^2)*(x > 0 ? 1 : -1)));
+  printf "shift %.4f  energy %.5f\n", shift, total_energy;
+}
+
+/* evolver-design 1
+{
+    "angles": [
+        {
+            "degrees": "90",
+            "fluid": "c7b0f43e-61c7-47a6-881d-3f938e28de4c",
+            "wall": "2f5fd404-85ba-422f-9ee9-407250e20ffb"
+        }
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "depth": "12",
+                "thickness": "1",
+                "width": "12"
+            },
+            "distance": "",
+            "fluid": "c7b0f43e-61c7-47a6-881d-3f938e28de4c",
+            "gas_model": "fixed_volume",
+            "id": "2f5fd404-85ba-422f-9ee9-407250e20ffb",
+            "kind": "plate",
+            "mesh_length": "",
+            "name": "Plate",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "0",
+                "y": "1",
+                "z": "0"
+            },
+            "rotation_degrees": "tilt",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "contact_angle": "90",
+                "radius": "rim_radius",
+                "target_volume": "drop_volume"
+            },
+            "distance": "",
+            "fluid": "c7b0f43e-61c7-47a6-881d-3f938e28de4c",
+            "gas_model": "fixed_volume",
+            "id": "f73d1080-0db9-47aa-b603-85b58b798bef",
+            "kind": "spherical_cap",
+            "mesh_length": "",
+            "name": "Drop",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "1",
+                "z": "0"
+            },
+            "rotation_degrees": "tilt",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "radius": "rim_radius"
+            },
+            "distance": "",
+            "fluid": "c7b0f43e-61c7-47a6-881d-3f938e28de4c",
+            "gas_model": "fixed_volume",
+            "id": "2098d533-c3bd-437c-8054-4747e70b35d7",
+            "kind": "ring",
+            "mesh_length": "",
+            "name": "Rim",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "pinned_edge",
+            "rotation_axis": {
+                "x": "0",
+                "y": "1",
+                "z": "0"
+            },
+            "rotation_degrees": "tilt",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "0",
+            "id": "5e19b691-c637-4837-95be-8d901f309b95",
+            "name": "Air",
+            "source": "Dimensionless practice value",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "1",
+            "id": "c7b0f43e-61c7-47a6-881d-3f938e28de4c",
+            "name": "Liquid",
+            "source": "Dimensionless practice value",
+            "tension": "1"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "bond": "1",
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": true,
+        "magnitude": "9.80665"
+    },
+    "id": "0281d69d-a3fb-43bb-a230-c1879c51e7a2",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.25"
+    },
+    "name": "Drop on a tilted plate",
+    "parameters": [
+        {
+            "expression": "2",
+            "id": "4fb2b3cb-a61a-433b-9063-be5218ac9f67",
+            "name": "drop_volume",
+            "runtime": false
+        },
+        {
+            "expression": "20",
+            "id": "998e2fcd-9aae-465f-924b-3d46c4025873",
+            "name": "tilt",
+            "runtime": false
+        },
+        {
+            "expression": "1",
+            "id": "1f4dafcb-0f7f-4b17-8951-4c9dc549b5ec",
+            "name": "rim_radius",
+            "runtime": false
+        }
+    ],
+    "sketches": [],
+    "study": {
+        "iterations": 20,
+        "refinements": 1,
+        "tolerance": "1e-7"
+    },
+    "tensions": [],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "system": "dimensionless",
+        "tension": "mN/m"
+    }
+}
+*/

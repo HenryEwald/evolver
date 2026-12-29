@@ -6491,6 +6491,38 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: calc_energy() evaluates Q_ENERGY quantities only (src/calcforc.c); Q runs calc_content(Q_INFO|Q_ENERGY|Q_FIXED) (src/command.c). Not checked: what the Inspector says about the value after Recalculate.
 - Status: Reproduced
 
+### FIX-507: a design does not generate when its own text uses a name of the generated text
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 62
+- Kind: unclear
+- Class: product
+- Origin: D-297 Task 62
+- Tried: a design file whose own text has a procedure with a local named ang; Apply and open Evolve
+- Observed: Apply is refused, although the generator has already given its own name another spelling (ang_d).
+- Expected: The renamed text is used, with a note, or the message says to rename the word in the user's own text.
+- Error text: The design could not generate a datafile. Fix these issues and try again. generated name ang renamed ang_d (the datafile already declares it)
+- Workaround: use another name in your own text.
+- Session: Claude Code, 2026-12-29 (Learn Task 62)
+- Triage: renameCollisions() (gui/fluid/datafiledoc.cpp) puts a note in the list that Apply treats as errors. Not checked: whether the refusal is meant.
+- Status: Reproduced
+
+### FIX-508: opening a two-liquid design with a fine mesh holds up Design for about 35 seconds
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 62
+- Kind: slow
+- Class: product
+- Origin: D-297 Task 62
+- Tried: template 10 with oil_depth 0.6 and mesh length 0.15 (7374 facets) as a practice design; the first quiz step, then Next
+- Observed: 35 s between the pictures of steps 1 and 2. With the template's own mesh of 0.25 it was 7 s; two designs with one liquid took 1 s. The engine did not run in that time.
+- Expected: Design stays usable while it prepares a preview or its checks.
+- Error text: none
+- Workaround: a coarser mesh length; refine in the engine.
+- Session: Claude Code, 2026-12-29 (Learn Task 62)
+- Triage: not profiled. Probably the preview or the checks of the generated mesh, whose time grows faster than the number of facets.
+- Status: Observed
+
 ### FIX-505: Suite learnPackage fails on the sample paths in the lessons export and console
 
 - Date: 2026-12-29

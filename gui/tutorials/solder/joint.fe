@@ -1,0 +1,214 @@
+// joint.fe, practice design of the tutorial Solder joint
+
+read
+// pad_force: the force of the solder on the upper pad, in uN. The surface pulls
+// along its edge at the pad, and the pressure pushes on the pad's area. A length
+// of 1 here is the capillary length, 2.4222 mm, so a force of 1 is
+// 460 mN/m * 2.4222 mm = 1114.2 uN.
+procedure pad_force ( ) {
+  local mid, top, radius, len, dot, ex, ey, ez;
+  mid := avg(edge ee where valence == 1, avg(ee.vertex, z));
+  top := max(edge ee where valence == 1, max(ee.vertex, z));
+  radius := max(edge ee where valence == 1, max(ee.vertex, x));
+  side_force := 0;
+  lift_force := 0;
+  foreach edge ee where valence == 1 do {
+    if avg(ee.vertex, z) > mid then {
+      len := ee.length;
+      foreach ee.facet ff do {
+        ex := avg(ff.vertex, x) - avg(ee.vertex, x);
+        ey := avg(ff.vertex, y) - avg(ee.vertex, y);
+        ez := avg(ff.vertex, z) - avg(ee.vertex, z);
+        dot := (ex*ee.x + ey*ee.y + ez*ee.z)/len^2;
+        ex -= dot*ee.x;
+        ey -= dot*ee.y;
+        ez -= dot*ee.z;
+        side_force += len*ey/sqrt(ex^2 + ey^2 + ez^2);
+        lift_force += len*ez/sqrt(ex^2 + ey^2 + ez^2);
+      };
+    };
+  };
+  lift_force += (body[1].pressure - bond_Solder_Sn_Pb*top)*pi*radius^2;
+  side_force *= 1114.2;
+  lift_force *= 1114.2;
+  printf "side_force %.1f uN  lift_force %.1f uN\n", side_force, lift_force;
+}
+
+/* evolver-design 1
+{
+    "angles": [],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "radius": "pad_radius"
+            },
+            "distance": "",
+            "fluid": "db5bb138-17d9-4bb5-a2b3-bff37302e1d7",
+            "gas_model": "fixed_volume",
+            "id": "caae7a44-66d7-4727-a9e5-e9ef16031887",
+            "kind": "ring",
+            "mesh_length": "",
+            "name": "Bottom pad",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "pinned_edge",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "radius": "pad_radius"
+            },
+            "distance": "",
+            "fluid": "db5bb138-17d9-4bb5-a2b3-bff37302e1d7",
+            "gas_model": "fixed_volume",
+            "id": "f0ff09c6-5569-4b84-a323-ba7590de42a7",
+            "kind": "ring",
+            "mesh_length": "",
+            "name": "Top pad",
+            "origin": {
+                "x": "0",
+                "y": "pad_shift",
+                "z": "column_height"
+            },
+            "revolve_degrees": "360",
+            "role": "pinned_edge",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "height": "column_height",
+                "radius": "pad_radius",
+                "target_volume": "solder_volume",
+                "top_shift_y": "pad_shift"
+            },
+            "distance": "",
+            "fluid": "db5bb138-17d9-4bb5-a2b3-bff37302e1d7",
+            "gas_model": "fixed_volume",
+            "id": "70b113d2-dfc4-4172-8ab0-a56b805735c4",
+            "kind": "cylinder",
+            "mesh_length": "",
+            "name": "Column",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "0",
+            "id": "d2402ec0-f8aa-4483-bbe6-082ad4e659bf",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "8000",
+            "id": "db5bb138-17d9-4bb5-a2b3-bff37302e1d7",
+            "name": "Solder Sn-Pb",
+            "source": "fe/column.fe example values, SG=8 g/cm^3, TENS=460 dyn/cm",
+            "tension": "460"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": true,
+        "magnitude": "9.8"
+    },
+    "id": "82d58d70-8f0f-4dab-9bdf-9251a61d4321",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.12"
+    },
+    "name": "Solder joint",
+    "parameters": [
+        {
+            "expression": "0.5",
+            "id": "8f092212-660e-48c9-9eb9-f27c0d58b057",
+            "name": "pad_radius",
+            "runtime": false
+        },
+        {
+            "expression": "0.8",
+            "id": "732fd342-d75a-4c6c-a1c3-34caa2fb9cde",
+            "name": "column_height",
+            "runtime": false
+        },
+        {
+            "expression": "0.25",
+            "id": "0ef75b8f-b1c7-4d09-9ed0-10bf21026788",
+            "name": "pad_shift",
+            "runtime": false
+        },
+        {
+            "expression": "0.45",
+            "id": "a9780fc1-c94d-4fa8-a92a-7554c6b72414",
+            "name": "solder_volume",
+            "runtime": false
+        }
+    ],
+    "sketches": [],
+    "study": {
+        "iterations": 20,
+        "refinements": 1,
+        "tolerance": "1e-7"
+    },
+    "tensions": [],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m"
+    }
+}
+*/

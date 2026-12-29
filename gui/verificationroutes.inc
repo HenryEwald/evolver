@@ -25,5 +25,6 @@
 {"learn-walk-design", verifyLearnWalkDesign, Serial, Cube, Verify},
 {"learn-walk-study", verifyLearnWalkStudy, Serial, Cube, Verify},
 {"learn-walk-editor", verifyLearnWalkEditor, Serial, Cube, Verify},
+{"learn-walk-problems", verifyLearnWalkProblems, Serial, Cube, Verify},
 {"viewer", verifyViewer, Parallel, NoModel, Preference},
 {"early-fixes", verifyEarlyFixes, Parallel, Cube, Verify},

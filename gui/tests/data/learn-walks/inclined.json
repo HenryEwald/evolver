@@ -1,0 +1,125 @@
+{
+  "lesson": "inclined",
+  "steps": {
+    "pull": {
+      "do": [
+        {
+          "answer": 0.684
+        }
+      ]
+    },
+    "apply": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ]
+    },
+    "hold": {
+      "before": [
+        {
+          "console": "rim_angles()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "do": [
+        {
+          "console": "fix vertex where on_boundary 1; fix edge where on_boundary 1; fluid_solve; solve; solve; rim_angles()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        },
+        {
+          "act": "viewport.right"
+        }
+      ],
+      "expect": {
+        "parameters[front_angle].value": {
+          "equals": 96.6,
+          "tolerance": 1.5
+        },
+        "parameters[back_angle].value": {
+          "equals": 72.0,
+          "tolerance": 1.5
+        },
+        "parameters[plate_tilt].value": {
+          "equals": 20,
+          "tolerance": 0.01
+        }
+      }
+    },
+    "real": {
+      "do": [
+        {
+          "answer": "No. The back is below 76°, so the line lets go there."
+        }
+      ]
+    },
+    "less": {
+      "do": [
+        {
+          "click": "workspace.design"
+        },
+        {
+          "row": "tilt"
+        },
+        {
+          "type": "design.parameter:tilt",
+          "text": "10"
+        },
+        {
+          "act": "design.applyOpenEvolve"
+        },
+        {
+          "wait": "model.loaded",
+          "seconds": 60
+        },
+        {
+          "console": "fix vertex where on_boundary 1; fix edge where on_boundary 1; fluid_solve; solve; solve; rim_angles()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ]
+    },
+    "free": {
+      "do": [
+        {
+          "click": "workspace.design"
+        },
+        {
+          "row": "Rim"
+        },
+        {
+          "act": "design.suppress"
+        },
+        {
+          "act": "design.applyOpenEvolve"
+        },
+        {
+          "wait": "model.loaded",
+          "seconds": 60
+        },
+        {
+          "console": "conj_grad on; g 200; contact_shift()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ]
+    },
+    "meaning": {
+      "do": [
+        {
+          "answer": "The model has one contact angle and no hysteresis, so nothing acts along the plate."
+        }
+      ]
+    }
+  }
+}
