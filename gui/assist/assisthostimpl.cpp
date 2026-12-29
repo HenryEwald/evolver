@@ -390,12 +390,18 @@ public:
         Assist::uiAct(shell_, args, std::move(done), std::move(current));
     }
 
-    QJsonObject manual(const QString &query, int limit) override
+    const Ide::ManualIndex *manualIndex() override
     {
         if (!manualLoaded_) {
             manual_ = Ide::ManualIndex::load(Actions::documentationRoot());
             manualLoaded_ = true;
         }
+        return &manual_;
+    }
+
+    QJsonObject manual(const QString &query, int limit) override
+    {
+        manualIndex();
         const Ide::Topic *t = nullptr;
         if (query.contains('#')) t = manual_.topic(query.section('#', 0, 0), query.section('#', 1));
         if (!t) t = manual_.find(query);

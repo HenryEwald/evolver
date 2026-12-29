@@ -16,6 +16,8 @@ Effect effect(const QString &name,const QJsonObject &args)
         "target_get","ledger_query","case_queue_check","ui_ask","tool_describe","tool_run",
         // U2 step 3: an analytic reference; no engine, no file (readOnly hint).
         "oracle_solve",
+        // D-297 Task 51: reads the tutorials, the control help and the manual.
+        "learn_search",
         // Fix-ledger records go to the ledger the user configured, not to the model or project.
         "issue_record","session_summary"};
     static const QSet<QString> engine{

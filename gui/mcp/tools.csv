@@ -87,3 +87,4 @@ report_build,research,RESEARCH task tab,gui/mcp/tools_research.cpp
 ui_ask,core,Agent dock,gui/mcp/interaction.cpp
 tool_describe,core,None (agent tool context),gui/mcp/tools_catalog.cpp
 tool_run,core,None (agent tool context),gui/mcp/tools_catalog.cpp
+learn_search,core,Learn > Search,gui/mcp/tools_learn.cpp

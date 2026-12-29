@@ -272,7 +272,8 @@ QList<Term> termsOf(const QStringList &words, const QList<QList<QStringList>> &s
 
 } // namespace
 
-QList<Match> search(const QString &text, const Index &index, int limit, const Ide::ManualIndex *manual)
+QList<Match> search(const QString &text, const Index &index, int limit, const Ide::ManualIndex *manual,
+                    const std::function<bool(const Match &)> &keep)
 {
     auto words = stemsOf(text.left(500));   // a pasted page is not a question
     if (words.isEmpty() || limit <= 0) return {};
@@ -303,7 +304,7 @@ QList<Match> search(const QString &text, const Index &index, int limit, const Id
         for (const auto *items : {&lessons, &controls().items, &pages})
             for (const auto &item : *items) {
                 Match m{item.kind, item.id, item.title, item.summary, 0, {}, {}};
-                if (scoreItem(item, terms, &m) >= needed) out << m;
+                if (scoreItem(item, terms, &m) >= needed && (!keep || keep(m))) out << m;
             }
         if (out.isEmpty()) continue;
         std::stable_sort(out.begin(), out.end(), [](const Match &a, const Match &b) {

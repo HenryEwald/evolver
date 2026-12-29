@@ -42,6 +42,8 @@ public:
     const QList<Entry> &entries() const { return entries_; }
     const QList<Topic> &topics() const { return topics_; }
     const Entry *find(const QString &id) const;
+    // This index with more entries at the end, such as the user's own tutorials.
+    Index with(const QList<Entry> &more) const;
     // The category's groups that have an entry, in page order.
     QStringList groups(const QString &category) const;
     // All groups topics.json has for the category, also those without an entry.

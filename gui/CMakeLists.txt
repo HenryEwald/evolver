@@ -340,7 +340,7 @@ target_sources(evolver-gui-unit PRIVATE learn/index.cpp learn/search.cpp learn/p
   tests/test_learnindex.cpp tests/test_learnsearch.cpp tests/test_learnprogress.cpp tests/test_learnquickguide.cpp
   tests/test_learnlevelbadge.cpp tests/test_learnlinks.cpp tests/test_learnfixoffer.cpp tests/test_learndraft.cpp tests/test_learnstepchoices.cpp tests/test_learnpackage.cpp
   tests/test_learnadvice.cpp tests/test_learnrecorder.cpp)
-set_source_files_properties(tests/test_learnsearch.cpp PROPERTIES
+set_source_files_properties(tests/test_learnsearch.cpp tests/test_mcplearn.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 target_sources(evolver-gui-unit PRIVATE fluid/commandhandles.cpp fluid/designsketchscene.cpp tests/test_commandhandles.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_commandwiring.cpp fluid/commandwiring.cpp)
@@ -488,7 +488,7 @@ list(APPEND EVOLVER_MCP_SOURCES mcp/hosttools.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/studyhost.cpp)   # S4 study host
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_cad.cpp)   # D-259 Task 29
 list(APPEND EVOLVER_MCP_SOURCES assist/fixledger.cpp mcp/tools_issues.cpp)   # D-258 Tasks 9-10
-list(APPEND EVOLVER_MCP_SOURCES mcp/resources_learn.cpp)   # D-297 Task 50
+list(APPEND EVOLVER_MCP_SOURCES mcp/resources_learn.cpp mcp/tools_learn.cpp)   # D-297 Tasks 50, 51
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_assist.cpp)   # D-258 Task 12
 list(APPEND EVOLVER_MCP_SOURCES assist/chatqueue.cpp)   # D-258 Task 13
 list(APPEND EVOLVER_MCP_SOURCES assist/consentgate.cpp)   # D-258 Task 15
@@ -611,7 +611,8 @@ if (EVOLVER_BUILD_MCP)
     fluid/commandwiring.cpp fluid/gizmo.cpp)
   qt_add_resources(evolver-mcp fluid-templates-mcp PREFIX "/fluid" BASE fluid FILES ${EVOLVER_FLUID_TEMPLATES})
   # D-297 Task 50: the Learn resources read the bundled tutorials and the control help (the GUI hosts have both).
-  target_sources(evolver-mcp PRIVATE learn/index.cpp learn/draft.cpp learn/stepchoices.cpp learn/quickguide.cpp help/controlhelp.cpp
+  target_sources(evolver-mcp PRIVATE learn/index.cpp learn/search.cpp learn/draft.cpp learn/stepchoices.cpp learn/quickguide.cpp help/controlhelp.cpp
+    ide/manualindex.cpp ide/fekeywords.cpp
     tutorial/lesson.cpp tutorial/exercise.cpp tutorial/practice.cpp tutorial/activity.cpp)
   qt_add_resources(evolver-mcp tutorials-mcp PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})
   qt_add_resources(evolver-mcp tutorials-p5-course-mcp PREFIX "/tutorials/aae518-project5" BASE ${EVOLVER_P5_COURSE_DIR}

@@ -73,7 +73,9 @@ Use the existing ActionSpec registry rather than duplicating actions.
    catalog entry in `gui/help/controls.json` so `ui_snapshot`, `ui_describe`
    and `ui_act` can resolve it.
 9. Learn resources (`resources_learn.cpp`, D-297): a new lesson field that
-   holds an answer must not pass `withoutAnswers`. Suite `mcpLearn`.
+   holds an answer must not pass `withoutAnswers`. Suite `mcpLearn`. The Learn
+   tools are in `tools_learn.cpp`; `learn_search` replies stay within 4 KB
+   (suite `mcpLearnSearch`).
 10. Fix ledger: when an agent finds a tool, control or feature broken or
    unusable, it records it with `issue_record` (or by editing
    `planning/gui/fix-ledger.md` in the repository) instead of fixing it in

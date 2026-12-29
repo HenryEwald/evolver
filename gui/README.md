@@ -3111,6 +3111,13 @@ accepted blanks, solutions, and the hints and explanations of its questions. It
 keeps named fields only: a new field of `quiz`, `exercise` or `predict` that the
 learner sees must be added there. Suite `mcpLearn`.
 
+`learn_search` (`mcp/tools_learn.{h,cpp}`, core toolset) runs the Learn window's
+search for an agent: `query`, and optionally `kind` (tutorial, control, manual),
+`level` (tutorials only) and `limit`. It returns at most 8 matches in 4 KB, each
+with the resource address to read, and `truncated` when more matched. Without the
+desktop app it reads the manual from `doc/` at the first search that needs it;
+with the app it also finds the user's own tutorials. Suite `mcpLearnSearch`.
+
 Attached changes follow the Agent dock level. Explain blocks document changes,
 engine commands and writes. Ask requires one approved step per invocation,
 including repeated calls. Send the complete arguments in each step and add

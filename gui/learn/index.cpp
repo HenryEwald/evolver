@@ -232,6 +232,17 @@ const Entry *Index::after(const QString &id, const QSet<QString> &finished) cons
     return nullptr;
 }
 
+Index Index::with(const QList<Entry> &more) const
+{
+    Index all = *this;
+    for (const auto &e : more) {
+        if (all.byId_.contains(e.id)) continue;
+        all.byId_.insert(e.id, int(all.entries_.size()));
+        all.entries_ << e;
+    }
+    return all;
+}
+
 const Entry *fixFor(const Index &index, const QString &source, const QString &text)
 {
     static QHash<QString, QRegularExpression> compiled;   // the Editor asks for each problem on each check

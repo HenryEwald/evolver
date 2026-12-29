@@ -17,6 +17,13 @@ constexpr int LearnIndexLimit = 10000;   // bytes, headings and the user's tutor
 // `assist` is null without a desktop window; it must outlive the registry.
 void registerLearnResources(ResourceRegistry &, const AssistHost *assist);
 
+// The user's own tutorials; none without a window.
+QList<Learn::Entry> ownEntries(const AssistHost *assist);
+// The resource address of a tutorial and of a control's quick guide.
+QString lessonAddress(const QString &id);
+QString controlAddress(const QString &id);
+// One line of at most `limit` bytes, cut after a word.
+QString clipped(const QString &text, int limit);
 // The index text. Tutorials of the user that do not fit are counted, not listed.
 QByteArray learnIndexText(const QList<Learn::Entry> &bundled, const QList<Learn::Entry> &own);
 // The lesson without what would answer it: quiz answers, accepted blanks,

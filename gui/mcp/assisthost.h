@@ -12,6 +12,7 @@
 #include <functional>
 
 namespace Assist { class ChatQueue; }
+namespace Ide { class ManualIndex; }
 
 namespace Mcp {
 
@@ -46,6 +47,8 @@ public:
     // {file, anchor, title, text, truncated} for a keyword, command or
     // "file.htm#anchor"; empty when the manual has no such topic.
     virtual QJsonObject manual(const QString &query, int limit) = 0;
+    // D-297 Task 51: the same manual, for learn_search; null when the host has none.
+    virtual const Ide::ManualIndex *manualIndex() { return nullptr; }
     // D-258 Task 13: the chat behind chat_wait and chat_reply; null when the
     // host has no chat.
     virtual Assist::ChatQueue *chat() { return nullptr; }

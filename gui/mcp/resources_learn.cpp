@@ -18,7 +18,8 @@ const QString LessonUri = QStringLiteral("evolver://learn/");
 const QString ControlUri = QStringLiteral("evolver://learn/control/");
 constexpr int LineLimit = 104;   // bytes; keeps the average near 100
 
-// One line of at most `limit` bytes, cut after a word.
+} // namespace
+
 QString clipped(const QString &text, int limit)
 {
     QString s = text.simplified();
@@ -31,6 +32,17 @@ QString clipped(const QString &text, int limit)
     while (!s.isEmpty() && QStringLiteral(",;:.").contains(s.back())) s.chop(1);
     return s + "...";
 }
+
+QList<Learn::Entry> ownEntries(const AssistHost *assist)
+{
+    const QString folder = assist ? assist->tutorialLibrary() : QString();
+    return folder.isEmpty() ? QList<Learn::Entry>() : Learn::libraryEntries(folder, Learn::bundled());
+}
+
+QString lessonAddress(const QString &id) { return LessonUri + QString::fromLatin1(QUrl::toPercentEncoding(id)); }
+QString controlAddress(const QString &id) { return ControlUri + QString::fromLatin1(QUrl::toPercentEncoding(id)); }
+
+namespace {
 
 QByteArray indexLine(const Learn::Entry &e)
 {
@@ -84,12 +96,6 @@ QJsonObject stepWithoutAnswers(QJsonObject step)
     return step;
 }
 
-QList<Learn::Entry> ownEntries(const AssistHost *assist)
-{
-    const QString folder = assist ? assist->tutorialLibrary() : QString();
-    return folder.isEmpty() ? QList<Learn::Entry>() : Learn::libraryEntries(folder, Learn::bundled());
-}
-
 std::optional<QByteArray> lessonText(const QString &id, const AssistHost *assist)
 {
     const auto own = ownEntries(assist);
@@ -128,13 +134,13 @@ std::optional<QByteArray> controlText(const QString &id)
         out << "" << "Manual: " + (page ? "evolver://manual/" + guide.manual.section('#', 0, 0) : guide.manual)
                          + (page && guide.manual.contains('#') ? ", section " + guide.manual.section('#', 1) : QString());
     }
-    auto links = [&](const QString &heading, const QString &base, const QList<Learn::GuideLink> &list) {
+    auto links = [&](const QString &heading, QString (*address)(const QString &), const QList<Learn::GuideLink> &list) {
         if (list.isEmpty()) return;
         out << "" << "## " + heading;
-        for (const auto &l : list) out << "- " + l.title + ": " + base + QString::fromLatin1(QUrl::toPercentEncoding(l.id));
+        for (const auto &l : list) out << "- " + l.title + ": " + address(l.id);
     };
-    links("Related controls", ControlUri, guide.related);
-    links("Tutorials", LessonUri, guide.tutorials);
+    links("Related controls", controlAddress, guide.related);
+    links("Tutorials", lessonAddress, guide.tutorials);
     return (out.join('\n') + '\n').toUtf8();
 }
 

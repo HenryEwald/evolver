@@ -1,5 +1,6 @@
 // D-297 Task 7: Learn search.
 #include "unit.h"
+#include "learnquestions.h"
 #include "ide/manualindex.h"
 #include "learn/search.h"
 
@@ -75,29 +76,7 @@ UNIT_SUITE(learnSearch)
     for (const auto &g : bundled.synonyms()) groups &= g.size() >= 2 && !g.contains(QString());
     u.check(groups, "each synonym group has two phrases or more");
 
-    // Twenty questions as a user types them, with the tutorial that must come first.
-    const QList<QPair<QString, QString>> questions = {
-        {"hessian", "hessian-step"},
-        {"drop falls", "pendant"},
-        {"leak", "cavity"},
-        {"my volume drifts", "fix-vol"},
-        {"contact angel", "fluid"},
-        {"wetting", "fluid"},
-        {"blow up", "fix-up"},
-        {"why does the energy go up?", "fix-up"},
-        {"is my surface stable", "stability"},
-        {"eigenvalues", "eigenmodes"},
-        {"how do I refine the mesh", "refine"},
-        {"mesh has spikes", "fix-spike"},
-        {"datafile won't load", "fix-load"},
-        {"hessian step fails", "fix-hess"},
-        {"liquid goes through the wall", "fix-wall"},
-        {"save a picture", "export"},
-        {"bond number", "loads"},
-        {"soap film", "catenoid"},
-        {"elliptic tube", "p5-elliptic-end-drop"},
-        {"first run", "evolve-first-run"},
-    };
+    const auto &questions = learnQuestions();
     qint64 worst = 0;
     for (const auto &[question, id] : questions) {
         QList<Match> found;

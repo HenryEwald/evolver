@@ -5,6 +5,8 @@
 
 #include <QPair>
 
+#include <functional>
+
 namespace Ide { class ManualIndex; }
 
 namespace Learn {
@@ -19,7 +21,9 @@ struct Match {
 // Tutorials first, then controls, then manual pages; best first in each kind.
 // Plural forms, the index's synonyms and one typing mistake are allowed for.
 // Common words ("how do I") are ignored, and a long question may miss some
-// words. Without `manual` there are no manual pages.
-QList<Match> search(const QString &text, const Index &index, int limit, const Ide::ManualIndex *manual = nullptr);
+// words. Without `manual` there are no manual pages. `keep` decides by kind and
+// id, before the limit and before a question counts as answered.
+QList<Match> search(const QString &text, const Index &index, int limit, const Ide::ManualIndex *manual = nullptr,
+                    const std::function<bool(const Match &)> &keep = {});
 
 } // namespace Learn

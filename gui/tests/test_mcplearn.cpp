@@ -1,12 +1,17 @@
 #include "unit.h"
+#include "learnquestions.h"
 #include "help/controlhelp.h"
+#include "ide/manualindex.h"
 #include "learn/draft.h"
 #include "learn/index.h"
 #include "mcp/assisthost.h"
 #include "mcp/resources_learn.h"
+#include "mcp/schema.h"
+#include "mcp/tools_learn.h"
 #include "mcp/toolregistry.h"
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QJsonDocument>
 #include <QTemporaryDir>
@@ -174,4 +179,135 @@ UNIT_SUITE(mcpLearn)
         QString why;
         u.check(!headless.read(QString("evolver://") + bad, &why), QString("refused: ") + bad);
     }
+}
+
+// D-297 Task 51: learn_search, with and without a desktop window.
+UNIT_SUITE(mcpLearnSearch)
+{
+    using namespace Mcp;
+    struct Host : AssistHost {
+        QString library;
+        Ide::ManualIndex pages = Ide::ManualIndex::load(QStringLiteral(EVOLVER_SOURCE_ROOT "/doc"));
+        int asked = 0;
+        QString tutorialLibrary() const override { return library; }
+        const Ide::ManualIndex *manualIndex() override { ++asked; return &pages; }
+        QJsonObject snapshot(int) override { return {}; }
+        QJsonObject describe(const QStringList &) override { return {}; }
+        QJsonObject highlight(const QStringList &, bool, int) override { return {}; }
+        QJsonObject callout(const QString &, const QString &, const QString &, const QString &, int) override { return {}; }
+        void clear(int) override {}
+        QJsonObject manual(const QString &, int) override { return {}; }
+    } host;
+    ToolRegistry headless, attached, noManual;   // with the toolsets a server has by default
+    ResourceRegistry resources;
+    registerLearnTools(headless, nullptr, QStringLiteral(EVOLVER_SOURCE_ROOT "/doc"));
+    registerLearnTools(attached, &host, "no such folder");
+    registerLearnTools(noManual, nullptr, {});
+    registerLearnResources(resources, nullptr);
+    const auto *spec = headless.find("learn_search");
+    u.check(spec && spec->readOnly && spec->toolset == "core", "a read-only tool that a server without a window lists");
+    if (!spec) return;
+    u.check(effect("learn_search", {}) == Effect::Inspect && spec->description.count(". ") == 1, "effect Inspect, two sentences");
+    auto run = [](const ToolRegistry &r, const QJsonObject &args) {
+        ToolResult out;
+        r.find("learn_search")->handler(args, ToolContext{}, [&](const ToolResult &x) { out = x; });
+        return out;
+    };
+    auto matches = [&](const ToolRegistry &r, const QJsonObject &args) {
+        QList<QJsonObject> list;
+        for (const auto v : run(r, args).structured.value("matches").toArray()) list << v.toObject();
+        return list;
+    };
+    auto bytes = [](const ToolResult &r) {
+        return QJsonDocument(r.structured).toJson(QJsonDocument::Compact).size() + r.summary.toUtf8().size();
+    };
+
+    // The questions of Task 7. Some of the tutorials are not written yet.
+    int written = 0;
+    qsizetype largest = 0;
+    qint64 slowest = 0;
+    run(headless, {{"query", "mesh"}});   // reads the manual
+    for (const auto &[question, id] : learnQuestions()) {
+        QElapsedTimer timer;
+        timer.start();
+        const auto r = run(headless, {{"query", question}});
+        slowest = qMax(slowest, timer.elapsed());
+        const auto list = matches(headless, {{"query", question}});
+        largest = qMax(largest, bytes(r));
+        bool complete = !r.isError && !list.isEmpty() && list.size() <= LearnSearchMatches;
+        for (const auto &m : list) {
+            const auto kind = m.value("kind").toString(), uri = m.value("uri").toString();
+            complete &= !m.value("id").toString().isEmpty() && !m.value("title").toString().isEmpty();
+            QString why;
+            if (kind == "manual") complete &= QFile::exists(QStringLiteral(EVOLVER_SOURCE_ROOT "/doc/") + uri.section('/', -1));
+            else complete &= resources.read(uri, &why).has_value() && !m.value("summary").toString().isEmpty();
+            if (kind == "tutorial") complete &= !m.value("level").toString().isEmpty() && m.value("minutes").toInt() > 0;
+        }
+        u.check(complete, QString("\"%1\" has complete matches: %2").arg(question, r.summary));
+        if (!Learn::bundled().find(id)) continue;
+        ++written;
+        u.check(!list.isEmpty() && list[0].value("id") == id, QString("\"%1\" finds %2: %3").arg(question, id, r.summary));
+    }
+    u.check(written >= 10, QString("%1 of %2 questions have their tutorial").arg(written).arg(learnQuestions().size()));
+    u.check(largest <= LearnSearchBytes, QString("MEASURED largest reply %1 bytes, slowest %2 ms").arg(largest).arg(slowest));
+
+    // Kind, level and limit.
+    for (const QString kind : {"tutorial", "control", "manual"}) {
+        const auto list = matches(headless, {{"query", "hessian"}, {"kind", kind}});
+        bool only = !list.isEmpty();
+        for (const auto &m : list) only &= m.value("kind") == kind;
+        u.check(only, "only the kind asked for: " + kind);
+    }
+    const QList<QPair<QString, QString>> levels{{"basic", "mesh"}, {"intermediate", "hessian"}, {"advanced", "eigenvalues"}};
+    for (const auto &[level, query] : levels) {
+        const auto list = matches(headless, {{"query", query}, {"level", level}});
+        bool only = !list.isEmpty();
+        for (const auto &m : list) only &= m.value("kind") == "tutorial" && m.value("level") == level;
+        u.check(only, "only tutorials of the level asked for: " + level);
+    }
+    const auto two = run(headless, {{"query", "mesh"}, {"limit", 2}});
+    u.check(two.structured.value("matches").toArray().size() == 2 && two.structured.value("truncated").toBool(), "the limit holds and says so");
+    const auto none = run(headless, {{"query", "zzzqqq"}});
+    u.check(!none.isError && none.structured.value("matches").toArray().isEmpty() && !none.structured.value("truncated").toBool(true),
+            "an unknown word is an empty reply, not an error");
+    u.check(run(headless, {{"query", " "}}).isError && run(headless, {{"query", QString(201, 'a')}}).isError
+                && run(headless, {{"query", "mesh"}, {"limit", 0}}).isError && run(headless, {{"query", "mesh"}, {"limit", 9}}).isError
+                && run(headless, {{"query", "mesh"}, {"kind", "control"}, {"level", "basic"}}).isError,
+            "an empty or long query, a limit outside 1 to 8 and a level for controls are refused");
+    QString why;
+    u.check(!validateArgs(spec->inputSchema, {{"query", "mesh"}, {"kind", "page"}}, &why)
+                && !validateArgs(spec->inputSchema, {{"query", "mesh"}, {"level", "expert"}}, &why)
+                && !validateArgs(spec->inputSchema, {{"query", 5}}, &why), "an unknown kind or level is refused");
+    u.check(matches(noManual, {{"query", "mesh"}, {"kind", "manual"}}).isEmpty() && !matches(noManual, {{"query", "mesh"}}).isEmpty(),
+            "without the manual the rest is found");
+    u.check(!matches(attached, {{"query", "hessian"}, {"kind", "manual"}}).isEmpty() && host.asked == 1, "with a window its manual is used");
+    matches(attached, {{"query", "hessian"}, {"kind", "tutorial"}});
+    u.check(host.asked == 1, "a search for tutorials does not read the manual");
+
+    // The user's own, with long texts in two bytes a letter.
+    QTemporaryDir dir;
+    Learn::Draft draft;
+    u.check(draft.fromLesson(Learn::bundled().find("evolve-predict")->path), "a lesson to copy");
+    draft.setLessonField("title", "Quokka " + QString(110, QChar(0x00e9)));
+    draft.setLessonField("summary", "Quokka " + QString(190, QChar(0x00e9)));
+    bool saved = true;
+    for (int i = 0; i < 10; ++i) {
+        const QString id = QString("quokka-%1-").arg(i) + QString(40, 'x');
+        draft.setId(id);
+        auto write = [&](const QString &path, const QByteArray &data) {
+            const QString full = dir.filePath(id + '/' + path);
+            QDir().mkpath(QFileInfo(full).path());
+            QFile f(full);
+            saved = f.open(QIODevice::WriteOnly) && f.write(data) == data.size() && saved;
+        };
+        write("lesson.json", draft.toJson());
+        for (auto it = draft.files().begin(); it != draft.files().end(); ++it) write(it.key(), it.value());
+    }
+    host.library = dir.path();
+    const auto own = run(attached, {{"query", "quokka"}});
+    const auto list = own.structured.value("matches").toArray();
+    u.check(saved && list.size() >= 5 && list[0].toObject().value("uri").toString().startsWith("evolver://learn/quokka-")
+                && own.structured.value("truncated").toBool() && bytes(own) <= LearnSearchBytes,
+            QString("the user's tutorials are found: %1 in %2 bytes").arg(list.size()).arg(bytes(own)));
+    u.check(matches(headless, {{"query", "quokka"}}).isEmpty(), "but not without a window");
 }
