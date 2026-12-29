@@ -1,0 +1,34 @@
+{
+  "lesson": "settings",
+  "steps": {
+    "change": {
+      "do": [
+        {
+          "menu": "animateViewAction",
+          "in": "View"
+        }
+      ],
+      "expect": {
+        "checked:animateViewAction": "off"
+      }
+    },
+    "restore": {
+      "do": [
+        {
+          "menu": "animateViewAction",
+          "in": "View"
+        }
+      ],
+      "expect": {
+        "checked:animateViewAction": "on"
+      }
+    },
+    "startup": {
+      "do": [
+        {
+          "answer": "At the next engine start"
+        }
+      ]
+    }
+  }
+}

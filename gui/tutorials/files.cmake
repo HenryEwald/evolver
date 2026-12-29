@@ -15,6 +15,9 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/undo-check.json
     tutorials/select.json
     tutorials/view.json
+    tutorials/export.json
+    tutorials/settings.json
+    tutorials/console.json
     tutorials/fixtures/cube.fe
     tutorials/fixtures/cube-exercise.fe
     tutorials/fixtures/cube-repair.fe

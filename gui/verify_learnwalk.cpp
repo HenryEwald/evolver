@@ -41,6 +41,7 @@
 #include <QDockWidget>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -274,6 +275,12 @@ bool Walk::checkAnswer(const QString &kind)
 bool Walk::readPlace(const QString &place, QString *text) const
 {
     const QString what = place.section(':', 0, 0), id = place.section(':', 1);
+    if (what == "checked") {
+        auto *action = shell.findChild<QAction *>(id);
+        if (!action || !action->isCheckable()) return false;
+        *text = action->isChecked() ? "on" : "off";
+        return true;
+    }
     if (what == "file") {
         QFile file(QDir(player->practiceRoot + "/" + lessonId).filePath(id));
         if (!file.open(QIODevice::ReadOnly)) return false;
@@ -322,7 +329,7 @@ bool Walk::readPlace(const QString &place, QString *text) const
 
 void Walk::expect(const QString &name, QJsonObject values)
 {
-    static const QRegularExpression places("^(label|field|file|drawn|notice|shown|enabled|clear):");
+    static const QRegularExpression places("^(label|field|checked|file|drawn|notice|shown|enabled|clear):");
     for (const auto &place : values.keys()) {
         if (!places.match(place).hasMatch()) continue;
         const QString wanted = values.take(place).toString();
@@ -479,6 +486,9 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         if (!seen) *why = path + " reads \"" + now + "\"";
         return seen;
     }
+    const auto practicePath = [&](QString text) {
+        return text.replace("{practice}", QDir(player->practiceRoot + "/" + lessonId).absolutePath());
+    };
     if (op.contains("folder")) {   // the folder the next folder dialog returns
         const QString folder = QDir(player->practiceRoot + "/" + lessonId).filePath(op.value("folder").toString());
         const bool there = QFileInfo(folder).isDir();
@@ -530,7 +540,7 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
     } else if (op.contains("in")) {
         // An action by its object name, in a menu that fills itself as it opens.
         // "dialog" is what the learner types in the dialog it opens, before OK.
-        const QString in = op.value("in").toString(), name = op.value("menu").toString(), typed = op.value("dialog").toString();
+        const QString in = op.value("in").toString(), name = op.value("menu").toString(), typed = practicePath(op.value("dialog").toString());
         auto *menu = shell.findChild<QMenu *>(in);
         for (auto *a : shell.menuBar()->actions()) if (!menu && a->menu() && QString(a->text()).remove('&') == in) menu = a->menu();
         bool asked = typed.isEmpty();
@@ -539,6 +549,13 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
             auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
             if (!dialog) return;
             answering.stop();
+            if (auto *picker = qobject_cast<QFileDialog *>(dialog)) {
+                auto *name = picker->findChild<QLineEdit *>("fileNameEdit");
+                if (!name) return dialog->reject();
+                name->setText(QDir::toNativeSeparators(typed));
+                asked = true;
+                return dialog->accept();
+            }
             auto *line = dialog->findChild<QLineEdit *>();
             if (!line) return dialog->reject();
             asked = true;
@@ -669,7 +686,7 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         if (ok) {
             input->setFocus();
             input->clear();
-            QTest::keyClicks(input, op.value("console").toString());
+            QTest::keyClicks(input, practicePath(op.value("console").toString()));
             QTest::keyClick(input, Qt::Key_Return);
         } else {
             *why = "the console input is not on screen";
@@ -928,5 +945,5 @@ int verifyLearnWalkFirst(Shell &shell, Engine &engine, const QString &directory)
 // The other tutorials on Evolve's own tools (Tasks 55 to 57).
 int verifyLearnWalkEvolve(Shell &shell, Engine &engine, const QString &directory)
 {
-    return walkLessons(shell, engine, directory, {"own:undo-check", "own:select", "own:view", "undo-check", "select", "view"});
+    return walkLessons(shell, engine, directory, {"own:undo-check", "own:select", "own:view", "undo-check", "select", "view", "export", "settings", "console"});
 }

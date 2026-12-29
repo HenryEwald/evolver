@@ -106,6 +106,7 @@ does not publish is read from the window or the disk, as a text it must contain:
 notice, `shown:OBJECT` for a widget on screen (`yes, enabled`, `yes, disabled` or `no`),
 `enabled:ACTION` for an action by its object name (`yes` or `no`),
 `clear:OBJECT` for a widget the coach card does not cover (`yes` or `no`),
+`checked:ACTION` for a checkable menu action (`on` or `off`),
 and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 
 | Operation | Does |
@@ -127,6 +128,9 @@ and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 | `{"file": NAME}` | The file dialog of Import planar cavity returns this practice file from now on |
 | `{"until": VALUE, "text": TEXT, "seconds": N}` | Waits until a value reads TEXT, for a job in a private engine; its time is logged. `"above": N` in place of `text` waits for a number above N, as `parameters[gui_converge_steps].value` after Solve in Design |
 | `{"wait": EVENT, "seconds": N}` | Waits for an event since the last operation, 30 s by default |
+
+In console commands and menu dialog replies, `{practice}` stands for the absolute
+path of this lesson's private practice folder. Use it for output files.
 
 The walk presses the card's own buttons (Check, Next, Go to) itself. A batch route
 is a function in `gui/verify_learnwalk.cpp` that passes its lesson ids to

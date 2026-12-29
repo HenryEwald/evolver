@@ -1,0 +1,82 @@
+{
+  "category": "tool",
+  "format_version": 3,
+  "group": "Commands and settings",
+  "icon": "settings-2",
+  "id": "settings",
+  "kind": "evolver-tutorial",
+  "level": "basic",
+  "minutes": 5,
+  "modules": [
+    "change",
+    "restore",
+    "profile",
+    "startup",
+    "recap"
+  ],
+  "objective": "Change a preference safely and tell when an engine option takes effect.",
+  "requires": "No model needed. Leave the same window open until you restore the setting.",
+  "result": "The original camera preference restored.",
+  "runs_on": [
+    "practice"
+  ],
+  "skills": [
+    "restore-setting"
+  ],
+  "summary": "Try a viewport preference, put it back and see which options need a restart.",
+  "title": "Settings, profiles and engine options",
+  "tools": [
+    "evolve.animateViewAction"
+  ],
+  "library": {
+    "change": {
+      "complete": "target.activated",
+      "kind": "action",
+      "target": "control:evolve.animateViewAction",
+      "text": "Open View and note whether Animate view changes is checked. Choose it once to reverse that setting.",
+      "title": "Try a different camera transition",
+      "workspace": "Evolve"
+    },
+    "restore": {
+      "complete": "target.activated",
+      "kind": "action",
+      "target": "control:evolve.animateViewAction",
+      "text": "Choose View > Animate view changes again. Reopen View and check that the mark matches what you saw at the start.",
+      "title": "Put it back",
+      "workspace": "Evolve"
+    },
+    "profile": {
+      "complete": "continue",
+      "kind": "read",
+      "text": "Press Ctrl+, to open Settings and search for Animate view changes. Clear the search and use Profile in the footer to preview Teaching or Projector. Review the proposed changes and cancel without applying them.",
+      "title": "Inspect a profile",
+      "workspace": "Evolve"
+    },
+    "startup": {
+      "kind": "quiz",
+      "quiz": {
+        "choices": [
+          {
+            "feedback": "Startup options are passed when the engine starts.",
+            "text": "As soon as I edit it"
+          },
+          {
+            "correct": true,
+            "text": "At the next engine start"
+          }
+        ],
+        "explanation": "Restart engine applies pending startup options. Engine rows for this model send a command for the current model instead.",
+        "question": "When would a new startup thread count take effect?",
+        "type": "single"
+      },
+      "text": "In Settings, search for @restart or open Engine startup. Read the badge beside the thread setting, then close Settings without changing it.",
+      "title": "Check the scope",
+      "workspace": "Evolve"
+    },
+    "recap": {
+      "kind": "recap",
+      "text": "You changed a viewport preference and restored it. Preview profiles before applying them and check the scope of engine options. Next, Viewport, section plane and saved views puts the camera to work.",
+      "title": "Read the badge first"
+    }
+  }
+}

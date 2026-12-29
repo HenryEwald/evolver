@@ -1628,6 +1628,7 @@ void Shell::attachEngine(Engine *controller)
             }
             Settings::bind(presetGroup,"viewport/mousePreset",*settingsStore);
             auto animate=view->addAction("Animate view changes");animate->setCheckable(true);animate->setObjectName("animateViewAction");
+            viewport->addAction(animate);   // let the coach point to the viewport, as for Save view
             animate->setProperty("navigationId","viewport.animate");
             Settings::bind(animate,"viewport/animateViews",*settingsStore);
             viewport->hud=new ViewportHud(viewport);

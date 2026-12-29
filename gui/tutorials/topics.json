@@ -17,6 +17,9 @@
     "use-checkpoints": "You can save a surface as a checkpoint, restore it and say when Undo is not enough.",
     "inspect-element": "You can pick an element in the view or in a list and read an exact value of it.",
     "act-on-selection": "You can refine one part of a mesh and leave the rest as it is.",
+    "choose-export": "You can save a viewport picture, a triangle mesh and a reloadable datafile.",
+    "restore-setting": "You can restore a viewport preference and identify options that need an engine restart.",
+    "write-procedure": "You can define and call a procedure in Console.",
     "set-view": "You can turn and fit the view, use a standard view and save your own.",
     "cut-section": "You can look inside a surface with the section plane.",
     "compare-meshes": "You can compare energies on three meshes and judge how much comes from the mesh.",
@@ -99,7 +102,7 @@
       "id": "studies",
       "title": "Forms, studies and export",
       "summary": "Tank forms and cavities, mesh targets, limits, playback and STL.",
-      "lessons": ["tank-form", "cavity", "spin", "mesh-target", "limit", "study-family", "sequences"],
+      "lessons": ["tank-form", "cavity", "spin", "mesh-target", "limit", "study-family", "sequences", "export"],
       "planned": []
     },
     {
@@ -113,8 +116,8 @@
       "id": "files",
       "title": "Datafiles by hand",
       "summary": "Read, repair and write the engine's own language.",
-      "lessons": ["editor-first-datafile", "editor-repair"],
-      "planned": ["editor-nav", "constraints", "quantities", "console"]
+      "lessons": ["editor-first-datafile", "editor-repair", "console"],
+      "planned": ["editor-nav", "constraints", "quantities"]
     },
     {
       "id": "limits",
@@ -134,8 +137,8 @@
       "id": "auto",
       "title": "Agents and research",
       "summary": "Get help, automate and keep evidence.",
-      "lessons": [],
-      "planned": ["agent", "console", "sweep", "research"]
+      "lessons": ["settings", "console"],
+      "planned": ["agent", "sweep", "research"]
     }
   ]
 }

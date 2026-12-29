@@ -1,0 +1,140 @@
+{
+  "category": "tool",
+  "format_version": 3,
+  "group": "View and export",
+  "icon": "image",
+  "id": "export",
+  "kind": "evolver-tutorial",
+  "level": "basic",
+  "minutes": 6,
+  "modules": [
+    "picture",
+    "script",
+    "mesh",
+    "dump",
+    "resume",
+    "recap"
+  ],
+  "objective": "Choose the right file for a picture, a mesh or a later run.",
+  "practice": {
+    "model": "converge/mound.fe"
+  },
+  "requires": "Start replaces the current model with a practice copy.",
+  "result": "A PNG, a triangle mesh and a reloadable dump of the drop.",
+  "runs_on": [
+    "practice"
+  ],
+  "skills": [
+    "choose-export"
+  ],
+  "summary": "Save a picture, share the triangles and keep a surface you can reopen.",
+  "title": "Export images, STL and datafiles",
+  "tools": [
+    "viewport.screenshot",
+    "evolve.consoleInput"
+  ],
+  "library": {
+    "picture": {
+      "complete": "target.activated",
+      "kind": "action",
+      "target": "control:viewport.screenshot",
+      "text": "Choose View > Save viewport image and save a new PNG. Check the notice for the path and open the picture to see what you captured.",
+      "title": "Keep the view",
+      "workspace": "Evolve"
+    },
+    "script": {
+      "kind": "try",
+      "manual": {
+        "label": "read",
+        "page": "commands.htm#read"
+      },
+      "target": "control:evolve.consoleInput",
+      "text": "In Console, enter read \"stl.cmd\" and press Enter. This sample script defines a command called stl.",
+      "title": "Load the mesh writer",
+      "try": {
+        "criteria": [
+          {
+            "command": "^\\s*read\\s+\"(?:[^\"]*/)?stl\\.cmd\"\\s*;?\\s*$",
+            "event": "engine.commandSucceeded",
+            "label": "STL script loaded",
+            "wrong": "Read the sample script first. Use double quotes around stl.cmd."
+          }
+        ],
+        "goal": "STL script loaded."
+      },
+      "workspace": "Evolve"
+    },
+    "mesh": {
+      "kind": "try",
+      "manual": {
+        "label": "redirection",
+        "page": "commands.htm#redirection"
+      },
+      "success": "Open the STL in a text editor. Each facet lists a normal and three vertices. This script writes the surface as it is, without closing any gaps.",
+      "target": "control:evolve.consoleInput",
+      "text": "In Console, enter stl >>> \"C:/work/drop.stl\" with your own folder and a new filename. Use forward slashes and keep the quotes. The three arrows overwrite an existing file.",
+      "title": "Write the triangles",
+      "try": {
+        "criteria": [
+          {
+            "command": "^\\s*stl\\s*>>>\\s*\"[^\"]+\\.stl\"\\s*;?\\s*$",
+            "event": "engine.commandSucceeded",
+            "label": "STL command finished",
+            "wrong": "Run stl with three arrows and a quoted path ending in .stl."
+          }
+        ],
+        "goal": "STL command finished."
+      },
+      "workspace": "Evolve"
+    },
+    "dump": {
+      "kind": "try",
+      "manual": {
+        "label": "dump",
+        "page": "commands.htm#dump"
+      },
+      "success": "The dump is an Evolver datafile. Use File > Open to load it when you want to continue.",
+      "target": "control:evolve.consoleInput",
+      "text": "Enter dump \"C:/work/drop.dmp\" with a new path in your folder. Open the file as text and find the vertices.",
+      "title": "Keep a working copy",
+      "try": {
+        "criteria": [
+          {
+            "command": "^\\s*dump\\s+\"[^\"]+\\.dmp\"\\s*;?\\s*$",
+            "event": "engine.commandSucceeded",
+            "label": "Dump command finished",
+            "wrong": "Give dump a new path in double quotes ending in .dmp."
+          }
+        ],
+        "goal": "Dump command finished."
+      },
+      "workspace": "Evolve"
+    },
+    "resume": {
+      "kind": "quiz",
+      "quiz": {
+        "choices": [
+          {
+            "feedback": "The STL script writes triangles without the Evolver constraints.",
+            "text": "The STL"
+          },
+          {
+            "correct": true,
+            "text": "The dump"
+          }
+        ],
+        "explanation": "The dump keeps the model definition and current surface together. The PNG stores pixels.",
+        "question": "Which file should you open in Evolver?",
+        "type": "single"
+      },
+      "text": "You need the constraints as well as the triangles.",
+      "title": "Resume tomorrow",
+      "workspace": "Evolve"
+    },
+    "recap": {
+      "kind": "recap",
+      "text": "Share a PNG for the view, an STL for triangles and a dump for further runs. Next, Console commands and scripts shows how to write your own procedure.",
+      "title": "Choose by purpose"
+    }
+  }
+}

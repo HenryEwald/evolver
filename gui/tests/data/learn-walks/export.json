@@ -1,0 +1,60 @@
+{
+  "lesson": "export",
+  "steps": {
+    "picture": {
+      "do": [
+        {
+          "menu": "viewport.screenshot",
+          "in": "View",
+          "dialog": "{practice}/drop.png"
+        }
+      ],
+      "expect": {
+        "file:drop.png": "PNG"
+      }
+    },
+    "script": {
+      "do": [
+        {
+          "console": "read \"stl.cmd\""
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ]
+    },
+    "mesh": {
+      "do": [
+        {
+          "console": "stl >>> \"{practice}/drop.stl\""
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ],
+      "expect": {
+        "file:drop.stl": "endsolid"
+      }
+    },
+    "dump": {
+      "do": [
+        {
+          "console": "dump \"{practice}/drop.dmp\""
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ],
+      "expect": {
+        "file:drop.dmp": "vertices"
+      }
+    },
+    "resume": {
+      "do": [
+        {
+          "answer": "The dump"
+        }
+      ]
+    }
+  }
+}

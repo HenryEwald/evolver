@@ -6475,6 +6475,38 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Status: open
 
+### FIX-501: learn-walk-evolve sometimes misses the refinement after Redo
+
+- Date: 2026-12-29
+- Build: claude/learn, Learn Task 56, GUI SHA-256 prefix 516877194cd9
+- Kind: broken
+- Class: intermittent
+- Origin: unknown
+- Tried: Run `learn-walk-evolve` with the real engine. In `undo-check`, refine, undo and choose Redo from History.
+- Observed: On both the open model and practice copy the first full run saw `model.loaded` but no `engine.refineSucceeded` at Check. The card said "Not yet." The unchanged build passed both on a fresh run.
+- Expected: Redo reloads and replays the refinement. The walk should see both events before checking the result of 96 facets.
+- Workaround: No confirmed fix. Investigate whether the walk checks between reload and replay. It currently has no explicit wait for the second event.
+- Session: Codex, 2026-12-29 (Learn Task 56)
+- Evidence: [Task 56](validation/learn/task-56.txt), run 20261229-150406-755784de checks 33 and 174. Base 55cf114c passed on a separate run.
+- Triage: open
+- Status: Reported
+
+### FIX-500: makerTryOutcome cannot generalize a recorded command
+
+- Date: 2026-12-29
+- Build: claude/learn, 55cf114c, Learn Task 56
+- Kind: unusable
+- Class: application
+- Origin: existing
+- Tried: For a Try step, match a successful dump to a learner-chosen path or a procedure with a learner-written body. Tested the maker's `Learn::outcomePattern` with both commands.
+- Observed: The outcome selector offers the recorded command verbatim. Changing only the folder or printed variable fails the match. The form has no field for a custom pattern.
+- Expected: An author can keep the command name fixed while allowing a different argument or body, as the event criterion in Task 56 requires.
+- Workaround: Set the criterion's `command` through `Learn::Draft` or in the lesson JSON. The player accepts the pattern.
+- Session: Codex, 2026-12-29 (Learn Task 56)
+- Evidence: [Task 56](validation/learn/task-56.txt), maker probe and walks
+- Triage: reproduced
+- Status: Reproduced
+
 ### FIX-499: ui_act cannot trigger an action that is only in a menu
 
 - Date: 2026-12-29
