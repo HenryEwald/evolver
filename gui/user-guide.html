@@ -1788,6 +1788,8 @@ Design Undo entry; Cancel keeps the document. Fill sets the selected body's
 target to <code>(1-fill)*containerVolume</code>, ignoring obstacle volume.
 The unpushed continuation (none) always runs before checked pushes. Pushes name
 acceleration directions; axis means the selected container's placed axis.</p>
+<p>A sweep needs a closed free body, such as a gas bubble, inside one closed
+tank. A liquid that touches the wall of the tank is refused.</p>
 <p>Generate and Apply, then choose <strong>Run sweep</strong>. It requires
 matching applied provenance and records <code>fluid_sweep()</code> in History.
 Use Stop for safe cancellation. <strong>Results &gt; Sweep</strong> streams a
@@ -2586,7 +2588,7 @@ done, ticks those and marks the next one. Fix something lists guides by what
 went wrong, with the likely cause. My tutorials lists
 the ones in your own library folder.</p>
 <p><a href="#learn-make">Make a tutorial</a> explains the tutorial maker, sharing and importing.</p>
-<p>This version has 49 tutorials:</p>
+<p>This version has 52 tutorials:</p>
 <ul>
 <li>Evolve: First run in Evolve; Predict, run, explain; Refine and run on your
 own; Run to convergence; Undo, History and checkpoints; Select and inspect
@@ -2600,7 +2602,8 @@ Sketch a profile; Extrude and revolve a profile; Parameters and expressions;
 Place fluid and set contact angles; Gravity, tide and Bond number;
 Import STEP, IGES or STL walls (requires the CAD import component);
 Configure a tank form; Import a cavity and find a leak; Add steady spin; Reach a
-mesh target; Export a solid STL; Find a limit by bracketing; Run a study family;
+mesh target; Export a solid STL; Sweep a parameter; Read results and reports;
+Find a limit by bracketing; Run a study family; Regime maps;
 Play saved surfaces and read curvature.</li>
 <li>Complete problems: Drop on a flat plate; Hanging drop and when it falls; Liquid bridge between
 plates, rods or spheres; Propellant tank at low gravity; Soap film between two rings; Problem 5: an end drop in an elliptic tube;

@@ -12,6 +12,7 @@
   "icon": "search",
   "level": "advanced",
   "minutes": 8,
+  "prerequisites": ["sweep"],
   "skills": [
     "find-limit"
   ],

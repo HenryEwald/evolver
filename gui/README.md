@@ -3217,7 +3217,7 @@ shell reports: workspace switches, a command sent and its outcome, and Apply and
 open Evolve. It sends no engine command. Start opens a practice copy through
 `Shell::openModel`, so the copy is recorded in History like any other open.
 
-- Bundled lessons: 49, listed in `tutorials/files.cmake` and compiled in as
+- Bundled lessons: 52, listed in `tutorials/files.cmake` and compiled in as
   `:/tutorials/...` resources. `tutorials/topics.json` gives their order.
   Several use the shared modules in `tutorials/common.json`.
 - Progress is stored per lesson in the GUI settings (`tutorials/progress/<id>`)
@@ -3427,6 +3427,9 @@ switches to the dock.
   extrudes and revolves a square, links two plate bridge parameters, assigns
   a liquid and contact angle, checks Geometry Bond and converts a STEP drum
   to a wall. The full route needs the optional OCCT helper beside the GUI.
+  `--verify-learn-walk-study <directory>` (serial) runs a fill sweep of four
+  cases, reads a solve report and runs a regime map of two shapes, about a
+  minute and a half in all.
   `tutorials/AUTHORING.md` tells how to write a lesson and
   its walk file.
 

@@ -7,6 +7,9 @@
     "fix": ["Evolve", "Editor", "Design"]
   },
   "skills": {
+    "sweep-parameter": "You can sweep a design parameter and check the ends against a known shape.",
+    "read-report-sources": "You can read a solve report and tell engine values, formulas and estimates apart.",
+    "regime-map": "You can map which starting shape exists and which has the least energy.",
     "assign-liquid": "You can give a solid the Liquid role and set its wall contact angle.",
     "geometry-bond": "You can calculate a Bond number and check the length scale in Fluid setup.",
     "convert-step": "You can import a STEP reference and convert it into a wall.",
@@ -103,8 +106,8 @@
       "id": "fluids",
       "title": "Fluid models in Design",
       "summary": "Geometry, physics, solve and report.",
-      "lessons": ["sketch", "solid", "fluid", "loads", "mesh-target"],
-      "planned": ["sweep", "results"]
+      "lessons": ["sketch", "solid", "fluid", "loads", "mesh-target", "sweep", "results"],
+      "planned": []
     },
     {
       "id": "studies",
@@ -131,8 +134,8 @@
       "id": "limits",
       "title": "Stability and limits",
       "summary": "Where shapes stop existing.",
-      "lessons": ["stability", "pendant", "catenoid", "limit"],
-      "planned": ["corner", "regime"]
+      "lessons": ["stability", "pendant", "catenoid", "limit", "regime"],
+      "planned": ["corner"]
     },
     {
       "id": "lowg",
@@ -145,8 +148,8 @@
       "id": "auto",
       "title": "Agents and research",
       "summary": "Get help, automate and keep evidence.",
-      "lessons": ["settings", "console"],
-      "planned": ["agent", "sweep", "research"]
+      "lessons": ["settings", "console", "sweep"],
+      "planned": ["agent", "research"]
     }
   ]
 }

@@ -6475,6 +6475,54 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Status: open
 
+### FIX-505: Suite learnPackage fails on the sample paths in the lessons export and console
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 60; the texts are from Task 56 (555a443a)
+- Kind: broken
+- Class: harness
+- Origin: D-297 Task 56
+- Tried: evolver-gui-unit.exe learnPackage
+- Observed: 433 passed, 2 failed, the same in four runs.
+- Expected: Bundled lessons hold no absolute path, or the check knows a sample path.
+- Error text: FAIL learnPackage: export holds no path or name The tutorial's text: C:/work/drop.dmp
+- Workaround: none needed for learners; the paths are examples in the text.
+- Session: Claude Code, 2026-12-29 (Learn Task 60)
+- Triage: personalDetails() reports any drive path. Reword the two lessons (gui/tutorials/export.json, console.json) so that they show no drive, for example "your-folder/drop.dmp".
+- Status: Reproduced
+
+### FIX-504: The Sweep dialog and the regime map fields have no control help
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 60
+- Kind: unusable
+- Class: application
+- Origin: existing
+- Tried: Look up the fields of the Sweep dialog (designSweepFrom, designSweepTo, designSweepStep) and of the regime map (regimeFamily_*, regimeAngles, regimeStage, regimeRun) in gui/help/controls.json, to name them in the lessons `sweep` and `regime`.
+- Observed: None has an entry, so a lesson cannot target them and Learn has no quick guide for them.
+- Expected: Each field has a control help entry.
+- Workaround: The lessons target the Study panel and name the field in the text; the walks use object names.
+- Session: Claude Code, 2026-12-29 (Learn Task 60)
+- Triage: open
+- Status: Reported
+
+### FIX-503: Run sweep stays off after Study apply and asks to configure a sweep that is configured
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 60
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Open a design, configure a sweep in the Sweep dialog, choose OK, then Study apply without Study generate, and wait 30 s.
+- Observed: The design is applied, but Run sweep stays disabled.
+- Expected: Study apply enables Run sweep, or the message says that Study generate is missing.
+- Error text: Configure a sweep first (Sweep…).
+- Workaround: Choose Study generate, then Study apply. The user guide gives this order.
+- Session: Claude Code, 2026-12-29 (Learn Task 60)
+- Evidence: [Task 60](validation/learn/task-60.txt)
+- Triage: Shell::previewDesignStudy applies the generated file but does not set generatedStudy, which canRunSweep and designFacts().sweepConfigured read (gui/fluid/designpanel.cpp, gui/fluid/sweeppanel.cpp).
+- Status: Reproduced
+
 ### FIX-502: ui_act cannot select the orbital gravity gradient radio button
 
 - Date: 2026-12-29

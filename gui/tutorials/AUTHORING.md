@@ -111,7 +111,7 @@ and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 
 | Operation | Does |
 | --- | --- |
-| `{"act": ID, "value": V}` | Operates a help catalog control. `action` is optional; `"confirm": BUTTON` answers the question it asks |
+| `{"act": ID, "value": V}` | Operates a help catalog control. `action` is optional; `"confirm": BUTTON` answers the question it asks. `"seconds": N` waits longer than 2 s for a button that is still disabled |
 | `{"click": TARGET}` | Clicks a target whose catalog entry has no `act` |
 | `{"menu": ACTION}` | Chooses a registry action, such as `design.show_fluid_setup`, in its menu of the menu bar |
 | `{"press": OBJECT}` | Clicks a button by its object name, for one without a catalog entry, such as `checkFix_CODE` in Checks. `"dialog": TEXT` types into the dialog it opens and accepts it |
@@ -119,6 +119,7 @@ and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 | `{"menu": OBJECT, "in": MENU}` | Chooses an action by its object name in a menu, given by object name or by its title in the menu bar, such as `modelRedo` in `modelHistoryMenu`. `"dialog": TEXT` types into the dialog it opens and accepts it |
 | `{"list": OBJECT, "text": TEXT}` | Clicks the first row of a list that contains TEXT |
 | `{"pick": TYPE}` | Clicks in the viewport until a `facet`, `edge` or `vertex` is selected |
+| `{"tab": TEXT}` | Clicks a tab, by its text |
 | `{"row": TEXT}` | Clicks a row of the Design browser; `"tick": true` clicks its check box |
 | `{"sketchPoint": [X, Y]}` | Clicks the visible sketch canvas at a pixel offset from its centre, positive right and down |
 | `{"type": TARGET, "text": TEXT}` | Types into a field and presses Enter, which `target.changed` needs |

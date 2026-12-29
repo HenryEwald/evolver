@@ -1,0 +1,180 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "category": "tool",
+  "group": "Solve and study",
+  "runs_on": [
+    "practice"
+  ],
+  "id": "results",
+  "title": "Read results and reports",
+  "summary": "Solve a liquid bridge and see which numbers of its report are measured, which are calculated and which are estimates.",
+  "objective": "Read a solve report and name the source of each number: engine, formula or estimate.",
+  "requires": "Start opens a practice bridge in Design. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Study apply.",
+  "result": "A report of a solved water bridge, saved as a CSV file.",
+  "icon": "file-text",
+  "level": "intermediate",
+  "minutes": 7,
+  "prerequisites": [
+    "tube-first-step"
+  ],
+  "skills": [
+    "read-report-sources"
+  ],
+  "tools": [
+    "design.results",
+    "design.fluidResultsUpdate",
+    "design.fluidResultsTable",
+    "design.fluidResultsCsv"
+  ],
+  "practice": {
+    "design": "fixtures/05-plate-bridge.evfd"
+  },
+  "modules": [
+    "solve",
+    "report",
+    "formula",
+    "estimate",
+    "csv",
+    "recap"
+  ],
+  "library": {
+    "solve": {
+      "workspace": "Design",
+      "kind": "try",
+      "title": "Solve the bridge",
+      "target": "design.study",
+      "text": "A drop of water joins two plates 2 mm apart, with a contact angle of 90°. In the Study panel, choose Study apply and wait until the model has loaded. Then choose Study solve, which takes about 6 seconds.",
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-results",
+        "label": "User guide: Fluid Results"
+      },
+      "hints": [
+        "Show target opens the Study panel."
+      ],
+      "try": {
+        "goal": "A solved bridge.",
+        "criteria": [
+          {
+            "label": "Solve finished",
+            "value": "parameters[gui_converge_steps].value",
+            "above": 0,
+            "wrong": "The design in the engine has not been solved. Choose Study apply, wait until the model has loaded, then choose Study solve and wait until it ends."
+          }
+        ]
+      },
+      "success": "The engine holds the solved surface. It does not make a report until you ask for one."
+    },
+    "report": {
+      "workspace": "Design",
+      "kind": "try",
+      "title": "Ask for the report",
+      "target": "design.results",
+      "text": "In Results, open the Report tab and choose Update report. The table lists each number with its unit. Compare Bridge volume with Bridge target.",
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-results",
+        "label": "User guide: Fluid Results"
+      },
+      "hints": [
+        "Show target opens Results. It is also on the RESULTS tab of the ribbon.",
+        "Hold the pointer over a value to see all its digits."
+      ],
+      "try": {
+        "goal": "A report of this bridge.",
+        "criteria": [
+          {
+            "label": "Report",
+            "value": "design:report.state",
+            "text": "current",
+            "wrong": "There is no report of this design. Choose Update report."
+          },
+          {
+            "label": "Bridge volume",
+            "value": "design:report.row.Bridge_volume",
+            "equals": 6.28319,
+            "tolerance": 0.001,
+            "wrong": "The volume is {value}. The design asks for 2π = 6.283 cubic millimetres.",
+            "source": "The design's cylinder: π · 1² · 2"
+          }
+        ]
+      },
+      "success": "These come straight from the engine: volume, target, pressure, energy, free and wetted areas and contact length. The volume is {value:design:report.row.Bridge_volume|6} mm³, the value the design asked for."
+    },
+    "formula": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "title": "Calculated from the input",
+      "target": "design.results",
+      "text": "Some rows do not come from the surface. Capillary length, Bond and sigma0 follow from the fluid data by a formula, and angle input repeats what you set. They would be the same without a solve.\n\nThe capillary length is √(σ/(Δρ·g)), here with σ = 0.07275 N/m, Δρ = 997.0 kg/m³ and g = 9.807 m/s².",
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-results",
+        "label": "User guide: Fluid Results"
+      },
+      "quiz": {
+        "type": "numeric",
+        "question": "What is the capillary length in millimetres?",
+        "answer": 2.7277,
+        "tolerance": 0.01,
+        "feedback": [
+          {
+            "value": 0.0027277,
+            "tolerance": 1e-05,
+            "text": "That is in metres. The table uses millimetres."
+          }
+        ],
+        "explanation": "Compare it with Capillary length in the table: {value:design:report.row.Capillary_length|4} mm. The bridge is smaller than that, so surface tension matters more than gravity."
+      }
+    },
+    "estimate": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "title": "Estimated from the mesh",
+      "target": "design.results",
+      "text": "The contact angle on the top plate was set to 90°. Its rows angle mean, min and max are measured between flat triangles and the plate. The table gives {value:design:report.row.Top_plate_Bridge_angle_min|4}°, {value:design:report.row.Top_plate_Bridge_angle_mean|4}° and {value:design:report.row.Top_plate_Bridge_angle_max|4}°.",
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-results",
+        "label": "User guide: Fluid Results"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "What does the difference from 90° mostly show?",
+        "choices": [
+          {
+            "text": "How well this mesh follows the curved surface.",
+            "correct": true
+          },
+          {
+            "text": "That the water has another contact angle than you set.",
+            "feedback": "The angle you set decides the energy the engine minimizes. The measured one is read back from flat triangles."
+          },
+          {
+            "text": "That gravity changes the contact angle.",
+            "feedback": "Gravity bends the surface, but at rest it meets the plate at the angle you set."
+          }
+        ],
+        "explanation": "An estimate improves when you refine the mesh. Virtual work, which compares the energies of small shifts, and Interface shape are estimates too. Normal force is a formula that uses such an angle: pressure times area, less the pull along the contact line."
+      }
+    },
+    "csv": {
+      "workspace": "Design",
+      "kind": "action",
+      "title": "Keep the report",
+      "target": "control:design.fluidResultsCsv",
+      "complete": "target.activated",
+      "text": "Choose Export CSV in Results and save the file.",
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-results",
+        "label": "User guide: Fluid Results"
+      },
+      "hints": [
+        "The button is above the table, on the Report tab."
+      ],
+      "success": "Each table row is in the file with its unit. The lines that start with # name the design and the time, so you can tell later where a number came from."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Three kinds of number",
+      "text": "You read numbers from the engine, from a formula and from an estimate. Change the design and the report goes, because it would no longer be about the shape you see. Next, Play saved surfaces and read curvature looks at finished shapes one by one."
+    }
+  }
+}

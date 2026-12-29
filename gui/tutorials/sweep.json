@@ -1,0 +1,229 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "category": "tool",
+  "group": "Solve and study",
+  "runs_on": [
+    "practice"
+  ],
+  "id": "sweep",
+  "title": "Sweep a parameter",
+  "summary": "Step the fill of a tank through four values in one run and check every row against a known shape.",
+  "objective": "Sweep the fill of a tank, read the rows and check them against a formula.",
+  "requires": "Start opens a practice tank in Design. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Study apply.",
+  "result": "A table of four solved cases, one for each fill.",
+  "icon": "step-forward",
+  "level": "intermediate",
+  "minutes": 10,
+  "prerequisites": [
+    "tube-first-step"
+  ],
+  "skills": [
+    "sweep-parameter"
+  ],
+  "tools": [
+    "design.study_sweep",
+    "design.study_run_sweep",
+    "design.designStudySweep",
+    "design.designStudyRunSweep",
+    "design.results"
+  ],
+  "practice": {
+    "design": "fixtures/bubble-in-tank.evfd"
+  },
+  "modules": [
+    "rows",
+    "touch",
+    "setup",
+    "run",
+    "order",
+    "recap"
+  ],
+  "library": {
+    "rows": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "title": "Count the cases",
+      "text": "A sweep solves the same design for several values of one quantity. This tank has round ends and a gas bubble inside, without gravity. You will take the fill, the liquid's share of the tank, from 0.9 to 0.3 in steps of 0.2, so the bubble grows.",
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-sweep",
+        "label": "User guide: Fluid sweeps"
+      },
+      "quiz": {
+        "type": "numeric",
+        "question": "How many cases does that give?",
+        "answer": 4,
+        "tolerance": 0.001,
+        "feedback": [
+          {
+            "value": 3,
+            "tolerance": 0.001,
+            "text": "That is the number of steps. Both ends are solved too."
+          }
+        ],
+        "explanation": "0.9, 0.7, 0.5 and 0.3. The range must hold a whole number of steps."
+      }
+    },
+    "touch": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "title": "When does the bubble meet the wall?",
+      "target": "design.viewport",
+      "card": {
+        "placement": "inside-tr"
+      },
+      "text": "The tank is a tube of radius 1 and length 2 between two half spheres. Its volume is 4π/3 + 2π = 10π/3. A small bubble is a sphere. The largest sphere that fits has radius 1.",
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-sweep",
+        "label": "User guide: Fluid sweeps"
+      },
+      "quiz": {
+        "type": "numeric",
+        "question": "At which fill is the bubble that largest sphere?",
+        "answer": 0.6,
+        "tolerance": 0.005,
+        "feedback": [
+          {
+            "value": 0.4,
+            "tolerance": 0.005,
+            "text": "That is the gas's share. The fill is the liquid's share."
+          }
+        ],
+        "explanation": "The gas takes (4π/3) / (10π/3) = 0.4 of the tank, so the fill is 0.6. Below that the wall squeezes the bubble into a capsule."
+      }
+    },
+    "setup": {
+      "workspace": "Design",
+      "kind": "try",
+      "title": "Describe the sweep",
+      "target": "design.study",
+      "text": "In the Study panel, choose Sweep. Keep Body at Gas and Variable at Fill fraction. Set From to 0.9, To to 0.3 and Step to 0.2, then choose OK.",
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-sweep",
+        "label": "User guide: Fluid sweeps"
+      },
+      "hints": [
+        "Show target opens the Study panel.",
+        "Step is always positive. To is smaller than From, so the sweep goes down."
+      ],
+      "try": {
+        "goal": "A sweep of the fill from 0.9 to 0.3 in steps of 0.2.",
+        "criteria": [
+          {
+            "label": "Variable",
+            "value": "design:sweepSetup.variable",
+            "text": "fill",
+            "wrong": "The sweep changes {value}. Choose Sweep and set Variable to Fill fraction."
+          },
+          {
+            "label": "From",
+            "value": "design:sweepSetup.from",
+            "equals": 0.9,
+            "tolerance": 1e-09,
+            "wrong": "From is {value}. Set it to 0.9."
+          },
+          {
+            "label": "To",
+            "value": "design:sweepSetup.to",
+            "equals": 0.3,
+            "tolerance": 1e-09,
+            "wrong": "To is {value}. Set it to 0.3."
+          },
+          {
+            "label": "Step",
+            "value": "design:sweepSetup.step",
+            "equals": 0.2,
+            "tolerance": 1e-09,
+            "wrong": "Step is {value}. Set it to 0.2."
+          }
+        ]
+      },
+      "success": "The sweep is part of the design now. Nothing has run yet. Variable also lists each design parameter that you mark as Runtime parameter in Properties."
+    },
+    "run": {
+      "workspace": "Design",
+      "kind": "try",
+      "title": "Run the four cases",
+      "target": "design.study",
+      "text": "Choose Study generate, then Study apply, and wait until the model has loaded. Then choose Run sweep. The four cases take about 3 seconds.\n\nThe rows appear in Results, on the Sweep tab.",
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-sweep",
+        "label": "User guide: Fluid sweeps"
+      },
+      "hints": [
+        "All three buttons are in the Study panel.",
+        "Run sweep stays off until you have chosen both Study generate and Study apply for the design you see."
+      ],
+      "try": {
+        "goal": "Four rows, with the known energy at both ends.",
+        "criteria": [
+          {
+            "label": "Sweep",
+            "value": "design:sweep.result",
+            "text": "done",
+            "wrong": "The sweep is \"{value}\". Choose Study generate, Study apply and Run sweep, then wait until it ends."
+          },
+          {
+            "label": "Rows",
+            "value": "design:sweep.rows",
+            "equals": 4,
+            "tolerance": 0,
+            "wrong": "The sweep gave {value} rows. It should give 4."
+          },
+          {
+            "label": "Energy at fill 0.9",
+            "value": "design:sweep.first.energy",
+            "equals": 4.987,
+            "tolerance": 0.05,
+            "wrong": "The energy is {value}; a sphere of that volume gives 4.987.",
+            "source": "Sphere of volume 0.1 · 10π/3 with unit tension: 4πr²"
+          },
+          {
+            "label": "Energy at fill 0.3",
+            "value": "design:sweep.last.energy",
+            "equals": 18.85,
+            "tolerance": 0.2,
+            "wrong": "The energy is {value}; the capsule gives 6π = 18.85.",
+            "source": "Capsule in a tube of radius 1: V = 4π/3 + πL and E = 4π + 2πL, with unit tension"
+          }
+        ]
+      },
+      "success": "The first row has {value:design:sweep.first.energy|4}, where a sphere has 4.987. The last has {value:design:sweep.last.energy|4}, where a capsule has 18.85. The difference comes from the flat triangles of this coarse mesh."
+    },
+    "order": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "title": "How a sweep moves on",
+      "target": "design.results",
+      "text": "The live engine solves the cases one after the other. It moves the fill to the next value in small steps and starts from the surface it already has. The column Iterations counts the work for each row.",
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-sweep",
+        "label": "User guide: Fluid sweeps"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "A shape can depend on where the solve started. How would you test that with a sweep?",
+        "choices": [
+          {
+            "text": "Run it again from 0.3 to 0.9 and compare the energies.",
+            "correct": true
+          },
+          {
+            "text": "Look for the row with the most iterations.",
+            "feedback": "Iterations count work. They do not show whether another shape exists, or even that the row has converged."
+          },
+          {
+            "text": "Use a smaller step in the same direction.",
+            "feedback": "That checks the path more finely, but it still comes from the same side."
+          }
+        ],
+        "explanation": "If both directions give the same energy at each fill, the result does not depend on the path. If they differ, more than one shape can rest there."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "One table, four solves",
+      "text": "You described a range, ran it and checked both ends of the table. Export CSV on the Sweep tab saves the rows. Next, Find a limit by bracketing searches for the value at which something happens."
+    }
+  }
+}

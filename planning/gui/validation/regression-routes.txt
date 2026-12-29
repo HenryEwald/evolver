@@ -164,6 +164,7 @@ learn-walk-split
 learn-walk-first
 learn-walk-evolve
 learn-walk-design
+learn-walk-study
 motion
 ui-sweep
 control-help

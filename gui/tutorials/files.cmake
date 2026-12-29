@@ -26,6 +26,11 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/fluid.json
     tutorials/loads.json
     tutorials/cad.json
+    tutorials/sweep.json
+    tutorials/results.json
+    tutorials/regime.json
+    tutorials/fixtures/bubble-in-tank.evfd
+    tutorials/fixtures/flattened-tube.evfd
     tutorials/fixtures/ring.evfd
     tutorials/fixtures/01-sessile-drop.evfd
     tutorials/drum.step

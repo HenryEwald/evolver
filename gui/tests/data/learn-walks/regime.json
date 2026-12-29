@@ -1,0 +1,80 @@
+{
+  "lesson": "regime",
+  "steps": {
+    "setup": {
+      "do": [
+        {
+          "menu": "design.regime_map"
+        },
+        {
+          "press": "regimeFamily_aedc0795-b725-4ed0-9251-6ece7960c0a2"
+        },
+        {
+          "press": "regimeFamily_db2c1be8-738d-44ef-adf8-641b4f3f2f59"
+        },
+        {
+          "type": "object:regimeAngles",
+          "text": "60, 75"
+        }
+      ],
+      "expect": {
+        "label:regimeEstimate": "4 jobs"
+      }
+    },
+    "existence": {
+      "do": [
+        {
+          "press": "regimeRun"
+        },
+        {
+          "until": "design:regimeMap.result",
+          "text": "existence",
+          "seconds": 600
+        }
+      ],
+      "expect": {
+        "design:regimeMap.points": {
+          "above": 8
+        }
+      }
+    },
+    "read": {
+      "do": [
+        {
+          "answer": "Its two curved ends approach each other, until the plug is about to break."
+        }
+      ]
+    },
+    "energy": {
+      "do": [
+        {
+          "menu": "design.regime_map"
+        },
+        {
+          "choose": "regimeStage",
+          "text": "Energy"
+        },
+        {
+          "press": "regimeRun"
+        },
+        {
+          "until": "design:regimeMap.result",
+          "text": "energy",
+          "seconds": 60
+        }
+      ],
+      "expect": {
+        "design:regimeMap.cells": {
+          "above": 3
+        }
+      }
+    },
+    "limits": {
+      "do": [
+        {
+          "answer": "At that volume the plug has less energy than the drop, on this mesh."
+        }
+      ]
+    }
+  }
+}

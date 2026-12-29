@@ -26,3 +26,4 @@ int verifyLearnWalkSplit(Shell &, Engine &, const QString &directory);   // --ve
 int verifyLearnWalkFirst(Shell &, Engine &, const QString &directory);   // --verify-learn-walk-first
 int verifyLearnWalkEvolve(Shell &, Engine &, const QString &directory);  // --verify-learn-walk-evolve
 int verifyLearnWalkDesign(Shell &, Engine &, const QString &directory);  // --verify-learn-walk-design
+int verifyLearnWalkStudy(Shell &, Engine &, const QString &directory);  // --verify-learn-walk-study

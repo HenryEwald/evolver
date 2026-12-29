@@ -551,23 +551,28 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         const auto *entry = Help::find(id);
         // A learner scrolls to a field that is further down in its panel, and
         // waits for a button that a panel turns on just after the last value.
-        if (auto *w = entry && !entry->object.isEmpty() ? shell.findChild<QWidget *>(entry->object) : nullptr; w && w->isVisible()) {
-            wait([&] { return w->isEnabled(); }, 2000);
-            showInPanel(w);
+        // The panel makes a new button when it refreshes, so look it up each time.
+        const auto button = [&]() -> QWidget * {
+            auto *w = entry && !entry->object.isEmpty() ? shell.findChild<QWidget *>(entry->object) : nullptr;
+            return w && w->isVisible() ? w : nullptr;
+        };
+        if (button()) {
+            wait([&] { return button() && button()->isEnabled(); }, int(1000 * op.value("seconds").toDouble(2)));
+            if (auto *w = button()) showInPanel(w);
         }
         QJsonObject args{{"target", id}, {"action", op.value("action").toString(entry ? entry->act : QString())}};
         if (op.contains("value")) args["value"] = op.value("value");
         // Shared: a reply that comes after the limit must not touch this frame.
         auto reply = std::make_shared<std::optional<QJsonObject>>();
         // A question that the control asks runs its event loop inside uiAct.
-        const QString button = op.value("confirm").toString();
-        bool asked = button.isEmpty();
+        const QString answer = op.value("confirm").toString();
+        bool asked = answer.isEmpty();
         QTimer answering;
         QObject::connect(&answering, &QTimer::timeout, &answering, [&] {
             auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
             if (!box) return;
             for (auto *b : box->buttons())
-                if (b->text().remove('&') == button) { asked = true; answering.stop(); b->click(); return; }
+                if (b->text().remove('&') == answer) { asked = true; answering.stop(); b->click(); return; }
             answering.stop();
             box->reject();
         });
@@ -575,7 +580,7 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         Assist::uiAct(shell, args, [reply](QJsonObject r) { *reply = r; }, [] { return true; });
         wait([&] { return reply->has_value(); }, 15000);
         answering.stop();
-        *why = !asked ? "no question offered " + button : !reply->has_value() ? QString("no reply") 
+        *why = !asked ? "no question offered " + answer : !reply->has_value() ? QString("no reply")
                        : (*reply)->value("error").toString();
         ok = why->isEmpty();
     } else if (op.contains("in")) {
@@ -702,6 +707,16 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
             }
             if (!ok) *why = object + " does not move to \"" + text + "\"";
         } else *why = object + " offers no \"" + text + "\" now";
+    } else if (op.contains("tab")) {
+        // A tab of a panel, by its text.
+        const QString text = op.value("tab").toString();
+        for (auto *bar : shell.findChildren<QTabBar *>())
+            for (int i = 0; !ok && bar->isVisible() && i < bar->count(); ++i)
+                if (bar->tabText(i).remove('&') == text) {
+                    QTest::mouseClick(bar, Qt::LeftButton, {}, bar->tabRect(i).center());
+                    ok = bar->currentIndex() == i;
+                }
+        if (!ok) *why = "no tab \"" + text + "\" came to the front";
     } else if (op.contains("row")) {
         // A row of the Design browser by its text; "tick" clicks its check box.
         const QString text = op.value("row").toString();
@@ -779,10 +794,13 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         *why = "unknown operation";
     }
     QTest::qWait(60);
+    QElapsedTimer ran;
+    ran.start();
     if (ok && !wait([&] { return settled(); }, EngineLimit)) {
         *why = "the engine did not finish";
         ok = false;
     }
+    if (ran.elapsed() > 200) note(QString("the engine ran for %1 s after it").arg(ran.elapsed() / 1000.0, 0, 'f', 1));
     return ok;
 }
 
@@ -1020,4 +1038,10 @@ int verifyLearnWalkEvolve(Shell &shell, Engine &engine, const QString &directory
 int verifyLearnWalkDesign(Shell &shell, Engine &engine, const QString &directory)
 {
     return walkLessons(shell, engine, directory, {"sketch", "solid", "params", "fluid", "loads", "cad"});
+}
+
+// The studies: each runs a real sweep, solve or map, so the route is long.
+int verifyLearnWalkStudy(Shell &shell, Engine &engine, const QString &directory)
+{
+    return walkLessons(shell, engine, directory, {"sweep", "results", "regime"});
 }

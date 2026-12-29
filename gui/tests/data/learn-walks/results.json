@@ -1,0 +1,90 @@
+{
+  "lesson": "results",
+  "steps": {
+    "solve": {
+      "do": [
+        {
+          "act": "design.show_study"
+        },
+        {
+          "act": "design.designStudy_apply"
+        },
+        {
+          "wait": "model.loaded",
+          "seconds": 60
+        },
+        {
+          "act": "design.designStudy_solve"
+        },
+        {
+          "until": "parameters[gui_converge_steps].value",
+          "above": 0,
+          "seconds": 90
+        }
+      ],
+      "expect": {
+        "design:report.state": "none"
+      }
+    },
+    "report": {
+      "do": [
+        {
+          "act": "design.show_results"
+        },
+        {
+          "tab": "Report"
+        },
+        {
+          "act": "design.fluidResultsUpdate"
+        },
+        {
+          "until": "design:report.state",
+          "text": "current",
+          "seconds": 20
+        }
+      ],
+      "expect": {
+        "design:report.row.Bridge_target": {
+          "equals": 6.283185,
+          "tolerance": 0.001
+        },
+        "design:report.row.Capillary_length": {
+          "equals": 2.7277,
+          "tolerance": 0.01
+        },
+        "design:report.row.Top_plate_Bridge_angle_input": 90
+      }
+    },
+    "formula": {
+      "do": [
+        {
+          "answer": 2.7277
+        }
+      ]
+    },
+    "estimate": {
+      "do": [
+        {
+          "answer": "How well this mesh follows the curved surface."
+        }
+      ],
+      "expect": {
+        "design:report.row.Top_plate_Bridge_angle_mean": {
+          "equals": 90,
+          "tolerance": 5
+        }
+      }
+    },
+    "csv": {
+      "do": [
+        {
+          "press": "fluidResultsCsv",
+          "dialog": "{practice}/bridge.csv"
+        }
+      ],
+      "expect": {
+        "file:bridge.csv": "\"Bridge volume\""
+      }
+    }
+  }
+}

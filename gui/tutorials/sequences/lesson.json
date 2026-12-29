@@ -12,6 +12,7 @@
   "icon": "layers",
   "level": "intermediate",
   "minutes": 6,
+  "prerequisites": ["results"],
   "skills": [
     "play-sequence"
   ],
