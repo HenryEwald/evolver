@@ -4,6 +4,7 @@
   "id": "cavity",
   "title": "Import a cavity and find a leak",
   "summary": "Turn a box from a mesh file into a tank with flat walls, and see a leaking shell refused.",
+  "prerequisites": ["cad"],
   "objective": "Import a closed shell as a tank and say why an open one is refused.",
   "requires": "Start opens an empty design in millimetres and puts two mesh files beside it. If your Design document has unsaved changes, you are asked first. The live model is not changed.",
   "result": "A design with the walls of a box and a gas bubble.",

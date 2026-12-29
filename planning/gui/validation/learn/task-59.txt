@@ -172,5 +172,14 @@ cmp matched bin/ and ../evolver/bin/ for both.
   20261229-165204-2cb71728 learn-walk-current 294/294
 These are the other lessons whose walks type into a field. The 13 suites
 above ran again, 706/706, with controlHelp 32 and controlHelpLint 12.
-learn, learn-own and learn-maker were not run again on this build. Only
-gui/verify_learnwalk.cpp changed after them.
+
+Prerequisites from the plan's lesson table, now that both exist
+spin needs loads, cavity needs cad. Final build of evolver-gui,
+evolver-gui-unit and evolver-mcp, SHA-256 prefixes 6e467fb71e3a,
+9f7000bf5979, 25f8b4d12b6f. All match ../evolver/bin/ with cmp. The MCP
+server there had been the T55 build without the lessons of T56 to T59.
+  20261229-165413-db8cd96e learn-walk-split, cavity and spin only, 133/133
+  20261229-165441-f438980e learn-walk-design 225/225
+  20261229-165515-01534809 learn 317/317, learn-own 80/80
+11 suites 664/664, the lesson ones with mcpLearn 169 and mcpLessonDraft 41.
+learn-maker was not run again after the first session's 984/984.

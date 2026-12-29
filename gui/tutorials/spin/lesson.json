@@ -4,6 +4,7 @@
   "id": "spin",
   "title": "Add steady spin",
   "summary": "Turn a design about an axis, see the axis in the view, and learn why Apply refuses it.",
+  "prerequisites": ["loads"],
   "objective": "Set a steady spin and say what the program does with it today.",
   "requires": "Start opens a practice design in Design. If your Design document has unsaved changes, you are asked first. The live model is not changed.",
   "result": "A practice design with its spin axis drawn, and then with the spin off again.",
