@@ -615,6 +615,7 @@ bool Player::start(bool resume, int from, std::optional<RunOn> on)
 {
     const auto lesson = session_.lesson();
     if (!lesson.valid() || saving_ || restoring_) return false;
+    if (starting) starting();
     const bool resuming = resume && resumeIndex_ >= 0;
     // A resume goes on where the run was, on the user's own model or on a copy.
     const bool ownAllowed = lesson.runsOn.contains("own"), practiceAllowed = lesson.runsOn.contains("practice");

@@ -4,6 +4,7 @@
 // generated forms are built from it, and the phase-10 toolbar controls run
 // through it. Everything ends in `Shell::dispatch`, the single dispatcher of
 // D-031, so History still records the exact command that was sent.
+#include "learn/recordstage.h"
 #include "actions.h"
 #include "theme.h"
 #include "engine.h"
@@ -320,6 +321,16 @@ QString Shell::operandCurrentValue(const ActionSpec &action,const QMap<QString,Q
 
 bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &values,
                       const QString &origin,bool useLetterDefinition)
+{
+    const int recorded=recordStage?recordStage->actionStarts(action.id,action.title,origin):0;
+    const QString title=action.title;   // a menu may be rebuilt meanwhile
+    const bool done=carryOutAction(action,values,origin,useLetterDefinition);
+    if(!done && recorded) recordStage->actionRefused(recorded,title);
+    return done;
+}
+
+bool Shell::carryOutAction(const ActionSpec &action,const QMap<QString,QString> &values,
+                           const QString &origin,bool useLetterDefinition)
 {
     if(runResearchAction(*this,action.id)) return true;
     if(Critical::runAction(*this,action.id)) return true;   // D-243: stability.* open their docks

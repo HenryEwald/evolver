@@ -12,6 +12,7 @@
 #include "learn/link.h"
 #include "learn/maker.h"
 #include "learn/picker.h"
+#include "learn/recordstage.h"
 #include "fluid/gizmo.h"
 #include "help/helpfilter.h"
 #include "ide/editorworkspace.h"
@@ -205,6 +206,7 @@ Learn::MakerDock *Shell::maker()
             return makerDock->chooseFile ? makerDock->chooseFile() : QFileDialog::getOpenFileName(makerDock, "Choose a datafile", {}, "Datafiles (*.fe)");
         };
         new Learn::MakerStage(*this, *makerDock);
+        recordStage = new Learn::RecordStage(*this, *makerDock);
         makerDock->saved = [this] { if (learnWindow && learnWindow->isVisible()) learnWindow->refreshPages(); };
         // A column of its own, so that the Inspector or Properties stays in view.
         addDockWidget(Qt::RightDockWidgetArea, makerDock, Qt::Horizontal);
@@ -215,6 +217,7 @@ Learn::MakerDock *Shell::maker()
 
 void Shell::makerCommandFinished(const QString &outcome)
 {
+    if (recordStage) recordStage->commandFinished(outcome);
     if (makerDock && outcome == "ok") makerDock->commandDone(makerCommand);
     makerCommand.clear();
 }

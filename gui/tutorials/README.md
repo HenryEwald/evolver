@@ -211,6 +211,7 @@ and 2 files load unchanged; a file that uses one is refused unless it says
 | `runs_on` | lesson | `practice`, `own` or both; `["practice"]` by default. `own` is the open design for a lesson with `practice.design`, or with no practice file and Design as the first workspace a step names; otherwise the open model |
 | `offer_on` | lesson, `category` `fix` | `[{"source": S, "match": REGEX}]`; `S` is `engine-error`, `load-error` (a failed model load), `editor-problem` or `design-check`. The regular expression is matched against the notice's own text; the first guide in index order that fits is offered as "Fix guide" |
 | `skill` | step | The skill that completing the step shows |
+| `recorded` | step | `true` while the text is as the tutorial maker's recorder wrote it. The maker removes it when the text is edited; the player ignores it |
 | `skip_if` | step or module with `steps` | Skill ids; when the learner knows all of them, the player offers to skip the step, or on its first step the whole module. Refused where later steps need the result: a step with a prediction or checkpoint, one that opens a document or model, and an exercise whose copy is applied later |
 
 To bundle a lesson, list its files in `files.cmake` and put its id in its topic

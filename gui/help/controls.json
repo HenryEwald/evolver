@@ -39366,6 +39366,66 @@
       "since": "D-297"
     },
     {
+      "id": "global.makerRecord",
+      "object": "makerRecord",
+      "workspace": "global",
+      "title": "Record (tutorial maker)",
+      "short": "Make steps from what you do in the app.",
+      "what": "Watches the controls you use, the commands you send and the values you enter, and makes one step of each. Keys and positions of the pointer are not kept, and what the agent does is left out.",
+      "sources": [
+        "gui/learn/maker.cpp:makerRecord",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Record, carry out the task in the app, then choose Stop in the Recording bar. The steps come after the selected one; edit the text of each.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerRecordPause",
+      "object": "makerRecordPause",
+      "workspace": "global",
+      "title": "Pause recording (tutorial maker)",
+      "short": "Do something that is not part of the tutorial.",
+      "what": "Stops taking steps until you choose Continue. The steps so far are kept.",
+      "sources": [
+        "gui/learn/recordstage.cpp:makerRecordPause",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Pause, do what does not belong in the tutorial, then choose Continue.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
+      "id": "global.makerRecordStop",
+      "object": "makerRecordStop",
+      "workspace": "global",
+      "title": "Stop recording (tutorial maker)",
+      "short": "Stop and put the steps in the tutorial.",
+      "what": "Ends the recording and puts its steps in the tutorial as one change, which Undo in the maker takes back. Starting a tutorial or closing the program does the same.",
+      "sources": [
+        "gui/learn/recordstage.cpp:makerRecordStop",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Choose Stop in the Recording bar.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.makerTest",
       "object": "makerTest",
       "workspace": "global",

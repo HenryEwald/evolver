@@ -29,7 +29,7 @@ namespace Authoring { class EditorDocument; class DisposableValidation; struct F
 namespace Fluid { class SeedSweepRunner; }
 namespace Ide { class EditorWorkspace; }
 namespace Tutorial { class Player; }
-namespace Learn { class Index; class LearnWindow; class MakerDock; }
+namespace Learn { class Index; class LearnWindow; class MakerDock; class RecordStage; }
 namespace Help { class HelpFilter; }
 namespace Settings { struct Spec; }
 namespace Assist { class AgentOverlay; class ChatQueue; }
@@ -555,6 +555,7 @@ public:
     void showLearn(const QString &page={},const QString &id={});
     // D-297 Task 39: the tutorial maker, made on first use and hidden.
     Learn::MakerDock *makerDock=nullptr;
+    Learn::RecordStage *recordStage=nullptr;   // D-297 Task 47: Record, made with the maker
     QString makerCommand;   // the author's command that runs now
     void makerCommandFinished(const QString &outcome);
     Learn::MakerDock *maker();
@@ -666,6 +667,8 @@ public:
     // one command preview, and then `dispatch`, the single dispatcher.
     bool runAction(const ActionSpec &,const QMap<QString,QString> &values,
                    const QString &origin,bool useLetterDefinition=false);
+    bool carryOutAction(const ActionSpec &,const QMap<QString,QString> &values,
+                        const QString &origin,bool useLetterDefinition);   // for runAction only
     bool runAction(const QString &id,const QMap<QString,QString> &values,
                    const QString &origin);
     ActionForm *openActionForm(const QString &id);

@@ -52,6 +52,13 @@ bool TargetWatch::supports(QWidget *w)
     return qobject_cast<QComboBox *>(w) || qobject_cast<QSlider *>(w) || lineOf(w);
 }
 
+QString TargetWatch::shownValue(QWidget *w)
+{
+    if (auto *b = qobject_cast<QAbstractButton *>(w)) return b->isChecked() ? "on" : "off";
+    if (auto *combo = qobject_cast<QComboBox *>(w)) return combo->currentText();
+    return valueOf(w);
+}
+
 TargetWatch::TargetWatch(QWidget *field, std::function<QWidget *()> current, std::function<void()> changed,
                          QObject *parent, const TargetWatch *before)
     : QObject(parent), field_(field), current_(std::move(current)), changed_(std::move(changed)), base_(valueOf(field))

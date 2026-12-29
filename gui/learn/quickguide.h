@@ -45,6 +45,8 @@ QuickGuide quickGuide(const Help::Entry &, const Index &);
 QString undoText(const QString &undo, const QStringList &effects = {});
 // Splits text after each sentence, never inside `backticks`.
 QStringList sentences(const QString &text);
+// How to use the control, in order; the first is always an instruction.
+QStringList guideSteps(const Help::Entry &);
 
 } // namespace Learn
 

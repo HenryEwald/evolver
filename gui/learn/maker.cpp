@@ -170,6 +170,7 @@ void MakerDock::build()
     bar->addWidget(testHere_);
     record_ = new EnterButton("Record");
     record_->setObjectName("makerRecord");
+    record_->setToolTip("Make steps from what you do in the app");
     Theme::setRole(record_, "command", "circle-dot");
     connect(record_, &QPushButton::clicked, this, [this] { if (record) record(); });
     bar->addWidget(record_);
@@ -221,6 +222,11 @@ void MakerDock::build()
     // The app may have changed since the last edit: a model loaded, a panel opened.
     connect(tabs_, &QTabWidget::currentChanged, this, [this](int tab) { if (tab == 2) refreshCheck(); });
     column->addWidget(tabs_, 1);
+    recorded_ = plainList("makerRecordList", "Recorded steps");
+    recorded_->setWordWrap(true);
+    recorded_->setFocusPolicy(Qt::NoFocus);
+    recorded_->hide();
+    column->addWidget(recorded_, 1);
     setWidget(body);
     setMinimumWidth(300);
     // The fields would take Undo, Redo and Save for themselves, and a wheel
@@ -361,12 +367,13 @@ void MakerDock::refresh()
     title_->setText(name() + (unsaved() ? " *" : ""));
     title_->setToolTip(name());
     title_->setAccessibleName(name() + (unsaved() ? ", not saved" : ""));
-    undo_->setEnabled(draft_.undoStack()->canUndo());
-    redo_->setEnabled(draft_.undoStack()->canRedo());
+    undo_->setEnabled(!recording_ && draft_.undoStack()->canUndo());
+    redo_->setEnabled(!recording_ && draft_.undoStack()->canRedo());
     test_->setVisible(bool(test));
     testHere_->setVisible(bool(test));
     testHere_->setEnabled(step_ >= 0);
     record_->setVisible(bool(record));
+    record_->setEnabled(!recording_);
 
     filling_ = true;
     while (steps_->count() > count) delete steps_->takeItem(steps_->count() - 1);
@@ -376,7 +383,7 @@ void MakerDock::refresh()
         const auto &kind = kindInfo(step.value("kind").toString());
         const QString title = step.value("title").toString().trimmed();
         auto item = steps_->item(i);
-        item->setText(QString("%1. %2").arg(i + 1).arg(title.isEmpty() ? "Untitled" : title));
+        item->setText(QString("%1. %2").arg(i + 1).arg(title.isEmpty() ? "Untitled" : title) + (step.value("recorded").toBool() ? " (edit this text)" : ""));
         item->setIcon(Theme::icon(kind.icon));
         item->setToolTip(kind.name + ": " + (title.isEmpty() ? "Untitled" : title));
         item->setData(Qt::AccessibleTextRole, kind.name + ", " + item->text());
@@ -418,6 +425,14 @@ void MakerDock::refreshForm()
         form_->read(step_);
     }
     formScroll_->setVisible(step_ >= 0);
+}
+
+void MakerDock::setRecording(bool on)
+{
+    recording_ = on;
+    tabs_->setVisible(!on);
+    recorded_->setVisible(on);
+    refresh();
 }
 
 void MakerDock::watchOutcomes(bool on)
@@ -606,6 +621,7 @@ void MakerDock::opened(const QString &savedId, bool toSteps)
 // Runs `then` when nothing would be lost: at once, or after Save or Discard.
 void MakerDock::whenSafe(const QString &what, std::function<void()> then)
 {
+    if (stopRecord) stopRecord();
     if (!unsaved()) return then();
     if (asking_) { asking_->raise(); return; }
     show();
@@ -729,6 +745,7 @@ bool MakerDock::save()
 void MakerDock::closeEvent(QCloseEvent *event)
 {
     if (picker) picker->cancel();
+    if (stopRecord) stopRecord();
     if (closing_ || !unsaved()) return QDockWidget::closeEvent(event);
     event->ignore();
     whenSafe("The maker is closing.", [this] {

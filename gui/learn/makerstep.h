@@ -144,7 +144,7 @@ private:
     QLineEdit *title_ = nullptr, *manual_ = nullptr;
     QComboBox *workspace_ = nullptr, *skill_ = nullptr, *scrim_ = nullptr;
     ControlField *control_ = nullptr;
-    QLabel *controlLabel_ = nullptr;
+    QLabel *controlLabel_ = nullptr, *recorded_ = nullptr;
     QPlainTextEdit *text_ = nullptr, *solution_ = nullptr, *success_ = nullptr;
     HintLines *hints_ = nullptr, *agentHints_ = nullptr;
     QToolButton *advanced_ = nullptr;

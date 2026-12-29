@@ -34,6 +34,7 @@
 #include "verifycapture.h"
 #include <Qsci/qsciscintillabase.h>
 #include <QAbstractButton>
+#include <QAbstractSpinBox>
 #include <QAction>
 #include <QComboBox>
 #include <QDir>
@@ -109,6 +110,7 @@ public:
     bool settled() const { return engine.ready && !engine.busy() && engine.inputContext().isEmpty() && engine.haveState; }
 
     void play(const QString &id);
+    void playTest(const QString &name, const QList<QJsonObject> &steps);
 
 private:
     Shell &shell;
@@ -512,6 +514,10 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         *why = !asked ? "no question offered " + button : !reply->has_value() ? QString("no reply") 
                        : (*reply)->value("error").toString();
         ok = why->isEmpty();
+    } else if (op.contains("menu")) {
+        const QString id = op.value("menu").toString();
+        ok = chooseInMenu(shell, id);
+        if (!ok) *why = id + " cannot be chosen in the menu bar now";
     } else if (op.contains("click")) {
         // A lesson target the agent may not operate, with a learner's click.
         const QString target = op.value("click").toString();
@@ -560,7 +566,9 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
     } else if (op.contains("type")) {
         // The keys a learner presses: a value set by code commits nothing.
         const QString target = op.value("type").toString();
-        auto *line = qobject_cast<QLineEdit *>(player->resolve(target));
+        auto *field = player->resolve(target);
+        auto *line = qobject_cast<QLineEdit *>(field);
+        if (!line && qobject_cast<QAbstractSpinBox *>(field)) line = field->findChild<QLineEdit *>();
         ok = line && line->isVisible() && line->isEnabled() && !line->isReadOnly();
         if (ok) {
             line->setFocus();
@@ -734,7 +742,47 @@ void Walk::play(const QString &id)
     note(QString("%1 took %2 s").arg(id).arg(clock.elapsed() / 1000.0, 0, 'f', 1));
 }
 
+void Walk::playTest(const QString &name, const QList<QJsonObject> &steps)
+{
+    lessonId = name;
+    const int count = int(session().lesson().steps.size());
+    if (!check(player->testing() && count == steps.size() && wait([&] { return on(0); }, 30000), QString("%1: the test is at step 1 of %2").arg(name).arg(count))) return;
+    bool finished = true;
+    for (int i = 0; i < count && finished; ++i) {
+        events.clear();
+        completions.clear();
+        finished = step(i, steps[i]);
+    }
+    check(missingValues == 0 && returnFailures == 0, name + ": values and Return are right");
+    if (finished) check(card->primaryButton()->text() == "Finish" && press() && !card->isVisible(), name + ": Finish closes it");
+    else player->leave(false);
+}
+
 } // namespace
+
+bool chooseInMenu(Shell &shell, const QString &actionId)
+{
+    auto *item = shell.findChild<QAction *>("action_" + actionId);
+    QMenu *menu = nullptr;
+    for (auto *o : item ? item->associatedObjects() : QList<QObject *>()) if (!menu) menu = qobject_cast<QMenu *>(o);
+    if (!menu || !item->isEnabled()) return false;
+    menu->popup(shell.mapToGlobal(QPoint(40, 60)));
+    menu->setActiveAction(item);
+    const bool ok = menu->isVisible() && menu->activeAction() == item;
+    if (ok) QTest::keyClick(menu, Qt::Key_Return);
+    menu->close();
+    return ok;
+}
+
+bool walkTest(Shell &shell, Engine &engine, const QDir &out, const QString &name, const QList<QJsonObject> &steps)
+{
+    QFile file(out.filePath(name + "-walk.txt"));
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) return false;
+    QTextStream log(&file);
+    Walk walk(shell, engine, out, log);
+    walk.playTest(name, steps);
+    return walk.passed;
+}
 
 int walkLessons(Shell &shell, Engine &engine, const QString &directory, const QStringList &ids)
 {

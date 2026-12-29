@@ -70,9 +70,14 @@ public:
     ExerciseDesk desk;                 // the Editor and the engine for blanks and repairs
     AdviceApp app;                     // what only the app knows, for Check; `failed` is the desk's
     int errors() const { return errors_; }   // of the last check: they block Share
-    // Test from a step on, and Record (Task 47). Without one its buttons are not there.
+    // Test from a step on (MakerStage), and Record (RecordStage). Without one its buttons are not there.
     std::function<void(int from)> test;
     std::function<void()> record;
+    std::function<void()> stopRecord;      // puts the steps in the draft; does nothing when not recording
+    // The list of what was recorded takes the place of the pages.
+    void setRecording(bool on);
+    bool recording() const { return recording_; }
+    QListWidget *recordList() const { return recorded_; }
     std::function<QString()> chooseFile;   // replaces the file dialog in checks
 
     static constexpr int DefaultWidth = 400;
@@ -104,7 +109,7 @@ private:
     QString savedId_;                  // the library folder it is saved in; empty for a new one
     int step_ = -1;
     int errors_ = 0;
-    bool filling_ = false, closing_ = false;
+    bool filling_ = false, closing_ = false, recording_ = false;
     QPointer<QMessageBox> asking_;
     QTimer *keep_ = nullptr, *recheck_ = nullptr;
 
@@ -114,7 +119,7 @@ private:
     QToolButton *up_ = nullptr, *down_ = nullptr, *duplicate_ = nullptr, *delete_ = nullptr;
     QPushButton *test_ = nullptr, *record_ = nullptr, *save_ = nullptr;
     QTabWidget *tabs_ = nullptr;
-    QListWidget *steps_ = nullptr, *checks_ = nullptr;
+    QListWidget *steps_ = nullptr, *checks_ = nullptr, *recorded_ = nullptr;
     MakerAbout *about_ = nullptr;
     QScrollArea *formScroll_ = nullptr;
     StepForm *form_ = nullptr;

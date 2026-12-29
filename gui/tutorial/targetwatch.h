@@ -16,6 +16,8 @@ public:
     // Whether the control is one the watch understands: a list, a checkable
     // button, a number or text field, or a slider.
     static bool supports(QWidget *);
+    // The value a learner sees: "on" or "off" for a button, the text otherwise.
+    static QString shownValue(QWidget *);
 
     // `current` finds the control again after a panel rebuild replaced it.
     // `before` is the watch of the replaced control: a value the learner is

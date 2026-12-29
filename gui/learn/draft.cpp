@@ -424,6 +424,7 @@ bool Draft::setField(int at, const QString &path, const QJsonValue &value)
     auto o = step(at);
     bool typing = false;
     if (!setPath(&o, path, value, &typing)) return false;
+    if (path == "text") o.remove("recorded");   // the author has edited it
     auto after = state_;
     auto library = after.lesson.value("library").toObject();
     library.insert(stepId(at), o);

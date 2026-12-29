@@ -111,6 +111,7 @@ and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 | --- | --- |
 | `{"act": ID, "value": V}` | Operates a help catalog control. `action` is optional; `"confirm": BUTTON` answers the question it asks |
 | `{"click": TARGET}` | Clicks a target whose catalog entry has no `act` |
+| `{"menu": ACTION}` | Chooses a registry action, such as `design.show_fluid_setup`, in its menu of the menu bar |
 | `{"press": OBJECT}` | Clicks a button by its object name, for one without a catalog entry, such as `checkFix_CODE` in Checks |
 | `{"row": TEXT}` | Clicks a row of the Design browser; `"tick": true` clicks its check box |
 | `{"type": TARGET, "text": TEXT}` | Types into a field and presses Enter, which `target.changed` needs |

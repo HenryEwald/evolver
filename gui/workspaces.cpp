@@ -6,6 +6,7 @@
 // datafile into Design, or opened it in the Editor. A switch now changes only
 // which tools are shown. An explicit Open can share its accepted datafile
 // with the other workspaces, including pages built on first entry.
+#include "learn/recordstage.h"
 #include "shell.h"
 #include "learn/maker.h"
 #include "commandhistory.h"
@@ -114,8 +115,9 @@ bool Shell::selectWorkspace(Workspace target,WorkspaceReason reason)
         if(back && back->isVisible() && back->isEnabled() && back->focusPolicy()!=Qt::NoFocus)
             back->setFocus(Qt::OtherFocusReason);
     }
-    if(tutorial && workspace()==target)
-        tutorial->workspaceShown(target==Workspace::Evolve?"Evolve":target==Workspace::Editor?"Editor":"Design");
+    const auto name=[](Workspace w) { return QString(w==Workspace::Evolve?"Evolve":w==Workspace::Editor?"Editor":"Design"); };
+    if(tutorial && workspace()==target) tutorial->workspaceShown(name(target));
+    if(recordStage && workspace()==target) recordStage->workspaceShown(name(from),name(target));
     return workspace()==target;
 }
 

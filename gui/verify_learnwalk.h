@@ -1,5 +1,7 @@
 #pragma once
 // Learn (D-297 Task 10): plays lessons in the real window from their walk files.
+#include <QDir>
+#include <QJsonObject>
 #include <QStringList>
 class Engine;
 class Shell;
@@ -8,6 +10,11 @@ class Shell;
 // of every step to `out`. 0 when every check passed. A batch route is a small
 // function that calls this with its lesson ids.
 int walkLessons(Shell &, Engine &, const QString &out, const QStringList &ids);
+// Chooses a registry action in its menu of the menu bar, by keyboard.
+bool chooseInMenu(Shell &, const QString &actionId);
+// Plays the tutorial the maker is testing, from its first step to Finish, with
+// one entry of a walk file for each step. Writes `name`-walk.txt to `out`.
+bool walkTest(Shell &, Engine &, const QDir &out, const QString &name, const QList<QJsonObject> &steps);
 
 int verifyLearn(Shell &, Engine &, const QString &directory);   // --verify-learn (verify_learn.cpp)
 int verifyLearnReview(Shell &, Engine &, const QString &directory);   // --verify-learn-review (verify_learn.cpp)

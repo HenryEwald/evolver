@@ -107,6 +107,8 @@ QList<Problem> advise(const Draft &draft, const AdviceApp &app)
         else if (text.size() > LongText)
             advice(id, "text", QString("The text is long (%1 characters; keep it under %2).").arg(text.size()).arg(LongText));
 
+        if (step.value("recorded").toBool()) advice(id, "text", "Edit this text: it is as Record wrote it.");
+
         const auto control = [&](const QString &target, const QString &field) {
             if (!app.found || (Tutorial::controlTarget(target).isEmpty() && !Tutorial::findTarget(target)) || app.found(target)) return;
             advice(id, field, "The control \"" + target + "\" cannot be found in the app now. Open its panel or dialog and check again.");

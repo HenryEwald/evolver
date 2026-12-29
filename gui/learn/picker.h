@@ -54,6 +54,11 @@ public:
     QString labelText() const;
     QWidget *outline() const { return outline_; }
 
+    // The target by which a tutorial finds this control; empty when it has none.
+    QString targetOf(QWidget *) const;
+    QString targetOf(QAction *) const;
+    QString rowOf(QWidget *hit, QWidget **row) const;   // of the Inspector, by its key
+
 protected:
     bool eventFilter(QObject *, QEvent *) override;
 
@@ -73,9 +78,6 @@ private:
     void collectMenu(QMenu *menu, QAction *action);
     void add(const QString &target, const QString &name, QWidget *window, const QRect &global);
     bool addOwnPlace(QWidget *hit, const QPoint &global);
-    QString targetOf(QWidget *) const;
-    QString targetOf(QAction *) const;
-    QString rowOf(QWidget *hit, QWidget **row) const;
     bool passes(QWidget *receiver, const QPoint &global, bool ctrl) const;
     QMenu *menuToOpen(const QPoint &global, bool ctrl) const;
     void scroll(QWheelEvent *);

@@ -7,6 +7,7 @@
 // directory changes the directory with `chdir`.  The directory shown is the
 // one the engine publishes (`working_directory`, D-103); `whereami` cannot
 // show it, because it prints a stack trace at a debugging breakpoint.
+#include "learn/recordstage.h"
 #include "theme.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"
@@ -142,6 +143,7 @@ void Shell::cancelExit(const QString &why)
 
 void Shell::requestExit()
 {
+    if(recordStage) recordStage->stop();   // its steps are unsaved work too
     if(!exitConfirmed) {
         // V13: a window close never discards unsaved documents silently.
         const auto unsaved=unsavedDocuments();

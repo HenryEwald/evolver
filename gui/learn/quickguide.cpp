@@ -37,7 +37,9 @@ QString actionStep(const Help::Entry &e)
                                    : "Find " + name + " in the " + workspaceTitle(e.workspace) + " workspace.";
 }
 
-QStringList stepsOf(const Help::Entry &e)
+} // namespace
+
+QStringList guideSteps(const Help::Entry &e)
 {
     QStringList steps = sentences(e.how);
     static const QStringList instructions{"Choose", "Click", "Double-click", "Edit", "Hover", "Open",
@@ -47,8 +49,6 @@ QStringList stepsOf(const Help::Entry &e)
     else if (first == "Open" && steps.size() == 1) steps << actionStep(e);
     return steps;
 }
-
-} // namespace
 
 QStringList sentences(const QString &text)
 {
@@ -95,7 +95,7 @@ QuickGuide quickGuide(const Help::Entry &e, const Index &index)
     g.title = e.title;
     g.place = placeOf(e);
     g.what = e.what;
-    g.steps = stepsOf(e);
+    g.steps = guideSteps(e);
     g.when = e.when;
     for (const auto &in : e.inputs) {
         QStringList limits{in.unit, in.range};

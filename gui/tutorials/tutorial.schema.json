@@ -1070,6 +1070,10 @@
                 "quiz": {
                     "$ref": "#/$defs/quiz"
                 },
+                "recorded": {
+                    "description": "Format version 3: the maker's recorder wrote the text and nobody has edited it yet.",
+                    "type": "boolean"
+                },
                 "requires": {
                     "const": "model"
                 },

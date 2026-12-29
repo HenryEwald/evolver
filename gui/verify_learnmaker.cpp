@@ -7,6 +7,7 @@
 // and a repair (verify_learnexercise.cpp); EVOLVER_MAKER_ONLY=exercise runs these alone.
 // A goal and a challenge are in verify_learngoals.cpp (EVOLVER_MAKER_ONLY=goals).
 // Task 45: the card and Test are in verify_learntest.cpp (EVOLVER_MAKER_ONLY=test).
+// Task 47: Record is in verify_learnrecord.cpp (EVOLVER_MAKER_ONLY=record).
 #include "engine.h"
 #include "learn/learnpages.h"
 #include "learn/learnwindow.h"
@@ -79,6 +80,11 @@ int verifyLearnMaker(Shell &shell, Engine &engine, const QString &directory)
         return finish();
     }
 
+    if (qEnvironmentVariable("EVOLVER_MAKER_ONLY") == "record") {
+        verifyLearnRecord(shell, engine, out, check);
+        return finish();
+    }
+
     if (qEnvironmentVariable("EVOLVER_MAKER_ONLY") == "goals") {
         verifyLearnGoals(shell, engine, out, check);
         return finish();
@@ -110,7 +116,7 @@ int verifyLearnMaker(Shell &shell, Engine &engine, const QString &directory)
     for (int i = 0; i < tabs->count(); ++i) tabNames << tabs->tabText(i).section(' ', 0, 0);
     check(tabNames == QStringList({"Steps", "About", "Check"}) && shell.focusWidget() == title && name->text() == "Untitled" && !maker->unsaved(),
           "a new tutorial starts at its title, with nothing unsaved");
-    check(button("makerTest")->isVisible() && !button("makerRecord")->isVisible(), "Test is there, and Record is not before it works");
+    check(button("makerTest")->isVisible() && button("makerRecord")->isVisible(), "Test and Record are there");
     auto inThemes = [&](const QString &what) {
         for (int theme : {1, 2}) {
             if (auto scheme = shell.findChild<QAction *>("themeScheme" + QString::number(theme))) scheme->trigger();
@@ -568,5 +574,6 @@ int verifyLearnMaker(Shell &shell, Engine &engine, const QString &directory)
     verifyLearnExercise(shell, engine, out, check);
     verifyLearnGoals(shell, engine, out, check);
     verifyLearnTest(shell, engine, out, check);
+    verifyLearnRecord(shell, engine, out, check);
     return finish();
 }

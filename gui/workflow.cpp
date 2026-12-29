@@ -6,6 +6,7 @@
 // History with the exact command that was sent (GUI_PLAN.md section 3, rule 1).
 // Nothing here computes a model value: energy, counts and the volume residual
 // come from the engine's published snapshot (D-008).
+#include "learn/recordstage.h"
 #include "shell.h"
 #include "commandhistory.h"
 #include "modelhistory.h"
@@ -662,6 +663,7 @@ bool Shell::dispatchInput(const QString &command,const QString &origin,CommandHi
     if(tutorial) tutorial->commandSent(origin,command);
     // The maker offers what the author sent, not answers to prompts or the app's own.
     makerCommand=answering || kind==Kind::SavedState ? QString() : command;
+    if(recordStage && !answering && kind!=Kind::SavedState) recordStage->commandSent(origin,command);
     updateWorkflow();
     return true;
 }

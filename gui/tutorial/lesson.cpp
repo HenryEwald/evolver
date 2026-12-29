@@ -153,7 +153,7 @@ const QStringList &stepFields()
                                   "annotations", "hints", "hint", "solution", "success", "requires",
                                   "exercise", "feedback", "manual", "predict", "challenge",
                                   "kind", "stops", "quiz", "card", "scrim", "try", "agent_hints",    // format version 2
-                                  "skill", "skip_if"};                                                // format version 3
+                                  "skill", "skip_if", "recorded"};                                    // format version 3
     return l;
 }
 const QStringList &version2StepFields()
@@ -168,7 +168,7 @@ const QStringList &version3LessonFields()
                                   "problems", "prerequisites", "runs_on", "offer_on"};
     return l;
 }
-const QStringList &version3StepFields() { static const QStringList l = {"skill", "skip_if"}; return l; }
+const QStringList &version3StepFields() { static const QStringList l = {"skill", "skip_if", "recorded"}; return l; }
 const QStringList &categoryNames() { static const QStringList l = {"tool", "problem", "fix"}; return l; }
 const QStringList &levelNames() { static const QStringList l = {"basic", "intermediate", "advanced"}; return l; }
 const QStringList &runsOnNames() { static const QStringList l = {"practice", "own"}; return l; }
@@ -515,6 +515,7 @@ struct Loader {
             s.skill = str("skill", false);
             if (o.contains("skill") && o.value("skill").isString() && s.skill.trimmed().isEmpty())
                 error(path, moduleId, instance, "skill", "must not be empty");
+            if (o.contains("recorded") && !o.value("recorded").isBool()) error(path, moduleId, instance, "recorded", "must be true or false");
             if (o.contains("skip_if")) s.skips << SkipScope{instance, stringList(o, "skip_if", path, moduleId, instance)};
         }
         if (version >= 2) {

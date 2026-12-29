@@ -16,4 +16,6 @@ void verifyLearnExercise(Shell &shell, Engine &engine, const QDir &out, const st
 void verifyLearnGoals(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);
 // Task 45: typing on the step's card, and testing (verify_learntest.cpp).
 void verifyLearnTest(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);
+// Task 47: Record, then Test (verify_learnrecord.cpp).
+void verifyLearnRecord(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);
 void verifyLearnForms(Shell &shell, Engine &engine, const QDir &out, const std::function<bool(bool, const QString &)> &check);

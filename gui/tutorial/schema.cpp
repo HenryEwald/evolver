@@ -237,7 +237,8 @@ QJsonObject schema()
         {"challenge", ref("challenge")},
         {"skill", nonEmpty("Format version 3: the skill that completing this step shows.")},
         {"skip_if", listOf(nonEmpty("A skill id."), "Format version 3: when the learner knows all of these, "
-                                                    "the player offers to skip.", 1)}};
+                                                    "the player offers to skip.", 1)},
+        {"recorded", QJsonObject{{"type", "boolean"}, {"description", "Format version 3: the maker's recorder wrote the text and nobody has edited it yet."}}}};
     // complete is required in version 1; in version 2 a read, tour, quiz or recap step implies it.
     defs.insert("step", object(step, {"title", "text"}, "One instruction and the event that completes it."));
     defs.insert("group", object({{"title", text("The module's name.")},

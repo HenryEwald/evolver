@@ -3215,7 +3215,11 @@ open Evolve. It sends no engine command. Start opens a practice copy through
   are `make`, `edit`, `copy` and `recover`; each asks first when something is
   unsaved. `Shell::keepMakerColumn` keeps it in a column of its own. Exit counts
   it in `unsavedDocuments`. `makerTest` and `makerRecord` show only when their
-  callback is set. `Learn::Autosave` (`learn/autosave.{h,cpp}`) writes unsaved
+  callback is set. `Learn::RecordStage` (`learn/recordstage.{h,cpp}`) is Record:
+  an event filter numbers each press, key and commit, and `Shell::runAction`,
+  `dispatchInput`, `applyDesignEdit` and `selectWorkspace` report to it;
+  `Learn::Recorder` (suite `learnRecorder`) makes one step of each number. A
+  recorded step has `recorded: true` until its text is edited. `Learn::Autosave` (`learn/autosave.{h,cpp}`) writes unsaved
   work to `<practiceRoot>/maker/` a second after a change, with a lock file; one
   whose lock is free was left by a crash. Gate: `--verify-learn-maker <directory>` (serial).
 - The Tutorial dock has the `workspaceIndependent` property. Design and Editor

@@ -1,3 +1,4 @@
+#include "../learn/recordstage.h"
 #include "studytransaction.h"
 #include "../appsettings.h"
 #include "../settings/settingsstore.h"
@@ -101,6 +102,7 @@ void Shell::applyDesignEdit(const Fluid::FluidDesign &after,const QString &what,
     if(designUndo.index()==designMergeStop) mergeId=-1;   // D-297: a tutorial's edits stay apart from the user's own
     designUndo.push(new SetDesignCommand(design,design,after,what,[this]{renderDesign();},mergeId));
     if(tutorial) tutorial->designChanged();   // D-251: design.valueChanged, after the edit is committed
+    if(recordStage) recordStage->designEdited(what);
 }
 
 void Shell::pickDesignFace(const Fluid::DesignPick &pick)

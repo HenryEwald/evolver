@@ -50,7 +50,7 @@ void MakerStage::follow()
 {
     auto *player = shell_.tutorial;
     const int step = maker_.step();
-    const bool show = maker_.isVisible() && step >= 0 && maker_.shownTab() == "steps" && !player->active() && !player->cardOpen()
+    const bool show = maker_.isVisible() && !maker_.recording() && step >= 0 && maker_.shownTab() == "steps" && !player->active() && !player->cardOpen()
                       && !QApplication::activeModalWidget() && !(maker_.picker && maker_.picker->active())
                       && !(shell_.learnWindow && shell_.learnWindow->isVisible());
     if (!show) {
@@ -120,6 +120,7 @@ void MakerStage::test(int from)
 {
     auto *player = shell_.tutorial;
     if (player->active()) return maker_.say("Close the tutorial that is running, then test.", true);
+    if (maker_.stopRecord) maker_.stopRecord();
     auto &draft = maker_.draft();
     if (!draft.stepCount()) return maker_.say("Add a step, then test.", true);
     // The test plays a copy of the draft as it is now, saved or not.

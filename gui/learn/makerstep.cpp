@@ -440,6 +440,9 @@ void StepForm::build()
     text_->setFixedHeight(text_->fontMetrics().lineSpacing() * 5 + 14);
     connect(text_, &QPlainTextEdit::textChanged, this, [this] { set("text", text_->toPlainText()); });
     field("Text", text_);
+    recorded_ = note("Edit this text: Record wrote it from the control's help.");
+    recorded_->setObjectName("makerStepRecorded");
+    column_->addWidget(recorded_);
 
     workspace_ = combo("makerStepWorkspace");
     workspace_->addItem("Any workspace", QString());
@@ -660,6 +663,7 @@ void StepForm::read(int step)
     filling_ = true;
     fill(title_, o.value("title").toString());
     fill(text_, o.value("text").toString());
+    recorded_->setVisible(o.value("recorded").toBool());
     choose(workspace_, o.value("workspace").toString());
     if (control_) control_->setTarget(o.value("target").toString());
     readOwn(o);

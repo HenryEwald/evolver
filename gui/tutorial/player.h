@@ -157,6 +157,7 @@ public:
     bool test(const QString &path, int from, QString *why);
     bool testing() const { return testing_; }
     std::function<void(int step)> testEnded;
+    std::function<void()> starting;   // before a tutorial or Show me where begins
     QPointer<QWidget> testBar;   // stays above the scrim, so that Stop can be clicked
     bool cardOpen() const { return cardOpen_; }   // a lesson is open, started or not
     bool authoring() const { return author_; }
