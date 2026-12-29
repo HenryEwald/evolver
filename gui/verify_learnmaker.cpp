@@ -234,6 +234,19 @@ int verifyLearnMaker(Shell &shell, Engine &engine, const QString &directory)
     inThemes("steps");
     maker->showTab("check");
     check(wait([&] { return tabs->tabText(2).startsWith("Check ("); }, 2000) && checks->count() > 5, "Check lists what is missing: " + tabs->tabText(2));
+    int errors = 0, advice = 0, plain = 0;
+    for (int i = 0; i < checks->count(); ++i) {
+        const QString text = checks->item(i)->text();
+        errors += text.contains(". Error: ");
+        advice += text.contains(". Advice: ");
+        plain += !text.contains("must be") && !text.contains("try.criteria") && !text.contains("quiz.");
+    }
+    check(errors > 0 && errors == maker->errors() && errors + advice == checks->count(), QString("errors and advice are told apart: %1 and %2").arg(errors).arg(advice));
+    maker->draft().setLessonField("minutes", 45);
+    check(wait([&] { return !checks->findItems("Advice: The tutorial is long", Qt::MatchContains).isEmpty(); }, 2000) && maker->errors() == errors,
+          "advice is listed and blocks nothing");
+    maker->draft().undoStack()->undo();
+    for (int i = 0; i < checks->count(); ++i) log << "  " << checks->item(i)->text() << '\n';
     inThemes("check");
     int row = -1;
     for (int i = 0; i < checks->count(); ++i) if (checks->item(i)->text().startsWith("Step 6")) row = i;

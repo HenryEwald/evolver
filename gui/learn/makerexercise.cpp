@@ -1,5 +1,6 @@
 // D-297 Task 43: the maker's form for a blank and a repair step. The author
 // works on a copy in the Editor; the draft holds what was kept of it.
+#include "learn/advice.h"
 #include "learn/makerrows.h"
 
 #include "atomicwrite.h"
@@ -652,6 +653,10 @@ private:
             if (!problem.isEmpty()) return tell("Something is still missing; Check lists it. " + problem + ".", true);
             run(start, "Loading both files in a separate engine.", [=, this](const Tutorial::EngineRun &second) {
                 const auto made = compareRuns(parsed, answers, ranges, first, second);
+                // Check lists a failure until the exercise or its files change.
+                const QString id = draft_.stepId(step_);
+                if (made.ok || first.infrastructure || second.infrastructure) desk_->failed.remove(id);
+                else desk_->failed.insert(id, {exerciseKey(draft_, step_), made.text});
                 tell(made.text, !made.ok);
             });
         });

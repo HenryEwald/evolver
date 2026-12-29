@@ -2,6 +2,7 @@
 // D-297 Task 39: the tutorial maker, docked at the right of the live app. It
 // edits one Learn::Draft and never touches the engine, the design or a file
 // outside the user's own tutorials.
+#include "learn/advice.h"
 #include "learn/autosave.h"
 #include "learn/library.h"
 #include "learn/makerstep.h"
@@ -67,6 +68,8 @@ public:
     void watchOutcomes(bool on);
     void commandDone(const QString &command);   // one the author sent, without an error
     ExerciseDesk desk;                 // the Editor and the engine for blanks and repairs
+    AdviceApp app;                     // what only the app knows, for Check; `failed` is the desk's
+    int errors() const { return errors_; }   // of the last check: they block Share
     // Test from a step on, and Record (Task 47). Without one its buttons are not there.
     std::function<void(int from)> test;
     std::function<void()> record;
@@ -100,6 +103,7 @@ private:
     Autosave autosave_;
     QString savedId_;                  // the library folder it is saved in; empty for a new one
     int step_ = -1;
+    int errors_ = 0;
     bool filling_ = false, closing_ = false;
     QPointer<QMessageBox> asking_;
     QTimer *keep_ = nullptr, *recheck_ = nullptr;

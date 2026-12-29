@@ -76,6 +76,8 @@ struct ExerciseDesk {
     std::function<QString()> chooseFile;
     QString folder;                    // for the working copies
     QHash<QString, QString> copies;    // a step's working copy, by step id
+    // Exercise steps whose last check did not pass: what it ran on, and why.
+    QHash<QString, QPair<QByteArray, QString>> failed;
 };
 
 // What a goal can measure in Design, and the outcomes seen since Test or Record

@@ -218,6 +218,8 @@ void MakerDock::build()
         }
     });
     tabs_->addTab(checks_, "Check");
+    // The app may have changed since the last edit: a model loaded, a panel opened.
+    connect(tabs_, &QTabWidget::currentChanged, this, [this](int tab) { if (tab == 2) refreshCheck(); });
     column->addWidget(tabs_, 1);
     setWidget(body);
     setMinimumWidth(300);
@@ -442,12 +444,23 @@ void MakerDock::fitWidth()
 void MakerDock::refreshCheck()
 {
     recheck_->stop();
-    const auto problems = draft_.check();
+    AdviceApp known = app;
+    known.failed = [this](const QString &id) {
+        const auto it = desk.failed.constFind(id);
+        const bool current = it != desk.failed.constEnd() && it->first == exerciseKey(draft_, draft_.stepIndex(id));
+        return current ? it->second : QString();
+    };
+    const auto problems = advise(draft_, known);
+    const int row = checks_->currentRow();
+    const auto &tokens = Theme::tokens(Theme::current());
     checks_->clear();
+    errors_ = 0;
     for (const auto &p : problems) {
+        errors_ += p.blocks;
         const int step = p.step.isEmpty() ? -1 : draft_.stepIndex(p.step);
         const QString where = step >= 0 ? QString("Step %1").arg(step + 1) : QString("Tutorial");
-        auto item = new QListWidgetItem(Theme::icon("triangle-alert"), where + (p.field.isEmpty() ? "" : ", " + p.field) + ": " + p.message);
+        auto item = new QListWidgetItem(Theme::icon("triangle-alert"), where + (p.blocks ? ". Error: " : ". Advice: ") + p.text);
+        item->setForeground(p.blocks ? QColor("#e5484d") : tokens.warning);
         item->setData(StepRole, step);
         item->setData(FieldRole, p.field);
         checks_->addItem(item);
@@ -458,6 +471,7 @@ void MakerDock::refreshCheck()
         item->setData(StepRole, -1);
         checks_->addItem(item);
     }
+    checks_->setCurrentRow(qMin(row, checks_->count() - 1));
     tabs_->setTabText(2, problems.isEmpty() ? QString("Check") : QString("Check (%1)").arg(problems.size()));
 }
 
@@ -570,6 +584,7 @@ void MakerDock::opened(const QString &savedId, bool toSteps)
     savedId_ = savedId;
     goals.seen.clear();
     desk.copies.clear();   // another tutorial may have the same step ids
+    desk.failed.clear();
     step_ = draft_.stepCount() ? 0 : -1;
     keep_->stop();
     autosave_.remove();   // what the last draft left; whenSafe has asked about it
@@ -703,8 +718,8 @@ bool MakerDock::save()
     dropKept();
     refresh();
     refreshCheck();
-    const int problems = checks_->item(0)->flags() & Qt::ItemIsSelectable ? checks_->count() : 0;
-    say(problems ? QString("Saved in My tutorials. It cannot be started until the %1 under Check %2 fixed.")
+    const int problems = errors_;
+    say(problems ? QString("Saved in My tutorials. It cannot be started until the %1 marked Error under Check %2 fixed.")
                        .arg(problems == 1 ? QString("problem") : QString::number(problems) + " problems", problems == 1 ? "is" : "are")
                  : QString("Saved in My tutorials."));
     if (saved) saved();
