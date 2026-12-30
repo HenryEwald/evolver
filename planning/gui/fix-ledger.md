@@ -6424,6 +6424,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Observed: check 48 fails: E* 0.293542504658, reference 0.2935424927 (difference 1.2e-8, limit 1e-9)
 - Expected: E* within 1e-9 of `validation/tutorial-coach/p5-reference.txt`, or a reference regenerated for the current solver (cause not examined)
 - Workaround: none
+- Seen again: 2026-12-30, Learn Task 70, same check.
 - Status: open
 
 ### FIX-476: tutorial-se-fit: the limit study family brackets all four rows
@@ -6569,6 +6570,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 64)
 - Triage: probable cause, not proven: Walk::operate() (gui/verify_learnwalk.cpp) waits 60 ms after Enter and then for an idle engine, and any engine.commandSucceeded after the mark ends the wait, also that of the History dump of the command before. It could wait for the text of its own command.
 - Recorded: Origin "D-297 Task 64"
+- Seen again: 2026-12-30, Learn Task 70: with eight windows open in `tank`, `layers`, `channel`, `corner` and `spinning`, and with three in `spinning`; each passed alone or with fewer windows.
 - Status: Reproduced
 
 ### FIX-510: Design draws the running model inside a practice design that is a datafile
@@ -6684,6 +6686,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Codex, 2026-12-29 (Learn Task 56)
 - Evidence: [Task 56](validation/learn/task-56.txt), run 20261229-150406-755784de checks 33 and 174. Base 55cf114c passed on a separate run.
 - Triage: open
+- Seen again: 2026-12-30, Learn Task 70: twice with other windows open; alone the lesson passed three times of three.
 - Status: Reported
 
 ### FIX-500: makerTryOutcome cannot generalize a recorded command
@@ -7125,4 +7128,19 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none.
 - Session: Claude Code, 2026-12-30 (Learn Task 70)
 - Triage: reproduced on both builds. The causes were not examined; the engine speed work of 2026-12-27 is likely.
+- Status: Reproduced
+
+### FIX-630: sketch-tools: the curvature command is not available at QT_SCALE_FACTOR 2
+
+- Date: 2026-12-30
+- Build: branch claude/learn, Learn Task 70; the build of 65b38a1c, before Learn, fails the same way
+- Kind: broken
+- Class: application
+- Origin: unknown
+- Tried: route sketch-tools on both builds; the screen is at 150%.
+- Observed: the child run at QT_SCALE_FACTOR 2 fails "curvature constraint available before selecting geometry with guidance". The runs at 1 and 1.5 pass.
+- Expected: the command is available with nothing selected and says what to select, at every scale.
+- Workaround: none.
+- Session: Claude Code, 2026-12-30 (Learn Task 70)
+- Triage: reproduced three times on the Learn build and once on the older one. Cause not examined; at this scale the ribbon may fold the group.
 - Status: Reproduced

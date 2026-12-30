@@ -1789,7 +1789,7 @@ It runs serially, because it needs keyboard focus. Shortcuts:
 
 ## Windows package (phase 23)
 
-The recorded package hashes are out of date; see `../packaging/windows/README.md`.
+The last recorded package and what is left to check on it: `../packaging/windows/README.md`.
 
 **Help > About Surface Evolver** shows the desktop build and the connected
 engine version. **Copy system info** copies those values with the Windows
