@@ -116,7 +116,10 @@
       "workspace": "Evolve",
       "target": "control:global.agentChip",
       "title": "Attach an agent",
-      "text": "Attached now: {value:design:agent.client}. If that says none:\n\n1. In Edit > Preferences > Automation, allow attachment and list a project folder.\n2. In Design, choose RESEARCH > Connect an agent and copy the configuration into your agent client.\n3. Restart the client and ask it to connect to Evolver. Allow it in the question that opens here.",
+      "card": {
+        "placement": "left"
+      },
+      "text": "Attached now: {value:design:agent.client}. If no agent is attached yet:\n\n1. In Edit > Preferences > Automation, allow attachment and list a project folder.\n2. In Design, choose RESEARCH > Connect an agent and copy the configuration into your agent client.\n3. Restart the client and ask it to connect to Evolver. Allow it in the question that opens here.",
       "manual": {
         "page": "../gui/user-guide.html#connect-agent",
         "label": "User guide: Connect an agent"

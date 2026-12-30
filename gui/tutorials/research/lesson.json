@@ -55,7 +55,7 @@
       "workspace": "Design",
       "target": "design.ribbon",
       "title": "Open the project",
-      "text": "The practice design is a drop on a plate. A project keeps what you want to show about it, the evidence and the rules for accepting it.\n\nOn the RESEARCH tab, choose Open and pick the folder drop-heights beside the practice design.",
+      "text": "The practice design is a drop on a plate. A project keeps what you want to show about it, the evidence and the rules for accepting it.\n\nOn the RESEARCH tab, choose Open in the PROJECT group and pick the folder drop-heights beside the practice design.",
       "manual": {
         "page": "../gui/user-guide.html#research-workspace",
         "label": "User guide: Research projects"
@@ -169,7 +169,7 @@
       "workspace": "Design",
       "target": "design.ribbon",
       "title": "Build the report",
-      "text": "On the RESEARCH tab, choose Build report. It writes reports/replication.md in the project folder from the files as they are now.",
+      "text": "On the RESEARCH tab, choose Build report in the REPORT group. It writes reports/replication.md in the project folder from the files as they are now.",
       "manual": {
         "page": "../gui/user-guide.html#research-workspace",
         "label": "User guide: Research projects"
@@ -193,9 +193,9 @@
     "attach": {
       "kind": "try",
       "workspace": "Design",
-      "target": "control:global.agentChip",
+      "target": "control:research.researchScoreboard",
       "title": "Attach an agent to the project",
-      "text": "An agent can save the verdict. Attached now: {value:design:agent.client}, with the project {value:design:agent.project}.\n\n1. Copy the project's path, shown above the scoreboard. In Edit > Preferences > Automation, allow attachment and put that path first under the project folders.\n2. Choose RESEARCH > Connect an agent, copy the configuration into your agent client and connect there. Allow it in the question that opens here.",
+      "text": "An agent can save the verdict. Attached now: {value:design:agent.client}.\n\n1. Choose RESEARCH > Connect an agent. Copy the project's path from its first lines, then copy the configuration into your agent client.\n2. In Edit > Preferences > Automation, allow attachment and put that path first under the project folders.\n3. Connect from the client and allow it in the question that opens here.",
       "manual": {
         "page": "../gui/user-guide.html#connect-agent",
         "label": "User guide: Connect an agent"

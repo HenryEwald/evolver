@@ -86,7 +86,7 @@ UNIT_SUITE(learnIndex)
                     && index.find("editor-repair")->workspace == "Editor"
                     && index.find("evolve-first-run")->workspace == "Evolve",
                 "the workspace is the first one the steps use");
-        u.check(index.groups("tool") == QStringList({"Run and solve", "Hessian and stability", "Mesh and elements", "View and export", "Commands and settings", "Build geometry", "Set up physics", "Solve and study", "Datafiles", "Physics by hand"}),
+        u.check(index.groups("tool") == QStringList({"Run and solve", "Hessian and stability", "Mesh and elements", "View and export", "Commands and settings", "Build geometry", "Set up physics", "Solve and study", "Datafiles", "Physics by hand", "Agent and research"}),
                 "bundled groups are in page order: " + index.groups("tool").join(", "));
         u.check(index.groups("fix") == QStringList({"Evolve", "Editor", "Design"}), "the fix guides are grouped by workspace");
         // The texts Design shows today: a reworded check loses its guide here.

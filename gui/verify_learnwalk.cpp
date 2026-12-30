@@ -60,6 +60,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QPlainTextEdit>
 #include <QStyle>
 #include <QTableWidget>
 #include <QStyleOptionViewItem>
@@ -875,6 +876,15 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
             const QRect box = tree->style()->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &o, tree);
             QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, op.value("tick").toBool() ? box.center() : QPoint(at.center().x(), at.center().y()));
         } else *why = QString("%1 browser rows read \"%2\"").arg(rows.size()).arg(text);
+    } else if (op.value("type").toString() == "object:agentChatInput") {
+        // The message box has several lines; Enter sends the message.
+        auto *box = qobject_cast<QPlainTextEdit *>(visibleObject(shell, "agentChatInput"));
+        ok = box && box->isEnabled();
+        if (ok) {
+            box->setFocus();
+            QTest::keyClicks(box, op.value("text").toString());
+            QTest::keyClick(box, Qt::Key_Return);
+        } else *why = "the message box of the Chat tab is not on screen";
     } else if (op.contains("type")) {
         // The keys a learner presses: a value set by code commits nothing.
         const QString target = op.value("type").toString();

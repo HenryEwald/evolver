@@ -36,6 +36,8 @@ QString sha256(const QByteArray &bytes)
 
 QString typeProblem(const QString &path)
 {
+    // Data files such as a research project's may be JSON; the lesson's own name stays its own.
+    if (!path.section('/', -1).compare(lessonName, Qt::CaseInsensitive)) return "the name " + lessonName + " belongs to the tutorial itself";
     for (const auto &type : Package::fileTypes())
         if (path.endsWith(type, Qt::CaseInsensitive)) return QString();
     return "this type of file cannot be in a shared tutorial (allowed: " + Package::fileTypes().join(' ') + ")";
@@ -183,7 +185,7 @@ namespace Package {
 
 const QStringList &fileTypes()
 {
-    static const QStringList l = {".fe", ".dmp", ".evfd", ".stl", ".step", ".stp", ".iges", ".igs", ".csv", ".png", ".cmd"};
+    static const QStringList l = {".fe", ".dmp", ".evfd", ".stl", ".step", ".stp", ".iges", ".igs", ".csv", ".png", ".cmd", ".json"};
     return l;
 }
 
