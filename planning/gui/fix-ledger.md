@@ -5944,7 +5944,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 47)
 - Triage: reproduced
 - Seen again: 2026-12-30, branch claude/learn at d350b0ce, Claude Code (Learn Task 69). consistency.ps1 stops at the origin of FIX-469. FIX-473 has no Status line, which also fails tools/regression/tests.ps1. FIX-346 to FIX-349 and most entries from FIX-469 to FIX-512 have an Origin, Class or Status outside the allowed words.
-- Status: Reopened | first fixed in af63f977, [regression evidence checks](validation/fix-ledger/regression-evidence/checks.txt)
+- Status: Fixed (6cc9709a: FIX-346 to FIX-349 and FIX-469 to FIX-512 use the allowed words; consistency.ps1 and tests.ps1 complete)
 
 ### FIX-445: With named quantities, a string facet with a front and a back body gives the front body no volume
 
@@ -6620,7 +6620,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 60)
 - Triage: personalDetails() reports any drive path. Reword the two lessons (gui/tutorials/export.json, console.json) so that they show no drive, for example "your-folder/drop.dmp".
 - Recorded: Origin "D-297 Task 56"
-- Status: Reproduced
+- Status: Fixed (6cc9709a: the texts say your-folder; suite learnPackage passes)
 
 ### FIX-504: The Sweep dialog and the regime map fields have no control help
 
@@ -6872,6 +6872,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 39)
 - Triage: cause not known. The route passed in the Task 36 check, so it may be a setting of this PC.
 - Recorded: Origin "route `crash-capture`"
+- Seen again: 2026-12-30, Learn Task 70. crash-capture and hang-capture fail two checks each, also on the build of 65b38a1c, before Learn. The runner adds "child resolved another engine than the run's".
 - Status: open
 
 ### FIX-488: Vertices slide along a Pinned edge and collapse the mesh in a long solve
@@ -7110,3 +7111,18 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: not investigated.
 - Recorded: Origin "Control help"
 - Status: open
+
+### FIX-629: The method catalog and the g_symmetric check do not follow the engine speed work
+
+- Date: 2026-12-30
+- Build: branch claude/learn, Learn Task 70; the build of 65b38a1c, before Learn, fails the same way
+- Kind: broken
+- Class: stale-expectation
+- Origin: existing
+- Tried: routes ide-port-quantity-methods and ide-port-element-flags, on both builds.
+- Observed: `python gui/authoring/generate_method_catalog.py --check` says that methodcatalog.inc is out of date with src/quantity.c. The first difference is gap_energy, whose Hessian entry differs. The probe of g_symmetric says "engine DIFFERENT"; its note says that the (x,y,z)/3 form sums to 1 - 1.1e-16.
+- Expected: the catalog is made again when quantity.c changes, and the probe accepts the present result or explains it.
+- Workaround: none.
+- Session: Claude Code, 2026-12-30 (Learn Task 70)
+- Triage: reproduced on both builds. The causes were not examined; the engine speed work of 2026-12-27 is likely.
+- Status: Reproduced
