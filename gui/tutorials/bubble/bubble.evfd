@@ -1,0 +1,124 @@
+{
+    "angles": [],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": true,
+            "dims": {
+                "high_aspect": "1",
+                "length": "0",
+                "low_aspect": "1",
+                "radius": "1",
+                "wall": "0"
+            },
+            "distance": "",
+            "fluid": "",
+            "gas_model": "fixed_volume",
+            "id": "tank",
+            "kind": "domed_tank",
+            "mesh_length": "",
+            "name": "Tank",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "1",
+                "y": "0",
+                "z": "0"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": true,
+            "dims": {
+                "radius": "0.4"
+            },
+            "distance": "",
+            "fluid": "vapor",
+            "gas_model": "fixed_volume",
+            "id": "gas",
+            "kind": "sphere",
+            "mesh_length": "",
+            "name": "Gas",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0.3"
+            },
+            "revolve_degrees": "360",
+            "role": "gas",
+            "rotation_axis": {
+                "x": "1",
+                "y": "0",
+                "z": "0"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1",
+            "id": "liquid",
+            "name": "Liquid",
+            "source": "Dimensionless practice value",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "0",
+            "id": "vapor",
+            "name": "Gas",
+            "source": "Dimensionless practice value",
+            "tension": "1"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "bond": "0",
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": true,
+        "magnitude": "9.80665"
+    },
+    "id": "5bd8661c-cb85-5205-ab23-eb6996f566a9",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.15"
+    },
+    "name": "Bubble in a tank",
+    "parameters": [],
+    "sketches": [],
+    "study": {
+        "convergence_iterations": 5000,
+        "iterations": 2000,
+        "refinements": 0,
+        "tolerance": "1e-7"
+    },
+    "tensions": [],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "system": "dimensionless",
+        "tension": "mN/m"
+    }
+}

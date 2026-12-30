@@ -31,7 +31,7 @@ const Planned planned[] = {
     {"sessile", "problem", "Drops", "Drop on a flat plate"},
     {"pendant", "problem", "Drops", "Hanging drop and when it falls"},
     {"inclined", "problem", "Drops", "Drop on a tilted plate"},
-    {"vanes", "problem", "Tanks", "Tank with vanes"},
+    {"spinning", "problem", "Drops", "Spinning ring of liquid"},
     {"catenoid", "problem", "Films and foams", "Soap film between two rings"},
     {"fix-up", "fix", "Evolve", "Energy goes up or the surface jumps"},
     {"fix-vol", "fix", "Evolve", "Volume does not hold"},

@@ -3217,7 +3217,7 @@ shell reports: workspace switches, a command sent and its outcome, and Apply and
 open Evolve. It sends no engine command. Start opens a practice copy through
 `Shell::openModel`, so the copy is recorded in History like any other open.
 
-- Bundled lessons: 60, listed in `tutorials/files.cmake` and compiled in as
+- Bundled lessons: 62, listed in `tutorials/files.cmake` and compiled in as
   `:/tutorials/...` resources. `tutorials/topics.json` gives their order.
   Several use the shared modules in `tutorials/common.json`.
 - Progress is stored per lesson in the GUI settings (`tutorials/progress/<id>`)
@@ -3434,8 +3434,9 @@ switches to the dock.
   writes the wall integrals of a drop and two named quantities. It compares
   the energy with exact shapes and its gradient with a finite difference.
   `--verify-learn-walk-problems <directory>` (serial) solves a drop on a tilted
-  plate, oil on water, a solder joint, a capillary channel and liquid in a
-  corner. It checks each against a balance of forces or an exact shape.
+  plate, oil on water, a solder joint, a capillary channel, liquid in a
+  corner, a bubble in a tank and a tank with vanes. It checks each against a
+  balance of forces, an exact shape or a reference solution.
   `tutorials/AUTHORING.md` tells how to write a lesson and
   its walk file.
 

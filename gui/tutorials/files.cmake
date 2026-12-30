@@ -112,6 +112,10 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/channel/tube.evfd
     tutorials/corner/lesson.json
     tutorials/corner/corner.fe
+    tutorials/bubble/lesson.json
+    tutorials/bubble/bubble.evfd
+    tutorials/vanes/lesson.json
+    tutorials/vanes/vanes.evfd
     tutorials/tank/lesson.json
     tutorials/tank/tank.evfd
     tutorials/catenoid/lesson.json

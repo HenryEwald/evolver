@@ -1,0 +1,120 @@
+{
+  "lesson": "bubble",
+  "steps": {
+    "pressure": {
+      "do": [
+        {
+          "answer": 5
+        }
+      ]
+    },
+    "apply": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ]
+    },
+    "free": {
+      "before": [
+        {
+          "console": "bubble_centre := moment_Gas_z.value/body[1].volume"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "do": [
+        {
+          "console": "fluid_solve; { g 50; V; u } 6; solve; bubble_centre := moment_Gas_z.value/body[1].volume"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ]
+    },
+    "bond": {
+      "do": [
+        {
+          "answer": 5
+        }
+      ]
+    },
+    "push": {
+      "before": [
+        {
+          "console": "bubble_centre := moment_Gas_z.value/body[1].volume"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "do": [
+        {
+          "click": "workspace.design"
+        },
+        {
+          "act": "design.show_fluid_setup"
+        },
+        {
+          "type": "control:design.designBondNumber",
+          "text": "5"
+        },
+        {
+          "act": "design.applyOpenEvolve"
+        },
+        {
+          "wait": "model.loaded",
+          "seconds": 60
+        },
+        {
+          "console": "fluid_solve; { g 50; V; u } 6; solve; bubble_centre := moment_Gas_z.value/body[1].volume"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        },
+        {
+          "act": "viewport.front"
+        }
+      ]
+    },
+    "stop": {
+      "before": [
+        {
+          "console": "bubble_centre := moment_Gas_z.value/body[1].volume"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "do": [
+        {
+          "console": "bond_Gas := 0; fluid_solve; { g 50; V; u } 6; solve; bubble_centre := moment_Gas_z.value/body[1].volume"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ]
+    },
+    "where": {
+      "do": [
+        {
+          "answer": "The model cannot say. Every place where the sphere fits is equally good."
+        }
+      ]
+    },
+    "use": {
+      "do": [
+        {
+          "answer": "It shows where the gas rests under a steady push. The flight case needs its own validation."
+        }
+      ]
+    }
+  }
+}

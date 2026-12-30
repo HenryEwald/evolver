@@ -6523,6 +6523,38 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: not profiled. Probably the preview or the checks of the generated mesh, whose time grows faster than the number of facets.
 - Status: Observed
 
+### FIX-511: a tutorial walk can check a console step before the engine has done its work
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 64
+- Kind: broken
+- Class: harness
+- Origin: D-297 Task 64
+- Tried: the five older lessons of route learn-walk-problems, one window each, side by side with learn and learn-review; then layers, channel and corner side by side; then corner alone
+- Observed: first run: layers, channel and corner fail the check after a console command, with the value from before the command. Second run: layers and channel pass, corner fails. Corner passed alone afterwards.
+- Expected: the walk waits until the command it typed has finished.
+- Error text: corner step 4 (climb, try): the work passes its check
+- Workaround: run the lesson again alone; no tolerance is involved.
+- Session: Claude Code, 2026-12-29 (Learn Task 64)
+- Triage: probable cause, not proven: Walk::operate() (gui/verify_learnwalk.cpp) waits 60 ms after Enter and then for an idle engine, and any engine.commandSucceeded after the mark ends the wait, also that of the History dump of the command before. It could wait for the text of its own command.
+- Status: Reproduced
+
+### FIX-510: Design draws the running model inside a practice design that is a datafile
+
+- Date: 2026-12-29
+- Build: branch claude/learn, Learn Task 64
+- Kind: unclear
+- Class: product
+- Origin: D-297 Task 64
+- Tried: Start of a tutorial whose practice design is a .fe with only a read section (corner.fe, tilted.fe, and a trial bubble.fe) while cube.fe runs in Evolve
+- Observed: the Browser shows Datafile > Show geometry with the 8 vertices of the cube, and the cube is drawn inside the tank.
+- Expected: only geometry of the opened file.
+- Error text: none
+- Workaround: clear Show geometry, or use an .evfd practice design, as bubble does.
+- Session: Claude Code, 2026-12-29 (Learn Task 64)
+- Triage: not investigated.
+- Status: Reproduced
+
 ### FIX-509: a plug in a tube with sharp corners settles at a wrong shape, and liquid does not run along the corners
 
 - Date: 2026-12-29

@@ -7,6 +7,10 @@
     "fix": ["Evolve", "Editor", "Design"]
   },
   "skills": {
+    "predict-bubble-pressure": "You can work out the pressure in a gas bubble from its radius and the surface tension.",
+    "place-bubble": "You can tell where a bubble rests under a steady push, and why its place is open without one.",
+    "judge-vane-start": "You can choose a starting shape for the gas in a tank with vanes and say when another one is needed.",
+    "read-vane-checks": "You can tell from the checks after a vane solve whether its result can be used.",
     "predict-channel-suction": "You can predict the suction in a channel from its perimeter, its area and the contact angle.",
     "use-section-balance": "You can check a solved plug against the balance of forces on its cross-section.",
     "find-critical-corner-angle": "You can work out the contact angle below which liquid runs along a corner without end.",
@@ -154,8 +158,8 @@
       "id": "lowg",
       "title": "Low-gravity tanks",
       "summary": "Tanks, vanes, bubbles and spin.",
-      "lessons": ["tank", "loads", "limit"],
-      "planned": ["bubble", "vanes"]
+      "lessons": ["tank", "loads", "bubble", "vanes", "limit"],
+      "planned": []
     },
     {
       "id": "auto",
