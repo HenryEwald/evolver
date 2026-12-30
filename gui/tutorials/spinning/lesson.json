@@ -1,0 +1,312 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "spinning",
+  "title": "Spinning ring of liquid",
+  "summary": "Spin a ring of liquid on a rod, check its shape, and find that a balanced ring can still fall to one side.",
+  "objective": "Add steady rotation to a datafile as an energy, and tell a balanced shape from a stable one.",
+  "requires": "Start opens a practice ring of liquid in the live session, replacing the current model.",
+  "result": "Rings at three speeds: two checked against the exact shape, and one that leaves the axis.",
+  "category": "problem",
+  "group": "Drops",
+  "icon": "ev-problem-spinning",
+  "level": "advanced",
+  "minutes": 12,
+  "skills": [
+    "write-spin-energy",
+    "check-spinning-shape"
+  ],
+  "tools": [
+    "evolve.consoleInput"
+  ],
+  "prerequisites": [
+    "spin"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "model": "spinning.fe"
+  },
+  "modules": [
+    "rest",
+    "energy",
+    "speed",
+    "predict",
+    "shape",
+    "fast",
+    "meaning",
+    "recap"
+  ],
+  "library": {
+    "rest": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "The ring at rest",
+      "text": "A ring of liquid sits on a rod of radius 1, without gravity. Only its upper half is computed. ring_settle solves the ring and prints its size. Type ring_settle and press Enter.",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The run takes a few seconds."
+      ],
+      "manual": {
+        "page": "ringblob.htm#ringblob",
+        "label": "ring around a rotating rod"
+      },
+      "try": {
+        "goal": "The ring at rest.",
+        "criteria": [
+          {
+            "label": "Spin",
+            "value": "parameters[spin].value",
+            "wrong": "spin is {value}. Set it to 0.",
+            "equals": 0,
+            "tolerance": 1e-09
+          },
+          {
+            "label": "Radius of the ring",
+            "value": "parameters[ring_radius].value",
+            "wrong": "The radius is {value}; the exact ring has 1.707. Type ring_settle.",
+            "equals": 1.70665,
+            "tolerance": 0.01,
+            "source": "Numerical integration of the axisymmetric shape for contact angle 20° and half volume 10"
+          },
+          {
+            "label": "Half height on the rod",
+            "value": "parameters[ring_height].value",
+            "wrong": "The half height is {value}; the exact ring has 2.762. Type ring_settle.",
+            "equals": 2.76206,
+            "tolerance": 0.03,
+            "source": "Numerical integration of the axisymmetric shape for contact angle 20° and half volume 10"
+          },
+          {
+            "label": "Energy",
+            "value": "total_energy",
+            "wrong": "The energy is {value}; the exact ring has 9.760. Type ring_settle.",
+            "equals": 9.7603,
+            "tolerance": 0.06,
+            "source": "Numerical integration of the axisymmetric shape for contact angle 20° and half volume 10"
+          }
+        ]
+      },
+      "success": "Radius {value:parameters[ring_radius].value|4} and half height {value:parameters[ring_height].value|4}. The exact ring has 1.707 and 2.762.",
+      "solution": "ring_settle"
+    },
+    "energy": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Rotation as an energy",
+      "text": "Design cannot apply spin yet, so this datafile holds it as a named quantity, spin_energy: −½ ρω²r² for each unit of volume, with ρ the density, ω the speed and r the distance from the axis.",
+      "quiz": {
+        "type": "single",
+        "question": "Why is the sign negative?",
+        "choices": [
+          {
+            "text": "Liquid farther out then has less energy, so the ring moves outward.",
+            "correct": true
+          },
+          {
+            "text": "Rotation takes energy out of the surface.",
+            "feedback": "The tension does not change. The term stands for the outward push that the turning liquid feels."
+          },
+          {
+            "text": "The datafile measures volume downward.",
+            "feedback": "The volume is positive. The sign belongs to the physics."
+          }
+        ],
+        "explanation": "The engine looks for the least total, so liquid goes where this term is lowest, until surface tension stops it."
+      },
+      "manual": {
+        "page": "ringblob.htm#ringblob",
+        "label": "ring around a rotating rod"
+      }
+    },
+    "speed": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "How fast is that?",
+      "text": "The model uses rod radius R = 1, density 1 and tension 1. A real speed is the model’s spin times √(σ/(ρR³)).",
+      "quiz": {
+        "type": "numeric",
+        "question": "Water has σ = 0.072 N/m and ρ = 1000 kg/m³. The rod has R = 0.01 m. What is spin 0.2 in rad/s?",
+        "answer": 1.697,
+        "tolerance": 0.02,
+        "feedback": [
+          {
+            "value": 8.485,
+            "tolerance": 0.05,
+            "text": "That is the factor √(σ/(ρR³)). Multiply it by 0.2."
+          },
+          {
+            "value": 14.4,
+            "tolerance": 0.1,
+            "text": "Take the square root of σ/(ρR³) = 72 first."
+          }
+        ],
+        "explanation": "√(0.072/(1000 × 0.01³)) = 8.49, times 0.2 gives 1.70 rad/s, about 16 turns a minute."
+      }
+    },
+    "predict": {
+      "workspace": "Evolve",
+      "kind": "predict",
+      "title": "Set it spinning",
+      "text": "Record what the radius of the ring will do, then type this line:\n\nspin := 0.2; ring_settle",
+      "target": "evolve.consoleInput",
+      "complete": "prediction.explained",
+      "predict": {
+        "value": "parameters[ring_radius].value",
+        "label": "Radius of the ring",
+        "question": "At spin 0.2 the radius of the ring...",
+        "choices": [
+          "decrease",
+          "unchanged",
+          "increase"
+        ],
+        "tolerance": 0.001,
+        "run": "engine.commandSucceeded",
+        "retry": "fresh",
+        "explain": {
+          "increase": "The liquid moved outward and the ring became shorter along the rod. The change is small: at this speed surface tension is much stronger.",
+          "unchanged": "The radius did not change. The line has to set the spin and then settle the ring.",
+          "decrease": "The ring shrank. The line has to raise the spin, not lower it."
+        },
+        "discussion": "Which way does the new term push the liquid? Choose Predict again: the ring opens fresh, so type ring_settle before you record."
+      },
+      "hints": [
+        "The energy falls with the distance from the axis."
+      ],
+      "manual": {
+        "page": "ringblob.htm#ringblob",
+        "label": "ring around a rotating rod"
+      },
+      "solution": "It increases: the spin energy is lower farther from the axis."
+    },
+    "shape": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Check the shape, then push",
+      "text": "This line gives the ring a small push to one side and lets it move. offset is how far the middle of the liquid is from the axis:\n\nring_settle; eigenprobe 0; ring_push",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The run takes a few seconds."
+      ],
+      "manual": {
+        "page": "eigentut.htm#eigenprobe",
+        "label": "eigenprobe"
+      },
+      "try": {
+        "goal": "The ring at spin 0.2, pushed and on its way back.",
+        "criteria": [
+          {
+            "label": "Spin",
+            "value": "parameters[spin].value",
+            "wrong": "spin is {value}. Set it to 0.2.",
+            "equals": 0.2,
+            "tolerance": 1e-09
+          },
+          {
+            "label": "Offset after the push",
+            "value": "parameters[ring_offset].value",
+            "wrong": "The offset is {value}. It should be small but not zero after ring_push. Type the whole line.",
+            "equals": 0.015,
+            "tolerance": 0.0149,
+            "source": "The push starts at 0.034; a stable ring goes back towards 0"
+          },
+          {
+            "label": "Radius of the ring",
+            "value": "parameters[ring_radius].value",
+            "wrong": "The radius is {value}; the exact ring has 1.722. Type the whole line.",
+            "equals": 1.72209,
+            "tolerance": 0.02,
+            "source": "Numerical integration of the axisymmetric shape for contact angle 20° and half volume 10"
+          },
+          {
+            "label": "Half height on the rod",
+            "value": "parameters[ring_height].value",
+            "wrong": "The half height is {value}; the exact ring has 2.708. Type the whole line.",
+            "equals": 2.70842,
+            "tolerance": 0.03,
+            "source": "Numerical integration of the axisymmetric shape for contact angle 20° and half volume 10"
+          },
+          {
+            "label": "Energy",
+            "value": "total_energy",
+            "wrong": "The energy is {value}; the exact ring has 9.410. Type the whole line.",
+            "equals": 9.41048,
+            "tolerance": 0.06,
+            "source": "Numerical integration of the axisymmetric shape for contact angle 20° and half volume 10"
+          }
+        ]
+      },
+      "success": "The console shows an offset of about 0.034 after the push, and now it is {value:parameters[ring_offset].value|2}: the ring goes back. eigenprobe found no eigenvalue below zero, which says the same.",
+      "solution": "ring_settle; eigenprobe 0; ring_push"
+    },
+    "fast": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Twice the speed",
+      "text": "Repeat at spin 0.4. Watch the count of eigenvalues below zero, and the offset before and after the run:\n\nspin := 0.4; ring_settle; eigenprobe 0; ring_push",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The run takes a few seconds.",
+        "Turn the view to look along the rod."
+      ],
+      "manual": {
+        "page": "eigentut.htm#eigenprobe",
+        "label": "eigenprobe"
+      },
+      "try": {
+        "goal": "The ring at spin 0.4, pushed.",
+        "criteria": [
+          {
+            "label": "Spin",
+            "value": "parameters[spin].value",
+            "wrong": "spin is {value}. Set it to 0.4.",
+            "equals": 0.4,
+            "tolerance": 1e-09
+          },
+          {
+            "label": "Offset after the push",
+            "value": "parameters[ring_offset].value",
+            "wrong": "The offset is {value}. Type the whole line, so that the ring is pushed and then runs.",
+            "above": 0.2
+          }
+        ]
+      },
+      "success": "Now 2 eigenvalues are below zero, one for each sideways direction. The small push grew to an offset of {value:parameters[ring_offset].value|2}, and the liquid gathers on one side of the rod.",
+      "solution": "spin := 0.4; ring_settle; eigenprobe 0; ring_push"
+    },
+    "meaning": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Balanced or stable?",
+      "text": "Before the push, the ring at spin 0.4 was centred, and the exact calculation has a centred ring at that speed too.",
+      "quiz": {
+        "type": "single",
+        "question": "What does the exact centred shape prove at spin 0.4?",
+        "choices": [
+          {
+            "text": "That the forces balance. Whether the ring stays there is a separate question.",
+            "correct": true
+          },
+          {
+            "text": "That the ring is stable.",
+            "feedback": "It balances, but a small push grows. Two eigenvalues are below zero."
+          },
+          {
+            "text": "That the push was too large.",
+            "feedback": "The push moved the liquid by 0.02. A smaller one grows as well, only later."
+          }
+        ],
+        "explanation": "Check both: a known shape for the balance, and the eigenvalues or a push for the stability."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Spin and stability",
+      "text": "You solved a spinning ring with the rotation written as an energy, and saw it leave the axis at the higher speed. The model keeps the two halves mirror images, so it cannot show the ring sliding along the rod. Next, Regime maps finds such limits over a range of values."
+    }
+  }
+}

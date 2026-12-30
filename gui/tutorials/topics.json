@@ -7,6 +7,12 @@
     "fix": ["Evolve", "Editor", "Design"]
   },
   "skills": {
+    "measure-junction-angle": "You can measure the angle where three films meet and judge it on two meshes.",
+    "predict-shared-film": "You can predict how a film between two bubbles bends and how its tension changes the angles.",
+    "read-periodic-cell": "You can solve a foam in a box that repeats without end and draw its cells whole.",
+    "compare-foam-cost": "You can compare the film area of two foams and say what a relaxed foam does not prove.",
+    "write-spin-energy": "You can explain steady rotation written as a named energy and convert a model speed to a real one.",
+    "check-spinning-shape": "You can check a spinning ring for balance and for stability.",
     "predict-bubble-pressure": "You can work out the pressure in a gas bubble from its radius and the surface tension.",
     "place-bubble": "You can tell where a bubble rests under a steady push, and why its place is open without one.",
     "judge-vane-start": "You can choose a starting shape for the gas in a tank with vanes and say when another one is needed.",

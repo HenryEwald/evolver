@@ -1,0 +1,95 @@
+// double.fe, practice model of the tutorial Two or more bubbles
+// Two bubbles of volume 1 that share one film. They start as two cubes side by side.
+// Facet 2 and all the facets made from it are the shared film; the rest is outer film.
+// Three equal films meet at 120 degrees. For volumes 1 and 1 the exact area is 9.1394.
+
+vertices
+1 0 0 0
+2 0 1 0
+3 0 1 1
+4 0 0 1
+5 1 0 0
+6 1 1 0
+7 1 1 1
+8 1 0 1
+9 0 2 0
+10 0 2 1
+11 1 2 0
+12 1 2 1
+
+edges
+1 1 2
+2 2 3
+3 3 4
+4 4 1
+5 5 6
+6 6 7
+7 7 8
+8 8 5
+9 1 5
+10 2 6
+11 3 7
+12 4 8
+13 2 9
+14 9 10
+15 10 3
+16 6 11
+17 11 12
+18 12 7
+19 9 11
+20 10 12
+
+faces
+1 1 10 -5 -9
+2 2 11 -6 -10 color green
+3 3 12 -7 -11
+4 4 9 -8 -12
+5 5 6 7 8
+6 -4 -3 -2 -1
+7 13 19 -16 -10
+8 14 20 -17 -19
+9 15 11 -18 -20
+10 16 17 18 -6
+11 2 -15 -14 -13
+
+bodies
+1 1 2 3 4 5 6 volume 1
+2 -2 7 8 9 10 11 volume 1
+
+read
+
+// junction_angle: the angle between the two outer films where they meet the shared one,
+// averaged over the edges with three films. Flat facets measure it a little too large;
+// the error halves with each refinement. So after a refinement, twice the new reading
+// less the old one estimates the value on an endlessly fine mesh: angle_limit.
+outer_angle := 0;
+angle_limit := 0;
+angle_facets := 0;
+procedure junction_angle ( ) {
+  local len, ax, ay, az, ux, uy, uz, dd, ox, oy, oz, edges_seen, angle_sum, sheets, angle_before;
+  edges_seen := 0; angle_sum := 0;
+  foreach edge ee where valence == 3 do {
+    len := ee.length;
+    ax := ee.x/len; ay := ee.y/len; az := ee.z/len;
+    ox := 0; oy := 0; oz := 0; sheets := 0;
+    foreach ee.facet ff where not (ff.frontbody > 0 and ff.backbody > 0) do {
+      // the direction from the edge into this facet, at right angles to the edge
+      ux := avg(ff.vertex, x) - avg(ee.vertex, x);
+      uy := avg(ff.vertex, y) - avg(ee.vertex, y);
+      uz := avg(ff.vertex, z) - avg(ee.vertex, z);
+      dd := ux*ax + uy*ay + uz*az;
+      ux := ux - dd*ax; uy := uy - dd*ay; uz := uz - dd*az;
+      dd := sqrt(ux^2 + uy^2 + uz^2);
+      ux := ux/dd; uy := uy/dd; uz := uz/dd;
+      sheets += 1;
+      if sheets == 1 then { ox := ux; oy := uy; oz := uz; }
+      else angle_sum += acos(ox*ux + oy*uy + oz*uz)*180/pi;
+    };
+    edges_seen += 1;
+  };
+  angle_before := outer_angle;
+  outer_angle := angle_sum/edges_seen;
+  if facet_count == 4*angle_facets then angle_limit := 2*outer_angle - angle_before;
+  angle_facets := facet_count;
+  printf "facets %g  outer angle %.2f  estimated limit %.2f\n", facet_count, outer_angle, angle_limit;
+}

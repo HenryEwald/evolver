@@ -1,0 +1,264 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "foam",
+  "title": "Periodic foam",
+  "summary": "Relax Kelvin’s foam in a repeating box, check how its films meet, and compare its area with a better foam.",
+  "objective": "Solve a foam that repeats without end, and say what its film area does and does not show.",
+  "requires": "Start opens a practice foam in the live session, replacing the current model.",
+  "result": "Kelvin’s foam at rest, its film area per cell, and its answer to a stretch.",
+  "category": "problem",
+  "group": "Films and foams",
+  "icon": "ev-problem-foam",
+  "level": "advanced",
+  "minutes": 14,
+  "skills": [
+    "read-periodic-cell",
+    "compare-foam-cost"
+  ],
+  "tools": [
+    "evolve.consoleInput"
+  ],
+  "prerequisites": [
+    "double"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "model": "foam.fe"
+  },
+  "modules": [
+    "films",
+    "look",
+    "relax",
+    "cost",
+    "best",
+    "stretch",
+    "back",
+    "recap"
+  ],
+  "library": {
+    "films": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Count the films",
+      "text": "The model is a box that repeats in all three directions, with no outer surface. It holds two cells, and each cell has 14 faces.",
+      "quiz": {
+        "type": "numeric",
+        "question": "How many different films are in the box?",
+        "answer": 14,
+        "tolerance": 0.01,
+        "feedback": [
+          {
+            "value": 28,
+            "tolerance": 0.01,
+            "text": "Every film is a face of two cells, so 28 counts each one twice."
+          },
+          {
+            "value": 7,
+            "tolerance": 0.01,
+            "text": "Two cells have 28 faces together. Each film is shared by two of them."
+          }
+        ],
+        "explanation": "2 × 14 / 2 = 14. A film that leaves the box on one side comes back on the other."
+      }
+    },
+    "look": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "See the cells",
+      "text": "A film that crosses the box is drawn in pieces. Type connected_cells to draw each cell whole.",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console."
+      ],
+      "manual": {
+        "page": "toggle.htm#connected_cells",
+        "label": "connected_cells"
+      },
+      "try": {
+        "goal": "Whole cells in the view.",
+        "criteria": [
+          {
+            "label": "connected_cells was sent",
+            "event": "engine.commandSucceeded",
+            "command": "^\\s*connected_cells\\s*;?\\s*$",
+            "wrong": "connected_cells has not run on this step yet."
+          }
+        ]
+      },
+      "success": "Only the picture changed. clipped_cells shows the box again. Lord Kelvin proposed this cell in 1887 as the way to fill space with the least film.",
+      "solution": "connected_cells"
+    },
+    "relax": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Let the foam relax",
+      "text": "In a foam at rest, junctions meet by four at a corner, at 109.47°. The flat faces here have 90° and 120° instead. Type:\n\nr; g 20; r; g 20; corner_angles()",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The run takes a few seconds."
+      ],
+      "manual": {
+        "page": "twointor.htm#Kelvin foam example",
+        "label": "the Kelvin foam example"
+      },
+      "try": {
+        "goal": "A relaxed foam.",
+        "criteria": [
+          {
+            "label": "Film area in the box",
+            "value": "total_energy",
+            "wrong": "The area is {value}. It starts at 3.3481 and should fall to 3.343: type the whole line.",
+            "equals": 3.3429,
+            "tolerance": 0.0012,
+            "source": "Three refinements of this model with Hessian steps give 3.34285"
+          },
+          {
+            "label": "Smallest corner angle",
+            "value": "parameters[least_corner].value",
+            "wrong": "The smallest angle is {value}°. The flat cell has 90°. Refine, iterate and measure again.",
+            "above": 99
+          },
+          {
+            "label": "Largest corner angle",
+            "value": "parameters[most_corner].value",
+            "wrong": "The largest angle is {value}°. The flat cell has 120°. Refine, iterate and measure again.",
+            "below": 115
+          }
+        ]
+      },
+      "success": "The angles went from 90° and 120° to between {value:parameters[least_corner].value|4}° and {value:parameters[most_corner].value|4}°. Finer meshes close in on 109.47°. The faces are slightly curved now.",
+      "solution": "r; g 20; r; g 20; corner_angles()"
+    },
+    "cost": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Film per cell",
+      "text": "To compare foams, take cells of volume 1. Another arrangement, by Weaire and Phelan, is the sample phelanc.fe: eight cells of volume 1 in one box. Relaxed, all its films have area 21.154.",
+      "quiz": {
+        "type": "numeric",
+        "question": "A cell’s area counts all of its faces. What is the average area of a cell in that foam?",
+        "answer": 5.2885,
+        "tolerance": 0.002,
+        "feedback": [
+          {
+            "value": 2.64425,
+            "tolerance": 0.002,
+            "text": "21.154 / 8 gives each film to one cell only. Every film is a face of two cells."
+          },
+          {
+            "value": 42.308,
+            "tolerance": 0.01,
+            "text": "That is the area of all eight cells. Divide by 8."
+          }
+        ],
+        "explanation": "2 × 21.154 / 8 = 5.2885. Relaxed on a fine mesh, Kelvin’s foam has 5.306, about 0.3% more."
+      }
+    },
+    "best": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "What did the run show?",
+      "text": "Your foam relaxed to rest, yet the Weaire-Phelan foam has less film for cells of the same volume.",
+      "quiz": {
+        "type": "single",
+        "question": "What does a relaxed foam tell you?",
+        "choices": [
+          {
+            "text": "It has the least film near this arrangement of cells. Another arrangement can have less.",
+            "correct": true
+          },
+          {
+            "text": "It is the best foam, because the energy stopped falling.",
+            "feedback": "The run only moves the films it has. It does not try other arrangements."
+          },
+          {
+            "text": "The run stopped too early.",
+            "feedback": "More iterations or a finer mesh change the area here by about 0.01%, far less than 0.3%."
+          }
+        ],
+        "explanation": "Kelvin’s foam was the best one known until 1994, when Weaire and Phelan found theirs with the Evolver. Nobody has proved that theirs is the best."
+      }
+    },
+    "stretch": {
+      "workspace": "Evolve",
+      "kind": "predict",
+      "title": "Stretch the box",
+      "text": "The parameter stretch makes the box longer in x and narrower in y and z, with the same volume. Record what you expect, then type this line:\n\nstretch := 1.1; g 40; corner_angles()",
+      "target": "evolve.consoleInput",
+      "complete": "prediction.explained",
+      "predict": {
+        "value": "total_energy",
+        "label": "Film area",
+        "question": "After a stretch of 10% the settled film area is...",
+        "choices": [
+          "decrease",
+          "unchanged",
+          "increase"
+        ],
+        "digits": 4,
+        "run": "engine.commandSucceeded",
+        "retry": "fresh",
+        "explain": {
+          "increase": "The foam resists the stretch, as an elastic solid does. The films store the work that the stretch takes.",
+          "unchanged": "The area did not change. Check that the line set stretch to 1.1 and then iterated.",
+          "decrease": "The area fell. The foam had not relaxed before the stretch, so the iterations gained more than the stretch cost."
+        },
+        "discussion": "The relaxed box was at its least area for this arrangement. Which way can a stretch move it? Choose Predict again: the foam opens fresh, so type r; g 20; r; g 20; corner_angles() before you record."
+      },
+      "hints": [
+        "Before the stretch, was the foam at its least area?"
+      ],
+      "manual": {
+        "page": "twointor.htm#Kelvin foam example",
+        "label": "the Kelvin foam example"
+      },
+      "solution": "The area increases: a relaxed foam has the least area near its shape, so a stretch costs energy."
+    },
+    "back": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Let go",
+      "text": "Set the box back and settle:\n\nstretch := 1; g 60; corner_angles()",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The run takes a few seconds."
+      ],
+      "manual": {
+        "page": "twointor.htm#Kelvin foam example",
+        "label": "the Kelvin foam example"
+      },
+      "try": {
+        "goal": "The foam in its first box again.",
+        "criteria": [
+          {
+            "label": "Stretch",
+            "value": "parameters[stretch].value",
+            "wrong": "stretch is {value}. Set it to 1.",
+            "equals": 1,
+            "tolerance": 1e-09
+          },
+          {
+            "label": "Film area in the box",
+            "value": "total_energy",
+            "wrong": "The area is {value}. The relaxed foam had 3.343: run on.",
+            "equals": 3.3429,
+            "tolerance": 0.0012,
+            "source": "The area before the stretch"
+          }
+        ]
+      },
+      "success": "The area is back at {value:total_energy|5}. No cell changed its neighbours, so the foam sprang back. A larger stretch would make faces shrink to nothing and cells swap neighbours.",
+      "solution": "stretch := 1; g 60; corner_angles()"
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Foam without end",
+      "text": "You relaxed a foam in a repeating box, compared its film area with another foam and saw it spring back from a stretch. Next, Topology changes: pop, split and merge shows how surfaces change their connections."
+    }
+  }
+}

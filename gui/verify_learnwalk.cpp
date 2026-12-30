@@ -1070,9 +1070,9 @@ int verifyLearnWalkEditor(Shell &shell, Engine &engine, const QString &directory
     return walkLessons(shell, engine, directory, {"editor-nav", "constraints", "quantities"});
 }
 
-// Drops, joints, channels and tanks. Each solved shape is checked against a balance of
+// Drops, joints, channels, tanks and foams. Each solved shape is checked against a balance of
 // forces, an exact shape or a reference solution.
 int verifyLearnWalkProblems(Shell &shell, Engine &engine, const QString &directory)
 {
-    return walkLessons(shell, engine, directory, {"inclined", "layers", "solder", "channel", "corner", "bubble", "vanes"});
+    return walkLessons(shell, engine, directory, {"inclined", "layers", "solder", "channel", "corner", "bubble", "vanes", "double", "foam", "spinning"});
 }

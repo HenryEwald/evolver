@@ -6523,6 +6523,22 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: not profiled. Probably the preview or the checks of the generated mesh, whose time grows faster than the number of facets.
 - Status: Observed
 
+### FIX-512: `solve` crashes the engine when `linear_metric` is on
+
+- Date: 2026-12-29
+- Build: bin/evolver.exe of the main checkout (2.70a), Windows
+- Kind: broken
+- Class: product
+- Origin: D-297 Task 65
+- Tried: `linear_metric; ring_settle; solve` on gui/tutorials/spinning/spinning.fe, at spin 0, 0.2 and 0.4, with `-x -p1`
+- Observed: the process ends with a segmentation fault (exit 139 or 127), before the first step or after the last one. Without linear_metric the same `solve` finishes. With it, `hessian`, `hessian_seek`, `saddle` and `eigenprobe` finish.
+- Expected: `solve` works or refuses with a message.
+- Error text: none
+- Workaround: `linear_metric off` before `solve`, or use hessian_seek.
+- Session: Claude Code, 2026-12-29 (Learn Task 65)
+- Triage: only the CLI was tried, on this one model and variants of it; look in src/solve.c for storage that the metric changes.
+- Status: Reproduced
+
 ### FIX-511: a tutorial walk can check a console step before the engine has done its work
 
 - Date: 2026-12-29

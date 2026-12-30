@@ -1,0 +1,286 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "double",
+  "title": "Two or more bubbles",
+  "summary": "Join two bubbles, measure the 120° junction, then change a volume and the tension of the shared film.",
+  "objective": "Check the junction where films meet, and predict how a shared film bends.",
+  "requires": "Start opens a practice pair of bubbles in the live session, replacing the current model.",
+  "result": "A double bubble checked by its area, its angles and its pressures.",
+  "category": "problem",
+  "group": "Films and foams",
+  "icon": "ev-problem-double",
+  "level": "intermediate",
+  "minutes": 10,
+  "skills": [
+    "measure-junction-angle",
+    "predict-shared-film"
+  ],
+  "tools": [
+    "evolve.consoleInput"
+  ],
+  "prerequisites": [
+    "evolve-first-run"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "model": "double.fe"
+  },
+  "modules": [
+    "settle",
+    "junction",
+    "why",
+    "bulge",
+    "unequal",
+    "angle",
+    "strong",
+    "recap"
+  ],
+  "library": {
+    "settle": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Let two bubbles settle",
+      "text": "Two bubbles of volume 1 share one film. They start as cubes. Type this line, which refines the mesh twice and iterates:\n\ng 5; r; g 5; r; g 40; V; u; g 40",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The run takes a few seconds."
+      ],
+      "manual": {
+        "page": "commands.htm#set",
+        "label": "the command language"
+      },
+      "try": {
+        "goal": "Two settled bubbles that share a film.",
+        "criteria": [
+          {
+            "label": "Total film area",
+            "value": "total_energy",
+            "wrong": "The area is {value}. The exact shape has 9.139: type the whole line.",
+            "equals": 9.13942,
+            "tolerance": 0.05,
+            "source": "Two spherical caps and a shared film that meet in a circle, with forces in balance there; the practice mesh is within 0.5%"
+          }
+        ]
+      },
+      "success": "The area is {value:total_energy|4}; the exact shape has 9.139. The shared film is flat, because the two bubbles are equal.",
+      "solution": "g 5; r; g 5; r; g 40; V; u; g 40"
+    },
+    "junction": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Measure the junction",
+      "text": "The shared film meets the two outer films along a ring. junction_angle() prints the angle between the outer films there. Measure it, refine, settle and measure again:\n\njunction_angle(); r; g 40; V; u; g 40; junction_angle()",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The run takes a few seconds.",
+        "If the estimate is still 0, the second measurement did not follow exactly one refinement. Start the tutorial again."
+      ],
+      "manual": {
+        "page": "single.htm#r",
+        "label": "refining"
+      },
+      "try": {
+        "goal": "The angle on two meshes, and its limit.",
+        "criteria": [
+          {
+            "label": "Estimated limit of the angle",
+            "value": "parameters[angle_limit].value",
+            "wrong": "The estimate is {value}°. It needs a measurement before and one after a single refinement: type the whole line on the settled bubbles.",
+            "equals": 120,
+            "tolerance": 1,
+            "source": "Three equal tensions balance at 120°"
+          },
+          {
+            "label": "Angle on the fine mesh",
+            "value": "parameters[outer_angle].value",
+            "wrong": "The angle on this mesh is {value}°. Settle the bubbles again after the refinement.",
+            "below": 124
+          }
+        ]
+      },
+      "success": "The fine mesh gives {value:parameters[outer_angle].value|4}°. Flat facets read the angle too large, and each refinement halves the error, so the readings head for {value:parameters[angle_limit].value|4}°.",
+      "solution": "junction_angle(); r; g 40; V; u; g 40; junction_angle()"
+    },
+    "why": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Why 120°?",
+      "text": "Every film here has the same tension, so each pulls on the ring with the same force.",
+      "quiz": {
+        "type": "single",
+        "question": "Why do the three films meet at 120°?",
+        "choices": [
+          {
+            "text": "Three equal pulls cancel only at equal angles.",
+            "correct": true
+          },
+          {
+            "text": "The mesh was built with that angle.",
+            "feedback": "It started as cubes, with right angles. The run changed them."
+          },
+          {
+            "text": "The two volumes are equal.",
+            "feedback": "Volumes set the size and the pressures. You will see that the angle stays when they differ."
+          }
+        ],
+        "explanation": "The same balance holds wherever three equal films meet, in any foam at rest."
+      }
+    },
+    "bulge": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Unequal bubbles",
+      "text": "Next, the second bubble shrinks to volume 0.5. A smaller bubble has a higher pressure.",
+      "quiz": {
+        "type": "single",
+        "question": "What does the shared film do?",
+        "choices": [
+          {
+            "text": "It bulges into the larger bubble.",
+            "correct": true
+          },
+          {
+            "text": "It stays flat.",
+            "feedback": "A film is flat only when the pressures on its two sides are equal."
+          },
+          {
+            "text": "It bulges into the smaller bubble.",
+            "feedback": "The higher pressure pushes the film away from itself. The smaller bubble has the higher pressure."
+          }
+        ],
+        "explanation": "The shared film curves just enough to hold the difference of the two pressures."
+      }
+    },
+    "unequal": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Shrink one bubble",
+      "text": "Type this line to give bubble 2 half the volume and settle again:\n\nset body[2] target 0.5; g 100; V; u; g 60",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The run takes a few seconds."
+      ],
+      "manual": {
+        "page": "commands.htm#set",
+        "label": "the set command"
+      },
+      "try": {
+        "goal": "Bubbles of volume 1 and 0.5 at rest.",
+        "criteria": [
+          {
+            "label": "Volume of bubble 2",
+            "value": "bodies[2].volume",
+            "wrong": "Bubble 2 has volume {value}. Set its target to 0.5 and iterate.",
+            "equals": 0.5,
+            "tolerance": 0.002
+          },
+          {
+            "label": "Total film area",
+            "value": "total_energy",
+            "wrong": "The area is {value}; the exact shape has 7.468. Run on.",
+            "equals": 7.46774,
+            "tolerance": 0.035,
+            "source": "Two spherical caps and a shared film that meet in a circle, with forces in balance there"
+          },
+          {
+            "label": "Pressure in bubble 1",
+            "value": "bodies[1].pressure",
+            "wrong": "The pressure is {value}; the exact shape has 3.108. Run on.",
+            "equals": 3.10835,
+            "tolerance": 0.05,
+            "source": "Two spherical caps and a shared film that meet in a circle, with forces in balance there"
+          },
+          {
+            "label": "Pressure in bubble 2",
+            "value": "bodies[2].pressure",
+            "wrong": "The pressure is {value}; the exact shape has 3.740. Run on.",
+            "equals": 3.74028,
+            "tolerance": 0.06,
+            "source": "Two spherical caps and a shared film that meet in a circle, with forces in balance there"
+          }
+        ]
+      },
+      "success": "Pressures: {value:bodies[1].pressure|3} in the large bubble, {value:bodies[2].pressure|3} in the small one. The shared film bulges into the large one, and the angle at the ring is still 120°.",
+      "solution": "set body[2] target 0.5; g 100; V; u; g 60"
+    },
+    "angle": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "A stronger shared film",
+      "text": "Now the shared film gets tension 1.2 while the outer films keep 1. The two outer films together must balance it: 2 cos(θ/2) = 1.2, where θ is the angle between them.",
+      "quiz": {
+        "type": "numeric",
+        "question": "What is θ, in degrees?",
+        "answer": 106.26,
+        "tolerance": 0.3,
+        "feedback": [
+          {
+            "value": 53.13,
+            "tolerance": 0.3,
+            "text": "That is θ/2. Double it."
+          },
+          {
+            "value": 120,
+            "tolerance": 0.5,
+            "text": "120° belongs to three equal tensions. Here cos(θ/2) = 0.6."
+          },
+          {
+            "value": 126.87,
+            "tolerance": 0.3,
+            "text": "That is the angle between the shared film and one outer film. θ is between the two outer films."
+          }
+        ],
+        "explanation": "cos(θ/2) = 0.6 gives θ/2 = 53.13°, so θ = 106.26°. The stronger film pulls the ring inward."
+      }
+    },
+    "strong": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Test your angle",
+      "text": "This line makes the volumes equal, sets the new tension on the shared film, and measures on two meshes:\n\nset body[2] target 1; set facet tension 1.2 where frontbody > 0 and backbody > 0; g 100; V; u; g 60; junction_angle(); r; g 60; junction_angle()",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The run takes a few seconds."
+      ],
+      "manual": {
+        "page": "commands.htm#set",
+        "label": "the set command"
+      },
+      "try": {
+        "goal": "The angle with a shared film of tension 1.2.",
+        "criteria": [
+          {
+            "label": "Estimated limit of the angle",
+            "value": "parameters[angle_limit].value",
+            "wrong": "The estimate is {value}°, and the balance gives 106.26°. Type the whole line, with both measurements.",
+            "equals": 106.2602,
+            "tolerance": 1,
+            "source": "2 cos(θ/2) = 1.2"
+          },
+          {
+            "label": "Total energy",
+            "value": "total_energy",
+            "wrong": "The energy is {value}; the exact shape has 9.324. Run on.",
+            "equals": 9.32431,
+            "tolerance": 0.03,
+            "source": "Two spherical caps and a shared film that meet in a circle, with forces in balance there; tension 1.2 on the shared film"
+          }
+        ]
+      },
+      "success": "The readings head for {value:parameters[angle_limit].value|4}°, close to your 106.26°. An angle at a junction tells you the ratio of the tensions.",
+      "solution": "set body[2] target 1; set facet tension 1.2 where frontbody > 0 and backbody > 0; g 100; V; u; g 60; junction_angle(); r; g 60; junction_angle()"
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Films in balance",
+      "text": "You checked 120° for equal films, saw a shared film bend towards the lower pressure, and changed the angle with a tension. Next, Periodic foam fills all of space with bubbles."
+    }
+  }
+}

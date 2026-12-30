@@ -116,6 +116,12 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/bubble/bubble.evfd
     tutorials/vanes/lesson.json
     tutorials/vanes/vanes.evfd
+    tutorials/double/lesson.json
+    tutorials/double/double.fe
+    tutorials/foam/lesson.json
+    tutorials/foam/foam.fe
+    tutorials/spinning/lesson.json
+    tutorials/spinning/spinning.fe
     tutorials/tank/lesson.json
     tutorials/tank/tank.evfd
     tutorials/catenoid/lesson.json
