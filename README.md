@@ -1,13 +1,11 @@
 # Surface Evolver 2.70a — Windows desktop edition
 
-**[Download the Windows beta (64-bit)](https://github.com/HenryEwald/evolver/releases/download/v2.70a-beta.1/SurfaceEvolver-2.70a-win64-setup.exe)**
-· [Latest stable installer](https://github.com/HenryEwald/evolver/releases/latest/download/SurfaceEvolver-2.70a-win64-setup.exe)
+**[Download the Windows beta (64-bit)](https://github.com/HenryEwald/evolver/releases/download/v2.70a-beta.2/SurfaceEvolver-2.70a-win64-setup.exe)**
 · [All releases](https://github.com/HenryEwald/evolver/releases)
 
-Choose **Beta 1** to try Learn. Choose **stable** for optional STEP and IGES
-import. Both installers use the same application folder and filename.
-Check the SHA-256 hash in the [beta release notes](https://github.com/HenryEwald/evolver/releases/tag/v2.70a-beta.1)
-before installing the beta.
+**Beta 2** is the current installer. It replaces Beta 1 in the same application folder.
+Check the SHA-256 hash in the [beta release notes](https://github.com/HenryEwald/evolver/releases/tag/v2.70a-beta.2)
+before installing it.
 
 Model soap films, liquid bridges and capillary surfaces in tanks and channels.
 Build a fluid model visually, edit its `.fe` datafile and watch the surface
@@ -25,8 +23,7 @@ You can run the same `.fe` datafiles in the classic command-line program.
    installer. The default per-user installation needs no administrator rights.
 2. Open **Surface Evolver** from the Start menu. Save any open work before
    starting the lesson. It replaces the active model with a practice copy of `cube.fe`.
-3. Choose **Help → Tutorials → Open Learn** and search for **First run in Evolve**.
-   On stable builds with the earlier menu, choose **Help → Tutorials → First run in Evolve**.
+3. Choose **Help → Learn** and search for **First run in Evolve**.
 4. Follow the coach through one iteration, then ten more. Watch the cube
    round out as energy falls and volume stays near its target. Open **History**
    to see the commands you ran.
@@ -36,11 +33,10 @@ Look under **Surface Evolver** in the Start menu for the **Desktop user guide**
 and **Surface Evolver manual**. You can open `.fe` models and `.dmp` snapshots
 from Windows Explorer.
 
-### Learn preview
+### Learn
 
-Beta 1 includes **35 tutorials** covering 20 tools, 7 problem types and
-8 troubleshooting guides. The [full tutorial plan](planning/gui/archive/2026-12-27-learn-design.md)
-targets 67. Press **Ctrl+Alt+G** to open Learn.
+Beta 2 includes **67 tutorials** covering 42 tools, 17 problem types and
+8 troubleshooting guides. Press **Ctrl+Alt+G** to open Learn.
 
 - **Find a lesson** by tool, problem, topic or symptom. Check the estimated
   time and difficulty, from Basic to Advanced. Eight short lessons replace
