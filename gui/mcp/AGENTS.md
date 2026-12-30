@@ -80,7 +80,10 @@ Use the existing ActionSpec registry rather than duplicating actions.
    it holds the limits and refuses files that can run other programs.
    `lesson_offer` (suite `mcpLessonOffer`, route `learn-agent`) shows it on a
    card. Only the user starts or saves it: a new control that starts a tutorial
-   must be added to `LessonOffer::guard`.
+   must be added to `LessonOffer::guard`. `doc/agent/tutorials.md` is the agent's
+   guide to these tools (90 lines at most); keep its example lesson valid, since
+   `mcpLessonDraft` checks it. What real agents did with it is in
+   `planning/gui/validation/learn/agent-trial.md`.
 10. Fix ledger: when an agent finds a tool, control or feature broken or
    unusable, it records it with `issue_record` (or by editing
    `planning/gui/fix-ledger.md` in the repository) instead of fixing it in

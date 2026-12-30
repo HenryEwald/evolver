@@ -2,7 +2,7 @@
 
 This is the working guide for lessons that ship with the program. Every field
 and event is described in [README.md](README.md). The design behind Learn is in
-`planning/gui/2026-12-27-learn-plan.md`; its appendix has the level, minutes,
+`planning/gui/archive/2026-12-27-learn-plan.md`; its appendix has the level, minutes,
 prerequisites and practice source of each planned lesson.
 
 ## Shape of a lesson

@@ -50,7 +50,7 @@ Other features:
 - **Analysis**: stability checks, critical-fill and critical-point search,
   parameter sweeps and regime maps, with results exported as tables and figures.
 - **CAD import**: bring container walls in from STEP or IGES files (OpenCASCADE).
-- **Learn** (Ctrl+Alt+G): one window to find the 17 guided tutorials, a quick
+- **Learn** (Ctrl+Alt+G): one window to find the 67 guided tutorials, a quick
   guide for each control and the manual, plus Collicott's fluid-mechanics notes
   in [`reference/collicott-guide/`](reference/collicott-guide/README.md).
 - **Checkpoints and recovery**: snapshots, crash recovery and a full command

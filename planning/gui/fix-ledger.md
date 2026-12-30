@@ -5943,7 +5943,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Expected: the wrapper starts, and a route that is registered twice is still an error.
 - Session: Claude Code, 2026-12-24 (fix-ledger relay, task 47)
 - Triage: reproduced
-- Status: Fixed | af63f977, [regression evidence checks](validation/fix-ledger/regression-evidence/checks.txt)
+- Seen again: 2026-12-30, branch claude/learn at d350b0ce, Claude Code (Learn Task 69). consistency.ps1 stops at the origin of FIX-469. FIX-473 has no Status line, which also fails tools/regression/tests.ps1. FIX-346 to FIX-349 and most entries from FIX-469 to FIX-512 have an Origin, Class or Status outside the allowed words.
+- Status: Reopened | first fixed in af63f977, [regression evidence checks](validation/fix-ledger/regression-evidence/checks.txt)
 
 ### FIX-445: With named quantities, a string facet with a front and a back body gives the front body no volume
 

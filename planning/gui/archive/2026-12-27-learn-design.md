@@ -1,6 +1,6 @@
 # Learn: tutorial system overhaul
 
-Status: mockup approved with changes, 2026-12-27. No product code has changed. The task cards are in the
+Status: built, 2026-12-30 (D-297). The mockup was approved with changes on 2026-12-27. The task cards are in the
 [implementation plan](2026-12-27-learn-plan.md).
 
 Answers that settled the design:

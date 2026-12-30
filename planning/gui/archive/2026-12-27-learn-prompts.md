@@ -16,9 +16,9 @@ Native Windows Qt desktop application with a C engine; not a web project.
 ## Controller prompt
 
 ```
-You coordinate planning/gui/2026-12-27-learn-plan.md. For task N:
+You coordinate planning/gui/archive/2026-12-27-learn-plan.md. For task N:
 1. Record BASE = git rev-parse HEAD.
-2. Run scripts/sdd/task-brief.ps1 -Task N -Plan planning/gui/2026-12-27-learn-plan.md -Workspace .sdd/learn
+2. Run scripts/sdd/task-brief.ps1 -Task N -Plan planning/gui/archive/2026-12-27-learn-plan.md -Workspace .sdd/learn
 3. Give the brief path to the implementer with the implementer prompt.
 4. When it reports, give BASE, HEAD and the brief to the reviewer.
 5. If the reviewer finds blocking issues, send them back once; a second
