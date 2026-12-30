@@ -1,5 +1,5 @@
 {
-  "format_version": 1,
+  "format_version": 3,
   "kind": "evolver-tutorial",
   "id": "evolve-predict",
   "title": "Predict, run, explain",
@@ -7,11 +7,20 @@
   "objective": "Reason about what an iteration and a refinement do to the total energy before you run them.",
   "requires": "Starting the lesson opens a practice copy of cube.fe in the live session, replacing the current model.",
   "result": "Two predictions checked against the engine's published energy, with an explanation of each result.",
+  "category": "tool",
+  "group": "Run and solve",
+  "icon": "message-circle-question",
+  "level": "basic",
+  "minutes": 8,
+  "skills": ["predict-energy"],
+  "tools": ["evolve.inspector", "evolve.run", "evolve.refine"],
+  "prerequisites": ["evolve-first-run"],
   "practice": {"model": "fixtures/cube.fe"},
   "modules": ["predict.read", "predict.run", "predict.refine", "common.json#search.find"],
   "library": {
     "predict.read": {
       "workspace": "Evolve",
+      "kind": "read",
       "title": "Where the energy is published",
       "text": "The Inspector shows the values the engine published after its last command, including the total energy. For this cube the energy is its surface area: 6 for a unit cube of volume 1.",
       "target": "evolve.inspector",
@@ -20,6 +29,7 @@
     },
     "predict.run": {
       "workspace": "Evolve",
+      "kind": "predict",
       "title": "Predict ten iterations",
       "text": "Choose what you expect, record it, then choose Run with the count at 10. The dock compares the energy the engine publishes before and after your run.",
       "complete": "prediction.explained",
@@ -44,6 +54,7 @@
     },
     "predict.refine": {
       "workspace": "Evolve",
+      "kind": "predict",
       "title": "Predict one refinement",
       "text": "Refine splits every triangle into four by adding edge midpoints. Record a prediction, then choose Refine (Ctrl+R).",
       "complete": "prediction.explained",

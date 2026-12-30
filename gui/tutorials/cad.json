@@ -1,0 +1,122 @@
+{
+  "category": "tool",
+  "format_version": 3,
+  "group": "Build geometry",
+  "icon": "download",
+  "id": "cad",
+  "kind": "evolver-tutorial",
+  "level": "intermediate",
+  "library": {
+    "start": {
+      "card": {
+        "placement": "below"
+      },
+      "complete": "continue",
+      "kind": "read",
+      "manual": {
+        "label": "CAD walls",
+        "page": "../gui/user-guide.html#importing-cad"
+      },
+      "target": "design.browser",
+      "text": "The drum drawing specifies a radius of 12 mm and a height of 36 mm. Import CAD accepts STEP and IGES with the optional component and STL directly. A reference lets you inspect the geometry before using it.",
+      "title": "Check the drawing",
+      "workspace": "Design"
+    },
+    "part": {
+      "card": {
+        "placement": "below"
+      },
+      "hints": [
+        "Look for drum.step in the practice folder. STEP requires the CAD import component."
+      ],
+      "kind": "try",
+      "manual": {
+        "label": "CAD walls",
+        "page": "../gui/user-guide.html#importing-cad"
+      },
+      "success": "The part appears under References. Apply ignores the reference itself.",
+      "target": "design.browser",
+      "text": "Choose File > Import CAD and open drum.step beside the practice design. The preview measures triangles, so its widths fall just short of the 24 mm diameter while the height reads 36 mm. Keep millimetres and the Z axis up, then accept the import.",
+      "title": "Import the drum in millimetres",
+      "try": {
+        "criteria": [
+          {
+            "equals": 1,
+            "label": "STEP references in mm",
+            "source": "drum.step, radius 12 mm and height 36 mm",
+            "tolerance": 0,
+            "value": "design:stepReferences",
+            "wrong": "Look for drum.step in the practice folder. STEP requires the CAD import component."
+          }
+        ],
+        "goal": "Import the drum in millimetres."
+      },
+      "workspace": "Design"
+    },
+    "wall": {
+      "card": {
+        "placement": "below"
+      },
+      "hints": [
+        "Use Convert body for the whole drum. Its circular sections share an axis."
+      ],
+      "kind": "try",
+      "manual": {
+        "label": "CAD walls",
+        "page": "../gui/user-guide.html#convert-body"
+      },
+      "success": "A profile revolved about the drum axis now supplies a wall. The reference remains available for comparison.",
+      "target": "design.browser",
+      "text": "Select drum.step under References and choose Convert body. Check that the proposal says Axisymmetric, then choose Apply in the dialog.",
+      "title": "Convert the reference to a wall",
+      "try": {
+        "criteria": [
+          {
+            "equals": 1,
+            "label": "Linked walls",
+            "source": "Design guide, Convert body",
+            "tolerance": 0,
+            "value": "design:convertedWalls",
+            "wrong": "Use Convert body for the whole drum. Its circular sections share an axis."
+          }
+        ],
+        "goal": "Convert the reference to a wall."
+      },
+      "workspace": "Design"
+    },
+    "recap": {
+      "kind": "recap",
+      "text": "You checked the units and converted a reference to a wall. Next, Import a cavity and find a leak checks a mesh for gaps.",
+      "title": "What you made"
+    }
+  },
+  "minutes": 8,
+  "modules": [
+    "start",
+    "part",
+    "wall",
+    "recap"
+  ],
+  "objective": "Check units and convert a reference into a wall.",
+  "practice": {
+    "design": "cavity/empty.evfd",
+    "files": [
+      "drum.step"
+    ]
+  },
+  "requires": "STEP needs the optional CAD import component. Start opens a practice copy in Design. You are asked first if you have unsaved edits. The live model stays unchanged.",
+  "result": "A revolved wall linked to the imported part.",
+  "runs_on": [
+    "practice"
+  ],
+  "skills": [
+    "convert-step"
+  ],
+  "summary": "Turn a STEP cylinder into a wall for a fluid design.",
+  "title": "Import STEP, IGES or STL walls",
+  "tools": [
+    "design.browser",
+    "design.import_cad",
+    "design.convert"
+  ]
+}

@@ -480,6 +480,7 @@ QWidget *EditorWorkspace::buildCentre()
         else if(!p.fixes.isEmpty() && p.fixes[0].second.isEmpty()) bottom->setCurrentWidget(engineText);
     };
     problems->fixRequested=[this](const Problem &p,int fix) { applyFix(currentIndex(),p,fix); };
+    problems->fixGuide=[this](const QString &message) { return fixGuide?fixGuide(message):std::function<void()>(); };
     bottom->addTab(problems,"Problems");
     references=new ReferencesPanel;
     references->activatedAt=[this](const QString &path,int line,int column) { jumpTo(path,line,column); };
@@ -646,6 +647,11 @@ int EditorWorkspace::indexOfPath(const QString &path) const
 bool EditorWorkspace::openChosenFile(const QString &path,QString *why)
 {
     REFRESH_PROBE("EditorWorkspace::openChosenFile");
+    // The window shows what a shared tutorial holds; it is no text to edit.
+    if(openModelFile && QFileInfo(path).suffix().compare("evtutorial",Qt::CaseInsensitive)==0) {
+        openModelFile(path,why);
+        return true;
+    }
     if(!openFile(path,why)) return false;
     if(openModelFile && QFileInfo(path).suffix().compare("fe",Qt::CaseInsensitive)==0) {
         // Keep the source available for repairs if the engine cannot load it.
@@ -1582,7 +1588,7 @@ void EditorWorkspace::ribbonAction(const QString &id)
     QString why;
     if(id=="editor.new") newDocument();
     else if(id=="editor.open") {
-        const QString path=QFileDialog::getOpenFileName(this,"Open in Editor",QString(),"Evolver files (*.fe *.cmd);;All files (*)");
+        const QString path=QFileDialog::getOpenFileName(this,"Open in Editor",QString(),"Evolver files (*.fe *.cmd);;Shared tutorials (*.evtutorial);;All files (*)");
         if(!path.isEmpty() && !openChosenFile(path,&why) && statusMessage) statusMessage(why);
     } else if(id=="editor.save" && editor) {
         if(!save(currentIndex(),&why) && statusMessage) statusMessage(why);
@@ -2532,7 +2538,8 @@ bool EditorWorkspace::quickFixAtCaret()
     for(const auto &p:docs[index].merged) {
         if(p.range.line<0 || line<p.range.line || line>p.range.endLine) continue;
         bool any=false; for(const auto &f:p.fixes) any=any || !f.second.isEmpty();
-        if(!any) continue;
+        const auto guide=fixGuide?fixGuide(p.message):std::function<void()>();
+        if(!any && !guide) continue;
         // Card D: the problem's text above its fixes.
         auto *text=new QLabel(p.message); text->setWordWrap(true); text->setMaximumWidth(420); text->setMinimumWidth(320);
         text->setContentsMargins(10,6,10,6); text->setObjectName("ideQuickFixText");
@@ -2543,6 +2550,7 @@ bool EditorWorkspace::quickFixAtCaret()
             const Problem copy=p;
             menu.addAction(QString::fromUtf8("💡 ")+p.fixes[f].first,this,[this,index,copy,f] { applyFix(index,copy,f); });
         }
+        if(guide) menu.addAction("Fix guide",this,guide);
     }
     if(menu.isEmpty()) { if(statusMessage) statusMessage("No quick fix on this line"); return false; }
     const long pos=editor->SendScintilla(QsciScintillaBase::SCI_GETCURRENTPOS);

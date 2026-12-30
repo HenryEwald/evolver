@@ -67,11 +67,14 @@ ProblemsPanel::ProblemsPanel(QWidget *parent) : QWidget(parent)
     });
     connect(view,&QTreeWidget::customContextMenuRequested,this,[this](const QPoint &at) {
         const int row=view->indexOfTopLevelItem(view->itemAt(at));
-        if(row<0 || row>=visible.size() || visible[row].fixes.isEmpty()) return;
-        QMenu menu; menu.setStyleSheet(menuStyleSheet(scheme==Theme::Scheme::Dark));
+        if(row<0 || row>=visible.size()) return;
         const Problem p=visible[row];
+        const auto guide=fixGuide?fixGuide(p.message):std::function<void()>();
+        if(p.fixes.isEmpty() && !guide) return;
+        QMenu menu; menu.setStyleSheet(menuStyleSheet(scheme==Theme::Scheme::Dark));
         for(int f=0;f<p.fixes.size();++f)
             menu.addAction(p.fixes[f].first,this,[this,p,f] { if(fixRequested) fixRequested(p,f); });
+        if(guide) menu.addAction("Fix guide",this,guide);
         menu.exec(view->viewport()->mapToGlobal(at));
     });
     l->addWidget(view,1);
@@ -110,7 +113,7 @@ void ProblemsPanel::refresh()
         item->setForeground(ColLocation,dim);
         item->setForeground(ColOrigin,dim);
         item->setForeground(ColFix,severityColour(scheme,LintInfo));
-        item->setToolTip(ColMessage,p.message);
+        item->setToolTip(ColMessage,fixGuide && fixGuide(p.message)?p.message+"\nRight-click for its fix guide.":p.message);
         if(!p.code.isEmpty()) item->setToolTip(ColOrigin,p.code);
     }
 }

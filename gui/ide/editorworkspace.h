@@ -173,6 +173,9 @@ public:
     PreviewOutcome previewOutcome(int index) const;        // of the current text, else ran=false
     bool applyFix(int index,const Problem &,int fix);      // a fix without edits opens Engine output
     bool quickFixAtCaret();                                 // Ctrl+.
+    // D-297 Task 24: opens the fix guide for a problem's message; empty when
+    // there is none. Problems and Ctrl+. list it.
+    std::function<std::function<void()>(const QString &message)> fixGuide;
     // Session diagnostics from Shell's engine; kept for the document whose
     // path the engine named (source_file).
     void sessionDiagnostic(const QString &severity,const QString &code,const QString &text,const QString &sourceFile,int line);

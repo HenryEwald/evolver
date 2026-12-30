@@ -28,10 +28,13 @@
 #include "tutorial/coach.h"
 #include "tutorial/lessonmap.h"
 #include "tutorial/player.h"
+#include "learn/learnwindow.h"
+#include "learn/progress.h"
 #include "verifycapture.h"
 #include "verify_workspacecommon.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
+#include "ide/renamepreview.h"
 #include "tutorial/exerciseview.h"
 #include "assist/assisthostimpl.h"
 #include "help/controlhelp.h"
@@ -42,6 +45,9 @@
 #include <QJsonDocument>
 #include <QTabWidget>
 #include <QComboBox>
+#include <QCheckBox>
+#include <QSpinBox>
+#include <QAction>
 #include <QApplication>
 #include <QDir>
 #include <QDockWidget>
@@ -523,6 +529,8 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
               "tutorial_state reads the lesson, step 2 (quiz), its prompt and options: " + state.summary);
         check(!dumped.contains("correct") && !dumped.contains("Step is go 1") && !dumped.contains("That is Run"),
               "tutorial_state leaves out the answer, the explanation and the choice feedback");
+        check(assist->runningTutorial() == "coach-quiz" && assist->tutorialLibrary() == player->practiceRoot + "/library",
+              "the Learn resources know the running lesson and the folder of the user's tutorials");
         check(!player->agentGuard({}, "tutorialQuizChoice_1").isEmpty() && !stubAct("global.tutorialCardPrimary").isEmpty(),
               "ui_act refuses a quiz choice and the card's Check");
         const bool before = player->session().help(1).shown;
@@ -605,6 +613,7 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
               .arg(player->session().help(2).attempts).arg(player->session().help(3).attempts));
     QTest::mouseClick(primary, Qt::LeftButton);
     check(wait([&] { return player->session().state() == Tutorial::Session::State::Finished; }, 2000), "the last quiz finishes the lesson");
+    check(assist->runningTutorial().isEmpty(), "a finished lesson no longer counts as running");
     const QString recap = card->textLabel()->text();
     note("recap: " + QString(recap).replace("<br>", " | "));
     // D-258 Task 17: tutorial_note marked the single quiz with help.
@@ -686,6 +695,174 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
               "Show target restores the drawer and selects Problems");
         player->close();
         if (bottom) bottom->show();
+    }
+    // D-297 Task 4: catalog controls as targets, and target.changed.
+    {
+        WorkspaceEvidence::userSwitch(shell, 0);
+        const QString path = out.filePath("controls.json");
+        QFile f(path);
+        if (f.open(QIODevice::WriteOnly)) {
+            f.write(R"({"format_version":3,"id":"verify-controls","title":"Controls",
+              "modules":["list","tick","number","press","mesh"],"library":{
+                "list":{"kind":"action","workspace":"Evolve","target":"control:evolve.displayLabels","title":"List","text":"Choose labels.","complete":"target.changed"},
+                "tick":{"kind":"action","workspace":"Evolve","target":"control:evolve.solverConjGradBox","title":"Tick","text":"Tick the box.","complete":"target.changed"},
+                "number":{"kind":"action","workspace":"Evolve","target":"control:evolve.solverRunCount","title":"Number","text":"Set the count.","complete":"target.changed"},
+                "press":{"kind":"action","workspace":"Evolve","target":"control:evolve.refine","title":"Press","text":"Refine.","complete":"target.activated"},
+                "mesh":{"kind":"read","workspace":"Design","target":"control:design.designMeshOrder","title":"Mesh","text":"Find the order."}
+              }})");
+            f.close();
+        }
+        for (auto *d : shell.findChildren<QDockWidget *>())
+            if (d->objectName() == "displayPanel" || d->objectName() == "evolution") d->hide();
+        check(shell.openTutorial(path, &why), "a lesson with control: targets opens: " + why);
+        QTest::mouseClick(primary, Qt::LeftButton);
+        wait(settled);
+        auto reveal = [&](const QString &id) {
+            rest();
+            if (primary->text() == "Show target") QTest::mouseClick(primary, Qt::LeftButton);
+            const bool shown = wait([&] { return player->targetRect(id).isValid(); }, 5000);
+            rest();
+            QTest::qWait(200);   // the watch follows a rebuilt panel
+            return shown;
+        };
+        auto at = [&](int index) { return player->session().current() == index; };
+        auto reached = [&](int index) { return wait([&] { return at(index); }, 3000); };
+
+        check(reveal("control:evolve.displayLabels"), "Show target opens the closed Display panel and scrolls to the list");
+        auto *list = qobject_cast<QComboBox *>(player->resolve("control:evolve.displayLabels"));
+        check(list && player->ringTarget().isValid() && list->count() == 2, "the list is ringed");
+        check(!player->agentGuard("evolve.displayLabels", "displayLabels").isEmpty() && !player->agentGuard({}, "displayLabels").isEmpty()
+                  && player->agentGuard("evolve.solverRunCount", "solverRunCount").isEmpty(),
+              "an agent may not operate the control the step asks for, but may operate another");
+        if (list) {
+            list->setCurrentIndex(1);
+            QTest::qWait(200);
+            check(at(0), "a list changed by code does not count");
+            list->setFocus();
+            QTest::keyClick(list, Qt::Key_Up);
+            check(reached(1), "a choice in the list completes the step");
+            list->setCurrentIndex(0);
+        }
+
+        check(reveal("control:evolve.solverConjGradBox"), "Show target opens the closed Evolution panel at the tick box");
+        auto *tick = qobject_cast<QCheckBox *>(player->resolve("control:evolve.solverConjGradBox"));
+        check(tick && tick->isEnabled(), "the tick box is ringed");
+        if (tick) {
+            const bool before = tick->isChecked();
+            tick->setChecked(!before);
+            tick->setChecked(before);
+            QTest::qWait(200);
+            check(at(1), "a tick set by code does not count");
+            tick->click();
+            check(reached(2), "a click on the tick box completes the step");
+            wait(settled);
+            if (tick->isChecked() != before) tick->click();
+            wait(settled);
+        }
+
+        check(reveal("control:evolve.solverRunCount"), "Show target shows the number field");
+        auto *number = qobject_cast<QSpinBox *>(player->resolve("control:evolve.solverRunCount"));
+        check(number != nullptr, "the number field is ringed");
+        if (number) {
+            const int before = number->value();
+            shell.setFocus();
+            number->setValue(before + 3);
+            QTest::qWait(200);
+            number->setFocus();
+            QTest::keyClick(number, Qt::Key_Return);
+            QTest::qWait(200);
+            check(at(2), "a number set by code, then Enter, does not count");
+            number->selectAll();
+            QTest::keyClicks(number, QString::number(before + 5));
+            QTest::qWait(200);
+            check(at(2), "typing alone does not commit the number");
+            QTest::keyClick(number, Qt::Key_Return);
+            check(reached(3), "Enter on a new number completes the step");
+            number->setValue(before);
+        }
+
+        auto *refine = shell.findChild<QAction *>("refineAction");
+        check(refine && at(3), "the press step waits for Refine");
+        if (refine) refine->trigger();
+        check(reached(4), "the command itself completes a control: step on target.activated");
+        wait(settled);
+        if (shell.designMeshDock) shell.designMeshDock->hide();
+        rest();
+        if (primary->text().startsWith("Go to Design")) QTest::mouseClick(primary, Qt::LeftButton);
+        QTest::qWait(600);
+        if (shell.designMeshDock) shell.designMeshDock->hide();
+        QTest::qWait(300);
+        check(reveal("control:design.designMeshOrder"), "Show target finds the Design panel that builds the control");
+        note("mesh order at " + rect(player->targetRect("control:design.designMeshOrder")));
+        Verify::captureWindow(&shell, out, "control-target");
+        player->close();
+    }
+    // D-297 Task 5: live values, and a control in a closed dialog.
+    {
+        WorkspaceEvidence::userSwitch(shell, 1);
+        const QString path = out.filePath("values.json");
+        QFile f(path);
+        if (f.open(QIODevice::WriteOnly)) {
+            f.write(R"({"format_version":3,"id":"verify-values","title":"Values","practice":{"model":":/tutorials/fixtures/cube.fe"},
+              "modules":["dialog","live"],"library":{
+                "dialog":{"kind":"action","workspace":"Editor","target":"control:editor.ideRenameName","title":"Rename","text":"Type a name.",
+                          "complete":"target.changed","success":"The energy was {value:total_energy|4}."},
+                "live":{"kind":"read","workspace":"Evolve","title":"Live","text":"E = {value:total_energy}, E = {value:total_energy|4}, {value:nothing_here}."}
+              }})");
+            f.close();
+        }
+        check(shell.openTutorial(path, &why), "a lesson with live values opens: " + why);
+        QTest::mouseClick(primary, Qt::LeftButton);
+        wait(settled);
+        rest();
+        if (primary->text().startsWith("Go to Editor")) QTest::mouseClick(primary, Qt::LeftButton);
+        auto *reach = card->findChild<QLabel *>("coachReach");
+        auto *rename = shell.editorWorkspace ? shell.editorWorkspace->renamePreview() : nullptr;
+        const auto *entry = Help::find("editor.ideRenameName");
+        check(reach && wait([&] { return reach->isVisible(); }, 3000), "a control in a closed dialog shows the How to reach it line");
+        if (reach && rename && entry) {
+            check(reach->text().contains("How to reach it") && reach->text().contains("Editor &gt; Rename preview")
+                      && reach->text().contains(entry->how.toHtmlEscaped()),
+                  "the line names the dialog and gives the catalog's text: " + reach->text());
+            check(primary->text() == "Next" && !primary->isEnabled() && wait([&] { return player->ringTarget().isNull(); }, 3000),
+                  "the card offers no Show target that cannot work: " + primary->text() + ", ring " + rect(player->ringTarget()));
+            Verify::captureWindow(&shell, out, "how-to-reach");
+            rename->showPlan("Rename", "angle", true);
+            auto ringed = [&] {
+                auto *layer = player->floatingCoach();
+                return layer && layer->isVisible() && layer->window() == rename && !layer->primary().isNull();
+            };
+            check(wait(ringed, 3000) && wait([&] { return !reach->isVisible(); }, 3000), "the control is ringed once the dialog opens, and the line goes");
+            check(primary->text() == "Next", "the step stays as it was: " + primary->text());
+            Verify::captureWindow(rename, out, "how-to-reach-dialog");
+            rename->reject();
+            check(wait([&] { return reach->isVisible(); }, 3000), "the line returns when the dialog closes");
+            rename->showPlan("Rename", "angle", true);
+            wait(ringed, 3000);
+            QTest::qWait(200);
+            QTest::keyClicks(rename->nameEdit(), "theta");
+            QTest::keyClick(rename->nameEdit(), Qt::Key_Tab);
+            check(wait([&] { return player->session().current() == 1; }, 3000), "a new name in the dialog completes the step");
+            rename->reject();
+        }
+        rest();
+        if (primary->text().startsWith("Go to Evolve")) QTest::mouseClick(primary, Qt::LeftButton);
+        wait(settled);
+        rest();
+        auto energyText = [&] { return engine.stateValues.value("total_energy").toVariant().toString(); };
+        auto energy = [&] { return energyText().toDouble(); };
+        auto shows = [&] {
+            return card->textLabel()->text() == QString("E = %1, E = %2, not available.")
+                .arg(energyText(), QString::number(energy(), 'f', 3));
+        };
+        const double first = energy();
+        check(shows(), "the step shows the published energy: " + card->textLabel()->text());
+        check(player->feedback() == QString("The energy was %1.").arg(first, 0, 'f', 3), "the success text shows it too: " + player->feedback());
+        if (auto *step = shell.findChild<QAction *>("stepAction")) step->trigger();
+        check(wait([&] { return settled() && energy() != first; }) && wait(shows, 3000),
+              "the text follows the next published state: " + card->textLabel()->text());
+        Verify::captureWindow(&shell, out, "live-values");
+        player->close();
     }
     // design.parameter:NAME on the tube fixture (template 17), after the learner selects AR in the browser.
     {
@@ -1065,6 +1242,76 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
     check(card->textLabel()->text().contains("Lower the energy — with help, after 2 retries"),
           "the recap marks the retried try");
     QTest::mouseClick(primary, Qt::LeftButton);
+
+    // ---- D-297 Task 23: known steps, and what comes next ------------------------
+    {
+        const QString path = out.filePath("known.json");
+        QFile f(path);
+        if (f.open(QIODevice::WriteOnly)) {
+            f.write(R"({"format_version":3,"id":"verify-known","title":"Known","skills":["search-actions"],
+              "modules":["one","group","last"],"library":{
+                "one":{"kind":"read","title":"One","text":"x","skip_if":["run-iterations"]},
+                "group":{"skip_if":["predict-energy"],"steps":[
+                  {"id":"a","kind":"read","workspace":"Editor","title":"A","text":"x"},{"id":"b","kind":"read","title":"B","text":"x"}]},
+                "last":{"kind":"read","title":"Last","text":"x","skill":"switch-workspaces","skip_if":["run-iterations"]}
+              }})");
+            f.close();
+        }
+        auto &skills = Learn::progress();
+        for (const char *s : {"run-iterations", "predict-energy", "search-actions", "switch-workspaces"}) skills.forget(s);
+        auto button = [&](const char *name) {
+            auto *b = card->findChild<QPushButton *>(name);
+            return b && b->isVisible() ? b : nullptr;
+        };
+        auto at = [&](int step) { return player->session().state() == Tutorial::Session::State::Active && player->session().current() == step; };
+        auto click = [&](QPushButton *b) {
+            if (!b) return false;
+            QTest::mouseClick(b, Qt::LeftButton);
+            QTest::qWait(50);
+            return true;
+        };
+        auto begin = [&] { return shell.openTutorial(path, &why) && click(primary) && at(0); };
+        check(begin() && !button("coachSkip") && primary->text() == "Next", "an unknown skill offers no Skip: " + why);
+        player->close();
+        skills.learn("run-iterations", "verify");
+        skills.learn("predict-energy", "verify");
+        check(begin() && button("coachSkip") && card->feedbackText().contains("You already know this") && primary->text() == "Do it anyway",
+              "a known step says so and offers Skip and Do it anyway: " + card->feedbackText());
+        Verify::captureWindow(&shell, out, "known-step");
+        check(click(button("coachSkip")) && at(1) && player->session().skipped(0) && !player->session().completed(0), "Skip passes the step, not done");
+        check(button("coachSkip") && card->feedbackText().contains("2 steps") && primary->text() == "Do it anyway",
+              "a known group is offered as a whole, before any change of workspace: " + card->feedbackText());
+        check(click(button("coachSkip")) && at(3) && player->session().skipped(1) && player->session().skipped(2), "Skip passes the whole group");
+        check(click(primary) && at(3) && !button("coachSkip") && primary->text() == "Finish", "Do it anyway shows the step as usual");
+        check(click(primary) && player->session().state() == Tutorial::Session::State::Finished, "and it completes as usual");
+        const QString recap = card->textLabel()->text();
+        check(recap.contains("One — skipped, known") && recap.contains("Last — independently") && recap.contains("3 skipped, known"),
+              "the last card says skipped, known: " + recap);
+        check(recap.contains("Skills from this tutorial") && recap.contains("switch between them") && recap.contains("find any operation by name")
+                  && !recap.contains("predict how") && skills.knows("switch-workspaces"), "it names the skills shown, not the skipped ones");
+        const auto *next = Learn::bundled().after("verify-known", skills.finishedIds());
+        check(next && button("coachNextLesson") && button("coachNextLesson")->text().contains(QString(next->title).replace('&', "&&")) && button("coachBackToLearn"),
+              "it offers the next tutorial and Back to Learn");
+        Verify::captureWindow(&shell, out, "last-card-next");
+        const QString nextId = next ? next->id : QString();
+        check(click(button("coachNextLesson")) && !player->active() && wait([&] { return shell.learnWindow && shell.learnWindow->isVisible(); }, 3000)
+                  && shell.learnWindow->currentId() == nextId, "Next opens Learn at that tutorial: " + nextId);
+        if (shell.learnWindow) shell.learnWindow->close();
+        // The Tutorial panel offers the same.
+        player->setPresentation("panel");
+        check(shell.openTutorial(path, &why) && player->start(), "the lesson opens in the Tutorial panel");
+        auto *skip = shell.findChild<QPushButton *>("tutorialContextButton"), *anyway = shell.findChild<QPushButton *>("tutorialSkipAnyway");
+        auto *goOn = shell.findChild<QPushButton *>("tutorialContinue");
+        check(skip && anyway && goOn && !skip->isHidden() && skip->text() == "Skip" && !anyway->isHidden() && goOn->isHidden(), "the panel offers Skip and Do it anyway");
+        if (skip) skip->click();
+        check(at(1), "the panel's Skip passes the step");
+        if (anyway) anyway->click();
+        check(at(1) && anyway && anyway->isHidden() && player->skipOffer() == 0, "the panel's Do it anyway keeps the step");
+        player->close();
+        player->setPresentation("coach");
+        for (const char *s : {"run-iterations", "predict-energy", "search-actions", "switch-workspaces"}) skills.forget(s);
+        skills.reset("verify-known");
+    }
 
     log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return passed ? 0 : 1;

@@ -1,0 +1,27 @@
+{
+  "lesson": "walk-harness",
+  "steps": {
+    "quiz.one": {
+      "do": [{"answer": "It keeps its volume."}]
+    },
+    "quiz.many": {
+      "do": [{"answer": ["The area falls.", "The mesh is unchanged."]}]
+    },
+    "quiz.number": {
+      "do": [{"answer": "6"}]
+    },
+    "try.run": {
+      "before": [
+        {"console": "go 1"},
+        {"wait": "engine.stepSucceeded", "seconds": 20}
+      ],
+      "do": [
+        {"act": "evolve.runCount", "value": 20},
+        {"act": "evolve.run"},
+        {"wait": "engine.runSucceeded", "seconds": 60},
+        {"act": "evolve.runCount", "value": 10}
+      ],
+      "expect": {"bodies[1].volume": {"equals": 1, "tolerance": 0.001}}
+    }
+  }
+}

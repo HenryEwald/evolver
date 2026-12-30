@@ -122,7 +122,9 @@ void ResearchPanel::action(const QString &id)
         auto dialog=new QDialog(&shell);dialog->setObjectName("researchFiguresDialog");dialog->setAttribute(Qt::WA_DeleteOnClose);dialog->setWindowTitle("Figures — "+selectedTarget());auto layout=new QVBoxLayout(dialog);layout->addWidget(new FiguresPanel(shell,root,selectedTarget()));auto close=new QDialogButtonBox(QDialogButtonBox::Close);Theme::styleButtonBox(close);layout->addWidget(close);connect(close,&QDialogButtonBox::rejected,dialog,&QDialog::reject);dialog->resize(1100,760);dialog->open();return;
     }
     if(id=="research.open"||id=="research.new") {
-        const auto chosen=QFileDialog::getExistingDirectory(this,id=="research.new"?"New research project in empty folder":"Open research project",root);if(chosen.isEmpty())return;
+        // Before a project is open, start beside the open design.
+        const auto from=root.isEmpty()&&!shell.designPath.isEmpty()?QFileInfo(shell.designPath).absolutePath():root;
+        const auto chosen=chooseFolder?chooseFolder():QFileDialog::getExistingDirectory(this,id=="research.new"?"New research project in empty folder":"Open research project",from);if(chosen.isEmpty())return;
         if(id=="research.new") {
             if(!QDir(chosen).entryList(QDir::AllEntries|QDir::NoDotAndDotDot|QDir::Hidden).isEmpty()){message->setText("Choose an empty folder for a new project.");return;}
             Mcp::Policy policy;policy.addRoot(chosen,true);Mcp::EnginePool pool(QString(),chosen,policy);Mcp::SessionManager sessions(pool,policy,chosen);Mcp::ToolRegistry tools;Mcp::ResourceRegistry resources;Mcp::registerResearchTools(tools,resources,sessions);

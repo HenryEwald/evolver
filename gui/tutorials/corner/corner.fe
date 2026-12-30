@@ -1,0 +1,256 @@
+// corner.fe, practice design of the tutorial Liquid in a corner
+
+read
+// The tube has three walls, and its corners are at (0, 2) and (-+sqrt(3), -1).
+// Each end of the liquid meets a corner in one point of its contact line. These
+// constraints keep that point on the corner, free to move along the tube.
+define constraint top_x formula: x = 0
+define constraint top_y formula: y = 2
+define constraint left_x formula: x = -sqrt(3)
+define constraint right_x formula: x = sqrt(3)
+define constraint base_y formula: y = -1
+
+foreach vertex vv where vv.on_constraint 1 and vv.x^2 + (vv.y - 2)^2 < 1e-6 do {
+  unset vv constraint 1; set vv constraint top_x; set vv constraint top_y;
+}
+foreach vertex vv where vv.on_constraint 1 and (vv.x + sqrt(3))^2 + (vv.y + 1)^2 < 1e-6 do {
+  unset vv constraint 1; set vv constraint left_x; set vv constraint base_y;
+}
+foreach vertex vv where vv.on_constraint 1 and (vv.x - sqrt(3))^2 + (vv.y + 1)^2 < 1e-6 do {
+  unset vv constraint 1; set vv constraint right_x; set vv constraint base_y;
+}
+
+// corner_reach: how far the liquid in the corners is ahead of the middle of its
+// surface, at the upper end. finger_before is the reading before this one.
+finger_length := 0;
+finger_before := 0;
+procedure corner_reach ( ) {
+  finger_before := finger_length;
+  finger_length := max(vertex, z) - min(vertex where z > 0, z);
+  printf "finger_length %.3f  before %.3f  energy %.4f\n", finger_length, finger_before, total_energy;
+}
+
+// run_on: 200 iterations, with the mesh tidied every 50.
+run_on := {
+  { u; V; g 50; } 4;
+}
+
+/* evolver-design 1
+{
+    "angles": [
+        {
+            "degrees": "th",
+            "fluid": "2b1c8359-0829-4029-bd76-1ec014d13af4",
+            "wall": "c6156353-7ec3-4292-a0ab-2f04dbb33e3a"
+        }
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "extent": "infinite",
+                "tube": "inside"
+            },
+            "distance": "4",
+            "fluid": "",
+            "gas_model": "fixed_volume",
+            "id": "c6156353-7ec3-4292-a0ab-2f04dbb33e3a",
+            "kind": "extrude",
+            "mesh_length": "",
+            "name": "Tube",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "122b90bf-a4c7-4c76-85ab-42a33e7c3060",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "host": "c6156353-7ec3-4292-a0ab-2f04dbb33e3a",
+                "shape": "plug",
+                "volume": "24"
+            },
+            "distance": "",
+            "fluid": "2b1c8359-0829-4029-bd76-1ec014d13af4",
+            "gas_model": "fixed_volume",
+            "id": "db2c1be8-738d-44ef-adf8-641b4f3f2f59",
+            "kind": "fluid_shape",
+            "mesh_length": "",
+            "name": "Plug",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "0",
+            "id": "3e707113-9ace-49e6-b4b0-67b14e7292ed",
+            "name": "Air",
+            "source": "Dimensionless practice value",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "1",
+            "id": "2b1c8359-0829-4029-bd76-1ec014d13af4",
+            "name": "Liquid",
+            "source": "Dimensionless practice value",
+            "tension": "1"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "bond": "0",
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": false,
+        "magnitude": "9.80665"
+    },
+    "id": "13a0771c-657e-54dd-a353-cce64b3c6d89",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.4"
+    },
+    "name": "Liquid in a corner",
+    "parameters": [
+        {
+            "expression": "75",
+            "id": "2adb522f-2086-4c26-995d-fb57075dcb1d",
+            "name": "th",
+            "runtime": true
+        }
+    ],
+    "sketches": [
+        {
+            "constraints": [
+                {
+                    "expression": "1.224646799147353e-16,1.9999999999999996",
+                    "id": 0,
+                    "kind": "fixed",
+                    "refs": [
+                        0
+                    ]
+                },
+                {
+                    "expression": "-1.7320508075688772,-0.99999999999999922",
+                    "id": 1,
+                    "kind": "fixed",
+                    "refs": [
+                        1
+                    ]
+                },
+                {
+                    "expression": "1.7320508075688763,-1.0000000000000007",
+                    "id": 2,
+                    "kind": "fixed",
+                    "refs": [
+                        2
+                    ]
+                }
+            ],
+            "entities": [
+                {
+                    "a": 0,
+                    "b": 1,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 0,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 1,
+                    "b": 2,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 1,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 2,
+                    "b": 0,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 2,
+                    "kind": "line",
+                    "radius": 0
+                }
+            ],
+            "face_feature": "",
+            "face_index": -1,
+            "id": "122b90bf-a4c7-4c76-85ab-42a33e7c3060",
+            "name": "Tube profile",
+            "offset": "0",
+            "plane": "xy",
+            "points": [
+                {
+                    "id": 0,
+                    "x": 1.224646799147353e-16,
+                    "y": 1.9999999999999996
+                },
+                {
+                    "id": 1,
+                    "x": -1.7320508075688772,
+                    "y": -0.9999999999999992
+                },
+                {
+                    "id": 2,
+                    "x": 1.7320508075688763,
+                    "y": -1.0000000000000007
+                }
+            ]
+        }
+    ],
+    "study": {
+        "iterations": 20,
+        "refinements": 0,
+        "solver": "newton",
+        "tolerance": "1e-7"
+    },
+    "tensions": [],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "system": "dimensionless",
+        "tension": "mN/m"
+    }
+}
+*/

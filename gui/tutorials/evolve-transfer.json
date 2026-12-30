@@ -1,5 +1,5 @@
 {
-  "format_version": 1,
+  "format_version": 3,
   "kind": "evolver-tutorial",
   "id": "evolve-transfer",
   "title": "Refine and run on your own",
@@ -7,6 +7,14 @@
   "objective": "Load, refine and evolve a surface without step-by-step labels.",
   "requires": "Starting the lesson opens a practice copy of cube.fe in the live session, replacing the current model.",
   "result": "A refined cube evolved twice: once guided and once on your own.",
+  "category": "tool",
+  "group": "Run and solve",
+  "icon": "grid-3x3",
+  "level": "basic",
+  "minutes": 8,
+  "skills": ["refine-and-run"],
+  "tools": ["evolve.refine", "evolve.run"],
+  "prerequisites": ["evolve-first-run"],
   "practice": {"model": "fixtures/cube.fe"},
   "modules": ["transfer.guided", "transfer.challenge"],
   "library": {
@@ -16,6 +24,7 @@
         {
           "id": "refine",
           "workspace": "Evolve",
+          "kind": "action",
           "title": "Refine once",
           "text": "Choose Refine to split every triangle into four.",
           "target": "evolve.refine",
@@ -27,6 +36,7 @@
         {
           "id": "run",
           "workspace": "Evolve",
+          "kind": "action",
           "title": "Run ten iterations",
           "text": "Leave the count at 10 and choose Run.",
           "target": "evolve.run",
@@ -42,6 +52,7 @@
     },
     "transfer.challenge": {
       "workspace": "Evolve",
+      "kind": "challenge",
       "title": "Now on your own",
       "text": "Start from a fresh cube: open the practice cube again, refine it once, and run ten iterations. Nothing is highlighted; ask for a hint if you need one.",
       "complete": "challenge.completed",

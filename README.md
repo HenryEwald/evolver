@@ -39,7 +39,7 @@ from Windows Explorer.
 ### Learn preview
 
 Beta 1 includes **35 tutorials** covering 20 tools, 7 problem types and
-8 troubleshooting guides. The [full tutorial plan](planning/gui/2026-12-27-learn-design.md)
+8 troubleshooting guides. The [full tutorial plan](planning/gui/archive/2026-12-27-learn-design.md)
 targets 67. Press **Ctrl+Alt+G** to open Learn.
 
 - **Find a lesson** by tool, problem, topic or symptom. Check the estimated
@@ -80,7 +80,8 @@ Three workspaces share one engine and one live model.
   tank rings, double bubbles, vane tanks, capillary channels and more.
 - **Analysis**: stability checks, critical-fill and critical-point search,
   parameter sweeps and regime maps, with results exported as tables and figures.
-- **CAD import** is available in the stable installer for STEP and IGES files.
+- **CAD import** for STEP and IGES files is available in builds made with
+  OpenCASCADE. The beta installer leaves it out.
 - [Collicott's fluid-mechanics notes](reference/collicott-guide/README.md)
   cover wetting, gravity and stability in capillary models.
 - **Checkpoints and recovery**: snapshots, crash recovery and a full command

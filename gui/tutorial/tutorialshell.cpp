@@ -1,10 +1,13 @@
 // Guided tutorials: the shell side (Help > Tutorials and the player's host).
 // The player reaches the window only through these callbacks; a practice
 // model is opened through Shell::openModel, the same route as File > Open.
+#include "criticalpanel.h"
 #include "shell.h"
 #include "../appsettings.h"
 #include "../settings/settingsstore.h"
 #include "tutorial/player.h"
+#include "learn/index.h"
+#include "learn/learnwindow.h"
 #include "assist/chatpanel.h"
 #include "tutorial/catalogview.h"
 #include "tutorial/designvalue.h"
@@ -13,6 +16,8 @@
 #include "engine.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
+#include "fluid/designcommands.h"
+#include "fluid/datafilepanel.h"
 #include "fluid/gizmo.h"
 #include "workspacebar.h"
 #include "viewport.h"
@@ -32,8 +37,27 @@
 #include <QSignalBlocker>
 #include <QStatusBar>
 #include <QTabWidget>
+#include <QTimer>
 #include <QTreeWidget>
 #include <algorithm>
+
+namespace {
+QByteArray documentBytes(const Fluid::FluidDesign &d) { return d.serialize() + '\0' + d.userText; }
+} // namespace
+
+std::optional<QByteArray> Shell::designBytesAt(int index) const
+{
+    if (index == designUndo.index()) return documentBytes(design);
+    if (index < 0 || index > designUndo.count()) return std::nullopt;
+    // What the command after the position began from, or what the last one left.
+    // An agent's plan is one macro command that holds the edits.
+    const bool last = index == designUndo.count();
+    const QUndoCommand *command = designUndo.command(last ? index - 1 : index);
+    while (command && command->childCount() > 0) command = command->child(last ? command->childCount() - 1 : 0);
+    const auto *edit = dynamic_cast<const SetDesignCommand *>(command);
+    if (!edit) return std::nullopt;
+    return documentBytes(last ? edit->documentAfter() : edit->documentBefore());
+}
 
 void Shell::buildTutorials(QMenu *help)
 {
@@ -58,6 +82,63 @@ void Shell::buildTutorials(QMenu *help)
         if (workspace() != Workspace::Evolve) selectWorkspace(Workspace::Evolve, WorkspaceReason::Programmatic);
         return openModel(path, "Tutorial practice");
     };
+    // D-297 Task 21: a tutorial on the user's own model. Both are the
+    // Checkpoints panel's own operations; `done` always comes in a later turn.
+    host.modelName = [this] { return modelOriginText(); };
+    host.modelInstance = [this] {
+        return engine ? engine->session + ':' + QString::number(engine->stateGeneration) : QString();
+    };
+    using Done = std::function<void(bool, const QString &)>;
+    auto later = [this](const Done &done) -> Done {
+        return [this, done](bool ok, const QString &text) { QTimer::singleShot(0, this, [done, ok, text] { done(ok, text); }); };
+    };
+    host.saveCheckpoint = [this, later](const QString &label, const Done &done) {
+        QString why;
+        if (beginCheckpoint(label, false, &why)) pendingCheckpoint.done = later(done);
+        else later(done)(false, why);
+    };
+    host.restoreCheckpoint = [this, later](const QString &manifest, const Done &done) {
+        QString why;
+        if (!beginRestore(manifest, &why)) later(done)(false, why);
+        else if (restorePending) pendingRestore.done = later(done);
+        else later(done)(restoreReport.loaded && restoreReport.withinFidelity, restoreReport.note);
+    };
+    // D-297 Task 22: a tutorial on the user's own design goes back through the
+    // Design history. The bytes prove that the position still holds the design.
+    host.markDesign = [this](Tutorial::DesignMark *mark, QString *why) {
+        if (!browser) buildDesignWorkspace();
+        if (!selectWorkspace(Workspace::Design, WorkspaceReason::User)) {
+            *why = "the Design workspace did not open";
+            return false;
+        }
+        if (datafilePanel) datafilePanel->flushPendingEdit();
+        *mark = {designDocument, designUndo.index(), documentBytes(design)};
+        designMergeStop = mark->index;
+        return true;
+    };
+    host.designBack = [this](const Tutorial::DesignMark &mark, bool settle) {
+        if (settle && datafilePanel) datafilePanel->flushPendingEdit();
+        Tutorial::DesignBack back;
+        if (mark.document != designDocument)
+            back.why = "Another design was opened during the tutorial, so the tutorial's changes cannot be undone here.";
+        else if (designBytesAt(mark.index) != mark.bytes)
+            back.why = "The Design history no longer holds your design as it was before the tutorial, so its changes cannot be undone all at once.";
+        back.changed = mark.document != designDocument || documentBytes(design) != mark.bytes;
+        if (!back.changed) back.why.clear();
+        return back;
+    };
+    host.undoDesignTo = [this, back = host.designBack](const Tutorial::DesignMark &mark, QString *why) {
+        const auto can = back(mark, true);
+        if (!can.changed) return true;
+        *why = can.why;
+        if (!can.why.isEmpty()) return false;
+        designUndo.setIndex(mark.index);
+        showDesignUndone();
+        if (documentBytes(design) == mark.bytes) return true;
+        *why = "The Design history is in use by a running plan. Try again when it has ended.";
+        return false;
+    };
+    connect(&designUndo, &QUndoStack::indexChanged, this, [this] { if (tutorial) tutorial->designHistoryMoved(); });
     // Milestone 3: practice documents open in the real Editor as ordinary
     // documents; the exercise check uses the session engine's executable in a
     // disposable process (the Editor's preview route), never the session.
@@ -86,6 +167,7 @@ void Shell::buildTutorials(QMenu *help)
     host.designPath = [this] { return designPath; };
     // Show target: a Design panel is rendered only while shown, so showing
     // its dock also renders it (as showDesignPanel does).
+    host.showControl = [this](const QString &object) { return Critical::showControl(*this, object); };
     host.revealDock = [this](QDockWidget *d) {
         d->show();
         d->raise();
@@ -146,7 +228,10 @@ void Shell::buildTutorials(QMenu *help)
         return index >= 0 ? editorWorkspace->editorAt(index) : nullptr;
     };
     host.regionAt = [this](const QString &target, const QPoint &windowPos) { return tutorialRegionAt(target, windowPos); };
-    host.designValue = [this](const QString &path) { return Tutorial::designValue(design, path); };
+    host.designValue = [this](const QString &path) {
+        const auto value = Tutorial::studyValue(*this, path);
+        return value ? value : Tutorial::designValue(design, path);
+    };
     // D-259: the running pill reads the live progress the engine's
     // provisional frames carry; it requests nothing.
     host.liveProgress = [this] { return engine ? engine->liveProgress : QJsonObject(); };
@@ -154,9 +239,16 @@ void Shell::buildTutorials(QMenu *help)
     tutorial = new Tutorial::Player(host, this);
     // D-258 Task 17: Ask agent opens the Agent dock's Chat tab for the step.
     tutorial->askAgent = [this] { Assist::askAgentAboutLesson(*this); };
+    // D-297 Task 16: Learn opens at the tutorial just left, on the page it was
+    // started from when that page still shows it.
+    tutorial->backToLearn = [this](QString id) {
+        if (id.startsWith("guide.")) id.remove(0, 6);   // Show me where: back to the control's quick guide
+        if (learnWindow && learnWindow->currentId() == id) showLearn();
+        else showLearn({}, id);
+    };
     // D-275 Task 30: evolver-settings: links in a step open the Settings window.
     tutorial->openUrl = [this, browse = tutorial->openUrl](const QString &url) {
-        return openSettingsLink(url) || (browse && browse(url));
+        return openSettingsLink(url) || openLearnLink(url) || (browse && browse(url));
     };
     // D-251: the coach card is the default presentation; Window > Tutorial
     // panel shows the lesson in the dock instead (for authors, screen-reader
@@ -183,48 +275,29 @@ void Shell::buildTutorials(QMenu *help)
 
     auto menu = help->addMenu("&Tutorials");
     menu->setObjectName("tutorialMenu");
-    const QStringList bundled = {":/tutorials/evolve-first-run.json", ":/tutorials/design-tour.json",
-                                  ":/tutorials/editor-first-datafile.json", ":/tutorials/tube-first-step.json"};
-    for (const auto &path : bundled) {
-        const auto lesson = Tutorial::load(path, nullptr);
-        auto a = menu->addAction(lesson.valid() ? lesson.title : QFileInfo(path).completeBaseName());
-        a->setObjectName("tutorialOpen." + QFileInfo(path).completeBaseName());
-        if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
-        connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
-    }
-    for (const auto &path : {QString(":/tutorials/evolve-predict.json"), QString(":/tutorials/editor-repair.json"),
-                             QString(":/tutorials/evolve-transfer.json")}) {   // milestone 5
-        const auto lesson = Tutorial::load(path, nullptr);
-        auto a = menu->addAction(lesson.valid() ? lesson.title : QFileInfo(path).completeBaseName());
-        a->setObjectName("tutorialOpen." + QFileInfo(path).completeBaseName());
-        if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
-        connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
-    }
-    {   // Overlay coach (D-251): the Problem 5 lesson, a folder with its own fixtures.
-        const QString path = ":/tutorials/p5-elliptic/lesson.json";
-        const auto lesson = Tutorial::load(path, nullptr);
-        auto a = menu->addAction(lesson.valid() ? lesson.title : QString("Problem 5"));
-        a->setObjectName("tutorialOpen.p5-elliptic");
-        if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
-        connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
-    }
-    {   // SE-FIT: every new feature by hand, with sample files.
-        const QString path = ":/tutorials/se-fit/lesson.json";
-        const auto lesson = Tutorial::load(path, nullptr);
-        auto a = menu->addAction(lesson.valid() ? lesson.title : QString("SE-FIT features"));
-        a->setObjectName("tutorialOpen.se-fit");
-        if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
-        connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
-    }
-    {   // AAE 518 Project 5 course, bundled from research/aae518-project5 with its five datafiles.
-        const QString path = ":/tutorials/aae518-project5/project5-lesson.json";
-        const auto lesson = Tutorial::load(path, nullptr);
-        auto a = menu->addAction(lesson.valid() ? lesson.title : QString("Project 5 course"));
-        a->setObjectName("tutorialOpen.aae518-project5");
-        if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
-        connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
-    }
+    auto learn = menu->addAction("Open Learn");
+    learn->setObjectName("tutorialOpenLearn");
+    learn->setToolTip("All tutorials, by tool, problem and topic");
+    connect(learn, &QAction::triggered, this, [this] { showLearn(); });
     menu->addSeparator();
+    auto end = menu->addSeparator();
+    // D-297 Task 19: every bundled tutorial has an action, which the action
+    // search and the start card use. The menu holds only the Start here topic.
+    // Task 68: made when first needed, so that the start does not read the
+    // tutorials. Who needs one before the menu opens calls needTutorialActions().
+    connect(menu, &QMenu::aboutToShow, this, [this, menu, end] {
+        const auto &index = Learn::bundled();
+        for (const auto &entry : index.entries()) {
+            auto a = new QAction(entry.title, this);
+            a->setObjectName(Learn::openActionName(entry));
+            a->setToolTip(entry.summary);
+            connect(a, &QAction::triggered, this, [this, path = entry.path] { openTutorial(path); });
+        }
+        for (const auto &topic : index.topics())
+            if (topic.id == "start")
+                for (const auto &id : topic.lessons)
+                    if (const auto *entry = index.find(id)) menu->insertAction(end, findChild<QAction *>(Learn::openActionName(*entry)));
+    }, Qt::SingleShotConnection);
     auto file = menu->addAction("Open lesson file...");
     file->setObjectName("tutorialOpenFile");
     connect(file, &QAction::triggered, this, [this] {

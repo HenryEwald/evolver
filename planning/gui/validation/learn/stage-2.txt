@@ -1,0 +1,68 @@
+Learn stage 2 check (D-297 Task 36), 2026-12-29. Source: the commit that adds this file (Tasks 1 to 36), build-gui with
+the main checkout's bin/evolver-engine.exe; evolver-gui.exe and evolver-gui-unit.exe equal the copies in the main checkout's
+bin/ (cmp). Raw evidence is in build-regression/t36-* (not committed). Screen scale 150% unless stated, eight routes at a time.
+
+Unit target: 496 suites run, no failed check.
+
+Routes at 150%:
+actions PASS 71/71
+control-help PASS 60/60
+control-ledger PASS 38/38
+critical-point PASS 72/72
+ide-editor PASS 126/126
+learn PASS 316/316
+learn-own PASS 80/80
+learn-review PASS 36/36
+learn-walk-current PASS 294/294
+learn-walk-first PASS 1156/1156
+learn-walk-split PASS 471/471
+limit-search PASS 1671/1671
+sequence PASS 129/129
+settings PASS 173/173
+tutorial PASS 62/62
+tutorial-author PASS 29/29
+tutorial-coach PASS 192/192
+tutorial-exercise FAIL 62/64
+tutorial-p5 FAIL 59/60
+tutorial-practice PASS 70/70
+tutorial-tube PASS 61/61
+
+tutorial-p5 fails check 48 (FIX-475, open; failed before any Learn change).
+tutorial-exercise failed its two F8 checks in this run (F8 and Shift+F8 between blanks). Run alone it passed 64/64 three
+times out of three. The keys need keyboard focus, which other windows can take; that cause is likely but not proven.
+tutorial-coach passed (FIX-478 is not constant).
+
+At 100% (QT_SCALE_FACTOR=0.66666667), all PASS: learn 316/316, learn-own 80/80, learn-review 36/36, learn-walk-current 294/294, learn-walk-first 1156/1156, learn-walk-split 471/471.
+
+The 18 tutorials of route learn-walk-first. "Walk" is the automatic walk with other routes beside it; "minutes" is what
+Learn tells a person. The 17 of stage 1 are in stage-1.txt.
+id                       minutes  walk
+converge                 6        5.7 s
+refine                   8        10.5 s
+stability                8        7.6 s
+hessian-step             7        7.4 s
+eigenmodes               12       11.5 s
+fix-up                   3        5.0 s
+fix-vol                  3        5.6 s
+fix-spike                3        6.5 s
+fix-hess                 3        6.5 s
+fix-refine               3        6.4 s
+fix-load                 3        3.5 s
+sessile                  10       15.1 s
+catenoid                 10       9.0 s
+bridge                   12       27.2 s
+pendant                  14       18.0 s
+tank                     16       27.9 s
+fix-gen                  3        4.7 s
+fix-wall                 3        6.1 s
+
+Task 36, lesson tank: solved values against the reference. Cylinder R = 1, H = 2, contact angle at the wall as stated.
+state                                    quantity          solved   reference
+V = pi, 30 deg, Bo 0                     centre level      0.7423   0.7434  spherical surface
+V = pi, 30 deg, Bo 0                     wall level        1.3205   1.3208  spherical surface
+V = pi, 150 deg, Bo 0                    centre level      1.2586   1.2566  spherical surface
+V = 0.2 pi, 30 deg, Bo 10, pool          outlet depth      0.0828   0.0833  Young-Laplace integration
+V = 0.2 pi, 30 deg, Bo 0, ring           bare radius       0.4565   0.4527  Young-Laplace integration
+The lesson says that no ring of V = 0.2 pi exists at Bo 10: the integrated rings hold at most 0.573 there (0.2 pi = 0.628).
+
+Topics complete: Start here (6 tutorials), Results you can trust (6), Forms, studies and export (7).

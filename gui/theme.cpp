@@ -4,6 +4,8 @@
 #include <QPalette>
 #include <QHash>
 #include <QFile>
+#include <QPlainTextEdit>
+#include <QFocusEvent>
 #include <QPainter>
 #include <QMenuBar>
 #include <QRegularExpression>
@@ -29,13 +31,13 @@ const Theme::Tokens dark = {
     "#1b1e24", "#22262e", "#2b3039", "#3a404b", "#e6e9ef", "#a3abb8", "#4c9aff", "#ffd21a", "#7fd3ff", "#f5a524", "#f05252",
     "#2a3140", "#11141a", "#2c323d", "#3d4552", "#e5534b", "#57ab5a", "#539bf5", "#5aa7e6", "#e69a5a",
     "#b07fe0", "#e5534b", "#39c5bb", "#539bf5", "#e0c341", "#f08a24", "#3ecf8e",
-    "#ff7b72", "#b98cff"
+    "#ff7b72", "#b98cff", "#4fc98a", "#e3b04b", "#f287b0"
 };
 const Theme::Tokens light = {
     "#f3f4f6", "#ffffff", "#e9ecf0", "#c9ced6", "#1b1f24", "#5b6472", "#0a66d8", "#c98a00", "#0b7bc0", "#b26a00", "#c62828",
     "#e8edf4", "#c3ccd8", "#c9d1dc", "#a9b4c3", "#c62828", "#2e7d32", "#1565c0", "#2f7fc4", "#c4702f",
     "#b07fe0", "#e5534b", "#39c5bb", "#539bf5", "#e0c341", "#f08a24", "#147d4c",
-    "#b3261e", "#7c3aed"
+    "#b3261e", "#7c3aed", "#13774a", "#855300", "#ad2563"
 };
 std::optional<Theme::Scheme> overrideScheme;
 }
@@ -99,13 +101,57 @@ public:
         p.setRenderHint(QPainter::Antialiasing, true);
         const auto &t = Theme::tokens(Theme::current());
         const bool filled = b->property("role").toString() == QLatin1String("primary") || b->property("primaryAction").toBool();
-        p.setPen(QPen(filled ? t.text : t.accent, 1.5));
+        const bool onAccent = b->property("onAccent").toBool();   // on a bar of the accent colour
+        p.setPen(QPen(onAccent ? Theme::readableOn(t.accent) : filled ? t.text : t.accent, 1.5));
         p.setBrush(Qt::NoBrush);
         p.drawRoundedRect(QRectF(b->rect()).adjusted(1, 1, -1, -1), 3, 3);
         return true;
     }
 };
+
+class FocusFrame : public QWidget {
+public:
+    explicit FocusFrame(QWidget *of) : QWidget(of), always_(qobject_cast<QPlainTextEdit *>(of))
+    {
+        setObjectName("focusFrame");
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setAttribute(Qt::WA_NoSystemBackground);
+        setFocusPolicy(Qt::NoFocus);
+        hide();
+        of->installEventFilter(this);
+    }
+    bool eventFilter(QObject *object, QEvent *event) override
+    {
+        auto of = parentWidget();
+        if (object != of) return false;
+        if (event->type() == QEvent::FocusIn) {
+            const auto reason = static_cast<QFocusEvent *>(event)->reason();
+            const bool keys = reason == Qt::TabFocusReason || reason == Qt::BacktabFocusReason || reason == Qt::ShortcutFocusReason;
+            if (always_ || keys || of->window()->testAttribute(Qt::WA_KeyboardFocusChange)) {
+                setGeometry(of->rect());
+                raise();
+                show();
+            }
+        } else if (event->type() == QEvent::FocusOut) hide();
+        else if (event->type() == QEvent::Resize) setGeometry(of->rect());
+        return false;
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.setPen(QPen(Theme::tokens(Theme::current()).accent, 1.5));
+        p.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 3, 3);
+    }
+
+private:
+    const bool always_;
+};
 }
+
+void Theme::frameFocus(QWidget *w) { new FocusFrame(w); }
 
 namespace {
 QColor blend(const QColor &under, const QColor &over, double a)
@@ -467,18 +513,37 @@ static QByteArray inkedFor(QByteArray svg, const QColor &ink)
     return (out + text.mid(from)).toUtf8();
 }
 
+// The icon's file with its colours set for `color`; empty when there is none.
+static QByteArray inkedSvg(const QString &name, const QColor &color)
+{
+    QString path = ":/icons/lucide/" + name + ".svg";
+    if (!QFile::exists(path)) path = ":/icons/evolver/" + name + ".svg";
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    QByteArray svg = inkedFor(file.readAll(), color);
+    return svg.replace("currentColor", color.name().toLatin1());
+}
+
+QPixmap Theme::drawing(const QString &name, int size, qreal dpr)
+{
+    QSvgRenderer renderer(inkedSvg(name, tokens(current()).text).replace("stroke-width=\"1.6\"", "stroke-width=\"1.1\""));
+    if (!renderer.isValid()) return {};
+    QPixmap pixmap(QSize(size, size) * dpr);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    renderer.render(&painter);
+    painter.end();
+    pixmap.setDevicePixelRatio(dpr);
+    return pixmap;
+}
+
 QIcon Theme::icon(const QString &name, const QColor &color)
 {
     static QHash<QString, QIcon> cache;
     const QString key = name + color.name();
     if (auto it = cache.find(key); it != cache.end()) return *it;
-    QString path = ":/icons/lucide/" + name + ".svg";
-    if (!QFile::exists(path)) path = ":/icons/evolver/" + name + ".svg";
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) return QIcon();
-    QByteArray svg = file.readAll();
-    svg = inkedFor(svg, color);
-    svg.replace("currentColor", color.name().toLatin1());
+    const QByteArray svg = inkedSvg(name, color);
+    if (svg.isEmpty()) return {};
     QSvgRenderer renderer(svg);
     if (!renderer.isValid()) return {};
 

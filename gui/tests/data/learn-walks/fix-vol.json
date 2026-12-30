@@ -1,0 +1,52 @@
+{
+  "lesson": "fix-vol",
+  "steps": {
+    "symptom": {
+      "before": [
+        {
+          "act": "evolve.run"
+        }
+      ],
+      "do": [
+        {
+          "console": "v; g 10; v"
+        }
+      ],
+      "expect": {
+        "bodies[1].volume": {
+          "below": 0.85
+        }
+      }
+    },
+    "cause": {
+      "do": [
+        {
+          "answer": "A smaller drop has less surface energy, and nothing asks the engine to keep the volume."
+        }
+      ]
+    },
+    "change": {
+      "do": [
+        {
+          "console": "set body[1] target 1"
+        }
+      ],
+      "expect": {
+        "bodies[1].target_volume": 1
+      }
+    },
+    "confirm": {
+      "do": [
+        {
+          "act": "evolve.run"
+        }
+      ],
+      "expect": {
+        "bodies[1].volume": {
+          "equals": 1,
+          "tolerance": 1e-06
+        }
+      }
+    }
+  }
+}

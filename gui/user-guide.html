@@ -34,6 +34,7 @@ and its numerical results.</p>
 <a href="#regime-map">Regime maps</a> &middot;
 <a href="#fluid-reference">Fluid reference and limits</a> &middot;
 <a href="#automation-ai">Automation and AI agents</a> &middot;
+<a href="#learn">Learn</a> &middot;
 <a href="#reference">Terminal reference</a> &middot;
 <a href="#limits">Limits</a></nav>
 
@@ -47,7 +48,8 @@ working folder is <code>Documents\Surface Evolver</code>.</li>
 <strong>Try the cube</strong> in the <strong>Start evolving</strong> panel.
 The bundled <code>cube.fe</code> starts at energy 6. Use
 <strong>Open a model</strong> (<kbd>Ctrl+O</kbd>) to browse for a datafile or
-<strong>Start the tutorial</strong> for the guided lesson. You can also drop
+<strong>Start the tutorial</strong> for the guided lesson.
+<strong>Browse tutorials</strong> opens Learn, which has them all. You can also drop
 one local <code>.fe</code> datafile or <code>.dmp</code> snapshot onto the Evolve
 viewport or its <strong>Start evolving</strong> panel. If the engine is busy,
 wait for it to finish and drop the file again.</li>
@@ -872,7 +874,10 @@ the engine is working when a command runs longer than 300&nbsp;ms. Messages
 appear as notices at the lower right of the viewport: hovering one pauses it,
 Escape closes it, warnings and errors stay until closed, and the clock button
 in the status bar lists the last 20. A failed command opens a banner under the
-header with <b>Edit in Console</b>. When the Console is scrolled up, new output
+header with <b>Edit in Console</b>. When Learn has a guide for the error, the
+banner also has <b>Fix guide</b>, which opens the guide&rsquo;s details; so do the
+right-click menus of the Editor&rsquo;s Problems and of the Design checks. When the
+Console is scrolled up, new output
 is counted in a &ldquo;&darr; n new lines&rdquo; button; Ctrl+End jumps to the
 end. Double-clicking a splitter handle, or the edge of the Evolve panel or
 drawer, restores its default size. Evolve reopens the panel and drawer pane you
@@ -1008,7 +1013,8 @@ choose <strong>Help on this control</strong> to open its help card: what the
 control does, how it works, when to use it, its inputs, the engine command it
 sends and related controls. The card opens beside the control, never over it,
 and follows Appearance &gt; Interface motion. Its footer opens the manual page,
-copies the command and asks the connected agent about the control.
+copies the command, asks the connected agent about the control and opens its
+quick guide in Learn.
 <kbd>Esc</kbd> or a click elsewhere closes it. In the Editor's text,
 <kbd>F1</kbd> still opens the manual page for the keyword at the caret.
 Help &gt; Control help shows how much of the catalog is finished.</p>
@@ -1782,6 +1788,8 @@ Design Undo entry; Cancel keeps the document. Fill sets the selected body's
 target to <code>(1-fill)*containerVolume</code>, ignoring obstacle volume.
 The unpushed continuation (none) always runs before checked pushes. Pushes name
 acceleration directions; axis means the selected container's placed axis.</p>
+<p>A sweep needs a closed free body, such as a gas bubble, inside one closed
+tank. A liquid that touches the wall of the tank is refused.</p>
 <p>Generate and Apply, then choose <strong>Run sweep</strong>. It requires
 matching applied provenance and records <code>fluid_sweep()</code> in History.
 Use Stop for safe cancellation. <strong>Results &gt; Sweep</strong> streams a
@@ -2170,6 +2178,13 @@ session (FIX number, control or tool, what went wrong), or <i>None</i>. If the
 agent replied but posted no summary, Evolver posts one when you press
 <b>End chat</b> or <b>Revoke</b>, or when the agent closes a session.
 End chat keeps that summary on view and saves it in the ended transcript.</p>
+<p>The agent can also make a tutorial for you. It shows as a card in the Chat
+tab, headed <b>Made for you</b>, with its level, number of steps and what it works
+on. <b>Start</b> opens it as Learn does: on your open model it first saves a
+checkpoint, so that you can put the model back at the end. <b>Save</b> keeps it in
+Learn, under My tutorials. Only you can start or save it, and the agent cannot do
+its steps or check your answers. A tutorial that you do not save goes when you end
+the chat or the agent disconnects.</p>
 <p>In the Editor, right-click for <b>Explain selection</b> (or <b>Explain line</b>
 without a selection) and, over a parameter, constraint or other name, <b>Find
 where NAME is used</b>. In the Console, right-click an <code>ERROR</code> line for
@@ -2502,7 +2517,7 @@ evidence copies a unique evidence file and appends its reference after target
 selection. It leaves target evaluation and human approval to the research workflow.</p></section>
 <section id="research-workspace"><a name="research-workspace"></a><h2>Research projects</h2>
 <p>Choose RESEARCH in Design, then Open to select a folder containing
-research.json. The scoreboard shows published references, recorded results,
+research.json. Before a project is open, the dialog starts beside the open design. The scoreboard shows published references, recorded results,
 gates and status. Filter by Evolver or MATLAB. The dock reloads changes made by
 agents or other tools. Manifest opens the project file in its system editor.</p>
 <p>Run selected with agent copies a prompt for the selected target and shows it
@@ -2527,9 +2542,95 @@ project paths. Copy the Claude Desktop configuration into your client, then
 connect there. Test connection starts the selected server with --version and
 shows its server/catalog versions. Auto mode asks for consent before attaching
 to an enabled GUI and otherwise runs private engines.</p></section>
-<section><a name="tutorials"></a><h2>Guided tutorials</h2>
-<p>Help &gt; Tutorials lists the bundled lessons; Open lesson file opens your
-own. A lesson plays in a coach card beside the control it is about: the card
+<section><a name="tutorials"></a><h2 id="learn">Learn</h2>
+<p>Learn, at the right of the menu bar (Ctrl+Alt+G), opens a window for finding
+tutorials and help. It stays open beside your work; Esc closes it. The list at
+its left has the pages, each with the number of tutorials, topics or guides on
+it; in a narrow window it shows icons only. The Home page offers the tutorial you did not finish, the ones to
+start with, four ways to look for others and the one to do next. A card shows a
+tutorial's level, workspace and length, and says Finished or the step you
+reached. Click it, or press Enter on it, to see what you will do, what to do
+before it and its steps. Start begins it; for one you did not finish, Resume
+goes on at your step and Start over begins again. Continue on Home goes on at
+once. The cross in the coach card leaves a tutorial, back to Learn or to your
+work, and keeps your step.</p>
+<p>Some tutorials can run on the model you have open: choose <strong>My open
+model</strong> under Work on. The tutorial saves a checkpoint first. On its last
+card, or when you leave it, <strong>Put my model back</strong> returns to that
+checkpoint and loses the tutorial's changes; <strong>Keep the changes</strong>
+leaves the model as it is. The checkpoint stays in the Checkpoints panel either
+way. If the checkpoint cannot be saved, for example while a command runs, the
+card says why and offers a practice copy.</p>
+<p>A Design tutorial can run on the design you have open: choose <strong>My open
+design</strong>. On its last card, or when you leave it, <strong>Undo the
+tutorial's changes</strong> undoes them all at once; Redo in Design brings them
+back. If you opened another design meanwhile, or the Design history no longer
+holds your design as it was, a line says so in place of the button. Apply and
+open Evolve works as always: it saves the design's datafile and loads it, and
+undoing the changes does not change that file or the model in Evolve.</p>
+<p>Work on appears only for a tutorial that allows your own work. In this
+version the fix guides for Evolve and Design, Run to convergence, Undo,
+History and checkpoints, Select and inspect elements, Viewport, section plane and
+saved views, and Refine and clean a mesh do. Settings, profiles and engine options
+needs no model. The other tutorials use a practice copy.</p>
+<p>When a step teaches only what you have shown before, the card says You already
+know this. <strong>Skip</strong> passes the step, or the whole part it begins;
+<strong>Do it anyway</strong> shows it as usual. The last card lists skipped
+steps as skipped, not done. It also names the skills from the tutorial and offers
+the next one: that button, and Back to Learn, open the Learn window.</p>
+<h3 id="learn-pages">Find a tutorial</h3>
+<p>Tools lists the tutorials about one tool, grouped by task; Problems lists
+complete problems, each with a drawing of its shape. Choose a level above the
+list, and on Tools a workspace, to see only those tutorials. The choice stays
+until you change it or close Evolver.</p>
+<p>Topics lists tutorials in learning order. Each topic says how many you have
+done, ticks those and marks the next one. Fix something lists guides by what
+went wrong, with the likely cause. My tutorials lists
+the ones in your own library folder.</p>
+<p><a href="#learn-make">Make a tutorial</a> explains the tutorial maker, sharing and importing.</p>
+<p>This version has 67 tutorials:</p>
+<ul>
+<li>Evolve: First run in Evolve; Predict, run, explain; Refine and run on your
+own; Run to convergence; Undo, History and checkpoints; Select and inspect
+elements; Viewport, section plane and saved views; Export images, STL and datafiles;
+Settings, profiles and engine options; Console commands and scripts; Refine and clean a mesh; Hessian tools: is this
+surface stable?; Hessian step and Hessian seek; Hessian settings that matter;
+Eigenvalue probe, modes and perturbation; Topology changes: pop, split and merge.</li>
+<li>Editor: Complete a cube datafile; Diagnose and repair a datafile;
+Outline, math view and find; Write constraints and energy integrals; Named
+quantities and methods.</li>
+<li>Design: Tour of the Design workspace; From design to first iteration;
+Sketch a profile; Extrude and revolve a profile; Parameters and expressions;
+Place fluid and set contact angles; Gravity, tide and Bond number;
+Import STEP, IGES or STL walls (requires the CAD import component);
+Configure a tank form; Import a cavity and find a leak; Add steady spin; Reach a
+mesh target; Export a solid STL; Sweep a parameter; Read results and reports;
+Find a limit by bracketing; Run a study family; Regime maps;
+Play saved surfaces and read curvature.</li>
+<li>Agent and research: Work with the agent; Research projects and evidence. Both need an agent client for some steps.</li>
+<li>Complete problems: Drop on a flat plate; Drop on a tilted plate; Hanging drop and when it falls;
+Two liquids in layers; Liquid bridge between plates, rods or spheres; Solder joint; Propellant tank at low gravity; Bubble in a tank; Tank with vanes; Capillary channel; Liquid in a corner; Spinning ring of liquid; Soap film between two rings; Two or more bubbles; Periodic foam; Problem 5: an end drop in an elliptic tube;
+Project 5 course: liquid in an elliptic tube, from datafile to physics.</li>
+<li>Fix guides: Energy goes up or the surface jumps; Volume does not hold;
+Spikes or slivers in the mesh; Hessian step fails or makes it worse; The answer
+changes when I refine; A datafile will not load; A design will not generate;
+Liquid passes through a wall.</li>
+</ul>
+<h3 id="learn-search">Search and quick guides</h3>
+<p>Type in the search field to look for something from any page. The results
+take the place of the page: tutorials first, then quick guides for controls,
+then manual pages, with the matching words marked. Up and Down choose one, Enter
+opens it, and Esc clears the field. While an agent is attached, the last row
+puts your question into the Agent chat, where you send it.</p>
+<p>A quick guide says where a control is, what it does and how to use it, and
+lists the tutorials that use it. <strong>Show me where</strong> closes Learn,
+opens the control's workspace and panel and rings it; choose Done when you have
+seen it. A tutorial that is running closes first and keeps your step. The help
+card of a control has <strong>Quick guide</strong> and up to three of these
+tutorials.</p>
+<h3 id="learn-play">Do a tutorial</h3>
+<p>Help &gt; Tutorials opens Learn and lists the first tutorials; Open lesson file opens
+your own. Action search (Ctrl+Shift+A) finds every tutorial. A lesson plays in a coach card beside the control it is about: the card
 says which step you are on, what to do and what completes it, a ring marks the
 control and the rest of the window is dimmed. Every control stays usable. The
 card shows what the lesson teaches, what it needs and what you will have at the
@@ -2640,14 +2741,108 @@ run <code>fluid_solve</code>
 and E* = E/(a&middot;b) with the Problem 5 value, 0.29354. If a check fails,
 Retry from seed reopens the starting datafile. The lesson ends with the length
 scale and with finding the contact line in the view.</p>
-<p>Try the SE-FIT features is a hands-on pass through the mesh target, STL
-export, limit search, study family, saved sequences, tank form, planar cavity,
-steady spin and case queue. Start copies a practice design and sample files into
-a new folder. Most cards are reading cards: they say what you should see, and you
-compare it yourself before choosing Next.</p>
+<p>Eight short tutorials cover the forms and studies of Design, one feature each:
+a tank form, a planar cavity, steady spin, a mesh target, STL export, a limit
+search, a study family and saved sequences. Start opens a practice design, with
+sample files beside it where they are needed. Find them in Learn, under the topic
+Forms, studies and export; Export a solid STL is on the Tools page.</p>
 <p>Ctrl+Alt+T moves the keyboard focus into the coach card (or the Tutorial
-panel), to the next thing to do; Enter runs the card's main action, Alt+Left
+panel), to the next thing to do, such as the choices of a question; Enter runs the card's main action, Alt+Left
 goes back and Esc pauses. Tab and Space work as in any dialog.</p>
+<h3 id="learn-make">Make a tutorial</h3>
+<p>The tutorial maker is a panel at the right of the window. You need no other
+program and no file format. A short tutorial of four or five steps takes about 50
+clicks and the typing of its texts.</p>
+<ol>
+<li>Open the model that the tutorial is about, so that the maker can offer its
+values.</li>
+<li>Choose Learn, My tutorials, <strong>Make one</strong>. To start from a
+tutorial that comes with Evolver, open its details and choose Copy to my tutorials.
+Edit on My tutorials opens one of yours again.</li>
+<li>Fill in <strong>About</strong>: a title, one sentence for the card in Learn, a
+category, a group, a level and what the learner can do afterwards. Choose the
+practice file: each learner gets a fresh copy of it.</li>
+<li>Open <strong>Steps</strong> and choose Add step, or let Record make the
+steps.</li>
+<li>Choose <strong>Test</strong> to play the tutorial as a learner sees it.</li>
+<li>Open <strong>Check</strong>, choose a line to go to its field, and correct
+it.</li>
+<li>Choose <strong>Save</strong> (Ctrl+S). The tutorial is now in My
+tutorials.</li>
+</ol>
+<p>Three plans that work:</p>
+<ul>
+<li><strong>Tools</strong>, for one control: Read, Do, Quiz, Recap.</li>
+<li><strong>Problems</strong>, for a task with a result: Read, recorded steps,
+Predict, Try, Recap.</li>
+<li><strong>Fix something</strong>, for a fault: Read, Repair, Recap.</li>
+</ul>
+<h4 id="learn-make-steps">Steps and controls</h4>
+<p>The list adds, orders and removes steps, and the form below it holds the
+selected step. The step's card is shown on the app beside its control; its title and
+text can be typed there also.</p>
+<p>To point at a control, type part of its name and choose it, or use Pick on screen
+beside the field and click the control. The control is outlined with its name and
+nothing is pressed. The wheel or Up takes what is around it, Ctrl lets you scroll or
+change the workspace, and Esc cancels. Done when then lists what the learner can do
+with that control.</p>
+<p><strong>Record</strong> makes the steps for you: choose it, carry out the task in
+the app, and choose Stop in the Recording bar. Each control you use, value you enter
+and command you send becomes one step after the selected one. Pause leaves out what
+does not belong. A command that fails is listed and left out, as is what the agent
+does. The texts come from the help of each control and are marked "edit this text"
+until you change them.</p>
+<h4 id="learn-make-questions">Questions</h4>
+<p>A <strong>quiz</strong> asks for one right answer, several, a number with a
+tolerance and units, a click on the contact line, the free surface or the wall, or
+the gaps in a sentence; Add gap puts a gap at the cursor. Why not is what the card
+says after that wrong answer. A <strong>prediction</strong> compares a value before
+and after a run: choose one from the list, which shows what the open model has now,
+and write why the run gives each result.</p>
+<h4 id="learn-make-files">Blanks and repairs</h4>
+<p>Both work on a datafile. Choose Open in the Editor for a copy of the practice
+file, or Choose file for another one.</p>
+<ul>
+<li>For <strong>blanks</strong>, select a part of a line and choose Make this a
+blank. List the right answers, or let the engine judge a blank by a value it reads
+from the file. Keep the edits takes other changes of the copy.</li>
+<li>For a <strong>repair</strong>, add a fault to the copy, choose Use as the faulty
+file, and choose which error of the Problems list the learner is shown.</li>
+</ul>
+<p>Check with the engine loads your solved file and the one the learner starts from:
+the first must pass and the second must not.</p>
+<h4 id="learn-make-goals">Goals and challenges</h4>
+<p>A <strong>Try</strong> step has a goal and what is measured. Choose a value of the
+engine or the open design and say whether it has to be near, below or above a number,
+or exactly a text. Use the current value fills in what it is now, with a suggested
+tolerance to change. Add outcome asks for something that has to finish, from what was
+seen while Test or Record was on. A <strong>challenge</strong> is a list of
+operations in the order the learner has to carry them out.</p>
+<h4 id="learn-make-test">Test, check and save</h4>
+<p>Test plays the tutorial from the start, and the button beside it from the selected
+step. A test has practice files of its own and records no progress or skills. Stop in
+the Testing bar returns to the maker at the step you reached, and closes the copies
+that the test opened in the Editor.</p>
+<p>In Check, an Error stops sharing and an Advice does not. Save works also when the
+tutorial is not finished. The maker has its own Undo. If Evolver stops before you
+save, My tutorials offers the draft the next time.</p>
+<h4 id="learn-make-keys">With the keyboard</h4>
+<p>Ctrl+Alt+G opens Learn. While the maker is open and no tutorial runs, Ctrl+Alt+T
+goes from the app to the form, and from the form to the list of steps; Tab goes on
+from there to Add step, the buttons beside it and the fields of the form. While Record is on it goes to Stop, and in a test it
+goes to the card, where Finish or the cross returns to the maker. In the list, Alt+Up and Alt+Down move a step and Delete removes
+it.</p>
+<h4 id="learn-make-share">Share and import</h4>
+<p>To send a tutorial, choose Share on My tutorials, or the Share button of the
+maker, which saves first. A sheet lists the steps, the files and the size, and warns
+when a text or file holds a folder of your computer or your user name. Save file
+writes one <code>.evtutorial</code> file with the tutorial and its files. To add one
+you received, choose Import on My tutorials, open it with File &gt; Open model, or drop
+it on the window. The sheet shows the title, level, steps and files before anything is
+written, and names each datafile or command file that can run other programs; choose
+Add anyway only when you trust who made it. A file without that warning is not
+proven safe. An imported tutorial never starts by itself.
+Delete moves one of your own tutorials to the recycle bin.</p>
 <p>For lesson authors: Help &gt; Tutorials &gt; Validate and preview lesson
 checks a lesson file and lists each problem with its file, module, step and
 field. Validate again rereads it after you save. Choose a step and Preview from

@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
-SE-FIT lesson (2026-12-25). Help > Tutorials > Try the SE-FIT features, route tutorial-se-fit; FIX-346 to FIX-348 fixed, D-284 ([checks](validation/se-fit-tutorial/checks.txt)). Not committed.
+Learn (2026-12-30, D-297). Branch `claude/learn` in `../evolver-learn`, not merged. All 70 tasks of the [plan](archive/2026-12-27-learn-plan.md) are done: one window for 67 tutorials, quick guides and the manual, the tutorial maker, and Learn tools for agents. The user approved the window screenshots on 2026-12-30. [Final checks](validation/learn/final.txt): all unit suites pass; six routes fail as they did before Learn (FIX-475, FIX-489, FIX-629, FIX-630); of channel-physics 29 of 37 groups pass, one fails as before Learn (FIX-631) and seven were cut off at 60 min; package hashes and the open ledger entries are listed there. Left for the user: the merge to `main`, and `selftest.ps1` on the package before shipping. Earlier entries: [task by task](archive/STATUS-learn-2026-12.md).
+
+SE-FIT lesson (2026-12-25; replaced by eight tutorials in D-297). Help > Tutorials > Try the SE-FIT features, route tutorial-se-fit; FIX-346 to FIX-348 fixed, D-284 ([checks](validation/se-fit-tutorial/checks.txt)). Committed in 5b3251ef.
 
 SE-FIT review (2026-12-24). Branch reviewed for the merge to main; FIX-336 to FIX-345 fixed ([checks](validation/se-fit-review/checks.txt)).
 

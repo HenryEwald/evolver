@@ -57,17 +57,21 @@ QJsonObject schema()
     QJsonArray versions;
     for (int v = 1; v <= FormatVersion; ++v) versions << v;
     defs.insert("formatVersion", QJsonObject{{"enum", versions},
-                                             {"description", "The formats this build reads; version 2 adds kind, stops, quiz, card and scrim."}});
+                                             {"description", "The formats this build reads; version 2 adds kind, stops, quiz, card and scrim, "
+                                                            "version 3 the Learn metadata."}});
     defs.insert("target", QJsonObject{
         {"description", "A catalog target (Help > Tutorials > Author catalog), \"blank:ID\" for a blank of the step's "
-                        "exercise, or \"feature:NAME\" for a feature of the open design."},
+                        "exercise, \"feature:NAME\" for a feature of the open design, or \"control:ID\" for a "
+                        "control of the help catalog."},
         {"anyOf", QJsonArray{QJsonObject{{"enum", array(targetIds())}},
                              QJsonObject{{"type", "string"}, {"pattern", "^blank:[A-Za-z][A-Za-z0-9_-]*$"}},
                              QJsonObject{{"type", "string"}, {"pattern", "^feature:.+$"}},
                              // Format version 2: targets with a parameter.
                              QJsonObject{{"type", "string"}, {"pattern", "^design\\.parameter:.+$"}},
                              QJsonObject{{"type", "string"}, {"pattern", "^evolve\\.inspector:.+$"}},
-                             QJsonObject{{"type", "string"}, {"pattern", "^editor\\.line:[1-9][0-9]*$"}}}}});
+                             QJsonObject{{"type", "string"}, {"pattern", "^editor\\.line:[1-9][0-9]*$"}},
+                             // Format version 3: any control of the help catalog.
+                             QJsonObject{{"type", "string"}, {"pattern", "^control:.+$"}}}}});
     defs.insert("event", QJsonObject{{"enum", array(eventIds())}, {"description", "The outcome that completes the step."}});
     defs.insert("moduleRef", QJsonObject{{"type", "string"}, {"pattern", "^([^#]+#)?[^#]+$"},
                                          {"description", "A module of this file's library, or \"file.json#module\" relative to this file."}});
@@ -106,7 +110,8 @@ QJsonObject schema()
                                 {"replace", text("The replacement; may carry {{blank:ID}} markers.")}},
                                {"find", "replace"}, "One edit that turns a source into a template."));
     defs.insert("repair", object({{"problem", nonEmpty("A regular expression for the Problems entry to offer (case-insensitive).")},
-                                  {"explanation", text("Shown once the repaired copy loads.")}},
+                                  {"explanation", text("Shown once the repaired copy loads.")},
+                                  {"solved", nonEmpty("The file without the fault, relative to this file. The maker checks with it; the learner never sees it.")}},
                                  {"problem"}, "Diagnose and repair: the fixture has an authored fault and no blanks."));
     defs.insert("exercise", object({{"document", nonEmpty("A fixture template relative to this file, or \"detached\".")},
                                     {"edits", listOf(ref("edit"), "Applied to the template before its markers are read.")},
@@ -121,6 +126,7 @@ QJsonObject schema()
                                    {"choices", QJsonObject{{"type", "array"}, {"minItems", 2}, {"uniqueItems", true},
                                                            {"items", QJsonObject{{"enum", array(directions())}}}}},
                                    {"tolerance", QJsonObject{{"type", "number"}, {"minimum", 0}}},
+                                   {"digits", QJsonObject{{"type", "integer"}, {"minimum", 1}, {"maximum", 15}}},
                                    {"run", QJsonObject{{"enum", QJsonArray{"engine.runSucceeded", "engine.stepSucceeded", "engine.commandSucceeded"}}}},
                                    {"explain", QJsonObject{{"type", "object"}, {"minProperties", 1}, {"additionalProperties", false},
                                                            {"properties", QJsonObject{{"decrease", text("")}, {"increase", text("")}, {"unchanged", text("")}}}}},
@@ -145,7 +151,7 @@ QJsonObject schema()
     // Format version 2 (D-251).
     defs.insert("tourStop", object({{"target", ref("target")},
                                     {"title", nonEmpty("The stop's heading.")},
-                                    {"text", text("One or two sentences about the target.")},
+                                    {"text", text("One or two sentences about the target. Takes {value:...}, as a step's text does.")},
                                     {"annotations", listOf(ref("annotation"), "Tags on other targets at this stop.")}},
                                    {"target", "title"}, "One stop of a guided tour."));
     defs.insert("quizChoice", object({{"text", nonEmpty("The choice as shown.")},
@@ -211,7 +217,7 @@ QJsonObject schema()
                                                     "conceptual first. The learner never sees it directly."}}},
         {"workspace", QJsonObject{{"enum", array(workspaceNames())}}},
         {"title", nonEmpty("The step's heading.")},
-        {"text", nonEmpty("One instruction.")},
+        {"text", nonEmpty("One instruction. Version 3: {value:EXPRESSION} or {value:EXPRESSION|DIGITS} shows a published value.")},
         {"target", ref("target")},
         {"complete", ref("event")},
         {"tag", text("Shorthand for one annotation on the target: \"Label · text\".")},
@@ -222,22 +228,33 @@ QJsonObject schema()
                                                   QJsonObject{{"type", "array"}, {"items", QJsonObject{{"type", "string"}, {"minLength", 1}}}}}},
                              {"description", "Same as hints."}}},
         {"solution", text("The worked answer behind Show solution.")},
-        {"success", text("Shown after the step completes.")},
+        {"success", text("Shown after the step completes. Takes {value:...}, as text does.")},
         {"feedback", text("Same as success.")},
         {"requires", QJsonObject{{"const", "model"}}},
         {"exercise", ref("exercise")},
         {"manual", ref("manual")},
         {"predict", ref("predict")},
-        {"challenge", ref("challenge")}};
+        {"challenge", ref("challenge")},
+        {"skill", nonEmpty("Format version 3: the skill that completing this step shows.")},
+        {"skip_if", listOf(nonEmpty("A skill id."), "Format version 3: when the learner knows all of these, "
+                                                    "the player offers to skip.", 1)},
+        {"recorded", QJsonObject{{"type", "boolean"}, {"description", "Format version 3: the maker's recorder wrote the text and nobody has edited it yet."}}}};
     // complete is required in version 1; in version 2 a read, tour, quiz or recap step implies it.
     defs.insert("step", object(step, {"title", "text"}, "One instruction and the event that completes it."));
     defs.insert("group", object({{"title", text("The module's name.")},
                                  {"steps", listOf(QJsonObject{{"anyOf", QJsonArray{ref("moduleRef"), ref("step")}}},
-                                                  "Inline steps (each with an id) and module references, in order.", 1)}},
+                                                  "Inline steps (each with an id) and module references, in order.", 1)},
+                                 {"skip_if", listOf(nonEmpty("A skill id."), "Format version 3: skip_if for the whole module.", 1)}},
                                 {"steps"}, "A module of several steps."));
     defs.insert("library", QJsonObject{{"type", "object"},
                                        {"additionalProperties", QJsonObject{{"oneOf", QJsonArray{ref("step"), ref("group")}}}},
                                        {"description", "Steps and modules by id."}});
+    defs.insert("offerOn", object({{"source", QJsonObject{{"enum", array(offerSources())}}},
+                                   {"match", nonEmpty("A regular expression the reported message must match.")}},
+                                  {"source", "match"}, "An error a fix guide answers."));
+    const auto names = [](const QString &item, const QString &description) {
+        return listOf(nonEmpty(item), description, 1);
+    };
     defs.insert("lessonFile", object({{"format_version", ref("formatVersion")},
                                       {"kind", QJsonObject{{"const", "evolver-tutorial"}}},
                                       {"id", QJsonObject{{"type", "string"}, {"pattern", "^[A-Za-z0-9][A-Za-z0-9._-]*$"},
@@ -254,7 +271,20 @@ QJsonObject schema()
                                       {"modules", listOf(ref("moduleRef"), "The lesson's modules, in order.", 1)},
                                       {"checkpoints", QJsonObject{{"type", "object"}, {"additionalProperties", QJsonObject{{"type", "string"}}},
                                                                   {"description", "Format version 2: name to fixture, relative to this file."}}},
-                                      {"library", ref("library")}},
+                                      {"library", ref("library")},
+                                      {"category", QJsonObject{{"enum", array(categoryNames())}, {"description", "Format version 3."}}},
+                                      {"group", nonEmpty("Format version 3: the section heading on its page.")},
+                                      {"icon", nonEmpty("Format version 3: a Theme::icon name.")},
+                                      {"level", QJsonObject{{"enum", array(levelNames())}, {"description", "Format version 3."}}},
+                                      {"minutes", QJsonObject{{"type", "integer"}, {"minimum", 1}, {"maximum", MaxLessonMinutes},
+                                                              {"description", "Format version 3."}}},
+                                      {"skills", names("A skill id.", "Format version 3: the skills taught.")},
+                                      {"tools", names("A help catalog id.", "Format version 3: the controls it teaches.")},
+                                      {"problems", names("A lesson id.", "Format version 3: problem tutorials it prepares for.")},
+                                      {"prerequisites", names("A lesson id.", "Format version 3: lessons to take first.")},
+                                      {"runs_on", listOf(QJsonObject{{"enum", array(runsOnNames())}},
+                                                         "Format version 3: what it can work on; [\"practice\"] by default.", 1)},
+                                      {"offer_on", listOf(ref("offerOn"), "Format version 3, category fix: when to offer it.", 1)}},
                                      {"format_version", "id", "title", "modules"}, "A lesson file."));
     defs.insert("moduleFile", object({{"format_version", ref("formatVersion")},
                                       {"kind", QJsonObject{{"const", "evolver-tutorial-modules"}}},
@@ -262,7 +292,7 @@ QJsonObject schema()
                                      {"format_version", "kind", "library"}, "A file of shared modules."));
     return {{"$schema", "https://json-schema.org/draft/2020-12/schema"},
             {"$id", "tutorial.schema.json"},
-            {"title", "Surface Evolver guided tutorial, format_version 1 and 2"},
+            {"title", "Surface Evolver guided tutorial, format_version 1 to 3"},
             {"description", "Generated from gui/tutorial/lesson.cpp (the target, event and checker catalog). "
                             "The loader also checks files, module references, cycles and blank markers."},
             {"oneOf", QJsonArray{ref("lessonFile"), ref("moduleFile")}},
@@ -284,7 +314,8 @@ QString catalogText()
     lines << "  blank:ID | Editor | a blank of the step's exercise" << "  feature:NAME | Design | a feature of the open design";
     lines << "  design.parameter:NAME | Design | the Properties field of design parameter NAME (version 2)"
           << "  evolve.inspector:KEY | Evolve | the Inspector row KEY: a caption, a parameter or a row name (version 2)"
-          << "  editor.line:N | Editor | line N of the lesson's practice document (version 2)";
+          << "  editor.line:N | Editor | line N of the lesson's practice document (version 2)"
+          << "  control:ID | the entry's own | any control of the help catalog, gui/help/controls.json (version 3)";
     lines << "Hotspot regions of evolve.viewport (quiz.regions[].id)";
     lines << "  contact-line | an edge on a constraint (CONSTRAINT_EDGE), or a free-surface rim edge (valence 1 or on a boundary, not fixed)"
           << "  free-surface | a facet of the model, not a constraint surface"

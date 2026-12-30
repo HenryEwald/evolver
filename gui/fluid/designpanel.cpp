@@ -1,3 +1,5 @@
+#include "../learn/recordstage.h"
+#include "../learn/share.h"
 #include "studytransaction.h"
 #include "../appsettings.h"
 #include "../settings/settingsstore.h"
@@ -98,8 +100,10 @@ void Shell::applyDesignEdit(const Fluid::FluidDesign &after,const QString &what,
         cancelSeedSweep();fluidSweepStatus="Design changed; seed results are historical; stopping private run.";
     }
     fluidResults.reset();fluidResultsSource.reset();fluidResultsStatus="Design changed; Apply and Update report explicitly.";
+    if(designUndo.index()==designMergeStop) mergeId=-1;   // D-297: a tutorial's edits stay apart from the user's own
     designUndo.push(new SetDesignCommand(design,design,after,what,[this]{renderDesign();},mergeId));
     if(tutorial) tutorial->designChanged();   // D-251: design.valueChanged, after the edit is committed
+    if(recordStage) recordStage->designEdited(what);
 }
 
 void Shell::pickDesignFace(const Fluid::DesignPick &pick)
@@ -919,9 +923,10 @@ bool Shell::runDesignAction(const QString &id)
     }
     if(operation=="open"||operation=="save"||operation=="save_as") {
         QString filter;
-        auto path=operation=="open"?QFileDialog::getOpenFileName(this,"Open design",designPath,"Evolver datafiles and designs (*.fe *.evfd);;All files (*)"):
+        auto path=operation=="open"?QFileDialog::getOpenFileName(this,"Open design",designPath,"Evolver datafiles and designs (*.fe *.evfd);;Shared tutorials (*.evtutorial);;All files (*)"):
             operation=="save"&&!designPath.isEmpty()?designPath:QFileDialog::getSaveFileName(this,"Save design",designPath.isEmpty()?"Untitled.fe":designPath,"Evolver datafile (*.fe);;Fluid design (*.evfd)",&filter);
         if(path.isEmpty())return false;
+        if(operation=="open"&&Learn::Share::isShared(path)){Learn::Share::of(*this).import(path);return true;}
         // Another suffix would save a file that Open design does not list;
         // take the chosen type's suffix, as the dialog's filter shows.
         const auto suffix=QFileInfo(path).suffix().toLower();

@@ -1,0 +1,79 @@
+{
+  "lesson": "mesh-target",
+  "steps": {
+    "apply": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ],
+      "expect": {
+        "counts.facets": {
+          "above": 300,
+          "below": 1000
+        }
+      }
+    },
+    "check.first": {
+      "do": [
+        {
+          "act": "design.meshTargetValue",
+          "value": "0.1"
+        },
+        {
+          "act": "design.meshTargetCap",
+          "value": "5000"
+        },
+        {
+          "act": "design.meshTargetCheck"
+        }
+      ],
+      "expect": {
+        "label:meshTargetNotice": "Incomplete. The mesh is too coarse."
+      }
+    },
+    "refine": {
+      "do": [
+        {
+          "act": "evolve.refine"
+        }
+      ],
+      "expect": {
+        "label:meshTargetNotice": "The model changed after this check. Check again.",
+        "label:meshDistributionSummary": "Outdated"
+      }
+    },
+    "check.again": {
+      "do": [
+        {
+          "act": "design.meshTargetCheck"
+        }
+      ],
+      "expect": {
+        "label:meshTargetNotice": "Complete.",
+        "label:meshDistributionSummary": "Before"
+      }
+    },
+    "cap": {
+      "do": [
+        {
+          "act": "design.meshTargetCap",
+          "value": "1000"
+        },
+        {
+          "act": "design.meshTargetCheck"
+        }
+      ],
+      "expect": {
+        "label:meshTargetNotice": "over the cap of 1000"
+      }
+    },
+    "budget": {
+      "do": [
+        {
+          "answer": "Incomplete, because the mesh is over the cap."
+        }
+      ]
+    }
+  }
+}

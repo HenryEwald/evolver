@@ -1,0 +1,90 @@
+{
+  "lesson": "sessile",
+  "steps": {
+    "shape": {
+      "do": [
+        {
+          "answer": 0.9142
+        }
+      ]
+    },
+    "apply": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ]
+    },
+    "solve": {
+      "before": [
+        {
+          "console": "drop_height := max(vertex, z)"
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ],
+      "do": [
+        {
+          "console": "fluid_solve; drop_height := max(vertex, z)"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "expect": {
+        "bodies[1].target_volume": {
+          "equals": 4,
+          "tolerance": 0.02
+        }
+      }
+    },
+    "expect": {
+      "do": [
+        {
+          "answer": "It gets lower and wider."
+        }
+      ]
+    },
+    "bond": {
+      "do": [
+        {
+          "type": "control:design.designBondNumber",
+          "text": "1"
+        }
+      ],
+      "expect": {
+        "field:designBondNumber": "1"
+      }
+    },
+    "again": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ],
+      "expect": {
+        "parameters[bond_Liquid].value": 1
+      }
+    },
+    "heavy": {
+      "do": [
+        {
+          "console": "fluid_solve; drop_height := max(vertex, z)"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ]
+    },
+    "meaning": {
+      "do": [
+        {
+          "answer": "It becomes four times as large, and the drop is flatter for its size."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "fix-hess",
+  "title": "Hessian step fails or makes it worse",
+  "summary": "The surface is probably still far from balance, or the engine does not know the pressures yet.",
+  "objective": "Take back a bad Hessian step, iterate first and confirm that the step then lowers the energy.",
+  "requires": "Start opens a practice model in place of the live one, or uses your open model and saves a checkpoint of it first.",
+  "result": "A Hessian step that settles the model.",
+  "category": "fix",
+  "group": "Evolve",
+  "icon": "step-forward",
+  "level": "basic",
+  "minutes": 3,
+  "skills": [
+    "fix-hessian-step"
+  ],
+  "tools": [
+    "evolve.consoleInput",
+    "evolve.modelUndo",
+    "evolve.run",
+    "evolve.analysisHessian",
+    "evolve.analysisSeek"
+  ],
+  "runs_on": [
+    "practice",
+    "own"
+  ],
+  "offer_on": [
+    {
+      "source": "engine-error",
+      "match": "^Pressures invalid\\. Do regular iteration before Hessian"
+    }
+  ],
+  "practice": {
+    "model": "far.fe"
+  },
+  "modules": [
+    "symptom",
+    "cause",
+    "back",
+    "settle",
+    "confirm",
+    "recap"
+  ],
+  "library": {
+    "symptom": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "target": "evolve.consoleInput",
+      "title": "See what the step does",
+      "text": "Is this your symptom: a Hessian step is refused, or raises the energy? Type this line to keep the energy and take one step:\n\nbefore_energy := total_energy; hessian",
+      "hints": [
+        "Show me types the line into the command input for you. Press Enter to send it.",
+        "If the console says \"Pressures invalid\", type g 1 and send the line again. The engine finds the pressures in an iteration."
+      ],
+      "solution": "before_energy := total_energy; hessian",
+      "manual": {
+        "page": "eigentut.htm#hessian iteration",
+        "label": "Hessian iteration"
+      },
+      "try": {
+        "goal": "One finished Hessian step.",
+        "criteria": [
+          {
+            "label": "Energy kept, then a step",
+            "event": "engine.commandSucceeded",
+            "command": "before_energy\\s*:=\\s*total_energy\\s*;\\s*hessian\\s*;?\\s*$",
+            "wrong": "The line has not finished on this step yet. If the engine refused it with \"Pressures invalid\", type g 1 first."
+          }
+        ]
+      },
+      "success": "The energy went from {value:parameters[before_energy].value|6} to {value:total_energy|6}. If yours fell and the console gave no warning, the step works on your model."
+    },
+    "cause": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "target": "control:evolve.analysisHessian",
+      "title": "Know why it happens",
+      "text": "The step assumes that the energy near the surface is a simple bowl.",
+      "manual": {
+        "page": "eigentut.htm#hessian iteration",
+        "label": "Hessian iteration"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "Why can a Hessian step raise the energy?",
+        "choices": [
+          {
+            "text": "Far from balance the bowl is a poor guess, so the step goes too far or the wrong way.",
+            "correct": true
+          },
+          {
+            "text": "The step ignores the volume of the body.",
+            "feedback": "The step keeps the volume constraints. It needs their pressures, and one iteration finds them."
+          },
+          {
+            "text": "The step is only for flat surfaces.",
+            "feedback": "It works on curved surfaces too, once they are near balance."
+          }
+        ],
+        "explanation": "The warning \"Hessian not positive definite\" says that the energy bends down in some direction here. More Hessian steps from such a place often make it worse."
+      }
+    },
+    "back": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "target": "control:evolve.modelUndo",
+      "title": "Take the bad step back",
+      "text": "Choose Undo on the toolbar (Undo model step), and then Restore when it asks. It brings back the surface from before the Hessian step, which is a better start than a bent one.",
+      "hints": [
+        "Undo model step is the Undo button on the toolbar in Evolve. Ctrl+Alt+Z does the same.",
+        "It asks because the engine loads a saved state. The energy in the status bar shows which surface you have."
+      ],
+      "try": {
+        "goal": "The surface from before the step.",
+        "criteria": [
+          {
+            "label": "Earlier state loaded",
+            "event": "model.loaded",
+            "wrong": "No earlier state has been loaded on this step yet. Choose Undo model step, then Restore."
+          }
+        ]
+      },
+      "success": "The energy is {value:total_energy|6} again."
+    },
+    "settle": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "target": "evolve.consoleInput",
+      "title": "Iterate first",
+      "text": "Bring the surface closer to balance with ordinary iterations. Type:\n\ng 30",
+      "hints": [
+        "Type it in the command input below the console and press Enter.",
+        "Look at the energy column: it should change less from line to line at the end."
+      ],
+      "solution": "g 30",
+      "manual": {
+        "page": "single.htm#g",
+        "label": "the g command"
+      },
+      "try": {
+        "goal": "Thirty iterations.",
+        "criteria": [
+          {
+            "label": "Iterations finished",
+            "event": "engine.commandSucceeded",
+            "command": "^\\s*(g|go)\\s*([3-9]\\d|\\d{3,})\\s*;?\\s*$",
+            "wrong": "No run of 30 or more iterations has finished on this step yet."
+          }
+        ]
+      },
+      "success": "The energy is {value:total_energy|6} now."
+    },
+    "confirm": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "target": "evolve.consoleInput",
+      "title": "Confirm with a careful step",
+      "text": "Hessian seek tries several lengths along the same direction and keeps the best. Take it first, then a full step:\n\nbefore_energy := total_energy; hessian_seek; hessian",
+      "hints": [
+        "Show me types the line into the command input for you.",
+        "If the energy rises again, choose Undo model step, iterate 100 more and send the line again."
+      ],
+      "solution": "before_energy := total_energy; hessian_seek; hessian",
+      "manual": {
+        "page": "eigentut.htm#hessian_seek",
+        "label": "Hessian seek"
+      },
+      "try": {
+        "goal": "A Hessian step that does not raise the energy.",
+        "criteria": [
+          {
+            "label": "Energy kept, then both steps",
+            "event": "engine.commandSucceeded",
+            "command": "before_energy\\s*:=\\s*total_energy\\s*;\\s*hessian_seek\\s*;\\s*hessian\\s*;?\\s*$",
+            "wrong": "Type the whole line on this step, so that the energy is kept just before the steps."
+          },
+          {
+            "label": "Change beside the energy",
+            "value": "(total_energy - parameters[before_energy].value) / sqrt(total_energy^2)",
+            "below": 1e-09,
+            "wrong": "The energy changed by {value} of its size, and it should not go up. Choose Undo model step, iterate more and try again."
+          }
+        ]
+      },
+      "success": "The energy went from {value:parameters[before_energy].value|6} to {value:total_energy|6}."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "The step works again",
+      "text": "You took a bad step back, iterated first and then let Hessian seek choose the length. If the warning stays when the energy no longer changes, the surface may be at a saddle: Hessian tools: is this shape stable? shows how to check."
+    }
+  }
+}

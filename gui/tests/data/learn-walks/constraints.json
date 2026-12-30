@@ -1,0 +1,217 @@
+{
+ "lesson": "constraints",
+ "steps": {
+  "wall": {
+   "before": [
+    {
+     "answer": 0.5
+    }
+   ],
+   "do": [
+    {
+     "answer": -0.5
+    }
+   ]
+  },
+  "round": {
+   "before": [
+    {
+     "answer": "∮ y dx"
+    }
+   ],
+   "do": [
+    {
+     "answer": "∮ −y dx"
+    }
+   ]
+  },
+  "integrands": {
+   "before": [
+    {
+     "answer": {
+      "energy": "WALLT*y",
+      "content": "plane*y"
+     }
+    }
+   ],
+   "do": [
+    {
+     "answer": {
+      "energy": "y*cos(angle*pi/180)"
+     }
+    }
+   ]
+  },
+  "apply": {
+   "do": [
+    {
+     "click": "editor.applyOpenEvolve"
+    }
+   ]
+  },
+  "cap": {
+   "do": [
+    {
+     "console": "r; g 5; r; g 5; r; g 5; solve"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    }
+   ]
+  },
+  "ninety": {
+   "before": [
+    {
+     "console": "unset body target"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "body[1].pressure := 1"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "define vertex attribute kx real"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "define vertex attribute ky real"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "set vertex kx x"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "set vertex ky y"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "set vertex x kx+0.03*ky where on_constraint 1"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "set vertex y ky+0.05*kx*kx where on_constraint 1"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "m 0"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "g 1"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "define vertex attribute kf real[2]"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "set vertex kf[1] __force[1]"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "set vertex kf[2] __force[2]"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "hh := 1e-5; fd_worst := 0; fd_size := 0; v0 := 0; ep := 0; em := 0"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "foreach vertex vv where on_constraint 1 do { v0 := vv.x; vv.x := v0+hh; recalc; ep := total_energy; vv.x := v0-hh; recalc; em := total_energy; vv.x := v0; fd_worst := maximum(fd_worst,abs((em-ep)/2/hh-vv.kf[1])); fd_size := maximum(fd_size,abs(vv.kf[1])); v0 := vv.y; vv.y := v0+hh; recalc; ep := total_energy; vv.y := v0-hh; recalc; em := total_energy; vv.y := v0; fd_worst := maximum(fd_worst,abs((em-ep)/2/hh-vv.kf[2])) }"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "set vertex x kx where on_constraint 1"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "set vertex y ky where on_constraint 1"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "optimize 1"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "unset body pressure"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "set body target 1"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "recalc"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "expect": {
+      "parameters[fd_worst].value": {
+       "below": 1e-07
+      },
+      "parameters[fd_size].value": {
+       "above": 0.001
+      }
+     }
+    }
+   ],
+   "do": [
+    {
+     "console": "angle := 90"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    },
+    {
+     "console": "solve"
+    },
+    {
+     "wait": "engine.commandSucceeded"
+    }
+   ]
+  }
+ }
+}

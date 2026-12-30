@@ -461,6 +461,16 @@ QStringList expressionPaths(const QString &expr)
     return p.paths;
 }
 
+QString designMissing(const QString &path)
+{
+    const QString name = path.mid(7);
+    if (name.startsWith(QLatin1String("limitSearch.")) || name.startsWith(QLatin1String("limitFamily.")))
+        return "no finished search gives " + name.section('.', 1);
+    if (name.startsWith(QLatin1String("sequence."))) return "the shown frame gives no " + name.section('.', 1);
+    if (name.startsWith(QLatin1String("report."))) return QString("Results holds no such force of this design as it is now");
+    return "the Design document has no " + name;
+}
+
 ValueSource publishedSource(const QJsonObject &state, const ValueSource &design)
 {
     return [state, design](const QString &path) -> std::optional<QString> {
@@ -478,7 +488,7 @@ ValueSource publishedSource(const QJsonObject &state, const ValueSource &design)
 MissingReason publishedReason(const QJsonObject &state)
 {
     return [state](const QString &path) {
-        if (path.startsWith(QLatin1String("design:"))) return "the Design document has no " + path.mid(7);
+        if (path.startsWith(QLatin1String("design:"))) return designMissing(path);
         if (state.isEmpty()) return QString("the engine has published no state yet");
         if (path.startsWith(QLatin1String("bodies[")) && path.endsWith(QLatin1String(".volume"))
             && !state.value("volumes_current").toBool(true))
@@ -541,6 +551,83 @@ CriterionResult evaluate(const Criterion &c, const ValueSource &source, const QS
         return r;
     }
     return failWith(measured);
+}
+
+// ---- Live values in text (D-297 Task 5) -------------------------------------
+
+namespace {
+const QLatin1String valueMarker("{value:");
+
+// The marker's inside, split at its bar. False when the digits are not 1 to 15.
+bool splitMarker(const QString &inside, QString *expr, int *digits)
+{
+    const int bar = inside.indexOf('|');
+    *expr = (bar < 0 ? inside : inside.left(bar)).trimmed();
+    *digits = 0;
+    if (bar < 0) return true;
+    static const QRegularExpression whole("^[0-9]{1,2}$");
+    const QString text = inside.mid(bar + 1).trimmed();
+    *digits = text.toInt();
+    return whole.match(text).hasMatch() && *digits >= 1 && *digits <= 15;
+}
+
+QString significant(double v, int digits)
+{
+    if (v == 0) return "0";
+    const QString e = QString::number(v, 'e', digits - 1);
+    const int power = e.mid(e.indexOf('e') + 1).toInt();
+    // Plain notation at the sizes people read, with the zeros that count.
+    return power >= -5 && power < 15 ? QString::number(e.toDouble(), 'f', qMax(0, digits - 1 - power)) : e;
+}
+
+QString valueText(const QString &inside, const ValueSource &read)
+{
+    QString expr;
+    int digits = 0;
+    if (splitMarker(inside, &expr, &digits)) {
+        if (digits == 0 && expressionPaths(expr) == QStringList{expr}) {
+            const auto text = read ? read(expr) : std::nullopt;
+            if (text && !text->trimmed().isEmpty()) return text->trimmed();
+        } else if (const auto v = read ? evaluateExpression(expr, read, nullptr) : std::nullopt) {
+            return digits > 0 ? significant(*v, digits) : formatted(*v);
+        }
+    }
+    return "not available";
+}
+} // namespace
+
+bool hasValues(const QString &text)
+{
+    return text.contains(valueMarker);
+}
+
+QString fillValues(const QString &text, const std::function<std::optional<QString>(const QString &path)> &read)
+{
+    QString out;
+    int from = 0;
+    for (;;) {
+        const int open = text.indexOf(valueMarker, from);
+        const int close = open < 0 ? -1 : text.indexOf('}', open);
+        if (close < 0) return out + text.mid(from);
+        const int start = open + valueMarker.size();
+        out += text.mid(from, open - from) + valueText(text.mid(start, close - start), read);
+        from = close + 1;
+    }
+}
+
+bool validValues(const QString &text, QString *error)
+{
+    for (int open = text.indexOf(valueMarker); open >= 0; open = text.indexOf(valueMarker, open + 1)) {
+        const int close = text.indexOf('}', open), start = open + valueMarker.size();
+        QString expr, why;
+        int digits = 0;
+        if (close < 0) why = "a {value: marker has no closing }";
+        else if (!splitMarker(text.mid(start, close - start), &expr, &digits)) why = "the digits after | must be a whole number from 1 to 15";
+        else if (validExpression(expr, &why)) continue;
+        if (error) *error = close < 0 ? why : text.mid(open, close - open + 1) + ": " + why;
+        return false;
+    }
+    return true;
 }
 
 TryDef parseTry(const QJsonObject &o, const ErrorFn &error)

@@ -1,0 +1,60 @@
+{
+  "lesson": "stability",
+  "steps": {
+    "early": {
+      "do": [
+        {
+          "act": "stability.classify"
+        }
+      ],
+      "expect": {
+        "label:stabilityVerdict": "Not a critical point"
+      }
+    },
+    "early.meaning": {
+      "do": [
+        {
+          "answer": "Run until the energy settles, then classify again."
+        }
+      ]
+    },
+    "settle": {
+      "do": [
+        {
+          "act": "evolve.solverConvergeLimit",
+          "value": 2000
+        },
+        {
+          "act": "evolve.solverConvergeRun"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ],
+      "expect": {
+        "design:stability.verdict": "outdated"
+      }
+    },
+    "classify": {
+      "do": [
+        {
+          "act": "stability.classify"
+        }
+      ],
+      "expect": {
+        "label:stabilityVerdict": "Minimum",
+        "design:stability.lowest": {
+          "above": 0
+        }
+      }
+    },
+    "meaning": {
+      "do": [
+        {
+          "answer": "A local minimum: with the constraints in force, every small push raises the energy."
+        }
+      ]
+    }
+  }
+}

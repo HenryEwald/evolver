@@ -1,0 +1,42 @@
+D-297 Task 67, 2026-12-30, claude/learn. Keyboard, screen reader and scale.
+
+The routes learn and learn-maker now press Tab through every Learn page, detail and
+quick guide, the search results, the card of every step of eight tutorials, the lesson
+map, every maker form, its card, the Record and Test bars, the Share sheet and the
+unsaved-changes question (gui/verify_learnaccess.cpp). Each view: every control has a
+name (as Qt gives it to a screen reader), Tab reaches all of it in reading order, the
+focused control is in view and marked by more than a caret, no button is cut.
+
+Found and fixed
+- Maker: Tab did not go from the list of steps into a form made later.
+- Learn: Tab reached the contents of the details after their Start button; the rows of
+  the lesson map and the questions on a card were at the end of the window's order.
+- Lists, text fields, scrolled pages and link lines showed no focus, nor did the
+  buttons of the Record and Test bars (accent on accent).
+- Five scrolled pages were Tab stops without a name. A card's text is now a stop only
+  when it scrolls or has a link.
+
+Access part alone, main window 1280 x 720, 0 failures at each scale:
+            100%      150%      200%
+learn       733       733       733
+learn-maker 193       193       193
+Learn also at 760 x 520. Pictures looked at: Home (100, 200%), a card and the maker (200%).
+Reduced motion: the card does not travel and the map opens in place; with motion it slides.
+
+Not covered: no screen reader (NVDA, Narrator) was run; high contrast; the picker's
+overlay; Tab in activities that change after the learner works. The maker dock's own
+Float and Close buttons come after the page, as in every panel.
+
+Routes at 150%
+learn 1049/1049, learn-review 36/36, learn-own 80/80, learn-agent 41/41,
+learn-maker 1175/1175 alone. Beside tutorial-coach it failed 25 checks: they need
+the keyboard focus, which two windows compete for.
+learn-walk-first 1156, -evolve 587, -design 225, -study 170, -split 471, -current 294,
+-editor 166, -agent 142: all pass. learn-walk-problems 594/595: foam step 7 read a value
+from before the command (FIX-511, open); foam passed 3 of 3 when repeated.
+control-help 60/60, visual-styles 235/235, tutorial 62/62, tutorial-exercise 64/64,
+tutorial-tube 61/61, tutorial-practice 70/70, tutorial-author 29/29.
+tutorial-coach 193/194: check 123 (FIX-478, open before this task).
+Not run: tutorial-p5 and the other routes, the full unit target (T70).
+Units: 43 Learn and tutorial suites pass but learnPackage (FIX-505, open before this
+task); the theme and coach suites pass.

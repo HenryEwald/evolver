@@ -12,6 +12,7 @@
 #include <QJsonObject>
 #include <QHash>
 #include <QSet>
+#include <functional>
 
 namespace Tutorial {
 
@@ -38,6 +39,11 @@ public:
     StepHelp help(int index) const { return help_.value(index); }
     Assistance assistance(int index) const;
     int completedCount() const { return done_.size(); }
+    // D-297 Task 23: steps passed because the learner already knew them. They
+    // are not completed.
+    bool skipped(int index) const { return skipped_.contains(index); }
+    int skippedCount() const { return skipped_.size(); }
+    int passedCount() const { return done_.size() + skipped_.size(); }
 
     void start(int index = 0);
     // A reading step's Continue. Refused for an action step and while reviewing.
@@ -45,6 +51,12 @@ public:
     // An outcome event. Advances only if the session is active, the event is
     // the current step's completion, and `token` (when given) is current.
     bool event(const QString &name, quint64 token = 0);
+    // How many steps a Skip on the current step would pass, 0 for no offer: a
+    // whole group on its first step, else the step alone. `knows` answers for a
+    // skill. No offer while reviewing or after declineSkip() on this step.
+    int skippable(const std::function<bool(const QString &skill)> &knows) const;
+    bool skip(int count);
+    void declineSkip() { declined_ = true; }
     // Review: shows an earlier step without changing what accepts events.
     bool review(int index);
     void returnToCurrent();
@@ -74,6 +86,9 @@ public:
     // not match this lesson's content.
     QJsonObject progress() const;
     static int resumeIndex(const Lesson &, const QJsonObject &progress);
+    // The same rule for a caller that kept only these parts of the lesson.
+    static int resumeIndex(const QString &lessonId, const QString &contentVersion, const QStringList &stepIds,
+                           const QJsonObject &progress);
     void restore(const QJsonObject &progress);
 
 private:
@@ -83,14 +98,15 @@ private:
     int current_ = -1, viewed_ = -1;
     quint64 token_ = 1;
     int hintsShown_ = 0, stop_ = 0;
-    bool solutionShown_ = false, manualShown_ = false;
-    QSet<int> done_;
+    bool solutionShown_ = false, manualShown_ = false, declined_ = false;
+    QSet<int> done_, skipped_;
     QHash<int, StepHelp> help_;
 };
 
 // Milestone 5: the closing recap, one line per step ("✓ Title — independently",
 // "· Title — not done"), then a summary of how many steps were done
-// independently and with each kind of help.
+// independently and with each kind of help. A skipped step reads "– Title —
+// skipped, known".
 QStringList recapLines(const Session &);
 // Format version 2: one line by workspace, in the order the lesson visits
 // them: "Design 4/4 on your own · Editor 3/3, one hint · Evolve 3/3, one

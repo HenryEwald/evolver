@@ -1,0 +1,17 @@
+{
+  "lesson": "tube-first-step",
+  "steps": {
+    "design.detach": {
+      "do": [{"click": "design.detach"}]
+    },
+    "editor.dimension": {
+      "do": [{"answer": {"dim": "3"}}]
+    },
+    "editor.apply": {
+      "do": [{"act": "editor.applyOpenEvolve"}]
+    },
+    "evolve.step": {
+      "do": [{"act": "evolve.step"}]
+    }
+  }
+}

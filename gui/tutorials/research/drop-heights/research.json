@@ -1,0 +1,108 @@
+{
+  "kind": "evolver-research-project",
+  "format_version": 1,
+  "id": "drop-heights",
+  "title": "Height of a drop on a plate",
+  "source": {
+    "citation": "Integration of the exact shape: volume 4, contact angle 60 degrees, tension and density 1"
+  },
+  "budget": {
+    "engines": 2,
+    "job_hours": 1,
+    "disk_gb": 1,
+    "sweep_points": 10
+  },
+  "assumptions": [
+    {
+      "id": "A-01",
+      "text": "The contact angle is the same all round and does not depend on how the drop got there.",
+      "affects": [
+        "H0",
+        "H1"
+      ]
+    }
+  ],
+  "discrepancies": [
+    {
+      "id": "D-01",
+      "title": "H1 misses its gate on the coarse mesh",
+      "finding": "The recorded height is 0.547 % above the reference. The gate is 0.5 %.",
+      "plan": "Repeat H1 with two more refinements, as for H0.",
+      "status": "open",
+      "evidence": [
+        "data/results/H1.result.json"
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "id": "H0",
+      "chapter": "",
+      "figures": [],
+      "tool": "evolver",
+      "what": "Height of the drop without gravity",
+      "published": {
+        "kind": "value",
+        "value": 0.9141562595567436,
+        "unit": "1",
+        "text": "Integration of the exact shape: volume 4, contact angle 60 degrees, tension and density 1"
+      },
+      "gate": {
+        "kind": "rel",
+        "tolerance": 0.005,
+        "fixed_at": "2026-12-29",
+        "criteria": "relative error at most 0.5 %"
+      },
+      "variants": [],
+      "result": "data/results/H0.result.json",
+      "status": "matched",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "H1",
+      "chapter": "",
+      "figures": [],
+      "tool": "evolver",
+      "what": "Height of the drop at Bond number 1",
+      "published": {
+        "kind": "value",
+        "value": 0.7681140238301414,
+        "unit": "1",
+        "text": "Integration of the exact shape: volume 4, contact angle 60 degrees, tension and density 1"
+      },
+      "gate": {
+        "kind": "rel",
+        "tolerance": 0.005,
+        "fixed_at": "2026-12-29",
+        "criteria": "relative error at most 0.5 %"
+      },
+      "variants": [],
+      "result": "data/results/H1.result.json",
+      "status": "not_started",
+      "review": null,
+      "trace": null
+    },
+    {
+      "id": "V1",
+      "chapter": "",
+      "figures": [],
+      "tool": "evolver",
+      "what": "The design draws a round drop that sits on the plate",
+      "published": {
+        "kind": "text",
+        "text": "Judged by a person, in the Design view"
+      },
+      "gate": {
+        "kind": "review",
+        "tolerance": null,
+        "fixed_at": "2026-12-29"
+      },
+      "variants": [],
+      "result": "",
+      "status": "needs_review",
+      "review": null,
+      "trace": null
+    }
+  ]
+}

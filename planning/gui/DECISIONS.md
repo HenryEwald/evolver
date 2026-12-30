@@ -6859,3 +6859,34 @@ Settles the question D-294 left open.
   at most 8. The digits are the same at every count, so sweep evidence does not change.
 - Studies, searches, exports and replays keep `-p1`.
 - The Threads setting's default is the same count, so a new window has no change waiting for a restart.
+
+## D-297 - Learn: one window for tutorials (2026-12-27)
+
+The [design note](archive/2026-12-27-learn-design.md) and [plan](archive/2026-12-27-learn-plan.md) hold the detail.
+
+- A Learn window replaces the flat Help > Tutorials menu as the place to choose: by tool, problem, topic or symptom.
+  The player, coach card, ring and dimmed window stay.
+- Lesson format version 3 adds optional fields only. Version 1 and 2 files load and play as before.
+- Tool tutorials and fix guides may run on the user's open model. Evolve saves a checkpoint first and Design remembers
+  the undo position. Problem tutorials use their own model.
+- A shared tutorial is one `.evtutorial` JSON file. It can hold datafiles that run programs, so import names those
+  and asks first.
+- An agent reads Learn content only on request and may offer a tutorial. The learner starts it and does every step.
+- The SE-FIT tour is split into small tutorials and no user-facing text names SE-FIT.
+- No change to protocol v1, the engine or `src/`.
+
+As built (2026-12-30):
+
+- 67 tutorials: 42 about tools, 16 complete problems, 8 fix guides and the Project 5 course. A lesson needs its files and
+  its place in `topics.json`, no C++. A route plays each of them but the course in the real window.
+- Twelve tutorials run on the user's own work: five tool tutorials and seven of the eight fix guides. `fix-load` uses a
+  practice copy, because a datafile that does not load leaves no model.
+- `control:ID` lets a lesson point at any control of the help catalog, and every such control has a quick guide made from
+  its catalog entry.
+- Skills shown are kept apart from finished lessons, so a known part can be skipped. A skipped step counts as skipped.
+- The tutorial maker writes the same version 3 file as the bundled lessons. Fields without a form are kept.
+- An agent has `learn_search`, `lesson_draft`, `lesson_offer` and the `evolver://learn/` resources. Answers stay hidden
+  while the learner is in the lesson, and `LessonOffer::guard` refuses the agent every control that starts or saves one.
+- The program start reads no tutorial. The first opening of Learn takes 145 ms and a search key at most 10 ms.
+- Limits: `cad` needs the optional CAD import component, and `agent` and `research` need an agent client for some steps.
+  Class tools (assign a topic, export results) stay for later.

@@ -1,0 +1,233 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "corner",
+  "title": "Liquid in a corner",
+  "summary": "Work out the contact angle below which liquid runs along a corner without end, then test one angle on each side of it.",
+  "objective": "Decide from the angle of a corner and the contact angle whether liquid stays in place there.",
+  "requires": "Start opens a practice design. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Apply and open Evolve.",
+  "result": "A plug that holds at 75°, liquid that keeps running along the corners at 45°, and the limit between them.",
+  "category": "problem",
+  "group": "Tubes and channels",
+  "icon": "ev-problem-corner",
+  "level": "advanced",
+  "minutes": 12,
+  "skills": [
+    "find-critical-corner-angle",
+    "recognize-corner-flow"
+  ],
+  "tools": [
+    "design.applyOpenEvolve",
+    "evolve.consoleInput"
+  ],
+  "prerequisites": [
+    "channel"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "design": "corner.fe"
+  },
+  "modules": [
+    "limit",
+    "apply",
+    "hold",
+    "climb",
+    "why",
+    "square",
+    "recap"
+  ],
+  "library": {
+    "limit": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "title": "The critical angle",
+      "text": "Liquid runs along a corner without end when its contact angle plus half the angle of the corner is less than 90°. This tube has three equal walls, so each corner is 60°.",
+      "quiz": {
+        "type": "numeric",
+        "question": "Below which contact angle does liquid run along these corners?",
+        "answer": 60,
+        "tolerance": 0.01,
+        "feedback": [
+          {
+            "value": 30,
+            "tolerance": 0.01,
+            "text": "That is half the angle of the corner. The two angles together have to make 90°."
+          },
+          {
+            "value": 45,
+            "tolerance": 0.01,
+            "text": "That is the limit of a square corner, 90°. The corners here are sharper."
+          },
+          {
+            "value": 120,
+            "tolerance": 0.01,
+            "text": "That is 180° less the corner. Use half the angle of the corner, and 90°."
+          }
+        ],
+        "explanation": "Half the corner is 30°, and 90° − 30° = 60°. This limit is called the Concus-Finn condition. It holds without gravity."
+      },
+      "target": "design.viewport",
+      "card": {
+        "placement": "inside-tr"
+      }
+    },
+    "apply": {
+      "workspace": "Design",
+      "kind": "action",
+      "title": "Load the plug",
+      "text": "The design has a plug of liquid in the tube and a contact angle of 75°. Choose Apply and open Evolve.",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "Both ends of the plug are flat. The practice file keeps one point of each contact line on every corner, so that the liquid can follow it."
+    },
+    "hold": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Above the limit",
+      "text": "75° is above your limit, so the liquid should come to rest. Type this line. corner_reach, a procedure in this practice file, measures how far the liquid in the corners is ahead of the middle:\n\nfluid_solve; solve; corner_reach()",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The solve takes a few seconds.",
+        "To see the ends from the side, choose Standard views below the viewport, then Right."
+      ],
+      "manual": {
+        "page": "commands.htm#solve",
+        "label": "the solve command"
+      },
+      "try": {
+        "goal": "A solved plug at 75°, with the liquid in the corners 0.558 ahead.",
+        "criteria": [
+          {
+            "label": "Contact angle",
+            "value": "parameters[th].value",
+            "wrong": "The contact angle is {value}°. Type th := 75 and then the line.",
+            "equals": 75,
+            "tolerance": 0.01
+          },
+          {
+            "label": "Reach in the corners",
+            "value": "parameters[finger_length].value",
+            "wrong": "The liquid in the corners is {value} ahead, and a sphere gives 0.558. Solve the plug before you measure it: type the whole line.",
+            "equals": 0.55805,
+            "tolerance": 0.04,
+            "source": "Part of a sphere of radius 1/cos 75° that meets all three walls at 75°"
+          },
+          {
+            "label": "Pressure in the liquid",
+            "value": "bodies[1].pressure",
+            "wrong": "The pressure reads {value}; the balance on the section gives −0.518. Type solve; corner_reach() to go on.",
+            "equals": -0.51764,
+            "tolerance": 0.01,
+            "source": "Tension × cos 75° × perimeter / area"
+          }
+        ]
+      },
+      "success": "solve converged, and the corners are {value:parameters[finger_length].value|3} ahead. Each end is part of a sphere, which reaches 0.558 into the corners.",
+      "solution": "fluid_solve; solve; corner_reach()"
+    },
+    "climb": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Below the limit",
+      "text": "Now set 45°, below your limit. This line iterates twice with run_on and measures after each. Watch whether the second reading settles near the first:\n\nth := 45; run_on; corner_reach(); run_on; corner_reach()",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you.",
+        "To see the whole fingers, choose Fit model below the viewport.",
+        "Type run_on; corner_reach() again to see the fingers grow further."
+      ],
+      "manual": {
+        "page": "commands.htm#set",
+        "label": "the set command"
+      },
+      "try": {
+        "goal": "Liquid in the corners that is still moving ahead at 45°.",
+        "criteria": [
+          {
+            "label": "Contact angle",
+            "value": "parameters[th].value",
+            "wrong": "The contact angle is {value}°. Set th := 45 in the console.",
+            "equals": 45,
+            "tolerance": 0.01
+          },
+          {
+            "label": "Reach in the corners",
+            "value": "parameters[finger_length].value",
+            "wrong": "The liquid in the corners is {value} ahead. Set th := 45, then type run_on; corner_reach() twice.",
+            "above": 2
+          },
+          {
+            "label": "Gain since the reading before",
+            "value": "parameters[finger_length].value-parameters[finger_before].value",
+            "wrong": "The last two readings differ by {value}. Type run_on; corner_reach() once more.",
+            "above": 0.5
+          }
+        ]
+      },
+      "success": "The reach went from {value:parameters[finger_before].value|3} to {value:parameters[finger_length].value|3} and does not settle. Thin fingers of liquid run along the three corners.",
+      "solution": "th := 45; run_on; corner_reach(); run_on; corner_reach()"
+    },
+    "why": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "What the run tells you",
+      "text": "You could iterate for hours, and the fingers would still grow.",
+      "quiz": {
+        "type": "single",
+        "question": "What does that mean?",
+        "choices": [
+          {
+            "text": "There is no surface at rest at this contact angle.",
+            "correct": true
+          },
+          {
+            "text": "The mesh is too coarse to find it.",
+            "feedback": "A finer mesh follows the fingers better, but they still have no end."
+          },
+          {
+            "text": "The time step of the iterations is too small.",
+            "feedback": "Larger steps only make the fingers grow faster. The energy falls with every step."
+          }
+        ],
+        "explanation": "Each bit of finger covers more wall and lowers the energy, so there is no least energy to find. In a real tank the fingers stop where the corner ends, where it is rounded, or where gravity holds them."
+      }
+    },
+    "square": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Another corner",
+      "text": "A square box is wetted by a liquid with a contact angle of 50°.",
+      "quiz": {
+        "type": "single",
+        "question": "Does the liquid run along the corners of the box without end?",
+        "choices": [
+          {
+            "text": "No. A square corner has its limit at 45°.",
+            "correct": true
+          },
+          {
+            "text": "Yes. 50° is below 60°.",
+            "feedback": "60° is the limit of a 60° corner. Half of a square corner is 45°."
+          },
+          {
+            "text": "Yes. Any liquid below 90° does.",
+            "feedback": "A liquid below 90° wets the wall, but it runs along a corner only below the limit of that corner."
+          }
+        ],
+        "explanation": "90° − 45° = 45°, and 50° is above it. The sharper the corner, the higher its limit, and the more liquids run along it."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Work out the limit first",
+      "text": "You worked out the critical angle, saw the plug come to rest above it and run along the corners below it. When a run in a tank with corners never settles, compare its contact angle with this limit first. Next, Regime maps shows how the shape at rest depends on two values at once."
+    }
+  }
+}

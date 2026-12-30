@@ -6,8 +6,38 @@ Help > Tutorials > Open lesson file. The file is checked completely before the
 lesson starts. Each problem is listed in the Tutorial dock with the file,
 module, step and field it is in.
 
-The simplest way to start is to copy `design-tour.json`, give it a new `id`,
-and edit the text.
+You do not have to write JSON: the tutorial maker writes the same file (see
+"Make a lesson with the tutorial maker"). To write one by hand, copy
+`design-tour.json`, give it a new `id`, and edit the text.
+
+## Make a lesson with the tutorial maker
+
+Learn > My tutorials > Make one opens the maker (D-297). The user guide section
+"Make a tutorial" explains each field. What an author of this folder needs:
+
+- The maker writes format version 3. A saved tutorial is a folder in the
+  tutorials folder of the user's local data, `library/<id>/`, with `lesson.json`
+  and its datafiles. An unfinished one is saved also and listed as such.
+- Copy to my tutorials makes an editable copy of a bundled lesson, with its
+  modules written out as steps of the lesson. It gets an `id` of its own.
+- Share writes a `.evtutorial` file: one JSON file with the lesson and its files
+  (`gui/learn/package.h`).
+- To bundle a tutorial made there, copy its folder here, choose the `id`, and
+  do what "Format version 3" says about `files.cmake` and `topics.json`. Then
+  add a walk in the real window (`gui/verify_learnwalk.cpp`).
+
+These fields have no form. Write them in the file afterwards: `icon`,
+`tools`, `problems`, `offer_on`, `skip_if`, `annotations`, `card.placement`,
+`try.checkpoint`, and shared module files. The maker keeps a field it has no form for.
+
+| Category | Steps that work well | Clicks, with the test |
+| --- | --- | --- |
+| `tool` | read, action, quiz, recap | 48 |
+| `problem` | read, a recorded action, predict, try, recap | 61 |
+| `fix` | read, repair, recap | 42 |
+
+The clicks are those of route `learn-maker` (`gui/verify_learnwhole.cpp`), which
+makes, plays and saves these three from an empty start; it writes `clicks.txt`.
 
 ## The coach and the Lesson panel
 
@@ -46,7 +76,7 @@ session, so a lesson needs nothing special for either.
 }
 ```
 
-- `format_version` is 1 or 2 (see Format version 2 below). `id` uses letters,
+- `format_version` is 1, 2 or 3 (see Format version 2 and 3 below). `id` uses letters,
   digits, `.`, `_` and `-`.
   Saved progress is stored under this id.
 - `practice.model` is optional. It is resolved relative to the lesson file.
@@ -58,7 +88,7 @@ session, so a lesson needs nothing special for either.
   Nothing is loaded into the engine.
 - `practice.files` is optional: sample files the learner opens by hand, inside
   the lesson's folder. Start copies them to the same relative paths beside the
-  practice model or design. `se-fit/lesson.json` uses it.
+  practice model or design. `sequences/lesson.json` uses it.
 - `modules` lists the lesson's steps in order. A plain name refers to this
   file's `library`. `file.json#name` refers to another file's library,
   relative to the file that names it. One module can be used more than once.
@@ -100,6 +130,7 @@ Unknown fields are errors, so a misspelt field is caught before the lesson start
 | --- | --- |
 | `continue` | The learner chooses Continue. |
 | `target.activated` | The learner triggers the step's target: a click, its menu item or its shortcut. |
+| `target.changed` | The learner commits a new value in the step's target: a choice in a list, a click on a tick box, Enter or leaving the field for a number or text, or a slider let go. A change made by the program, or a value put back to the one at step start, does not count. |
 | `workspace.Evolve`, `workspace.Editor`, `workspace.Design` | That workspace is shown. |
 | `model.loaded` | A model load sent during the step succeeds. |
 | `engine.commandSucceeded` | Any command sent during the step finishes without error. |
@@ -189,6 +220,55 @@ exactly one correct; the regions of `evolve.viewport` are `contact-line`,
   }
 }
 ```
+
+## Format version 3
+
+Version 3 (D-297) adds the Learn metadata. Every field is optional, so version 1
+and 2 files load unchanged; a file that uses one is refused unless it says
+`"format_version": 3`. A version 3 step needs `kind`, as in version 2.
+
+| Field | On | Value |
+| --- | --- | --- |
+| `category` | lesson | `tool`, `problem` or `fix` |
+| `group` | lesson | Section heading on its page, such as `Hessian and stability` |
+| `icon` | lesson | A `Theme::icon` name |
+| `level` | lesson | `basic`, `intermediate` or `advanced` |
+| `minutes` | lesson | Whole number, 1 to 120 |
+| `skills` | lesson | Skill ids it teaches |
+| `tools` | lesson | Help catalog ids it teaches |
+| `problems` | lesson | Problem tutorial ids it prepares for |
+| `prerequisites` | lesson | Lesson ids to take first |
+| `runs_on` | lesson | `practice`, `own` or both; `["practice"]` by default. `own` is the open design for a lesson with `practice.design`, or with no practice file and Design as the first workspace a step names; otherwise the open model |
+| `offer_on` | lesson, `category` `fix` | `[{"source": S, "match": REGEX}]`; `S` is `engine-error`, `load-error` (a failed model load), `editor-problem` or `design-check`. The regular expression is matched against the notice's own text; the first guide in index order that fits is offered as "Fix guide" |
+| `skill` | step | The skill that completing the step shows |
+| `recorded` | step | `true` while the text is as the tutorial maker's recorder wrote it. The maker removes it when the text is edited; the player ignores it |
+| `skip_if` | step or module with `steps` | Skill ids; when the learner knows all of them, the player offers to skip the step, or on its first step the whole module. Refused where later steps need the result: a step with a prediction or checkpoint, one that opens a document or model, and an exercise whose copy is applied later |
+
+To bundle a lesson, list its files in `files.cmake` and put its id in its topic
+in `topics.json`. That file also holds the topics, the page order of the groups,
+the text of each skill, and `synonyms`: groups of phrases that mean the same to
+Learn search. A topic names a lesson that is not written yet under
+`planned`; move the id to its place in `lessons` when the lesson exists. The unit
+suite `learnIndex` fails on an unknown skill, control, prerequisite or lesson id.
+
+Version 3 also accepts `control:ID` wherever a target goes: any control of the
+help catalog (`gui/help/controls.json`) by its id, such as
+`control:evolve.solverConjGradBox`. The control must be in the step's workspace
+or be global. `target.activated` needs a control whose catalog `act` is
+`trigger`; `target.changed` needs one that is set, toggled or selected.
+When the control is not on screen and Show target cannot raise it, as in a
+closed dialog, the card shows "How to reach it" with the catalog's `how` text
+and rings the control once its window opens.
+
+Version 3 shows live values in a step's `text`, `success` (or `feedback`) and a
+stop's `text`:
+
+- `{value:EXPRESSION}` uses the expression grammar of `try` criteria. A single
+  path shows the engine's own text, an expression its result to 10 digits.
+- `{value:EXPRESSION|DIGITS}` rounds to 1 to 15 significant digits:
+  `The energy is {value:total_energy|4}.`
+- A value that is not published shows as `not available`. The text is updated
+  after each published state.
 
 ## Editor exercises
 
@@ -292,8 +372,23 @@ that is not published, or a body volume the engine marks as not current, gives
   or `above`. A `design:` path reads the Design document:
   `design:parameters.AR` reads the expression as typed and
   `design:parameterValues.AR` reads its numeric value using the Design evaluator.
+  `design:openChains` and `design:closedProfiles` count sketch chains and regions.
+  `design:extrusions` and `design:revolutions` count unsuppressed solids made
+  from closed profiles with positive volume.
+  `design:liquid.NAME` reads the fluid assigned to an active liquid feature.
+  `design:wallAngle.WALL.FLUID` evaluates the wall contact angle in degrees.
+  `design:uniformGravity` reads the enabled gravity magnitude and
+  `design:accelerationModel` reads the field selection.
+  `design:stepReferences` counts STEP references in millimetres and
+  `design:convertedWalls` counts active walls linked to a reference.
   `design:activeShape` reads the only unsuppressed starting shape and
-  `design:features.NAME.suppressed` reads a feature's state. Give `text` to
+  `design:features.NAME.suppressed` reads a feature's state. `design:checks.errors`,
+  `design:checks.warnings` and `design:checks.CODE` count the rows of Design's
+  Checks. Results of the panels:
+  `design:limitSearch.*`, `design:limitFamily.*`, `design:sequence.*`, `design:stability.*`, `design:report.*`,
+  `design:sweep.*` and `design:regimeMap.*`; also `design:agent.*` and `design:research.*`
+  for the attached agent and the open research project; all listed
+  in `gui/tutorial/designvalue.h`. Give `text` to
   compare a string.
 - An event criterion has `event` (an outcome seen during the step) and an
   optional `command` pattern, such as `^\\s*fluid_solve\\b`.
@@ -332,6 +427,9 @@ that is not published, or a body volume the engine marks as not current, gives
   from the snapshot the engine published before the run and the first one after
   it, and quotes both strings. The lesson never sends `print` or `recalc`.
   A change of at most `tolerance` (absolute) counts as `unchanged`.
+- `digits` (1 to 15) in place of `tolerance` counts a change of at most half a unit
+  in that significant digit of the value before the run as `unchanged`. Use it in a
+  lesson that runs on the learner's own model.
 - A matching prediction shows the comparison and `explain` for the direction
   the engine reported, then Continue. A wrong one shows `discussion` and
   Predict again; the step is not done until a run matches. Reveal answer shows
@@ -360,6 +458,8 @@ is, with a fault you wrote into it.
 - Check repair loads the learner's text in the disposable engine. It passes when
   the engine accepts it and every `engine` check holds. Otherwise the dock
   quotes the engine's first error.
+- `repair.solved` may name the file without the fault. The tutorial maker checks
+  with it; the learner never sees it.
 
 ### Independent challenge
 
@@ -423,7 +523,8 @@ own target while the lesson runs.
   from the same catalog as the loader; the loader also checks what a schema
   cannot (files exist, references resolve, no cycles, blank markers).
 - Ctrl+Alt+T moves keyboard focus into the coach card (or the Tutorial panel),
-  to the next thing to do. Tab moves between its buttons; Space presses one.
+  to the next thing to do: the choices of an unanswered question, else the main
+  action. With no tutorial open it goes to the tutorial maker. Tab moves between its buttons; Space presses one.
 
 ## Build a lesson from modules and a fixture
 
@@ -645,6 +746,7 @@ Targets (id | workspace | control | label | description)
   design.parameter:NAME | Design | the Properties field of design parameter NAME (version 2)
   evolve.inspector:KEY | Evolve | the Inspector row KEY: a caption, a parameter or a row name (version 2)
   editor.line:N | Editor | line N of the lesson's practice document (version 2)
+  control:ID | the entry's own | any control of the help catalog, gui/help/controls.json (version 3)
 Hotspot regions of evolve.viewport (quiz.regions[].id)
   contact-line | an edge on a constraint (CONSTRAINT_EDGE), or a free-surface rim edge (valence 1 or on a boundary, not fixed)
   free-surface | a facet of the model, not a constraint surface
@@ -652,6 +754,7 @@ Hotspot regions of evolve.viewport (quiz.regions[].id)
 Events (id | description)
   continue | The learner chooses Continue.
   target.activated | The learner triggers the step's target (button, menu or shortcut). Needs target.
+  target.changed | The learner commits a new value in the step's target (a list, tick box, number, text or slider). Needs target.
   workspace.Evolve | The Evolve workspace is shown.
   workspace.Editor | The Editor workspace is shown.
   workspace.Design | The Design workspace is shown.

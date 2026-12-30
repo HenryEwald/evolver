@@ -1,0 +1,98 @@
+D-297 Task 58, 2026-12-29, claude/learn
+Base f67fecb076718198b296e1c68a7b85b8b8467284
+Release, Qt 6.8.3, MinGW 13.1.0. Both targets rebuilt with
+cmake --build build-gui --target evolver-gui evolver-gui-unit --parallel 5
+Both executables matched bin/ and ../evolver/bin/ with cmp.
+
+The starting build passed learn-maker 984/984 (20261229-153231-cfb92176).
+Authored four steps per lesson through Learn::Draft using the T56 helper
+and gave the steps names for the walks. No new maker limitation.
+All lessons use practice copies and leave the live model alone.
+
+sketch starts with tank-form/empty.evfd. The walk clicks three vertices
+on XY and tries Check with the chain still open. It must fail. The fourth
+click joins the first point. Finish sketch commits the outline for review.
+Fluid::profiles and openChains supply the counts. The unit test also
+rejects a triangle whose closing line is only a construction line.
+
+solid starts with a copy of fixtures/square.evfd, an empty design plus
+the square and first construction axis from verify_designcommands.cpp.
+The walk accepts Extrude and Revolve through their command dialogs.
+Only unsuppressed features with a closed profile and positive volume
+from Fluid::sketchSolid count. See user-guide.html#fluid-sketching and
+#fluid-commands. These are geometry exercises with no physics claims.
+
+params starts with a byte copy of tests/data/old-templates/05-plate-bridge.evfd.
+The plate offset and bridge height use gap. Check the exact expression
+and Fluid::Evaluator's result. The known gap is 3 times the radius in mm.
+All numeric checks used tolerance 0 from the first run.
+
+Real Qt windows off the desktop, real ../evolver/bin/evolver-engine.exe,
+planning/gui/validation/regressions.ps1 -Build build-gui. Logs and pictures
+are local under build-regression/t58/<run>/<route>/.
+first 20261229-153622-7186ae61 learn-walk-design 93/93. Card covered the
+drawing area. Anchored it to the Browser and sent clicks through the window
+after checking the canvas was exposed at each point.
+visible 20261229-153800-3e9416c7 learn-walk-design 105/105.
+
+11 unit suites, 652/652
+learnIndex 164, learnSearch 55, tutorialBundled 32, tutorialBundledPractice 10,
+tutorialDesignValues 15, learnStepChoices 37, mcpLearn 160, tutorialFormat2 61,
+tutorialFormat3 85, tutorialSchema 19, tutorialLoad 14.
+Route inventory 199 declared, 194 in the matrix, 0 errors.
+Verified practice paths and manual links.
+
+Final run 20261229-153856-9512f612
+learn-walk-design PASS 105/105 13s exit=0
+learn PASS 317/317 88s exit=0
+learn-own PASS 80/80 13s exit=0
+learn-maker PASS 984/984 136s exit=0
+
+The early checks below must fail until the learner does the work.
+PASS 3. sketch: the walk file gui/tests/data/learn-walks/sketch.json is readable
+Open chains: measured 0, wanted 1 within 0, fail
+PASS 17. sketch step 2 (sides, try): it is still open before the work is done
+Open chains: measured 1, wanted 1 within 0, pass
+Closed profiles: measured 0, wanted 1 within 0, fail
+Open chains: measured 1, wanted 0 within 0, fail
+PASS 27. sketch step 3 (close, try): it is still open before the work is done
+Closed profiles: measured 1, wanted 1 within 0, pass
+Open chains: measured 0, wanted 0 within 0, pass
+PASS 38. sketch: the closing card shows every step done and Finish closes it
+sketch took 3.6 s
+PASS 39. solid: the walk file gui/tests/data/learn-walks/solid.json is readable
+Solid extrusions: measured 0, wanted 1 within 0, fail
+PASS 53. solid step 2 (straight, try): it is still open before the work is done
+Solid extrusions: measured 1, wanted 1 within 0, pass
+Solid revolutions: measured 0, wanted 1 within 0, fail
+Solid extrusions: measured 1, wanted 1 within 0, pass
+PASS 63. solid step 3 (turn, try): it is still open before the work is done
+Solid revolutions: measured 1, wanted 1 within 0, pass
+Solid extrusions: measured 1, wanted 1 within 0, pass
+PASS 73. solid: the closing card shows every step done and Finish closes it
+solid took 3.1 s
+PASS 74. params: the walk file gui/tests/data/learn-walks/params.json is readable
+Expression: measured 2, wanted 3*bridge_radius, fail
+Gap in mm: measured 2, wanted 3 within 0, fail
+PASS 88. params step 2 (link, try): it is still open before the work is done
+Expression: measured 3*bridge_radius, wanted 3*bridge_radius, pass
+Gap in mm: measured 3, wanted 3 within 0, pass
+Radius in mm: measured 1, wanted 2 within 0, fail
+Gap in mm: measured 3, wanted 6 within 0, fail
+Expression: measured 3*bridge_radius, wanted 3*bridge_radius, pass
+PASS 96. params step 3 (resize, try): it is still open before the work is done
+Radius in mm: measured 2, wanted 2 within 0, pass
+Gap in mm: measured 6, wanted 6 within 0, pass
+Expression: measured 3*bridge_radius, wanted 3*bridge_radius, pass
+PASS 104. params: the closing card shows every step done and Finish closes it
+params took 3.0 s
+PASS 105. 3 of 3 lessons played
+RESULT PASS
+ROUTE-EXIT 0
+
+Recorded for fixing: none.
+Reviewed all 12 final step pictures. The three lessons passed 36, 35 and
+31 checks respectively, plus three route checks. Four routes passed
+1486/1486 with no retries. Layout and git diff --check passed.
+Session consistency reports Unknown origin FIX-469. The base ledger
+already has Origin: branch for that issue.

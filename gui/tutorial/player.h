@@ -38,6 +38,8 @@ class QRadioButton;
 class QWidget;
 namespace Ide { class FeEditor; }
 namespace Authoring { class DisposableValidation; }
+namespace Help { struct Entry; }
+namespace Learn { struct Entry; }
 
 namespace Tutorial {
 
@@ -46,6 +48,7 @@ class Card;
 class LessonMap;
 class Pill;
 class ExerciseView;
+class TargetWatch;
 
 // For verification routes: pins tutorials/presentation for the route's
 // lifetime and restores the learner's own choice when the route ends.
@@ -54,6 +57,22 @@ struct PresentationScope {
     ~PresentationScope();
     QString was;
     bool had = false;
+};
+
+// D-297 Task 21: a fresh practice copy, or the model the user has open. Own
+// saves a checkpoint first and can put the model back from it afterwards.
+enum class RunOn { Practice, Own };
+
+// D-297 Task 22: where the user's Design history stood when a tutorial began
+// on their open design. The shell makes it and answers for it.
+struct DesignMark {
+    quint64 document = 0;   // a new design, or another one opened, gets another number
+    int index = 0;          // designUndo.index()
+    QByteArray bytes;       // the document as it was, to prove that the position still holds it
+};
+struct DesignBack {
+    bool changed = false;   // the design differs from the mark
+    QString why;            // why it cannot be undone; empty when it can
 };
 
 class Player : public QObject
@@ -79,6 +98,7 @@ public:
         std::function<bool(const QString &path)> openDesign;
         std::function<QString()> designPath;
         std::function<QRect(const QString &feature)> featureRect;
+        std::function<bool(const QString &object)> showControl;   // builds and shows a panel made on first use
         std::function<void(QDockWidget *)> revealDock;      // shows (and renders) a closed panel
         // Milestone 5. publishedState is the engine's last state snapshot
         // (protocol v1 values) and stateRevision its revision, read and never
@@ -105,6 +125,18 @@ public:
         // that moves with each frame that carried one.
         std::function<QJsonObject()> liveProgress;
         std::function<quint64()> liveProgressFrames;
+        // D-297 Task 21: the shell's own checkpoint and restore. `done` is
+        // called once, in a later turn, with the manifest (or the restore's
+        // note) or the reason. modelName describes the live model for the
+        // user; modelInstance changes whenever another model is loaded.
+        std::function<void(const QString &label, const std::function<void(bool ok, const QString &manifestOrReason)> &done)> saveCheckpoint;
+        std::function<void(const QString &manifest, const std::function<void(bool ok, const QString &note)> &done)> restoreCheckpoint;
+        std::function<QString()> modelName, modelInstance;
+        // D-297 Task 22: the same for the open design, through its own undo
+        // history. `settle` first commits text still being typed.
+        std::function<bool(DesignMark *mark, QString *why)> markDesign;
+        std::function<DesignBack(const DesignMark &mark, bool settle)> designBack;
+        std::function<bool(const DesignMark &mark, QString *why)> undoDesignTo;
     };
 
     explicit Player(Host host, QObject *parent = nullptr);
@@ -118,12 +150,42 @@ public:
     bool openForAuthor(const QString &path, QList<Diagnostic> *diagnostics = nullptr);
     bool validateAgain();
     bool preview(int index);
+    // D-297 Task 45: plays a tutorial being made, from any step, as a learner
+    // sees it. Practice files go to practiceRoot/testing and neither progress
+    // nor skills are recorded. False, with the reason, when it cannot start.
+    // testEnded names the step the run stopped at.
+    bool test(const QString &path, int from, QString *why);
+    bool testing() const { return testing_; }
+    std::function<void(int step)> testEnded;
+    std::function<bool()> focusOther;   // Ctrl+Alt+T with no tutorial open: true when something took the focus
+    std::function<void()> starting;   // before a tutorial or Show me where begins
+    QPointer<QWidget> testBar;   // stays above the scrim, so that Stop can be clicked
+    bool cardOpen() const { return cardOpen_; }   // a lesson is open, started or not
     bool authoring() const { return author_; }
     bool previewing() const { return preview_; }
+    // D-297 Task 18: Show me where. A guide of one step that brings the control
+    // on screen and rings it; it saves no progress and Done closes it.
+    void showWhere(const Help::Entry &control);
+    bool guiding() const { return guide_; }
     // Starts (or resumes) the open lesson. With a practice model, a fresh
-    // learner-owned copy is opened first; false if the host refused it.
-    bool start(bool resume = false, int from = 0);
+    // learner-owned copy is opened first; false if the host refused it. On the
+    // user's own model no practice model or design is opened: true means the
+    // checkpoint was begun, and the first step shows once it is written.
+    // Without `on`, a resume goes on as the run began, and a lesson that runs
+    // on both starts on a practice copy.
+    bool start(bool resume = false, int from = 0, std::optional<RunOn> on = std::nullopt);
     void close();
+    // The user's way out. On their own model it first asks whether to put the
+    // model back or keep the changes.
+    // `next`: the tutorial Learn shows instead of this one.
+    void leave(bool toLearn, const QString &next = QString());
+    void askRestore(bool toLearn, bool leaving);
+    bool onOwnModel() const { return own_ && !onDesign_; }
+    bool onOwnDesign() const { return own_ && onDesign_; }
+    void designHistoryMoved();   // the last card offers the undo only while it is possible
+    bool savingCheckpoint() const { return saving_; }
+    bool restoringModel() const { return restoring_; }
+    QString ownCheckpoint() const { return ownManifest_; }   // manifest path, kept after the lesson closes
 
     // Outcome events from the shell.
     void workspaceShown(const QString &name);
@@ -196,11 +258,22 @@ public:
     std::function<bool(const QString &url)> openUrl;   // default: the desktop's browser
     QString lastManualUrl() const { return manualUrl_; }
     QStringList recap() const;   // the closing recap's lines
+    QStringList gainedSkills() const;   // the last card's "You can ..." sentences (D-297 Task 23)
 
     // Resolution, for the dock and the verification route.
     QWidget *resolve(const QString &targetId, QAction **action = nullptr) const;
     QRect targetRect(const QString &targetId) const;   // window coordinates, null if not visible
+    bool targetShown(const QString &targetId) const;   // on screen in the main window or in another one
+    // Published and Design values, for criteria and for {value:...} in text.
+    ValueSource publishedValues(MissingReason *why = nullptr) const;
+    // For the walk routes (D-297 Task 10): an outcome event, whether or not the
+    // step waits for it, and a step completed, with the event that did it.
+    std::function<void(const QString &event)> eventSeen;
+    std::function<void(int step, const QString &event)> stepCompleted;
     void refresh();                                   // re-resolve targets and repaint
+    // D-297 Task 5: how to reach the current target; empty while it is on
+    // screen or Show target can bring it there.
+    QString reachText() const { return reach_; }
 
     // Overlay coach (D-251): "coach" (default) presents steps in a card
     // beside the target; "panel" shows the Tutorial dock as before. Read
@@ -267,6 +340,11 @@ public:
 
     // Dock controls (also reachable by keyboard in the dock).
     bool continueStep();
+    // D-297 Task 23: "You already know this" on the current step. skipOffer()
+    // is the number of steps Skip passes, 0 when nothing is offered.
+    int skipOffer() const { return skipOffer_; }
+    bool skipKnown();
+    bool doAnyway();
     bool showHint();
     bool showSolution();
     bool togglePause();
@@ -284,12 +362,20 @@ public:
     // card's main action, Check answer, quiz and prediction choices and the
     // current step's completing target. Empty when it may.
     std::function<void()> askAgent;
+    // Set by the shell (D-297 Task 16): opens Learn after the lesson closed.
+    std::function<void(const QString &lessonId)> backToLearn;
     QJsonObject agentState() const;
     bool noteHelpUsed(QString *why = nullptr);
     QString agentGuard(const QString &helpId, const QString &objectName) const;
 
+protected:
+    bool eventFilter(QObject *, QEvent *) override;
+
 private:
     void build();
+    void endTest();
+    QString runRoot() const { return testing_ ? practiceRoot + "/testing" : practiceRoot; }
+    bool testing_ = false;
     // Overlay coach presentation (playercard.cpp).
     void buildCard();
     void renderCard();
@@ -306,9 +392,26 @@ private:
     bool needsTargetReveal(const QString &targetId) const;
     void feedFloating(const Step *);
     void stepChanged();
+    QString skipText() const;
+    const Learn::Entry *nextLesson() const;
     void render();
     void saveProgress();
     void connectTarget();
+    void disconnectTarget();
+    // D-297: the widget of a control: target anywhere (a hidden one too), or
+    // the field of another target.
+    QWidget *targetControl(const QString &targetId) const;
+    QString targetLabel(const QString &targetId) const;   // empty when it has no name
+    void revealControl(const QString &targetId);
+    // `tab` is the page of the panel's own tabs to try; below 0 the panel as it is.
+    void seekDesignPanel(const QString &targetId, int index, quint64 token, int tab = -1, int firstTab = 0);
+    QString howToReach(const QString &targetId) const;
+    QString reach_, revealFailed_;    // the line shown; the target Show target could not raise
+    bool reachCheck_ = false;         // a check after a window or form appeared is queued
+    QString filled(const QString &text) const;
+    bool showsValues() const;
+    // Every completion goes through here: it records the skills shown (D-297).
+    bool completeStep(const QString &event, quint64 token);
     void fire(const QString &event, quint64 token);
     void setFeedback(const QString &text, bool error = false);
     void prepareExercise();
@@ -350,7 +453,29 @@ private:
     bool predictionPassed_ = false, predictionError_ = false;
     ChallengeProgress challenge_;
     QString challengeNote_;
-    bool author_ = false, preview_ = false;
+    bool author_ = false, preview_ = false, guide_ = false;
+    // D-297 Task 21.
+    bool own_ = false, saving_ = false, restoring_ = false, ownRefused_ = false;
+    bool onDesign_ = false;           // Task 22: own_ is the open design, not the open model
+    DesignMark designMark_;
+    bool askedResume_ = false;        // the start that was refused
+    int askedFrom_ = 0;
+    int skipOffer_ = 0;               // Task 23
+    QString next_;                    // the tutorial Learn opens at after leaving; empty: this one
+    QPushButton *anywayButton_ = nullptr;
+    QPointer<QPushButton> actNext_;
+    quint64 ownToken_ = 0;            // a late answer for an earlier lesson is ignored
+    QString ownManifest_, ownLabel_, ownName_, ownInstance_;
+    bool startOwn(bool resuming, int from);
+    bool begin(bool resuming, int from);
+    void startPressed();
+    void closeTo(bool toLearn);
+    void restoreOwn(bool toLearn);
+    void undoOwn(bool toLearn);
+    DesignBack designBack(bool settle) const;
+    QString startText() const, busyText() const;
+    QString tryCheckpoint(const Step &) const;   // empty on the user's own model
+    bool present(const Lesson &lesson);
     QString lessonPath_;
     void resetPractice();
     void scrollIntoView(QWidget *);
@@ -369,8 +494,9 @@ private:
     QStringList passedAnswers_;
     QString checkText_;
     // The current step's listeners; each carries the step token it was made for.
-    QMetaObject::Connection targetConnection_;
+    QList<QMetaObject::Connection> targetConnections_;
     QPointer<QObject> connectedTarget_;
+    QPointer<TargetWatch> watch_;     // the field of a target.changed step
     quint64 connectedToken_ = 0;
     bool pending_ = false;
     quint64 pendingToken_ = 0;
@@ -383,7 +509,7 @@ private:
     QString pendingOrigin_, pendingCommand_;
     QString feedbackText_;
     bool feedbackError_ = false;
-    enum class Context { None, Workspace, Model, Document, Target, Review } context_ = Context::None;
+    enum class Context { None, Workspace, Model, Document, Target, Review, Known } context_ = Context::None;
     // Overlay coach state.
     QString presentation_ = "coach";
     bool cardOpen_ = false;          // a lesson is open (introduction to finish)

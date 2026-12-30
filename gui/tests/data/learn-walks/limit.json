@@ -1,0 +1,85 @@
+{
+  "lesson": "limit",
+  "steps": {
+    "halve": {
+      "do": [
+        {
+          "answer": 0.0375
+        }
+      ]
+    },
+    "run": {
+      "before": [
+        {
+          "act": "design.designSweepMode",
+          "value": "Limit search"
+        },
+        {
+          "act": "design.limit_scope",
+          "value": "Single search"
+        }
+      ],
+      "do": [
+        {
+          "act": "design.limit_parameter",
+          "value": "Gas volume"
+        },
+        {
+          "act": "design.limit_lower",
+          "value": "0.2"
+        },
+        {
+          "act": "design.limit_upper",
+          "value": "0.35"
+        },
+        {
+          "act": "design.limit_width",
+          "value": "0.05"
+        },
+        {
+          "act": "design.limit_plane",
+          "value": "0.381"
+        },
+        {
+          "act": "design.limit_tolerance",
+          "value": "0.0001"
+        },
+        {
+          "act": "design.limitRun"
+        },
+        {
+          "until": "design:limitSearch.result",
+          "text": "crossing",
+          "seconds": 300
+        }
+      ],
+      "expect": {
+        "design:limitSearch.lower": {
+          "above": 0.1999
+        },
+        "design:limitSearch.upper": {
+          "below": 0.3501
+        },
+        "label:limitDockSummary": "Geometric crossing"
+      }
+    },
+    "table": {
+      "do": [
+        {
+          "act": "design.limitToggleReport"
+        }
+      ],
+      "expect": {
+        "shown:limitReport": "yes",
+        "shown:limitReload": "enabled"
+      }
+    },
+    "meaning": {
+      "do": [
+        {
+          "answer": "The top of the gas passes the plane somewhere in the bracket."
+        }
+      ]
+    }
+  }
+}

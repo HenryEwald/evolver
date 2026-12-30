@@ -1,5 +1,6 @@
 // Guided tutorials, overlay coach: the lesson map and the pill (see lessonmap.h).
 #include "tutorial/lessonmap.h"
+#include "learn/taborder.h"
 #include "tutorial/card.h"
 #include "tutorial/cardstyle.h"
 #include "tutorial/coach.h"
@@ -71,6 +72,7 @@ LessonMap::LessonMap(QWidget *window) : QFrame(window), window_(window)
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setFocusPolicy(Qt::NoFocus);   // its rows take the focus, and it follows them
     auto *body = new QWidget;
     list_ = new QVBoxLayout(body);
     list_->setContentsMargins(0, 0, 0, 12);
@@ -123,6 +125,7 @@ void LessonMap::setRows(const QString &lessonTitle, const QList<Row> &rows)
         list_->addWidget(b);
     }
     list_->addStretch(1);
+    Learn::orderTabs(list_, findChild<QToolButton *>("tutorialMapClose"));
 }
 
 void LessonMap::place()

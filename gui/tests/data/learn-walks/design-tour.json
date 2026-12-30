@@ -1,0 +1,8 @@
+{
+  "lesson": "design-tour",
+  "steps": {
+    "design.open": {
+      "do": [{"act": "workspace.design", "value": true}]
+    }
+  }
+}

@@ -638,6 +638,20 @@ int verifySequence(Shell &shell, Engine &, const QString &directory)
     check(shell.loadedModelPath == model0, "loaded model unchanged: " + shell.loadedModelPath);
     check(dumpLive("live-after.dmp") && !hash0.isEmpty() && surfaceHash(out.filePath("live-after.dmp")) == hash0,
           "the live surface dumps identically after the sequence (SHA-256 " + QString::fromLatin1(hash0.left(16)) + "...)");
+    // ---- 11. layout, and another design ----
+    const bool open = openTab("Sequence");
+    QTest::qWait(100);
+    auto *list = w("sequence_table"), *play = w("sequence_play");   // the tab was rebuilt above
+    check(open && list && play && list->mapTo(&shell, QPoint(0, list->height())).y() <= play->mapTo(&shell, QPoint()).y(),
+          "the Play row is below the frame table");
+    const QString empty = out.filePath("empty.evfd");
+    QFile::remove(empty);
+    QString why;
+    const bool shown = vp->showingExportPreview();
+    shell.confirmDiscard = [](const QString &) { return true; };
+    check(shown && QFile::copy(":/tutorials/tank-form/empty.evfd", empty) && shell.openDesignFile(empty, &why) &&
+              shell.runDesignAction("design.configure_tank") && waitFor([&] { return !vp->showingExportPreview(); }, 3000),
+          "a form of another design shows that design, not the saved frame " + why);
     openTab("Report");
     QTest::qWait(50);
 

@@ -1,0 +1,99 @@
+{
+  "lesson": "spinning",
+  "steps": {
+    "rest": {
+      "before": [
+        {
+          "console": "ring_report()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ],
+      "do": [
+        {
+          "console": "ring_settle"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ]
+    },
+    "energy": {
+      "do": [
+        {
+          "answer": "Liquid farther out then has less energy, so the ring moves outward."
+        }
+      ]
+    },
+    "speed": {
+      "do": [
+        {
+          "answer": 1.697
+        }
+      ]
+    },
+    "predict": {
+      "do": [
+        {
+          "answer": "increase"
+        },
+        {
+          "console": "spin := 0.2; ring_settle"
+        }
+      ]
+    },
+    "shape": {
+      "before": [
+        {
+          "console": "ring_report()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ],
+      "do": [
+        {
+          "console": "ring_settle; eigenprobe 0; ring_push"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ]
+    },
+    "fast": {
+      "before": [
+        {
+          "console": "spin := 0.4; ring_settle"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ],
+      "do": [
+        {
+          "console": "eigenprobe 0; ring_push"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        },
+        {
+          "act": "viewport.top"
+        }
+      ]
+    },
+    "meaning": {
+      "do": [
+        {
+          "answer": "That the forces balance. Whether the ring stays there is a separate question."
+        }
+      ]
+    }
+  }
+}

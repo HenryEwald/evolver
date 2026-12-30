@@ -1,0 +1,68 @@
+{
+  "lesson": "spin",
+  "steps": {
+    "on": {
+      "do": [
+        {
+          "act": "design.spinEnabled",
+          "value": true
+        }
+      ],
+      "expect": {
+        "label:spinNotice": "Preview only.",
+        "label:spinStatus": "The speed is zero"
+      }
+    },
+    "speed": {
+      "do": [
+        {
+          "type": "control:design.spinSpeed",
+          "text": "2"
+        }
+      ],
+      "expect": {
+        "field:spinSpeed": "2",
+        "drawn:spinPainted": "yes"
+      }
+    },
+    "axis": {
+      "do": [
+        {
+          "act": "design.spinAxis",
+          "value": "Model X"
+        }
+      ],
+      "expect": {
+        "field:spinAxis": "Model X"
+      }
+    },
+    "apply": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ],
+      "expect": {
+        "notice:": "Preview only."
+      }
+    },
+    "decide": {
+      "do": [
+        {
+          "answer": "Turn Steady spin off, then apply."
+        }
+      ]
+    },
+    "off": {
+      "do": [
+        {
+          "act": "design.spinEnabled",
+          "value": false
+        }
+      ],
+      "expect": {
+        "field:spinEnabled": "off"
+      }
+    }
+  }
+}

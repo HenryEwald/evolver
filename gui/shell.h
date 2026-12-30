@@ -29,6 +29,7 @@ namespace Authoring { class EditorDocument; class DisposableValidation; struct F
 namespace Fluid { class SeedSweepRunner; }
 namespace Ide { class EditorWorkspace; }
 namespace Tutorial { class Player; }
+namespace Learn { struct AdviceApp; class Index; class LearnWindow; class MakerDock; class RecordStage; }
 namespace Help { class HelpFilter; }
 namespace Settings { struct Spec; }
 namespace Assist { class AgentOverlay; class ChatQueue; }
@@ -117,6 +118,8 @@ public:
     // observes; every step is completed through the ordinary controls.
     Tutorial::Player *tutorial=nullptr;
     void buildTutorials(class QMenu *help);
+    void buildLearn(class QMenu *help);        // D-297 Task 12 (learn/learnshell.cpp)
+    class QToolButton *createLearnButton();
     bool openTutorial(const QString &path,QString *why=nullptr);
     // Milestone 5: Validate and preview, and the author catalog.
     bool openTutorialForAuthor(const QString &path,QString *why=nullptr);
@@ -226,6 +229,11 @@ public:
     void showDatafileOwner(const QString &owner, bool moveEditor);
     void unlinkDesign();
     void stepDesignUndo(bool redo);
+    void showDesignUndone();   // the Datafile dock follows an undo or redo at once
+    // D-297 Task 22: the design at a position of designUndo; nothing when its command does not tell.
+    std::optional<QByteArray> designBytesAt(int index) const;
+    quint64 designDocument = 0;     // counts the documents replaceDesignDocument put here
+    int designMergeStop = -1;       // an edit made at this position never joins the command before it
     QScrollArea *propertiesScroll = nullptr;
     QWidget *propertiesRail = nullptr;
     bool propertiesCollapsed = false;
@@ -540,6 +548,24 @@ public:
     // D-275 Task 30: evolver-settings:<key> or :@<category> opens the window
     // at that row. True when the link used that scheme (handled or refused).
     bool openSettingsLink(const QString &url);
+    // D-297 Task 12: Learn, created on first use and hidden on close. `page` is
+    // a Learn::Page id and `id` a lesson or help catalog id; with neither, the
+    // last page. openLearnLink is true when the link used evolver-learn:.
+    Learn::LearnWindow *learnWindow=nullptr;
+    void showLearn(const QString &page={},const QString &id={});
+    // D-297 Task 39: the tutorial maker, made on first use and hidden.
+    Learn::MakerDock *makerDock=nullptr;
+    Learn::RecordStage *recordStage=nullptr;   // D-297 Task 47: Record, made with the maker
+    QString makerCommand;   // the author's command that runs now
+    void makerCommandFinished(const QString &outcome);
+    Learn::MakerDock *maker();
+    Learn::AdviceApp adviceApp();   // the controls and values a tutorial's check can ask for
+    void keepMakerColumn();   // a workspace puts its own panels below it
+    bool openLearnLink(const QString &url);
+    // D-297 Task 24: opens in Learn the details of the guide for this notice;
+    // empty when no guide fits. `source` is an `offer_on` source.
+    std::function<void()> fixGuide(const QString &source,const QString &text);
+    const Learn::Index *fixGuides=nullptr;   // a check's own guides; the bundled ones when null
     // D-275 Task 29: restartPendingChip counts Engine startup changes that wait for a restart.
     void refreshRestartPending();
     // D-275 Task 23: the page popover of a dock's gear (DockTitle::settingsOpener).
@@ -642,6 +668,8 @@ public:
     // one command preview, and then `dispatch`, the single dispatcher.
     bool runAction(const ActionSpec &,const QMap<QString,QString> &values,
                    const QString &origin,bool useLetterDefinition=false);
+    bool carryOutAction(const ActionSpec &,const QMap<QString,QString> &values,
+                        const QString &origin,bool useLetterDefinition);   // for runAction only
     bool runAction(const QString &id,const QMap<QString,QString> &values,
                    const QString &origin);
     ActionForm *openActionForm(const QString &id);
@@ -1028,6 +1056,8 @@ public:
         qint64 deadline=0;
         int row=-1,errors=0;
         QString firstError;
+        // D-297 Task 21: told once how it ended, with the manifest or the reason.
+        std::function<void(bool ok,const QString &manifestOrReason)> done;
     };
     CheckpointRequest pendingCheckpoint;
     void observeCheckpointDiagnostic(const QString &severity,const QString &text,quint64 execution);
@@ -1049,6 +1079,7 @@ public:
         quint64 generationBefore=0,loadSession=0;
         int loadRow=-1;
         bool recovering=false;
+        std::function<void(bool ok,const QString &note)> done;   // D-297 Task 21
     };
     RestoreRequest pendingRestore;
     static QString checkpointPinProblem(const RestoreRequest &,const Checkpoint &);
@@ -1293,5 +1324,4 @@ int verifyStlExport(Shell &,Engine &,const QString &);   // SE-FIT-EXPORT E1
 int verifySequence(Shell &,Engine &,const QString &);   // SE-FIT-EXPORT E3
 int verifyViewer(Shell &,Engine &,const QString &);   // SE-FIT E4
 int verifyEarlyFixes(Shell &,Engine &,const QString &);
-int verifyTutorialSeFit(Shell &,Engine &,const QString &);   // the SE-FIT lesson
 int verifyDesignDatafile(Shell &, Engine &, const QString &);

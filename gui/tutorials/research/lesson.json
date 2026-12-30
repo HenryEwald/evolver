@@ -1,0 +1,263 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "category": "tool",
+  "group": "Agent and research",
+  "runs_on": [
+    "practice"
+  ],
+  "id": "research",
+  "title": "Research projects and evidence",
+  "level": "advanced",
+  "minutes": 12,
+  "icon": "book-open",
+  "summary": "Open a small research project, judge its evidence against fixed gates and build the report.",
+  "objective": "Read a research scoreboard, judge a result by its gate and record who decided what.",
+  "requires": "Start opens a practice design in Design and puts a small project beside it. If your Design document has unsaved changes, you are asked first. The live model is not changed. The last two steps before the recap need an agent client; your place is kept if you have none.",
+  "result": "A project with one result accepted, one refused and one approved by you, and its report.",
+  "prerequisites": [
+    "agent",
+    "sweep"
+  ],
+  "skills": [
+    "judge-evidence"
+  ],
+  "tools": [
+    "research.open",
+    "research.workspace",
+    "research.report",
+    "research.researchApprove",
+    "research.researchRun",
+    "research.researchScoreboard"
+  ],
+  "practice": {
+    "design": "drop.evfd",
+    "files": [
+      "drop-heights/research.json",
+      "drop-heights/runs/ledger.csv",
+      "drop-heights/data/results/H0.result.json",
+      "drop-heights/data/results/H1.result.json"
+    ]
+  },
+  "modules": [
+    "open",
+    "error",
+    "gate",
+    "review",
+    "report",
+    "attach",
+    "evaluate",
+    "recap"
+  ],
+  "library": {
+    "open": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "design.ribbon",
+      "title": "Open the project",
+      "text": "The practice design is a drop on a plate. A project keeps what you want to show about it, the evidence and the rules for accepting it.\n\nOn the RESEARCH tab, choose Open in the PROJECT group and pick the folder drop-heights beside the practice design.",
+      "manual": {
+        "page": "../gui/user-guide.html#research-workspace",
+        "label": "User guide: Research projects"
+      },
+      "hints": [
+        "The dialog starts in the practice folder when no project is open.",
+        "A project is a folder that holds a file research.json."
+      ],
+      "try": {
+        "goal": "The project drop-heights is open.",
+        "criteria": [
+          {
+            "label": "Project",
+            "value": "design:research.project",
+            "text": "drop-heights",
+            "wrong": "The open project is: {value}. Choose Open on the RESEARCH tab and pick the folder drop-heights."
+          }
+        ]
+      },
+      "success": "Each row is a target. Published is the reference, Replicated is the recorded evidence, Gate is the kind of test and Status is the last saved verdict."
+    },
+    "error": {
+      "kind": "quiz",
+      "workspace": "Design",
+      "target": "control:research.researchScoreboard",
+      "title": "How far off is H1?",
+      "text": "H0 and H1 are the height of the drop without gravity and at Bond number 1. For H1 the exact shape gives 0.76811. The engine gave 0.77231 on a mesh of 2320 facets.",
+      "manual": {
+        "page": "../gui/user-guide.html#research-workspace",
+        "label": "User guide: Research projects"
+      },
+      "quiz": {
+        "type": "numeric",
+        "question": "How large is the relative error of H1, in percent?",
+        "answer": 0.547,
+        "tolerance": 0.01,
+        "units": "%",
+        "feedback": [
+          {
+            "value": 0.42,
+            "text": "That is the difference itself, times 100. Divide it by the reference."
+          },
+          {
+            "value": 0.00547,
+            "tolerance": 0.0002,
+            "text": "That is the fraction. Multiply it by 100."
+          }
+        ],
+        "explanation": "(0.77231 − 0.76811) / 0.76811 = 0.00547, or 0.547 %."
+      }
+    },
+    "gate": {
+      "kind": "quiz",
+      "workspace": "Design",
+      "target": "control:research.researchScoreboard",
+      "title": "Apply the gate",
+      "text": "The gate of H0 and H1 is a relative error of at most 0.5 %. It was fixed before the runs. H1 misses it by a little.",
+      "manual": {
+        "page": "../gui/user-guide.html#research-workspace",
+        "label": "User guide: Research projects"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "What do you do with H1?",
+        "choices": [
+          {
+            "text": "Keep the gate, record the miss and run it on a finer mesh.",
+            "correct": true
+          },
+          {
+            "text": "Raise the gate to 0.6 %, because the error is so small.",
+            "feedback": "A gate that moves to fit the result tests nothing."
+          },
+          {
+            "text": "Delete the result, because it failed.",
+            "feedback": "The failed run is evidence too. It shows what this mesh can do."
+          }
+        ],
+        "explanation": "Two more refinements give 0.76851, an error of 0.05 %. H0 used that finer mesh from the start. That run also has to be recorded before it counts."
+      }
+    },
+    "review": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "control:research.researchApprove",
+      "title": "Approve what only you can judge",
+      "text": "V1 asks for something no number shows: does the design draw a round drop that sits on the plate? Look at the drop in the view. Then click the row V1 in the scoreboard and choose Approve selected review.",
+      "manual": {
+        "page": "../gui/user-guide.html#research-workspace",
+        "label": "User guide: Research projects"
+      },
+      "hints": [
+        "A click on any cell selects its row.",
+        "The button accepts only a target whose gate is review."
+      ],
+      "try": {
+        "goal": "V1 carries your approval.",
+        "criteria": [
+          {
+            "label": "Review of V1",
+            "value": "design:research.review.V1",
+            "text": "approved",
+            "wrong": "The review of V1 is {value}. Select the row V1, then choose Approve selected review."
+          }
+        ]
+      },
+      "success": "research.json now holds your user name and the time. An approval never turns into a number, so the status of V1 stays as it is."
+    },
+    "report": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "design.ribbon",
+      "title": "Build the report",
+      "text": "On the RESEARCH tab, choose Build report in the REPORT group. It writes reports/replication.md in the project folder from the files as they are now.",
+      "manual": {
+        "page": "../gui/user-guide.html#research-workspace",
+        "label": "User guide: Research projects"
+      },
+      "hints": [
+        "Build report asks before it replaces an earlier report."
+      ],
+      "try": {
+        "goal": "A report that is newer than the last change to the project.",
+        "criteria": [
+          {
+            "label": "Report",
+            "value": "design:research.report",
+            "text": "current",
+            "wrong": "The report is: {value}. Choose Build report on the RESEARCH tab."
+          }
+        ]
+      },
+      "success": "The report judges the evidence again: H0 is matched and H1 is a discrepancy. The scoreboard still says {value:design:research.status.H1} for H1, because building a report saves no verdict."
+    },
+    "attach": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "control:research.researchScoreboard",
+      "title": "Attach an agent to the project",
+      "text": "An agent can save the verdict. Attached now: {value:design:agent.client}.\n\n1. Choose RESEARCH > Connect an agent. Copy the project's path from its first lines, then copy the configuration into your agent client.\n2. In Edit > Preferences > Automation, allow attachment and put that path first under the project folders.\n3. Connect from the client and allow it in the question that opens here.",
+      "manual": {
+        "page": "../gui/user-guide.html#connect-agent",
+        "label": "User guide: Connect an agent"
+      },
+      "hints": [
+        "The agent may write only in the first folder of the list.",
+        "A change of the Automation preferences disconnects the agent. Connect it again afterwards.",
+        "No agent client yet? Close the tutorial. Resume brings you back to this step."
+      ],
+      "try": {
+        "goal": "An agent is attached and works in this project.",
+        "criteria": [
+          {
+            "label": "Agent attached",
+            "value": "design:agent.state",
+            "text": "attached",
+            "wrong": "No agent is attached. Allow attachment in Edit > Preferences > Automation, then copy the configuration from RESEARCH > Connect an agent into your agent client and connect there."
+          },
+          {
+            "label": "Its project",
+            "value": "design:agent.project",
+            "text": "drop-heights",
+            "wrong": "The agent's project is {value}. Put the folder drop-heights first under the project folders and connect again."
+          }
+        ]
+      },
+      "success": "The agent can now read the targets and write in this project, and nowhere else."
+    },
+    "evaluate": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "control:research.researchScoreboard",
+      "title": "Have H1 evaluated",
+      "text": "Open the Agent dock and write in the Chat tab: Evaluate target H1 with the evidence on file. Do not run anything. Approve its plan when it shows one. Then choose Show target here to bring the scoreboard back, and look at the row H1.",
+      "manual": {
+        "page": "../gui/user-guide.html#research-workspace",
+        "label": "User guide: Research projects"
+      },
+      "hints": [
+        "The tool is target_evaluate. It compares the recorded result with the gate and saves the verdict.",
+        "Run selected with agent copies a longer prompt that asks for the whole target, with new runs."
+      ],
+      "agent_hints": [
+        "Call target_evaluate for H1 with overwrite true, after an approved plan at Ask. Do not change the gate or the evidence."
+      ],
+      "try": {
+        "goal": "The saved status of H1 is the verdict of its gate.",
+        "criteria": [
+          {
+            "label": "Status of H1",
+            "value": "design:research.status.H1",
+            "text": "discrepancy",
+            "wrong": "The saved status of H1 is {value}. The agent has to evaluate it. Its error of 0.547 % is above the gate of 0.5 %, so the verdict is discrepancy."
+          }
+        ]
+      },
+      "success": "The scoreboard now shows the same verdict as the report. The rule decided it, not the agent."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Evidence before verdicts",
+      "text": "You checked a result against a gate fixed in advance, approved what needs a person and built a report from the files. The project changed after that, so build the report again before you share it. For a project of your own, choose New on the RESEARCH tab. Next, Regime maps produces evidence from many solves."
+    }
+  }
+}

@@ -1,0 +1,146 @@
+{
+ "format_version": 3,
+ "kind": "evolver-tutorial",
+ "id": "walk-harness",
+ "title": "The walk harness's own lesson",
+ "summary": "Test data: the kinds of step the bundled lessons do not use yet.",
+ "practice": {
+  "model": "../../../tutorials/fixtures/cube.fe"
+ },
+ "modules": [
+  "read.values",
+  "tour.evolve",
+  "quiz.one",
+  "quiz.many",
+  "quiz.number",
+  "try.run",
+  "recap"
+ ],
+ "library": {
+  "read.values": {
+   "workspace": "Evolve",
+   "kind": "read",
+   "title": "Live values",
+   "text": "The energy is {value:total_energy|6} and the volume {value:bodies[1].volume|4}.",
+   "target": "evolve.inspector",
+   "complete": "continue"
+  },
+  "tour.evolve": {
+   "workspace": "Evolve",
+   "kind": "tour",
+   "title": "Three places",
+   "text": "A short tour.",
+   "complete": "tour.finished",
+   "stops": [
+    {
+     "target": "evolve.viewport",
+     "title": "Viewport",
+     "text": "Its area is {value:total_energy|4}."
+    },
+    {
+     "target": "evolve.history",
+     "title": "History",
+     "text": "The commands sent."
+    },
+    {
+     "target": "control:evolve.run",
+     "title": "Run",
+     "text": "Runs iterations."
+    }
+   ]
+  },
+  "quiz.one": {
+   "kind": "quiz",
+   "title": "One choice",
+   "text": "Think of the cube.",
+   "quiz": {
+    "type": "single",
+    "question": "What does the body keep as it relaxes?",
+    "choices": [
+     {
+      "text": "It keeps its area.",
+      "feedback": "The area falls."
+     },
+     {
+      "text": "It keeps its volume.",
+      "correct": true
+     }
+    ],
+    "explanation": "The volume is fixed."
+   }
+  },
+  "quiz.many": {
+   "kind": "quiz",
+   "title": "Several choices",
+   "text": "Think of ten iterations.",
+   "quiz": {
+    "type": "multi",
+    "question": "What is true after them?",
+    "choices": [
+     {
+      "text": "The area falls.",
+      "correct": true
+     },
+     {
+      "text": "The volume falls.",
+      "feedback": "It is fixed."
+     },
+     {
+      "text": "The mesh is unchanged.",
+      "correct": true
+     }
+    ],
+    "explanation": "Iterations move vertices only."
+   }
+  },
+  "quiz.number": {
+   "kind": "quiz",
+   "title": "A number",
+   "text": "The cube has edge 1.",
+   "quiz": {
+    "type": "numeric",
+    "question": "What is its area?",
+    "answer": 6,
+    "tolerance": 0.001,
+    "explanation": "Six unit faces."
+   }
+  },
+  "try.run": {
+   "workspace": "Evolve",
+   "kind": "try",
+   "title": "Lower the energy",
+   "text": "Run 20 iterations.",
+   "target": "control:evolve.runCount",
+   "complete": "try.passed",
+   "success": "The energy is now {value:total_energy|5}.",
+   "try": {
+    "goal": "Run 20 iterations.",
+    "criteria": [
+     {
+      "label": "20 iterations in one run",
+      "event": "engine.runSucceeded",
+      "command": "20"
+     },
+     {
+      "label": "Total energy",
+      "value": "total_energy",
+      "below": 5.5,
+      "wrong": "The energy is {value}."
+     },
+     {
+      "label": "Volume",
+      "value": "bodies[1].volume",
+      "equals": 1,
+      "tolerance": 0.001
+     }
+    ]
+   }
+  },
+  "recap": {
+   "kind": "recap",
+   "title": "Done",
+   "text": "The energy is {value:total_energy|5}.",
+   "complete": "continue"
+  }
+ }
+}

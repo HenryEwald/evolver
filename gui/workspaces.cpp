@@ -6,7 +6,9 @@
 // datafile into Design, or opened it in the Editor. A switch now changes only
 // which tools are shown. An explicit Open can share its accepted datafile
 // with the other workspaces, including pages built on first entry.
+#include "learn/recordstage.h"
 #include "shell.h"
+#include "learn/maker.h"
 #include "commandhistory.h"
 #include "tutorial/player.h"
 #include "engine.h"
@@ -77,6 +79,8 @@ bool Shell::selectWorkspace(Workspace target,WorkspaceReason reason)
         return workspace()==target;
     }
     QScopedValueRollback<bool> guard(workspaceSwitching,true);
+    // A saved layout would bring a closed maker back, or close an open one (FIX-490).
+    const bool makerShown=makerDock && !makerDock->isHidden();
     // Remember where the keyboard was in the workspace being left. A switch
     // made from the bar by keyboard leaves focus on the bar.
     QWidget *focus=QApplication::focusWidget();
@@ -94,6 +98,8 @@ bool Shell::selectWorkspace(Workspace target,WorkspaceReason reason)
         if(target==Workspace::Editor) setEditorMode(true);
         if(target==Workspace::Design) setDesignMode(true);
         refreshEvolveStartPanel();
+        if(makerDock) makerDock->setVisible(makerShown);
+        keepMakerColumn();
     },Motion::Standard,false,QPoint(),QRect(0,header,width(),qMax(0,height()-header)));
     lastWorkspaceReason=reason;
     // D-258 Task 11: the agent's rings belong to the workspace left; the
@@ -109,8 +115,9 @@ bool Shell::selectWorkspace(Workspace target,WorkspaceReason reason)
         if(back && back->isVisible() && back->isEnabled() && back->focusPolicy()!=Qt::NoFocus)
             back->setFocus(Qt::OtherFocusReason);
     }
-    if(tutorial && workspace()==target)
-        tutorial->workspaceShown(target==Workspace::Evolve?"Evolve":target==Workspace::Editor?"Editor":"Design");
+    const auto name=[](Workspace w) { return QString(w==Workspace::Evolve?"Evolve":w==Workspace::Editor?"Editor":"Design"); };
+    if(tutorial && workspace()==target) tutorial->workspaceShown(name(target));
+    if(recordStage && workspace()==target) recordStage->workspaceShown(name(from),name(target));
     return workspace()==target;
 }
 

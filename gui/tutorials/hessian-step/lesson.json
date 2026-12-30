@@ -1,0 +1,217 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "hessian-step",
+  "title": "Hessian step and Hessian seek",
+  "summary": "Settle a nearly finished surface in a few Newton steps, and learn when that step is not safe.",
+  "objective": "Know when to change from gradient iterations to Hessian steps, and when to use Hessian seek.",
+  "requires": "Start opens a practice drop in the live session, replacing the current model.",
+  "result": "A settled energy after a few steps, and a safe way to begin on a new mesh.",
+  "category": "tool",
+  "group": "Hessian and stability",
+  "icon": "step-forward",
+  "level": "intermediate",
+  "minutes": 7,
+  "skills": [
+    "hessian-steps"
+  ],
+  "tools": [
+    "evolve.analysisHessian",
+    "analysis.hessian",
+    "evolve.analysisSeek",
+    "evolve.analysisSeekValue",
+    "analysis.hessian_seek"
+  ],
+  "prerequisites": [
+    "converge"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "model": "mound.fe"
+  },
+  "modules": [
+    "step",
+    "settle",
+    "warn",
+    "warn.meaning",
+    "seek",
+    "order",
+    "recap"
+  ],
+  "library": {
+    "step": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "One Hessian step",
+      "text": "The drop has already run some gradient iterations, and its energy is {value:total_energy|9}. In the Analysis panel, under Second-order operations and diagnostics, choose Hessian step once.",
+      "target": "control:evolve.analysisHessian",
+      "hints": [
+        "The panel rail in Evolve opens the Analysis panel.",
+        "Show target opens the panel and scrolls to the button."
+      ],
+      "manual": {
+        "page": "eigentut.htm#hessian iteration",
+        "label": "Hessian iteration"
+      },
+      "try": {
+        "goal": "One finished Hessian step.",
+        "criteria": [
+          {
+            "label": "A Hessian step finished",
+            "event": "engine.commandSucceeded",
+            "command": "^\\s*hessian\\s*;?\\s*$",
+            "wrong": "No Hessian step has finished on this step yet."
+          }
+        ]
+      },
+      "success": "The energy is now {value:total_energy|9}. An iteration follows the slope a little way; a Hessian step also uses the curvature and jumps to where the slope should be zero."
+    },
+    "settle": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Repeat until it settles",
+      "text": "Choose Hessian step twice more. Compare the energies in the console: near equilibrium each step gets about twice as many digits right.",
+      "target": "control:evolve.analysisHessian",
+      "hints": [
+        "The energy is printed after every step."
+      ],
+      "manual": {
+        "page": "eigentut.htm#hessian iteration",
+        "label": "Hessian iteration"
+      },
+      "try": {
+        "goal": "An energy that has settled to ten digits.",
+        "criteria": [
+          {
+            "label": "Total energy",
+            "value": "total_energy",
+            "below": 3.8909154085,
+            "wrong": "The energy is {value}. It has not settled yet: choose Hessian step again.",
+            "source": "The same steps in the command-line engine end at 3.8909154084669."
+          }
+        ]
+      },
+      "success": "Settled at {value:total_energy|11}. Run to convergence needs hundreds of iterations for this."
+    },
+    "warn": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Step on a mesh that has not settled",
+      "text": "Choose Refine, and then Hessian step once, without any iterations between. Read the last lines of the console.",
+      "target": "control:evolve.analysisHessian",
+      "hints": [
+        "Refine is on the Workflow toolbar. Ctrl+R refines from the keyboard."
+      ],
+      "manual": {
+        "page": "eigentut.htm#hessian iteration",
+        "label": "Hessian iteration"
+      },
+      "try": {
+        "goal": "One Hessian step straight after a refinement.",
+        "criteria": [
+          {
+            "label": "Refine finished",
+            "event": "engine.refineSucceeded",
+            "wrong": "Refine has not run on this step yet."
+          },
+          {
+            "label": "A Hessian step finished",
+            "event": "engine.commandSucceeded",
+            "command": "^\\s*hessian\\s*;?\\s*$",
+            "wrong": "No Hessian step has finished on this step yet."
+          }
+        ]
+      },
+      "success": "The console says that the Hessian is not positive definite, but the engine took the step anyway. The index is the number of directions in which the energy bends down."
+    },
+    "warn.meaning": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "What the warning means",
+      "text": "A Hessian step goes to the nearest place where the slope is zero. It does not ask whether that place is a minimum.",
+      "quiz": {
+        "type": "single",
+        "question": "Where can a Hessian step end when it starts far from a minimum?",
+        "choices": [
+          {
+            "text": "At a saddle, where the surface balances but is not stable.",
+            "correct": true
+          },
+          {
+            "text": "Always at the lowest energy.",
+            "feedback": "The step only looks for a zero slope. A saddle and a maximum have that too."
+          },
+          {
+            "text": "Nowhere, because the engine refuses the step.",
+            "feedback": "It prints the warning and moves the surface all the same, unless check_increase is on."
+          }
+        ],
+        "explanation": "A few warnings on the way do no harm. If the warning is still there when the energy has settled, the surface is at a saddle."
+      }
+    },
+    "seek": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Use Hessian seek",
+      "text": "Choose Hessian seek once. It goes in the same direction, but tries several step lengths and takes the one with the lowest energy, up to the bound in the field beside it.",
+      "target": "control:evolve.analysisSeek",
+      "hints": [
+        "Hessian seek is just below Hessian step. Leave its bound at 1."
+      ],
+      "manual": {
+        "page": "eigentut.htm#hessian_seek",
+        "label": "Hessian seek"
+      },
+      "try": {
+        "goal": "A lower energy from one Hessian seek.",
+        "criteria": [
+          {
+            "label": "A Hessian seek finished",
+            "event": "engine.commandSucceeded",
+            "command": "^\\s*hessian_seek\\b",
+            "wrong": "No Hessian seek has finished on this step yet."
+          },
+          {
+            "label": "Total energy",
+            "value": "total_energy",
+            "below": 3.8533,
+            "wrong": "The energy is {value}. Refine once, take a Hessian step, and then choose Hessian seek."
+          }
+        ]
+      },
+      "success": "The energy is {value:total_energy|9}. Hessian seek never raises the energy: when it finds no lower one it leaves the surface where it is."
+    },
+    "order": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Choose the order",
+      "text": "You load a new shape that is far from balance and want a settled energy.",
+      "quiz": {
+        "type": "single",
+        "question": "Which order is best?",
+        "choices": [
+          {
+            "text": "Iterate first, then Hessian seek or Hessian step, then classify the point.",
+            "correct": true
+          },
+          {
+            "text": "Hessian steps from the start.",
+            "feedback": "Far from balance the step can be much too large, or go to a saddle."
+          },
+          {
+            "text": "Hessian steps only, and no classification.",
+            "feedback": "A settled energy shows balance. Whether it is a minimum needs Classify point or an eigenvalue probe."
+          }
+        ],
+        "explanation": "Iterations are slow but go down in energy. Hessian steps are fast near the end, and by default they move vertices only along the normal, so they do not improve the mesh."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Fast at the end, careful at the start",
+      "text": "You settled an energy in three steps, saw the warning of a Hessian that is not positive definite, and used Hessian seek. Next, Eigenvalue probe, modes and perturbation looks at a surface that balances but is not stable."
+    }
+  }
+}

@@ -1,0 +1,185 @@
+D-297 Task 59, 2026-12-29, claude/learn
+Base ed4319c08b7ff916abca70f3a5e18ba380561974
+Release Qt 6.8.3, MinGW GCC 13.1.0
+cmake --build build-gui --target evolver-gui evolver-gui-unit --parallel 5
+Real Qt windows off the desktop, fresh settings, real ../evolver/bin/evolver-engine.exe.
+planning/gui/validation/regressions.ps1 -Build build-gui -Routes learn-walk-design
+Local logs, attempts, helper build and pictures under build-regression/t59/.
+Authored through Learn::Draft with the T56 helper and named the steps for
+the walks. No new maker gap. The three lessons use private practice copies.
+The serialized lessons, fixtures and walks account for most of the diff.
+
+OCCT preflight
+The GUI cache has EVOLVER_WITH_OCCT=OFF. No working helper or pinned SDK
+was present. The packaging test files were eight bytes. Built the unmodified
+gui/cad/occt helper separately with the pinned compiler and Qt Core, using
+the static libraries in MSYS2 mingw-w64-x86_64-opencascade-7.8.1-1 and
+libtbb12.dll from tbb-2022.1.0-2, extracted under the ignored build tree.
+Used GNU C++17 for M_PI. No installation or packaging changes. The helper
+read gui/tests/data/cad/cylinder.step and the bundled drum.step into evref
+caches with exit 0 before the walk. The two helper suites ran without skips.
+Compared evolver-gui.exe, evolver-gui-unit.exe, evolver-cadimport.exe and
+libtbb12.dll with bin/ and ../evolver/bin/ using cmp. All eight matched.
+SHA-256 prefixes GUI 540e90c5a2ec, unit 27ee860dafc1, CAD d2241a6c3e93,
+engine 5a270d70e0e6.
+
+Physics and known values
+fluid (4 steps) uses tests/data/old-templates/09-tank-ring.evfd with its
+revolved solid renamed Ring and set to Ghost. It starts without an active
+liquid. Check the fluid assigned to Ring and the evaluated Tank / Water
+angle, initially 45 degrees, then 60. The Water and Air definitions are
+from that design. Wall energy depends on cos(theta), per Collicott ch. 4,
+reference/collicott-guide/ch04-wetting-energy.md. This is the specified
+angle, not a measurement on an equilibrated mesh.
+
+loads (5 steps) uses a byte copy of tests/data/old-templates/01-sessile-drop.evfd.
+Uniform Bo = (998.21 - 1.204) * 5 * (4e-9)^(2/3) / 0.07275. Densities in
+kg/m^3, acceleration in m/s^2, volume in m^3 and tension in N/m.
+reference/collicott-guide/ch01-03-foundations.md gives the two-fluid law.
+gui/fluid/designpanels.cpp and gui/fluid/oracles.cpp distinguish the
+geometry scale from the capillary length L0, for which Water Bond is 1.
+The quiz accepts rounding to three decimals, tolerance 0.0005 from the
+first walk. The walk separately reads the Scales label. Gradient only
+disables uniform gravity. A radial tide varies with position. See
+doc/agent/fluid-statics.md, Units and scales, and Collicott ch. 18 in
+reference/collicott-guide/ch17-18-capillary-advance-gravity-gradient.md.
+
+cad (4 steps) starts from cavity/empty.evfd. Created drum.step for this
+lesson with the STEP writer in a local copy of gui/cad/occt/fixtures.cpp,
+BRepPrimAPI_MakeCylinder(12, 36), millimetres. Default 0.05 mm preview
+accuracy. The cache contains 98 points, 49 at each end, maximum radial
+error 1.78e-15 mm. The sampled widths are 12*(1+cos(pi/49)) and
+24*cos(pi/98), or 23.975344713 and 23.987669189 mm. Height 36 mm.
+The exact preview strings use six significant digits. See doc/agent/cad-import.md
+and gui/user-guide.html#importing-cad and #convert-body for the distinction
+between a reference and a converted wall. No physics solve in these lessons.
+
+First attempts, preserved locally
+first 20261229-155417-e0924509 112/113. Check 73 failed on the advertised
+select action for the gradient QRadioButton. Recorded for fixing: FIX-502.
+radio 20261229-155502-745737d5 loads 47/47 with a Qt press on that button.
+improved 20261229-155625-2cf9db30 121/122. New check 98 expected analytic
+diameters in the preview. Changed the expected reading to the sampled
+extents above and explained the difference in the lesson. No tolerance
+was widened. All non-quiz numeric criteria use tolerance 0.
+The first and improved batches overlapped unit linking and reported MIXED.
+The four-route batch 20261229-155750-72c9d8e7 could not hash the unit
+executable at startup during linking. GUI, helper and engine hashes match
+the separate Design run. Use the latter for the T59 verdict.
+
+Unit suites
+learnIndex 170/170
+learnSearch 55/55
+tutorialBundled 32/32
+tutorialBundledPractice 10/10
+tutorialDesignValues 21/21
+learnStepChoices 37/37
+mcpLearn 169/169
+tutorialFormat2 61/61
+tutorialFormat3 85/85
+tutorialSchema 19/19
+tutorialLoad 14/14
+cadHelperFixtures 23/23
+cadGate1CylinderTankStep 10/10
+13 suites 706/706. Route inventory 199 declared, 194 matrix, 0 errors.
+Checked the catalog entries, practice resources and manual anchors.
+
+Real-window results
+RUN 20261229-155750-72c9d8e7 run-20261229-155750-72c9d8e7.manifest.txt sha256-at-end 0b515908ddaab8fcb968422dff1309ee9e06330c51d038e7861b1381eddafa49
+learn-walk-design PASS 225/225 24s exit=0
+learn PASS 317/317 91s exit=0
+learn-own PASS 80/80 14s exit=0
+learn-maker PASS 984/984 141s exit=0
+TOTAL 4 routes, 4 PASS, 0 FAIL, 0 FLAKY, retry 0, 271s, parallel 8, MIXED binaries, PARTIAL
+RUN 20261229-160222-b79706c9 run-20261229-160222-b79706c9.manifest.txt sha256-at-end 944a1a191005d52c3f09a911ae8947831863c397d549506a2bcad8367f87089d
+learn-walk-design PASS 225/225 27s exit=0
+TOTAL 1 routes, 1 PASS, 0 FAIL, 0 FLAKY, retry 0, 27s, parallel 8, PARTIAL
+
+Design walk excerpts. Each try must fail before the learner acts.
+PASS 105. fluid: the walk file gui/tests/data/learn-walks/fluid.json is readable
+Liquid in Ring: measured (none), wanted Water, fail (Tank ring design, Water and Air in Fluid setup)
+PASS 119. fluid step 2 (place, try): it is still open before the work is done
+Liquid in Ring: measured Water, wanted Water, pass (Tank ring design, Water and Air in Fluid setup)
+PASS 123. fluid step 2 (place, try): design:liquid.Ring is Water
+PASS 124. fluid step 2 (place, try): design:wallAngle.Tank.Water is 45
+Contact angle in degrees: measured 45, wanted 60 within 0, fail (Collicott, chapter 4, wetting energy. Water / Tank uses theta in the ring design.)
+PASS 130. fluid step 3 (angle, try): it is still open before the work is done
+Contact angle in degrees: measured 60, wanted 60 within 0, pass (Collicott, chapter 4, wetting energy. Water / Tank uses theta in the ring design.)
+PASS 134. fluid step 3 (angle, try): design:liquid.Ring is Water
+PASS 135. fluid step 3 (angle, try): design:wallAngle.Tank.Water is 60
+PASS 141. fluid: the closing card shows every step done and Finish closes it
+fluid took 3.4 s
+PASS 142. loads: the walk file gui/tests/data/learn-walks/loads.json is readable
+PASS 156. loads step 2 (hand, quiz): it is still open before the work is done
+Numeric answer: measured 0.173, wanted 0.1726665080785552 within 0.0005
+Uniform gravity in m/s^2: measured 9.80665, wanted 5 within 0, fail (Collicott, chapters 1 to 3, two-fluid Bond number. Fluid setup, Scales and the sessile drop inputs.)
+PASS 164. loads step 3 (compare, try): it is still open before the work is done
+Uniform gravity in m/s^2: measured 5, wanted 5 within 0, pass (Collicott, chapters 1 to 3, two-fluid Bond number. Fluid setup, Scales and the sessile drop inputs.)
+label:designScales measured sigma0: 0.072749999999999995 N/m
+L0: 0.0038201693049384694 m
+Capillary length: 0.0038201693049384694 m
+Water Bond (L0): 1
+Geometry Bond (cube root of liquid volume): 0.17266650807855508
+PASS 167. loads step 3 (compare, try): label:designScales holds "Geometry Bond (cube root of liquid volume): 0.17266650807855"
+PASS 169. loads step 3 (compare, try): design:uniformGravity is 5
+Acceleration field: measured uniform, wanted gradient, fail (Fluid statics, Units and scales (doc/agent/fluid-statics.md), and Collicott chapter 18.)
+PASS 175. loads step 4 (tide, try): it is still open before the work is done
+Acceleration field: measured gradient, wanted gradient, pass (Fluid statics, Units and scales (doc/agent/fluid-statics.md), and Collicott chapter 18.)
+PASS 179. loads step 4 (tide, try): design:accelerationModel is gradient
+PASS 185. loads: the closing card shows every step done and Finish closes it
+loads took 4.0 s
+PASS 186. cad: the walk file gui/tests/data/learn-walks/cad.json is readable
+STEP references in mm: measured 0, wanted 1 within 0, fail (drum.step, radius 12 mm and height 36 mm)
+PASS 200. cad step 2 (part, try): it is still open before the work is done
+label:cadImportSize measured Size 23.9753 x 23.9877 x 36 mm
+STEP references in mm: measured 1, wanted 1 within 0, pass (drum.step, radius 12 mm and height 36 mm)
+PASS 205. cad step 2 (part, try): design:convertedWalls is 0
+PASS 206. cad step 2 (part, try): design:stepReferences is 1
+Linked walls: measured 0, wanted 1 within 0, fail (Design guide, Convert body)
+PASS 212. cad step 3 (wall, try): it is still open before the work is done
+label:cadConvertBodyProposal measured Axisymmetric about its axis: 100.0 % of the wetted area
+Fit: 3 lines; max error 6.44e-14
+Single skin
+Linked walls: measured 1, wanted 1 within 0, pass (Design guide, Convert body)
+PASS 217. cad step 3 (wall, try): design:convertedWalls is 1
+PASS 218. cad step 3 (wall, try): design:stepReferences is 1
+PASS 224. cad: the closing card shows every step done and Finish closes it
+cad took 4.0 s
+PASS 225. 6 of 6 lessons played
+RESULT PASS
+ROUTE-EXIT 0
+
+fluid 37/37, loads 44/44, cad 39/39. Reviewed all 13 step pictures.
+Layout and git diff --check passed. Session consistency still reports
+Unknown origin FIX-469 (already present at base).
+
+Continued by a second session (Claude, relay 113), same day
+Before the commit the unchanged build failed learn-walk-design twice, so the
+225/225 above was luck of timing
+  20261229-164649-c72c7880 210/212 (beside unit suites), params resize, fluid angle
+  20261229-164731-11b09581 202/204 (alone), params link, fluid angle
+Both times "is not a field that can be typed in now" straight after a row
+click. currentItemChanged rebuilds Properties through a zero timer
+(gui/fluid/designworkspace.cpp), so the field did not exist yet. The walk's
+"type" now waits up to 5 s for the field, notes the wait and names the
+selected row if it fails. Lessons, app code and tolerances are unchanged.
+Rebuilt both targets. SHA-256 prefixes GUI 5ba7c633d93d, unit 27ee860dafc1.
+cmp matched bin/ and ../evolver/bin/ for both.
+  20261229-164902-bc0c1a2b learn-walk-design 225/225, waits 32, 21 and 22 ms
+  20261229-165001-78c27a2e learn-walk-design 225/225
+  20261229-165043-c2b1010b learn-walk-split, tank-form and spin only, 127/127
+  20261229-165106-eb4a6e24 learn-walk-first, sessile and tank only, 198/198
+  20261229-165204-2cb71728 learn-walk-current 294/294
+These are the other lessons whose walks type into a field. The 13 suites
+above ran again, 706/706, with controlHelp 32 and controlHelpLint 12.
+
+Prerequisites from the plan's lesson table, now that both exist
+spin needs loads, cavity needs cad. Final build of evolver-gui,
+evolver-gui-unit and evolver-mcp, SHA-256 prefixes 6e467fb71e3a,
+9f7000bf5979, 25f8b4d12b6f. All match ../evolver/bin/ with cmp. The MCP
+server there had been the T55 build without the lessons of T56 to T59.
+  20261229-165413-db8cd96e learn-walk-split, cavity and spin only, 133/133
+  20261229-165441-f438980e learn-walk-design 225/225
+  20261229-165515-01534809 learn 317/317, learn-own 80/80
+11 suites 664/664, the lesson ones with mcpLearn 169 and mcpLessonDraft 41.
+learn-maker was not run again after the first session's 984/984.

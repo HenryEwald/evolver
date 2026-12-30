@@ -1,0 +1,114 @@
+{
+  "lesson": "vanes",
+  "steps": {
+    "area": {
+      "do": [
+        {
+          "answer": 5.378
+        }
+      ]
+    },
+    "apply": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ]
+    },
+    "ring": {
+      "do": [
+        {
+          "console": "fluid_mesh_target := 2048; fluid_solve"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 180
+        }
+      ]
+    },
+    "broken": {
+      "do": [
+        {
+          "answer": "At this fill the ring does not stay a ring. Try another starting shape."
+        }
+      ]
+    },
+    "side": {
+      "do": [
+        {
+          "click": "workspace.design"
+        },
+        {
+          "row": "Gas bubble"
+        },
+        {
+          "choose": "designSeedPreset",
+          "text": "W3"
+        },
+        {
+          "choose": "designSeedPreset",
+          "text": "W2"
+        },
+        {
+          "act": "design.applyOpenEvolve"
+        },
+        {
+          "wait": "model.loaded",
+          "seconds": 60
+        },
+        {
+          "console": "fluid_mesh_target := 2048; fluid_solve; axis_gap := min(vertex where not fixed, sqrt(x^2 + y^2))"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 180
+        },
+        {
+          "act": "viewport.top"
+        }
+      ]
+    },
+    "gap": {
+      "do": [
+        {
+          "answer": 0.425
+        }
+      ]
+    },
+    "sphere": {
+      "do": [
+        {
+          "click": "workspace.design"
+        },
+        {
+          "row": "fill_fraction"
+        },
+        {
+          "type": "design.parameter:fill_fraction",
+          "text": "0.95"
+        },
+        {
+          "act": "design.applyOpenEvolve"
+        },
+        {
+          "wait": "model.loaded",
+          "seconds": 60
+        },
+        {
+          "console": "fluid_mesh_target := 2048; fluid_solve"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 180
+        }
+      ]
+    },
+    "trust": {
+      "do": [
+        {
+          "answer": "Without gravity, the start W2 gives a shape at rest at 80% fill that passes every check."
+        }
+      ]
+    }
+  }
+}

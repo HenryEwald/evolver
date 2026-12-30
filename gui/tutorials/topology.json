@@ -1,0 +1,171 @@
+{
+  "category": "tool",
+  "format_version": 3,
+  "group": "Mesh and elements",
+  "icon": "ev-mesh",
+  "id": "topology",
+  "kind": "evolver-tutorial",
+  "level": "advanced",
+  "minutes": 10,
+  "modules": [
+    "merge",
+    "split",
+    "gap",
+    "meaning",
+    "recap"
+  ],
+  "objective": "Change which vertices two films share while keeping both bodies.",
+  "practice": {
+    "model": "fixtures/two-bubbles.fe"
+  },
+  "prerequisites": [
+    "refine"
+  ],
+  "requires": "Start replaces the current model with a practice copy.",
+  "result": "Two separate bubbles with a visible gap.",
+  "runs_on": [
+    "practice"
+  ],
+  "skills": [
+    "split-contact"
+  ],
+  "summary": "Join two bubble tips, split the contact and watch a gap open.",
+  "title": "Topology changes: pop, split and merge",
+  "tools": [
+    "evolve.consoleInput"
+  ],
+  "library": {
+    "merge": {
+      "kind": "try",
+      "manual": {
+        "label": "vertex_merge",
+        "page": "commands.htm#vertex_merge"
+      },
+      "solution": "vertex_merge(1,5)",
+      "success": "The outline looks the same, but both films now use one tip.",
+      "target": "control:evolve.consoleInput",
+      "text": "Vertices 1 and 5 occupy the same point on separate bubbles. Merge only this pair, which has no edge between them. Enter vertex_merge(1,5) in Console.",
+      "title": "Join the two tips",
+      "try": {
+        "criteria": [
+          {
+            "equals": 7,
+            "label": "Vertices after merging",
+            "source": "Two tetrahedra in two-bubbles.fe. Merging the tips removes one vertex and splitting restores it.",
+            "tolerance": 0,
+            "value": "counts.vertices",
+            "wrong": "Vertices after merging reads {value}. Check the command and the mesh."
+          },
+          {
+            "equals": 2,
+            "label": "Bodies",
+            "source": "Two tetrahedra in two-bubbles.fe. Merging the tips removes one vertex and splitting restores it.",
+            "tolerance": 0,
+            "value": "counts.bodies",
+            "wrong": "Bodies reads {value}. Check the command and the mesh."
+          }
+        ],
+        "goal": "Join the two tips"
+      },
+      "workspace": "Evolve"
+    },
+    "split": {
+      "kind": "try",
+      "manual": {
+        "label": "pop_disjoin",
+        "page": "toggle.htm#pop_disjoin"
+      },
+      "solution": "pop_disjoin on; pop vertex[1]",
+      "success": "The extra vertex restores two independent tips. They still occupy the same point.",
+      "target": "control:evolve.consoleInput",
+      "text": "Ask Pop to separate the films at the contact. Enter pop_disjoin on; pop vertex[1] in Console.",
+      "title": "Split the shared tip",
+      "try": {
+        "criteria": [
+          {
+            "equals": 8,
+            "label": "Vertices after splitting",
+            "source": "Two tetrahedra in two-bubbles.fe. Merging the tips removes one vertex and splitting restores it.",
+            "tolerance": 0,
+            "value": "counts.vertices",
+            "wrong": "Vertices after splitting reads {value}. Check the command and the mesh."
+          },
+          {
+            "equals": 2,
+            "label": "Bodies",
+            "source": "Two tetrahedra in two-bubbles.fe. Merging the tips removes one vertex and splitting restores it.",
+            "tolerance": 0,
+            "value": "counts.bodies",
+            "wrong": "Bodies reads {value}. Check the command and the mesh."
+          },
+          {
+            "equals": 8,
+            "label": "Facets",
+            "source": "Two tetrahedra in two-bubbles.fe. Merging the tips removes one vertex and splitting restores it.",
+            "tolerance": 0,
+            "value": "counts.facets",
+            "wrong": "Facets reads {value}. Check the command and the mesh."
+          }
+        ],
+        "goal": "Split the shared tip"
+      },
+      "workspace": "Evolve"
+    },
+    "gap": {
+      "kind": "try",
+      "manual": {
+        "label": "g",
+        "page": "single.htm#g"
+      },
+      "solution": "g 10",
+      "success": "The two tips can now move apart.",
+      "target": "control:evolve.consoleInput",
+      "text": "Let the separate bubbles relax at their prescribed volumes. Enter g 10 in Console.",
+      "title": "Open a visible gap",
+      "try": {
+        "criteria": [
+          {
+            "equals": 8.24837782199162,
+            "label": "Combined energy",
+            "source": "Two regular tetrahedra of volume sqrt(3)/4 each. Combined area is 2 sqrt(3) (6 sqrt(2) V)^(2/3).",
+            "tolerance": 1e-08,
+            "value": "total_energy",
+            "wrong": "Combined energy reads {value}. Check the command and the mesh."
+          }
+        ],
+        "goal": "Open a visible gap"
+      },
+      "workspace": "Evolve"
+    },
+    "meaning": {
+      "kind": "quiz",
+      "manual": {
+        "label": "pop",
+        "page": "commands.htm#pop"
+      },
+      "quiz": {
+        "choices": [
+          {
+            "feedback": "The body count stayed at two.",
+            "text": "A third bubble formed."
+          },
+          {
+            "correct": true,
+            "text": "One shared tip split into two."
+          }
+        ],
+        "explanation": "Pop changed the contact. The later iterations made the separation visible.",
+        "question": "What did the pop change here?",
+        "type": "single"
+      },
+      "text": "Compare the counts before and after Pop.",
+      "title": "Read the counts",
+      "workspace": "Evolve"
+    },
+    "recap": {
+      "kind": "recap",
+      "text": "You joined and split a contact, then watched the tips separate. Next, try Refine and clean a mesh.",
+      "title": "Check connectivity first"
+    }
+  }
+}

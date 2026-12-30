@@ -6,7 +6,7 @@ Effect effect(const QString &name,const QJsonObject &args)
 {
     if(name=="elements_query") return args.contains("to_file")?Effect::Write:Effect::Inspect;
     if(name=="engine_cancel" || name=="job_cancel") return Effect::Cancel;
-    if(name=="editor_propose" || name=="ui_plan_propose") return Effect::Propose;
+    if(name=="editor_propose" || name=="ui_plan_propose" || name=="lesson_offer") return Effect::Propose;
     static const QSet<QString> navigation{"editor_reveal","editor_mark","ui_highlight","ui_callout","ui_clear"};
     static const QSet<QString> inspect{
         "session_list","state_get","history_get","issue_list","ui_snapshot","ui_inventory","ui_capture",
@@ -16,6 +16,10 @@ Effect effect(const QString &name,const QJsonObject &args)
         "target_get","ledger_query","case_queue_check","ui_ask","tool_describe","tool_run",
         // U2 step 3: an analytic reference; no engine, no file (readOnly hint).
         "oracle_solve",
+        // D-297 Task 51: reads the tutorials, the control help and the manual.
+        "learn_search",
+        // D-297 Task 52: checks the lesson it is given; stores and shows nothing.
+        "lesson_draft",
         // Fix-ledger records go to the ledger the user configured, not to the model or project.
         "issue_record","session_summary"};
     static const QSet<QString> engine{

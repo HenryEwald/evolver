@@ -1,0 +1,165 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "view",
+  "title": "Viewport, section plane and saved views",
+  "summary": "Turn the view, keep one you like and cut the surface open to look inside.",
+  "objective": "See any part of a surface, and return to the same view later.",
+  "requires": "Start opens a practice drop in the live session, replacing the current model, or uses the model you have open after saving a checkpoint.",
+  "result": "A saved view, and a look inside the surface with the model unchanged.",
+  "category": "tool",
+  "group": "View and export",
+  "icon": "eye",
+  "level": "basic",
+  "minutes": 6,
+  "skills": [
+    "set-view",
+    "cut-section"
+  ],
+  "tools": [
+    "evolve.viewport",
+    "evolve.hud_fitViewAction",
+    "evolve.fitViewAction",
+    "evolve.hud_viewport.standard_views",
+    "viewport.front",
+    "evolve.saveNamedViewAction",
+    "evolve.sectionHudButton",
+    "evolve.actionSectionPlane"
+  ],
+  "runs_on": [
+    "practice",
+    "own"
+  ],
+  "practice": {
+    "model": "converge/mound.fe"
+  },
+  "modules": [
+    "fit",
+    "front",
+    "save",
+    "cut",
+    "same",
+    "whole",
+    "recap"
+  ],
+  "library": {
+    "fit": {
+      "workspace": "Evolve",
+      "kind": "action",
+      "title": "Turn it and fit it",
+      "target": "control:evolve.hud_fitViewAction",
+      "complete": "target.activated",
+      "requires": "model",
+      "text": "Drag in the viewport to turn the surface, and use the mouse wheel to zoom. Then choose Fit in the viewport controls to see all of it.",
+      "hints": [
+        "Fit is in the strip at the bottom of the viewport. Ctrl+F does the same."
+      ],
+      "success": "Moving the view changes nothing in the model."
+    },
+    "front": {
+      "workspace": "Evolve",
+      "kind": "action",
+      "title": "Look from the front",
+      "target": "control:viewport.front",
+      "complete": "target.activated",
+      "requires": "model",
+      "text": "Choose Standard views in the viewport controls, and then Front. A standard view looks straight along an axis, so you can compare shapes.",
+      "hints": [
+        "The same views are in View > Standard views."
+      ],
+      "success": "Home, in the same strip, goes back to the first view."
+    },
+    "save": {
+      "workspace": "Evolve",
+      "kind": "action",
+      "title": "Save this view",
+      "target": "control:evolve.saveNamedViewAction",
+      "complete": "target.activated",
+      "requires": "model",
+      "text": "Right-click empty space in the viewport and choose Save view. Type a name such as front, and choose OK.",
+      "hints": [
+        "View > Save view in the menu bar does the same."
+      ],
+      "success": "Your view is in View > Views. Choose it there whenever you want this picture again, for example after a change to the surface."
+    },
+    "cut": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Cut it open",
+      "target": "control:evolve.sectionHudButton",
+      "text": "Choose Standard views, and then Isometric, to see the surface at an angle. Then choose Section plane in the viewport controls, and X in the panel that opens. The part of the surface on one side of the plane is hidden. Drag the arrow to move the cut.",
+      "hints": [
+        "Section plane is in the strip at the bottom of the viewport, and in the View menu.",
+        "The plane cuts nothing until you choose a direction or drag its arrow. Flip in the panel keeps the other side."
+      ],
+      "manual": {
+        "page": "graphics.htm#clip view",
+        "label": "clip view"
+      },
+      "try": {
+        "goal": "The section plane cuts the surface.",
+        "criteria": [
+          {
+            "label": "Section plane",
+            "value": "display.clip_view",
+            "text": "true",
+            "wrong": "Nothing is cut yet. Choose Section plane, then X in the panel that opens."
+          }
+        ]
+      },
+      "success": "You can see inside. The panel also sets the angle and position of the plane exactly."
+    },
+    "same": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "What did the cut change?",
+      "text": "Part of the surface is not drawn. The energy is {value:total_energy|6}.",
+      "quiz": {
+        "type": "single",
+        "question": "What happens to the energy when you move the cut?",
+        "choices": [
+          {
+            "text": "It stays the same",
+            "correct": true
+          },
+          {
+            "text": "It falls, because there is less surface",
+            "feedback": "The surface is all still there. The plane only decides what is drawn."
+          },
+          {
+            "text": "It is wrong until you turn the plane off",
+            "feedback": "Energy, area and volume always count the whole surface."
+          }
+        ],
+        "explanation": "The section plane belongs to the picture, not to the model. The engine clips what it draws, so an exported picture can show the cut too."
+      }
+    },
+    "whole": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Make it whole",
+      "target": "control:evolve.sectionHudButton",
+      "text": "Choose Section plane again to turn it off.",
+      "hints": [
+        "Off in the section panel does the same."
+      ],
+      "try": {
+        "goal": "The section plane is off.",
+        "criteria": [
+          {
+            "label": "Section plane",
+            "value": "display.clip_view",
+            "text": "false",
+            "wrong": "The section plane is still on. Choose Section plane again."
+          }
+        ]
+      },
+      "success": "The whole surface is drawn again, and the energy is still {value:total_energy|6}."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "See what you need",
+      "text": "You turned and fitted the view, saved one, and looked inside with the section plane. None of it changed the surface. Next, Select and inspect elements reads exact values from what you see."
+    }
+  }
+}

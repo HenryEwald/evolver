@@ -4,6 +4,7 @@
 #include "mcp/discovery.h"
 #include "mcp/toolregistry.h"
 #include "shell.h"
+#include "tutorial/player.h"
 #include "ide/documentstate.h"
 #include "ide/editorworkspace.h"
 #include "modelhistory.h"
@@ -57,6 +58,8 @@ int verifyTestMode(Shell &shell, const QString &directory, const QVariantMap &na
           !preferences.askSolve && !preferences.askOverwrite &&
           preferences.projectFolders==QStringList{profile.filePath("workspace")} &&
           preferences.fixLedger==profile.filePath("ledger/fix-ledger.md"), "settings.ini holds the isolated automation profile");
+    check(shell.tutorial && shell.tutorial->practiceRoot==profile.filePath("tutorials"),
+          "tutorials keep their practice copies, library and offers in the profile");
     const auto discovery=Mcp::discoverAgents(shell.property("automationDiscoveryDirectory").toString());
     check(discovery.size()==1 && discovery.first().pid==QCoreApplication::applicationPid(),
           "test GUI advertises only in the profile's discovery directory");

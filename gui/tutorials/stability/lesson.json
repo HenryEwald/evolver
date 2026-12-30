@@ -1,0 +1,190 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "stability",
+  "title": "Hessian tools: is this surface stable?",
+  "summary": "Classify a surface, first too early and then at equilibrium, and read what its lowest eigenvalue says.",
+  "objective": "Tell when a stability verdict counts, and what a positive lowest eigenvalue shows.",
+  "requires": "Start opens a practice drop in the live session, replacing the current model.",
+  "result": "A surface classified as a minimum, from its lowest eigenvalue.",
+  "category": "tool",
+  "group": "Hessian and stability",
+  "icon": "shield",
+  "level": "intermediate",
+  "minutes": 8,
+  "skills": [
+    "classify-point"
+  ],
+  "tools": [
+    "stability.classify",
+    "evolve.stabilityClassify",
+    "evolve.solverConvergeRun"
+  ],
+  "prerequisites": [
+    "evolve-first-run",
+    "converge"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "model": "mound.fe"
+  },
+  "modules": [
+    "early",
+    "early.meaning",
+    "settle",
+    "classify",
+    "meaning",
+    "recap"
+  ],
+  "library": {
+    "early": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Classify too early",
+      "text": "This drop has run only one iteration and is still almost a block. Choose Analysis > Classify point. It opens the Stability panel, tests the surface and puts it back.",
+      "target": "control:evolve.stabilityClassify",
+      "hints": [
+        "Analysis is in the menu bar at the top.",
+        "Show target opens the Stability panel. Choose Classify point in it."
+      ],
+      "manual": {
+        "page": "eigentut.htm#hessian iteration",
+        "label": "Hessian iteration"
+      },
+      "try": {
+        "goal": "A verdict on the surface as it is now.",
+        "criteria": [
+          {
+            "label": "Verdict of Classify point",
+            "value": "design:stability.verdict",
+            "text": "not critical",
+            "wrong": "The verdict reads {value}. This step needs the verdict of the drop as it was opened: open the practice model again from File > Open recent and classify it."
+          }
+        ]
+      },
+      "success": "Not a critical point: the last Newton step still moved a vertex by {value:design:stability.newton|3} mean edges. The surface is not in balance, so its eigenvalues say nothing about stability."
+    },
+    "early.meaning": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "What the verdict allows",
+      "text": "Classification is valid only near equilibrium, where the energy no longer has a slope.",
+      "quiz": {
+        "type": "single",
+        "question": "What should you do with this result?",
+        "choices": [
+          {
+            "text": "Run until the energy settles, then classify again.",
+            "correct": true
+          },
+          {
+            "text": "Report that the drop is unstable.",
+            "feedback": "The surface is not in balance yet, so it is neither stable nor unstable. It is still moving to its shape."
+          },
+          {
+            "text": "Read the sign of the lowest eigenvalue anyway.",
+            "feedback": "The eigenvalues are printed, but away from equilibrium the slope of the energy decides how the surface moves."
+          }
+        ],
+        "explanation": "First balance, then stability. The panel checks this for you with Newton steps before it gives a verdict."
+      }
+    },
+    "settle": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Reach equilibrium",
+      "text": "Open the Evolution panel, set Iteration limit to 2000 and choose Run to convergence.",
+      "target": "control:evolve.solverConvergeRun",
+      "hints": [
+        "Iteration limit is above the Run to convergence button."
+      ],
+      "manual": {
+        "page": "commands.htm#do",
+        "label": "the do loop it sends"
+      },
+      "try": {
+        "goal": "A run that the energy ended.",
+        "criteria": [
+          {
+            "label": "Run to convergence finished",
+            "event": "engine.commandSucceeded",
+            "command": "gui_converge_steps",
+            "wrong": "No Run to convergence has finished on this step yet."
+          },
+          {
+            "label": "Last change of the energy",
+            "value": "sqrt((parameters[gui_converge_previous].value - total_energy)^2)",
+            "below": 1e-08,
+            "wrong": "The last iteration still changed the energy by {value}. Set Iteration limit to 2000 and run again."
+          }
+        ]
+      },
+      "success": "The energy settled at {value:total_energy|6}. The Stability panel now marks its old verdict as out of date, because the surface changed."
+    },
+    "classify": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Classify again",
+      "text": "Choose Analysis > Classify point again, now that the surface is in balance.",
+      "target": "control:evolve.stabilityClassify",
+      "hints": [
+        "The verdict stands at the top of the Stability panel."
+      ],
+      "manual": {
+        "page": "eigentut.htm#eigenprobe",
+        "label": "eigenvalues and stability"
+      },
+      "try": {
+        "goal": "A verdict on the settled drop.",
+        "criteria": [
+          {
+            "label": "Verdict of Classify point",
+            "value": "design:stability.verdict",
+            "text": "minimum",
+            "wrong": "The verdict reads {value}. Classify the settled surface again; if it still is not a critical point, run to convergence first."
+          },
+          {
+            "label": "Negative eigenvalues",
+            "value": "design:stability.negative",
+            "equals": 0,
+            "tolerance": 0,
+            "wrong": "There are {value} negative eigenvalues."
+          }
+        ]
+      },
+      "success": "Minimum. The last Newton step moved no vertex by more than {value:design:stability.newton|2} mean edges, no eigenvalue is negative, and the lowest is {value:design:stability.lowest|3}."
+    },
+    "meaning": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "What a positive eigenvalue shows",
+      "text": "Each eigenvalue tells how the energy bends when the surface is pushed in one pattern. The lowest one here is {value:design:stability.lowest|3}.",
+      "quiz": {
+        "type": "single",
+        "question": "What does a positive lowest eigenvalue show at equilibrium?",
+        "choices": [
+          {
+            "text": "A local minimum: with the constraints in force, every small push raises the energy.",
+            "correct": true
+          },
+          {
+            "text": "The lowest energy of all possible shapes.",
+            "feedback": "The test only covers small pushes. A quite different shape can still have less energy."
+          },
+          {
+            "text": "A surface that stays stable if the volume is no longer fixed.",
+            "feedback": "The test counts only motions that the constraints allow. Another set of constraints needs its own test."
+          }
+        ],
+        "explanation": "The verdict holds for small pushes, on this mesh, and for the constraints in force: here the fixed volume and the table."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Balance first, then stability",
+      "text": "You saw why a verdict before equilibrium does not count, and what one at equilibrium shows. Next, Hessian step and Hessian seek reaches equilibrium faster."
+    }
+  }
+}

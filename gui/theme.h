@@ -19,7 +19,8 @@ struct Tokens {
            viewportTop, viewportBottom, gridMinor, gridMajor, axisX, axisY, axisZ, frontTint, backTint,
            edgeBare, edgeFixed, edgeConstraint, edgeBoundary, edgeSingle, edgeTriple, finish,
            cautionText,   // D-253: destructive text; `error` is only 4.3:1 as text on a Dark panel
-           agentAccent;   // D-258: the agent overlay's rings and callouts (violet, apart from the tutorial)
+           agentAccent,   // D-258: the agent overlay's rings and callouts (violet, apart from the tutorial)
+           level1, level2, level3;   // D-297: a lesson's level (green, amber, rose), never good, warning or error
 };
 const Tokens &tokens(Scheme);
 Scheme current();                         // follows QStyleHints::colorScheme() unless overridden
@@ -28,6 +29,9 @@ void apply(QApplication &);               // QPalette + small style sheet
 double contrast(const QColor &a, const QColor &b);   // WCAG 2.x ratio
 QIcon icon(const QString &name);          // ":/icons/lucide/<name>.svg" or ":/icons/evolver/<name>.svg", recoloured to text
 QIcon icon(const QString &name, const QColor &color);
+// The same file as a picture of any size, in the text colour, with thinner
+// lines than an icon needs. Null when there is no such file.
+QPixmap drawing(const QString &name, int size, qreal dpr);
 // D-211 / VA-06, VA-20: panel and history selection. The yellow `selection`
 // token stays the viewport's selected-geometry colour.
 QColor selectedFill(Scheme);                  // accent blended over panel, opaque
@@ -64,6 +68,10 @@ void setToolbarRole(QToolButton *, const QString &role, const QString &icon, boo
 // Critique F17: a caution control that is quiet at rest (muted icon, no
 // outline) and shows its caution colour on hover, press and focus.
 void setQuietCaution(QAbstractButton *);
+// D-297 Task 67: an accent frame while a list, scrolled page, text field or
+// link line has the focus; Fusion marks none of them. A text field shows it
+// always, the others once the window has seen keyboard navigation.
+void frameFocus(QWidget *);
 // Accept, Yes, Apply -> primary; Reject, No, Cancel -> command; Destructive -> caution.
 // The platform's button order is kept.
 void styleButtonBox(QDialogButtonBox *);

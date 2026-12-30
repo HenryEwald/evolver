@@ -1,0 +1,106 @@
+{
+  "lesson": "double",
+  "steps": {
+    "settle": {
+      "before": [
+        {
+          "console": "g 5"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ],
+      "do": [
+        {
+          "console": "g 5; r; g 5; r; g 40; V; u; g 40"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ]
+    },
+    "junction": {
+      "before": [
+        {
+          "console": "junction_angle()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ],
+      "do": [
+        {
+          "console": "r; g 40; V; u; g 40; junction_angle()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ]
+    },
+    "why": {
+      "do": [
+        {
+          "answer": "Three equal pulls cancel only at equal angles."
+        }
+      ]
+    },
+    "bulge": {
+      "do": [
+        {
+          "answer": "It bulges into the larger bubble."
+        }
+      ]
+    },
+    "unequal": {
+      "before": [
+        {
+          "console": "g 1"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ],
+      "do": [
+        {
+          "console": "set body[2] target 0.5; g 100; V; u; g 60"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ]
+    },
+    "angle": {
+      "do": [
+        {
+          "answer": 106.26
+        }
+      ]
+    },
+    "strong": {
+      "before": [
+        {
+          "console": "junction_angle()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ],
+      "do": [
+        {
+          "console": "set body[2] target 1; set facet tension 1.2 where frontbody > 0 and backbody > 0; g 100; V; u; g 60; junction_angle(); r; g 60; junction_angle()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ]
+    }
+  }
+}

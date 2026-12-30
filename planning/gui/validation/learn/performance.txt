@@ -1,0 +1,45 @@
+D-297 Task 68, 2026-12-30, claude/learn. Speed and size of Learn.
+
+                                   before Learn   Learn, Task 67   now      target
+App start, window visible             637 ms          686 ms       605 ms   as before Learn
+App start, window answers            1661 ms         1793 ms      1614 ms
+App start, CPU time                  1617 ms         1602 ms      1570 ms
+First opening of Learn                  -             413 ms       145 ms   300 ms
+Slowest key, typing at once             -             160 ms        10 ms    50 ms
+Later keys, manual loaded               -            3 to 5 ms    5 to 7 ms  50 ms
+
+Before Learn is commit 65b38a1c built with the same kit. Start: medians of 12 runs in turn
+with the present build, quartiles about 15 ms (visible) and 45 ms (answers) apart from the
+median. The Task 67 column comes from an earlier series of 20 runs, in which the build
+before Learn had 641, 1760 and 1555 ms: Learn then cost about 45 ms to a visible window.
+Opening and keys: from the click or key to the painted window, medians of 3 runs now, one
+run before. Later keys are not the same texts: before, single keys of a typed question;
+now, whole texts set at once, best of three (route learn).
+
+What was wrong
+- The start read all tutorials to make one action for each. The actions, and the rows of
+  Help > Tutorials, are now made when the menu, the action search or a command needs them.
+- The window built all its pages at once. Now each is built when it is first shown:
+  Tools 115 ms, Topics 92, Problems 60, Fix something 22, My tutorials 3; again: 2 to 10 ms.
+- The first key waited for the whole manual (about 155 ms). The search now answers without
+  it, and the manual's rows follow at the end of the list. While the manual loads, a key
+  can wait for one file: 23 ms at most.
+
+Bundled resources                  before Learn        now
+gui/tutorials, source files          27, 834 KB        135, 1561 KB
+  in the program (compressed)            263 KB             678 KB
+Project 5 course, in the program         439 KB             439 KB
+help/controls.json, in the program       185 KB             203 KB
+evolver-gui.exe                        53.65 MB           57.79 MB
+The tutorials are 0.4 MB of the 4.1 MB; the rest is program code and test routes.
+evolver-gui-unit.exe and evolver-mcp.exe hold the tutorials and the control help too.
+
+Checks: route learn now fails when the start builds the index, the first opening takes
+300 ms or a key 50 ms. EVOLVER_LEARN_ONLY=speed runs this part alone (5 s).
+Passed: learn 1053, learn-maker 1175, all nine learn-walk routes, tutorial 62,
+tutorial-coach 194, evolve-start 17, control-help 60, actions 71. The first run of learn
+failed two checks and tutorial one: they looked at the menu, or at a new window's page,
+before it was opened. The checks now open it first; both routes then passed. After that
+change to the checks the other routes were not run again.
+Units: 43 suites, all pass but learnPackage (FIX-505, known).
+Not covered: another PC, a cold disk cache, a debug build. The full regression is Task 70.

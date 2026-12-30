@@ -1,0 +1,56 @@
+D-297 Task 60, 2026-12-29, claude/learn. Finished in step 3; steps 1 and 2 were the groundwork.
+Step 1: values and walk operations for the lessons sweep, results and regime.
+New lesson values: design:runtime.*, sweepSetup.*, regimeSetup.*, sweep.*,
+regimeMap.*, report.row.*. New walk operations: choose, type object:NAME.
+Build of evolver-gui, evolver-gui-unit and evolver-mcp in build-gui, rc 0.
+12 suites passed, 0 failed: learnIndex 170, learnSearch 55, learnStepChoices 37,
+tutorialBundled 32, tutorialBundledPractice 10, tutorialDesignValues 25,
+tutorialFormat2 61, tutorialFormat3 85, tutorialSchema 19, tutorialLoad 14,
+mcpLearn 169, mcpLessonDraft 41.
+learn-walk-design 225/225 38 s. learn-walk-split, tank-form, cavity and spin
+only, 199/199 36 s.
+Not tested yet: sweep.*, regimeMap.* and report.row.* against a real run, and
+the operation choose. The three lessons and route learn-walk-study do not exist.
+
+Step 2, 2026-12-29: walk operation press takes "dialog". Still NOT FINISHED.
+Committed state: learn-walk-design (cad only) 42/42, learn-walk-evolve (export
+only) 53/53; learnIndex 170, learnSearch 55, tutorialBundled 32,
+tutorialBundledPractice 10, 0 failed.
+Trials with draft lessons (not committed):
+- results: 61/61 in 28 s, with the CSV export through the new "dialog".
+- Fluid sweep: a design with a fixed face on the tank floor is refused
+  ("fixed disks and contact corners are unsupported"). A liquid that wets a
+  cylinder tank is refused ("one unambiguous closed container"), and in a domed
+  tank too ("centroid unavailable for container member 1"). A closed free
+  bubble in a domed tank has not been swept yet.
+- Regime map, template 16, mesh 0.25, one refinement, gradient solver, 30 and
+  60 deg: 472 s, and the End-cap drop and the Plug never exist together.
+- The same mesh without refinement and with the Newton solver, Flat drop and
+  Plug at 60 and 75 deg, V* 0.25 to 5 by 0.5 (min 0.25): 41 s with three maps
+  side by side. Plug energy per V*: 70.6 at 60 deg and 36.5 at 75 deg, as
+  cos(theta) P/A gives (70.60, 36.55). Drop to V* 4.05 (60) and 4.55 (75), ended
+  by solve_failed; Plug from 1.25 and 0.75, ended by self_proximity. At 75 deg
+  the energies cross near V* 4.0. The energy stage has not been run.
+
+Step 3, 2026-12-29: the three lessons, route learn-walk-study. FINISHED.
+- sweep did not open because its draft named a file that does not exist.
+- Run sweep needs Study generate before Study apply (FIX-503).
+- Sweep, fill 0.9 to 0.3 by 0.2, run 2.3 s. Energy 5.0037 (sphere 4.987,
+  +0.33%) and 18.964 (capsule 6 pi = 18.850, +0.61%). Checks allow 0.05, 0.2.
+- results: solve 5.8 s, volume 6.283185 for a target of 6.283185 mm3, contact
+  angle on the top plate 90.45, 90.47 and 90.49 deg for 90.
+- regime: 40 points in 35 to 38 s; energy stage at once, 20 cells. At 60 deg the
+  plug is lost between 1.25 and 1 (self_proximity), the drop between 4.05 and
+  4.30 (solve_failed), so the plug wins at 4.25 without a rival. At 75 deg the
+  plug wins there against the drop by 13.8. Winners: Flat drop and Plug.
+- Lessons say about 3, 6 and 40 seconds.
+Walk changes: act looks its button up again while it waits and takes "seconds",
+{"tab": TEXT} clicks a tab, and the time the engine ran after an operation is
+logged. Final runs:
+  learn-walk-study 170/170 in 77 s (sweep, results, regime in one window)
+  learn-walk-design 225/225, learn-walk-evolve 587/587, learn-walk-split 471/471
+  learn 317/317, learn-review 36/36. These five ran one build earlier; after it
+  only the results text, the tab operation and the learnIndex list changed.
+  43 suites: all pass but learnPackage, two checks from Task 56 (FIX-505).
+  learnDraftAdvice 15, mcpLearn 178, mcpLessonDraft 41, 0 failed.
+Not run: learn-walk-first, learn-walk-current, learn-maker, learn-own.

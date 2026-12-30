@@ -1,0 +1,23 @@
+{
+  "kind": "evolver-research-result",
+  "format_version": 1,
+  "target": "H0",
+  "status": "ok",
+  "metrics": {
+    "height": {
+      "value": 0.914792679465624,
+      "unit": "1"
+    }
+  },
+  "facets": 37120,
+  "energy": "6.563539667351146",
+  "producer": {
+    "tool": "evolver",
+    "engine_sha256": "1e9635ed00827b3528020b370701826c9cb7eaeda8ba272e35ea0120785ea63f",
+    "parameters": {
+      "bond_Liquid": 0
+    },
+    "commands": "fluid_solve; then twice r; g 50; solve"
+  },
+  "method": "Height is max(vertex, z) of the solved surface. Run in the command-line engine; replay not run."
+}

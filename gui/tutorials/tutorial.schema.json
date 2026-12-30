@@ -308,6 +308,7 @@
             "enum": [
                 "continue",
                 "target.activated",
+                "target.changed",
                 "workspace.Evolve",
                 "workspace.Editor",
                 "workspace.Design",
@@ -395,16 +396,27 @@
             "type": "object"
         },
         "formatVersion": {
-            "description": "The formats this build reads; version 2 adds kind, stops, quiz, card and scrim.",
+            "description": "The formats this build reads; version 2 adds kind, stops, quiz, card and scrim, version 3 the Learn metadata.",
             "enum": [
                 1,
-                2
+                2,
+                3
             ]
         },
         "group": {
             "additionalProperties": false,
             "description": "A module of several steps.",
             "properties": {
+                "skip_if": {
+                    "description": "Format version 3: skip_if for the whole module.",
+                    "items": {
+                        "description": "A skill id.",
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
                 "steps": {
                     "description": "Inline steps (each with an id) and module references, in order.",
                     "items": {
@@ -434,6 +446,14 @@
             "additionalProperties": false,
             "description": "A lesson file.",
             "properties": {
+                "category": {
+                    "description": "Format version 3.",
+                    "enum": [
+                        "tool",
+                        "problem",
+                        "fix"
+                    ]
+                },
                 "checkpoints": {
                     "additionalProperties": {
                         "type": "string"
@@ -444,6 +464,16 @@
                 "format_version": {
                     "$ref": "#/$defs/formatVersion"
                 },
+                "group": {
+                    "description": "Format version 3: the section heading on its page.",
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "icon": {
+                    "description": "Format version 3: a Theme::icon name.",
+                    "minLength": 1,
+                    "type": "string"
+                },
                 "id": {
                     "description": "Saved progress is stored under this id.",
                     "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
@@ -452,8 +482,22 @@
                 "kind": {
                     "const": "evolver-tutorial"
                 },
+                "level": {
+                    "description": "Format version 3.",
+                    "enum": [
+                        "basic",
+                        "intermediate",
+                        "advanced"
+                    ]
+                },
                 "library": {
                     "$ref": "#/$defs/library"
+                },
+                "minutes": {
+                    "description": "Format version 3.",
+                    "maximum": 120,
+                    "minimum": 1,
+                    "type": "integer"
                 },
                 "modules": {
                     "description": "The lesson's modules, in order.",
@@ -466,6 +510,14 @@
                 "objective": {
                     "description": "What the learner can do afterwards.",
                     "type": "string"
+                },
+                "offer_on": {
+                    "description": "Format version 3, category fix: when to offer it.",
+                    "items": {
+                        "$ref": "#/$defs/offerOn"
+                    },
+                    "minItems": 1,
+                    "type": "array"
                 },
                 "practice": {
                     "additionalProperties": false,
@@ -489,6 +541,26 @@
                     },
                     "type": "object"
                 },
+                "prerequisites": {
+                    "description": "Format version 3: lessons to take first.",
+                    "items": {
+                        "description": "A lesson id.",
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
+                "problems": {
+                    "description": "Format version 3: problem tutorials it prepares for.",
+                    "items": {
+                        "description": "A lesson id.",
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
                 "requires": {
                     "description": "What starting the lesson does.",
                     "type": "string"
@@ -496,6 +568,27 @@
                 "result": {
                     "description": "What the learner has at the end.",
                     "type": "string"
+                },
+                "runs_on": {
+                    "description": "Format version 3: what it can work on; [\"practice\"] by default.",
+                    "items": {
+                        "enum": [
+                            "practice",
+                            "own"
+                        ]
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
+                "skills": {
+                    "description": "Format version 3: the skills taught.",
+                    "items": {
+                        "description": "A skill id.",
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "minItems": 1,
+                    "type": "array"
                 },
                 "summary": {
                     "description": "One sentence.",
@@ -505,6 +598,16 @@
                     "description": "Shown in the dock and the Help menu.",
                     "minLength": 1,
                     "type": "string"
+                },
+                "tools": {
+                    "description": "Format version 3: the controls it teaches.",
+                    "items": {
+                        "description": "A help catalog id.",
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "minItems": 1,
+                    "type": "array"
                 }
             },
             "required": [
@@ -580,6 +683,30 @@
             "pattern": "^([^#]+#)?[^#]+$",
             "type": "string"
         },
+        "offerOn": {
+            "additionalProperties": false,
+            "description": "An error a fix guide answers.",
+            "properties": {
+                "match": {
+                    "description": "A regular expression the reported message must match.",
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "source": {
+                    "enum": [
+                        "engine-error",
+                        "load-error",
+                        "editor-problem",
+                        "design-check"
+                    ]
+                }
+            },
+            "required": [
+                "source",
+                "match"
+            ],
+            "type": "object"
+        },
         "predict": {
             "additionalProperties": false,
             "description": "Predict, run, explain.",
@@ -595,6 +722,11 @@
                     "minItems": 2,
                     "type": "array",
                     "uniqueItems": true
+                },
+                "digits": {
+                    "maximum": 15,
+                    "minimum": 1,
+                    "type": "integer"
                 },
                 "discussion": {
                     "description": "Shown after a wrong prediction, before the retry.",
@@ -834,6 +966,11 @@
                     "description": "A regular expression for the Problems entry to offer (case-insensitive).",
                     "minLength": 1,
                     "type": "string"
+                },
+                "solved": {
+                    "description": "The file without the fault, relative to this file. The maker checks with it; the learner never sees it.",
+                    "minLength": 1,
+                    "type": "string"
                 }
             },
             "required": [
@@ -933,6 +1070,10 @@
                 "quiz": {
                     "$ref": "#/$defs/quiz"
                 },
+                "recorded": {
+                    "description": "Format version 3: the maker's recorder wrote the text and nobody has edited it yet.",
+                    "type": "boolean"
+                },
                 "requires": {
                     "const": "model"
                 },
@@ -943,6 +1084,21 @@
                         "block",
                         "none"
                     ]
+                },
+                "skill": {
+                    "description": "Format version 3: the skill that completing this step shows.",
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "skip_if": {
+                    "description": "Format version 3: when the learner knows all of these, the player offers to skip.",
+                    "items": {
+                        "description": "A skill id.",
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "minItems": 1,
+                    "type": "array"
                 },
                 "solution": {
                     "description": "The worked answer behind Show solution.",
@@ -957,7 +1113,7 @@
                     "type": "array"
                 },
                 "success": {
-                    "description": "Shown after the step completes.",
+                    "description": "Shown after the step completes. Takes {value:...}, as text does.",
                     "type": "string"
                 },
                 "tag": {
@@ -968,7 +1124,7 @@
                     "$ref": "#/$defs/target"
                 },
                 "text": {
-                    "description": "One instruction.",
+                    "description": "One instruction. Version 3: {value:EXPRESSION} or {value:EXPRESSION|DIGITS} shows a published value.",
                     "minLength": 1,
                     "type": "string"
                 },
@@ -1056,9 +1212,13 @@
                 {
                     "pattern": "^editor\\.line:[1-9][0-9]*$",
                     "type": "string"
+                },
+                {
+                    "pattern": "^control:.+$",
+                    "type": "string"
                 }
             ],
-            "description": "A catalog target (Help > Tutorials > Author catalog), \"blank:ID\" for a blank of the step's exercise, or \"feature:NAME\" for a feature of the open design."
+            "description": "A catalog target (Help > Tutorials > Author catalog), \"blank:ID\" for a blank of the step's exercise, \"feature:NAME\" for a feature of the open design, or \"control:ID\" for a control of the help catalog."
         },
         "tourStop": {
             "additionalProperties": false,
@@ -1075,7 +1235,7 @@
                     "$ref": "#/$defs/target"
                 },
                 "text": {
-                    "description": "One or two sentences about the target.",
+                    "description": "One or two sentences about the target. Takes {value:...}, as a step's text does.",
                     "type": "string"
                 },
                 "title": {
@@ -1137,5 +1297,5 @@
             "$ref": "#/$defs/moduleFile"
         }
     ],
-    "title": "Surface Evolver guided tutorial, format_version 1 and 2"
+    "title": "Surface Evolver guided tutorial, format_version 1 to 3"
 }

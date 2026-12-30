@@ -2,6 +2,7 @@
 #include "commandhistory.h"
 #include "engine.h"
 #include "install.h"
+#include "learn/learnwindow.h"
 #include "tutorial/player.h"
 #include "verifycapture.h"
 #include "viewport.h"
@@ -72,6 +73,24 @@ int verifyEvolveStart(Shell &shell,Engine &engine,const QString &directory)
         QTest::qWait(200);
     }
 
+    {
+        // A low view: the folded card still shows every button.
+        const auto size=shell.size();
+        shell.resize(size.width(),size.height()-panel->height()+300);
+        QTest::qWait(200);
+        auto card=shell.findChild<QWidget *>("evolveStartCard");
+        auto browse=shell.findChild<QPushButton *>("evolveStartBrowse");
+        log<<"window "<<shell.height()<<" px, view "<<panel->height()<<" px, card "<<(card?card->height():0)<<" px\n";
+        check(card && browse && panel->rect().contains(card->geometry()) &&
+              card->rect().contains(QRect(browse->mapTo(card,QPoint()),browse->size())),"the folded card fits a low view");
+        check(cube->geometry().bottom()+4<open->y() && open->geometry().bottom()+4<lesson->y() &&
+              browse && lesson->geometry().bottom()+4<browse->y(),"its buttons stay apart");
+        Verify::captureWindow(&shell,out,"evolve-start-low");
+        shell.resize(size);
+        QTest::qWait(200);
+        check(cube->height()==56,"the full card is back");
+    }
+
     bool pickerShown=false;
     QTimer picker;
     QObject::connect(&picker,&QTimer::timeout,&shell,[&] {
@@ -90,6 +109,11 @@ int verifyEvolveStart(Shell &shell,Engine &engine,const QString &directory)
           shell.tutorial->session().state()==Tutorial::Session::State::Intro && shell.historyRecords.isEmpty(),
           "Start the tutorial opens the first-run lesson introduction before loading practice");
     shell.tutorial->close();
+    auto browse=shell.findChild<QPushButton *>("evolveStartBrowse");
+    if(browse) QTest::mouseClick(browse,Qt::LeftButton);
+    check(browse && shell.learnWindow && shell.learnWindow->isVisible() && shell.learnWindow->currentPage()=="home" &&
+          shell.historyRecords.isEmpty(),"Browse tutorials opens Learn at Home");
+    if(shell.learnWindow) shell.learnWindow->hide();
 
     const auto packaged=Install::samplesDirectory();
     const QDir samples(packaged.isEmpty()?QDir(engine.workingDirectory()).filePath("fe"):packaged);

@@ -1,0 +1,27 @@
+D-297 Task 63, 2026-12-29, claude/learn. Lessons channel and corner, added to
+route learn-walk-problems. FINISHED.
+
+The five lessons of the route pass, run side by side in one window each (channel
+18 s, corner 12 s). learn-review 36/36. 43 suites of the Learn and tutorial
+list: all pass but learnPackage (FIX-505, from Task 56).
+learn 317/317 after the correction below.
+
+channel (stadium section, perimeter 6.283, contact angle 60 deg, tension 1)
+- Suction against tension x cos 60 deg x perimeter / area: 1.0622 for 1.0619 at
+  AR 1.5 (tolerance 0.01), 1.4602 for 1.4571 at AR 3 (tolerance 0.02).
+
+corner (three equal walls, corners of 60 deg, critical angle 60 deg)
+- 75 deg: reach into the corners 0.548 for 0.558 (sphere; tolerance 0.04),
+  pressure -0.5170 for -0.5176 (tolerance 0.01). Mesh 0.25 in an engine trial:
+  pressure -0.5168.
+- 45 deg: reach 3.37 after 200 iterations, 5.34 after 400, 7.0 after 600 (engine
+  trial), and the energy falls each time. An engine trial at 55 deg grows too,
+  and one at 65 deg settles.
+- Without help the generated tube is wrong at sharp corners (FIX-509): pressure
+  -0.638, and no flow at 45 deg. The practice file therefore puts the corner
+  vertices on constraints of their own.
+
+The learn route expected no advanced Editor tool; Task 61 added two. The check
+now expects a filter with results. The empty state of the filters is no longer
+shown by any bundled filter, so the route does not cover it.
+Not run: the other learn-walk routes, learn-maker, learn-own, 100% scale.

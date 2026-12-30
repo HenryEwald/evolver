@@ -5,6 +5,7 @@
 #include "assist/agentoverlay.h"
 #include "assist/chatqueue.h"
 #include "assist/editorassist.h"
+#include "assist/lessonoffer.h"
 #include "assist/sessionsummary.h"
 #include "automation.h"
 #include "help/controlhelp.h"
@@ -321,6 +322,7 @@ bool openChatLink(Shell &shell, const QString &url)
 {
     // D-275 Task 30: a reply may point at a setting row.
     if (url.startsWith("evolver-settings:")) return shell.openSettingsLink(url);
+    if (url.startsWith("evolver-learn:")) return shell.openLearnLink(url);
     if (url.startsWith("evolver-target:")) {
         const QString id = QUrl::fromPercentEncoding(url.mid(15).toUtf8()).trimmed();
         if (id.isEmpty() || !shell.agentOverlay) return false;
@@ -368,6 +370,7 @@ QWidget *buildChatPanel(Shell &shell)
     card->setObjectName("agentPlanCard");
     card->hide();
     layout->addWidget(card);
+    if (shell.chat) layout->addWidget(LessonOffer::of(shell).card());   // D-297 Task 53
     auto *chips = new QWidget;
     chips->setObjectName("agentChatContext");
     auto *chipRow = new FlowLayout(chips);
@@ -508,7 +511,7 @@ void postAutomaticSummary(Shell &shell, const QString &event)
     if (!text.isEmpty()) shell.chat->postSummary(text);
 }
 
-void askAgentAbout(Shell &shell, const QString &helpId)
+void askAgentAbout(Shell &shell, const QString &helpId, const QString &text)
 {
     auto *dock = shell.findChild<QDockWidget *>("agentDock");
     auto *panel = shell.findChild<QWidget *>("agentChat");
@@ -517,7 +520,14 @@ void askAgentAbout(Shell &shell, const QString &helpId)
     dock->raise();
     if (auto *tabs = shell.findChild<QTabWidget *>("agentTabs")) tabs->setCurrentWidget(panel);
     panel->setProperty("fromControl", helpId);
-    if (auto *input = panel->findChild<QPlainTextEdit *>("agentChatInput")) input->setFocus();
+    if (auto *input = panel->findChild<QPlainTextEdit *>("agentChatInput")) {
+        const QString draft = input->toPlainText();
+        if (!text.isEmpty() && !draft.endsWith(text)) {   // asked twice, it stands there once
+            input->setPlainText(draft.trimmed().isEmpty() ? text : draft + '\n' + text);
+            input->moveCursor(QTextCursor::End);
+        }
+        input->setFocus();
+    }
 }
 
 void askAgentAboutLesson(Shell &shell)

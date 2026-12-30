@@ -1,0 +1,290 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "bridge",
+  "title": "Liquid bridge between plates, rods or spheres",
+  "summary": "Solve a liquid bridge from three starting shapes and read how hard it pulls on its upper end.",
+  "objective": "Read the force of a liquid bridge on a flat and on a curved wall, and check it against a known value.",
+  "requires": "Start opens a practice design with three starting shapes. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Apply.",
+  "result": "Three solved bridges, each with the force on its upper end checked against a known value.",
+  "category": "problem",
+  "group": "Bridges and joints",
+  "icon": "ev-shape-bridge",
+  "level": "intermediate",
+  "minutes": 12,
+  "skills": [
+    "choose-starting-shape",
+    "read-wall-force"
+  ],
+  "tools": [
+    "design.designStudy_apply",
+    "design.designStudy_solve",
+    "design.suppress",
+    "design.fluidResultsUpdate",
+    "design.fluidResultsVirtualWork"
+  ],
+  "prerequisites": [
+    "sessile"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "design": "bridges.evfd"
+  },
+  "modules": [
+    "guess",
+    "plates",
+    "force",
+    "expect",
+    "rods",
+    "spheres",
+    "work",
+    "meaning",
+    "recap"
+  ],
+  "library": {
+    "guess": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "target": "design.viewport",
+      "card": {
+        "placement": "inside-tr"
+      },
+      "title": "The pull of a cylinder",
+      "text": "The bridge between the two plates has radius r = 1 and meets both at 90°. Without gravity it is a straight cylinder. Its surface pulls the upper plate down along the contact line with 2πrσ, and its pressure p = σ/r pushes the plate up over the area πr². The surface tension σ is 1.",
+      "quiz": {
+        "type": "numeric",
+        "question": "How strong is the net pull?",
+        "answer": 3.14159,
+        "tolerance": 0.005,
+        "feedback": [
+          {
+            "value": 6.28319,
+            "tolerance": 0.01,
+            "text": "That is the surface alone. The pressure pushes back with πr²·σ/r."
+          },
+          {
+            "value": 9.42478,
+            "tolerance": 0.01,
+            "text": "That adds the two. The surface pulls and the pressure pushes, so subtract."
+          }
+        ],
+        "explanation": "2π − π = π. This is the force that Results has to show."
+      }
+    },
+    "plates": {
+      "workspace": "Design",
+      "kind": "try",
+      "title": "Solve the bridge between plates",
+      "text": "In the Study panel, choose Study apply and wait until the model has loaded. Then choose Study solve.",
+      "target": "design.study",
+      "hints": [
+        "Show target opens the Study panel. The two buttons are under Prepare and Run.",
+        "The solve takes a few seconds."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-reference",
+        "label": "User guide: fluid reference"
+      },
+      "try": {
+        "goal": "A solved bridge between the plates.",
+        "criteria": [
+          {
+            "label": "Solve finished",
+            "value": "parameters[gui_converge_steps].value",
+            "above": 0,
+            "wrong": "The design in the engine has not been solved. Choose Study apply, wait until the model has loaded, then choose Study solve and wait until it ends."
+          }
+        ]
+      },
+      "success": "The engine solved the bridge. Between rods and Between spheres are suppressed, so they are not in this model."
+    },
+    "force": {
+      "workspace": "Design",
+      "kind": "try",
+      "title": "Read the force",
+      "text": "In Results, choose Update report. Then find Upper plate / Between plates normal force in the table.",
+      "target": "design.results",
+      "hints": [
+        "Show target opens Results. It is also on the RESULTS tab of the ribbon.",
+        "A design that changed after Apply has no report: apply and solve again."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-results",
+        "label": "User guide: Fluid Results"
+      },
+      "try": {
+        "goal": "The force on the upper plate, close to π.",
+        "criteria": [
+          {
+            "label": "Force on the upper plate",
+            "value": "design:report.force.Upper_plate",
+            "equals": -3.14159,
+            "tolerance": 0.03,
+            "wrong": "The force is {value}; the cylinder gives −3.1416. Apply and solve the bridge between the plates, then update the report.",
+            "source": "Free body of a cylinder: F = πr²·σ/r − 2πrσ = −π for r = 1, σ = 1"
+          }
+        ]
+      },
+      "success": "The table says {value:design:report.force.Upper_plate|4}. Results counts a push of the liquid on the wall as positive, so the minus sign means a pull. It agrees with −π."
+    },
+    "expect": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "target": "design.viewport",
+      "card": {
+        "placement": "inside-tr"
+      },
+      "title": "Rods instead of plates",
+      "text": "The next starting shape stands between the flat ends of two rods. The rods have radius 1.5. The gap, the bridge and the contact angle are the same as before.",
+      "quiz": {
+        "type": "single",
+        "question": "What do you expect of the pull?",
+        "choices": [
+          {
+            "text": "It stays the same.",
+            "correct": true
+          },
+          {
+            "text": "It is weaker, because a rod's end is smaller than a plate.",
+            "feedback": "The liquid touches only a disc of radius 1. What lies outside that disc is dry and feels nothing."
+          },
+          {
+            "text": "It is stronger, because the rod is pulled at its edge.",
+            "feedback": "The contact line is at radius 1 and the edge of the rod at 1.5, so the line never reaches the edge."
+          }
+        ],
+        "explanation": "The force acts on the wetted disc and along its contact line. Both are the same here."
+      }
+    },
+    "rods": {
+      "workspace": "Design",
+      "kind": "try",
+      "title": "Solve the bridge between rods",
+      "text": "In the Browser, suppress Between plates and bring back Between rods, which is suppressed. Then choose Study apply, Study solve and Update report as before.",
+      "target": "design.browser",
+      "hints": [
+        "Right-click a feature in the Browser and choose Suppress. On a suppressed feature the same command brings it back.",
+        "The Study and Results tabs are at the foot of the panels on the right."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-results",
+        "label": "User guide: Fluid Results"
+      },
+      "try": {
+        "goal": "The force on the upper rod.",
+        "criteria": [
+          {
+            "label": "Between plates is suppressed",
+            "value": "design:features.Between plates.suppressed",
+            "text": "true",
+            "wrong": "Between plates is still active. Suppress it in the Browser."
+          },
+          {
+            "label": "Force on the upper rod",
+            "value": "design:report.force.Upper_rod",
+            "equals": -3.14159,
+            "tolerance": 0.03,
+            "wrong": "The force is {value}; it should be close to −3.1416. Apply and solve the bridge between the rods, then update the report.",
+            "source": "Free body of a cylinder: F = πr²·σ/r − 2πrσ = −π for r = 1, σ = 1"
+          }
+        ]
+      },
+      "success": "The rod is pulled with {value:design:report.force.Upper_rod|4}, like the plate. The shape of a solid counts only where the liquid touches it."
+    },
+    "spheres": {
+      "workspace": "Design",
+      "kind": "try",
+      "title": "Solve the bridge between spheres",
+      "text": "Now suppress Between rods and bring back Between spheres. These spheres have radius 1 and are 0.2 apart, and the liquid meets them at 45°. Choose Study apply, then Study solve.",
+      "target": "design.browser",
+      "hints": [
+        "Right-click a feature in the Browser and choose Suppress. On a suppressed feature the same command brings it back."
+      ],
+      "try": {
+        "goal": "A solved bridge between the spheres.",
+        "criteria": [
+          {
+            "label": "Between rods is suppressed",
+            "value": "design:features.Between rods.suppressed",
+            "text": "true",
+            "wrong": "Between rods is still active. Suppress it in the Browser."
+          },
+          {
+            "label": "Between spheres is active",
+            "value": "design:features.Between spheres.suppressed",
+            "text": "false",
+            "wrong": "Between spheres is still suppressed. Bring it back in the Browser."
+          },
+          {
+            "label": "Solve finished",
+            "value": "parameters[gui_converge_steps].value",
+            "above": 0,
+            "wrong": "The design in the engine has not been solved. Choose Study apply, wait until the model has loaded, then choose Study solve and wait until it ends."
+          }
+        ]
+      },
+      "success": "The liquid now wets a cap of each sphere. On a curved wall the pressure pushes in a different direction at every point, so Results has no normal force for it."
+    },
+    "work": {
+      "workspace": "Design",
+      "kind": "try",
+      "title": "Force on a curved wall",
+      "text": "In Results, choose Virtual work with Upper sphere selected above the button. It moves the sphere up and down a very little, reads how the energy changes, and puts it back. The force is the energy change per length moved.",
+      "target": "design.results",
+      "hints": [
+        "Show target opens Results. The list of walls is above Virtual work.",
+        "The row ends in virtual work force."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-results",
+        "label": "User guide: Fluid Results"
+      },
+      "try": {
+        "goal": "The force on the upper sphere.",
+        "criteria": [
+          {
+            "label": "Force on the upper sphere",
+            "value": "design:report.workForce.delta_Upper_sphere",
+            "equals": -2.3347,
+            "tolerance": 0.05,
+            "wrong": "The force is {value}; it should be close to −2.33. Apply and solve the bridge between the spheres first.",
+            "source": "Numerical integration of the bridge between two unit spheres 0.2 apart at 45°, volume 0.44401, without gravity"
+          }
+        ]
+      },
+      "success": "The bridge pulls the sphere down with {value:design:report.workForce.delta_Upper_sphere|4}. Integrating the equation of a round bridge gives −2.335."
+    },
+    "meaning": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "title": "The other end",
+      "text": "You read the force on the upper end each time. None of these bridges feels gravity.",
+      "quiz": {
+        "type": "single",
+        "question": "What is the force on the lower end?",
+        "choices": [
+          {
+            "text": "Just as strong, in the opposite direction.",
+            "correct": true
+          },
+          {
+            "text": "Zero, because the lower end is held in place.",
+            "feedback": "Holding an end does not remove the force on it. The holder has to supply the same force."
+          },
+          {
+            "text": "Stronger, because it carries the liquid.",
+            "feedback": "That is true under gravity: the ends then differ by the weight of the liquid. Here there is no weight."
+          }
+        ],
+        "explanation": "The liquid is at rest, so the forces on it add up to zero. A bridge pulls its two ends towards each other."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "One liquid, three pairs of ends",
+      "text": "You switched between starting shapes, solved each bridge and read its pull: from the normal force on a flat end, and from Virtual work on a curved one. Your own design can use either. On the Problems page, Hanging drop and when it falls looks for the largest load a drop can carry."
+    }
+  }
+}

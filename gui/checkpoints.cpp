@@ -491,6 +491,7 @@ void Shell::pumpCheckpoint()
     const auto manifestPath=pendingCheckpoint.manifestPath;
     const auto label=pendingCheckpoint.label;
     const bool automatic=pendingCheckpoint.automatic;
+    const auto done=pendingCheckpoint.done;
     auto abandon=[&](const QString &why) {
         checkpointPending=false; pendingCheckpoint=CheckpointRequest();
         // An incomplete pair does not establish ownership for cleanup: a
@@ -501,6 +502,7 @@ void Shell::pumpCheckpoint()
                 " has no manifest, so it is not a checkpoint; it was left in place.";
         transcript->appendPlainText("["+checkpointNote+"]");
         renderCheckpoints();
+        if(done) done(false,why);
     };
     if(pendingCheckpoint.session!=engineSession) {
         abandon("the engine was replaced before the dump finished"); return;
@@ -634,6 +636,7 @@ void Shell::pumpCheckpoint()
     if(automatic && recoveryLock) rotateAutosaves();
     writeRecoveryRecord(false);
     renderCheckpoints();
+    if(done) done(true,manifestPath);
 }
 
 // ---------------------------------------------------------------------------
@@ -723,10 +726,12 @@ void Shell::pumpRestore()
     if(!restorePending) return;
     using Stage=RestoreRequest::Stage;
     auto finish=[&](const QString &note) {
+        const auto done=pendingRestore.done;
         restorePending=false; pendingRestore=RestoreRequest();
         restoreReport.note=note;
         transcript->appendPlainText("["+note+"]");
         renderCheckpoints();
+        if(done) done(restoreReport.loaded && restoreReport.withinFidelity,note);
     };
     if(QDateTime::currentMSecsSinceEpoch()>pendingRestore.deadline) {
         finish("Restore gave up: the engine did not reach a usable boundary in time.");

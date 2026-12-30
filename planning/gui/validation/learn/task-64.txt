@@ -1,0 +1,30 @@
+D-297 Task 64, 2026-12-29, claude/learn. Lessons bubble and vanes, added to
+route learn-walk-problems. FINISHED, with one open fault of the walk (FIX-511).
+
+bubble (14 s) and vanes (36 s) pass in one window each, side by side. learn
+317/317, learn-review 36/36. 43 suites of the Learn and tutorial list: all pass
+but learnPackage (FIX-505, from Task 56).
+The five older lessons of the route: inclined and solder pass. layers and channel
+failed once beside six other windows and passed on the second run. corner failed
+twice side by side and passed alone afterwards. Each failure read the value from before
+the command (FIX-511). Their files did not change in this task.
+
+bubble (sphere tank R 1, gas radius 0.4, tension 1, mesh 0.15)
+- Free: pressure 5.013 for 2/r = 5 (tolerance 0.05), energy 2.0157 for 2.0106
+  (tolerance 0.012).
+- Bond number 5: middle at 0.7032 for 0.7045, energy 1.1176 for 1.1104 (both
+  tolerance 0.012). Reference: integration of the axisymmetric shape.
+- Bond number back to 0: energy 2.0167, middle at 0.604; it started at 0.3.
+
+vanes (template 15, Bond number 0, 2048 facets asked for)
+- W4 ring at fill 0.8: 4 failed checks, narrowest passage 3e-5. At 4096 facets
+  the planning record has no valid ring state at this fill either.
+- W2 at fill 0.8: no failed check, energy 5.5824 for 5.5805 (hand-written
+  datafile, planning/fluid/validation/ZV1.txt; tolerance 0.012).
+- W2 at fill 0.95: no failed check, energy 2.1364 for a free sphere's 2.1343
+  (tolerance 0.008).
+- Engine trials: W1 at 0.8 presses on a vane plane (1 failed check); W4 at 0.95
+  breaks too.
+Both lessons say that tank results are not validated for flight use.
+Not run: the seven lessons in one window, the other learn-walk routes,
+learn-maker, learn-own, 100% scale.

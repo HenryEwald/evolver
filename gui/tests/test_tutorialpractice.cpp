@@ -178,6 +178,12 @@ UNIT_SUITE(tutorialPrediction)
     u.check(r.observed == "unchanged", "a change within the tolerance is unchanged");
     r = judgePrediction(p, "unchanged", "1", "1.000001");
     u.check(r.observed == "increase" && r.outcome == PredictionResult::Outcome::Wrong, "a change beyond the tolerance is not");
+    PredictDef four = p;
+    four.tolerance = 0;
+    four.digits = 4;
+    u.check(judgePrediction(four, "unchanged", "3.8841", "3.8837").observed == "unchanged" && judgePrediction(four, "decrease", "3.8841", "3.8835").observed == "decrease"
+                && judgePrediction(four, "decrease", "-0.00038841", "-0.00038847").observed == "decrease" && judgePrediction(four, "unchanged", "38841", "38837").observed == "unchanged",
+            "digits count a change beside the size of the value");
     u.check(judgePrediction(p, "decrease", QString(), "5").outcome == PredictionResult::Outcome::CouldNotRead,
             "an unpublished before value cannot be compared");
     u.check(judgePrediction(p, "decrease", "6", "nan").outcome == PredictionResult::Outcome::CouldNotRead,

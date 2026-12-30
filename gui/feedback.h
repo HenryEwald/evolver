@@ -127,19 +127,21 @@ private:
 };
 
 // The command error banner: grows from 0 height under the workspace bar
-// (never over the viewport) with Edit in Console and Dismiss.
+// (never over the viewport) with Edit in Console and Dismiss, and Fix guide when
+// `guide` can open one.
 class ErrorBanner : public QWidget {
 public:
     explicit ErrorBanner(QWidget *parent);
-    void showError(const QString &command, const QString &detail);
+    void showError(const QString &command, const QString &detail, std::function<void()> guide = {});
     void dismiss();
     bool open() const { return target > 0; }
     QString command() const { return failed; }
     std::function<void(const QString &)> editInConsole;
-    QPushButton *editButton = nullptr, *dismissButton = nullptr;
+    QPushButton *guideButton = nullptr, *editButton = nullptr, *dismissButton = nullptr;
     QLabel *label = nullptr;
 private:
     void grow(int to);
+    std::function<void()> openGuide;
     QString failed;
     int target = 0;
 };

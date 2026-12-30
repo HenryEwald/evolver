@@ -443,6 +443,7 @@ int main(int argc, char **argv)
         shell.setProperty("verifyHangCapture",!verifyHangCaptureDir.isEmpty());
         shell.setProperty("automationDiscoveryDirectory",profile.filePath("local/SurfaceEvolver/agents"));
         shell.checkpointRoot=profile.filePath("checkpoints");
+        if (shell.tutorial) shell.tutorial->practiceRoot=profile.filePath("tutorials");
         shell.setProperty("historyStoreRoot",profile.filePath("history-states"));
         if (shell.chat) shell.chat->transcriptFolder=profile.filePath("workspace/chat");
         if (testWindowGeometry) shell.move(-4000,-4000);

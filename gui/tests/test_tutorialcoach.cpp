@@ -121,6 +121,7 @@ UNIT_SUITE(tutorialCoachPlace)
 // ---- Lesson format version 2 (Task 8) --------------------------------------
 #include "tutorial/activity.h"
 #include "tutorial/lesson.h"
+#include "help/controlhelp.h"
 #include <QHash>
 
 namespace {
@@ -156,10 +157,161 @@ Lesson loadOne(const QString &step, QList<Diagnostic> *d, int version = 2)
 }
 } // namespace
 
+UNIT_SUITE(tutorialFormat3)
+{
+    u.check(FormatVersion == 3, "this build reads format version 3");
+    // A lesson of `version` with extra root fields and one library entry "s".
+    auto text = [](const QString &root, const QString &entry, int version) {
+        return QString(R"({"format_version": %1, "id": "v3", "title": "V3", %2 "modules": ["s"], "library": {"s": %3}})")
+            .arg(QString::number(version), root, entry).toUtf8();
+    };
+    const QString read = R"({"kind": "read", "title": "T", "text": "x"})";
+    auto loadV = [&](const QString &root, const QString &entry, QList<Diagnostic> *d, int version = 3) {
+        MemoryFiles f;
+        f.map["/l/lesson.json"] = text(root, entry, version);
+        return load("/l/lesson.json", d, f.reader());
+    };
+    QList<Diagnostic> d;
+    auto l = loadV(R"("category": "fix", "group": "Hessian and stability", "icon": "wrench", "level": "advanced",
+                      "minutes": 120, "skills": ["a"], "tools": ["run.go"], "problems": ["p"], "prerequisites": ["q"],
+                      "runs_on": ["practice", "own"], "offer_on": [{"source": "engine-error", "match": "singular.*matrix"}],)",
+                   R"({"kind": "read", "title": "T", "text": "x", "skill": "a", "skip_if": ["b", "c"]})", &d);
+    u.check(l.valid() && d.isEmpty() && l.formatVersion == 3, "a lesson with every version 3 field loads");
+    u.check(l.category == "fix" && l.group == "Hessian and stability" && l.icon == "wrench" && l.level == "advanced"
+                && l.minutes == 120, "category, group, icon, level and minutes are read");
+    u.check(l.skills == QStringList{"a"} && l.tools == QStringList{"run.go"} && l.problems == QStringList{"p"}
+                && l.prerequisites == QStringList{"q"} && l.runsOn == QStringList({"practice", "own"}),
+            "skills, tools, problems, prerequisites and runs_on are read");
+    u.check(l.offerOn.size() == 1 && l.offerOn[0].source == "engine-error" && l.offerOn[0].match == "singular.*matrix",
+            "offer_on is read");
+    u.check(!l.steps.isEmpty() && l.steps[0].skill == "a" && l.steps[0].skips.size() == 1
+                && l.steps[0].skips[0].id == "s" && l.steps[0].skips[0].skills == QStringList({"b", "c"}),
+            "a step's skill and skip_if are read");
+    const QString group = R"({"skip_if": ["g"], "steps": [{"id": "one", "kind": "read", "title": "T", "text": "x", "skip_if": ["h", "g"]},
+                             {"id": "two", "kind": "read", "title": "T", "text": "x"}]})";
+    l = loadV(QString(), group, &d);
+    u.check(l.valid() && l.steps.size() == 2 && l.steps[0].skips.size() == 2 && l.steps[0].skips[0].id == "s"
+                && l.steps[0].skips[0].skills == QStringList{"g"} && l.steps[0].skips[1].skills == QStringList({"h", "g"})
+                && l.steps[1].skips.size() == 1 && l.steps[1].skips[0].id == "s", "a group's skip_if covers its steps");
+    for (const char *complete : {"model.loaded", "design.detachedDocumentOpened", "evolve.appliedDocumentShown", "evolve.appliedPracticeShown"}) {
+        l = loadV(QString(), QString(R"({"kind": "action", "title": "T", "text": "x", "complete": "%1", "skip_if": ["a"]})").arg(complete), &d);
+        u.check(!l.valid() && says(d, "skip_if", "later steps depend"), QString("skip_if is refused on a step that opens a document: %1").arg(complete));
+    }
+    l = loadV(QString(), R"({"skip_if": ["g"], "steps": [{"id": "one", "kind": "read", "title": "T", "text": "x"},
+                             {"id": "two", "kind": "predict", "title": "T", "text": "x", "complete": "prediction.explained",
+                              "predict": {"question": "q", "value": "total_energy", "answer": "decrease"}}]})", &d);
+    u.check(!l.valid() && says(d, "skip_if", "prediction"), "a group with a prediction cannot be skipped");
+    auto on = [&](const char *workspace) {
+        return loadV(QString(), QString(R"({"steps": [{"id": "one", "kind": "read", "title": "T", "text": "x"},
+                     {"id": "two", "kind": "read", "title": "T", "text": "x", "workspace": "%1"}]})").arg(workspace), &d).onDesign();
+    };
+    u.check(on("Design") && !on("Evolve") && !loadV(QString(), read, &d).onDesign(), "own means the design when Design is the first workspace named");
+
+    for (const int version : {1, 2}) {
+        const QString step = version == 1 ? R"({"title": "T", "text": "x", "complete": "continue"})" : read;
+        const QString needs = "needs format_version 3";
+        l = loadV(QString(), step, &d, version);
+        u.check(l.valid() && l.formatVersion == version && l.category.isEmpty() && l.minutes == 0 && l.skills.isEmpty()
+                    && l.offerOn.isEmpty() && l.runsOn == QStringList{"practice"} && l.steps[0].skill.isEmpty()
+                    && l.steps[0].skips.isEmpty(), QString("a version %1 file is unchanged").arg(version));
+        for (const auto &f : version3LessonFields()) {
+            l = loadV("\"" + f + "\": 1,", step, &d, version);
+            u.check(!l.valid() && says(d, f, needs), QString("a version %1 file cannot use %2").arg(version).arg(f));
+        }
+        for (const auto &f : version3StepFields()) {
+            QString withField = step;
+            withField.insert(1, "\"" + f + "\": [\"a\"], ");
+            l = loadV(QString(), withField, &d, version);
+            u.check(!l.valid() && says(d, f, needs), QString("a version %1 step cannot use %2").arg(version).arg(f));
+        }
+        l = loadV(QString(), R"({"skip_if": ["g"], "steps": [)" + step + "]}", &d, version);
+        u.check(!l.valid() && says(d, "skip_if", needs), QString("a version %1 group cannot use skip_if").arg(version));
+    }
+
+    struct Wrong { const char *root, *field, *message; };
+    for (const Wrong &w : {Wrong{R"("category": "toy",)", "category", "unknown value"},
+                           Wrong{R"("group": "",)", "group", "non-empty string"},
+                           Wrong{R"("icon": 3,)", "icon", "non-empty string"},
+                           Wrong{R"("level": "expert",)", "level", "unknown value"},
+                           Wrong{R"("minutes": 0,)", "minutes", "1 to 120"},
+                           Wrong{R"("minutes": 121,)", "minutes", "1 to 120"},
+                           Wrong{R"("minutes": 2.5,)", "minutes", "1 to 120"},
+                           Wrong{R"("minutes": "5",)", "minutes", "1 to 120"},
+                           Wrong{R"("skills": "a",)", "skills", "non-empty list"},
+                           Wrong{R"("tools": [],)", "tools", "non-empty list"},
+                           Wrong{R"("problems": [""],)", "problems[0]", "non-empty string"},
+                           Wrong{R"("prerequisites": [1],)", "prerequisites[0]", "non-empty string"},
+                           Wrong{R"("runs_on": ["mine"],)", "runs_on[0]", "unknown value"},
+                           Wrong{R"("category": "fix", "offer_on": {},)", "offer_on", "non-empty list"},
+                           Wrong{R"("category": "fix", "offer_on": [1],)", "offer_on[0]", "must be"},
+                           Wrong{R"("category": "fix", "offer_on": [{"source": "x", "match": "a"}],)", "offer_on[0].source", "unknown source"},
+                           Wrong{R"("category": "fix", "offer_on": [{"source": "load-error"}],)", "offer_on[0].match", "is required"},
+                           Wrong{R"("category": "fix", "offer_on": [{"source": "load-error", "match": "("}],)", "offer_on[0].match", "regular expression"},
+                           Wrong{R"("category": "fix", "offer_on": [{"source": "load-error", "match": "a", "x": 1}],)", "offer_on[0].x", "unknown field"},
+                           Wrong{R"("category": "tool", "offer_on": [{"source": "load-error", "match": "a"}],)", "offer_on", "category"}}) {
+        l = loadV(w.root, read, &d);
+        u.check(!l.valid() && says(d, w.field, w.message), QString("refused: %1").arg(w.root));
+    }
+    l = loadV(QString(), R"({"kind": "read", "title": "T", "text": "x", "skill": ""})", &d);
+    u.check(!l.valid() && says(d, "skill", "must not be empty"), "an empty skill is refused");
+    l = loadV(QString(), R"({"kind": "read", "title": "T", "text": "x", "skip_if": "a"})", &d);
+    u.check(!l.valid() && says(d, "skip_if", "non-empty list"), "skip_if is a list");
+    u.check(!d.isEmpty() && d[0].file.endsWith("lesson.json") && d[0].step == "s", "an error names the file and step");
+
+    // "control:ID": any control of the help catalog, here one of the test's own.
+    QHash<QString, Help::Entry> entries;
+    auto entry = [&](const QString &id, const QString &workspace, const QString &act) {
+        Help::Entry e;
+        e.id = id; e.object = id; e.workspace = workspace; e.title = id; e.act = act;
+        entries.insert(id, e);
+    };
+    entry("t.list", "evolve", "select");
+    entry("t.press", "evolve", "trigger");
+    entry("t.panel", "evolve", QString());
+    entry("t.any", "global", "set");
+    entry("t.design", "design", "toggle");
+    const ControlLookup own = [&](const QString &id) -> const Help::Entry * {
+        const auto it = entries.constFind(id);
+        return it == entries.constEnd() ? nullptr : &*it;
+    };
+    auto control = [&](const QString &target, const QString &complete, const QString &workspace = "Evolve", int version = 3) {
+        MemoryFiles f;
+        f.map["/l/lesson.json"] = text(QString(), QString(R"({%1 "title": "T", "text": "x", %2 "target": "%3", "complete": "%4"})")
+            .arg(version > 1 ? QString(R"("kind": "%1",)").arg(complete == "continue" ? "read" : "action") : QString(),
+                 workspace.isEmpty() ? QString() : QString(R"("workspace": "%1",)").arg(workspace), target, complete), version);
+        return load("/l/lesson.json", &d, f.reader(), own);
+    };
+    u.check(controlTarget("control:t.list") == "t.list" && controlTarget("evolve.run").isEmpty(), "a control target names its catalog id");
+    u.check(findEvent("target.changed") && findEvent("target.changed")->needsTarget, "target.changed needs a target");
+    u.check(control("control:t.list", "target.changed").valid() && d.isEmpty(), "a list completes on target.changed");
+    u.check(control("control:t.press", "target.activated").valid() && d.isEmpty(), "a command completes on target.activated");
+    u.check(control("control:t.any", "target.changed", "Design").valid() && control("control:t.any", "target.changed", QString()).valid(),
+            "a global control is accepted in any workspace");
+    u.check(control("evolve.runCount", "target.changed").valid(), "a named target may complete on target.changed");
+    struct WrongControl { const char *target, *complete, *workspace; int version; const char *field, *message; };
+    for (const WrongControl &w : {WrongControl{"control:t.none", "continue", "Evolve", 3, "target", "unknown control"},
+                                  WrongControl{"control:", "continue", "Evolve", 3, "target", "needs a catalog id"},
+                                  WrongControl{"control:t.design", "continue", "Evolve", 3, "target", "is in Design, not Evolve"},
+                                  WrongControl{"control:t.design", "continue", "", 3, "target", "set the step's workspace"},
+                                  WrongControl{"control:t.list", "continue", "Evolve", 2, "target", "needs format_version 3"},
+                                  WrongControl{"control:t.list", "continue", "Evolve", 1, "target", "needs format_version 3"},
+                                  WrongControl{"control:t.list", "target.activated", "Evolve", 3, "complete", "not a button"},
+                                  WrongControl{"control:t.press", "target.changed", "Evolve", 3, "complete", "holds no value"},
+                                  WrongControl{"control:t.panel", "target.changed", "Evolve", 3, "complete", "holds no value"},
+                                  WrongControl{"editor.line:3", "target.changed", "Editor", 3, "complete", "holds no value"}}) {
+        l = control(w.target, w.complete, w.workspace, w.version);
+        u.check(!l.valid() && says(d, w.field, w.message), QString("refused: %1 with %2, version %3").arg(w.target, w.complete).arg(w.version));
+    }
+    l = loadV(QString(), R"({"kind": "tour", "workspace": "Evolve", "title": "T", "text": "x",
+        "stops": [{"target": "control:evolve.runCount", "title": "Count", "text": "x", "annotations": [{"target": "control:evolve.nope", "label": "L"}]}]})", &d);
+    u.check(!l.valid() && d.size() == 1 && says(d, "stops[0].annotations[0].target", "unknown control"),
+            "without a lookup the help catalog answers, for stops and annotations too");
+}
+
 UNIT_SUITE(tutorialFormat2)
 {
-    u.check(FormatVersion == 2, "this build reads format version 2");
-    // Version 1: every bundled lesson still loads, and each step's kind is inferred.
+    u.check(FormatVersion >= 2, "this build reads format version 2");
+    // Each bundled lesson's declared kinds are the ones a version 1 file would infer.
     const QStringList bundled = {":/tutorials/evolve-first-run.json", ":/tutorials/design-tour.json",
                                  ":/tutorials/editor-first-datafile.json", ":/tutorials/tube-first-step.json",
                                  ":/tutorials/evolve-predict.json", ":/tutorials/editor-repair.json",
@@ -168,12 +320,12 @@ UNIT_SUITE(tutorialFormat2)
     for (const auto &path : bundled) {
         QList<Diagnostic> d;
         const auto l = load(path, &d);
-        bool inferred = l.valid() && l.formatVersion == 1;
+        bool inferred = l.valid() && l.formatVersion == 3;
         for (const auto &s : l.steps) {
             inferred &= s.kind == inferKind(s) && stepKinds().contains(s.kind);
             if (!seen.contains(s.kind)) seen << s.kind;
         }
-        u.check(inferred, "version 1 lesson loads with inferred kinds: " + path);
+        u.check(inferred, "the lesson declares the kinds its steps imply: " + path);
     }
     seen.sort();
     u.check(seen == QStringList({"action", "blank", "challenge", "predict", "read", "repair"}),
@@ -630,8 +782,140 @@ UNIT_SUITE(tutorialCriteria)
 #include "tutorial/designvalue.h"
 #include "fluid/templates.h"
 
+UNIT_SUITE(tutorialValues)
+{
+    const QHash<QString, QString> published = {{"total_energy", "5.23598775598298912"}, {"bodies[1].volume", "1"}, {"big", "1234567.8"},
+                                               {"tiny", "0.00000012345"}, {"zero", "0"}, {"name", "wall <b>"}, {"half", "-0.5"}};
+    QStringList asked;
+    auto read = [&](const QString &path) -> std::optional<QString> {
+        asked << path;
+        return published.contains(path) ? std::optional<QString>(published.value(path)) : std::nullopt;
+    };
+    struct Case { const char *text, *shown; };
+    for (const Case &c : {Case{"No value here, {value} neither.", "No value here, {value} neither."},
+                          Case{"E = {value:total_energy}.", "E = 5.23598775598298912."},
+                          Case{"{value: total_energy }", "5.23598775598298912"},
+                          Case{"{value:total_energy|3}", "5.24"},
+                          Case{"{value:total_energy | 1}", "5"},
+                          Case{"{value:bodies[1].volume|3}", "1.00"},
+                          Case{"{value:big|2}", "1200000"},
+                          Case{"{value:tiny|3}", "1.23e-07"},
+                          Case{"{value:zero|3}", "0"},
+                          Case{"{value:half|2}", "-0.50"},
+                          Case{"{value:2*bodies[1].volume}", "2"},
+                          Case{"{value:total_energy/3|4}", "1.745"},
+                          Case{"{value:name}", "wall <b>"},
+                          Case{"{value:name|3}", "not available"},
+                          Case{"{value:missing} and {value:zero}", "not available and 0"},
+                          Case{"{value:1/zero|3}", "not available"},
+                          Case{"{value:total_energy|0}", "not available"},
+                          Case{"{value:}", "not available"},
+                          Case{"open {value:total_energy", "open {value:total_energy"}}) {
+        const QString shown = fillValues(c.text, read);
+        u.check(shown == c.shown, QString("%1 shows as %2 (%3)").arg(c.text, c.shown, shown));
+    }
+    u.check(fillValues("{value:total_energy}", {}) == "not available", "without a source a value is not available");
+    asked.clear();
+    fillValues("plain", read);
+    u.check(asked.isEmpty(), "text without a marker reads nothing");
+    // A body volume that is not current is not shown.
+    const QJsonObject stale{{"volumes_current", false}, {"bodies", QJsonArray{QJsonObject{{"id", 1}, {"volume", 2.5}}}}};
+    u.check(fillValues("{value:bodies[1].volume}", publishedSource(stale, {})) == "not available", "a volume that is not current is not shown");
+
+    // The loader checks every marker, in each field that takes one.
+    auto loadStep = [&](const QString &step, int version, QList<Diagnostic> *d) {
+        MemoryFiles f;
+        f.map["/l/lesson.json"] = QString(R"({"format_version": %1, "id": "v", "title": "V", "modules": ["s"], "library": {"s": %2}})")
+                                      .arg(version).arg(step).toUtf8();
+        return load("/l/lesson.json", d, f.reader());
+    };
+    const QString reading = R"({"kind": "read", "title": "T", "text": "%1", "success": "%2"})";
+    const QString tour = R"({"kind": "tour", "workspace": "Evolve", "title": "T", "text": "x", "stops": [{"target": "evolve.run", "title": "Run", "text": "%1"}]})";
+    QList<Diagnostic> d;
+    u.check(loadStep(reading.arg("{value:total_energy|4}", "{value:2*bodies[1].volume}"), 3, &d).valid() && d.isEmpty(), "good markers load");
+    struct Wrong { QString step; int version; const char *field, *message; };
+    for (const Wrong &w : {Wrong{reading.arg("{value:1+}", ""), 3, "text", "ends early"},
+                           Wrong{reading.arg("x", "{value:sin(1)}"), 3, "success", "only sqrt"},
+                           Wrong{QString(R"({"kind": "read", "title": "T", "text": "x", "feedback": "{value:}"})"), 3, "feedback", "empty"},
+                           Wrong{tour.arg("{value:(1}"), 3, "stops[0].text", "missing )"},
+                           Wrong{reading.arg("{value:a|0}", ""), 3, "text", "from 1 to 15"},
+                           Wrong{reading.arg("{value:a|x}", ""), 3, "text", "from 1 to 15"},
+                           Wrong{reading.arg("{value:a} {value:b", ""), 3, "text", "no closing"},
+                           Wrong{reading.arg("{value:a}", ""), 2, "text", "needs format_version 3"}})
+        u.check(!loadStep(w.step, w.version, &d).valid() && says(d, w.field, w.message),
+                QString("refused in %1: %2 (%3)").arg(w.field, w.message, d.isEmpty() ? QString() : d[0].text()));
+}
+
 UNIT_SUITE(tutorialDesignValues)
 {
+    Fluid::FluidDesign swept;
+    u.check(designValue(swept, "sweepSetup.body") == QString("none") && !designValue(swept, "sweepSetup.from"), "no sweep before one is configured");
+    Fluid::Feature pool;
+    pool.id = "pool";
+    pool.name = "Pool";
+    swept.features = {pool};
+    swept.parameters = {{"angle", "theta", "90", true}, {"size", "radius", "1", false}};
+    swept.sweep.body = "pool";
+    swept.sweep.variable = "theta";
+    swept.sweep.from = " 90";
+    swept.regime.families = QStringList{"pool"};
+    swept.regime.angles = "30:30:60";
+    u.check(designValue(swept, "sweepSetup.body") == QString("Pool") && designValue(swept, "sweepSetup.variable") == QString("theta")
+                && designValue(swept, "sweepSetup.from") == QString("90"), "the configured sweep is readable");
+    u.check(designValue(swept, "runtime.theta") == QString("true") && designValue(swept, "runtime.radius") == QString("false")
+                && !designValue(swept, "runtime.other"), "a runtime parameter is told from a fixed one");
+    u.check(designValue(swept, "regimeSetup.shapes") == QString("Pool") && designValue(swept, "regimeSetup.angles") == QString("30, 60"),
+            "the regime map's shapes and angles are readable");
+    Fluid::FluidDesign drawing;
+    Fluid::ReferenceBody ref;
+    ref.id = "ref";
+    ref.source.format = "step";
+    ref.source.units = "mm";
+    drawing.references << ref;
+    Fluid::Feature wall;
+    wall.role = Fluid::Role::Wall;
+    wall.link.reference = ref.id;
+    drawing.features << wall;
+    u.check(designValue(drawing, "stepReferences") == QString("1") &&
+            designValue(drawing, "convertedWalls") == QString("1"), "a STEP part and its linked wall count separately");
+    drawing.references.clear();
+    u.check(designValue(drawing, "convertedWalls") == QString("0"), "a missing reference cannot count as a conversion");
+    drawing.features.clear();
+    auto ring = Fluid::loadTemplate(":/tutorials/fixtures/ring.evfd", nullptr);
+    u.check(ring && designValue(*ring, "liquid.Ring") == QString() &&
+            designValue(*ring, "wallAngle.Tank.Water") == QString("45"), "the practice ring starts empty at 45 degrees");
+    if (ring) {
+        ring->features.first().role = Fluid::Role::Liquid;
+        ring->angles.first().degrees = "2*30";
+        u.check(designValue(*ring, "liquid.Ring") == QString("Water") &&
+                designValue(*ring, "wallAngle.Tank.Water") == QString("60"), "read the assigned fluid and evaluated wall field");
+    }
+    drawing.gravity.enabled = true;
+    drawing.gravity.magnitude = "5";
+    u.check(designValue(drawing, "uniformGravity") == QString("5"), "the enabled uniform load is readable");
+    drawing.gravity.enabled = false;
+    drawing.acceleration.model = "gradient";
+    u.check(!designValue(drawing, "uniformGravity") && designValue(drawing, "accelerationModel") == QString("gradient"),
+            "gradient alone has no uniform load");
+    Fluid::Sketch outline;
+    outline.points = {{0, 0, 0}, {1, 2, 0}, {2, 1, 1}};
+    const auto side = [](int i) {
+        Fluid::SketchEntity edge{};
+        edge.id = edge.a = i;
+        edge.b = (i + 1) % 3;
+        edge.kind = Fluid::EntityKind::Line;
+        return edge;
+    };
+    outline.entities = {side(0), side(1)};
+    drawing.sketches.append(outline);
+    u.check(designValue(drawing, "closedProfiles") == QString("0") && designValue(drawing, "openChains") == QString("1"),
+            "two sides leave a triangle open");
+    drawing.sketches.first().entities.append(side(2));
+    u.check(designValue(drawing, "closedProfiles") == QString("1") && designValue(drawing, "openChains") == QString("0"),
+            "the closing edge makes one profile");
+    drawing.sketches.first().entities.last().construction = true;
+    u.check(designValue(drawing, "closedProfiles") == QString("0"), "a construction line cannot close the profile");
+
     QString why;
     auto design = Fluid::loadTemplate(":/tutorials/fixtures/elliptic-tube.fe", &why);
     u.check(design.has_value(), "the bundled tube fixture (template 17) reads as a design: " + why);
@@ -640,6 +924,11 @@ UNIT_SUITE(tutorialDesignValues)
             "parameters.AR and parameters.th are the template's expressions, 2 and 30");
     u.check(!designValue(*design, "parameters.nope"), "an unknown parameter has no value");
     u.check(designValue(*design, "activeShape") == QString("End drop"), "End drop is the only unsuppressed starting shape");
+    const auto paths = designPaths(*design);
+    QStringList unread;
+    for (const auto &path : paths) if (!designValue(*design, path)) unread << path;
+    u.check(paths.contains("parameterValues.AR") && paths.contains("activeShape") && paths.contains("checks.errors") && paths.contains("features.Plug.suppressed")
+                && unread.isEmpty() && designPaths({}).isEmpty(), "every listed path has a value: " + paths.join(", ") + "; not read: " + unread.join(", "));
     u.check(designValue(*design, "features.End drop.suppressed") == QString("false")
                 && designValue(*design, "features.Plug.suppressed") == QString("true"),
             "features.NAME.suppressed reads the flag");
@@ -703,12 +992,8 @@ UNIT_SUITE(tutorialProblem5Resume)
     const int exercise = lesson.indexOf("editor.blanks");
     u.check(lesson.valid() && exercise >= 0, "the bundled Problem 5 exercise loads");
     if (!lesson.valid() || exercise < 0) return;
-    QJsonObject record{{"lesson", lesson.id}, {"step", "editor.blanks"},
-                       {"content_version", "34390655760d71b813f69cdafcdab5d00e47d8c288c1752e35115e06e8691549"}};
-    u.check(Session::resumeIndex(lesson, record) == exercise, "prior Windows progress resumes in the same practice exercise");
-    record.insert("content_version", "ade553838d557f43178fccc019d57c6a6824569b7d0f7536f6dd1995498f427f");
-    u.check(Session::resumeIndex(lesson, record) == exercise, "prior LF progress resumes in the same practice exercise");
-    auto other = lesson;
-    other.contentVersion = "changed";
-    u.check(Session::resumeIndex(other, record) == -1, "a different revision does not inherit this compatibility");
+    QJsonObject record{{"lesson", lesson.id}, {"step", "editor.blanks"}, {"content_version", lesson.contentVersion}};
+    u.check(Session::resumeIndex(lesson, record) == exercise, "progress on the current content resumes at its step");
+    record.insert("content_version", "34390655760d71b813f69cdafcdab5d00e47d8c288c1752e35115e06e8691549");
+    u.check(Session::resumeIndex(lesson, record) == -1, "progress on an earlier revision starts the lesson again");
 }

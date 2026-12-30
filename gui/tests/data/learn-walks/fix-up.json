@@ -1,0 +1,51 @@
+{
+  "lesson": "fix-up",
+  "steps": {
+    "symptom": {
+      "do": [
+        {
+          "act": "evolve.run"
+        }
+      ],
+      "expect": {
+        "total_energy": {
+          "above": 4
+        }
+      }
+    },
+    "cause": {
+      "do": [
+        {
+          "answer": "The scale is too large, so each move goes past the lower energy."
+        }
+      ]
+    },
+    "change": {
+      "do": [
+        {
+          "console": "optimize 1"
+        }
+      ],
+      "expect": {
+        "solver.scale_mode": "optimizing"
+      }
+    },
+    "confirm": {
+      "before": [
+        {
+          "act": "evolve.run"
+        }
+      ],
+      "do": [
+        {
+          "console": "before_energy := total_energy; g 10"
+        }
+      ],
+      "expect": {
+        "total_energy": {
+          "below": 3.9
+        }
+      }
+    }
+  }
+}

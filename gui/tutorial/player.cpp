@@ -5,19 +5,26 @@
 #include "theme.h"
 #include "../appsettings.h"
 #include "tutorial/player.h"
+#include "learn/progress.h"
+#include "learn/quickguide.h"
 #include "tutorial/placement.h"
 #include "tutorial/coach.h"
 #include "tutorial/card.h"
 #include "tutorial/lessonmap.h"
 #include "tutorial/quizview.h"
 #include "tutorial/tryview.h"
+#include "tutorial/targetwatch.h"
+#include "help/controlhelp.h"
+#include "help/controllocator.h"
 #include "tutorial/exerciseview.h"
 #include "authoring/validation.h"
+#include "tutorial/enginerun.h"
 #include "ide/feeditor.h"
 #include <Qsci/qsciscintillabase.h>
 
 #include <QAbstractButton>
 #include <QAction>
+#include <QApplication>
 #include <QCheckBox>
 #include <QButtonGroup>
 #include <QDesktopServices>
@@ -40,13 +47,18 @@
 #include <QListWidget>
 #include <QMainWindow>
 #include <QMenu>
+#include <QMessageBox>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QSettings>
+#include <QStackedWidget>
 #include <QStandardPaths>
+#include <QStatusBar>
+#include <QTabBar>
+#include <QTabWidget>
 #include <QTimer>
 #include <QToolBar>
 #include <QVBoxLayout>
@@ -54,32 +66,6 @@
 namespace Tutorial {
 
 namespace {
-QString settingsKey(const QString &id) { return "tutorials/progress/" + id; }
-
-QJsonObject savedProgress(const QString &id)
-{
-    auto s=appSettings();
-    return QJsonDocument::fromJson(s.value(settingsKey(id)).toByteArray()).object();
-}
-
-// Toolbar, menu and keyboard equivalents of Step and Run count, as does the
-// console's own spelling of the same registry command (actions.cpp evolve.go).
-bool isStepCommand(const QString &origin, const QString &command)
-{
-    static const QRegularExpression one("^\\s*(go\\s+1|'g'(\\s+1)?)\\s*;?\\s*$");
-    return origin == "Step" || one.match(command).hasMatch();
-}
-bool isRunCommand(const QString &origin, const QString &command)
-{
-    static const QRegularExpression many("^\\s*(go|'g')\\s+([0-9]+)\\s*;?\\s*$");
-    const auto m = many.match(command);
-    return origin == "Run" || (m.hasMatch() && m.captured(2).toInt() > 1);
-}
-bool isLoadCommand(const QString &origin, const QString &command)
-{
-    return origin.contains("startup prompt") || command.trimmed().startsWith("load ");
-}
-
 QLabel *wrapped(const QString &name)
 {
     auto l = new QLabel;
@@ -99,7 +85,7 @@ Player::Player(Host host, QObject *parent) : QObject(parent), host_(std::move(ho
 
 Player::~Player()
 {
-    QObject::disconnect(targetConnection_);
+    disconnectTarget();
     cancelCheck();
     exercise_.reset();
 }
@@ -181,6 +167,11 @@ void Player::build()
     contextButton_->setObjectName("tutorialContextButton");
     Theme::setRole(contextButton_, "command", "target");
     v->addWidget(contextButton_, 0, Qt::AlignLeft);
+    anywayButton_ = new QPushButton("Do it anyway");
+    anywayButton_->setObjectName("tutorialSkipAnyway");
+    Theme::setRole(anywayButton_, "command", "play");
+    connect(anywayButton_, &QPushButton::clicked, this, [this] { doAnyway(); });
+    v->addWidget(anywayButton_, 0, Qt::AlignLeft);
     notes_ = new QListWidget;
     notes_->setObjectName("tutorialNotes");
     notes_->setAccessibleName("Explanations for the highlighted controls");
@@ -357,17 +348,17 @@ void Player::build()
     w->addDockWidget(Qt::RightDockWidgetArea, dock_);
     dock_->hide();
 
-    connect(startButton_, &QPushButton::clicked, this, [this] { start(false); });
+    connect(startButton_, &QPushButton::clicked, this, [this] { startPressed(); });
     connect(resumeButton_, &QPushButton::clicked, this, [this] { start(true); });
     connect(continueButton_, &QPushButton::clicked, this, [this] {
-        if (session_.state() == Session::State::Finished) close();
+        if (session_.state() == Session::State::Finished) leave(false);
         else continueStep();
     });
     connect(backButton_, &QPushButton::clicked, this, [this] {
         reviewStep((session_.reviewing() ? session_.viewed() : session_.current()) - 1);
     });
     connect(pauseButton_, &QPushButton::clicked, this, [this] { togglePause(); });
-    connect(exitButton_, &QPushButton::clicked, this, [this] { close(); });
+    connect(exitButton_, &QPushButton::clicked, this, [this] { leave(false); });
     connect(hintButton_, &QPushButton::clicked, this, [this] { showHint(); });
     connect(solutionButton_, &QPushButton::clicked, this, [this] { showSolution(); });
     connect(askButton_, &QPushButton::clicked, this, [this] { if (askAgent) askAgent(); });
@@ -398,12 +389,19 @@ void Player::build()
     connect(focus, &QShortcut::activated, this, [this] {
         // In coach mode the card takes focus: its primary action, else its first control.
         if (coachMode() && card_ && card_->isVisible()) {
+            // A question without an answer comes before Check.
+            QAbstractButton *first = nullptr;
+            bool answered = false;
+            for (auto *c : card_->findChildren<QAbstractButton *>(QRegularExpression("^(tutorialQuizChoice_|tutorialCardPredict_)")))
+                if (c->isVisible() && c->isEnabled()) { answered |= c->isChecked(); if (!first) first = c; }
+            if (first && !answered) { first->setFocus(Qt::ShortcutFocusReason); return; }
             if (auto *p = card_->primaryButton(); p->isVisible() && p->isEnabled()) { p->setFocus(Qt::ShortcutFocusReason); return; }
             for (auto *c : card_->findChildren<QWidget *>())
                 if (c->isVisible() && c->isEnabled() && (c->focusPolicy() & Qt::TabFocus)) { c->setFocus(Qt::ShortcutFocusReason); return; }
             card_->setFocus(Qt::ShortcutFocusReason);
             return;
         }
+        if (!active() && focusOther && focusOther()) return;
         if (!dock_->isVisible()) return;
         dock_->raise();
         // The next thing to do: a choice to predict, the context action, Continue, Check...
@@ -428,6 +426,21 @@ void Player::build()
     timer_->setInterval(120);
     connect(timer_, &QTimer::timeout, this, [this] { refresh(); });
     buildCard();
+    // Only looked at while the card says how to reach a control.
+    qApp->installEventFilter(this);
+}
+
+bool Player::eventFilter(QObject *o, QEvent *e)
+{
+    // A window or form that appears may hold the control the card describes.
+    if (e->type() == QEvent::Show && !reach_.isEmpty() && !reachCheck_ && o->isWidgetType()) {
+        reachCheck_ = true;
+        QTimer::singleShot(0, this, [this] {
+            reachCheck_ = false;
+            refresh();
+        });
+    }
+    return QObject::eventFilter(o, e);
 }
 
 void Player::runContext()
@@ -452,6 +465,9 @@ void Player::runContext()
     case Context::Review:
         returnToCurrent();
         break;
+    case Context::Known:
+        skipKnown();
+        return;
     case Context::None:
         break;
     }
@@ -472,6 +488,29 @@ bool Player::openForAuthor(const QString &path, QList<Diagnostic> *diagnostics)
     return ok;
 }
 
+bool Player::test(const QString &path, int from, QString *why)
+{
+    QList<Diagnostic> problems;
+    if (!open(path, &problems)) {
+        if (why) *why = problems.isEmpty() ? QString("the tutorial cannot be opened") : problems.first().text();
+        close();
+        return false;
+    }
+    testing_ = preview_ = true;
+    if (start(false, from)) return true;
+    if (why) *why = feedbackText_;
+    close();
+    return false;
+}
+
+void Player::endTest()
+{
+    if (!testing_) return;
+    testing_ = preview_ = false;
+    const int last = int(session_.lesson().steps.size()) - 1;
+    if (testEnded) testEnded(qBound(0, session_.current(), qMax(0, last)));
+}
+
 bool Player::validateAgain()
 {
     if (!author_ || lessonPath_.isEmpty()) return false;
@@ -490,14 +529,40 @@ bool Player::preview(int index)
 bool Player::open(const QString &path, QList<Diagnostic> *diagnostics)
 {
     if (active()) close();
-    author_ = false;
-    preview_ = false;
     lessonPath_ = path;
     diagnostics_.clear();
-    auto lesson = load(path, &diagnostics_);
+    const auto lesson = load(path, &diagnostics_);
     if (diagnostics) *diagnostics = diagnostics_;
+    return present(lesson);
+}
+
+void Player::showWhere(const Help::Entry &control)
+{
+    if (active()) close();
+    lessonPath_.clear();
+    diagnostics_.clear();
+    present(quickLesson(control));
+    guide_ = true;
+    start();
+    // The user asked to be shown, so this may change the workspace and open
+    // panels. The window that asked has closed by the next turn.
+    QTimer::singleShot(0, this, [this, token = session_.token()] {
+        if (guide_ && token == session_.token() && !targetShown(viewedTarget())) revealTarget();
+        refresh();
+    });
+}
+
+bool Player::present(const Lesson &lesson)
+{
+    endTest();
+    author_ = false;
+    preview_ = false;
+    guide_ = false;
+    own_ = onDesign_ = saving_ = restoring_ = ownRefused_ = false;
+    ++ownToken_;
+    ownManifest_.clear();
     session_ = Session(lesson);
-    resumeIndex_ = lesson.valid() ? Session::resumeIndex(lesson, savedProgress(lesson.id)) : -1;
+    resumeIndex_ = lesson.valid() ? Session::resumeIndex(lesson, Learn::progress().record(lesson.id)) : -1;
     setFeedback(QString());
     // D-251: the coach card is the default; the dock is the optional Lesson panel.
     presentation_ = appSettings().value("tutorials/presentation", "coach").toString() == "panel"
@@ -521,15 +586,15 @@ bool Player::open(const QString &path, QList<Diagnostic> *diagnostics)
 QString Player::practiceCopy() const
 {
     const auto &l = session_.lesson();
-    if (l.practiceModel.isEmpty()) return QString();
-    return QDir::cleanPath(practiceRoot + "/" + l.id + "/" + QFileInfo(l.practiceModel).fileName());
+    if (own_ || l.practiceModel.isEmpty()) return QString();
+    return QDir::cleanPath(runRoot() + "/" + l.id + "/" + QFileInfo(l.practiceModel).fileName());
 }
 
 QString Player::practiceDesignCopy() const
 {
     const auto &l = session_.lesson();
-    if (l.practiceDesign.isEmpty()) return QString();
-    return QDir::cleanPath(practiceRoot + "/" + l.id + "/" + QFileInfo(l.practiceDesign).fileName());
+    if (own_ || l.practiceDesign.isEmpty()) return QString();
+    return QDir::cleanPath(runRoot() + "/" + l.id + "/" + QFileInfo(l.practiceDesign).fileName());
 }
 
 namespace {
@@ -553,11 +618,22 @@ bool isApplyStep(const Step *s)
 }
 } // namespace
 
-bool Player::start(bool resume, int from)
+bool Player::start(bool resume, int from, std::optional<RunOn> on)
 {
     const auto lesson = session_.lesson();
-    if (!lesson.valid()) return false;
+    if (!lesson.valid() || saving_ || restoring_) return false;
+    if (starting) starting();
     const bool resuming = resume && resumeIndex_ >= 0;
+    // A resume goes on where the run was, on the user's own model or on a copy.
+    const bool ownAllowed = lesson.runsOn.contains("own"), practiceAllowed = lesson.runsOn.contains("practice");
+    if (on && !(*on == RunOn::Own ? ownAllowed : practiceAllowed)) return false;   // never the other model unasked
+    if (!on) {
+        const bool was = resuming && Learn::progress().record(lesson.id).value("runs_on").toString() == "own";
+        on = ownAllowed && (was || !practiceAllowed) ? RunOn::Own : RunOn::Practice;
+    }
+    ownRefused_ = false;
+    if (*on == RunOn::Own) return startOwn(resuming, from);
+    own_ = onDesign_ = false;
     const QString copy = practiceCopy();
     if (!copy.isEmpty()) {
         const bool live = host_.modelPresent && host_.modelPresent() && host_.loadedModel
@@ -577,9 +653,17 @@ bool Player::start(bool resume, int from)
             }
         }
     }
+    return begin(resuming, from);
+}
+
+// What both kinds of start share: the lesson's own files, the saved run and the
+// first step. Only a practice run opens the practice design.
+bool Player::begin(bool resuming, int from)
+{
+    const auto lesson = session_.lesson();
     // Sample files the learner opens by hand; a resume restores only missing ones.
     for (const auto &file : lesson.practiceFiles) {
-        const QString to = QDir::cleanPath(practiceRoot + "/" + lesson.id + "/" + file);
+        const QString to = QDir::cleanPath(runRoot() + "/" + lesson.id + "/" + file);
         if (resuming && QFileInfo::exists(to)) continue;
         if (!freshCopy(QDir::cleanPath(QFileInfo(lesson.path).path() + "/" + file), to)) {
             setFeedback("Could not create the sample file " + QDir::toNativeSeparators(to) + ".", true);
@@ -605,7 +689,7 @@ bool Player::start(bool resume, int from)
             }
         }
     }
-    const auto saved = savedProgress(lesson.id);
+    const auto saved = Learn::progress().record(lesson.id);
     // The documents earlier steps produced; a resume keeps those still on disk.
     const auto documents = resuming ? saved.value("documents").toObject() : QJsonObject();
     detachedPath_ = documents.value("detached").toString();
@@ -619,6 +703,7 @@ bool Player::start(bool resume, int from)
     session_ = Session(lesson);
     if (resuming) session_.restore(saved);
     if (session_.state() != Session::State::Active) session_.start(qBound(0, from, int(lesson.steps.size()) - 1));
+    if (!resumeExercise_.isEmpty()) session_.declineSkip();   // the learner was working on it
     resumeIndex_ = -1;
     setFeedback(QString());
     stepChanged();
@@ -628,11 +713,208 @@ bool Player::start(bool resume, int from)
     return true;
 }
 
+namespace {
+QString sentence(QString text)
+{
+    text = text.trimmed();
+    if (!text.isEmpty() && !text.endsWith('.')) text += '.';
+    return text;
+}
+} // namespace
+
+bool Player::startOwn(bool resuming, int from)
+{
+    askedResume_ = resuming;
+    askedFrom_ = from;
+    if (session_.lesson().onDesign()) {
+        // The Design history is the way back, so nothing has to be saved first.
+        QString why;
+        own_ = onDesign_ = host_.markDesign && host_.markDesign(&designMark_, &why);
+        if (!own_) {
+            ownRefused_ = true;
+            preview_ = testing_;
+            setFeedback("The tutorial did not start on your design: " + sentence(why.isEmpty() ? "Design is not available" : why), true);
+            render();
+            return false;
+        }
+        ownInstance_ = host_.modelInstance ? host_.modelInstance() : QString();
+        if (begin(resuming, from)) return true;
+        own_ = onDesign_ = false;
+        return false;
+    }
+    ownLabel_ = "Before tutorial: " + session_.lesson().title;
+    saving_ = true;
+    setFeedback(QString());
+    auto refused = [this](const QString &why) {
+        saving_ = false;
+        ownRefused_ = true;
+        preview_ = testing_;
+        setFeedback("The tutorial did not start, because your model could not be saved: " + sentence(why), true);
+        render();
+    };
+    if (!host_.saveCheckpoint) { refused("checkpoints are not available"); return false; }
+    host_.saveCheckpoint(ownLabel_, [this, refused, resuming, from, token = ++ownToken_](bool ok, const QString &text) {
+        if (token != ownToken_ || !saving_) return;   // left meanwhile; the checkpoint stays in the list
+        if (!ok) { refused(text); return; }
+        saving_ = false;
+        own_ = true;
+        ownManifest_ = text;
+        ownName_ = host_.modelName ? host_.modelName() : QString();
+        ownInstance_ = host_.modelInstance ? host_.modelInstance() : QString();
+        if (!begin(resuming, from)) own_ = false;
+    });
+    render();
+    return true;
+}
+
+void Player::startPressed()
+{
+    // After a refusal on the user's own model, the way on is a practice copy.
+    if (ownRefused_ && session_.lesson().runsOn.contains("practice")) start(askedResume_, askedFrom_, RunOn::Practice);
+    else if (ownRefused_) start(askedResume_, askedFrom_, RunOn::Own);
+    else start(false);
+}
+
+QString Player::startText() const
+{
+    const auto &l = session_.lesson();
+    if (!l.runsOn.contains("practice")) return ownRefused_ ? "Try again" : l.onDesign() ? "Start on my open design" : "Start on my open model";
+    if (ownRefused_) return "Use a practice copy";
+    return !l.practiceDesign.isEmpty() ? "Start with a practice design" : l.practiceModel.isEmpty() ? "Start" : "Start with a practice model";
+}
+
+QString Player::busyText() const
+{
+    return saving_ ? "Saving a checkpoint of your model. The tutorial starts when it is written."
+           : restoring_ ? "Putting your model back from its checkpoint." : QString();
+}
+
+QString Player::tryCheckpoint(const Step &s) const
+{
+    return own_ ? QString() : s.tryIt.checkpoint;
+}
+
+void Player::closeTo(bool toLearn)
+{
+    const QString id = next_.isEmpty() ? session_.lesson().id : next_;
+    if (testing_) toLearn = false;   // back to the maker, not to Learn
+    close();   // it keeps the learner's place
+    if (auto back = backToLearn; toLearn && back) back(id);
+}
+
+void Player::leave(bool toLearn, const QString &next)
+{
+    if (restoring_) return;
+    next_ = next;
+    // An own design that is as it was needs no question.
+    if (own_ && active() && !(onDesign_ && !designBack(true).changed)) { askRestore(toLearn, true); return; }
+    closeTo(toLearn);
+}
+
+void Player::askRestore(bool toLearn, bool leaving)
+{
+    if (!own_ || restoring_ || host_.window->findChild<QMessageBox *>("coachRestoreDialog")) return;
+    const auto back = onDesign_ ? designBack(true) : DesignBack();
+    // Redo brings a design's changes back, so the last card's button asks nothing.
+    if (onDesign_ && !leaving) { undoOwn(toLearn); return; }
+    const bool replaced = host_.modelInstance && host_.modelInstance() != ownInstance_;
+    const QString now = host_.modelName ? host_.modelName() : QString();
+    auto *box = new QMessageBox(host_.window);
+    box->setObjectName("coachRestoreDialog");
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    box->setIcon(QMessageBox::Question);
+    box->setTextFormat(Qt::PlainText);
+    box->setWindowTitle(leaving ? "Leave the tutorial" : "Put my model back");
+    QStringList lines;
+    if (onDesign_) {
+        box->setText(back.why.isEmpty() ? "Undo the tutorial's changes to your design?" : "Leave the tutorial and keep your design as it is now?");
+        lines << (back.why.isEmpty() ? "They are undone all at once. Redo in Design brings them back." : back.why);
+        if (replaced) lines << "The model in Evolve stays as it is either way.";
+    } else {
+        box->setText(leaving ? "Put your model back as it was before the tutorial?" : "Put your model back? The tutorial's changes will be lost.");
+        if (leaving) lines << "If you put it back, the tutorial's changes will be lost.";
+        if (replaced) lines << "Another model has been loaded since the tutorial began.\nOpen now: " + now + ".\nTo put back: " + ownName_ + ".";
+        else lines << "Your model: " + ownName_ + ".";
+        lines << "The checkpoint \"" + ownLabel_ + "\" stays in the Checkpoints panel either way.";
+    }
+    box->setInformativeText(lines.join("\n\n"));
+    QPushButton *put = nullptr;
+    if (back.why.isEmpty()) {
+        put = box->addButton(onDesign_ ? "Undo the tutorial's changes" : "Put my model back", QMessageBox::AcceptRole);
+        put->setObjectName("coachRestoreConfirm");
+    }
+    QPushButton *keep = nullptr;
+    if (leaving) {
+        keep = box->addButton("Keep the changes", QMessageBox::DestructiveRole);
+        keep->setObjectName("coachRestoreKeep");
+    }
+    auto *cancel = box->addButton("Cancel", QMessageBox::RejectRole);
+    cancel->setObjectName("coachRestoreCancel");
+    box->setDefaultButton(cancel);
+    box->setEscapeButton(cancel);
+    connect(box, &QMessageBox::buttonClicked, this, [this, put, keep, toLearn, token = ownToken_](QAbstractButton *b) {
+        if (token != ownToken_ || !own_) return;   // another tutorial was opened meanwhile
+        if (put && b == put) onDesign_ ? undoOwn(toLearn) : restoreOwn(toLearn);
+        else if (keep && b == keep) closeTo(toLearn);
+    });
+    box->open();
+}
+
+DesignBack Player::designBack(bool settle) const
+{
+    return host_.designBack ? host_.designBack(designMark_, settle) : DesignBack{true, "Design is not available."};
+}
+
+void Player::undoOwn(bool toLearn)
+{
+    QString why;
+    if (!host_.undoDesignTo || !host_.undoDesignTo(designMark_, &why)) {
+        if (session_.state() == Session::State::Paused) togglePause();
+        setFeedback("Your design is unchanged. " + sentence(why), true);
+        render();
+        refresh();
+        return;
+    }
+    closeTo(toLearn);
+    host_.window->statusBar()->showMessage("Your design is back as it was before the tutorial.", 8000);
+}
+
+void Player::designHistoryMoved()
+{
+    if (onOwnDesign() && session_.state() == Session::State::Finished) render();
+}
+
+void Player::restoreOwn(bool toLearn)
+{
+    if (!host_.restoreCheckpoint) return;
+    if (session_.state() == Session::State::Paused) togglePause();   // the card tells how it goes
+    restoring_ = true;
+    setFeedback(QString());
+    host_.restoreCheckpoint(ownManifest_, [this, toLearn, token = ++ownToken_](bool ok, const QString &note) {
+        if (token != ownToken_ || !restoring_) return;
+        restoring_ = false;
+        if (!ok) {
+            setFeedback("Your model was not put back. " + sentence(note) + " The checkpoint is still in the Checkpoints panel.", true);
+            render();
+            refresh();
+            return;
+        }
+        closeTo(toLearn);
+        host_.window->statusBar()->showMessage("Your model is back as it was before the tutorial.", 8000);
+    });
+    render();
+    refresh();
+}
+
 void Player::close()
 {
     if (session_.state() == Session::State::Active || session_.state() == Session::State::Paused) saveProgress();
+    const bool wasTesting = testing_;
+    const int stoppedAt = session_.current(), count = int(session_.lesson().steps.size());
     session_.exit();
-    QObject::disconnect(targetConnection_);
+    own_ = onDesign_ = saving_ = restoring_ = false;
+    ++ownToken_;
+    disconnectTarget();
     pending_ = false;
     // The practice document stays open in the Editor: it is the learner's.
     dropExercise();
@@ -647,6 +929,10 @@ void Player::close()
     runTick_->stop();
     if (map_) map_->close();
     renderCard();
+    if (wasTesting) {
+        testing_ = preview_ = false;
+        if (testEnded) testEnded(qBound(0, stoppedAt, qMax(0, count - 1)));
+    }
 }
 
 bool Player::showsOwnPill() const
@@ -663,7 +949,52 @@ bool Player::active() const
 
 QString Player::feedback() const
 {
-    return feedbackText_;
+    return filled(feedbackText_);
+}
+
+ValueSource Player::publishedValues(MissingReason *why) const
+{
+    const QJsonObject state = host_.publishedState ? host_.publishedState() : QJsonObject();
+    const ValueSource design = [this](const QString &path) -> std::optional<QString> {
+        return host_.designValue ? host_.designValue(path) : std::nullopt;
+    };
+    // After Retry, the state before the reopened model is published is not a measurement.
+    const quint64 generation = host_.stateRevision ? host_.stateRevision() >> 32 : 0;
+    if (retryGeneration_ != 0 && generation <= retryGeneration_) {
+        if (why) *why = [](const QString &path) {
+            return path.startsWith(QLatin1String("design:")) ? designMissing(path)
+                                                             : QString("the fresh checkpoint copy has not been published yet");
+        };
+        return [design](const QString &path) -> std::optional<QString> {
+            return path.startsWith(QLatin1String("design:")) ? design(path.mid(7)) : std::nullopt;
+        };
+    }
+    if (why) *why = publishedReason(state);
+    return publishedSource(state, design);
+}
+
+QString Player::filled(const QString &text) const
+{
+    if (!hasValues(text)) return text;
+    const ValueSource source = publishedValues();
+    if (!Qt::mightBeRichText(text)) return fillValues(text, source);
+    // A value is never markup.
+    return fillValues(text, [&](const QString &path) {
+        auto v = source(path);
+        if (v) *v = v->toHtmlEscaped();
+        return v;
+    });
+}
+
+bool Player::showsValues() const
+{
+    const auto *s = session_.viewedStep();
+    if (hasValues(feedbackText_)) return true;
+    if (!s) return false;
+    if (hasValues(s->text) || hasValues(s->success)) return true;
+    for (const auto &stop : s->stops)
+        if (hasValues(stop.text)) return true;
+    return false;
 }
 
 void Player::setFeedback(const QString &text, bool error)
@@ -675,8 +1006,7 @@ void Player::setFeedback(const QString &text, bool error)
 void Player::saveProgress()
 {
     const auto &l = session_.lesson();
-    if (!l.valid() || preview_) return;   // an author preview leaves the learner's progress alone
-    auto s=appSettings();
+    if (!l.valid() || preview_ || guide_) return;   // these leave the learner's progress alone
     auto record = session_.progress();
     const auto snapshot = exerciseSnapshot();
     if (!snapshot.isEmpty()) record.insert("exercise", snapshot);
@@ -687,7 +1017,9 @@ void Player::saveProgress()
         documents.insert("checkedSha256", QString::fromLatin1(checkedSha_));
     }
     if (!documents.isEmpty()) record.insert("documents", documents);
-    s.setValue(settingsKey(l.id), QJsonDocument(record).toJson(QJsonDocument::Compact));
+    if (own_) record.insert("runs_on", "own");   // D-297 Task 21: Resume goes on there
+    record.insert("saved_at", QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs));   // D-297 Task 13
+    Learn::progress().save(l.id, record);
 }
 
 void Player::stepChanged()
@@ -701,31 +1033,81 @@ void Player::stepChanged()
     quizText_.clear();
     pending_ = false;
     handoffToken_ = 0;
+    revealFailed_.clear();
     resetPractice();
-    prepareExercise();
+    // An author's preview and a quick guide show every step.
+    skipOffer_ = preview_ || guide_ ? 0 : session_.skippable([](const QString &skill) { return Learn::progress().knows(skill); });
+    if (skipOffer_) dropExercise();   // its practice copy opens on Do it anyway
+    else prepareExercise();
     saveProgress();
     connectTarget();
     render();
     refresh();
 }
 
+bool Player::completeStep(const QString &event, quint64 token)
+{
+    const int step = session_.current();
+    if (!session_.event(event, token)) return false;
+    if (stepCompleted) stepCompleted(step, event);
+    if (!preview_)
+        for (const auto &skill : Learn::earnedSkills(session_, step))
+            Learn::progress().learn(skill, session_.lesson().id);
+    return true;
+}
+
+QString Player::skipText() const
+{
+    return skipOffer_ == 1 ? QString("You already know this.") : QString("You already know this. Skip passes %1 steps.").arg(skipOffer_);
+}
+
+const Learn::Entry *Player::nextLesson() const
+{
+    if (preview_ || session_.state() != Session::State::Finished) return nullptr;
+    return Learn::bundled().after(session_.lesson().id, Learn::progress().finishedIds());
+}
+
+bool Player::skipKnown()
+{
+    if (!skipOffer_ || !session_.skip(skipOffer_)) return false;
+    if (session_.state() == Session::State::Finished)
+        for (const auto &skill : Learn::earnedSkills(session_, session_.current()))
+            Learn::progress().learn(skill, session_.lesson().id);
+    setFeedback(QString());
+    stepChanged();
+    return true;
+}
+
+bool Player::doAnyway()
+{
+    if (!skipOffer_) return false;
+    session_.declineSkip();
+    skipOffer_ = 0;
+    prepareExercise();
+    render();
+    refresh();
+    return true;
+}
+
 void Player::fire(const QString &event, quint64 token)
 {
+    if (eventSeen) eventSeen(event);
     const auto *before = session_.currentStep();
     const QString success = before ? before->success : QString();
-    if (!session_.event(event, token)) return;
+    if (!completeStep(event, token)) return;
     setFeedback(success);
     stepChanged();
 }
 
 bool Player::continueStep()
 {
+    if (guide_) { close(); return true; }   // nothing to recap
     const auto *before = session_.currentStep();
     const QString success = before ? before->success : QString();
     // A prediction completes on Continue once a run matched it.
     if (before && before->complete == "prediction.explained") {
         if (session_.state() != Session::State::Active || session_.reviewing() || !predictionPassed_) return false;
-        if (!session_.event("prediction.explained", session_.token())) return false;
+        if (!completeStep("prediction.explained", session_.token())) return false;
         setFeedback(success);
         stepChanged();
         return true;
@@ -734,7 +1116,7 @@ bool Player::continueStep()
     if (before && before->complete == "exercise.passed") {
         if (session_.state() != Session::State::Active || session_.reviewing()) return false;
         if (!passed_ || !exercise_ || !exercise_->alive()) return false;
-        if (!session_.event("exercise.passed", session_.token())) return false;
+        if (!completeStep("exercise.passed", session_.token())) return false;
         setFeedback(success);
         stepChanged();
         return true;
@@ -748,26 +1130,27 @@ bool Player::continueStep()
             refresh();
             return true;
         }
-        if (!session_.event("tour.finished", session_.token())) return false;
+        if (!completeStep("tour.finished", session_.token())) return false;
         setFeedback(success);
         stepChanged();
         return true;
     }
     if (before && before->complete == "try.passed") {
         if (session_.state() != Session::State::Active || session_.reviewing() || !tryPassed_) return false;
-        if (!session_.event("try.passed", session_.token())) return false;
+        if (!completeStep("try.passed", session_.token())) return false;
         setFeedback(success);
         stepChanged();
         return true;
     }
     if (before && before->complete == "quiz.passed") {
         if (session_.state() != Session::State::Active || session_.reviewing() || !quizPassed_) return false;
-        if (!session_.event("quiz.passed", session_.token())) return false;
+        if (!completeStep("quiz.passed", session_.token())) return false;
         setFeedback(success);
         stepChanged();
         return true;
     }
-    if (!session_.continueStep()) return false;
+    if (!before || before->complete != "continue" || session_.reviewing()
+        || !completeStep("continue", session_.token())) return false;
     setFeedback(success);
     stepChanged();
     return true;
@@ -891,7 +1274,7 @@ bool Player::togglePause()
     if (session_.state() == Session::State::Paused && checkRunning())
         cancelCheck("The check stopped when you paused. Check again after you resume.");
     if (session_.state() == Session::State::Active) connectTarget();
-    else QObject::disconnect(targetConnection_);
+    else disconnectTarget();
     saveProgress();
     render();
     refresh();
@@ -934,6 +1317,7 @@ void Player::workspaceShown(const QString &name)
 
 void Player::commandSent(const QString &origin, const QString &command)
 {
+    if (restoring_) return;   // putting the model back is no step of the lesson
     // D-251: a command the learner sent during an active step that is still
     // running after 600 ms collapses the card to the running pill.
     if (session_.state() == Session::State::Active) {
@@ -979,10 +1363,13 @@ void Player::commandFinished(const QString &outcome)
     // Format version 2: the outcomes a try step's event criteria read. Only a
     // command sent during this step counts (its token), and only a success.
     if (!runCommand_.isEmpty() && outcome == "ok" && runToken_ == session_.token() && session_.state() == Session::State::Active) {
-        seen_ << "engine.commandSucceeded\t" + runCommand_;
-        if (isStepCommand(QString(), runCommand_)) seen_ << "engine.stepSucceeded\t" + runCommand_;
-        if (isRunCommand(QString(), runCommand_)) seen_ << "engine.runSucceeded\t" + runCommand_;
-        if (isLoadCommand(QString(), runCommand_)) seen_ << "model.loaded\t" + runCommand_;
+        seen_ << outcomesOf(runCommand_);
+        if (eventSeen) {
+            // The outcomes of a step that waits for none of them, such as a try step.
+            const QString event = classifyCommand(QString(), runCommand_).event;
+            eventSeen("engine.commandSucceeded");
+            if (event != "engine.commandSucceeded") eventSeen(event);
+        }
     }
     if (!runCommand_.isEmpty() || runningPill_) {
         runCommand_.clear();
@@ -1047,7 +1434,7 @@ void Player::documentDetached(const QString &designPath, const QByteArray &sourc
     // Match the document to this lesson's design and to this request; the
     // button alone completes nothing (plan, "Guided action").
     const QString copy = practiceDesignCopy();
-    if (!sameFile(designPath, copy)) {
+    if (!own_ && !sameFile(designPath, copy)) {   // on the user's own design, that design is the lesson's
         setFeedback("Detach opened the source of "
                         + (designPath.isEmpty() ? QString("an unsaved design") : QFileInfo(designPath).fileName())
                         + ", not this lesson's practice design " + QFileInfo(copy).fileName()
@@ -1062,9 +1449,9 @@ void Player::documentDetached(const QString &designPath, const QByteArray &sourc
     }
     // The bytes Detach opened are kept beside the practice design: the next
     // exercise is built from them, even after a restart.
-    const QString folder = QDir::cleanPath(practiceRoot + "/" + session_.lesson().id + "/detached");
+    const QString folder = QDir::cleanPath(runRoot() + "/" + session_.lesson().id + "/detached");
     QDir().mkpath(folder);
-    const QString path = folder + "/" + QFileInfo(copy).completeBaseName() + ".fe";
+    const QString path = folder + "/" + (own_ && designPath.isEmpty() ? QString("design") : QFileInfo(own_ ? designPath : copy).completeBaseName()) + ".fe";
     QString problem;
     if (!AtomicWrite::replace(path, source, &problem)) {
         setFeedback("Could not keep the detached source in " + QDir::toNativeSeparators(folder) + ".", true);
@@ -1118,21 +1505,92 @@ void Player::handoffEnded(const QString &message)
 
 void Player::connectTarget()
 {
-    QObject::disconnect(targetConnection_);
-    connectedTarget_ = nullptr;
     const auto *s = session_.currentStep();
-    if (session_.state() != Session::State::Active || !s || s->complete != "target.activated") return;
+    const quint64 token = session_.token();
+    const bool active = session_.state() == Session::State::Active && s;
+    if (active && s->complete == "target.changed") {
+        const QPointer<TargetWatch> before = connectedToken_ == token ? watch_ : nullptr;
+        for (const auto &c : std::as_const(targetConnections_)) QObject::disconnect(c);
+        targetConnections_.clear();
+        connectedTarget_ = nullptr;
+        watch_ = nullptr;
+        connectedToken_ = token;
+        auto changed = [this, token] { fire("target.changed", token); };
+        const QString target = s->target;
+        auto *field = targetControl(target);
+        if (TargetWatch::supports(field)) {
+            watch_ = new TargetWatch(field, [this, target] { return targetControl(target); }, changed, this, before);
+            connectedTarget_ = field;
+        }
+        // A tick command also has a menu item and a shortcut.
+        if (const auto *e = Help::find(controlTarget(target)))
+            for (auto *a : Help::findActions(host_.window, *e))
+                if (a->isCheckable()) {
+                    targetConnections_ << connect(a, &QAction::triggered, this, changed);
+                    if (!connectedTarget_) connectedTarget_ = a;
+                }
+        // Later: this may run inside the old watch's own signal.
+        if (before) before->deleteLater();
+        return;
+    }
+    disconnectTarget();
+    if (!active || s->complete != "target.activated") return;
+    if (const auto *e = Help::find(controlTarget(s->target))) {
+        // The button and every action of the command; the first one to fire
+        // moves the lesson on, and the token refuses the rest.
+        auto activated = [this, token] { fire("target.activated", token); };
+        QList<QAction *> actions = Help::findActions(host_.window, *e);
+        auto *control = targetControl(s->target);
+        if (auto *t = qobject_cast<QToolButton *>(control); t && t->defaultAction() && !actions.contains(t->defaultAction()))
+            actions << t->defaultAction();
+        for (auto *a : std::as_const(actions)) {
+            targetConnections_ << connect(a, &QAction::triggered, this, activated);
+            connectedTarget_ = a;
+        }
+        if (auto *b = qobject_cast<QAbstractButton *>(control)) {
+            targetConnections_ << connect(b, &QAbstractButton::clicked, this, activated);
+            connectedTarget_ = b;
+        }
+        connectedToken_ = token;
+        return;
+    }
     const auto *info = findTarget(s->target);
     if (!info) return;
-    const quint64 token = session_.token();
     if (auto *a = host_.window->findChild<QAction *>(info->objectName)) {
-        targetConnection_ = connect(a, &QAction::triggered, this, [this, token] { fire("target.activated", token); });
+        targetConnections_ << connect(a, &QAction::triggered, this, [this, token] { fire("target.activated", token); });
         connectedTarget_ = a;
     } else if (auto *b = host_.window->findChild<QAbstractButton *>(info->objectName)) {
-        targetConnection_ = connect(b, &QAbstractButton::clicked, this, [this, token] { fire("target.activated", token); });
+        targetConnections_ << connect(b, &QAbstractButton::clicked, this, [this, token] { fire("target.activated", token); });
         connectedTarget_ = b;
     }
     connectedToken_ = token;
+}
+
+void Player::disconnectTarget()
+{
+    for (const auto &c : std::as_const(targetConnections_)) QObject::disconnect(c);
+    targetConnections_.clear();
+    connectedTarget_ = nullptr;
+    if (watch_) watch_->deleteLater();   // this may run inside its signal
+    watch_ = nullptr;
+}
+
+QWidget *Player::targetControl(const QString &targetId) const
+{
+    if (const QString id = controlTarget(targetId); !id.isEmpty()) return Help::locate(host_.window, QString(), id).widget;
+    if (parameterisedTarget(targetId)) return resolveParameterised(targetId, true);
+    const auto *info = findTarget(targetId);
+    QWidget *fallback = nullptr;
+    if (!info) return nullptr;
+    if (auto *c = Coach::namedTarget(host_.window, info->objectName, false, &fallback)) return c;
+    return fallback;
+}
+
+QString Player::targetLabel(const QString &targetId) const
+{
+    if (const auto *e = Help::find(controlTarget(targetId))) return e->title;
+    const auto *info = findTarget(targetId);
+    return info ? info->label : QString();
 }
 
 QString Player::practiceDocument() const
@@ -1177,6 +1635,15 @@ QWidget *Player::resolve(const QString &targetId, QAction **actionOut) const
 {
     if (actionOut) *actionOut = nullptr;
     if (parameterisedTarget(targetId)) return resolveParameterised(targetId);
+    if (!controlTarget(targetId).isEmpty()) {
+        auto *c = targetControl(targetId);
+        if (c && c->isVisible() && c->window() == host_.window) return c;
+        // A narrow ribbon folds a group into one button: that is where the command is then.
+        if (auto *tool = qobject_cast<QToolButton *>(c); tool && tool->defaultAction())
+            for (auto *b : host_.window->findChildren<QToolButton *>(QRegularExpression("^ribbonCollapsed_")))
+                if (b->isVisible() && b->menu() && b->menu()->actions().contains(tool->defaultAction())) return b;
+        return nullptr;
+    }
     if (!blankTarget(targetId).isEmpty())
         return exercise_ && exercise_->alive() && exercise_->viewport() && exercise_->viewport()->isVisible()
                    ? exercise_->viewport() : nullptr;
@@ -1261,6 +1728,11 @@ void Player::revealTarget()
     // the primary target's panel is the one left on top.
     for (const auto &a : s->annotations) {
         if (a.target == s->target || !targetRect(a.target).isNull()) continue;
+        if (!controlTarget(a.target).isEmpty()) {
+            for (QWidget *p = targetControl(a.target); p; p = p->parentWidget())
+                if (auto *d = qobject_cast<QDockWidget *>(p)) { d->show(); d->raise(); break; }
+            continue;
+        }
         const auto *info = findTarget(a.target);
         if (!info || !info->dock.isEmpty()) continue;
         for (auto *c : host_.window->findChildren<QWidget *>(info->objectName))
@@ -1274,6 +1746,10 @@ void Player::revealTarget()
             host_.openDocument(exercisePath_, nullptr);   // brings its tab forward
             exercise_->select(exercise_->exercise().indexOf(blank));
         }
+        return;
+    }
+    if (const QString t = viewedTarget(); !controlTarget(t).isEmpty()) {
+        revealControl(t);
         return;
     }
     // Format version 2: a target with a parameter is raised with its panel
@@ -1367,6 +1843,122 @@ void Player::revealTarget()
     if (c && info->dock.isEmpty()) scrollIntoView(c);
 }
 
+void Player::revealControl(const QString &targetId)
+{
+    const auto *e = Help::find(controlTarget(targetId));
+    if (e && host_.showControl) host_.showControl(e->object);
+    QWidget *c = targetControl(targetId);
+    if (!c) {
+        if (e && (e->workspace == "design" || e->workspace == "research")) seekDesignPanel(targetId, 0, session_.token());
+        else revealFailed_ = targetId;
+        return;
+    }
+    QPointer<QDockWidget> dock;
+    for (QWidget *p = c; p && !dock; p = p->parentWidget()) {
+        if (auto *bar = qobject_cast<QToolBar *>(p)) bar->show();
+        dock = qobject_cast<QDockWidget *>(p);
+    }
+    auto raise = [this, dock] {
+        if (!dock) return;
+        if (host_.revealDock) host_.revealDock(dock);
+        else { dock->show(); dock->raise(); }
+    };
+    raise();
+    // Showing a panel can rebuild it, and can switch the ribbon task, which
+    // raises another panel: look the control up again after each step.
+    QTimer::singleShot(0, this, [this, targetId, raise, token = session_.token()] {
+        if (token != session_.token() || targetId != viewedTarget()) return;
+        raise();
+        QWidget *c = targetControl(targetId);
+        for (QWidget *p = c; p && !p->isWindow(); p = p->parentWidget()) {
+            QWidget *parent = p->parentWidget();
+            if (auto *stack = qobject_cast<QStackedWidget *>(parent)) {
+                if (auto *tabs = qobject_cast<QTabWidget *>(stack->parentWidget())) {
+                    tabs->setCurrentWidget(p);
+                } else if (p->objectName().startsWith("ribbonPage_")) {
+                    if (auto *bar = host_.window->findChild<QTabBar *>("designRibbonTabs"))
+                        for (int i = 0; i < bar->count(); ++i)
+                            if (bar->tabText(i) == p->objectName().mid(11)) bar->setCurrentIndex(i);
+                }
+            }
+            // A collapsed Inspector section opens, as for an Inspector row.
+            if (parent)
+                for (auto *toggle : parent->findChildren<QToolButton *>(QString(), Qt::FindDirectChildrenOnly))
+                    if (toggle != c && toggle->property("inspectorSection").toBool()) toggle->setChecked(true);
+        }
+        QTimer::singleShot(0, this, [this, targetId, token] {
+            if (token != session_.token() || targetId != viewedTarget()) return;
+            if (auto *c = targetControl(targetId)) scrollIntoView(c);
+            if (!targetShown(targetId)) revealFailed_ = targetId;
+            refresh();
+        });
+    });
+}
+
+void Player::seekDesignPanel(const QString &targetId, int index, quint64 token, int tab, int firstTab)
+{
+    // A Design panel builds its controls when first shown, and the catalog
+    // does not name the panel: open each unopened one until the control exists.
+    // Results builds each of its tabs when first shown, so those are tried too.
+    static const QStringList panels = {"designFluidDock", "designMeshDock", "designStudyDock", "designResultsDock",
+                                       "designResearchDock"};
+    if (index >= panels.size()) {
+        revealFailed_ = targetId;   // no panel holds it: say how to reach it
+        refresh();
+        return;
+    }
+    QPointer<QDockWidget> dock = host_.window->findChild<QDockWidget *>(panels[index]);
+    if (!dock) {
+        seekDesignPanel(targetId, index + 1, token);
+        return;
+    }
+    const bool hidden = dock->isHidden();
+    if (host_.revealDock) host_.revealDock(dock);
+    else { dock->show(); dock->raise(); }
+    auto *pages = dock->findChild<QTabWidget *>();
+    if (tab >= 0 && pages) pages->setCurrentIndex(tab);
+    // The panel renders on the turn after its tab becomes the visible one.
+    QTimer::singleShot(60, this, [this, targetId, index, token, dock, hidden, tab, firstTab] {
+        if (token != session_.token() || targetId != viewedTarget()) return;
+        if (targetControl(targetId)) {
+            revealControl(targetId);
+            return;
+        }
+        if (auto *pages = dock ? dock->findChild<QTabWidget *>() : nullptr) {
+            const int first = tab < 0 ? pages->currentIndex() : firstTab;
+            if (tab + 1 < pages->count()) {
+                seekDesignPanel(targetId, index, token, tab + 1, first);
+                return;
+            }
+            pages->setCurrentIndex(first);
+        }
+        if (dock && hidden) dock->hide();
+        seekDesignPanel(targetId, index + 1, token);
+    });
+}
+
+bool Player::targetShown(const QString &targetId) const
+{
+    return !targetRect(targetId).isNull() || (coachMode() && resolveFloating(targetId));
+}
+
+QString Player::howToReach(const QString &targetId) const
+{
+    const auto *e = Help::find(controlTarget(targetId));
+    if (!e || targetShown(targetId)) return QString();
+    const auto at = Help::locate(host_.window, QString(), e->id);
+    if (revealFailed_ != targetId) {
+        // Show target can still raise a control in the main window or in a
+        // panel, and a Design control whose panel is not built yet.
+        const QWidget *window = at.widget ? at.widget->window() : nullptr;
+        if (!window ? e->workspace == "design" || e->workspace == "research" || e->object.startsWith("stability")
+                    : window == host_.window || window->isVisible() || qobject_cast<const QDockWidget *>(window))
+            return QString();
+    }
+    // A built but closed dialog has a name; the workspace alone says nothing new.
+    return (at.where.contains(" > ") ? at.where + ". " : QString()) + e->how;
+}
+
 void Player::scrollIntoView(QWidget *c)
 {
     // A control below the fold of a panel's scroll area has an empty visible
@@ -1386,8 +1978,16 @@ void Player::refresh()
         if (floatCoach_) floatCoach_->hide();
         return;
     }
-    if (session_.currentStep() && session_.currentStep()->complete == "target.activated" && !connectedTarget_)
-        connectTarget();
+    if (const auto *c = session_.currentStep()) {
+        // A panel can be built or rebuilt after the step began.
+        if (c->complete == "target.changed" && !(watch_ && watch_->pending())) {
+            auto *field = targetControl(c->target);
+            if (!connectedTarget_ || (TargetWatch::supports(field) && (!watch_ || watch_->field() != field))) connectTarget();
+        } else if (c->complete == "target.activated") {
+            auto *button = controlTarget(c->target).isEmpty() ? nullptr : qobject_cast<QAbstractButton *>(targetControl(c->target));
+            if (!connectedTarget_ || (button && button != connectedTarget_)) connectTarget();
+        }
+    }
     const auto *s = session_.viewedStep();
     const QString viewed = viewedTarget();
     QRect primary = !viewed.isEmpty() ? targetRect(viewed) : QRect();
@@ -1410,7 +2010,7 @@ void Player::refresh()
     feedFloating(s);
     // A hotspot quiz takes the clicks on its target until it is answered.
     const auto *cur = session_.currentStep();
-    overlay_->setCapture(cur && !session_.reviewing() && cur->quiz.type == "hotspot" && !quizPassed_);
+    overlay_->setCapture(cur && !session_.reviewing() && cur->quiz.type == "hotspot" && !quizPassed_ && !skipOffer_);
     if (coachMode()) {
         // The coach rings the settled target (the workspace button during a
         // hop) and dims the rest; feedCoach settles it and places the card.
@@ -1432,8 +2032,9 @@ void Player::refresh()
     }
     if (!overlay_->isVisible()) overlay_->show();
     const auto siblings = host_.window->children();
-    if (!siblings.isEmpty() && siblings.last() != overlay_ && siblings.last() != card_) overlay_->raise();
+    if (!siblings.isEmpty() && siblings.last() != overlay_ && siblings.last() != card_ && siblings.last() != testBar) overlay_->raise();
     if (card_ && card_->isVisible()) card_->raise();
+    if (testBar) testBar->raise();
     // The dock's context line depends on what is visible now.
     const Context before = context_;
     if (before != Context::Review) {
@@ -1442,8 +2043,14 @@ void Player::refresh()
         if (c && !c->workspace.isEmpty() && host_.workspace && host_.workspace() != c->workspace) next = Context::Workspace;
         else if (c && c->requiresModel && host_.modelPresent && !host_.modelPresent()) next = Context::Model;
         else if (c && c->exercise.present() && (!exercise_ || !exercise_->alive())) next = Context::Document;
-        else if (c && primary.isNull() && needsTargetReveal(viewedTarget())) next = Context::Target;
-        if (next != before) render();
+        QString reach;
+        if (c && next == Context::None) {
+            const QString t = viewedTarget();
+            const bool shown = !primary.isNull() || targetShown(t);
+            if (shown) revealFailed_.clear();
+            else if ((reach = howToReach(t)).isEmpty() && needsTargetReveal(t)) next = Context::Target;
+        }
+        if (next != before || reach != reach_) render();
     }
 }
 
@@ -1472,12 +2079,15 @@ void Player::render()
         parts << QString("%1 steps.").arg(lesson.steps.size());
         intro_->setText(parts.join("\n\n"));
     } else if (finished) {
-        title_->setText((preview_ ? "Preview complete: " : "Lesson complete: ") + lesson.title);
+        title_->setText((preview_ && !testing_ ? "Preview complete: " : "Lesson complete: ") + lesson.title);
         // Milestone 5: which steps were done independently and with what help.
         const QString byWorkspace = workspaceRecap(session_);
-        intro_->setText("What you did:\n" + recapLines(session_).join("\n") + (byWorkspace.isEmpty() ? QString() : "\n" + byWorkspace));
+        QString text = "What you did:\n" + recapLines(session_).join("\n") + (byWorkspace.isEmpty() ? QString() : "\n" + byWorkspace);
+        if (const auto skills = gainedSkills(); !skills.isEmpty()) text += "\n\nSkills from this tutorial:\n" + skills.join("\n");
+        if (const auto *next = nextLesson()) text += "\n\nNext tutorial: " + next->title;
+        intro_->setText(text);
     } else {
-        title_->setText((preview_ ? "Preview: " : QString()) + lesson.title);
+        title_->setText((preview_ && !testing_ ? "Preview: " : QString()) + lesson.title);
     }
     intro_->setVisible(!lesson.valid() || intro || finished);
     // Milestone 5: the author's Validate and preview controls.
@@ -1492,9 +2102,9 @@ void Player::render()
         previewButton_->setEnabled(lesson.valid() && !running);
     }
     startButton_->setVisible(lesson.valid() && intro);
-    startButton_->setText(!lesson.practiceDesign.isEmpty() ? "Start with a practice design"
-                          : lesson.practiceModel.isEmpty() ? "Start" : "Start with a practice model");
-    resumeButton_->setVisible(lesson.valid() && intro && resumeIndex_ >= 0);
+    startButton_->setText(saving_ ? "Saving a checkpoint" : startText());
+    startButton_->setEnabled(!saving_);
+    resumeButton_->setVisible(lesson.valid() && intro && resumeIndex_ >= 0 && !saving_ && !ownRefused_);
     if (resumeIndex_ >= 0 && resumeIndex_ < lesson.steps.size())
         resumeButton_->setText(QString("Resume at step %1").arg(resumeIndex_ + 1));
 
@@ -1506,7 +2116,7 @@ void Player::render()
     outline_->setVisible(running || finished);
     outline_->clear();
     for (int i = 0; i < total; ++i) {
-        const QString mark = session_.completed(i) ? "✓ " : i == session_.current() && running ? "▸ " : "   ";
+        const QString mark = session_.completed(i) ? "✓ " : session_.skipped(i) ? "– " : i == session_.current() && running ? "▸ " : "   ";
         auto *item = new QListWidgetItem(mark + QString::number(i + 1) + ". " + lesson.steps[i].title);
         if (i > session_.current() || intro) item->setFlags(item->flags() & ~Qt::ItemIsEnabled);
         if (i == session_.viewed()) {
@@ -1525,7 +2135,7 @@ void Player::render()
     notes_->clear();
     if (s) {
         stepTitle_->setText(s->title);
-        stepText_->setText(s->text);
+        stepText_->setText(filled(s->text));
         int n = 0;
         for (const auto &a : s->annotations)
             notes_->addItem(QString("%1. %2%3").arg(++n).arg(a.label, a.text.isEmpty() ? QString() : " — " + a.text));
@@ -1537,19 +2147,24 @@ void Player::render()
 
     // Context: review, workspace, model, hidden target.
     context_ = Context::None;
+    reach_.clear();
     const auto *c = session_.currentStep();
     if (running && session_.reviewing()) {
         context_ = Context::Review;
         contextLabel_->setText("You are reviewing an earlier step. Its action is not replayed.");
         contextButton_->setText("Return to the current step");
     } else if (state == Session::State::Active && c) {
-        if (!c->workspace.isEmpty() && host_.workspace && host_.workspace() != c->workspace) {
+        if (skipOffer_) {
+            context_ = Context::Known;
+            contextLabel_->setText(skipText());
+            contextButton_->setText("Skip");
+        } else if (!c->workspace.isEmpty() && host_.workspace && host_.workspace() != c->workspace) {
             context_ = Context::Workspace;
             contextLabel_->setText("This step is in the " + c->workspace + " workspace.");
             contextButton_->setText("Open " + c->workspace);
         } else if (c->requiresModel && host_.modelPresent && !host_.modelPresent()) {
             context_ = Context::Model;
-            contextLabel_->setText(lesson.practiceModel.isEmpty()
+            contextLabel_->setText(practiceCopy().isEmpty()
                                   ? "This step needs a loaded model. Open one with File > Open model."
                                   : "This step needs a loaded model. The practice model is not loaded.");
             contextButton_->setText("Open the practice model");
@@ -1559,22 +2174,29 @@ void Player::render()
                                        ? QString("The practice copy for this exercise is not open in the Editor.")
                                        : exerciseProblem_);
             contextButton_->setText("Open a fresh practice copy");
-        } else if (const QString t = viewedTarget(); needsTargetReveal(t) && targetRect(t).isNull()) {
+        } else if (const QString t = viewedTarget(); !(reach_ = howToReach(t)).isEmpty()) {
+            // Nothing to show: the step stays usable and says how to reach the control.
+            contextLabel_->setText("How to reach it: " + reach_);
+        } else if (needsTargetReveal(t) && !targetShown(t)) {
             context_ = Context::Target;
-            const auto *info = findTarget(t);
+            const QString label = targetLabel(t);
             contextLabel_->setText(!featureTarget(t).isEmpty()
                                        ? "The feature " + featureTarget(t) + " is not visible in the Design view. "
                                          "Turn the view, show the feature, or open the practice design."
-                                       : "The control for this step, " + (info ? info->label : t) + ", is not visible.");
+                                       : "The control for this step, " + (label.isEmpty() ? t : label) + ", is not visible.");
             contextButton_->setText("Show target");
         }
     }
-    contextLabel_->setVisible(context_ != Context::None);
+    contextLabel_->setVisible(context_ != Context::None || !reach_.isEmpty());
     contextButton_->setVisible(context_ != Context::None
-                               && !(context_ == Context::Model && lesson.practiceModel.isEmpty()));
+                               && !(context_ == Context::Model && practiceCopy().isEmpty()));
 
-    feedback_->setVisible(!feedbackText_.isEmpty() && (running || finished));
-    feedback_->setText(feedbackText_.isEmpty() ? QString() : (feedbackError_ ? "⚠ " : "✓ ") + feedbackText_);
+    anywayButton_->setVisible(context_ == Context::Known);
+
+    // Before the start it says why the start was refused.
+    const QString busy = busyText();
+    feedback_->setVisible(!busy.isEmpty() || (!feedbackText_.isEmpty() && (running || finished || intro)));
+    feedback_->setText(!busy.isEmpty() ? busy : feedbackText_.isEmpty() ? QString() : (feedbackError_ ? "⚠ " : "✓ ") + filled(feedbackText_));
     feedback_->setStyleSheet(feedbackError_ ? "color: palette(link-visited);" : QString());
 
     QStringList help;
@@ -1622,7 +2244,7 @@ void Player::render()
         }
         predictRecord_->setVisible(predicted_.isEmpty() && !predictionPassed_);
         predictRetry_->setVisible(!predicted_.isEmpty() && !predictionPassed_);
-    predictRetry_->setText(c->predict.retry == "fresh" && !lesson.practiceModel.isEmpty() ? "Predict again from a fresh copy" : "Predict again");
+    predictRetry_->setText(c->predict.retry == "fresh" && !practiceCopy().isEmpty() ? "Predict again from a fresh copy" : "Predict again");
         predictResult_->setVisible(!predictionText_.isEmpty());
         predictResult_->setText(predictionText_.isEmpty() ? QString()
                                 : (predictionPassed_ ? "✓ " : predictionError_ ? "⚠ " : "• ") + predictionText_);
@@ -1656,17 +2278,23 @@ void Player::render()
         tryLabel_->setText(lines.join("\n"));
         tryCheck_->setVisible(!tryPassed_);
         tryRetry_->setVisible(tryChecked_ && !tryPassed_);
-        tryRetry_->setText(c->tryIt.checkpoint.isEmpty() ? "Check again" : "Retry from " + c->tryIt.checkpoint);
+        tryRetry_->setText(tryCheckpoint(*c).isEmpty() ? "Check again" : "Retry from " + tryCheckpoint(*c));
         continueButton_->setVisible(tryPassed_);
     }
     if (current && !c->stops.isEmpty())
-        stepText_->setText(QString("%1\n\nStop %2 of %3: %4. %5").arg(c->text).arg(session_.stop() + 1).arg(c->stops.size())
-                               .arg(c->stops[session_.stop()].title, c->stops[session_.stop()].text));
+        stepText_->setText(QString("%1\n\nStop %2 of %3: %4. %5").arg(filled(c->text)).arg(session_.stop() + 1).arg(c->stops.size())
+                               .arg(c->stops[session_.stop()].title, filled(c->stops[session_.stop()].text)));
     continueButton_->setText(finished ? "Close" : "Continue");
+    continueButton_->setEnabled(!restoring_);
+    exitButton_->setEnabled(!restoring_);
     pauseButton_->setVisible(running);
     pauseButton_->setText(state == Session::State::Paused ? "Resume" : "Pause");
     exitButton_->setVisible(!finished);
     exitButton_->setText(running ? "Exit" : "Close");
+    if (context_ == Context::Known)   // the step's own controls come with Do it anyway
+        for (QWidget *w : std::initializer_list<QWidget *>{continueButton_, exerciseBox_, predictBox_, challengeBox_, tryBox_, quizBox_,
+                                                           hintButton_, manualButton_, solutionButton_})
+            w->hide();
     // One filled action at a time (D-253): once Continue shows, Check answer
     // steps back to a command.
     const QString checkRole = !continueButton_->isHidden() && exerciseStep ? "command" : "primary";
@@ -1754,7 +2382,7 @@ bool Player::openExercise(bool overwrite, QString *why)
         if (why) *why = "The exercise template is invalid: " + err + ".";
         return false;
     }
-    const QString folder = QDir::cleanPath(practiceRoot + "/" + session_.lesson().id);
+    const QString folder = QDir::cleanPath(runRoot() + "/" + session_.lesson().id);
     QDir().mkpath(folder);
     // A detached exercise's copy is named after the design, beside it.
     const QFileInfo base(s->exercise.fromDetached
@@ -1931,19 +2559,7 @@ void Player::engineChecked(Authoring::DisposableValidation *v, quint64 token, qu
         report(r);
         return;
     }
-    EngineRun run;
-    run.accepted = result.accepted;
-    run.failure = result.failure;
-    run.state = result.state;
-    static const QStringList infrastructure = {"executable does not exist", "timed out", "working directory",
-                                               "Could not create", "Could not write"};
-    for (const auto &k : infrastructure) run.infrastructure |= !result.accepted && result.failure.contains(k);
-    for (const auto &d : result.engineDiagnostics)
-        if (d.severity == "error" && !d.message.trimmed().isEmpty()) {
-            run.firstError = (d.line > 0 ? QString("line %1: ").arg(d.line) : QString()) + d.message.trimmed();
-            break;
-        }
-    report(checkEngine(exercise_->exercise(), run));
+    report(checkEngine(exercise_->exercise(), engineRun(result)));
 }
 
 void Player::report(const CheckReport &r)
@@ -2095,7 +2711,7 @@ QString Player::checkpointCopy(const QString &name) const
 {
     const QString fixture = session_.lesson().checkpoints.value(name);
     if (fixture.isEmpty()) return QString();
-    return QDir::cleanPath(practiceRoot + "/" + session_.lesson().id + "/checkpoints/" + QFileInfo(fixture).fileName());
+    return QDir::cleanPath(runRoot() + "/" + session_.lesson().id + "/checkpoints/" + QFileInfo(fixture).fileName());
 }
 
 bool Player::checkTry()
@@ -2109,23 +2725,8 @@ bool Player::checkTry()
         render();
         return false;
     }
-    const QJsonObject state = host_.publishedState ? host_.publishedState() : QJsonObject();
-    const ValueSource design = [this](const QString &path) -> std::optional<QString> {
-        return host_.designValue ? host_.designValue(path) : std::nullopt;
-    };
-    ValueSource source = publishedSource(state, design);
-    MissingReason why = publishedReason(state);
-    // After Retry, the state before the reopened model is published is not a measurement.
-    const quint64 generation = host_.stateRevision ? host_.stateRevision() >> 32 : 0;
-    if (retryGeneration_ != 0 && generation <= retryGeneration_) {
-        source = [design](const QString &path) -> std::optional<QString> {
-            return path.startsWith(QLatin1String("design:")) ? design(path.mid(7)) : std::nullopt;
-        };
-        why = [](const QString &path) {
-            return path.startsWith(QLatin1String("design:")) ? QString("the Design document has no " + path.mid(7))
-                                                             : QString("the fresh checkpoint copy has not been published yet");
-        };
-    }
+    MissingReason why;
+    const ValueSource source = publishedValues(&why);
     tryResults_.clear();
     bool all = true;
     for (const auto &c : s->tryIt.criteria) {
@@ -2144,7 +2745,7 @@ bool Player::retryTry()
 {
     const auto *s = session_.currentStep();
     if (session_.state() != Session::State::Active || session_.reviewing() || !s || !s->tryIt.present() || tryPassed_) return false;
-    if (!s->tryIt.checkpoint.isEmpty()) {
+    if (!tryCheckpoint(*s).isEmpty()) {
         // A fresh learner-owned copy of the checkpoint, through the open route
         // Start uses: the learner's explicit Retry.
         const QString copy = checkpointCopy(s->tryIt.checkpoint);
@@ -2191,6 +2792,7 @@ bool Player::showMe()
 
 void Player::designChanged()
 {
+    designHistoryMoved();
     if (session_.state() != Session::State::Active) return;
     // A try result that read the Design document is stale after an edit.
     if (tryChecked_ && session_.currentStep() && session_.currentStep()->kind == "try") {
@@ -2204,6 +2806,7 @@ void Player::designChanged()
 void Player::stateChanged()
 {
     if (awaitingAfter_ != 0 && host_.stateRevision && host_.stateRevision() != beforeRevision_) judgeRun();
+    if (active() && showsValues()) render();
 }
 
 void Player::judgeRun()
@@ -2276,6 +2879,15 @@ bool Player::openManual()
     return !manualUrl_.isEmpty();
 }
 
+QStringList Player::gainedSkills() const
+{
+    QStringList lines;
+    if (preview_) return lines;
+    for (const auto &skill : Learn::shownSkills(session_))
+        if (const QString text = Learn::bundled().skillText(skill); !text.isEmpty()) lines << text;
+    return lines;
+}
+
 QStringList Player::recap() const
 {
     return recapLines(session_);
@@ -2298,9 +2910,9 @@ QJsonObject Player::agentState() const
         step["stop"] = QJsonObject{{"number", session_.stop() + 1}, {"of", s->stops.size()}, {"title", stop.title}};
         text = stop.text.isEmpty() ? text : stop.text;
     }
-    step["text"] = text;
+    step["text"] = filled(text);
     if (!s->agentHints.isEmpty()) step["agent_hints"] = QJsonArray::fromStringList(s->agentHints);
-    if (!s->tryIt.checkpoint.isEmpty()) step["checkpoint"] = s->tryIt.checkpoint;
+    if (!tryCheckpoint(*s).isEmpty()) step["checkpoint"] = s->tryIt.checkpoint;
     // The quiz as the learner sees it: never which answer is correct, the
     // numeric answer, the per-choice feedback or the explanation.
     if (s->quiz.present()) {
@@ -2315,14 +2927,15 @@ QJsonObject Player::agentState() const
     }
     const QString event = seen_.isEmpty() ? QString() : seen_.last().section('\t', 0, 0);
     const bool passed = quizPassed_ || tryPassed_ || passed_ || predictionPassed_;
-    QString said = card_ && card_->isVisible() ? card_->feedbackText() : feedbackText_;
+    QString said = card_ && card_->isVisible() ? card_->feedbackText() : feedback();
     step["last_outcome"] = QJsonObject{{"event", event}, {"feedback", said}, {"passed", passed}};
     QJsonArray checkpoints;
-    for (auto it = session_.lesson().checkpoints.cbegin(); it != session_.lesson().checkpoints.cend(); ++it)
-        checkpoints.append(it.key());
+    if (!own_)
+        for (auto it = session_.lesson().checkpoints.cbegin(); it != session_.lesson().checkpoints.cend(); ++it)
+            checkpoints.append(it.key());
     return {{"active", true}, {"lesson", QJsonObject{{"id", session_.lesson().id}, {"title", session_.lesson().title}}},
             {"state", states[int(session_.state())]}, {"steps", session_.lesson().steps.size()},
-            {"done", session_.completedCount()}, {"reviewing", session_.reviewing()},
+            {"done", session_.completedCount()}, {"skipped", session_.skippedCount()}, {"reviewing", session_.reviewing()},
             {"step", step}, {"checkpoints", checkpoints}};
 }
 
@@ -2344,14 +2957,17 @@ QString Player::agentGuard(const QString &helpId, const QString &objectName) con
     if (!s || (session_.state() != Session::State::Active && session_.state() != Session::State::Paused)) return {};
     // The learner's own controls that move the lesson on (D-246).
     static const QStringList moving = {"tutorialContinue", "tutorialCardPrimary", "tutorialCheck", "tutorialQuizCheck",
-                                       "tutorialTryCheck", "tutorialPredictRecord"};
+                                       "tutorialTryCheck", "tutorialPredictRecord", "coachSkip"};
     const QString object = objectName.isEmpty() ? helpId.section('.', 1) : objectName;
     if (moving.contains(object) || object.startsWith("tutorialQuizChoice") || object.startsWith("tutorialPredict_"))
         return "the lesson's own control: the learner presses it";
     // The step's completing target and the tour stop now ringed.
     for (const QString &target : {s->target, viewedTarget()}) {
         if (target.isEmpty()) continue;
-        if (helpId == target) return "the current lesson step's target: the learner operates it";
+        if (helpId == target || (!helpId.isEmpty() && helpId == controlTarget(target)))
+            return "the current lesson step's target: the learner operates it";
+        if (const auto *e = Help::find(controlTarget(target)); e && !object.isEmpty() && e->object == object)
+            return "the current lesson step's target: the learner operates it";
         if (const auto *t = findTarget(target); t && !object.isEmpty() && t->objectName == object)
             return "the current lesson step's target: the learner operates it";
     }

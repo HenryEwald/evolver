@@ -106,6 +106,7 @@ void AutomationRuntime::revoke()
     auto &s=*state;
     if(s.shell.chat) {
         s.shell.chat->plans.endChat();
+        if(s.shell.chat->sessionEnded) s.shell.chat->sessionEnded();
         s.shell.chat->plans.gate.identity={};
         s.shell.chat->plans.gate.prepare={};
     }
@@ -124,7 +125,10 @@ bool AutomationRuntime::start(QString *error)
         if(!name.isEmpty()) return;
         state->log.activeCalls=0; state->log.questions={};
         auto &s=*state;
-        if(s.shell.chat) s.shell.chat->plans.endChat();
+        if(s.shell.chat) {
+            s.shell.chat->plans.endChat();
+            if(s.shell.chat->sessionEnded) s.shell.chat->sessionEnded();
+        }
         s.workspace.reset(); s.server=nullptr;
         s.shell.setProperty("testLedgerPath",QVariant());
         s.shell.setProperty("testLedgerSession",QVariant());

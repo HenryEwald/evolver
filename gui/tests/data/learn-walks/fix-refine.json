@@ -1,0 +1,93 @@
+{
+  "lesson": "fix-refine",
+  "steps": {
+    "first": {
+      "do": [
+        {
+          "act": "evolve.solverConvergeRun"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        },
+        {
+          "console": "mesh1_energy := total_energy"
+        }
+      ]
+    },
+    "second": {
+      "before": [
+        {
+          "act": "evolve.solverConvergeRun"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        },
+        {
+          "console": "mesh2_energy := total_energy"
+        }
+      ],
+      "do": [
+        {
+          "act": "evolve.refine"
+        },
+        {
+          "wait": "engine.refineSucceeded",
+          "seconds": 30
+        },
+        {
+          "act": "evolve.solverConvergeRun"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        },
+        {
+          "console": "mesh2_energy := total_energy"
+        }
+      ],
+      "expect": {
+        "counts.facets": 84
+      }
+    },
+    "third": {
+      "do": [
+        {
+          "act": "evolve.refine"
+        },
+        {
+          "wait": "engine.refineSucceeded",
+          "seconds": 30
+        },
+        {
+          "act": "evolve.solverConvergeRun"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        },
+        {
+          "console": "mesh3_energy := total_energy"
+        }
+      ],
+      "expect": {
+        "counts.facets": 324,
+        "parameters[mesh3_energy].value": {
+          "equals": 2.6117,
+          "tolerance": 0.0005
+        },
+        "(parameters[mesh3_energy].value - parameters[mesh2_energy].value) / (parameters[mesh2_energy].value - parameters[mesh1_energy].value)": {
+          "below": 0.25
+        }
+      }
+    },
+    "trust": {
+      "do": [
+        {
+          "answer": "About a third of the last change."
+        }
+      ]
+    }
+  }
+}

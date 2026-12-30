@@ -1,0 +1,3 @@
+run_id,time,target,kind,design_sha256,params,engine_build,schedule,coefficient,energy,converged,status,replay
+"cli-H0","2026-12-29T00:00:00.000Z","H0","cli","","{""bond_Liquid"":0}","1e9635ed00827b3528020b370701826c9cb7eaeda8ba272e35ea0120785ea63f","fluid_solve; then twice r; g 50; solve","","6.563539667351146","true","done","not_run"
+"cli-H1","2026-12-29T00:00:00.000Z","H1","cli","","{""bond_Liquid"":1}","1e9635ed00827b3528020b370701826c9cb7eaeda8ba272e35ea0120785ea63f","fluid_solve","","7.748385854550382","true","done","not_run"

@@ -1,0 +1,588 @@
+{
+    "angles": [
+        {
+            "degrees": "theta",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "wall": "19d18efa-2e57-5814-951a-9806eb7e42a6"
+        },
+        {
+            "degrees": "theta",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "wall": "1d92ba1c-f967-5641-b29b-661a59113988"
+        },
+        {
+            "degrees": "theta",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "wall": "e80e15ef-76b7-54a3-a873-28cb1db8289e"
+        },
+        {
+            "degrees": "theta",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "wall": "15c92e21-2f53-5eac-a3e7-7c69cff0fcdf"
+        },
+        {
+            "degrees": "sphere_theta",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "wall": "7dd3d005-2ac6-5b83-9940-fa283154052c"
+        },
+        {
+            "degrees": "sphere_theta",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "wall": "e22c4dd8-f60a-543c-91a6-b8cbf09a2c91"
+        }
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "depth": "5",
+                "thickness": "0.4",
+                "width": "5"
+            },
+            "distance": "",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "gas_model": "fixed_volume",
+            "id": "19d18efa-2e57-5814-951a-9806eb7e42a6",
+            "kind": "plate",
+            "mesh_length": "",
+            "name": "Lower plate",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "depth": "5",
+                "thickness": "0.4",
+                "width": "5"
+            },
+            "distance": "",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "gas_model": "fixed_volume",
+            "id": "1d92ba1c-f967-5641-b29b-661a59113988",
+            "kind": "plate",
+            "mesh_length": "",
+            "name": "Upper plate",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "gap"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "1",
+                "y": "0",
+                "z": "0"
+            },
+            "rotation_degrees": "180",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": "upper_plate_offset"
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "height": "2",
+                "radius": "rod_radius"
+            },
+            "distance": "",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "gas_model": "fixed_volume",
+            "id": "e80e15ef-76b7-54a3-a873-28cb1db8289e",
+            "kind": "rod",
+            "mesh_length": "",
+            "name": "Lower rod",
+            "origin": {
+                "x": "6",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "1",
+                "y": "0",
+                "z": "0"
+            },
+            "rotation_degrees": "180",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "height": "2",
+                "radius": "rod_radius"
+            },
+            "distance": "",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "gas_model": "fixed_volume",
+            "id": "15c92e21-2f53-5eac-a3e7-7c69cff0fcdf",
+            "kind": "rod",
+            "mesh_length": "",
+            "name": "Upper rod",
+            "origin": {
+                "x": "6",
+                "y": "0",
+                "z": "gap"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": "upper_rod_offset"
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "radius": "sphere_radius"
+            },
+            "distance": "",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "gas_model": "fixed_volume",
+            "id": "7dd3d005-2ac6-5b83-9940-fa283154052c",
+            "kind": "sphere",
+            "mesh_length": "",
+            "name": "Lower sphere",
+            "origin": {
+                "x": "12",
+                "y": "0",
+                "z": "-(sphere_radius+sphere_gap/2)"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "radius": "sphere_radius"
+            },
+            "distance": "",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "gas_model": "fixed_volume",
+            "id": "e22c4dd8-f60a-543c-91a6-b8cbf09a2c91",
+            "kind": "sphere",
+            "mesh_length": "",
+            "name": "Upper sphere",
+            "origin": {
+                "x": "12",
+                "y": "0",
+                "z": "sphere_radius+sphere_gap/2"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": "upper_sphere_offset"
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "height": "gap",
+                "radius": "bridge_radius"
+            },
+            "distance": "",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "gas_model": "fixed_volume",
+            "id": "327ea068-6920-5e14-9771-79eb5f81cb9b",
+            "kind": "cylinder",
+            "mesh_length": "",
+            "name": "Between plates",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "height": "gap",
+                "radius": "bridge_radius"
+            },
+            "distance": "",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "gas_model": "fixed_volume",
+            "id": "cf129172-c999-5419-b0ad-66cb8312e198",
+            "kind": "cylinder",
+            "mesh_length": "",
+            "name": "Between rods",
+            "origin": {
+                "x": "6",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": true,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": 4,
+            "convex": false,
+            "dims": {
+                "profile_index": "0"
+            },
+            "distance": "1",
+            "fluid": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "gas_model": "fixed_volume",
+            "id": "a4d0172d-1284-581f-ae3e-353349c21089",
+            "kind": "revolve",
+            "mesh_length": "",
+            "name": "Between spheres",
+            "origin": {
+                "x": "12",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "ab21c318-895f-4ab8-ba00-3be645ad140c",
+            "suppressed": true,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "0",
+            "id": "2e9a01b1-452e-43c5-8d63-6e02289e20e1",
+            "name": "Air",
+            "source": "Dimensionless practice value",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "1",
+            "id": "c5868c91-98f7-43d3-a143-4c6aa46c311e",
+            "name": "Liquid",
+            "source": "Dimensionless practice value",
+            "tension": "1"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "enabled": true,
+        "magnitude": "9.80665",
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "bond": "0"
+    },
+    "id": "5a004ee9-bbf3-5905-95db-066b12157929",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.2"
+    },
+    "name": "Three liquid bridges",
+    "parameters": [
+        {
+            "expression": "1",
+            "id": "03a63279-572f-56a6-baae-c2a57fd598cb",
+            "name": "bridge_radius",
+            "runtime": false
+        },
+        {
+            "expression": "2",
+            "id": "dff68642-2489-539f-947c-73dad2e50b47",
+            "name": "gap",
+            "runtime": false
+        },
+        {
+            "expression": "90",
+            "id": "cd348f8d-b8cf-5ded-870c-b3cf0a06ddb5",
+            "name": "theta",
+            "runtime": false
+        },
+        {
+            "expression": "1.5",
+            "id": "4f62cae3-9054-5cb6-8f52-67f96cf85379",
+            "name": "rod_radius",
+            "runtime": false
+        },
+        {
+            "expression": "1",
+            "id": "a5747940-f0f4-5d6d-a538-b12cfd80be88",
+            "name": "sphere_radius",
+            "runtime": false
+        },
+        {
+            "expression": "0.2",
+            "id": "797ca7d9-927e-5d5d-bb27-543e6a324fa0",
+            "name": "sphere_gap",
+            "runtime": false
+        },
+        {
+            "expression": "0.6",
+            "id": "2121fc3f-2954-5c6d-8a8f-6c80279f5a0a",
+            "name": "neck",
+            "runtime": false
+        },
+        {
+            "expression": "45",
+            "id": "da49519a-fd7e-5a44-8f12-d640cd966587",
+            "name": "sphere_theta",
+            "runtime": false
+        }
+    ],
+    "sketches": [
+        {
+            "constraints": [
+                {
+                    "expression": "0,-(sphere_radius+sphere_gap/2)",
+                    "id": 0,
+                    "kind": "fixed",
+                    "refs": [
+                        2
+                    ]
+                },
+                {
+                    "expression": "neck,sqrt(sphere_radius^2-neck^2)-sphere_radius-sphere_gap/2",
+                    "id": 1,
+                    "kind": "fixed",
+                    "refs": [
+                        0
+                    ]
+                },
+                {
+                    "expression": "0,-sphere_gap/2",
+                    "id": 2,
+                    "kind": "fixed",
+                    "refs": [
+                        1
+                    ]
+                },
+                {
+                    "expression": "0,sphere_gap/2",
+                    "id": 3,
+                    "kind": "fixed",
+                    "refs": [
+                        3
+                    ]
+                },
+                {
+                    "expression": "0,sphere_radius+sphere_gap/2",
+                    "id": 4,
+                    "kind": "fixed",
+                    "refs": [
+                        5
+                    ]
+                },
+                {
+                    "expression": "neck,sphere_radius+sphere_gap/2-sqrt(sphere_radius^2-neck^2)",
+                    "id": 5,
+                    "kind": "fixed",
+                    "refs": [
+                        4
+                    ]
+                },
+                {
+                    "expression": "0,-(sphere_radius+sphere_gap/2)",
+                    "id": 6,
+                    "kind": "fixed",
+                    "refs": [
+                        6
+                    ]
+                },
+                {
+                    "expression": "0,sphere_radius+sphere_gap/2",
+                    "id": 7,
+                    "kind": "fixed",
+                    "refs": [
+                        7
+                    ]
+                }
+            ],
+            "entities": [
+                {
+                    "a": 0,
+                    "b": 1,
+                    "centre": 2,
+                    "construction": false,
+                    "id": 0,
+                    "kind": "arc",
+                    "radius": 1
+                },
+                {
+                    "a": 1,
+                    "b": 3,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 1,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 3,
+                    "b": 4,
+                    "centre": 5,
+                    "construction": false,
+                    "id": 2,
+                    "kind": "arc",
+                    "radius": 1
+                },
+                {
+                    "a": 4,
+                    "b": 0,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 3,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 6,
+                    "b": 7,
+                    "centre": -1,
+                    "construction": true,
+                    "id": 4,
+                    "kind": "line",
+                    "radius": 0
+                }
+            ],
+            "face_feature": "",
+            "face_index": -1,
+            "id": "ab21c318-895f-4ab8-ba00-3be645ad140c",
+            "name": "Sketch 1",
+            "offset": "0",
+            "plane": "xz",
+            "points": [
+                {
+                    "id": 0,
+                    "x": 0.6,
+                    "y": -0.29999999999999993
+                },
+                {
+                    "id": 1,
+                    "x": -2.292153444608689e-43,
+                    "y": -0.1
+                },
+                {
+                    "id": 2,
+                    "x": -1.0601711377108126e-22,
+                    "y": -1.1
+                },
+                {
+                    "id": 3,
+                    "x": 0,
+                    "y": 0.1
+                },
+                {
+                    "id": 4,
+                    "x": 0.6,
+                    "y": 0.30000000000000004
+                },
+                {
+                    "id": 5,
+                    "x": 0,
+                    "y": 1.1
+                },
+                {
+                    "id": 6,
+                    "x": 0,
+                    "y": -1.1
+                },
+                {
+                    "id": 7,
+                    "x": 0,
+                    "y": 1.0999999999996006
+                }
+            ]
+        }
+    ],
+    "study": {
+        "iterations": 20,
+        "refinements": 1,
+        "tolerance": "1e-7"
+    },
+    "tensions": [],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m",
+        "system": "dimensionless"
+    }
+}

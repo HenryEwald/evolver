@@ -72,7 +72,19 @@ Use the existing ActionSpec registry rather than duplicating actions.
    attached GUI and return an error without one. A new control needs a help
    catalog entry in `gui/help/controls.json` so `ui_snapshot`, `ui_describe`
    and `ui_act` can resolve it.
-9. Fix ledger: when an agent finds a tool, control or feature broken or
+9. Learn resources (`resources_learn.cpp`, D-297): a new lesson field that
+   holds an answer must not pass `withoutAnswers`. Suite `mcpLearn`. The Learn
+   tools are in `tools_learn.cpp`; `learn_search` replies stay within 4 KB
+   (suite `mcpLearnSearch`). `lesson_draft` (suite `mcpLessonDraft`) reads an
+   agent's lesson with `agentDraft`; use that for any tool that takes one, since
+   it holds the limits and refuses files that can run other programs.
+   `lesson_offer` (suite `mcpLessonOffer`, route `learn-agent`) shows it on a
+   card. Only the user starts or saves it: a new control that starts a tutorial
+   must be added to `LessonOffer::guard`. `doc/agent/tutorials.md` is the agent's
+   guide to these tools (90 lines at most); keep its example lesson valid, since
+   `mcpLessonDraft` checks it. What real agents did with it is in
+   `planning/gui/validation/learn/agent-trial.md`.
+10. Fix ledger: when an agent finds a tool, control or feature broken or
    unusable, it records it with `issue_record` (or by editing
    `planning/gui/fix-ledger.md` in the repository) instead of fixing it in
    the same session. A fix sets the entry's Status to `fixed` with the

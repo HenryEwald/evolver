@@ -1,0 +1,148 @@
+{
+  "category": "tool",
+  "format_version": 3,
+  "group": "Commands and settings",
+  "icon": "terminal",
+  "id": "console",
+  "kind": "evolver-tutorial",
+  "level": "intermediate",
+  "minutes": 10,
+  "modules": [
+    "energy",
+    "area",
+    "script",
+    "define",
+    "call",
+    "recap"
+  ],
+  "objective": "Write and run a procedure that reports a value you choose.",
+  "practice": {
+    "model": "fixtures/cube.fe"
+  },
+  "prerequisites": [
+    "evolve-first-run"
+  ],
+  "requires": "Start replaces the current model with a practice copy.",
+  "result": "A working report procedure in the practice cube session.",
+  "runs_on": [
+    "practice"
+  ],
+  "skills": [
+    "write-procedure"
+  ],
+  "summary": "Read a live value and turn a command into a procedure you can call again.",
+  "title": "Console commands and scripts",
+  "tools": [
+    "evolve.consoleInput"
+  ],
+  "library": {
+    "energy": {
+      "kind": "try",
+      "manual": {
+        "label": "print",
+        "page": "commands.htm#print"
+      },
+      "success": "Compare the output with the live energy here, {value:total_energy|8}. The displays may round it differently.",
+      "target": "control:evolve.consoleInput",
+      "text": "In Console, type print total_energy and press Enter. Find the result below the command.",
+      "title": "Read the cube's energy",
+      "try": {
+        "criteria": [
+          {
+            "command": "^\\s*print\\s+total_energy\\s*;?\\s*$",
+            "event": "engine.commandSucceeded",
+            "label": "Energy printed",
+            "wrong": "Use print followed by total_energy."
+          }
+        ],
+        "goal": "Energy printed."
+      },
+      "workspace": "Evolve"
+    },
+    "area": {
+      "kind": "try",
+      "manual": {
+        "label": "print",
+        "page": "commands.htm#print"
+      },
+      "target": "control:evolve.consoleInput",
+      "text": "Press Up in the input line. Replace total_energy with total_area and press Enter.",
+      "title": "Edit the last command",
+      "try": {
+        "criteria": [
+          {
+            "command": "^\\s*print\\s+total_area\\s*;?\\s*$",
+            "event": "engine.commandSucceeded",
+            "label": "Area printed",
+            "wrong": "Send print total_area from the input line."
+          }
+        ],
+        "goal": "Area printed."
+      },
+      "workspace": "Evolve"
+    },
+    "script": {
+      "complete": "continue",
+      "kind": "read",
+      "manual": {
+        "label": "read",
+        "page": "commands.htm#read"
+      },
+      "text": "For repeated work, save one command per line in a plain text .cmd file. Run it with read \"your-folder/report.cmd\" using the path to your file. Read only scripts you trust because their commands run immediately.",
+      "title": "Keep commands in a script",
+      "workspace": "Evolve"
+    },
+    "define": {
+      "hints": [
+        "Try total_energy, or put both print commands inside the braces separated by a semicolon."
+      ],
+      "kind": "try",
+      "manual": {
+        "label": "procedure definition",
+        "page": "commands.htm#procedure definition"
+      },
+      "target": "control:evolve.consoleInput",
+      "text": "Choose a value to print. Enter procedure my_report() { print total_area } on one line, replacing total_area with your choice. Keep the name and empty parentheses.",
+      "title": "Write your own report",
+      "try": {
+        "criteria": [
+          {
+            "command": "^\\s*procedure\\s+my_report\\s*\\(\\s*\\)\\s*\\{[\\s\\S]+\\}\\s*;?\\s*$",
+            "event": "engine.commandSucceeded",
+            "label": "Report defined",
+            "wrong": "Define my_report with empty parentheses and put your command inside braces."
+          }
+        ],
+        "goal": "Report defined."
+      },
+      "workspace": "Evolve"
+    },
+    "call": {
+      "kind": "try",
+      "manual": {
+        "label": "procedure definition",
+        "page": "commands.htm#procedure definition"
+      },
+      "target": "control:evolve.consoleInput",
+      "text": "Type my_report() and press Enter. Look for your chosen output in Console.",
+      "title": "Call the procedure",
+      "try": {
+        "criteria": [
+          {
+            "command": "^\\s*my_report\\s*\\(\\s*\\)\\s*;?\\s*$",
+            "event": "engine.commandSucceeded",
+            "label": "Report ran without error",
+            "wrong": "A definition or a separate print does not call the procedure. Run my_report() by itself."
+          }
+        ],
+        "goal": "Report ran without error."
+      },
+      "workspace": "Evolve"
+    },
+    "recap": {
+      "kind": "recap",
+      "text": "Call my_report() again after a run to see the new value. Save the definition in a script to use it in another session. Next, Export images, STL and datafiles uses a script to write triangles.",
+      "title": "Reuse your report"
+    }
+  }
+}

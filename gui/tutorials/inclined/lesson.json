@@ -1,0 +1,255 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "inclined",
+  "title": "Drop on a tilted plate",
+  "summary": "Hold a drop on a tilted plate, read the angles at its edge, and see what the model does without a rim.",
+  "objective": "Decide from the contact angles whether a real plate can hold a drop at a given tilt.",
+  "requires": "Start opens a practice design. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Apply and open Evolve.",
+  "result": "A held drop whose rim force matches its weight, a tilt that a real plate can hold, and a drop that slides without its rim.",
+  "category": "problem",
+  "group": "Drops",
+  "icon": "ev-problem-inclined",
+  "level": "intermediate",
+  "minutes": 12,
+  "skills": [
+    "hold-tilted-drop",
+    "know-no-hysteresis"
+  ],
+  "tools": [
+    "design.browser",
+    "design.applyOpenEvolve",
+    "evolve.consoleInput",
+    "design.suppress"
+  ],
+  "prerequisites": [
+    "sessile"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "design": "tilted.fe"
+  },
+  "modules": [
+    "pull",
+    "apply",
+    "hold",
+    "real",
+    "less",
+    "free",
+    "meaning",
+    "recap"
+  ],
+  "library": {
+    "pull": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "title": "What pulls the drop down",
+      "text": "This plate is tilted by 20°. The drop has volume 2 and Bond number 1, so in model units its weight is 2. It touches the plate inside a rim of radius 1.",
+      "quiz": {
+        "type": "numeric",
+        "question": "How strong is the pull of gravity along the plate?",
+        "answer": 0.68404,
+        "tolerance": 0.003,
+        "feedback": [
+          {
+            "value": 1.87939,
+            "tolerance": 0.005,
+            "text": "That is 2 cos 20°, the part that presses the drop onto the plate. The part along the plate uses the sine."
+          },
+          {
+            "value": 2,
+            "tolerance": 0.001,
+            "text": "That is the whole weight. Only a part of it acts along the plate."
+          }
+        ],
+        "explanation": "2 sin 20° = 0.684. Something at the edge of the drop has to hold against it, because the plate itself is smooth."
+      },
+      "target": "design.viewport",
+      "card": {
+        "placement": "inside-tr"
+      }
+    },
+    "apply": {
+      "workspace": "Design",
+      "kind": "action",
+      "title": "Load the held drop",
+      "text": "The design has a Rim that pins the edge of the drop to a circle. Choose Apply and open Evolve.",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "The engine holds the drop, and its edge is on the rim."
+    },
+    "hold": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Read the edge",
+      "text": "Type this line. It fixes the rim, solves the drop and then runs rim_angles, a procedure written in this practice file:\n\nfix vertex where on_boundary 1; fix edge where on_boundary 1; fluid_solve; solve; solve; rim_angles()",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The solve takes a few seconds.",
+        "To see the lean, choose Standard views below the viewport, then Right.",
+        "If solve reports its step limit, type solve; rim_angles() to go on."
+      ],
+      "manual": {
+        "page": "commands.htm#fix",
+        "label": "the fix command"
+      },
+      "try": {
+        "goal": "The force on the rim, close to the pull of gravity.",
+        "criteria": [
+          {
+            "label": "Force the rim takes",
+            "value": "parameters[hold_force].value",
+            "wrong": "The rim takes {value}; the weight along the plate is 0.684. Type the whole line, so that the drop is solved before it is measured.",
+            "equals": 0.68404,
+            "tolerance": 0.03,
+            "source": "Force balance along the plate: ρgV sin 20° = 2 sin 20°; the practice mesh reads about 2% low"
+          }
+        ]
+      },
+      "success": "The rim takes {value:parameters[hold_force].value|3}, which balances 0.684. The drop leans downhill: its contact angle is {value:parameters[front_angle].value|3}° at the front and {value:parameters[back_angle].value|3}° at the back.",
+      "solution": "fix vertex where on_boundary 1; fix edge where on_boundary 1; fluid_solve; solve; solve; rim_angles()"
+    },
+    "real": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Would a real plate hold it?",
+      "text": "A real contact line stays put while its angle lies between two limits of the surface: it moves back below the receding angle and forward above the advancing angle. This range is called contact angle hysteresis. Take a plate with a receding angle of 76° and an advancing angle of 100°.",
+      "quiz": {
+        "type": "single",
+        "question": "Your drop has about 97° at the front and 72° at the back. Does it stay on that plate without a rim?",
+        "choices": [
+          {
+            "text": "No. The back is below 76°, so the line lets go there.",
+            "correct": true
+          },
+          {
+            "text": "Yes. The front is below 100°, so it cannot move.",
+            "feedback": "The front does hold. The back also has to: its angle must be above the receding angle."
+          },
+          {
+            "text": "Yes. The engine found a drop in balance.",
+            "feedback": "The engine balanced it because the rim holds any angle. It does not know the limits of a real surface."
+          }
+        ],
+        "explanation": "Both ends have to stay within the limits. The engine never checks this: you compare the angles yourself."
+      }
+    },
+    "less": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Find a tilt that holds",
+      "text": "Now find a tilt of at least 8° that this plate can hold. Go to Design, select tilt in the Browser and change its expression. Then choose Apply and open Evolve, and type the line that ends in rim_angles() again.",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "tilt is under Parameters in the Browser. Its expression is in Properties.",
+        "Press Up in the console to find the earlier line.",
+        "Half of 20° is a good first try."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-reference",
+        "label": "User guide: fluid reference"
+      },
+      "try": {
+        "goal": "A tilted drop with both angles between 76° and 100°.",
+        "criteria": [
+          {
+            "label": "Tilt",
+            "value": "parameters[plate_tilt].value",
+            "wrong": "The plate of the solved drop is tilted by {value}°. Set tilt to 8 or more, apply, solve and run rim_angles().",
+            "above": 7.9
+          },
+          {
+            "label": "Back angle",
+            "value": "parameters[back_angle].value",
+            "wrong": "The back angle is {value}°, below the receding angle of 76°. Try a smaller tilt.",
+            "above": 76
+          },
+          {
+            "label": "Front angle",
+            "value": "parameters[front_angle].value",
+            "wrong": "The front angle is {value}°, above the advancing angle of 100°. Try a smaller tilt.",
+            "below": 100
+          },
+          {
+            "label": "Force the rim takes",
+            "value": "parameters[hold_force].value/parameters[plate_pull].value",
+            "wrong": "The rim force is {value} times the weight along the plate and should be close to 1. Solve the drop before you measure it.",
+            "equals": 1,
+            "tolerance": 0.04,
+            "source": "Force balance along the plate"
+          }
+        ]
+      },
+      "success": "At {value:parameters[plate_tilt].value|3}° the angles are {value:parameters[front_angle].value|3}° and {value:parameters[back_angle].value|3}°. A gentler tilt needs less difference between them."
+    },
+    "free": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Take the rim away",
+      "text": "Go to Design and suppress Rim in the Browser, then choose Apply and open Evolve. The drop now has a contact angle of 90° all round and nothing that pins it. Type this line in the console:\n\nconj_grad on; g 200; contact_shift()",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Right-click a feature in the Browser and choose Suppress.",
+        "conj_grad on makes the iterations take longer steps in a direction that keeps lowering the energy."
+      ],
+      "manual": {
+        "page": "toggle.htm#conj_grad",
+        "label": "conj_grad"
+      },
+      "try": {
+        "goal": "A drop that has moved down the plate.",
+        "criteria": [
+          {
+            "label": "Rim is suppressed",
+            "value": "design:features.Rim.suppressed",
+            "wrong": "Rim is still active. Suppress it in the Browser.",
+            "text": "true"
+          },
+          {
+            "label": "Way down the plate",
+            "value": "parameters[shift].value",
+            "wrong": "The contact line has moved by {value}. Suppress Rim, apply the design, then type the line.",
+            "above": 0.1
+          }
+        ]
+      },
+      "success": "The contact line has moved {value:parameters[shift].value|2} down the plate, and more iterations take it further. The energy keeps falling, so solve has no answer to find."
+    },
+    "meaning": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Why it slides",
+      "text": "The plate is still a plate with a contact angle, and most real plates do hold a small drop.",
+      "quiz": {
+        "type": "single",
+        "question": "Why does the model not hold it?",
+        "choices": [
+          {
+            "text": "The model has one contact angle and no hysteresis, so nothing acts along the plate.",
+            "correct": true
+          },
+          {
+            "text": "The mesh is too coarse to hold it.",
+            "feedback": "A finer mesh slides too. On a uniform plate every place has the same energy apart from gravity."
+          },
+          {
+            "text": "The drop needs more iterations to stop.",
+            "feedback": "It never stops. Each step downhill lowers the energy by the same amount."
+          }
+        ],
+        "explanation": "The model has no contact angle hysteresis unless you add it. For a drop at rest on a tilted plate, pin the contact line as the Rim does, or add a limit at the side, and compare the angles with those of the real surface."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Held by the rim, judged by you",
+      "text": "You held a tilted drop with a rim, checked the force on it and used its angles to judge a real plate. Without a rim the drop slid. Next, Hanging drop and when it falls looks for the largest load that a held drop can carry."
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "lesson": "fix-gen",
+  "steps": {
+    "open": {
+      "do": [
+        {
+          "act": "design.designChecksChip"
+        }
+      ],
+      "expect": {
+        "design:checks.errors": 1,
+        "shown:checkFix_seed_too_big": "yes, enabled",
+        "clear:checkFix_seed_too_big": "yes"
+      }
+    },
+    "which": {
+      "do": [
+        {
+          "answer": "Only the errors."
+        }
+      ]
+    },
+    "fix": {
+      "do": [
+        {
+          "press": "checkFix_seed_too_big"
+        }
+      ],
+      "expect": {
+        "shown:designChecksEmpty": "yes"
+      }
+    },
+    "confirm": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ],
+      "expect": {
+        "counts.facets": {
+          "above": 20
+        }
+      }
+    }
+  }
+}

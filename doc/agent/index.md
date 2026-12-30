@@ -22,7 +22,7 @@ from a screenshot or the viewport.
 | Guide | Read it for |
 |---|---|
 | `ui-assist` | Chat, the overlay, consent levels, plans, `ui_act` and the fix ledger |
-| `tutorials` | Helping a learner inside a lesson without doing the step |
+| `tutorials` | "How do I ...": finding, offering and making a tutorial, and helping inside one without doing the step |
 | `editor` | Reading, marking and proposing changes to an open datafile |
 | `design` | Creating, editing, generating and applying a fluid design |
 | `sketch-operations` | Polygon sketches in `design_edit` |

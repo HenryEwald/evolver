@@ -14,7 +14,7 @@ bool isDataKey(const QString &key)
 {
     static const QStringList exact={"ide/recent","ide/layout","layout/design","workspace/evolve/drawer",
                                     "workspace/evolve/panel","viewport/presentation","tutorials/reduceMotion"};
-    static const QStringList prefixes={"ide/bookmarks/","tutorials/progress/","layout/"};
+    static const QStringList prefixes={"ide/bookmarks/","tutorials/progress/","learn/","layout/"};
     if(exact.contains(key)) return true;
     for(const auto &p : prefixes) if(key.startsWith(p)) return true;
     return false;
@@ -86,7 +86,7 @@ UNIT_SUITE(settingsRegistry)
         u.check(covered(normal),"census key has a registry row: "+key);
     }
     u.check(applicationKeys>=30,"census lists the stored keys");
-    for(const auto &key : {"ide/recent","ide/bookmarks/","tutorials/progress/","layout/design",
+    for(const auto &key : {"ide/recent","ide/bookmarks/","tutorials/progress/","learn/skills","layout/design",
                            "workspace/evolve/drawer","workspace/evolve/panel","viewport/presentation","ide/layout"})
         u.check(!find(key),QString("data key stays out of the registry: ")+key);
 

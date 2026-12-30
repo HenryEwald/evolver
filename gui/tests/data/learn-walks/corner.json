@@ -1,0 +1,79 @@
+{
+  "lesson": "corner",
+  "steps": {
+    "limit": {
+      "do": [
+        {
+          "answer": 60
+        }
+      ]
+    },
+    "apply": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ]
+    },
+    "hold": {
+      "before": [
+        {
+          "console": "corner_reach()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "do": [
+        {
+          "console": "fluid_solve; solve; corner_reach()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        },
+        {
+          "act": "viewport.right"
+        }
+      ]
+    },
+    "climb": {
+      "before": [
+        {
+          "console": "th := 45; corner_reach()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "do": [
+        {
+          "console": "th := 45; run_on; corner_reach(); run_on; corner_reach()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        },
+        {
+          "act": "evolve.fitViewAction"
+        }
+      ]
+    },
+    "why": {
+      "do": [
+        {
+          "answer": "There is no surface at rest at this contact angle."
+        }
+      ]
+    },
+    "square": {
+      "do": [
+        {
+          "answer": "No. A square corner has its limit at 45°."
+        }
+      ]
+    }
+  }
+}

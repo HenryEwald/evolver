@@ -113,8 +113,8 @@ UNIT_SUITE(tutorialValidate)
     }
     {
         // Version 2 is read since D-251; the next one is not.
-        const auto d = diags({{"/l/lesson.json", R"({"format_version": 3, "id": "x", "title": "X", "modules": ["a"]})"}});
-        u.check(mentions(d, "format_version", "unsupported version 3"), "an incompatible version is refused");
+        const auto d = diags({{"/l/lesson.json", R"({"format_version": 4, "id": "x", "title": "X", "modules": ["a"]})"}});
+        u.check(mentions(d, "format_version", "unsupported version 4"), "an incompatible version is refused");
     }
     {
         const auto d = diags({{"/l/lesson.json", R"({"format_version": 1, "id": "x", "title": "X",
@@ -240,13 +240,67 @@ UNIT_SUITE(tutorialSession)
     e.start();
     e.exit();
     u.check(!e.continueStep() && e.state() == Session::State::Exited, "exit ends the session");
+
+    // D-297 Task 23: known steps. Steps: own scope; group of two; plain; last with its own scope.
+    Lesson k;
+    k.id = "known";
+    k.formatVersion = 3;
+    for (int i = 0; i < 5; ++i) {
+        Step st;
+        st.instanceId = st.title = QString("s%1").arg(i);
+        st.complete = "continue";
+        st.workspace = i < 3 ? "Evolve" : "Editor";
+        k.steps << st;
+    }
+    k.steps[0].skips = {{"s0", {"a", "b"}}};
+    k.steps[1].skips = {{"group", {"g"}}, {"s1", {"a"}}};
+    k.steps[2].skips = {{"group", {"g"}}};
+    k.steps[4].skips = {{"s4", {"a"}}};
+    QSet<QString> known{"a"};
+    auto knows = [&](const QString &skill) { return known.contains(skill); };
+    Session n(k);
+    u.check(n.skippable(knows) == 0 && !n.skip(1), "nothing is offered before the start");
+    n.start();
+    u.check(n.skippable(knows) == 0, "one of two skills is not enough");
+    known << "b";
+    u.check(n.skippable(knows) == 1, "a step is offered when every skill is known");
+    const auto before = n.token();
+    u.check(n.skip(1) && n.current() == 1 && n.token() != before && n.skipped(0) && !n.completed(0)
+                && n.completedCount() == 0 && n.passedCount() == 1, "Skip passes the step without completing it");
+    u.check(n.skippable(knows) == 1, "a step in a group can be offered by itself");
+    known << "g";
+    u.check(n.skippable(knows) == 2, "a known group is offered as a whole");
+    u.check(n.review(0) && n.skippable(knows) == 0 && !n.skip(1), "nothing is offered while reviewing");
+    n.returnToCurrent();
+    n.declineSkip();
+    u.check(n.skippable(knows) == 0 && n.continueStep() && n.current() == 2 && n.skippable(knows) == 0,
+            "Do it anyway holds for the rest of the group");
+    const auto part = n.progress();
+    u.check(part.value("skipped").toArray() == QJsonArray{"s0"} && !saved.contains("skipped"), "the record lists skipped steps, when there are any");
+    Session back(k);
+    back.restore(part);
+    u.check(back.current() == 2 && back.skipped(0) && back.completed(1) && !back.completed(0), "restore brings skipped steps back");
+    n.continueStep();
+    n.continueStep();
+    u.check(n.current() == 4 && n.skippable(knows) == 1 && !n.skip(2) && n.skip(1) && n.state() == Session::State::Finished
+                && n.completedCount() == 3 && n.progress().value("finished").toBool(), "skipping the last step finishes the lesson");
+    const auto lines = recapLines(n);
+    u.check(lines.value(0) == QString::fromUtf8("– s0 — skipped, known") && lines.value(1).contains("independently")
+                && lines.last() == "3 of 5 steps done independently; 2 skipped, known.", "the recap says skipped, known: " + lines.join(" | "));
+    u.check(workspaceRecap(n) == QString::fromUtf8("Evolve 2/3, one skipped · Editor 1/2, one skipped"), "and by workspace: " + workspaceRecap(n));
+    Session whole(k);
+    whole.start(1);
+    u.check(whole.skip(whole.skippable(knows)) && whole.current() == 3 && whole.skipped(1) && whole.skipped(2), "Skip passes the whole group");
 }
 
 UNIT_SUITE(tutorialBundled)
 {
     // Every lesson shipped in gui/tutorials loads with no diagnostic.
     const QStringList lessons = {":/tutorials/evolve-first-run.json", ":/tutorials/design-tour.json",
-                                 ":/tutorials/p5-elliptic/lesson.json", ":/tutorials/se-fit/lesson.json"};
+                                 ":/tutorials/p5-elliptic/lesson.json", ":/tutorials/tank-form/lesson.json", ":/tutorials/cavity/lesson.json",
+                                 ":/tutorials/mesh-target/lesson.json", ":/tutorials/spin/lesson.json", ":/tutorials/export-solid/lesson.json",
+                                 ":/tutorials/limit/lesson.json", ":/tutorials/study-family/lesson.json", ":/tutorials/sequences/lesson.json",
+                                 ":/tutorials/converge/lesson.json", ":/tutorials/refine/lesson.json", ":/tutorials/stability/lesson.json", ":/tutorials/hessian-step/lesson.json", ":/tutorials/eigenmodes/lesson.json", ":/tutorials/fix-up/lesson.json", ":/tutorials/fix-vol/lesson.json", ":/tutorials/fix-spike/lesson.json", ":/tutorials/fix-hess/lesson.json", ":/tutorials/fix-refine/lesson.json", ":/tutorials/fix-load/lesson.json", ":/tutorials/sessile/lesson.json", ":/tutorials/catenoid/lesson.json", ":/tutorials/bridge/lesson.json", ":/tutorials/pendant/lesson.json", ":/tutorials/tank/lesson.json", ":/tutorials/fix-gen/lesson.json", ":/tutorials/fix-wall/lesson.json"};
     for (const auto &path : lessons) {
         QList<Diagnostic> d;
         const auto lesson = load(path, &d);
@@ -255,12 +309,14 @@ UNIT_SUITE(tutorialBundled)
     }
     // The Problem 5 lesson (D-251, Task 17): twelve steps, the seed checkpoint and the four-blank exercise.
     const auto p5 = load(":/tutorials/p5-elliptic/lesson.json", nullptr);
-    u.check(p5.valid() && p5.formatVersion == 2 && p5.id == "p5-elliptic-end-drop" && p5.steps.size() == 12
+    u.check(p5.valid() && p5.formatVersion == 3 && p5.id == "p5-elliptic-end-drop" && p5.steps.size() == 12
                 && p5.checkpoints.contains("seed") && p5.steps[5].exercise.blanks.size() == 4,
             "the Problem 5 lesson has 12 steps, a seed checkpoint and four blanks");
-    const auto sefit = load(":/tutorials/se-fit/lesson.json", nullptr);
-    u.check(sefit.steps.size() == 19 && sefit.practiceFiles.size() == 9 && sefit.practiceFiles.contains("samples/box.stl"),
-            "the SE-FIT lesson has its steps and nine sample files");
+    const auto cavity = load(":/tutorials/cavity/lesson.json", nullptr);
+    u.check(cavity.practiceFiles == QStringList({"box.stl", "leak.stl"}), "the cavity lesson has its two mesh files");
+    const auto sequences = load(":/tutorials/sequences/lesson.json", nullptr);
+    u.check(sequences.practiceFiles.size() == 6 && sequences.practiceFiles.contains("bubble/bubble_3.dmp"),
+            "the sequences lesson has its six saved surfaces");
 }
 
 UNIT_SUITE(tutorialPlacement)

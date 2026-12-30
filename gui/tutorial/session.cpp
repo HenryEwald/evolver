@@ -6,19 +6,6 @@
 
 namespace Tutorial {
 
-namespace {
-bool compatibleProblem5Progress(const Lesson &lesson, const QString &savedVersion)
-{
-    if (lesson.path != ":/tutorials/p5-elliptic/lesson.json") return false;
-    // The engine now grades three existing slots. Step IDs, the fixture and
-    // the saved byte ranges are identical. Match the LF and CRLF resource hashes.
-    const bool previous = savedVersion == "ade553838d557f43178fccc019d57c6a6824569b7d0f7536f6dd1995498f427f"
-                          || savedVersion == "34390655760d71b813f69cdafcdab5d00e47d8c288c1752e35115e06e8691549";
-    return previous && (lesson.contentVersion == "3f49e9589e9eab859b552f10208acacd25d9e85c7c423e99af0035229e2480cb"
-                        || lesson.contentVersion == "1c52c05fd33d03f080a105b6d2979e86678672fbf66aac88071be6c214501f81");
-}
-} // namespace
-
 Session::Session(Lesson lesson) : lesson_(std::move(lesson)) {}
 
 const Step *Session::currentStep() const
@@ -38,6 +25,7 @@ void Session::enter(int index)
     stop_ = 0;
     solutionShown_ = false;
     manualShown_ = false;
+    declined_ = false;
     ++token_;
 }
 
@@ -70,6 +58,43 @@ bool Session::event(const QString &name, quint64 token)
         return true;
     }
     enter(current_ + 1);
+    return true;
+}
+
+int Session::skippable(const std::function<bool(const QString &)> &knows) const
+{
+    const auto *s = currentStep();
+    if (state_ != State::Active || reviewing() || declined_ || !s) return 0;
+    auto covers = [this](int index, const QString &id) {
+        if (index < 0 || index >= lesson_.steps.size()) return false;
+        for (const auto &scope : lesson_.steps[index].skips)
+            if (scope.id == id) return true;
+        return false;
+    };
+    for (const auto &scope : s->skips) {
+        // Only on the way in: the group itself may teach the skill.
+        if (scope.skills.isEmpty() || covers(current_ - 1, scope.id)) continue;
+        bool known = true;
+        for (const auto &skill : scope.skills) known = known && knows(skill);
+        if (!known) continue;
+        int count = 1;
+        while (covers(current_ + count, scope.id)) ++count;
+        return count;
+    }
+    return 0;
+}
+
+bool Session::skip(int count)
+{
+    if (state_ != State::Active || reviewing() || count < 1 || current_ + count > lesson_.steps.size()) return false;
+    for (int i = 0; i < count; ++i) skipped_ << current_ + i;
+    const int next = current_ + count;
+    if (next < lesson_.steps.size()) {
+        enter(next);
+        return true;
+    }
+    enter(int(lesson_.steps.size()) - 1);
+    state_ = State::Finished;
     return true;
 }
 
@@ -175,10 +200,11 @@ Assistance Session::assistance(int index) const
 
 QJsonObject Session::progress() const
 {
-    QJsonArray done, assistedList;
+    QJsonArray done, assistedList, skippedList;
     QJsonObject help;
     for (int i = 0; i < lesson_.steps.size(); ++i) {
         if (done_.contains(i)) done << lesson_.steps[i].instanceId;
+        if (skipped(i)) skippedList << lesson_.steps[i].instanceId;
         if (assisted(i)) assistedList << lesson_.steps[i].instanceId;
         // Milestone 5: the detail behind "assisted" (older records have only the list).
         const StepHelp h = help_.value(i);
@@ -191,22 +217,31 @@ QJsonObject Session::progress() const
         }
     }
     const auto *s = currentStep();
-    return {{"lesson", lesson_.id},
+    QJsonObject record{{"lesson", lesson_.id},
             {"content_version", lesson_.contentVersion},
             {"step", s ? s->instanceId : QString()},
             {"finished", state_ == State::Finished},
             {"completed", done},
             {"assisted", assistedList},
             {"help", help}};
+    if (!skippedList.isEmpty()) record.insert("skipped", skippedList);   // absent in older records
+    return record;
 }
 
 int Session::resumeIndex(const Lesson &lesson, const QJsonObject &p)
 {
-    if (p.value("lesson").toString() != lesson.id || lesson.id.isEmpty()) return -1;
-    const QString version = p.value("content_version").toString();
-    if (version != lesson.contentVersion && !compatibleProblem5Progress(lesson, version)) return -1;
+    QStringList steps;
+    for (const auto &s : lesson.steps) steps << s.instanceId;
+    return resumeIndex(lesson.id, lesson.contentVersion, steps, p);
+}
+
+int Session::resumeIndex(const QString &lessonId, const QString &contentVersion, const QStringList &stepIds,
+                         const QJsonObject &p)
+{
+    if (p.value("lesson").toString() != lessonId || lessonId.isEmpty()) return -1;
+    if (p.value("content_version").toString() != contentVersion) return -1;
     if (p.value("finished").toBool()) return -1;
-    return lesson.indexOf(p.value("step").toString());
+    return int(stepIds.indexOf(p.value("step").toString()));
 }
 
 void Session::restore(const QJsonObject &p)
@@ -215,6 +250,11 @@ void Session::restore(const QJsonObject &p)
     if (index < 0) return;
     done_.clear();
     help_.clear();
+    skipped_.clear();
+    for (const auto v : p.value("skipped").toArray()) {
+        const int i = lesson_.indexOf(v.toString());
+        if (i >= 0 && i < index) skipped_ << i;
+    }
     for (const auto v : p.value("completed").toArray()) {
         const int i = lesson_.indexOf(v.toString());
         if (i >= 0 && i < index) done_ << i;
@@ -243,6 +283,10 @@ QStringList recapLines(const Session &session)
     int independent = 0;
     QMap<int, int> helped;   // Assistance -> count
     for (int i = 0; i < steps.size(); ++i) {
+        if (session.skipped(i)) {
+            lines << QString("– %1 — skipped, known").arg(steps[i].title);
+            continue;
+        }
         if (!session.completed(i)) {
             lines << QString("· %1 — not done").arg(steps[i].title);
             continue;
@@ -259,6 +303,7 @@ QStringList recapLines(const Session &session)
     QStringList summary{QString("%1 of %2 steps done independently").arg(independent).arg(steps.size())};
     for (auto it = helped.begin(); it != helped.end(); ++it)
         summary << QString("%1 %2").arg(it.value()).arg(assistanceText(Assistance(it.key())));
+    if (session.skippedCount()) summary << QString("%1 skipped, known").arg(session.skippedCount());
     lines << summary.join("; ") + ".";
     return lines;
 }
@@ -279,10 +324,11 @@ QString workspaceRecap(const Session &session)
         if (!s.workspace.isEmpty() && !order.contains(s.workspace)) order << s.workspace;
     QStringList parts;
     for (const auto &w : order) {
-        int total = 0, done = 0, hints = 0, manual = 0, answers = 0, retries = 0;
+        int total = 0, done = 0, skipped = 0, hints = 0, manual = 0, answers = 0, retries = 0;
         for (int i = 0; i < steps.size(); ++i) {
             if (steps[i].workspace != w) continue;
             ++total;
+            skipped += session.skipped(i);
             if (!session.completed(i)) continue;
             ++done;
             const auto a = session.assistance(i);
@@ -296,6 +342,7 @@ QString workspaceRecap(const Session &session)
         if (manual) help << counted(manual, "manual page", "manual pages");
         if (answers) help << counted(answers, "answer shown", "answers shown");
         if (retries) help << counted(retries, "retry", "retries");
+        if (skipped) help << counted(skipped, "skipped", "skipped");
         parts << QString("%1 %2/%3%4").arg(w).arg(done).arg(total).arg(help.isEmpty() ? QString(" on your own") : ", " + help.join(", "));
     }
     return parts.join(QString::fromUtf8(" \u00B7 "));

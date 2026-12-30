@@ -1,0 +1,36 @@
+D-297 Task 61, 2026-12-29, claude/learn. Lessons editor-nav, constraints and
+quantities, route learn-walk-editor. FINISHED.
+
+Route learn-walk-editor 166/166 in 29 s; editor-nav alone 61/61 in four runs
+side by side. learn-walk-current 294/294 and learn-review 36/36 ran one build
+earlier; after it only step 2 of editor-nav changed.
+
+constraints (fixtures/wall-integrals.fe: unit cube on the plane z = 0.5, 60 deg)
+- The engine checks by value: energy 4.5, volume 1, both within 1e-9. The walk
+  answers y*cos(angle*pi/180), another spelling, and it passes. Wrong signs
+  give 5.5 and 2; y^2 gives 5 and 1.5, because the square is centred.
+- Gradient: at every contact vertex, x and y, the engine's force of
+  E - p V (p = 1) against a central difference (h = 1e-5) on a sheared
+  surface. Largest difference 1.9e-9 on forces up to 0.15.
+- 60 deg: 2.606385 for the cap's 2.604699 (+0.06%). 90 deg: 3.840742 for
+  3.838317 (+0.06%). Tolerance 0.01. A typed 0.5 in place of WALLT gives
+  2.608 at 90 deg and fails.
+
+quantities (fixtures/quantities.fe: block 1 x 1 x 1.5, 90 deg, g = 1)
+- Load: contact_area 1, weight 1.125. The walk answers 0.5*z*z.
+- One solve stops at the step limit; the second converges. Balance
+  (2E + 2W)/(3pV) = 0.999989, tolerance 0.002; after one solve it was 1.022.
+- Wet area 2.8133 (2.515 without gravity). Built-in gravity less the quantity:
+  energy -1.8e-5, tolerance 1e-3; without either gravity -0.476.
+
+Found from the pictures, not from the checks, and corrected:
+- The math view does not draw #define lines; the lesson reads line 12 instead.
+- contact_area read 1.000 after the solve: FIX-506. The lesson teaches Q.
+- The card covered the blanks: it is above Problems now.
+- Open live source hides itself, and the card then offered Show target in place
+  of Next. It is an annotation now, not the target (see AUTHORING.md).
+
+Suites: 43 of the Learn and tutorial list, all pass but learnPackage (FIX-505,
+from Task 56). learnIndex 182, mcpLearn 187, mcpLessonDraft 41, 0 failed.
+New walk operation: {"outline": TEXT}.
+Not run: learn-walk-first, -split, -evolve, -design, -study, learn-maker, learn-own.

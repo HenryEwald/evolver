@@ -12,7 +12,8 @@ namespace Assist {
 struct ChatContext;
 QWidget *buildChatPanel(Shell &);
 // Ask agent on a help card: show the Chat tab with that control as context.
-void askAgentAbout(Shell &, const QString &helpId);
+// `text` goes into the message box, after any draft; the user sends it.
+void askAgentAbout(Shell &, const QString &helpId, const QString &text = {});
 // D-258 Task 17: Ask agent on the coach card or the Lesson panel: the Chat
 // tab with the running lesson and its current step as context.
 void askAgentAboutLesson(Shell &);

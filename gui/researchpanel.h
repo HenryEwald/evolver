@@ -1,6 +1,7 @@
 #pragma once
 #include "research/project.h"
 #include <QWidget>
+#include <functional>
 class Shell;
 class QFileSystemWatcher;
 class QTableWidget;
@@ -16,6 +17,7 @@ public:
     QString directory() const;
     QString selectedTarget() const;
     std::optional<Research::Project> project;
+    std::function<QString()> chooseFolder;   // in place of the folder dialog, for a verification route
 private:
     Shell &shell;
     QString root;

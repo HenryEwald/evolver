@@ -1,0 +1,232 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "layers",
+  "title": "Two liquids in layers",
+  "summary": "Let oil settle on water and check the three angles where water, oil and air meet.",
+  "objective": "Predict the angles at the ring where three fluids meet from their tensions, and tell when the oil spreads instead.",
+  "requires": "Start opens a practice design. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Apply and open Evolve.",
+  "result": "A layer of oil at rest on water, with its three angles checked against the tensions, for two pairs of liquids.",
+  "category": "problem",
+  "group": "Drops",
+  "icon": "ev-problem-layers",
+  "level": "intermediate",
+  "minutes": 12,
+  "skills": [
+    "check-three-fluid-ring",
+    "predict-spreading"
+  ],
+  "tools": [
+    "design.applyOpenEvolve",
+    "evolve.consoleInput"
+  ],
+  "prerequisites": [
+    "sessile"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "design": "layers.fe"
+  },
+  "modules": [
+    "wedge",
+    "apply",
+    "settle",
+    "other",
+    "change",
+    "spread",
+    "recap"
+  ],
+  "library": {
+    "wedge": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "title": "The angle of the oil",
+      "text": "A layer of light oil lies on a layer of water. At the ring where oil, water and air meet, three surfaces pull with their tensions: water–air 72.75, oil–air 30 and water–oil 50 mN/m. The three pulls balance when the angle a inside the oil follows\n\ncos a = (72.75² − 30² − 50²) / (2 · 30 · 50).",
+      "quiz": {
+        "type": "numeric",
+        "question": "How large is that angle, in degrees?",
+        "answer": 50.88,
+        "tolerance": 0.3,
+        "feedback": [
+          {
+            "value": 39.12,
+            "tolerance": 0.3,
+            "text": "That is the inverse sine. Use the inverse cosine."
+          },
+          {
+            "value": 129.12,
+            "tolerance": 0.3,
+            "text": "Check the sign: 72.75² is larger than 30² + 50², so the cosine is positive."
+          },
+          {
+            "value": 0.8881,
+            "tolerance": 0.01,
+            "text": "That is the angle in radians. Multiply by 180/π."
+          }
+        ],
+        "explanation": "cos a = 0.631, so a = 50.9°. The same rule gives 161.3° in the water and 147.8° in the air, and the three add up to 360°."
+      },
+      "target": "design.viewport",
+      "card": {
+        "placement": "inside-tr"
+      }
+    },
+    "apply": {
+      "workspace": "Design",
+      "kind": "action",
+      "title": "Load the layers",
+      "text": "There are 20 mm³ of water and 1 mm³ of oil. Both start as cylinders on the floor of a tank, clear of its side walls. Choose Apply and open Evolve.",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "The engine holds two bodies. The surface between them belongs to both."
+    },
+    "settle": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Let the layers settle",
+      "text": "Type this line. It solves the design, then runs two procedures written in this practice file: settle, which tidies the mesh and solves again, and ring_angles, which measures the ring:\n\nfluid_solve; settle; ring_angles()",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The solve takes a few seconds.",
+        "A solve that reaches its step limit is no fault here: settle continues from it."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-reference",
+        "label": "User guide: fluid reference"
+      },
+      "try": {
+        "goal": "Three angles close to the ones the tensions give.",
+        "criteria": [
+          {
+            "label": "Angle in the oil",
+            "value": "parameters[oil_angle].value",
+            "wrong": "The angle in the oil is {value}°; the tensions give 50.9°. Type settle; ring_angles() to let the layers settle further.",
+            "equals": 50.88,
+            "tolerance": 4,
+            "source": "Balance of the three tensions 72.75, 30 and 50 mN/m; the practice mesh reads up to 2° low"
+          },
+          {
+            "label": "Ring above the floor",
+            "value": "parameters[ring_height].value",
+            "wrong": "The lowest point of the ring is {value} above the floor. The oil has slid too near the edge of the water: apply the design again and repeat the lines.",
+            "above": 0.2
+          },
+          {
+            "label": "Angle in the water",
+            "value": "parameters[water_angle].value",
+            "wrong": "The angle in the water is {value}°; the tensions give 161.3°. Type settle; ring_angles() to let the layers settle further.",
+            "equals": 161.34,
+            "tolerance": 4,
+            "source": "Balance of the three tensions"
+          }
+        ]
+      },
+      "success": "Oil {value:parameters[oil_angle].value|3}°, water {value:parameters[water_angle].value|4}°, air {value:parameters[air_angle].value|4}°. You entered only tensions: the angles are a result. The oil floats on the water as a lens.",
+      "solution": "fluid_solve; settle; ring_angles()"
+    },
+    "other": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Another oil",
+      "text": "Suppose the tension between water and oil is 60 instead of 50 mN/m, with the rest unchanged.",
+      "quiz": {
+        "type": "single",
+        "question": "What happens to the edge of the oil?",
+        "choices": [
+          {
+            "text": "It gets steeper: the oil makes its contact with the water smaller.",
+            "correct": true
+          },
+          {
+            "text": "It gets thinner: the oil spreads further.",
+            "feedback": "A higher tension makes the surface between oil and water more costly, so the oil covers less of the water."
+          },
+          {
+            "text": "Nothing: only the tensions to air set the angle.",
+            "feedback": "All three tensions pull at the ring, so all three set the angles."
+          }
+        ],
+        "explanation": "cos a = (72.75² − 30² − 60²)/(2 · 30 · 60) = 0.220, so the angle in the oil grows to 77.3°."
+      }
+    },
+    "change": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Try the other oil",
+      "text": "The engine counts tensions in units of the water–air tension. Type this line:\n\ntension_Water_Light_oil := 60/72.75; settle; ring_angles()",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Show me types the line for you. The solve takes a few seconds.",
+        "settle and ring_angles are still defined, so nothing has to be loaded again."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-reference",
+        "label": "User guide: fluid reference"
+      },
+      "try": {
+        "goal": "The angle in the oil for the new tension.",
+        "criteria": [
+          {
+            "label": "Ring above the floor",
+            "value": "parameters[ring_height].value",
+            "wrong": "The lowest point of the ring is {value} above the floor. The oil has slid too near the edge of the water: apply the design again and repeat the lines.",
+            "above": 0.2
+          },
+          {
+            "label": "Water–oil tension",
+            "value": "parameters[tension_Water_Light_oil].value",
+            "wrong": "The tension is {value} and should be 60/72.75 = 0.825. Type the whole line.",
+            "equals": 0.824742,
+            "tolerance": 0.0001
+          },
+          {
+            "label": "Angle in the oil",
+            "value": "parameters[oil_angle].value",
+            "wrong": "The angle in the oil is {value}°; the tensions give 77.3°. Type settle; ring_angles() to let the layers settle further.",
+            "equals": 77.28,
+            "tolerance": 4,
+            "source": "Balance of the three tensions 72.75, 30 and 60 mN/m; the practice mesh reads up to 2° low"
+          }
+        ]
+      },
+      "success": "The angle in the oil is now {value:parameters[oil_angle].value|3}°, close to 77.3°. The lens has also begun to drift sideways, because its energy hardly depends on where it floats. The angles hold wherever it is, until it reaches the edge of the water.",
+      "solution": "tension_Water_Light_oil := 60/72.75; settle; ring_angles()"
+    },
+    "spread": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "When the oil spreads",
+      "text": "The angle in the oil closes as the water–oil tension falls. When it reaches zero, water–air pulls as hard as the other two together, and the oil spreads over the water as a film. Water–air stays 72.75 and oil–air 30 mN/m.",
+      "quiz": {
+        "type": "numeric",
+        "question": "At which water–oil tension does that happen, in mN/m?",
+        "answer": 42.75,
+        "tolerance": 0.05,
+        "feedback": [
+          {
+            "value": 102.75,
+            "tolerance": 0.05,
+            "text": "That is the sum. The two tensions of the oil together have to equal 72.75."
+          },
+          {
+            "value": 50,
+            "tolerance": 0.01,
+            "text": "At 50 the angle is still 50.9°."
+          }
+        ],
+        "explanation": "72.75 − 30 = 42.75 mN/m. Below that there is no ring at rest, and a solve that keeps thinning the oil is not a fault of the mesh. Check the tensions first."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Tensions set the angles",
+      "text": "You predicted the angles of an oil layer on water, checked them for two oils and found when the oil spreads. Use the same check on any model with three fluids, and look at the picture too: a lens at the edge of the water would touch the floor, which this model does not hold. On the Problems page, Liquid bridge between plates, rods or spheres reads the force of a liquid on its walls."
+    }
+  }
+}

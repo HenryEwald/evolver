@@ -1,0 +1,130 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "export-solid",
+  "title": "Export a solid STL",
+  "summary": "Write one body as a closed STL file, with its unit recorded beside it.",
+  "objective": "Save a closed STL of one body and say what unit its lengths have.",
+  "requires": "Start opens a practice design in Design. If your Design document has unsaved changes, you are asked first. The first step replaces the live model.",
+  "result": "An STL file of the gas, and a .stl.json file with its unit and checks.",
+  "category": "tool",
+  "group": "Solve and study",
+  "icon": "box",
+  "level": "basic",
+  "minutes": 5,
+  "skills": [
+    "export-stl"
+  ],
+  "tools": [
+    "design.stlExport_selection",
+    "design.stlExport_read",
+    "design.stlExport_unit",
+    "design.stlExport_save"
+  ],
+  "practice": {
+    "design": "gas-in-tank.evfd"
+  },
+  "modules": [
+    "apply",
+    "panel",
+    "unit",
+    "save",
+    "units",
+    "recap"
+  ],
+  "library": {
+    "apply": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "title": "Load the practice model",
+      "text": "The practice design is a gas sphere of radius 0.4 inside a spherical tank of radius 1. It has no uniform gravity, only a weak orbital tide. Choose Apply and open Evolve.",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "The engine holds the gas surface. The STL is made from this surface, not from the design."
+    },
+    "panel": {
+      "kind": "tour",
+      "workspace": "Design",
+      "title": "The export panel",
+      "text": "In Results, open Export STL. The first look reads the surface from the engine, which can take a few seconds.",
+      "manual": {
+        "page": "../gui/user-guide.html#stl-export",
+        "label": "User guide: Export STL"
+      },
+      "stops": [
+        {
+          "target": "control:design.stlExport_selection",
+          "title": "What is written",
+          "text": "After the read, Selection is Body 1, the gas. A body gives a solid; Free facets is for films, which have no inside."
+        },
+        {
+          "target": "control:design.stlExport_precision",
+          "title": "How exactly",
+          "text": "ASCII writes each coordinate with the digits you choose. 17 digits keep the engine's value exactly; binary keeps about 7."
+        },
+        {
+          "target": "control:design.stlExport_read",
+          "title": "Is it closed?",
+          "text": "Below, under Output preview, Open boundaries reads None (closed), so this surface is a solid. Choose Read again after the surface changes."
+        }
+      ]
+    },
+    "unit": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.stlExport_unit",
+      "complete": "target.changed",
+      "title": "Say what one length is",
+      "text": "The model is dimensionless. In the list beside Scale, choose mm, so that one model length is one millimetre.",
+      "hints": [
+        "Scale changes the numbers in the file. The unit only says what they mean."
+      ],
+      "success": "The numbers in the file stay the same. The unit is recorded with it."
+    },
+    "save": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.stlExport_save",
+      "complete": "target.activated",
+      "title": "Save the file",
+      "text": "Choose Save STL, then a name and a folder.",
+      "hints": [
+        "If Save STL is off, its tooltip says why."
+      ],
+      "success": "If you chose a name, two files are written: the STL and a .stl.json file with the unit and the checks."
+    },
+    "units": {
+      "kind": "quiz",
+      "workspace": "Design",
+      "title": "Pass it on",
+      "text": "You send the STL to a colleague. Their program asks whether its lengths are in millimetres or metres.",
+      "quiz": {
+        "type": "single",
+        "question": "Where is the answer?",
+        "choices": [
+          {
+            "text": "In the STL file.",
+            "feedback": "An STL holds only numbers. It has no place for a unit."
+          },
+          {
+            "text": "In the .stl.json file beside it.",
+            "correct": true
+          },
+          {
+            "text": "Nowhere: STL lengths are always millimetres.",
+            "feedback": "Many programs assume that, but the format does not say it."
+          }
+        ],
+        "explanation": "Send both files, or tell them the unit."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Solid exported",
+      "text": "You chose a body, saw that it is closed, and saved it with its unit. Next, Reach a mesh target makes the surface finer before you export it."
+    }
+  }
+}

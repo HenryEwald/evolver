@@ -7,6 +7,7 @@
 // directory changes the directory with `chdir`.  The directory shown is the
 // one the engine publishes (`working_directory`, D-103); `whereami` cannot
 // show it, because it prints a stack trace at a debugging breakpoint.
+#include "learn/recordstage.h"
 #include "theme.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"
@@ -28,6 +29,7 @@
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QHash>
+#include "learn/maker.h"
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -83,6 +85,7 @@ QStringList Shell::unsavedDocuments() const
     if(!designUndo.isClean()) list<<"the Design document";
     if(editorWorkspace)
         for(const auto &name:editorWorkspace->unsavedNames()) list<<"the Editor document "+name;
+    if(makerDock && makerDock->unsaved()) list<<"the tutorial \""+makerDock->name()+"\"";
     return list;
 }
 
@@ -103,6 +106,7 @@ QStringList Shell::unsavedRevisions() const
             keys<<"editor:"+QString::number(quintptr(editor),16)+"@"+QString::fromLatin1(
                 QCryptographicHash::hash(editor->text().toUtf8(),QCryptographicHash::Sha256).toHex());
         }
+    if(makerDock && makerDock->unsaved()) keys<<"maker@"+QString::fromLatin1(makerDock->revision());
     return keys;
 }
 
@@ -139,6 +143,7 @@ void Shell::cancelExit(const QString &why)
 
 void Shell::requestExit()
 {
+    if(recordStage) recordStage->stop();   // its steps are unsaved work too
     if(!exitConfirmed) {
         // V13: a window close never discards unsaved documents silently.
         const auto unsaved=unsavedDocuments();

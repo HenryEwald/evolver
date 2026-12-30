@@ -1,0 +1,111 @@
+Learn final checks (D-297 Task 70), 2026-12-30. Branch claude/learn at e9f4ced5, build-gui with the main checkout's
+bin/evolver-engine.exe. Raw evidence is in build-regression/t70 and build-regression/ch2-* (not committed). Screen scale 150%.
+"Before Learn" is 65b38a1c, built again for this task and run with the same engine.
+
+UNIT TARGET
+  505 of 505 suites pass, 18623 checks. learnPackage passes now (FIX-505).
+
+ROUTES: all 198 of regression-routes.txt were run.
+  129 routes eight at a time, 50 of the serial routes in eight groups side by side, then 19 routes that need the keyboard or
+  measure time one after another. Between the second and the third part the GUI was built again. Only the expected menu in
+  gui/verify_idediagnostics.cpp changed. ide-diagnostics and fluid-vanes ran again on that build, with the 19.
+
+  Result after the reruns below: 191 pass, 6 fail as they did before Learn, and channel-physics is reported by group.
+
+  Fail on both builds, with the same checks:
+    tutorial-p5 59/60                  E* against the CLI reference (FIX-475; also in baseline.txt)
+    ide-port-quantity-methods 20/21    the method catalog is older than src/quantity.c (FIX-629)
+    ide-port-element-flags 19/20       g_symmetric (FIX-629)
+    sketch-tools 179/180               the child run at scale 2 (FIX-630)
+    crash-capture and hang-capture 1/3 no evidence in the test profile (FIX-489)
+  tutorial-p5 was compared with baseline.txt, not run again on the old build.
+
+  Changed by Learn, corrected here:
+    ide-diagnostics 56/58 -> pass      Ctrl+. on an engine error also lists "Fix guide" (Task 24); the check expected two rows.
+
+  Failed only with other windows open, passed on a rerun with fewer:
+    display-entry 84/91, ide-port-debugger 91/95, ide-session 78/79    pass
+    camera-commands 179/180            passes on the Learn build; the older build failed the same check once
+    fluid-vanes 263/264                a 100 ms limit; passes alone
+    learn-walk-first (tank), learn-walk-evolve (select, undo-check), learn-walk-problems (layers, channel, corner, spinning):
+      the walk checks before the engine has finished (FIX-501, FIX-511). Only these lessons ran again. undo-check and spinning
+      failed a second time with two other groups open, then passed alone (undo-check three times of three). In that second run
+      layers failed another check, the place of the card at step 1; it passed alone.
+
+AGAINST baseline.txt (Task 1)
+  tutorial            61/61 -> 62/62      new check
+  tutorial-exercise   64/64    same
+  tutorial-tube       61/61    same
+  tutorial-practice   70/70    same
+  tutorial-author     29/29    same
+  tutorial-coach      148/148 -> 194/194  new checks; FIX-478 did not appear in this run and stays open
+  tutorial-p5         59/60    same failure, FIX-475
+  tutorial-se-fit     86/87 -> removed    replaced by eight tutorials in Task 27, with FIX-476
+  settings            173/173  same
+  New routes: learn 1053, learn-own 80, learn-review 36, learn-agent 41, learn-maker 1175 checks, and nine learn-walk-* routes.
+
+CHANNEL-PHYSICS
+  The route takes many hours as one run, so its 37 groups ran side by side. bin/evolver-engine.exe is older than Learn, and
+  Learn changed no solver code, only panels in gui/fluid. These groups used the GUI build before the ide-diagnostics change.
+  PASS, 29 groups: loads, solid-free, solid-vessel, shape-drop, -plug, -sleeve, -bridge, -blob, circle-drop-rim, migrate,
+    drop-flat-30 and -60, bridge-oracle, split, sleeve-oracle, stability-sleeve2 and -sleeve5, gap-plug-g0 and -g1,
+    gap-sleeve-g1, circle-40, -60 and -80 (add1 and add2), ellipse-60, limit-80, limit-campaign-30.
+  FAIL: circle-20-add1, "convergence before cap" (FIX-631). The older build fails the same check, and the 6195 printed lines
+    of the solve are equal on both. The group was then cut off at 60 min on both.
+  CUT OFF at 60 min without a failed check: circle-20-add2, ellipse-30, gap-sleeve-g0, limit-20, limit-40, limit-60,
+    stability-plug. They were not run to the end. Earlier limit-20 took 672 min and ellipse-30 173 min.
+  First try: eight groups at once with 8 engine threads each overloaded the PC, and shape-drop, split and others ran out of
+    time at 30 min. They then ran with one engine thread each (EVOLVER_THREAD_LIMIT=1000000000), except shape-drop, which ran
+    beside the older build: 1956/1956 on both. The Learn run was stopped by its 6 min limit right after the last check.
+
+PACKAGE: build-package/SurfaceEvolver-2.70a-win64-setup.exe, commit e9f4ced5, tree clean, 42533905 bytes, 214 files
+  installer   3fb71fe3ada5960046d5b81c553ecbe8f7646ac2728df275cf8f23d5cdc6c4de
+  manifest    ac59a1efce94a45adfa18733744f8daff48995bc0fc9d17c104072315093ea15
+  gui         9abd67be437677613b7a27f9c242e309e7d9dc1637b8d2be7d3f3e9ad3f7a1ab
+  mcp         99ebb22b99c62706b80351fec9b41ebd97192a2f360cd001ea9c93060fe69560
+  engine      5a270d70e0e68baf90ff23625ba17e1dc61d63c96cc029f05c7ef3ab1e373a1d
+  cli         1e9635ed00827b3528020b370701826c9cb7eaeda8ba272e35ea0120785ea63f
+  gui-unit    a1cadd0cafbc2853f5401802f8ed94e032c447a3ba70fcc59c9fa468b0c1c3dc   (not in the package)
+  Every staged file matches MANIFEST.sha256. The staged CLI of an earlier build of the same day, with the same hash, ran cube.fe.
+  NOT DONE: selftest.ps1. It installs and removes the application, and this PC has Surface Evolver installed.
+  NOT IN THE PACKAGE: CAD import. The OCCT files are not on this PC (-NoCad).
+  The main checkout's bin/ holds the same gui, gui-unit, mcp, engine and cli (cmp).
+
+OPEN LEDGER ENTRIES OF THE LEARN WORK (FIX-475 to FIX-512, and FIX-629 to FIX-631 from this task)
+  35 open:
+  FIX-475  tutorial-p5: the solved energy no longer matches the CLI reference
+  FIX-477  the help catalog's `how` text does not say how to reach a control in a dialog
+  FIX-478  cancelling the Rename preview can complete a target.changed step
+  FIX-479  Settings window category and search icons may keep the old theme's colour
+  FIX-480  Export STL can take seconds to read a small surface
+  FIX-481  Make it a Tube wall can clear the check and still leave the wall out of the model
+  FIX-482  The coach card cuts off "Reveal answer" on a step after a short help label
+  FIX-483  Mode colours stay on the film after Perturb puts it back
+  FIX-484  The Stability panel is wider than its dock
+  FIX-485  The volume of a body without a target is old after a run, and shown as current
+  FIX-486  Optimize with bound does nothing when only the scale mode would change
+  FIX-487  No fix guide is offered for an engine warning
+  FIX-488  Vertices slide along a Pinned edge and collapse the mesh in a long solve
+  FIX-489  Route crash-capture finds no crash evidence
+  FIX-491  A Try step that waits for a run does not count `g 5` typed in the console
+  FIX-492  Show target does not reveal a command on another Design ribbon tab
+  FIX-496  manual_lookup does not find the user guide sections that control help names
+  FIX-497  Help of the camera controls says they send view_matrix
+  FIX-498  Section plane help says turning it on sends clip_view on, but nothing is cut yet
+  FIX-499  ui_act cannot trigger an action that is only in a menu
+  FIX-500  makerTryOutcome cannot generalize a recorded command
+  FIX-501  learn-walk-evolve sometimes misses the refinement after Redo
+  FIX-502  ui_act cannot select the orbital gravity gradient radio button
+  FIX-503  Run sweep stays off after Study apply and asks to configure a sweep that is configured
+  FIX-504  The Sweep dialog and the regime map fields have no control help
+  FIX-506  recalc leaves an info_only quantity at its old value in the published state
+  FIX-507  a design does not generate when its own text uses a name of the generated text
+  FIX-508  opening a two-liquid design with a fine mesh holds up Design for about 35 seconds
+  FIX-509  a plug in a tube with sharp corners settles at a wrong shape, and liquid does not run along the corners
+  FIX-510  Design draws the running model inside a practice design that is a datafile
+  FIX-511  a tutorial walk can check a console step before the engine has done its work
+  FIX-512  `solve` crashes the engine when `linear_metric` is on
+  FIX-629  The method catalog and the g_symmetric check do not follow the engine speed work
+  FIX-630  sketch-tools: the curvature command is not available at QT_SCALE_FACTOR 2
+  FIX-631  channel-physics: circle-20-add1 reaches its step limit before it converges
+  Fixed: FIX-490, 493, 494, 495, 505. Closed: FIX-476.

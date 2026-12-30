@@ -123,6 +123,7 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
     auto copy=action("viewport.copy_image","Copy viewport image","copy");
     connect(copy,&QAction::triggered,&shell,&Shell::copyViewportImage);
     auto shot=action("viewport.screenshot","Save viewport image...","image");
+    viewport->addAction(shot);   // the coach can ring the viewport for this menu action
     connect(shot,&QAction::triggered,&shell,&Shell::chooseViewportImagePath);
     view->addSeparator();
     collapseAction=action("viewport.collapse","Collapse viewport controls","chevron-down");collapseAction->setCheckable(true);

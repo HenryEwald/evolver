@@ -3,7 +3,7 @@
 // scenario). A frameless child of the top-level window that shows one
 // catalog entry: title, id with command and shortcut, What it does, How it
 // works, When to use, Inputs and Related, and a footer with Open manual,
-// Copy command, Report broken and Ask agent. It only presents: it sends
+// Copy command, Report broken, Ask agent and Quick guide. It only presents: it sends
 // nothing to the engine and never presses the control it explains.
 //
 // Placement uses the coach's Tutorial::placeCard, so the card never covers
@@ -47,6 +47,9 @@ public:
     // Footer callbacks. Report broken is shown only while onReportBroken is
     // set; Ask agent only while onAskAgent is set.
     std::function<void(const QString &id)> onAskAgent, onReportBroken;
+    // D-297 Task 18: opens Learn at this control's quick guide, or at a tutorial
+    // that uses it (a lesson id). Neither is offered while it is not set.
+    std::function<void(const QString &id)> onLearn;
     // Opens the manual URL; the default is QDesktopServices::openUrl.
     // Verification replaces it so no browser starts.
     std::function<bool(const QString &url)> openUrl;
@@ -71,7 +74,7 @@ private:
     QScrollArea *scroll_ = nullptr;
     QWidget *body_ = nullptr;
     QVBoxLayout *bodyLayout_ = nullptr;
-    QPushButton *manual_ = nullptr, *copy_ = nullptr, *report_ = nullptr, *ask_ = nullptr;
+    QPushButton *manual_ = nullptr, *copy_ = nullptr, *report_ = nullptr, *ask_ = nullptr, *guide_ = nullptr;
 };
 
 } // namespace Help

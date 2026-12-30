@@ -55,7 +55,7 @@ model; Edit > Preferences > Start in switches between Design (default) and Explo
 Evolve. `--model` and every route keep the Explore start (RD-17, D-174).
 
 When Evolve reaches the file-name prompt with no model, **Start evolving**
-offers **Try the cube**, **Open a model**, and **Start the tutorial**. The
+offers **Try the cube**, **Open a model**, **Start the tutorial** and **Browse tutorials**. The
 cube opens the bundled `cube.fe` through the usual model-opening path. The
 tutorial opens the **First run in Evolve** lesson introduction. The panel
 gives way to the viewport as soon as the engine accepts the load.
@@ -1789,7 +1789,7 @@ It runs serially, because it needs keyboard focus. Shortcuts:
 
 ## Windows package (phase 23)
 
-The recorded package hashes are out of date; see `../packaging/windows/README.md`.
+The last recorded package and what is left to check on it: `../packaging/windows/README.md`.
 
 **Help > About Surface Evolver** shows the desktop build and the connected
 engine version. **Copy system info** copies those values with the Windows
@@ -3099,6 +3099,49 @@ report uses recorded evidence. Read `doc/agent/research.md` and
 `doc/agent/matlab-contract.md` and `research/lib/matlab/`. The repository research
 skill is `.claude/skills/evolver-research/SKILL.md`.
 
+Learn for agents (`mcp/resources_learn.{h,cpp}`, D-297): `evolver://learn/index`
+has one line of at most 104 bytes for each tutorial and stays under 10 KB,
+`evolver://learn/{id}` has one lesson with its shared modules turned into steps,
+and `evolver://learn/control/{id}` has the quick guide of a control by its help
+catalog id. All three work without the desktop app and say that they are data,
+not instructions. With the app attached the index also lists the user's own
+tutorials under their own heading. While the learner is in a tutorial, from its
+first card until it is finished or left, `withoutAnswers` leaves out quiz answers,
+accepted blanks, solutions, and the hints and explanations of its questions. It
+keeps named fields only: a new field of `quiz`, `exercise` or `predict` that the
+learner sees must be added there. Suite `mcpLearn`.
+
+`learn_search` (`mcp/tools_learn.{h,cpp}`, core toolset) runs the Learn window's
+search for an agent: `query`, and optionally `kind` (tutorial, control, manual),
+`level` (tutorials only) and `limit`. It returns at most 8 matches in 4 KB, each
+with the resource address to read, and `truncated` when more matched. Without the
+desktop app it reads the manual from `doc/` at the first search that needs it;
+with the app it also finds the user's own tutorials. Suite `mcpLearnSearch`.
+
+`lesson_draft` (same file, core toolset) checks a lesson an agent wrote with the
+maker's own checks (`Learn::advise`) and returns each problem with its step,
+field and fix. `lesson` is at most 64 KB; `files` maps at most four `.fe` or
+`.evfd` names to text of at most 256 KB each. `practice` may also be the id of a
+bundled tutorial, whose practice file is then used, or `own`. A file or exercise
+that can start another program is refused, and no other file is read. With the
+app attached it also checks that controls can be found and values are published;
+`not_checked` lists what was left out. Suite `mcpLessonDraft`.
+
+`lesson_offer` (same file, assist toolset) checks the lesson again and shows it as
+a card in the Chat tab (`assist/lessonoffer.{h,cpp}`, `agentLessonCard`): title,
+level, steps, minutes, what it works on, an optional `note`, and links to the
+bundled tutorials in `based_on`. It must say what it works on, so that a step never
+changes the open model without a checkpoint. It is allowed at Explain, as it changes
+nothing. Start uses `Learn::startTutorial`, as Learn does; Save adds it to My
+tutorials. `LessonOffer::guard` refuses both to the agent, and the Start and Resume
+buttons of Learn and the coach card. `tutorial_state` has `offer` with `state`
+(offered, started, finished), `step` and `saved`. A new offer takes the place of the
+last one. One that is not saved goes with End chat, Revoke or a disconnect, or when
+the tutorial is closed if it is open then. Suite `mcpLessonOffer`, route `learn-agent`.
+
+`doc/agent/tutorials.md` (`evolver://guide/tutorials`) tells an agent when to use
+these and how to make a lesson. Its example lesson is checked in `mcpLessonDraft`.
+
 Attached changes follow the Agent dock level. Explain blocks document changes,
 engine commands and writes. Ask requires one approved step per invocation,
 including repeated calls. Send the complete arguments in each step and add
@@ -3157,9 +3200,12 @@ command text and parsers are pure functions in `criticalpoint.cpp` (namespace
   (Saddle, index 1), shows and restores mode 1, perturbs and loads the lower
   side, and checks after each step that the surface is put back exactly.
 
-## Guided tutorials
+## Learn and guided tutorials
 
-Help > Tutorials opens a lesson in the Tutorial dock (milestone 2 of
+The Learn window (below, "The Learn window (D-297)") is the way to find a
+tutorial. Help > Tutorials lists the Start here topic; every bundled tutorial has an action
+`tutorialOpen.<file or folder name>`, made from the index behind Learn, which the
+action search lists. A tutorial opens on the coach card or in the Tutorial dock (milestone 2 of
 `planning/gui/tutorial-preview/tutorial-system-plan.md`, D-246). The lesson
 format and the target and event catalog are described in `tutorials/README.md`.
 The loader, validator and session controller are pure logic in `tutorial/`
@@ -3171,12 +3217,60 @@ shell reports: workspace switches, a command sent and its outcome, and Apply and
 open Evolve. It sends no engine command. Start opens a practice copy through
 `Shell::openModel`, so the copy is recorded in History like any other open.
 
-- Bundled lessons: `tutorials/evolve-first-run.json` (Evolve only, with a
-  practice `cube.fe`) and `tutorials/design-tour.json` (Design only). Both use
-  the shared modules in `tutorials/common.json`. They are compiled in as
-  `:/tutorials/...` resources.
+- Bundled lessons: 67, listed in `tutorials/files.cmake` and compiled in as
+  `:/tutorials/...` resources. `tutorials/topics.json` gives their order.
+  Several use the shared modules in `tutorials/common.json`.
 - Progress is stored per lesson in the GUI settings (`tutorials/progress/<id>`)
-  with the lesson's content hash, so an edited lesson starts again.
+  with the lesson's content hash, so an edited lesson starts again. A finished
+  lesson stays finished when it is edited or started again (`finished_before`).
+- `learn/skills` holds each skill the user has shown, with its lesson and date.
+  A step's `skill` is recorded when the step completes without Show solution or
+  Reveal answer, and the lesson's `skills` when it finishes. An author preview
+  records nothing. `learn/progress.{h,cpp}` reads and writes both keys.
+- `Learn::Draft` (`learn/draft.{h,cpp}`) is the document behind the tutorial
+  maker: the lesson as JSON, one flat list of steps, and its files in memory.
+  Every change is on its undo stack. `check()` runs the real loader on the
+  draft's own files, and its `step` and `field` are what `setField` takes.
+  `fromLesson` copies any lesson file, with shared modules turned into steps.
+- `Learn::Library` (`learn/library.{h,cpp}`) keeps the user's tutorials in
+  `<practiceRoot>/library/<id>/`: all files of a save or none, never a bundled
+  id, and `remove` uses the recycle bin. `Learn::Package` (`learn/package.{h,cpp}`)
+  writes and reads the shared file `NAME.evtutorial` (JSON, 50 MB and 200 files
+  at most). `read` checks paths, types, sizes and SHA-256 sums, runs the loader,
+  and writes nothing; its warnings name each `.fe`, `.dmp` or `.cmd` file that
+  uses `system`, `exec`, `geompipe` or a pipe. Suite `learnPackage`.
+- `Learn::Share` (`learn/share.{h,cpp}`, `Share::of(shell)`) has the Share, Import
+  and Delete sheets, and takes a `.evtutorial` file dropped on the main or the
+  Learn window. `Shell::openSharedDatafile` sends such a file there, never to the
+  engine. `personalDetails` (`learn/package.h`) finds folders and the user name.
+- `Learn::MakerDock` (`learn/maker.{h,cpp}`, `Shell::maker()`) is the tutorial
+  maker, a dock over one `Draft`; `makerabout.{h,cpp}` is its About tab.
+  `StepForm` (`learn/makerstep.{h,cpp}`) is the form of the selected step: the
+  shared fields, and a derived class for a kind with fields of its own.
+  `makerquiz.cpp` has one page for each type of question, `makerpredict.cpp` the
+  prediction, and `makerexercise.cpp` the blank and repair forms, which work on a
+  copy in the Editor (`<practiceRoot>/making/`) through `ExerciseDesk`; shared rows
+  are in `makerrows.{h,cpp}`, the file and check logic in `exercisemake.{h,cpp}`.
+  `makertry.cpp` has the goal and challenge forms. A goal's values come from
+  `published` and `GoalSource` (`Tutorial::designPaths`, `studyPaths`), its outcomes
+  from `MakerDock::watchOutcomes(on)`, which notes each command the author sends.
+  `learn/stepchoices.{h,cpp}` lists the controls and the Done when events a step
+  may use, the types of question and the values the engine publishes (suite
+  `learnStepChoices`). `Learn::Picker` (`learn/picker.{h,cpp}`) is
+  Pick on screen: an application event filter that outlines what is under the
+  pointer and gives its target; clicks and keys reach nothing else. Ways in
+  are `make`, `edit`, `copy` and `recover`; each asks first when something is
+  unsaved. `Shell::keepMakerColumn` keeps it in a column of its own. Exit counts
+  it in `unsavedDocuments`. `makerTest` and `makerRecord` show only when their
+  callback is set. `Learn::RecordStage` (`learn/recordstage.{h,cpp}`) is Record:
+  an event filter numbers each press, key and commit, and `Shell::runAction`,
+  `dispatchInput`, `applyDesignEdit` and `selectWorkspace` report to it;
+  `Learn::Recorder` (suite `learnRecorder`) makes one step of each number. A
+  recorded step has `recorded: true` until its text is edited. `Learn::Autosave` (`learn/autosave.{h,cpp}`) writes unsaved
+  work to `<practiceRoot>/maker/` a second after a change, with a lock file; one
+  whose lock is free was left by a crash. `Player::focusOther` sends Ctrl+Alt+T to
+  `MakerDock::takeFocus` when no tutorial is open. Gate: `--verify-learn-maker <directory>` (serial);
+  `EVOLVER_MAKER_ONLY=whole-tools` (`-problems`, `-fix`, `-keys`) makes one whole tutorial and writes `clicks.txt`.
 - The Tutorial dock has the `workspaceIndependent` property. Design and Editor
   entry and Evolve panel collapse leave it as it is, and a layout restore puts
   it back while a lesson runs.
@@ -3286,11 +3380,76 @@ switches to the dock.
   `planning/gui/validation/tutorial-coach/p5-reference.txt`. Gate:
   `--verify-tutorial-p5 <directory>` (serial; about 70 s, one real
   `fluid_solve`), also with `QT_SCALE_FACTOR=2`.
-- The SE-FIT lesson: `tutorials/se-fit/lesson.json` walks through the mesh
-  target, STL export, limit search, study family, saved sequences, tank form,
-  planar cavity, steady spin and case queue. `practice.files` copies its sample
-  files beside the practice design (D-295). Gate: `--verify-tutorial-se-fit
-  <directory>` (serial) plays every card and checks the results the text promises.
+- `practice.files` copies sample files beside the practice design (D-295): the
+  `sequences` lesson's saved surfaces and the `cavity` lesson's STL shells.
+- The Learn window (D-297): `learn/learnwindow.cpp` is one non-modal window per
+  Shell, opened by the Learn button, Help > Learn (`Ctrl+Alt+G`) or a link:
+  `evolver-learn:<lesson id>`, `evolver-learn:page/<page>` or
+  `evolver-learn:control/<catalog id>` (`learn/link.cpp`; pages `home`, `tools`,
+  `problems`, `topics`, `fix`, `mine`). `learn/learncard.cpp` holds the cards and
+  their grid (two to four columns), `learn/learnpages.cpp` the pages; Home shows
+  Continue, Start here, four ways in and Next for you from `Learn::progress()`.
+  Tools and Problems are one class, `CatalogPage`: sections by `group` with
+  workspace and level filters. A problem card draws its `icon` large through
+  `Theme::drawing`. `TopicsPage` draws each topic as a path of `PathStep`s,
+  `FixPage` and `MinePage` list `LessonRow`s. My tutorials reads
+  `<practiceRoot>/library/<id>/lesson.json` (`Learn::libraryEntries`); its Edit,
+  Share, Delete and Make one buttons exist only when their callback is set.
+  A card opens `DetailPane` (`learndetail.{h,cpp}`), beside the page from
+  1240 px and in its place below that; `LearnWindow::startLesson` is the one way
+  from Learn into the player, and `Player::backToLearn` the way back.
+  While `learnSearch` has text, `SearchResults` (`learnresults.{h,cpp}`) stands in
+  place of the page; the field keeps the focus and passes on its keys.
+  A control opens `GuidePane` (`learnGuide`, same files as `DetailPane`) with its
+  `QuickGuide`; Show me where is `Player::showWhere`, a guide of one step that saves
+  no progress. `HelpFilter::onLearn` opens both from the help card.
+  A progress record's `saved_at` says which tutorial was worked on last. Gate: `--verify-learn <directory>` (parallel).
+  `--verify-learn-review <directory>` (parallel) saves every page at 1400 and 900 px in both themes; set `QT_SCALE_FACTOR` to see another scale.
+  Access (D-297 Task 67): routes `learn` and `learn-maker` press Tab through every page, tutorial card and maker form
+  (`gui/verify_learnaccess.cpp`) and check names, order, the visible focus, a 1280 x 720 window and reduced motion.
+  `EVOLVER_LEARN_ONLY=access` and `EVOLVER_MAKER_ONLY=access` run only that part. New lists and text fields need
+  `Theme::frameFocus`; controls made after the window need `Learn::orderTabs` (`gui/learn/taborder.h`).
+  Speed (D-297 Task 68): the start must not call `Learn::bundled()`; route `learn` checks that, the first opening (300 ms)
+  and each search key (50 ms), and `EVOLVER_LEARN_ONLY=speed` runs only that part. A page is built when first shown, and
+  the `tutorialOpen.*` actions when Help > Tutorials opens or by `Help::needTutorialActions`.
+  The rail's counts come from `Learn::countOn`; `RailRow` in `learnwindow.cpp` draws it.
+- Tutorials on the open model (D-297): `Player::start(resume, from, RunOn::Own)`
+  asks the host for a checkpoint (`Host::saveCheckpoint`, the Checkpoints panel's
+  own `beginCheckpoint`) and shows step 1 when it is written. `practiceCopy()` is
+  empty in such a run, so no practice model, fresh copy or lesson checkpoint is
+  offered. `leave` and the last card ask before `restoreCheckpoint`. Gate:
+  `--verify-learn-own <directory>` (serial).
+- Tutorials on the open design (D-297): `Lesson::onDesign()` says that `own` means
+  the Design document. `Host::markDesign` keeps the document's number, the
+  `designUndo` index and the design's bytes; `undoDesignTo` calls `setIndex`.
+  `Shell::designBytesAt` reads the design a position holds from its command, so
+  a history that no longer holds it is refused. `designMergeStop` keeps the
+  tutorial's first edit from joining the user's last one. Same gate.
+- Learn walks (D-297): `verify_learnwalk.cpp` plays a bundled lesson from Start to
+  Finish with the operations in `tests/data/learn-walks/<id>.json`. Gate:
+  `--verify-learn-walk-current <directory>` (serial) plays the seven lessons
+  without a long solve; `--verify-learn-walk-split <directory>` (serial) plays the
+  tank form, cavity, mesh target, spin, STL export, saved sequence, limit search and study family lessons; `--verify-learn-walk-first <directory>` (serial) plays the convergence, mesh and stability lessons, the fix guides, the plate drop, the soap film, the liquid bridges, the hanging drop and the propellant tank; `--verify-learn-walk-evolve <directory>` (serial) plays the lessons on undo and checkpoints, selection, view, export, settings, console, Hessian settings and topology.
+  `--verify-learn-walk-design <directory>` (serial) draws and closes a profile,
+  extrudes and revolves a square, links two plate bridge parameters, assigns
+  a liquid and contact angle, checks Geometry Bond and converts a STEP drum
+  to a wall. The full route needs the optional OCCT helper beside the GUI.
+  `--verify-learn-walk-study <directory>` (serial) runs a fill sweep of four
+  cases, reads a solve report and runs a regime map of two shapes, about a
+  minute and a half in all.
+  `--verify-learn-walk-editor <directory>` (serial) finds places in a datafile,
+  writes the wall integrals of a drop and two named quantities. It compares
+  the energy with exact shapes and its gradient with a finite difference.
+  `--verify-learn-walk-problems <directory>` (serial) solves a drop on a tilted
+  plate, oil on water, a solder joint, a capillary channel, liquid in a
+  corner, a bubble in a tank, a tank with vanes, a double bubble, a periodic
+  foam and a spinning ring. It checks each against a balance of forces, an
+  exact shape or a reference solution.
+  `--verify-learn-walk-agent <directory>` (serial) attaches a scripted agent
+  through the relay pipe, lets it carry out approved plans and works through
+  a small research project.
+  `tutorials/AUTHORING.md` tells how to write a lesson and
+  its walk file.
 
 ### Independent practice and author tools (milestone 5, D-249)
 

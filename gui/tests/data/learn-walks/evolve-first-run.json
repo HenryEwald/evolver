@@ -1,0 +1,13 @@
+{
+  "lesson": "evolve-first-run",
+  "steps": {
+    "evolve.iterate/step": {
+      "do": [{"act": "evolve.step"}],
+      "expect": {"total_energy": {"below": 6}, "bodies[1].volume": {"equals": 1, "tolerance": 0.001}}
+    },
+    "evolve.iterate/run": {
+      "do": [{"act": "evolve.run"}],
+      "expect": {"total_energy": {"below": 5.5}}
+    }
+  }
+}

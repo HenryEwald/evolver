@@ -2,6 +2,7 @@
 #include "about.h"
 #include "engine.h"
 #include "shell.h"
+#include "verify_learnwalk.h"
 #include <QCoreApplication>
 #include <QPointer>
 #include <QTimer>

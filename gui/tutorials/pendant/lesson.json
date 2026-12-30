@@ -1,0 +1,291 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "pendant",
+  "title": "Hanging drop and when it falls",
+  "summary": "Raise the load on a hanging drop, watch its lowest eigenvalue, and bracket the load it cannot carry.",
+  "objective": "Bracket the load at which a hanging drop has no stable shape, with evidence that is more than a failed solve.",
+  "requires": "Start opens a practice design with a hanging drop. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Apply and open Evolve.",
+  "result": "A bracket for the largest Bond number, with a stable drop below it and a falling one above it.",
+  "category": "problem",
+  "group": "Drops",
+  "icon": "ev-problem-pendant",
+  "level": "intermediate",
+  "minutes": 14,
+  "skills": [
+    "bracket-load",
+    "judge-failed-solve"
+  ],
+  "tools": [
+    "design.applyOpenEvolve",
+    "evolve.consoleInput",
+    "evolve.stabilityClassify"
+  ],
+  "prerequisites": [
+    "sessile",
+    "stability"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "design": "hanging.evfd"
+  },
+  "modules": [
+    "apply",
+    "rim",
+    "solve",
+    "short",
+    "settle",
+    "closer",
+    "past",
+    "verdict",
+    "recap"
+  ],
+  "library": {
+    "apply": {
+      "workspace": "Design",
+      "kind": "action",
+      "title": "Load the hanging drop",
+      "text": "This drop of volume 2 hangs from a round rim of radius 1 on the underside of a plate. Gravity pulls it away from the plate, with Bond number 2. Choose Apply and open Evolve.",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "The engine holds the drop and its rim."
+    },
+    "rim": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Hold the rim still",
+      "text": "The rim keeps its vertices on a circle, but they can still slide along it and bunch up during a long run. Type this line in the console and press Enter to fix them:\n\nfix vertex where on_boundary 1; fix edge where on_boundary 1",
+      "target": "evolve.consoleInput",
+      "solution": "fix vertex where on_boundary 1; fix edge where on_boundary 1",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you."
+      ],
+      "manual": {
+        "page": "commands.htm#fix",
+        "label": "the fix command"
+      },
+      "try": {
+        "goal": "A rim that cannot move.",
+        "criteria": [
+          {
+            "label": "Rim fixed",
+            "event": "engine.commandSucceeded",
+            "command": "fix\\s+vert\\w*\\s+where\\s+on_boundary\\s+1\\s*;\\s*fix\\s+edges?\\s+where\\s+on_boundary\\s+1",
+            "wrong": "The line has not run on this step yet. Type all of it: it fixes the vertices and the edges of the rim."
+          }
+        ]
+      },
+      "success": "The rim is fixed. Vertices that a refinement adds to it will be fixed too."
+    },
+    "solve": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "A drop that hangs",
+      "text": "Type this line in the console. It solves the drop and keeps how far it hangs below the plate:\n\nfluid_solve; drop_length := -min(vertex, z)\n\nThen choose Analysis > Classify point.",
+      "target": "evolve.consoleInput",
+      "solution": "fluid_solve; drop_length := -min(vertex, z)",
+      "hints": [
+        "Show me types the line for you. The solve takes a few seconds.",
+        "Analysis is in the menu bar. Classify point opens the Stability panel and tests the surface."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#stability",
+        "label": "User guide: Stability tools"
+      },
+      "try": {
+        "goal": "A solved drop at Bond number 2 and a verdict on it.",
+        "criteria": [
+          {
+            "label": "Length",
+            "value": "parameters[drop_length].value",
+            "equals": 1.1364,
+            "tolerance": 0.02,
+            "wrong": "The drop is {value} long; at Bond number 2 it should be close to 1.136. Type the whole line, so that the length is measured after the solve.",
+            "source": "Numerical integration of the axisymmetric Young-Laplace equation for V = 2 on a rim of radius 1, Bo = 2"
+          },
+          {
+            "label": "Verdict of Classify point",
+            "value": "design:stability.verdict",
+            "text": "minimum",
+            "wrong": "The verdict reads {value}. Choose Analysis > Classify point after the solve."
+          }
+        ]
+      },
+      "success": "A minimum, {value:parameters[drop_length].value|4} long. Integrating the equation of a round drop gives 1.136. The lowest eigenvalue is {value:design:stability.lowest|3}: remember it, because it tells how strongly the drop resists the push that moves it most easily."
+    },
+    "short": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "A solve that fails",
+      "text": "Raise the load and give the drop only 20 iterations. Type this line, then choose Classify point again:\n\nbond_Liquid := 3; g 20",
+      "target": "evolve.consoleInput",
+      "solution": "bond_Liquid := 3; g 20",
+      "manual": {
+        "page": "../gui/user-guide.html#stability",
+        "label": "User guide: Stability tools"
+      },
+      "hints": [
+        "Classify point is in the Stability panel, which is still open."
+      ],
+      "try": {
+        "goal": "A short run at Bond number 3 and a verdict on it.",
+        "criteria": [
+          {
+            "label": "Bond number",
+            "value": "parameters[bond_Liquid].value",
+            "equals": 3,
+            "tolerance": 1e-09,
+            "wrong": "The Bond number is {value}. Type bond_Liquid := 3; g 20 in the console."
+          },
+          {
+            "label": "Verdict of Classify point",
+            "value": "design:stability.verdict",
+            "text": "not critical",
+            "wrong": "The verdict reads {value}. Classify the drop after the short run and before any other step."
+          }
+        ]
+      },
+      "success": "Not a critical point: this solve did not reach a shape in balance. That alone does not prove that there is none, or that the drop falls."
+    },
+    "settle": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "The same load, solved properly",
+      "text": "Leave the Bond number at 3. Type this line; each Hessian step goes almost straight to the balance. Then choose Classify point:\n\nhessian; hessian; hessian; hessian; hessian",
+      "target": "evolve.consoleInput",
+      "solution": "hessian; hessian; hessian; hessian; hessian",
+      "manual": {
+        "page": "../gui/user-guide.html#stability",
+        "label": "User guide: Stability tools"
+      },
+      "hints": [
+        "Show me types the line for you.",
+        "Classify point is in the Stability panel, which is still open."
+      ],
+      "try": {
+        "goal": "A verdict on the settled drop at Bond number 3.",
+        "criteria": [
+          {
+            "label": "Bond number",
+            "value": "parameters[bond_Liquid].value",
+            "equals": 3,
+            "tolerance": 1e-09,
+            "wrong": "The Bond number is {value}. Type bond_Liquid := 3 in the console."
+          },
+          {
+            "label": "Verdict of Classify point",
+            "value": "design:stability.verdict",
+            "text": "minimum",
+            "wrong": "The verdict reads {value}. Type hessian until the energy stops changing, then classify again."
+          }
+        ]
+      },
+      "success": "The drop hangs at this load after all: a minimum, with a lowest eigenvalue of {value:design:stability.lowest|3}. The short run had only stopped too early."
+    },
+    "closer": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "A little more load",
+      "text": "Raise the load slightly and settle the drop the same way. Type this line, then choose Classify point:\n\nbond_Liquid := 3.1; hessian; hessian; hessian; hessian; hessian",
+      "target": "evolve.consoleInput",
+      "solution": "bond_Liquid := 3.1; hessian; hessian; hessian; hessian; hessian",
+      "manual": {
+        "page": "../gui/user-guide.html#stability",
+        "label": "User guide: Stability tools"
+      },
+      "hints": [
+        "This is the same work as in the last step, at a slightly larger load."
+      ],
+      "try": {
+        "goal": "A verdict on the settled drop at Bond number 3.1.",
+        "criteria": [
+          {
+            "label": "Bond number",
+            "value": "parameters[bond_Liquid].value",
+            "equals": 3.1,
+            "tolerance": 1e-09,
+            "wrong": "The Bond number is {value}. Type bond_Liquid := 3.1 in the console."
+          },
+          {
+            "label": "Verdict of Classify point",
+            "value": "design:stability.verdict",
+            "text": "minimum",
+            "wrong": "The verdict reads {value}. Type hessian until the energy stops changing, then classify again."
+          }
+        ]
+      },
+      "success": "Still a minimum, but the lowest eigenvalue is down to {value:design:stability.lowest|3}. A small step in load took away a large part of it. A stable shape ends where this number reaches zero, so the limit is near."
+    },
+    "past": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Go past the limit",
+      "text": "Type this line and watch the drop. It raises the load to 3.5, runs 700 iterations and measures the length:\n\nbond_Liquid := 3.5; g 700; drop_length := -min(vertex, z)",
+      "target": "evolve.consoleInput",
+      "solution": "bond_Liquid := 3.5; g 700; drop_length := -min(vertex, z)",
+      "hints": [
+        "The run takes several seconds. If the drop leaves the view, fit the view with the buttons below it.",
+        "Show me types the line for you."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#acceleration",
+        "label": "User guide: Acceleration"
+      },
+      "try": {
+        "goal": "A drop that keeps getting longer.",
+        "criteria": [
+          {
+            "label": "Bond number",
+            "value": "parameters[bond_Liquid].value",
+            "equals": 3.5,
+            "tolerance": 1e-09,
+            "wrong": "The Bond number is {value}. Type the whole line."
+          },
+          {
+            "label": "Length",
+            "value": "parameters[drop_length].value",
+            "above": 2,
+            "wrong": "The drop is {value} long, so it has not run away yet. Type g 200; drop_length := -min(vertex, z) to go on."
+          }
+        ]
+      },
+      "success": "The drop is {value:parameters[drop_length].value|3} long and a neck has formed. The energy keeps falling and each iteration moves the drop faster, so more iterations will not settle it."
+    },
+    "verdict": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Your bracket",
+      "text": "You have a stable drop at Bond number 3.1 and a drop that runs away at 3.5.",
+      "quiz": {
+        "type": "single",
+        "question": "Which report is backed by what you did?",
+        "choices": [
+          {
+            "text": "The largest load lies between 3.1 and 3.5: stable below, with a falling lowest eigenvalue, and running away above.",
+            "correct": true
+          },
+          {
+            "text": "The largest load is 3.5, because the solve failed there.",
+            "feedback": "The drop fails somewhere below 3.5. The runs say between which loads, not at which one."
+          },
+          {
+            "text": "The largest load is below 3, because the first run at 3 failed.",
+            "feedback": "That run only stopped too early. The settled drop at 3 was a minimum."
+          }
+        ],
+        "explanation": "Integrating the equation of a round drop puts the limit at 3.109, inside the bracket and close to its lower end. That is where the eigenvalue pointed."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Evidence for a limit",
+      "text": "You bracketed the load that a hanging drop can carry. A failed solve is a reason to look closer. The evidence is a settled drop whose lowest eigenvalue falls towards zero on one side, and a shape that runs away on the other. Next, Reach a limit does such a search by itself in Design."
+    }
+  }
+}

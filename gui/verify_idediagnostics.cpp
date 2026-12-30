@@ -243,7 +243,8 @@ int verifyIdeDiagnostics(Shell &shell,Engine &active,const QString &directory)
             shown=true;
         };
         QTest::keyClick(ed,Qt::Key_Period,Qt::ControlModifier);
-        check(shown && titles.size()==2 && titles[0].endsWith(broken.fixes.value(0).first) && titles[1].endsWith("Reverse the whole loop"),
+        // The line has two problems. The engine's error comes first: Learn has a guide for it.
+        check(shown && titles.size()==3 && titles[0]=="Fix guide" && titles[1].endsWith(broken.fixes.value(0).first) && titles[2].endsWith("Reverse the whole loop"),
               "Ctrl+. lists card D's fixes: "+titles.join(" | "));
         ws->showMenu=nullptr;
     }

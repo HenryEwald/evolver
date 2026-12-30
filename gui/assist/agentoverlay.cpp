@@ -1,16 +1,14 @@
 #include "assist/agentoverlay.h"
 #include "help/controlhelp.h"
+#include "help/controllocator.h"
 #include "ide/feeditor.h"
 #include "theme.h"
 #include "tutorial/coach.h"
-#include <QAbstractButton>
 #include <QAction>
 #include <QDockWidget>
 #include <QHash>
 #include <QSet>
 #include <QMenu>
-#include <QStackedWidget>
-#include <QTabWidget>
 #include <QToolBar>
 #include <QToolButton>
 #include <Qsci/qsciscintillabase.h>
@@ -20,36 +18,6 @@ namespace Assist {
 namespace {
 
 constexpr int RefreshMs = 200;
-
-QString capitalised(const QString &s)
-{
-    return s.isEmpty() ? s : s.left(1).toUpper() + s.mid(1);
-}
-
-// Whether the control shows on screen: visible, in its window, with some of
-// it not covered (a control in a hidden dock tab is visible but unexposed).
-bool exposedIn(QWidget *c)
-{
-    return c && c->isVisible() && !c->visibleRegion().isEmpty();
-}
-
-QRect windowRect(QWidget *c)
-{
-    const QRect visible = c->visibleRegion().boundingRect();
-    if (visible.isEmpty()) return QRect();
-    const QRect r(c->mapTo(c->window(), visible.topLeft()), visible.size());
-    return r.intersected(c->window()->rect());
-}
-
-bool matchesAction(QAction *a, const QString &object)
-{
-    if (!a) return false;
-    const QString name = a->objectName();
-    if (name == object || name == "action_" + object) return true;
-    for (const char *key : {"navigationId", "contextId"})
-        if (a->property(key).toString() == object) return true;
-    return false;
-}
 
 } // namespace
 
@@ -72,59 +40,6 @@ QString AgentOverlay::title(const QString &id) const
     return id.section(':', 1);
 }
 
-QWidget *AgentOverlay::findControl(const QString &object, bool *exposed) const
-{
-    // As the help filter resolves a widget, in reverse: the object name,
-    // then a tool button's action, then any widget showing the action. An
-    // exposed match wins over one in a covered dock tab or hidden panel.
-    QWidget *fallback = nullptr;
-    auto consider = [&](QWidget *c) {
-        if (exposedIn(c)) return true;
-        if (!fallback) fallback = c;
-        return false;
-    };
-    QWidget *w = host_.window;
-    if (!w) return nullptr;
-    *exposed = true;
-    if (auto *c=Tutorial::Coach::namedTarget(w,object,false,&fallback)) return c;
-    // FIX-068: a generated-id field names its catalog object in a property.
-    for (auto *c : w->findChildren<QWidget *>())
-        if (c->property(Help::HelpObjectProperty).toString() == object && consider(c)) return c;
-    for (auto *b : w->findChildren<QToolButton *>())
-        if (matchesAction(b->defaultAction(), object) && consider(b)) return b;
-    for (auto *a : w->findChildren<QAction *>()) {
-        if (!matchesAction(a, object)) continue;
-        for (auto *o : a->associatedObjects()) {
-            QWidget *c = nullptr;
-            if (auto *bar = qobject_cast<QToolBar *>(o)) c = bar->widgetForAction(a);
-            else if (auto *ow = qobject_cast<QWidget *>(o); ow && !qobject_cast<QMenu *>(ow)) c = ow;
-            if (c && consider(c)) return c;
-        }
-    }
-    *exposed = false;
-    return fallback;
-}
-
-QString AgentOverlay::whereOf(QWidget *widget, const QString &workspace) const
-{
-    // Outermost first: the workspace, then each dock and tab the control is in.
-    QStringList parts;
-    for (QWidget *w = widget; w && w != host_.window; w = w->parentWidget()) {
-        if (auto *dock = qobject_cast<QDockWidget *>(w)) {
-            if (!dock->windowTitle().isEmpty()) parts.prepend(dock->windowTitle());
-        } else if (auto *stack = qobject_cast<QStackedWidget *>(w->parentWidget())) {
-            if (auto *tabs = qobject_cast<QTabWidget *>(stack->parentWidget())) {
-                const int i = tabs->indexOf(w);
-                if (i >= 0 && !tabs->tabText(i).isEmpty()) parts.prepend(QString(tabs->tabText(i)).remove('&'));
-            }
-        }
-        if (w->isWindow() && w != host_.window && !w->windowTitle().isEmpty() && !qobject_cast<QDockWidget *>(w))
-            parts.prepend(w->windowTitle());
-    }
-    if (workspace != "global" && !workspace.isEmpty()) parts.prepend(capitalised(workspace));
-    return parts.join(" > ");
-}
-
 AgentOverlay::Resolved AgentOverlay::resolveInspector(const QString &key) const
 {
     // As a lesson's evolve.inspector:KEY: a row by its caption ("Total
@@ -135,15 +50,15 @@ AgentOverlay::Resolved AgentOverlay::resolveInspector(const QString &key) const
     QWidget *fallback = nullptr;
     for (auto *c : root->findChildren<QWidget *>()) {
         if (!Tutorial::Coach::inspectorTarget(c,key)) continue;
-        if (exposedIn(c)) {
+        if (Help::exposed(c)) {
             r.widget = c;
             break;
         }
         if (!fallback) fallback = c;
     }
     if (!r.widget) r.widget = fallback;
-    r.where = r.widget ? whereOf(r.widget, "evolve") : QString("Evolve > Inspector");
-    if (r.widget && exposedIn(r.widget)) r.rect = windowRect(r.widget);
+    r.where = r.widget ? Help::whereOf(host_.window, r.widget, "evolve") : QString("Evolve > Inspector");
+    if (r.widget && Help::exposed(r.widget)) r.rect = Help::exposedRect(r.widget);
     r.visible = !r.rect.isEmpty();
     return r;
 }
@@ -160,7 +75,7 @@ AgentOverlay::Resolved AgentOverlay::resolveEditorRange(const QString &range) co
     if (!editor || !okFrom || !okTo || from < 1 || to < from) return r;
     auto *vp = editor->viewport();
     r.widget = vp;
-    if (!exposedIn(vp)) return r;
+    if (!Help::exposed(vp)) return r;
     const long lines = editor->SendScintilla(QsciScintillaBase::SCI_GETLINECOUNT);
     if (from > lines) return r;
     // Recomputed on every refresh, so the box follows scrolling, wrapping
@@ -195,22 +110,19 @@ AgentOverlay::Resolved AgentOverlay::resolve(const QString &id) const
         }
         return r;
     }
-    const auto *e = Help::find(id);
-    if (!e) return r;
-    bool exposed = false;
-    QWidget *c = findControl(e->object, &exposed);
-    r.widget = c;
-    r.where = c ? whereOf(c, e->workspace) : capitalised(e->workspace == "global" ? QString() : e->workspace);
-    if (c && exposed) r.rect = windowRect(c);
-    r.visible = !r.rect.isEmpty();
+    const Help::Located found = Help::locate(host_.window, QString(), id);
+    r.widget = found.widget;
+    r.rect = found.rect;
+    r.where = found.where;
+    r.visible = found.visible;
     return r;
 }
 
 QList<QPair<const Help::Entry *, AgentOverlay::Resolved>> AgentOverlay::exposedEntries(const QString &workspace) const
 {
     // Index the exposed widgets once, by object name and by the names
-    // matchesAction accepts for the action a widget shows, then look each
-    // entry's object up in the same order as findControl.
+    // Help::findControl accepts for the action a widget shows, then look each
+    // entry's object up in the same order as Help::findControl.
     QList<QPair<const Help::Entry *, Resolved>> out;
     QWidget *w = host_.window;
     if (!w) return out;
@@ -223,7 +135,7 @@ QList<QPair<const Help::Entry *, AgentOverlay::Resolved>> AgentOverlay::exposedE
             if (!k.isEmpty() && !byAction.contains(k)) byAction.insert(k, c);
     };
     for (auto *c : w->findChildren<QWidget *>()) {
-        if (!exposedIn(c)) continue;
+        if (!Help::exposed(c)) continue;
         if (!c->objectName().isEmpty() && !byName.contains(c->objectName())) byName.insert(c->objectName(), c);
         // FIX-068: the first exposed field of a generated-id family stands for it.
         const QString help = c->property(Help::HelpObjectProperty).toString();
@@ -235,7 +147,7 @@ QList<QPair<const Help::Entry *, AgentOverlay::Resolved>> AgentOverlay::exposedE
             QWidget *c = nullptr;
             if (auto *bar = qobject_cast<QToolBar *>(o)) c = bar->widgetForAction(a);
             else if (auto *ow = qobject_cast<QWidget *>(o); ow && !qobject_cast<QMenu *>(ow)) c = ow;
-            if (c && exposedIn(c)) addAction(a, c);
+            if (c && Help::exposed(c)) addAction(a, c);
         }
     QSet<QWidget *> seen;
     for (const auto &e : Help::catalog()) {
@@ -246,8 +158,8 @@ QList<QPair<const Help::Entry *, AgentOverlay::Resolved>> AgentOverlay::exposedE
         seen.insert(c);
         Resolved r;
         r.widget = c;
-        r.rect = windowRect(c);
-        r.where = whereOf(c, e.workspace);
+        r.rect = Help::exposedRect(c);
+        r.where = Help::whereOf(host_.window, c, e.workspace);
         r.visible = !r.rect.isEmpty();
         if (r.visible) out.append({&e, r});
     }

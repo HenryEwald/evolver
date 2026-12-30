@@ -1,0 +1,274 @@
+{
+ "format_version": 3,
+ "kind": "evolver-tutorial",
+ "id": "constraints",
+ "title": "Write constraints and energy integrals",
+ "summary": "Give a wall its energy and its volume without drawing it.",
+ "objective": "Write the energy and content integrands of a constraint and check them against a known drop.",
+ "requires": "Start opens a practice datafile in the Editor. A later step applies it, which replaces the live model.",
+ "result": "A drop on a raised plane that agrees with the spherical cap at two contact angles.",
+ "category": "tool",
+ "group": "Physics by hand",
+ "icon": "file-code",
+ "level": "advanced",
+ "minutes": 15,
+ "skills": [
+  "write-wall-integrals"
+ ],
+ "tools": [
+  "editor.applyOpenEvolve",
+  "editor.ribbon_editor_constraint"
+ ],
+ "prerequisites": [
+  "editor-first-datafile"
+ ],
+ "modules": [
+  "wall",
+  "round",
+  "integrands",
+  "apply",
+  "cap",
+  "ninety",
+  "recap"
+ ],
+ "library": {
+  "wall": {
+   "kind": "quiz",
+   "workspace": "Editor",
+   "title": "What the wall costs",
+   "text": "A drop sits on a plane. The surface has tension 1, and each unit of wet plane has the energy −cos θ, where θ is the contact angle inside the liquid.",
+   "hints": [
+    "cos 60° is one half."
+   ],
+   "manual": {
+    "page": "constrnt.htm#level set constraints",
+    "label": "level set constraints"
+   },
+   "quiz": {
+    "type": "numeric",
+    "question": "What is the energy of one unit of wet plane at 60°?",
+    "answer": -0.5,
+    "tolerance": 0.001,
+    "feedback": [
+     {
+      "value": 0.5,
+      "text": "Mind the sign. Below 90° the liquid gains by wetting the plane."
+     }
+    ],
+    "explanation": "It is −0.5, so the drop spreads until the longer surface costs as much as the plane gives."
+   }
+  },
+  "round": {
+   "kind": "quiz",
+   "workspace": "Editor",
+   "title": "Turn an area into a line",
+   "text": "The wet plane needs no facets. By Green's theorem an integral along the contact line gives its area. The contact line runs counter-clockwise seen from above, here round a unit square centred on the origin.",
+   "hints": [
+    "The side at the front, y = −1/2, runs to the right: dx is positive there. The side at the back, y = 1/2, runs to the left.",
+    "Front: −y dx gives 1/2 times 1. Back: −1/2 times −1. The other two sides have no dx."
+   ],
+   "manual": {
+    "page": "constrnt.htm#level set constraints",
+    "label": "energy and content"
+   },
+   "quiz": {
+    "type": "single",
+    "question": "Which integral round the square gives its area, 1?",
+    "choices": [
+     {
+      "text": "∮ −y dx",
+      "correct": true
+     },
+     {
+      "text": "∮ y dx",
+      "feedback": "This gives −1. Try the front side: y is negative and dx is positive."
+     },
+     {
+      "text": "∮ dx",
+      "feedback": "On a closed line dx adds up to 0."
+     }
+    ],
+    "explanation": "Front and back give 1/2 each. In a constraint the first component is multiplied by dx, the second by dy, the third by dz."
+   }
+  },
+  "integrands": {
+   "kind": "blank",
+   "workspace": "Editor",
+   "target": "editor.problems",
+   "card": {
+    "placement": "above"
+   },
+   "complete": "exercise.passed",
+   "title": "Write both integrands",
+   "text": "Complete e1, so that the line integral is WALLT times the wet area. Then complete c1: the faces count the volume from z = 0, so the content must take away the slab below the drop, plane times the wet area. Choose Check answer.",
+   "annotations": [
+    {
+     "target": "blank:energy",
+     "label": "Energy",
+     "text": "The wet plane, by area."
+    },
+    {
+     "target": "blank:content",
+     "label": "Content",
+     "text": "The slab from z = 0 to the plane."
+    }
+   ],
+   "hints": [
+    "−y in the first component gives the area. Multiply it by what one unit of area is worth.",
+    "For the energy one unit is worth WALLT. For the volume it is worth −plane."
+   ],
+   "manual": {
+    "page": "constrnt.htm#level set constraints",
+    "label": "energy and content"
+   },
+   "exercise": {
+    "document": "fixtures/wall-integrals.fe",
+    "explanation": "The engine measured 4.5 for the energy and 1 for the volume, so any spelling with the same value passes.",
+    "blanks": [
+     {
+      "id": "energy",
+      "label": "Energy integrand e1",
+      "check": {
+       "type": "engine"
+      },
+      "feedback": [
+       {
+        "answer": "WALLT*y",
+        "text": "The sign is wrong: y dx gives minus the area."
+       },
+       {
+        "answer": "WALLT",
+        "text": "A constant times dx adds up to 0 on a closed line. The integrand needs y."
+       }
+      ],
+      "solution": "-WALLT*y"
+     },
+     {
+      "id": "content",
+      "label": "Content integrand c1",
+      "check": {
+       "type": "engine"
+      },
+      "feedback": [
+       {
+        "answer": "-plane*y",
+        "text": "This adds the slab instead of taking it away."
+       },
+       {
+        "answer": "-plane",
+        "text": "A constant times dx adds up to 0 on a closed line. The integrand needs y."
+       }
+      ],
+      "solution": "plane*y"
+     }
+    ],
+    "engine": [
+     {
+      "value": "total_energy",
+      "equals": 4.5,
+      "tolerance": 1e-09,
+      "blank": "energy",
+      "wrong": "The engine reads a total energy of {value}. The five faces of the cube have 5, and the wet square adds WALLT times 1, so it must be 4.5."
+     },
+     {
+      "value": "bodies[1].volume",
+      "equals": 1,
+      "tolerance": 1e-09,
+      "blank": "content",
+      "wrong": "The engine reads a volume of {value}. The cube holds 1."
+     }
+    ]
+   },
+   "success": "Without the content the engine would have read a volume of 1.5 and squeezed the drop to correct it."
+  },
+  "apply": {
+   "kind": "action",
+   "workspace": "Editor",
+   "target": "editor.applyOpenEvolve",
+   "complete": "evolve.appliedPracticeShown",
+   "title": "Load your datafile",
+   "text": "Choose Apply and open Evolve. This replaces the live model with your file.",
+   "success": "The bottom of the cube is open. Your two integrals stand in for it."
+  },
+  "cap": {
+   "kind": "try",
+   "workspace": "Evolve",
+   "target": "control:evolve.consoleInput",
+   "text": "Without gravity the drop must become a part of a sphere. In Console, send r; g 5 three times, then solve.",
+   "title": "Solve and compare with a sphere",
+   "hints": [
+    "r refines the mesh, g 5 takes five iterations, and solve goes on to the balance.",
+    "If the energy is a little high, send g 20 and solve again."
+   ],
+   "solution": "r; g 5; r; g 5; r; g 5; solve",
+   "manual": {
+    "page": "commands.htm#solve",
+    "label": "solve"
+   },
+   "success": "The energy is {value:total_energy|5}; the exact cap has 2.6047. Flat facets make up the difference.",
+   "try": {
+    "goal": "The energy of the spherical cap at 60°, 2.605 within 0.01.",
+    "criteria": [
+     {
+      "label": "Energy",
+      "value": "total_energy",
+      "equals": 2.604699,
+      "tolerance": 0.01,
+      "source": "spherical cap: 3V/R with V = πR³(2 − 3cos θ + cos³θ)/3",
+      "wrong": "The energy is {value}. The cap has 2.6047: refine and solve further."
+     },
+     {
+      "label": "Volume",
+      "value": "bodies[1].volume",
+      "equals": 1,
+      "tolerance": 0.001,
+      "wrong": "The volume is {value}, but it must be 1."
+     }
+    ]
+   }
+  },
+  "ninety": {
+   "kind": "try",
+   "workspace": "Evolve",
+   "target": "control:evolve.consoleInput",
+   "text": "At 90° the wet plane costs nothing and the drop is a half sphere. Work out its energy, 2πR² for a volume of 1. Then set angle := 90 and solve again.",
+   "title": "Test another angle",
+   "hints": [
+    "A half sphere of volume 1 has R = (3/(2π))^(1/3) = 0.7816.",
+    "Send angle := 90 and then solve.",
+    "If the energy stays near 2.6, your e1 holds a number in place of WALLT. Correct it in the Editor and apply the file again."
+   ],
+   "solution": "angle := 90; solve",
+   "manual": {
+    "page": "commands.htm#solve",
+    "label": "solve"
+   },
+   "success": "You get {value:total_energy|5}; 2πR² is 3.8383. An integrand with WALLT in it follows the angle, one with a typed number does not.",
+   "try": {
+    "goal": "The energy of the half sphere, 3.838 within 0.01.",
+    "criteria": [
+     {
+      "label": "Contact angle",
+      "value": "parameters[angle].value",
+      "equals": 90,
+      "tolerance": 1e-09,
+      "wrong": "The angle is {value}. Send angle := 90."
+     },
+     {
+      "label": "Energy",
+      "value": "total_energy",
+      "equals": 3.838317,
+      "tolerance": 0.01,
+      "source": "half sphere: 2πR² with V = 2πR³/3",
+      "wrong": "The energy is {value}. The half sphere has 3.8383."
+     }
+    ]
+   }
+  },
+  "recap": {
+   "kind": "recap",
+   "title": "A wall without facets",
+   "text": "You wrote the energy and the content of a wall as line integrals and checked them on two known shapes. Always test the sign on a simple shape first. Next, Named quantities and methods gives such an integral a name of its own."
+  }
+ }
+}

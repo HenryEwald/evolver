@@ -1,5 +1,5 @@
 {
-  "format_version": 1,
+  "format_version": 3,
   "kind": "evolver-tutorial",
   "id": "editor-first-datafile",
   "title": "Complete a cube datafile",
@@ -7,6 +7,14 @@
   "objective": "Read an Evolver datafile and declare its embedding dimension and a body's fixed volume.",
   "requires": "Starting the lesson opens a practice copy in the Editor. The live model is not changed; a check runs in a separate, disposable engine.",
   "result": "A complete cube datafile of yours, ready to apply when you choose.",
+  "category": "tool",
+  "group": "Datafiles",
+  "icon": "file-text",
+  "level": "basic",
+  "minutes": 8,
+  "skills": ["complete-datafile"],
+  "tools": ["editor.applyOpenEvolve"],
+  "problems": ["p5-elliptic-end-drop"],
   "modules": ["editor.lab"],
   "library": {
     "editor.lab": {
@@ -14,6 +22,7 @@
       "steps": [
         {
           "id": "blanks",
+          "kind": "blank",
           "title": "Fill in the blanks",
           "text": "The practice copy describes a unit cube whose vertices have x, y and z coordinates. Complete SPACE_DIMENSION, then give body 1 a fixed volume of 1. F8 moves to the next blank. Choose Check answer when you are ready.",
           "target": "blank:dim",
@@ -65,6 +74,7 @@
         {
           "id": "apply",
           "workspace": "Editor",
+          "kind": "read",
           "title": "Applying stays your choice",
           "text": "Your completed copy is an ordinary Editor document. Apply and open Evolve would load it into the live session, replacing the current model. The lesson never applies it for you. Choose Continue to finish.",
           "target": "editor.applyOpenEvolve",

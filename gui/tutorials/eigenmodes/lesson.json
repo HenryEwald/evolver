@@ -1,0 +1,291 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "eigenmodes",
+  "title": "Eigenvalue probe, modes and perturbation",
+  "summary": "Count the negative eigenvalues of a soap film that balances but is not stable, see its unstable mode, and push it both ways.",
+  "objective": "Find an unstable mode, see its shape, and follow it to a stable surface.",
+  "requires": "Start opens a practice soap film between two rings in the live session, replacing the current model.",
+  "result": "The film moved from one negative eigenvalue to none.",
+  "category": "tool",
+  "group": "Hessian and stability",
+  "icon": "sigma",
+  "level": "advanced",
+  "minutes": 12,
+  "skills": [
+    "eigenvalue-probe",
+    "unstable-mode"
+  ],
+  "tools": [
+    "analysis.eigenprobe",
+    "stability.classify",
+    "stability.modes",
+    "stability.perturb",
+    "evolve.stabilityShowMode",
+    "evolve.stabilityPerturbRun"
+  ],
+  "prerequisites": [
+    "stability"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "model": "thin.fe"
+  },
+  "modules": [
+    "settle",
+    "probe",
+    "classify",
+    "mode",
+    "perturb",
+    "load",
+    "count",
+    "meaning",
+    "recap"
+  ],
+  "library": {
+    "settle": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Settle the thin film",
+      "text": "This soap film hangs between two rings and has a thin neck. Its vertices start close to balance. Choose Hessian step in the Analysis panel twice and compare the energies in the console.",
+      "target": "control:evolve.analysisHessian",
+      "hints": [
+        "The panel rail in Evolve opens the Analysis panel."
+      ],
+      "manual": {
+        "page": "catenoid.htm#catenoid example",
+        "label": "the catenoid"
+      },
+      "try": {
+        "goal": "An area that has settled.",
+        "criteria": [
+          {
+            "label": "A Hessian step finished",
+            "event": "engine.commandSucceeded",
+            "command": "^\\s*hessian\\s*;?\\s*$",
+            "wrong": "No Hessian step has finished on this step yet."
+          },
+          {
+            "label": "Total area",
+            "value": "total_energy",
+            "equals": 7.104983757,
+            "tolerance": 1e-09,
+            "wrong": "The area is {value}. It has not settled yet: choose Hessian step again.",
+            "source": "The same steps in the command-line engine end at 7.10498375698915."
+          }
+        ]
+      },
+      "success": "The area settled at {value:total_energy|9}, yet the console warns that the Hessian is not positive definite. The film balances, but not at a minimum."
+    },
+    "probe": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Count the negative eigenvalues",
+      "text": "Type eigenprobe 0 in the console and press Enter. It counts the eigenvalues below, at and above zero.",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Analysis > Eigenvalue probe sends the same command from a form."
+      ],
+      "manual": {
+        "page": "eigentut.htm#eigenprobe",
+        "label": "eigenprobe"
+      },
+      "try": {
+        "goal": "One eigenvalue probe at zero.",
+        "criteria": [
+          {
+            "label": "eigenprobe 0 finished",
+            "event": "engine.commandSucceeded",
+            "command": "^\\s*eigenprobe\\s*\\(?\\s*0\\s*\\)?\\s*;?\\s*$",
+            "wrong": "eigenprobe 0 has not run on this step yet."
+          }
+        ]
+      },
+      "success": "The console shows 1 below zero: one independent way to push the film and lower its area.",
+      "solution": "eigenprobe 0"
+    },
+    "classify": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Get its value",
+      "text": "Choose Analysis > Classify point. It repeats the count and also finds the lowest eigenvalues.",
+      "target": "control:evolve.stabilityClassify",
+      "hints": [
+        "Show target opens the Stability panel."
+      ],
+      "manual": {
+        "page": "catenoid.htm#catenoid example",
+        "label": "the catenoid"
+      },
+      "try": {
+        "goal": "The verdict on this film.",
+        "criteria": [
+          {
+            "label": "Verdict of Classify point",
+            "value": "design:stability.verdict",
+            "text": "saddle",
+            "wrong": "The verdict reads {value}. Take Hessian steps until the area settles at 7.10498376, then classify again."
+          },
+          {
+            "label": "Negative eigenvalues",
+            "value": "design:stability.negative",
+            "equals": 1,
+            "tolerance": 0,
+            "wrong": "There are {value} negative eigenvalues; the thin film has one."
+          }
+        ]
+      },
+      "success": "A saddle with {value:design:stability.negative} negative eigenvalue, {value:design:stability.lowest|4}. This is known for a thin catenoid: small pushes in one pattern lower its area."
+    },
+    "mode": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Look at the unstable mode",
+      "text": "On the Modes tab, select Mode 1, the negative one. Set Largest move to 0.5 mean edges and choose Show mode. Blue parts move inward and red parts outward.",
+      "target": "control:evolve.stabilityShowMode",
+      "hints": [
+        "The tabs are at the top of the Stability panel.",
+        "If the list is empty, classify again on the first tab.",
+        "Restore surface puts the film back whenever you like."
+      ],
+      "manual": {
+        "page": "eigentut.htm#eigenvector visualization",
+        "label": "seeing eigenvectors"
+      },
+      "try": {
+        "goal": "Mode 1 on screen.",
+        "criteria": [
+          {
+            "label": "Mode shown",
+            "value": "design:stability.mode",
+            "equals": 1,
+            "tolerance": 0,
+            "wrong": "The mode shown is {value}; 0 means none. Select Mode 1 and choose Show mode."
+          }
+        ]
+      },
+      "success": "The whole neck moves the same way, in or out. The area is now {value:total_energy|9}, less than that of the film in balance. This only shows a pattern; it is not a new equilibrium."
+    },
+    "perturb": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Push it both ways",
+      "text": "On the Perturb tab keep Mode 1 and both directions, and choose Perturb and relax. It puts the film back first. Then each side gets a small push along the mode and runs downhill by itself.",
+      "target": "control:evolve.stabilityPerturbRun",
+      "hints": [
+        "Perturb is the third tab of the Stability panel.",
+        "It runs up to 500 iterations on each side."
+      ],
+      "manual": {
+        "page": "eigentut.htm#unstable surfaces",
+        "label": "unstable surfaces"
+      },
+      "try": {
+        "goal": "Both sides relaxed.",
+        "criteria": [
+          {
+            "label": "Perturb and relax",
+            "value": "design:stability.perturb",
+            "text": "done",
+            "wrong": "Perturb and relax reads {value}: it has not finished on this film."
+          }
+        ]
+      },
+      "success": "Both sides ended lower than the thin film: one neck closed and the other opened. The panel shows both energies, and the film itself was put back at {value:total_energy|6}."
+    },
+    "load": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Load the open film",
+      "text": "The two sides can be shown one at a time. Choose Load + or Load −, whichever shows a wide neck.",
+      "target": "control:evolve.stabilityLoadPlus",
+      "hints": [
+        "If the neck closed, load the other side."
+      ],
+      "manual": {
+        "page": "catenoid.htm#catenoid example",
+        "label": "the catenoid"
+      },
+      "try": {
+        "goal": "The film with the wide neck on screen.",
+        "criteria": [
+          {
+            "label": "Total area",
+            "value": "total_energy",
+            "equals": 6.9466,
+            "tolerance": 0.02,
+            "wrong": "The area is {value}. Below 6.9 the neck has closed: load the other side.",
+            "source": "Measured on this practice mesh after the push; the smooth wide catenoid has 6.9996."
+          }
+        ]
+      },
+      "success": "The wide film has an area of {value:total_energy|5}, less than the thin one."
+    },
+    "count": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Count again",
+      "text": "Choose Analysis > Classify point for this film.",
+      "target": "control:evolve.stabilityClassify",
+      "hints": [
+        "Show target opens the Classify tab of the Stability panel."
+      ],
+      "manual": {
+        "page": "catenoid.htm#catenoid example",
+        "label": "the catenoid"
+      },
+      "try": {
+        "goal": "A film with no negative eigenvalue.",
+        "criteria": [
+          {
+            "label": "Verdict of Classify point",
+            "value": "design:stability.verdict",
+            "text": "minimum",
+            "wrong": "The verdict reads {value}. Load the side with the wide neck on the Perturb tab, then choose Classify point."
+          },
+          {
+            "label": "Negative eigenvalues",
+            "value": "design:stability.negative",
+            "equals": 0,
+            "tolerance": 0,
+            "wrong": "There are {value} negative eigenvalues."
+          }
+        ]
+      },
+      "success": "The count went from one to {value:design:stability.negative}, and the lowest eigenvalue is now {value:design:stability.lowest|3}. The same rings hold a wide film that is stable."
+    },
+    "meaning": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Two films, one pair of rings",
+      "text": "Both films balance between the same rings. You saw one negative eigenvalue on the thin film and none on the wide one.",
+      "quiz": {
+        "type": "single",
+        "question": "What does the wide film's positive lowest eigenvalue show?",
+        "choices": [
+          {
+            "text": "It is a local minimum for the rings as they are now.",
+            "correct": true
+          },
+          {
+            "text": "It has the least area of every film on these rings.",
+            "feedback": "Two flat discs, one in each ring, have an area of 2π, about 6.283, which is less. A small push cannot reach them."
+          },
+          {
+            "text": "It stays stable if the rings move further apart.",
+            "feedback": "The rings are part of the constraints. Beyond a distance of about 1.325 times their radius there is no catenoid at all."
+          }
+        ],
+        "explanation": "Eigenvalues describe small pushes with the constraints in force. Large changes, and other rings, need their own test."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "From one negative eigenvalue to none",
+      "text": "You counted negative eigenvalues, saw the unstable mode, and followed it to a stable film. Next, Reach a limit looks for the point where a changing parameter ends a shape."
+    }
+  }
+}

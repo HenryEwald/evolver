@@ -41,7 +41,7 @@ public:
     // share an object name.
     std::function<QString()> workspace;
     // Copied to the card each time it opens (see HelpCard).
-    std::function<void(const QString &id)> onAskAgent, onReportBroken;
+    std::function<void(const QString &id)> onAskAgent, onReportBroken, onLearn;
     std::function<bool(const QString &url)> openUrl;
     // D-275 Task 24: more items for a control's context menu (Show in
     // Settings, Reset to default). `extends` says whether `addItems` adds any.

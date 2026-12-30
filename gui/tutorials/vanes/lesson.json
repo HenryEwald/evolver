@@ -1,0 +1,295 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "vanes",
+  "title": "Tank with vanes",
+  "summary": "See how thin vanes on the axis of a tank push the gas aside, and find out which starting shape suits the fill.",
+  "objective": "Solve the gas in a tank with vanes, and tell a sound result from one that failed its checks.",
+  "requires": "Start opens a practice design. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Apply and open Evolve.",
+  "result": "A ring of gas that breaks, a bubble that passes every check at 80% fill, and one at 95% fill that matches a free sphere.",
+  "category": "problem",
+  "group": "Tanks",
+  "icon": "ev-problem-vanes",
+  "level": "advanced",
+  "minutes": 18,
+  "skills": [
+    "judge-vane-start",
+    "read-vane-checks"
+  ],
+  "tools": [
+    "design.browser",
+    "design.properties",
+    "design.applyOpenEvolve",
+    "evolve.consoleInput"
+  ],
+  "prerequisites": [
+    "tank"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "design": "vanes.evfd"
+  },
+  "modules": [
+    "area",
+    "apply",
+    "ring",
+    "broken",
+    "side",
+    "gap",
+    "sphere",
+    "trust",
+    "recap"
+  ],
+  "library": {
+    "area": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "title": "Without vanes",
+      "text": "Four thin vanes meet on the axis of this tank. Between heights −0.6 and 0.95 they reach only 0.15 out from the axis. Liquid fills 80%, and the gas has the volume of a sphere of radius 0.654. The tension is 1 and there is no gravity.",
+      "quiz": {
+        "type": "numeric",
+        "question": "What would the energy of that sphere be, free of the vanes?",
+        "answer": 5.378,
+        "tolerance": 0.02,
+        "feedback": [
+          {
+            "value": 1.3437,
+            "tolerance": 0.01,
+            "text": "That is πr², the area of a circle. A sphere has 4πr²."
+          },
+          {
+            "value": 1.1729,
+            "tolerance": 0.01,
+            "text": "That is the volume of the gas. The energy is tension times area."
+          }
+        ],
+        "explanation": "4π × 0.654² = 5.38. No shape of this volume has less area, so whatever the vanes do, the energy must come out above this."
+      },
+      "target": "design.viewport",
+      "card": {
+        "placement": "inside-tr"
+      }
+    },
+    "apply": {
+      "workspace": "Design",
+      "kind": "action",
+      "title": "Load the ring",
+      "text": "The gas starts as a ring around the vanes. Choose Apply and open Evolve.",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "The gas passes through the four openings between the vane edges and the wall. The vanes and the wall are constraints, not surfaces of the engine."
+    },
+    "ring": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Solve the ring",
+      "text": "Type this line. The first part asks for about 2000 facets, to keep the solve short. The second solves the gas and then runs checks on it, which takes up to half a minute:\n\nfluid_mesh_target := 2048; fluid_solve",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-zero-vanes",
+        "label": "User guide: Zero-thickness vanes"
+      },
+      "try": {
+        "goal": "A solve of the ring, with its checks.",
+        "criteria": [
+          {
+            "label": "Openings the gas passes",
+            "value": "parameters[fluid_audit_windows].value",
+            "wrong": "The gas passes {value} openings, and the ring passes 4. Load the ring from Design, then type the line.",
+            "equals": 4,
+            "tolerance": 1e-09
+          },
+          {
+            "label": "Narrowest passage",
+            "value": "parameters[fluid_audit_width].value",
+            "wrong": "The narrowest passage is {value} wide. Type the line and wait until the solve ends.",
+            "below": 0.01
+          },
+          {
+            "label": "Failed checks",
+            "value": "parameters[fluid_audit_failures].value",
+            "wrong": "{value} checks failed. Type the line and wait until the solve ends.",
+            "above": 0
+          }
+        ]
+      },
+      "success": "{value:parameters[fluid_audit_failures].value} checks failed. The narrowest passage of the gas through an opening is {value:parameters[fluid_audit_width].value|2} wide, so there the ring has pinched off.",
+      "solution": "fluid_mesh_target := 2048; fluid_solve"
+    },
+    "broken": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "What went wrong?",
+      "text": "The ring was meant to go all the way round the vanes. In the view, most of the gas has moved to one side.",
+      "quiz": {
+        "type": "single",
+        "question": "What does the failed solve tell you?",
+        "choices": [
+          {
+            "text": "At this fill the ring does not stay a ring. Try another starting shape.",
+            "correct": true
+          },
+          {
+            "text": "No gas can rest in this tank.",
+            "feedback": "Only this starting shape failed. The next one may rest."
+          },
+          {
+            "text": "The energy is close to 5.38, so the result can be used.",
+            "feedback": "The mesh has facets of almost no size where the ring pinched off. A result with failed checks is not a result."
+          }
+        ],
+        "explanation": "A thin ring has more area than a bubble on one side. The engine cannot cut the ring by itself, so it is left with a thread that should not be there."
+      }
+    },
+    "side": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Start on one side",
+      "text": "Go to Design and select Gas bubble in the Browser. In Properties, under Starting shape, change W4 ring to W2, which passes only two openings. Choose Apply and open Evolve. Then type this line, which also measures how near the gas comes to the axis:\n\nfluid_mesh_target := 2048; fluid_solve; axis_gap := min(vertex where not fixed, sqrt(x^2 + y^2))",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "The list with W4 ring is below the small map of the four sectors.",
+        "Press Up in the console to find the earlier line.",
+        "To see the gas from above, choose Standard views below the viewport, then Top."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-zero-vanes",
+        "label": "User guide: Zero-thickness vanes"
+      },
+      "try": {
+        "goal": "Gas on one side of the vanes that passes every check.",
+        "criteria": [
+          {
+            "label": "Openings the gas passes",
+            "value": "parameters[fluid_audit_windows].value",
+            "wrong": "The gas passes {value} openings, and W2 passes 2. Choose W2 under Starting shape, apply the design, then type the line.",
+            "equals": 2,
+            "tolerance": 1e-09
+          },
+          {
+            "label": "Failed checks",
+            "value": "parameters[fluid_audit_failures].value",
+            "wrong": "{value} checks failed. Keep the fill at 0.8 and the starting shape at W2, then type the whole line.",
+            "equals": 0,
+            "tolerance": 1e-09
+          },
+          {
+            "label": "Energy",
+            "value": "total_energy",
+            "wrong": "The energy is {value}; the reference has 5.580. Keep the fill at 0.8, then type the whole line.",
+            "equals": 5.5805,
+            "tolerance": 0.012,
+            "source": "The same tank solved with a separate hand-written datafile and 4726 facets"
+          },
+          {
+            "label": "Gas to axis",
+            "value": "parameters[axis_gap].value",
+            "wrong": "The gas comes within {value} of the axis. Type the whole line, so that it is measured after the solve.",
+            "above": 0.05
+          }
+        ]
+      },
+      "success": "Every check passed. The energy is {value:total_energy|4}, about 4% above the free sphere. The gas comes no nearer to the axis than {value:parameters[axis_gap].value|2}, so liquid fills the axis from end to end."
+    },
+    "gap": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Room for a sphere",
+      "text": "The wall is at radius 1 and the vane edges are at 0.15. A small bubble with its middle in the plane of a vane fits between them and touches neither.",
+      "quiz": {
+        "type": "numeric",
+        "question": "What is the radius of the largest sphere that fits there?",
+        "answer": 0.425,
+        "tolerance": 0.003,
+        "feedback": [
+          {
+            "value": 0.85,
+            "tolerance": 0.005,
+            "text": "That is the width of the opening, so it is the diameter."
+          },
+          {
+            "value": 0.575,
+            "tolerance": 0.003,
+            "text": "That is the distance of its middle from the axis. The radius is half of 1 − 0.15."
+          }
+        ],
+        "explanation": "Half of 1 − 0.15 is 0.425. Such a sphere holds 5.5% of the tank, so at 95% fill the gas can be a free sphere. Between two vanes there is a little more room."
+      }
+    },
+    "sphere": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Nearly full",
+      "text": "Check it. Go to Design, select fill_fraction in the Browser and change its expression from 0.8 to 0.95. The gas then has the volume of a sphere of radius 0.412. Work out its energy, choose Apply and open Evolve, and type the line:\n\nfluid_mesh_target := 2048; fluid_solve",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "fill_fraction is under Parameters in the Browser. Its expression is in Properties.",
+        "Press Up in the console to find the line."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-zero-vanes",
+        "label": "User guide: Zero-thickness vanes"
+      },
+      "try": {
+        "goal": "Gas at 95% fill with the energy you worked out.",
+        "criteria": [
+          {
+            "label": "Failed checks",
+            "value": "parameters[fluid_audit_failures].value",
+            "wrong": "{value} checks failed. Use the starting shape W2, then type the line.",
+            "equals": 0,
+            "tolerance": 1e-09
+          },
+          {
+            "label": "Energy",
+            "value": "total_energy",
+            "wrong": "The energy is {value}. A sphere of radius 0.412 has 4π × 0.412². Set fill_fraction to 0.95, apply the design, then type the line.",
+            "equals": 2.13427,
+            "tolerance": 0.008,
+            "source": "Area of a sphere that holds 5% of the tank, times tension 1"
+          }
+        ]
+      },
+      "success": "The energy is {value:total_energy|4}, and the sphere gives 2.134. At this fill the vanes no longer press on the gas. They only keep it off the axis."
+    },
+    "trust": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "What may you write?",
+      "text": "You have one sound shape at 80% fill and one at 95%.",
+      "quiz": {
+        "type": "single",
+        "question": "Which sentence can go in a report?",
+        "choices": [
+          {
+            "text": "Without gravity, the start W2 gives a shape at rest at 80% fill that passes every check.",
+            "correct": true
+          },
+          {
+            "text": "At 80% fill in flight, the gas will sit on this side of the vanes.",
+            "feedback": "The tank looks the same from all four sides, so the side comes from the starting shape. The model also has no motion in it."
+          },
+          {
+            "text": "The vanes work at every fill.",
+            "feedback": "You solved two fills. At others, no starting shape may pass the checks."
+          }
+        ],
+        "explanation": "Tank results from this program have not been validated for flight use. Name the fill, the Bond number and the starting shape with every result, and say which fills have no sound one."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Vanes, start and checks",
+      "text": "You saw a ring break, a bubble on one side pass every check, and a small bubble come out as a free sphere. With vanes, try several starting shapes and keep only results without failed checks. Next, Find a limit by bracketing shows how to search for the value at which a shape changes."
+    }
+  }
+}

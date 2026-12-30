@@ -392,6 +392,19 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
     check(button("helpCardAsk") && button("helpCardAsk")->isVisibleTo(card), "Ask agent is shown");
     if (button("helpCardAsk")) button("helpCardAsk")->click();
     check(asked == entry->id, "Ask agent calls back with the id: " + asked);
+    // D-297 Task 18: Quick guide comes last, so the order of keyboard focus is as before.
+    QStringList order;
+    for (QWidget *w = button("helpCardManual"); w && card->isAncestorOf(w) && order.size() < 8; w = w->nextInFocusChain())
+        if (w->objectName().startsWith("helpCard") && qobject_cast<QPushButton *>(w) && !order.contains(w->objectName())) order << w->objectName();
+    check(order == QStringList({"helpCardManual", "helpCardCopy", "helpCardAsk", "helpCardReport", "helpCardGuide"}) && card->width() == 340,
+          "the card keeps its width and its order of focus: " + order.join(", "));
+    QString guided;
+    const auto learnBefore = filter->onLearn;
+    filter->onLearn = [&](const QString &id) { guided = id; };
+    filter->showHelp(control, true);
+    if (button("helpCardGuide")) button("helpCardGuide")->click();
+    check(guided == entry->id, "Quick guide calls back with the id: " + guided);
+    filter->onLearn = learnBefore;
     check(button("helpCardReport") && button("helpCardReport")->isVisibleTo(card), "Report broken is shown once connected");
     if (button("helpCardReport")) button("helpCardReport")->click();
     check(reported == entry->id, "Report broken calls back with the id: " + reported);

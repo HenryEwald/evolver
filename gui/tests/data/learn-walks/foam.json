@@ -1,0 +1,87 @@
+{
+  "lesson": "foam",
+  "steps": {
+    "films": {
+      "do": [
+        {
+          "answer": 14
+        }
+      ]
+    },
+    "look": {
+      "do": [
+        {
+          "console": "connected_cells"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ]
+    },
+    "relax": {
+      "before": [
+        {
+          "console": "corner_angles()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ],
+      "do": [
+        {
+          "console": "r; g 20; r; g 20; corner_angles()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ]
+    },
+    "cost": {
+      "do": [
+        {
+          "answer": 5.2885
+        }
+      ]
+    },
+    "best": {
+      "do": [
+        {
+          "answer": "It has the least film near this arrangement of cells. Another arrangement can have less."
+        }
+      ]
+    },
+    "stretch": {
+      "do": [
+        {
+          "answer": "increase"
+        },
+        {
+          "console": "stretch := 1.1; g 40; corner_angles()"
+        }
+      ]
+    },
+    "back": {
+      "before": [
+        {
+          "console": "corner_angles()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ],
+      "do": [
+        {
+          "console": "stretch := 1; g 60; corner_angles()"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ]
+    }
+  }
+}

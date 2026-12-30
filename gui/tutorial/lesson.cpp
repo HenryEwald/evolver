@@ -1,5 +1,6 @@
 // Guided tutorials: lesson loader, module expansion and validation (see lesson.h).
 #include "tutorial/lesson.h"
+#include "help/controlhelp.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -22,6 +23,14 @@ QString Diagnostic::text() const
     if (!step.isEmpty() && step != module) where << "step " + step;
     if (!field.isEmpty()) where << "field " + field;
     return (where.isEmpty() ? QString() : where.join(", ") + ": ") + message;
+}
+
+bool Lesson::onDesign() const
+{
+    if (!practiceDesign.isEmpty() || !practiceModel.isEmpty()) return !practiceDesign.isEmpty();
+    for (const auto &s : steps)
+        if (!s.workspace.isEmpty()) return s.workspace == "Design";
+    return false;
 }
 
 int Lesson::indexOf(const QString &instanceId) const
@@ -84,6 +93,7 @@ const QList<EventInfo> &events()
     static const QList<EventInfo> list = {
         {"continue", "The learner chooses Continue."},
         {"target.activated", "The learner triggers the step's target (button, menu or shortcut).", true},
+        {"target.changed", "The learner commits a new value in the step's target (a list, tick box, number, text or slider).", true},
         {"workspace.Evolve", "The Evolve workspace is shown."},
         {"workspace.Editor", "The Editor workspace is shown."},
         {"workspace.Design", "The Design workspace is shown."},
@@ -131,7 +141,9 @@ const QList<CheckerInfo> &checkers()
 const QStringList &lessonFields()
 {
     static const QStringList l = {"format_version", "kind", "id", "title", "summary", "objective",
-                                  "requires", "result", "practice", "modules", "library", "checkpoints"};
+                                  "requires", "result", "practice", "modules", "library", "checkpoints",
+                                  "category", "group", "icon", "level", "minutes", "skills", "tools",
+                                  "problems", "prerequisites", "runs_on", "offer_on"};   // format version 3
     return l;
 }
 const QStringList &moduleFileFields() { static const QStringList l = {"format_version", "kind", "library"}; return l; }
@@ -140,7 +152,8 @@ const QStringList &stepFields()
     static const QStringList l = {"id", "workspace", "title", "text", "target", "complete", "tag",
                                   "annotations", "hints", "hint", "solution", "success", "requires",
                                   "exercise", "feedback", "manual", "predict", "challenge",
-                                  "kind", "stops", "quiz", "card", "scrim", "try", "agent_hints"};   // format version 2
+                                  "kind", "stops", "quiz", "card", "scrim", "try", "agent_hints",    // format version 2
+                                  "skill", "skip_if", "recorded"};                                    // format version 3
     return l;
 }
 const QStringList &version2StepFields()
@@ -148,6 +161,23 @@ const QStringList &version2StepFields()
     static const QStringList l = {"kind", "stops", "quiz", "card", "scrim", "try", "agent_hints"};
     return l;
 }
+
+const QStringList &version3LessonFields()
+{
+    static const QStringList l = {"category", "group", "icon", "level", "minutes", "skills", "tools",
+                                  "problems", "prerequisites", "runs_on", "offer_on"};
+    return l;
+}
+const QStringList &version3StepFields() { static const QStringList l = {"skill", "skip_if", "recorded"}; return l; }
+const QStringList &categoryNames() { static const QStringList l = {"tool", "problem", "fix"}; return l; }
+const QStringList &levelNames() { static const QStringList l = {"basic", "intermediate", "advanced"}; return l; }
+const QStringList &runsOnNames() { static const QStringList l = {"practice", "own"}; return l; }
+const QStringList &offerSources()
+{
+    static const QStringList l = {"engine-error", "load-error", "editor-problem", "design-check"};
+    return l;
+}
+const QStringList &offerOnFields() { static const QStringList l = {"source", "match"}; return l; }
 
 QString inferKind(const Step &s)
 {
@@ -157,7 +187,7 @@ QString inferKind(const Step &s)
     if (s.complete == "continue") return "read";
     return "action";
 }
-const QStringList &groupFields() { static const QStringList l = {"title", "steps"}; return l; }
+const QStringList &groupFields() { static const QStringList l = {"title", "steps", "skip_if"}; return l; }
 const QStringList &annotationFields() { static const QStringList l = {"target", "label", "text", "placement"}; return l; }
 const QStringList &placementNames() { static const QStringList l = {"auto", "right", "left", "above", "below"}; return l; }
 const QStringList &workspaceNames() { static const QStringList l = {"Evolve", "Editor", "Design"}; return l; }
@@ -217,6 +247,11 @@ QString targetParameter(const QString &target)
     return colon < 0 ? QString() : target.mid(colon + 1).trimmed();
 }
 
+QString controlTarget(const QString &target)
+{
+    return target.startsWith(QLatin1String("control:")) ? target.mid(8).trimmed() : QString();
+}
+
 bool knownWorkspace(const QString &w)
 {
     return workspaceNames().contains(w);
@@ -230,6 +265,12 @@ FileReader fileSystemReader()
         *bytes = f.readAll();
         return true;
     };
+}
+
+QString resolvePath(const QString &declaring, const QString &relative)
+{
+    if (QDir::isAbsolutePath(relative) || relative.startsWith(":/")) return QDir::cleanPath(relative);
+    return QDir::cleanPath(QFileInfo(declaring).path() + "/" + relative);
 }
 
 Annotation tagAnnotation(const QString &tag, const QString &target)
@@ -253,21 +294,17 @@ const QSet<QString> groupKeys = keySet(groupFields());
 const QSet<QString> annotationKeys = keySet(annotationFields());
 const QSet<QString> placements = keySet(placementNames());
 
-QString resolvePath(const QString &declaring, const QString &relative)
-{
-    if (QDir::isAbsolutePath(relative) || relative.startsWith(":/")) return QDir::cleanPath(relative);
-    return QDir::cleanPath(QFileInfo(declaring).path() + "/" + relative);
-}
-
 struct Loader {
     const FileReader &reader;
     QList<Diagnostic> &diags;
-    Loader(const FileReader &r, QList<Diagnostic> &d) : reader(r), diags(d) {}
+    const ControlLookup &controls;
+    Loader(const FileReader &r, QList<Diagnostic> &d, const ControlLookup &c) : reader(r), diags(d), controls(c) {}
     QHash<QString, QJsonObject> files;   // parsed, by clean path
     QHash<QString, int> versions;        // each file's format_version
     QStringList order;                   // every file read, in order
     QCryptographicHash hash{QCryptographicHash::Sha256};
     QStringList stack;                   // module keys being expanded
+    QList<SkipScope> skipStack;          // skip_if of the groups being expanded
     QSet<QString> instanceIds;
     Lesson lesson;
 
@@ -277,12 +314,119 @@ struct Loader {
         diags.append({file, module, step, field, message});
     }
 
+    // Version 3: what is wrong with a "control:ID" target of a step in
+    // `workspace`; empty when nothing is, or for any other target.
+    QString controlProblem(const QString &target, const QString &workspace, const QString &path) const
+    {
+        if (!target.startsWith(QLatin1String("control:"))) return {};
+        const QString id = controlTarget(target);
+        if (id.isEmpty()) return "\"control:\" needs a catalog id after the colon";
+        if (versions.value(path, 1) < 3) return "\"" + target + "\" needs format_version 3";
+        const auto *e = controls ? controls(id) : nullptr;
+        if (!e) return "unknown control \"" + id + "\"";
+        if (e->workspace == "global" || e->workspace == workspace.toLower()) return {};
+        if (e->workspace == "research" && workspace == "Design") return {};   // a task of Design
+        const QString home = e->workspace.left(1).toUpper() + e->workspace.mid(1);
+        return "\"" + target + "\" is in " + home + (workspace.isEmpty() ? "; set the step's workspace" : ", not " + workspace);
+    }
+
     void unknownKeys(const QJsonObject &o, const QSet<QString> &allowed, const QString &file,
                      const QString &module, const QString &step, const QString &prefix = QString())
     {
         for (auto it = o.begin(); it != o.end(); ++it)
             if (!allowed.contains(it.key()))
                 error(file, module, step, prefix + it.key(), "unknown field");
+    }
+
+    // A version 3 list: non-empty strings. `allowed` limits the values.
+    QStringList stringList(const QJsonObject &o, const char *key, const QString &file, const QString &module,
+                           const QString &step, const QStringList &allowed = {})
+    {
+        const auto v = o.value(key);
+        if (v.isUndefined()) return {};
+        if (!v.isArray() || v.toArray().isEmpty()) {
+            error(file, module, step, key, "must be a non-empty list");
+            return {};
+        }
+        QStringList list;
+        const auto a = v.toArray();
+        for (int i = 0; i < a.size(); ++i) {
+            const QString field = QString("%1[%2]").arg(key).arg(i), item = a[i].toString();
+            if (item.trimmed().isEmpty()) error(file, module, step, field, "must be a non-empty string");
+            else if (!allowed.isEmpty() && !allowed.contains(item))
+                error(file, module, step, field, "unknown value \"" + item + "\" (" + allowed.join(", ") + ")");
+            else list << item;
+        }
+        return list;
+    }
+
+    // The root object's version 3 fields.
+    void readMetadata(const QJsonObject &o, const QString &path)
+    {
+        if (versions.value(path, 1) < 3) {
+            for (const auto &f : version3LessonFields())
+                if (o.contains(f))
+                    error(path, QString(), QString(), f,
+                          QString("needs format_version 3 (this file is version %1)").arg(versions.value(path, 1)));
+            return;
+        }
+        auto str = [&](const char *key, const QStringList &allowed = {}) {
+            const auto v = o.value(key);
+            if (v.isUndefined()) return QString();
+            if (!v.isString() || v.toString().trimmed().isEmpty())
+                error(path, QString(), QString(), key, "must be a non-empty string");
+            else if (!allowed.isEmpty() && !allowed.contains(v.toString()))
+                error(path, QString(), QString(), key,
+                      "unknown value \"" + v.toString() + "\" (" + allowed.join(", ") + ")");
+            else return v.toString();
+            return QString();
+        };
+        lesson.category = str("category", categoryNames());
+        lesson.group = str("group");
+        lesson.icon = str("icon");
+        lesson.level = str("level", levelNames());
+        const auto minutes = o.value("minutes");
+        if (!minutes.isUndefined()) {
+            const double m = minutes.toDouble();
+            if (!minutes.isDouble() || !(m >= 1 && m <= MaxLessonMinutes) || m != int(m))
+                error(path, QString(), QString(), "minutes",
+                      QString("must be a whole number from 1 to %1").arg(MaxLessonMinutes));
+            else lesson.minutes = int(m);
+        }
+        lesson.skills = stringList(o, "skills", path, QString(), QString());
+        lesson.tools = stringList(o, "tools", path, QString(), QString());
+        lesson.problems = stringList(o, "problems", path, QString(), QString());
+        lesson.prerequisites = stringList(o, "prerequisites", path, QString(), QString());
+        if (o.contains("runs_on")) lesson.runsOn = stringList(o, "runs_on", path, QString(), QString(), runsOnNames());
+        const auto offers = o.value("offer_on");
+        if (offers.isUndefined()) return;
+        if (lesson.category != "fix")
+            error(path, QString(), QString(), "offer_on", "only a lesson of category \"fix\" is offered on an error");
+        if (!offers.isArray() || offers.toArray().isEmpty()) {
+            error(path, QString(), QString(), "offer_on", "must be a non-empty list");
+            return;
+        }
+        const auto a = offers.toArray();
+        for (int i = 0; i < a.size(); ++i) {
+            const QString field = QString("offer_on[%1]").arg(i);
+            if (!a[i].isObject()) {
+                error(path, QString(), QString(), field, "must be {\"source\": ..., \"match\": ...}");
+                continue;
+            }
+            const auto oo = a[i].toObject();
+            unknownKeys(oo, QSet<QString>(offerOnFields().begin(), offerOnFields().end()), path, QString(), QString(),
+                        field + ".");
+            const OfferOn offer{oo.value("source").toString(), oo.value("match").toString()};
+            if (!offerSources().contains(offer.source))
+                error(path, QString(), QString(), field + ".source",
+                      "unknown source \"" + offer.source + "\" (" + offerSources().join(", ") + ")");
+            const QRegularExpression re(offer.match);
+            if (offer.match.isEmpty())
+                error(path, QString(), QString(), field + ".match", "is required");
+            else if (!re.isValid())
+                error(path, QString(), QString(), field + ".match", "not a regular expression: " + re.errorString());
+            lesson.offerOn << offer;
+        }
     }
 
     bool read(const QString &path, QByteArray *bytes, const QString &fromFile, const QString &module,
@@ -363,6 +507,18 @@ struct Loader {
         for (const auto &f : version2StepFields())
             if (version < 2 && o.contains(f))
                 error(path, moduleId, instance, f, "needs format_version 2 (this file is version 1)");
+        for (const auto &f : version3StepFields())
+            if (version < 3 && o.contains(f))
+                error(path, moduleId, instance, f,
+                      QString("needs format_version 3 (this file is version %1)").arg(version));
+        s.skips = skipStack;
+        if (version >= 3) {
+            s.skill = str("skill", false);
+            if (o.contains("skill") && o.value("skill").isString() && s.skill.trimmed().isEmpty())
+                error(path, moduleId, instance, "skill", "must not be empty");
+            if (o.contains("recorded") && !o.value("recorded").isBool()) error(path, moduleId, instance, "recorded", "must be true or false");
+            if (o.contains("skip_if")) s.skips << SkipScope{instance, stringList(o, "skip_if", path, moduleId, instance)};
+        }
         if (version >= 2) {
             s.kind = str("kind", true);
             if (!s.kind.isEmpty() && !stepKinds().contains(s.kind))
@@ -375,6 +531,9 @@ struct Loader {
         s.solution = str("solution", false);
         s.success = str("success", false);
         const auto feedback = str("feedback", false);
+        checkValues(s.text, version, "text", path, moduleId, instance);
+        checkValues(s.success, version, "success", path, moduleId, instance);
+        checkValues(feedback, version, "feedback", path, moduleId, instance);
         if (!feedback.isEmpty() && s.success.isEmpty()) s.success = feedback;
         if (!s.workspace.isEmpty() && !knownWorkspace(s.workspace))
             error(path, moduleId, instance, "workspace", "unknown workspace \"" + s.workspace + "\" (Evolve, Editor or Design)");
@@ -413,6 +572,7 @@ struct Loader {
                     QByteArray bytes, edited, source;
                     QList<BlankRange> ranges;
                     QString why;
+                    if (!s.exercise.repair.solved.isEmpty()) read(s.exercise.repair.solved, &bytes, path, moduleId, "exercise.repair.solved");
                     if (read(s.exercise.document, &bytes, path, moduleId, "exercise.document")) {
                         bytes.replace("\r\n", "\n");
                         if (!applyEdits(bytes, s.exercise.edits, &edited, &why))
@@ -487,6 +647,13 @@ struct Loader {
                 error(path, moduleId, instance, "target", "\"" + s.target + "\" is in " + w + ", not " + s.workspace);
             if (s.complete == "target.activated")
                 error(path, moduleId, instance, "complete", "\"" + s.target + "\" cannot be activated; use another event");
+        } else if (s.target.startsWith(QLatin1String("control:"))) {
+            if (const QString why = controlProblem(s.target, s.workspace, path); !why.isEmpty())
+                error(path, moduleId, instance, "target", why);
+            else if (const auto *e = controls(controlTarget(s.target)); s.complete == "target.activated" && e->act != "trigger")
+                error(path, moduleId, instance, "complete", "\"" + s.target + "\" is not a button or command; use another event");
+            else if (s.complete == "target.changed" && (e->act.isEmpty() || e->act == "trigger"))
+                error(path, moduleId, instance, "complete", "\"" + s.target + "\" holds no value to change; use another event");
         } else if (!s.target.isEmpty()) {
             target = findTarget(s.target);
             if (!target) error(path, moduleId, instance, "target", "unknown target \"" + s.target + "\"");
@@ -494,6 +661,10 @@ struct Loader {
                 error(path, moduleId, instance, "target",
                       "\"" + s.target + "\" is in " + target->workspace + ", not " + s.workspace);
         }
+        if (s.complete == "target.changed"
+            && (s.target.startsWith(QLatin1String("feature:")) || !blankTarget(s.target).isEmpty()
+                || s.target.startsWith(QLatin1String("editor.line:"))))
+            error(path, moduleId, instance, "complete", "\"" + s.target + "\" holds no value to change; use another event");
         if (!s.complete.isEmpty()) {
             const auto *event = findEvent(s.complete);
             if (!event) error(path, moduleId, instance, "complete", "unknown event \"" + s.complete + "\"");
@@ -545,6 +716,10 @@ struct Loader {
                 else if (!s.workspace.isEmpty() && s.workspace != w)
                     error(path, moduleId, instance, field + ".target", "\"" + an.target + "\" is in " + w + ", not " + s.workspace);
             }
+            else if (an.target.startsWith(QLatin1String("control:"))) {
+                if (const QString why = controlProblem(an.target, s.workspace, path); !why.isEmpty())
+                    error(path, moduleId, instance, field + ".target", why);
+            }
             else if (!t) error(path, moduleId, instance, field + ".target", "unknown target \"" + an.target + "\"");
             else if (!t->workspace.isEmpty() && !s.workspace.isEmpty() && t->workspace != s.workspace)
                 error(path, moduleId, instance, field + ".target", "\"" + an.target + "\" is in " + t->workspace + ", not " + s.workspace);
@@ -556,6 +731,16 @@ struct Loader {
         if (version >= 2) addActivities(o, path, moduleId, instance, s);
         if (s.kind.isEmpty()) s.kind = inferKind(s);
         lesson.steps << s;
+    }
+
+    // D-297 Task 5: the {value:...} markers of a text.
+    void checkValues(const QString &text, int version, const QString &field, const QString &path, const QString &moduleId,
+                     const QString &instance)
+    {
+        if (!hasValues(text)) return;
+        QString why;
+        if (version < 3) error(path, moduleId, instance, field, QString("{value:...} needs format_version 3 (this file is version %1)").arg(version));
+        else if (!validValues(text, &why)) error(path, moduleId, instance, field, why);
     }
 
     // Format version 2: tours, quizzes, the card hints and the scrim, and
@@ -572,6 +757,10 @@ struct Loader {
             if (QString w, why; parameterisedTarget(t, &w, &why)) {
                 if (!why.isEmpty()) fieldError(field, why);
                 else if (!s.workspace.isEmpty() && s.workspace != w) fieldError(field, "\"" + t + "\" is in " + w + ", not " + s.workspace);
+                return;
+            }
+            if (t.startsWith(QLatin1String("control:"))) {
+                if (const QString why = controlProblem(t, s.workspace, path); !why.isEmpty()) fieldError(field, why);
                 return;
             }
             const auto *info = findTarget(t);
@@ -592,6 +781,7 @@ struct Loader {
                 stop.target = so.value("target").toString();
                 stop.title = so.value("title").toString();
                 stop.text = so.value("text").toString();
+                checkValues(stop.text, versions.value(path, 1), field + ".text", path, moduleId, instance);
                 if (stop.target.isEmpty()) fieldError(field + ".target", "is required");
                 else targetOk(stop.target, field + ".target");
                 if (stop.title.trimmed().isEmpty()) fieldError(field + ".title", "is required");
@@ -725,6 +915,14 @@ struct Loader {
             error(path, id, QString(), "steps", "must be a non-empty list");
             return;
         }
+        const auto outerSkips = skipStack.size();
+        if (o.contains("skip_if")) {
+            const int version = versions.value(path, 1);
+            if (version < 3)
+                error(path, id, QString(), "skip_if",
+                      QString("needs format_version 3 (this file is version %1)").arg(version));
+            else skipStack << SkipScope{instance, stringList(o, "skip_if", path, id, QString())};
+        }
         int n = 0;
         for (const auto item : steps.toArray()) {
             const QString field = QString("steps[%1]").arg(n++);
@@ -739,17 +937,19 @@ struct Loader {
                 addStep(so, path, id, inst);
             } else error(path, id, QString(), field, "must be a module reference or a step object");
         }
+        skipStack.resize(outerSkips);
     }
 };
 
 } // namespace
 
-Lesson load(const QString &lessonPath, QList<Diagnostic> *diagnostics, const FileReader &reader)
+Lesson load(const QString &lessonPath, QList<Diagnostic> *diagnostics, const FileReader &reader,
+            const ControlLookup &controls)
 {
     QList<Diagnostic> local;
     auto &diags = diagnostics ? *diagnostics : local;
     diags.clear();
-    Loader loader(reader, diags);
+    Loader loader(reader, diags, controls);
     const QString path = QDir::cleanPath(lessonPath);
     loader.lesson.path = path;
     const auto *root = loader.file(path, path, QString(), true);
@@ -806,6 +1006,7 @@ Lesson load(const QString &lessonPath, QList<Diagnostic> *diagnostics, const Fil
             }
         }
     }
+    loader.readMetadata(*root, path);
     // Format version 2: checkpoints, name to fixture, resolved and read like practice.model.
     const auto checkpoints = root->value("checkpoints");
     if (!checkpoints.isUndefined()) {
@@ -839,7 +1040,20 @@ Lesson load(const QString &lessonPath, QList<Diagnostic> *diagnostics, const Fil
     // Milestone 4: events and exercises that depend on an earlier step or on
     // the practice design, checked once the order of the steps is known.
     bool detachedBefore = false, exerciseBefore = false;
+    const Step *lastExercise = nullptr;
+    // D-297 Task 23: a step the learner may skip must leave nothing that later steps need.
+    auto needed = [&](const Step &s, const QString &why) {
+        if (!s.skips.isEmpty()) loader.error(s.source, s.moduleId, s.instanceId, "skip_if", "later steps depend on this step: " + why);
+    };
+    static const QStringList opening = {"model.loaded", "design.detachedDocumentOpened", "evolve.appliedDocumentShown",
+                                        "evolve.appliedPracticeShown"};
     for (const auto &s : lesson.steps) {
+        if (!s.tryIt.checkpoint.isEmpty()) needed(s, "it uses a checkpoint");
+        if (s.predict.present()) needed(s, "its prediction runs the model");
+        if (opening.contains(s.complete)) needed(s, "\"" + s.complete + "\" opens a document or model");
+        if (s.complete == "evolve.appliedPracticeShown" && lastExercise)
+            needed(*lastExercise, "its practice copy is applied in \"" + s.instanceId + "\"");
+        if (s.exercise.present()) lastExercise = &s;
         if (s.complete == "design.detachedDocumentOpened" && lesson.practiceDesign.isEmpty())
             loader.error(s.source, s.moduleId, s.instanceId, "complete",
                          "\"design.detachedDocumentOpened\" needs the lesson's practice.design");

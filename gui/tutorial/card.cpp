@@ -2,6 +2,8 @@
 // #coach, .chead, .cbody, .fb and .cfoot in overlay-coach-mockup.html.
 #include "tutorial/card.h"
 #include "tutorial/cardstyle.h"
+#include "learn/taborder.h"
+#include "theme.h"
 #include "announce.h"
 
 #include <QAbstractSpinBox>
@@ -13,6 +15,7 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMenu>
 #include <QLineEdit>
 #include <QMouseEvent>
 #include <QPainter>
@@ -23,6 +26,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSignalBlocker>
 #include <QTextEdit>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -89,8 +93,8 @@ Card::Card(QWidget *window) : QFrame(window)
     header_->setObjectName("tutorialCardHeader");
     header_->setCursor(Qt::OpenHandCursor);
     auto *h = new QHBoxLayout(header_);
-    h->setContentsMargins(18, 12, 12, 0);
-    h->setSpacing(10);
+    h->setContentsMargins(18, 12, 8, 0);
+    h->setSpacing(6);
     icon_ = new QLabel;
     icon_->setObjectName("tutorialCardIcon");
     h->addWidget(icon_);
@@ -108,19 +112,40 @@ Card::Card(QWidget *window) : QFrame(window)
     ask_->setAccessibleName("Ask agent");
     ask_->setAutoRaise(true);
     ask_->hide();
-    h->addWidget(ask_);
+    auto *tools = new QHBoxLayout;
+    tools->setSpacing(2);
+    h->addLayout(tools);
+    tools->addWidget(ask_);
     map_ = new QToolButton;
     map_->setObjectName("tutorialCardMap");
     map_->setText(QString::fromUtf8("☰"));   // ☰
     map_->setToolTip("Lesson map");
     map_->setAccessibleName("Lesson map");
     map_->setAutoRaise(true);
-    h->addWidget(map_);
+    tools->addWidget(map_);
     pause_ = new QToolButton;
     pause_->setObjectName("tutorialCardPause");
     pause_->setAutoRaise(true);
-    h->addWidget(pause_);
+    tools->addWidget(pause_);
     setPaused(false);
+    // D-297 Task 16: leaving asks where to go.
+    leave_ = new QToolButton;
+    leave_->setObjectName("tutorialCardLeave");
+    leave_->setText(QString::fromUtf8("✕"));
+    leave_->setToolTip("Leave the tutorial");
+    leave_->setAccessibleName("Leave the tutorial");
+    leave_->setAutoRaise(true);
+    auto *where = new QMenu(leave_);
+    where->setObjectName("tutorialCardLeaveMenu");
+    auto *learn = where->addAction("Back to Learn");
+    learn->setObjectName("tutorialCardToLearn");
+    connect(learn, &QAction::triggered, this, [this] { if (onLeave) onLeave(true); });
+    auto *shut = where->addAction("Close the tutorial");
+    shut->setObjectName("tutorialCardClose");
+    connect(shut, &QAction::triggered, this, [this] { if (onLeave) onLeave(false); });
+    // popup(), not a menu button: that one would block the caller until a choice.
+    connect(leave_, &QToolButton::clicked, this, [this, where] { where->popup(leave_->mapToGlobal(QPoint(0, leave_->height()))); });
+    tools->addWidget(leave_);
     header_->installEventFilter(this);
     step_->installEventFilter(this);
     icon_->installEventFilter(this);
@@ -146,10 +171,18 @@ Card::Card(QWidget *window) : QFrame(window)
     text_->setWordWrap(true);
     text_->setTextFormat(Qt::RichText);
     text_->setTextInteractionFlags(Qt::TextBrowserInteraction);
+    text_->setFocusPolicy(Qt::ClickFocus);   // a Tab stop only with a link, see setBody
+    Theme::frameFocus(text_);
     text_->setOpenExternalLinks(false);
     // D-275 Task 30: links in a step (evolver-settings:, doc pages) go to the player.
     connect(text_, &QLabel::linkActivated, this, [this](const QString &url) { if (onLink) onLink(url); });
     b->addWidget(text_);
+    reach_ = new QLabel;
+    reach_->setObjectName("coachReach");
+    reach_->setWordWrap(true);
+    reach_->setTextFormat(Qt::RichText);
+    reach_->hide();
+    b->addWidget(reach_);
     slot_ = new QVBoxLayout;
     slot_->setContentsMargins(0, 0, 0, 0);
     slot_->setSpacing(6);
@@ -168,6 +201,12 @@ Card::Card(QWidget *window) : QFrame(window)
     scroll_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scroll_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scroll_->setWidget(body_);
+    // A Tab stop, for the arrow keys, only while there is more to see.
+    scroll_->setAccessibleName("Step text");
+    scroll_->setFocusPolicy(Qt::NoFocus);
+    Theme::frameFocus(scroll_);
+    connect(scroll_->verticalScrollBar(), &QScrollBar::rangeChanged, this,
+            [this](int, int most) { scroll_->setFocusPolicy(most > 0 ? Qt::StrongFocus : Qt::NoFocus); });
     scroll_->viewport()->setAutoFillBackground(false);
     body_->setAutoFillBackground(false);
     v->addWidget(scroll_);
@@ -193,6 +232,22 @@ Card::Card(QWidget *window) : QFrame(window)
         });
     }
     foot->addStretch(1);
+    restore_ = new QPushButton("Put my model back");
+    restore_->setObjectName("coachRestore");
+    restore_->setFlat(true);
+    restore_->hide();
+    foot->addWidget(restore_);
+    connect(restore_, &QPushButton::clicked, this, [this] {
+        if (onRestore) onRestore();
+    });
+    skip_ = new QPushButton("Skip");
+    skip_->setObjectName("coachSkip");
+    skip_->setFlat(true);
+    skip_->hide();
+    foot->addWidget(skip_);
+    connect(skip_, &QPushButton::clicked, this, [this] {
+        if (onSkip) onSkip();
+    });
     primary_ = new QPushButton;
     primary_->setObjectName("tutorialCardPrimary");
     foot->addWidget(primary_);
@@ -220,6 +275,42 @@ Card::Card(QWidget *window) : QFrame(window)
     // Keys pressed on any of the card's controls (and the activity's).
     qApp->installEventFilter(this);
     hide();
+}
+
+Card::Card(QWidget *window, std::function<void(const QString &, const QString &)> edited) : Card(window)
+{
+    auto *body = static_cast<QVBoxLayout *>(body_->layout());
+    titleEdit_ = new QLineEdit;
+    titleEdit_->setObjectName("makerCardTitle");
+    titleEdit_->setAccessibleName("Step title");
+    titleEdit_->setPlaceholderText("Step title");
+    titleEdit_->setFont(title_->font());
+    body->insertWidget(body->indexOf(title_), titleEdit_);
+    textEdit_ = new QPlainTextEdit;
+    textEdit_->setObjectName("makerCardText");
+    textEdit_->setAccessibleName("Step text");
+    textEdit_->setPlaceholderText("What the learner reads on this step");
+    textEdit_->setTabChangesFocus(true);
+    Theme::frameFocus(textEdit_);
+    textEdit_->setFixedHeight(textEdit_->fontMetrics().lineSpacing() * 6 + 12);
+    body->insertWidget(body->indexOf(text_), textEdit_);
+    title_->hide();
+    text_->hide();
+    connect(titleEdit_, &QLineEdit::textEdited, this, [edited](const QString &t) { edited("title", t); });
+    connect(textEdit_, &QPlainTextEdit::textChanged, this, [this, edited] { edited("text", textEdit_->toPlainText()); });
+    for (auto *w : {static_cast<QWidget *>(map_), static_cast<QWidget *>(pause_), static_cast<QWidget *>(leave_), static_cast<QWidget *>(back_)})
+        w->hide();
+    setPrimary("Next", false);
+    // The player's card is found by these names.
+    setObjectName("makerCard");
+    setAccessibleName("Tutorial step being edited");
+    setAccessibleDescription("The selected step as the learner sees it. Its title and text can be typed here.");
+    for (auto *w : findChildren<QWidget *>()) {
+        QString name = w->objectName();
+        if (name.startsWith("tutorialCard")) w->setObjectName(name.replace("tutorialCard", "makerCard"));
+        else if (name.startsWith("coach")) w->setObjectName("makerCard_" + name);
+    }
+    restyle();
 }
 
 void Card::setPaused(bool paused)
@@ -251,14 +342,31 @@ void Card::setStepLabel(const QString &text)
 
 void Card::setTitle(const QString &t)
 {
+    if (titleEdit_) {
+        if (titleEdit_->text() != t) titleEdit_->setText(t);
+        return;
+    }
     title_->setText(t);
     title_->setVisible(!t.isEmpty());
 }
 
 void Card::setText(const QString &t)
 {
+    if (textEdit_) {
+        if (textEdit_->toPlainText() == t) return;
+        const QSignalBlocker quiet(textEdit_);
+        textEdit_->setPlainText(t);
+        return;
+    }
     text_->setText(t);
+    text_->setFocusPolicy(t.contains("<a ", Qt::CaseInsensitive) ? Qt::StrongFocus : Qt::ClickFocus);
     text_->setVisible(!t.isEmpty());
+}
+
+void Card::setReach(const QString &t)
+{
+    reach_->setText(t);
+    reach_->setVisible(!t.isEmpty());
 }
 
 void Card::setActivity(QWidget *w)
@@ -274,6 +382,7 @@ void Card::setActivity(QWidget *w)
     activity_ = w;
     if (w) {
         slot_->addWidget(w);
+        Learn::orderTabs(slot_, text_);   // before the buttons under it
         w->show();
     }
     adjustSize();
@@ -311,6 +420,17 @@ void Card::setBack(bool visible, bool enabled)
     back_->setVisible(visible);
     back_->setEnabled(enabled);
     back_->setToolTip(enabled ? "Return to the previous stop or step" : "Already at the first stop of the first step");
+}
+
+void Card::setRestore(const QString &text)
+{
+    if (!text.isEmpty()) restore_->setText(text);
+    restore_->setVisible(!text.isEmpty());
+}
+
+void Card::setSkip(bool visible)
+{
+    skip_->setVisible(visible);
 }
 
 void Card::setHelp(const QStringList &labels)
@@ -379,7 +499,7 @@ void Card::restyle()
                           "QScrollArea#tutorialCardScroll, QScrollArea#tutorialCardScroll > QWidget,"
                           " QWidget#tutorialCardBody { background: transparent; border: none; }"
                           "QLabel#tutorialCardStep, QLabel#tutorialCardIcon { color: %4; }"
-                          "QLabel#tutorialCardText { color: %5; }"
+                          "QLabel#tutorialCardText, QLabel#coachReach { color: %5; }"
                           "QLabel#tutorialCardFeedback { background: %6; border: 1px solid %7; border-radius: 9px;"
                           " padding: 8px 11px; color: %8; }"
                           "QPushButton#tutorialCardBack, QPushButton[flat=\"true\"] { color: %5; border: none; padding: 6px 4px; }"
@@ -388,6 +508,7 @@ void Card::restyle()
                            rgba(mix(back, text, 0.82)), rgba(fbBack), rgba(withAlpha(hue, 0.45)), rgba(text),
                            rgba(withAlpha(muted, 0.6)))
                 + primaryButtonRule("QPushButton#tutorialCardPrimary");
+    if (titleEdit_) css.replace("tutorialCard", "makerCard");
     setStyleSheet(css);
     if (auto *shadow = dynamic_cast<CardShadow *>(graphicsEffect()))
         shadow->setColor(withAlpha(p.color(QPalette::Shadow), 0.55));

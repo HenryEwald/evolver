@@ -1,0 +1,247 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "sessile",
+  "title": "Drop on a flat plate",
+  "summary": "Solve a drop without gravity, compare its height with the spherical-cap formula, then add gravity.",
+  "objective": "Check a solved drop against a known shape before you trust it with gravity.",
+  "requires": "Start opens a practice drop in Design. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Apply and open Evolve.",
+  "result": "Two solved drops of the same liquid volume, without and with gravity, each checked against a known height.",
+  "category": "problem",
+  "group": "Drops",
+  "icon": "ev-shape-drop",
+  "level": "basic",
+  "minutes": 10,
+  "skills": [
+    "solve-plate-drop",
+    "set-bond-number"
+  ],
+  "tools": [
+    "design.applyOpenEvolve",
+    "evolve.consoleInput",
+    "design.designBondNumber"
+  ],
+  "prerequisites": [
+    "tube-first-step"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "design": "drop.evfd"
+  },
+  "modules": [
+    "shape",
+    "apply",
+    "solve",
+    "expect",
+    "bond",
+    "again",
+    "heavy",
+    "meaning",
+    "recap"
+  ],
+  "library": {
+    "shape": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "target": "design.viewport",
+      "card": {
+        "placement": "inside-tr"
+      },
+      "title": "The height without gravity",
+      "text": "This drop has volume V = 4 and meets the plate at θ = 60°. There is no gravity yet, so its free surface is part of a sphere of radius R. Then V = πR³(2 − 3 cos θ + cos³θ)/3, which gives R = 1.8283.",
+      "quiz": {
+        "type": "numeric",
+        "question": "The height is h = R(1 − cos θ). What is it?",
+        "answer": 0.91416,
+        "tolerance": 0.002,
+        "feedback": [
+          {
+            "value": 1.8283,
+            "tolerance": 0.002,
+            "text": "That is R. The centre of the sphere lies below the plate, so the drop is lower than R."
+          },
+          {
+            "value": 1.5834,
+            "tolerance": 0.002,
+            "text": "That is R sin θ, the radius of the wetted circle. The height uses 1 − cos θ."
+          },
+          {
+            "value": 2.7425,
+            "tolerance": 0.003,
+            "text": "That is R(1 + cos θ), the height of a drop with a contact angle of 120°."
+          }
+        ],
+        "explanation": "cos 60° is 0.5, so the height is half of R. This is the number the engine has to reproduce."
+      }
+    },
+    "apply": {
+      "workspace": "Design",
+      "kind": "action",
+      "title": "Load the drop",
+      "text": "Choose Apply and open Evolve.",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "The engine holds the drop's free surface. The plate is a constraint: the contact line can slide on it."
+    },
+    "solve": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Solve it and measure the height",
+      "text": "Type this line in the console and press Enter. It runs the design's solve, which refines the mesh once, and keeps the height of the highest vertex:\n\nfluid_solve; drop_height := max(vertex, z)",
+      "target": "evolve.consoleInput",
+      "solution": "fluid_solve; drop_height := max(vertex, z)",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The solve takes a few seconds."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-reference",
+        "label": "User guide: fluid reference"
+      },
+      "try": {
+        "goal": "The height of the solved drop, close to the formula.",
+        "criteria": [
+          {
+            "label": "The solve finished",
+            "event": "engine.commandSucceeded",
+            "command": "fluid_solve",
+            "wrong": "fluid_solve has not finished on this step yet."
+          },
+          {
+            "label": "Height",
+            "value": "parameters[drop_height].value",
+            "equals": 0.91416,
+            "tolerance": 0.01,
+            "wrong": "The height is {value}; the formula gives 0.9142. Type the whole line, so that the height is measured after the solve.",
+            "source": "Spherical cap: h = R(1 - cos θ) with V = 4 and θ = 60°; the practice mesh reads 0.5% high"
+          }
+        ]
+      },
+      "success": "The height is {value:parameters[drop_height].value|4} and the formula gives 0.9142. To hold the full volume, flat facets need corners slightly outside the sphere, so the drop reads a little high. The model passes a test whose answer you know."
+    },
+    "expect": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "What will gravity do?",
+      "text": "Next you add gravity that pulls the liquid onto the plate. The volume and the contact angle stay the same.",
+      "quiz": {
+        "type": "single",
+        "question": "What do you expect of the drop?",
+        "choices": [
+          {
+            "text": "It gets lower and wider.",
+            "correct": true
+          },
+          {
+            "text": "It gets lower, and its contact angle gets smaller.",
+            "feedback": "The contact angle comes from the energies of the liquid, the plate and the air. Gravity bends the surface but does not change that angle."
+          },
+          {
+            "text": "It gets lower and keeps its wetted circle.",
+            "feedback": "The volume is fixed, so the liquid that leaves the top has to go sideways. This contact line is free to slide."
+          }
+        ],
+        "explanation": "Lower liquid has less gravitational energy. The surface pays for it with more area, and the two balance."
+      }
+    },
+    "bond": {
+      "workspace": "Design",
+      "kind": "action",
+      "title": "Turn gravity up",
+      "text": "The Bond number Bo = ρgL²/σ compares gravity with surface tension; here L is one model length. In Fluid setup, set Bond number to 1 and press Enter.",
+      "target": "control:design.designBondNumber",
+      "complete": "target.changed",
+      "hints": [
+        "Choose Show target to open Fluid setup.",
+        "Bo is 0 now: that is the drop without gravity."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#acceleration",
+        "label": "User guide: Acceleration"
+      },
+      "success": "Only the design has changed. The engine still holds the drop without gravity."
+    },
+    "again": {
+      "workspace": "Design",
+      "kind": "action",
+      "title": "Load the heavy drop",
+      "text": "Choose Apply and open Evolve again. It writes a new datafile and loads it, so the solve starts from the cap once more.",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "The engine now has gravity. The surface still has the shape of the cap, which no longer balances."
+    },
+    "heavy": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Solve it again",
+      "text": "Type the same line as before:\n\nfluid_solve; drop_height := max(vertex, z)",
+      "target": "evolve.consoleInput",
+      "solution": "fluid_solve; drop_height := max(vertex, z)",
+      "hints": [
+        "Press Up in the console to find the earlier line."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#acceleration",
+        "label": "User guide: Acceleration"
+      },
+      "try": {
+        "goal": "The height of the drop with Bond number 1.",
+        "criteria": [
+          {
+            "label": "The solve finished",
+            "event": "engine.commandSucceeded",
+            "command": "fluid_solve",
+            "wrong": "fluid_solve has not finished on this step yet."
+          },
+          {
+            "label": "Height",
+            "value": "parameters[drop_height].value",
+            "equals": 0.76811,
+            "tolerance": 0.01,
+            "wrong": "The height is {value}; with Bo = 1 it is close to 0.768. If you still see 0.914, set Bond number to 1 in Design, apply and solve again.",
+            "source": "Numerical integration of the axisymmetric Young-Laplace equation for V = 4, θ = 60°, Bo = 1; the practice mesh reads 0.5% high"
+          }
+        ]
+      },
+      "success": "The drop is now {value:parameters[drop_height].value|4} high, down from 0.914. No simple formula gives this height. On this mesh that agrees with 0.7681, found by integrating the Young-Laplace equation for a round drop."
+    },
+    "meaning": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "The same liquid, a bigger drop",
+      "text": "You make every length of the drop twice as long, with the same liquid, plate and gravity.",
+      "quiz": {
+        "type": "single",
+        "question": "What happens to the Bond number, and to the shape?",
+        "choices": [
+          {
+            "text": "It becomes four times as large, and the drop is flatter for its size.",
+            "correct": true
+          },
+          {
+            "text": "It doubles, because lengths double.",
+            "feedback": "Bo = ρgL²/σ holds the square of the length."
+          },
+          {
+            "text": "It stays the same, because the liquid is the same.",
+            "feedback": "Liquid and gravity are the same, but Bo also holds the size L."
+          }
+        ],
+        "explanation": "Small drops are nearly spherical caps and large ones are puddles. The Bond number says which one you have."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Known case first",
+      "text": "You checked a drop against a formula, added gravity in Design and solved again. The height went from 0.914 to {value:parameters[drop_height].value|3}. On the Problems page, Soap film between two rings looks at a surface that stops existing."
+    }
+  }
+}

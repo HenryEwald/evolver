@@ -1,0 +1,78 @@
+{
+  "lesson": "fix-wall",
+  "steps": {
+    "open": {
+      "do": [
+        {
+          "act": "design.designChecksChip"
+        }
+      ],
+      "expect": {
+        "design:checks.guard_missing": 1,
+        "design:checks.mesh_coarse": 0,
+        "shown:checkFix_guard_missing": "yes, enabled",
+        "clear:checkFix_guard_missing": "yes"
+      }
+    },
+    "guard": {
+      "do": [
+        {
+          "press": "checkFix_guard_missing"
+        },
+        {
+          "row": "Free drop"
+        },
+        {
+          "act": "design.suppress"
+        },
+        {
+          "row": "Drop on the wall",
+          "tick": true
+        }
+      ],
+      "expect": {
+        "design:features.Free drop.suppressed": "true",
+        "design:activeShape": "Drop on the wall",
+        "design:checks.errors": 0,
+        "design:checks.mesh_coarse": 1
+      }
+    },
+    "mesh": {
+      "do": [
+        {
+          "act": "design.designChecksChip"
+        },
+        {
+          "press": "checkFix_mesh_coarse"
+        }
+      ],
+      "expect": {
+        "design:checks.mesh_coarse": 0,
+        "design:checks.errors": 0,
+        "shown:checkFix_mesh_coarse": "no"
+      }
+    },
+    "apply": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ],
+      "expect": {
+        "counts.facets": {
+          "above": 20
+        },
+        "counts.constraints": {
+          "above": 0
+        }
+      }
+    },
+    "confirm": {
+      "do": [
+        {
+          "act": "evolve.run"
+        }
+      ]
+    }
+  }
+}

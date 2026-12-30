@@ -1,0 +1,129 @@
+{
+  "lesson": "catenoid",
+  "steps": {
+    "settle": {
+      "do": [
+        {
+          "act": "evolve.runCount",
+          "value": 100
+        },
+        {
+          "act": "evolve.run"
+        },
+        {
+          "wait": "engine.runSucceeded",
+          "seconds": 60
+        }
+      ]
+    },
+    "apart": {
+      "before": [
+        {
+          "console": "zmax := 0.6"
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ],
+      "do": [
+        {
+          "act": "evolve.runCount",
+          "value": 100
+        },
+        {
+          "act": "evolve.run"
+        },
+        {
+          "wait": "engine.runSucceeded",
+          "seconds": 60
+        }
+      ]
+    },
+    "near": {
+      "before": [
+        {
+          "console": "zmax := 0.65"
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ],
+      "do": [
+        {
+          "act": "evolve.runCount",
+          "value": 100
+        },
+        {
+          "act": "evolve.run"
+        },
+        {
+          "wait": "engine.runSucceeded",
+          "seconds": 60
+        }
+      ]
+    },
+    "limit": {
+      "do": [
+        {
+          "answer": 1.3255
+        }
+      ]
+    },
+    "past": {
+      "before": [
+        {
+          "console": "zmax := 0.7"
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ],
+      "do": [
+        {
+          "act": "evolve.runCount",
+          "value": 50
+        },
+        {
+          "act": "evolve.run"
+        },
+        {
+          "wait": "engine.runSucceeded",
+          "seconds": 60
+        }
+      ],
+      "expect": {
+        "total_energy": {
+          "above": 7.2
+        }
+      }
+    },
+    "predict": {
+      "do": [
+        {
+          "answer": "decrease"
+        },
+        {
+          "act": "evolve.run"
+        }
+      ]
+    },
+    "cut": {
+      "do": [
+        {
+          "console": "t 0.15; o; g 50"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ]
+    },
+    "meaning": {
+      "do": [
+        {
+          "answer": "Whether a balanced shape exists for these values."
+        }
+      ]
+    }
+  }
+}

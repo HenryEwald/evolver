@@ -1,0 +1,302 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "bubble",
+  "title": "Bubble in a tank",
+  "summary": "Follow a gas bubble in a full tank: free, pressed to the wall by a thruster, and free again.",
+  "objective": "Tell where a bubble rests in a tank, and when the model cannot tell you.",
+  "requires": "Start opens a practice design. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Apply and open Evolve.",
+  "result": "Three solved bubbles, checked against a sphere and against the exact shape of a bubble pressed to the wall.",
+  "category": "problem",
+  "group": "Tanks",
+  "icon": "ev-bubble",
+  "level": "intermediate",
+  "minutes": 12,
+  "skills": [
+    "predict-bubble-pressure",
+    "place-bubble"
+  ],
+  "tools": [
+    "design.applyOpenEvolve",
+    "design.designBondNumber",
+    "evolve.consoleInput"
+  ],
+  "prerequisites": [
+    "tank"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "design": "bubble.evfd"
+  },
+  "modules": [
+    "pressure",
+    "apply",
+    "free",
+    "bond",
+    "push",
+    "stop",
+    "where",
+    "use",
+    "recap"
+  ],
+  "library": {
+    "pressure": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "title": "Pressure in a bubble",
+      "text": "This tank is a sphere of radius 1, full of liquid except for one gas bubble. The bubble has radius 0.4 and its middle is at height 0.3. There is no gravity, and the surface tension is 1.",
+      "quiz": {
+        "type": "numeric",
+        "question": "How much higher is the pressure in the bubble than in the liquid?",
+        "answer": 5,
+        "tolerance": 0.01,
+        "feedback": [
+          {
+            "value": 2.5,
+            "tolerance": 0.01,
+            "text": "That is 1/r. A bubble in a liquid has one curved surface, bent in two directions, so the difference is 2/r."
+          },
+          {
+            "value": 10,
+            "tolerance": 0.01,
+            "text": "That is 4/r, for a soap bubble in air. It has two surfaces, and this bubble has one."
+          },
+          {
+            "value": 0.8,
+            "tolerance": 0.01,
+            "text": "That is 2 × r. Divide by the radius: the smaller the bubble, the higher its pressure."
+          }
+        ],
+        "explanation": "2 × tension / radius = 2 / 0.4 = 5."
+      },
+      "target": "design.viewport",
+      "card": {
+        "placement": "inside-tr"
+      }
+    },
+    "apply": {
+      "workspace": "Design",
+      "kind": "action",
+      "title": "Load the bubble",
+      "text": "Choose Apply and open Evolve. The Bond number is 0.",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "The engine holds the surface of the bubble. The tank wall is a constraint that the gas cannot pass."
+    },
+    "free": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Let it settle",
+      "text": "Type this line. It solves the bubble, tidies its mesh six times with iterations between, and solves again. The last part measures the height of its middle:\n\nfluid_solve; { g 50; V; u } 6; solve; bubble_centre := moment_Gas_z.value/body[1].volume",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The solve takes a few seconds."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#fluid-reference",
+        "label": "User guide: fluid reference"
+      },
+      "try": {
+        "goal": "A round bubble with a pressure close to 5.",
+        "criteria": [
+          {
+            "label": "Pressure in the bubble",
+            "value": "bodies[1].pressure",
+            "wrong": "The pressure reads {value}, and 2/r gives 5. Type the whole line on the bubble without gravity.",
+            "equals": 5,
+            "tolerance": 0.05,
+            "source": "Laplace pressure of a sphere of radius 0.4: 2 × tension / radius"
+          },
+          {
+            "label": "Energy",
+            "value": "total_energy",
+            "wrong": "The energy is {value}; a sphere of radius 0.4 has 2.011. Load the design again and type the line.",
+            "equals": 2.01062,
+            "tolerance": 0.012,
+            "source": "Area of a sphere of radius 0.4, times tension 1"
+          }
+        ]
+      },
+      "success": "The pressure is {value:bodies[1].pressure|3}. The middle of the bubble is at height {value:parameters[bubble_centre].value|3}, about where the design put it: nothing here pushes it anywhere.",
+      "solution": "fluid_solve; { g 50; V; u } 6; solve; bubble_centre := moment_Gas_z.value/body[1].volume"
+    },
+    "bond": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "A small thruster",
+      "text": "A real tank has radius 0.5 m. Its liquid has density 1000 kg/m³ and surface tension 0.05 N/m. A thruster accelerates the tank by 0.001 m/s², about one ten-thousandth of gravity on Earth.",
+      "quiz": {
+        "type": "numeric",
+        "question": "What is the Bond number, Bo = ρaR²/σ?",
+        "answer": 5,
+        "tolerance": 0.01,
+        "feedback": [
+          {
+            "value": 10,
+            "tolerance": 0.01,
+            "text": "That uses R without the square. R² is 0.25 m²."
+          },
+          {
+            "value": 20,
+            "tolerance": 0.01,
+            "text": "That uses the diameter. The Bond number here takes the radius, 0.5 m."
+          },
+          {
+            "value": 0.2,
+            "tolerance": 0.001,
+            "text": "That is σ/(ρaR²), upside down."
+          }
+        ],
+        "explanation": "1000 × 0.001 × 0.25 / 0.05 = 5. Even a very weak thruster can matter more than surface tension in a tank of this size."
+      }
+    },
+    "push": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Fire the thruster",
+      "text": "Go to Design. In Fluid setup, set Bond number to 5, then choose Apply and open Evolve. The liquid now settles towards the bottom. Think where the bubble goes, then type the line again:\n\nfluid_solve; { g 50; V; u } 6; solve; bubble_centre := moment_Gas_z.value/body[1].volume",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "To open Fluid setup, type its name in Search actions, at the top right.",
+        "Press Up in the console to find the line again.",
+        "To see the bubble from the side, choose Standard views below the viewport, then Front."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#acceleration",
+        "label": "User guide: Acceleration"
+      },
+      "try": {
+        "goal": "The settled bubble at Bond number 5.",
+        "criteria": [
+          {
+            "label": "Bond number",
+            "value": "parameters[bond_Gas].value",
+            "wrong": "The engine has {value}. Set Bond number to 5 in Fluid setup and apply the design. The engine shows it as −5, because gas is lighter than liquid.",
+            "equals": -5,
+            "tolerance": 1e-09
+          },
+          {
+            "label": "Height of the middle",
+            "value": "parameters[bubble_centre].value",
+            "wrong": "The middle is at {value}; integration gives 0.704. Type the whole line, so that the bubble settles before it is measured.",
+            "equals": 0.70446,
+            "tolerance": 0.012,
+            "source": "Numerical integration of the axisymmetric Young-Laplace equation for a bubble of volume 0.268 against the wall of a sphere of radius 1, contact angle 0°, Bo = 5"
+          },
+          {
+            "label": "Energy",
+            "value": "total_energy",
+            "wrong": "The energy is {value}; integration gives 1.110. Type the line once more.",
+            "equals": 1.11038,
+            "tolerance": 0.012,
+            "source": "Numerical integration of the axisymmetric Young-Laplace equation for a bubble of volume 0.268 against the wall of a sphere of radius 1, contact angle 0°, Bo = 5"
+          }
+        ]
+      },
+      "success": "The bubble went to the top, away from the liquid. Its middle is at {value:parameters[bubble_centre].value|3} and it is pressed flat against the wall. An outlet at the bottom would draw liquid, and a vent at the top would let out gas."
+    },
+    "stop": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Stop the thruster",
+      "text": "Now set the Bond number to 0 in the engine and let the bubble settle from where it is:\n\nbond_Gas := 0; fluid_solve; { g 50; V; u } 6; solve; bubble_centre := moment_Gas_z.value/body[1].volume",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Show me types the line for you. The solve takes a few seconds."
+      ],
+      "manual": {
+        "page": "commands.htm#set",
+        "label": "the set command"
+      },
+      "try": {
+        "goal": "The bubble at rest again without gravity.",
+        "criteria": [
+          {
+            "label": "Bond number",
+            "value": "parameters[bond_Gas].value",
+            "wrong": "The engine still has {value}. Type the whole line.",
+            "equals": 0,
+            "tolerance": 1e-09
+          },
+          {
+            "label": "Energy",
+            "value": "total_energy",
+            "wrong": "The energy is {value}; a sphere has 2.011. Type the whole line, so that the bubble settles after the change.",
+            "equals": 2.01062,
+            "tolerance": 0.012,
+            "source": "Area of a sphere of radius 0.4, times tension 1"
+          },
+          {
+            "label": "Height of the middle",
+            "value": "parameters[bubble_centre].value",
+            "wrong": "The middle is at {value}. Start from the bubble that the thruster pressed to the top, then type this line.",
+            "above": 0.5
+          }
+        ]
+      },
+      "success": "The bubble is round again, with energy {value:total_energy|4}. It is still at the top: its middle is at {value:parameters[bubble_centre].value|3}, and it started this lesson at 0.3.",
+      "solution": "bond_Gas := 0; fluid_solve; { g 50; V; u } 6; solve; bubble_centre := moment_Gas_z.value/body[1].volume"
+    },
+    "where": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Where is the bubble?",
+      "text": "You have now seen the same bubble at rest without gravity in two places, with the same energy.",
+      "quiz": {
+        "type": "single",
+        "question": "The tank drifts without thrust. Where will its bubble be?",
+        "choices": [
+          {
+            "text": "The model cannot say. Every place where the sphere fits is equally good.",
+            "correct": true
+          },
+          {
+            "text": "At the top, where the last run put it.",
+            "feedback": "That is where this run left it. A run from another start leaves it somewhere else, with the same energy."
+          },
+          {
+            "text": "In the middle of the tank.",
+            "feedback": "The middle has no lower energy than any other place where the sphere fits."
+          }
+        ],
+        "explanation": "The position in the picture then comes from the starting shape, not from physics. In flight, small accelerations, leftover motion and heating move the bubble."
+      }
+    },
+    "use": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "What the result is for",
+      "text": "A colleague wants to put the vent of a real tank where your bubble was at Bond number 5.",
+      "quiz": {
+        "type": "single",
+        "question": "What do you answer?",
+        "choices": [
+          {
+            "text": "It shows where the gas rests under a steady push. The flight case needs its own validation.",
+            "correct": true
+          },
+          {
+            "text": "It is safe, because the engine agrees with the exact shape.",
+            "feedback": "That checks the mathematics of one shape at rest. It does not check the tank, the liquid or the motion in flight."
+          },
+          {
+            "text": "It is useless: the model has no gravity.",
+            "feedback": "The Bond number holds the push of the thruster. The resting shape is right for the model."
+          }
+        ],
+        "explanation": "Tank results from this program have not been validated for flight use. The model does not show how long the gas takes to rise, or how it sloshes."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Pushed or free",
+      "text": "You checked a free bubble with 2/r and a pressed one against its exact shape. Without a push, its place is open. Next, Tank with vanes puts something in the tank that keeps gas off the axis."
+    }
+  }
+}

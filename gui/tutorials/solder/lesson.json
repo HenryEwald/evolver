@@ -1,0 +1,228 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "solder",
+  "title": "Solder joint",
+  "summary": "Measure how molten solder pulls a shifted chip back into line, and find the height at which it carries the chip.",
+  "objective": "Read the sideways and upward force of a solder joint and use them to judge its alignment and its height.",
+  "requires": "Start opens a practice design. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Apply and open Evolve.",
+  "result": "The aligning force at two shifts, and a joint height at which the solder pushes the chip up.",
+  "category": "problem",
+  "group": "Bridges and joints",
+  "icon": "ev-problem-solder",
+  "level": "intermediate",
+  "minutes": 12,
+  "skills": [
+    "read-pad-force",
+    "find-joint-height"
+  ],
+  "tools": [
+    "design.browser",
+    "design.applyOpenEvolve",
+    "evolve.consoleInput"
+  ],
+  "prerequisites": [
+    "bridge"
+  ],
+  "runs_on": [
+    "practice"
+  ],
+  "practice": {
+    "design": "joint.fe"
+  },
+  "modules": [
+    "guess",
+    "apply",
+    "side",
+    "half",
+    "carry",
+    "more",
+    "recap"
+  ],
+  "library": {
+    "guess": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "title": "A chip out of line",
+      "text": "Molten solder joins two round pads of radius 0.5 mm. The upper pad belongs to a chip that floats on the solder. It is 0.8 mm above the lower pad and has been put down 0.25 mm too far in the +y direction.",
+      "quiz": {
+        "type": "single",
+        "question": "Which way does the solder pull the chip sideways?",
+        "choices": [
+          {
+            "text": "Back, in the −y direction.",
+            "correct": true
+          },
+          {
+            "text": "Further out, in the +y direction.",
+            "feedback": "Moving out stretches the surface and costs energy. The force points to where the energy is lower."
+          },
+          {
+            "text": "Not at all: the solder only pulls down.",
+            "feedback": "It does pull down, but the leaning surface also pulls sideways."
+          }
+        ],
+        "explanation": "The surface is smallest when the pads are in line, so surface tension brings the chip back. This is how chips align themselves while the solder is molten."
+      },
+      "target": "design.viewport",
+      "card": {
+        "placement": "inside-tr"
+      }
+    },
+    "apply": {
+      "workspace": "Design",
+      "kind": "action",
+      "title": "Load the joint",
+      "text": "Bottom pad and Top pad are pinned edges: the solder keeps to their rims. Choose Apply and open Evolve.",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon."
+      ],
+      "success": "The engine holds the free surface of the solder between the two pads."
+    },
+    "side": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Measure the pull",
+      "text": "Type this line. It fixes the two rims, solves the joint and runs pad_force, a procedure written in this practice file that adds up the forces on the upper pad:\n\nfix vertex where on_boundary 1 or on_boundary 2; fix edge where on_boundary 1 or on_boundary 2; fluid_solve; solve; solve; pad_force()",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Ctrl+L goes to the console.",
+        "Show me types the line for you. The solve takes a few seconds."
+      ],
+      "manual": {
+        "page": "column.htm#column example",
+        "label": "manual example: Column of liquid solder"
+      },
+      "try": {
+        "goal": "The sideways force on the upper pad.",
+        "criteria": [
+          {
+            "label": "Sideways force in µN",
+            "value": "parameters[side_force].value",
+            "wrong": "The sideways force is {value} µN; it should be close to −158. Type the whole line, so that the joint is solved first.",
+            "equals": -158.3,
+            "tolerance": 8,
+            "source": "Slope of the solved energy between shifts of 0.24 and 0.26 mm"
+          }
+        ]
+      },
+      "success": "The solder pulls the chip back with {value:parameters[side_force].value|3} µN. How the energy changes from one shift to the next gives −158 µN.",
+      "solution": "fix vertex where on_boundary 1 or on_boundary 2; fix edge where on_boundary 1 or on_boundary 2; fluid_solve; solve; solve; pad_force()"
+    },
+    "half": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Half the shift",
+      "text": "Before you run it: how strong will the pull be at half the shift? Go to Design, select pad_shift in the Browser and set it to 0.125. Then choose Apply and open Evolve, and type the same line again.",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "Parameters are listed in the Browser. The expression of the selected one is in Properties.",
+        "Press Up in the console to find the earlier line."
+      ],
+      "manual": {
+        "page": "column.htm#column example",
+        "label": "manual example: Column of liquid solder"
+      },
+      "try": {
+        "goal": "The sideways force at a shift of 0.125 mm.",
+        "criteria": [
+          {
+            "label": "Shift in mm",
+            "value": "design:parameterValues.pad_shift",
+            "wrong": "pad_shift is {value}. Set it to 0.125.",
+            "equals": 0.125,
+            "tolerance": 1e-09
+          },
+          {
+            "label": "Sideways force in µN",
+            "value": "parameters[side_force].value",
+            "wrong": "The sideways force is {value} µN; half the shift gives about −80. Apply the design again, then type the line.",
+            "equals": -80,
+            "tolerance": 8,
+            "source": "Half the force at 0.25 mm: a joint acts as a spring for small shifts"
+          }
+        ]
+      },
+      "success": "The pull is {value:parameters[side_force].value|3} µN, about half. For small shifts the joint acts as a spring that brings the chip into line."
+    },
+    "carry": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "The height that carries the chip",
+      "text": "At 0.8 mm the solder pulls the chip down, so the chip sinks until the solder pushes back. In Design, set pad_shift to 0 and look for a column_height at which lift_force is between 0 and 500 µN: the joint then carries a chip of that weight. Apply and type the line for each height you try.",
+      "target": "evolve.consoleInput",
+      "hints": [
+        "With 0.45 mm³ of solder the pull ends just below 0.5 mm.",
+        "A lower joint bulges and raises the pressure on the pad. Try 0.5 first, then go down in small steps."
+      ],
+      "manual": {
+        "page": "column.htm#column example",
+        "label": "manual example: Column of liquid solder"
+      },
+      "try": {
+        "goal": "A joint in line that pushes the chip up a little.",
+        "criteria": [
+          {
+            "label": "Shift in mm",
+            "value": "design:parameterValues.pad_shift",
+            "wrong": "pad_shift is {value}. Set it to 0.",
+            "equals": 0,
+            "tolerance": 1e-09
+          },
+          {
+            "label": "In line",
+            "value": "parameters[side_force].value",
+            "wrong": "The sideways force is still {value} µN. Apply the design with pad_shift 0 and type the line again.",
+            "equals": 0,
+            "tolerance": 8
+          },
+          {
+            "label": "Push up in µN, above 0",
+            "value": "parameters[lift_force].value",
+            "wrong": "lift_force is {value} µN, so the solder pulls the chip down. Try a smaller height.",
+            "above": 0
+          },
+          {
+            "label": "Push up in µN, below 500",
+            "value": "parameters[lift_force].value",
+            "wrong": "lift_force is {value} µN, more than this chip weighs. Try a larger height.",
+            "below": 500
+          }
+        ]
+      },
+      "success": "At {value:design:parameterValues.column_height|3} mm the solder pushes up with {value:parameters[lift_force].value|3} µN. A little lower and the push grows fast, so the weight of the chip changes the height only slightly."
+    },
+    "more": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "More solder",
+      "text": "You put more solder on the same pads and leave the chip as it is.",
+      "quiz": {
+        "type": "single",
+        "question": "Where does the chip float?",
+        "choices": [
+          {
+            "text": "Higher.",
+            "correct": true
+          },
+          {
+            "text": "Lower.",
+            "feedback": "More solder at the same height bulges more and pushes harder, so the chip rises."
+          },
+          {
+            "text": "At the same height, because the chip weighs the same.",
+            "feedback": "The push depends on the height and on the volume. With another volume the same push comes at another height."
+          }
+        ],
+        "explanation": "Volume, pad size and weight set the height of a joint together. In the design you can change each of them and run the line again."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Two forces of a joint",
+      "text": "You measured the force that aligns a chip and found the height at which the solder carries it. The model has the pads and the free surface only: flow, cooling and solder that leaves the pads are not in it. Next, Sweep a parameter runs such a series of heights or shifts for you."
+    }
+  }
+}

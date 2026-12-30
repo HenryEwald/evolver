@@ -1,0 +1,47 @@
+{
+  "lesson": "export-solid",
+  "steps": {
+    "apply": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ]
+    },
+    "panel": {
+      "expect": {
+        "label:stlExport_boundaries": "None (closed)",
+        "field:stlExport_selection": "Body 1"
+      }
+    },
+    "unit": {
+      "do": [
+        {
+          "act": "design.stlExport_unit",
+          "value": "mm"
+        }
+      ],
+      "expect": {
+        "label:stlExport_bounds": "mm"
+      }
+    },
+    "save": {
+      "do": [
+        {
+          "act": "design.stlExport_save"
+        }
+      ],
+      "expect": {
+        "file:gas-in-tank.generated-body1.stl": "facet normal",
+        "file:gas-in-tank.generated-body1.stl.json": "\"unit\": \"mm\""
+      }
+    },
+    "units": {
+      "do": [
+        {
+          "answer": "In the .stl.json file beside it."
+        }
+      ]
+    }
+  }
+}

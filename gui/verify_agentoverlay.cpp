@@ -219,6 +219,12 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
     const QJsonObject five = structured(call("ui_snapshot", {{"limit", 5}}));
     check(five.value("controls").toArray().size() == 5 && five.value("truncated").toBool(), "limit 5 returns 5 controls, truncated");
     check(call("ui_snapshot", {{"limit", 201}}).value("isError").toBool(), "limit 201 is refused");
+    // D-297 Task 52: what lesson_draft asks the app.
+    const auto lessonApp = host->lessonApp();
+    check(lessonApp.found && lessonApp.found("control:evolve.refine") && lessonApp.found("evolve.refine") && !lessonApp.found("control:no.such.control"),
+          "a tutorial's check finds the Refine control and not an unknown one");
+    check(lessonApp.published && lessonApp.published("total_energy") && !lessonApp.published("no_such_value"),
+          "and sees that total_energy is published");
 
     // 3. ui_describe.
     const QStringList three = visibleIds.mid(0, 3);

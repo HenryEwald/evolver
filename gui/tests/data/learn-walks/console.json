@@ -1,0 +1,53 @@
+{
+  "lesson": "console",
+  "steps": {
+    "energy": {
+      "do": [
+        {
+          "console": "print total_energy"
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ]
+    },
+    "area": {
+      "do": [
+        {
+          "console": "print total_area"
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ]
+    },
+    "define": {
+      "do": [
+        {
+          "console": "procedure my_report() { print total_energy; print total_area }"
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ]
+    },
+    "call": {
+      "before": [
+        {
+          "console": "print total_area"
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ],
+      "do": [
+        {
+          "console": "my_report()"
+        },
+        {
+          "wait": "engine.commandSucceeded"
+        }
+      ]
+    }
+  }
+}

@@ -304,40 +304,44 @@ target_sources(evolver-gui PRIVATE announce.cpp energytrace.cpp verify_workspace
 target_sources(evolver-gui PRIVATE tutorial/lesson.cpp tutorial/session.cpp tutorial/placement.cpp
     tutorial/exercise.cpp tutorial/exerciseview.cpp
     tutorial/practice.cpp tutorial/schema.cpp tutorial/catalogview.cpp   # milestone 5
-    tutorial/player.cpp tutorial/tutorialshell.cpp verify_tutorial.cpp verify_tutorialexercise.cpp
+    tutorial/player.cpp tutorial/targetwatch.cpp tutorial/tutorialshell.cpp verify_tutorial.cpp verify_tutorialexercise.cpp
     verify_tutorialtube.cpp   # milestone 4: the cross-workspace tube lesson
     verify_tutorialpractice.cpp verify_tutorialauthor.cpp)   # milestone 5
+target_sources(evolver-gui PRIVATE verify_learnwalk.cpp)   # D-297 Task 10: the learn-walk-* routes
 # Overlay coach (overlay-coach-plan.md, D-251).
-target_sources(evolver-gui PRIVATE tutorial/coachplace.cpp tutorial/activity.cpp tutorial/designvalue.cpp tutorial/coach.cpp tutorial/card.cpp tutorial/cardstyle.cpp
-    tutorial/playercard.cpp tutorial/lessonmap.cpp tutorial/quizview.cpp tutorial/tryview.cpp verify_tutorialcoach.cpp verify_tutorialp5.cpp verify_tutorialsefit.cpp)
+target_sources(evolver-gui PRIVATE tutorial/coachplace.cpp tutorial/activity.cpp tutorial/designvalue.cpp tutorial/studyvalue.cpp tutorial/coach.cpp tutorial/card.cpp tutorial/cardstyle.cpp
+    tutorial/playercard.cpp tutorial/lessonmap.cpp tutorial/quizview.cpp tutorial/tryview.cpp verify_tutorialcoach.cpp verify_tutorialp5.cpp)
 target_sources(evolver-gui-unit PRIVATE tutorial/lesson.cpp tutorial/session.cpp tutorial/placement.cpp
     tutorial/exercise.cpp tests/test_tutorial.cpp tests/test_tutorialexercise.cpp
     tutorial/practice.cpp tutorial/schema.cpp tests/test_tutorialpractice.cpp)   # milestone 5
 target_sources(evolver-gui-unit PRIVATE tutorial/coachplace.cpp tutorial/activity.cpp tutorial/designvalue.cpp tests/test_tutorialcoach.cpp)   # overlay coach
-set(EVOLVER_TUTORIAL_FILES tutorials/common.json tutorials/evolve-first-run.json
-    tutorials/design-tour.json tutorials/editor-first-datafile.json
-    tutorials/fixtures/cube.fe tutorials/fixtures/cube-exercise.fe
-    tutorials/tube-first-step.json tutorials/fixtures/elliptic-tube.fe
-    tutorials/evolve-predict.json tutorials/editor-repair.json tutorials/evolve-transfer.json
-    tutorials/fixtures/cube-repair.fe tutorials/tutorial.schema.json tutorials/README.md   # milestone 5
-    tutorials/p5-elliptic/lesson.json tutorials/p5-elliptic/fixtures/p5-enddrop-seed.fe
-    tutorials/p5-elliptic/fixtures/p5-enddrop-exercise.fe   # overlay coach, Problem 5
-    tutorials/se-fit/lesson.json tutorials/se-fit/se-fit-practice.evfd tutorials/se-fit/se-fit-workshop.evfd
-    tutorials/se-fit/samples/box.stl tutorials/se-fit/samples/leak.stl
-    tutorials/se-fit/sequence/mound_075.dmp tutorials/se-fit/sequence/mound_090.dmp tutorials/se-fit/sequence/mound_120.dmp
-    tutorials/se-fit/bubble/bubble_0.dmp tutorials/se-fit/bubble/bubble_1.dmp tutorials/se-fit/bubble/bubble_3.dmp)
+include(tutorials/files.cmake)   # EVOLVER_TUTORIAL_FILES
 qt_add_resources(evolver-gui tutorials PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})
 qt_add_resources(evolver-gui-unit tutorials-unit PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})
 # AAE 518 Project 5 course: the lesson and the five submitted datafiles it practises on,
 # bundled from research/aae518-project5 so Help > Tutorials lists it.
 set(EVOLVER_P5_COURSE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../research/aae518-project5)
-qt_add_resources(evolver-gui tutorials-p5-course PREFIX "/tutorials/aae518-project5" BASE ${EVOLVER_P5_COURSE_DIR}
-    FILES ${EVOLVER_P5_COURSE_DIR}/project5-lesson.json
+set(EVOLVER_P5_COURSE_FILES ${EVOLVER_P5_COURSE_DIR}/project5-lesson.json
     ${EVOLVER_P5_COURSE_DIR}/submission/p5_AR1.5_th40_plug.fe
     ${EVOLVER_P5_COURSE_DIR}/submission/p5_AR1.5_th40_enddrop.fe
     ${EVOLVER_P5_COURSE_DIR}/submission/p5_AR1.1_th40_sleeve.fe
     ${EVOLVER_P5_COURSE_DIR}/submission/p5_AR1.5_th40_sleeve.fe
     ${EVOLVER_P5_COURSE_DIR}/submission/p5_AR3.0_th40_plug.fe)
+qt_add_resources(evolver-gui tutorials-p5-course PREFIX "/tutorials/aae518-project5" BASE ${EVOLVER_P5_COURSE_DIR}
+    FILES ${EVOLVER_P5_COURSE_FILES})
+qt_add_resources(evolver-gui-unit tutorials-p5-course-unit PREFIX "/tutorials/aae518-project5" BASE ${EVOLVER_P5_COURSE_DIR}
+    FILES ${EVOLVER_P5_COURSE_FILES})
+# Learn (D-297): the tutorial index, search and progress.
+qt6_wrap_cpp(EVOLVER_LEARN_MOC learn/progress.h)
+target_sources(evolver-gui PRIVATE learn/index.cpp learn/search.cpp learn/progress.cpp learn/quickguide.cpp learn/levelbadge.cpp learn/link.cpp learn/draft.cpp learn/package.cpp learn/library.cpp learn/autosave.cpp learn/stepchoices.cpp learn/exercisemake.cpp learn/advice.cpp learn/recorder.cpp ${EVOLVER_LEARN_MOC}
+  learn/learnwindow.cpp learn/learncard.cpp learn/learnpages.cpp learn/learndetail.cpp learn/learnresults.cpp learn/learnshell.cpp
+  learn/maker.cpp learn/makerabout.cpp learn/makerstep.cpp learn/makerrows.cpp learn/makerquiz.cpp learn/makerpredict.cpp learn/makerexercise.cpp learn/makertry.cpp learn/picker.cpp learn/makerstage.cpp learn/recordstage.cpp learn/share.cpp verify_learn.cpp verify_learnaccess.cpp verify_learnown.cpp verify_learnagent.cpp verify_learnmaker.cpp verify_learnpick.cpp verify_learnforms.cpp verify_learnexercise.cpp verify_learngoals.cpp verify_learntest.cpp verify_learnrecord.cpp verify_learnshare.cpp verify_learnwhole.cpp)   # Task 12: the window and its route
+target_sources(evolver-gui-unit PRIVATE learn/index.cpp learn/search.cpp learn/progress.cpp learn/quickguide.cpp learn/levelbadge.cpp learn/link.cpp learn/draft.cpp learn/package.cpp learn/library.cpp learn/autosave.cpp learn/stepchoices.cpp learn/exercisemake.cpp learn/advice.cpp learn/recorder.cpp ${EVOLVER_LEARN_MOC}
+  tests/test_learnindex.cpp tests/test_learnsearch.cpp tests/test_learnprogress.cpp tests/test_learnquickguide.cpp
+  tests/test_learnlevelbadge.cpp tests/test_learnlinks.cpp tests/test_learnfixoffer.cpp tests/test_learndraft.cpp tests/test_learnstepchoices.cpp tests/test_learnpackage.cpp
+  tests/test_learnadvice.cpp tests/test_learnrecorder.cpp)
+set_source_files_properties(tests/test_learnsearch.cpp tests/test_mcplearn.cpp PROPERTIES
+  COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 target_sources(evolver-gui-unit PRIVATE fluid/commandhandles.cpp fluid/designsketchscene.cpp tests/test_commandhandles.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_commandwiring.cpp fluid/commandwiring.cpp)
 
@@ -484,6 +488,7 @@ list(APPEND EVOLVER_MCP_SOURCES mcp/hosttools.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/studyhost.cpp)   # S4 study host
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_cad.cpp)   # D-259 Task 29
 list(APPEND EVOLVER_MCP_SOURCES assist/fixledger.cpp mcp/tools_issues.cpp)   # D-258 Tasks 9-10
+list(APPEND EVOLVER_MCP_SOURCES mcp/resources_learn.cpp mcp/tools_learn.cpp)   # D-297 Tasks 50, 51
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_assist.cpp)   # D-258 Task 12
 list(APPEND EVOLVER_MCP_SOURCES assist/chatqueue.cpp)   # D-258 Task 13
 list(APPEND EVOLVER_MCP_SOURCES assist/consentgate.cpp)   # D-258 Task 15
@@ -510,6 +515,8 @@ set_source_files_properties(tests/test_controlhelp_lint.cpp PROPERTIES
 target_sources(evolver-gui-unit PRIVATE tests/test_fixledger.cpp)
 # D-258 Task 10: Report broken on the help card.
 target_sources(evolver-gui PRIVATE assist/reportdialog.cpp)
+# D-297 Task 3: finds a catalogued control for the overlay and the tutorials.
+target_sources(evolver-gui PRIVATE help/controllocator.cpp)
 # D-258 Task 11: the agent overlay.
 target_sources(evolver-gui PRIVATE assist/agentoverlay.cpp)
 # D-258 Task 12: the GUI's assist host and route --verify-agent-overlay.
@@ -517,7 +524,7 @@ target_sources(evolver-gui PRIVATE assist/assisthostimpl.cpp verify_agentoverlay
 # D-258 Task 13: chat queue, chat_wait and chat_reply.
 target_sources(evolver-gui-unit PRIVATE tests/test_chatqueue.cpp)
 # D-258 Task 14: the Agent dock's Chat tab.
-target_sources(evolver-gui PRIVATE assist/chatpanel.cpp)
+target_sources(evolver-gui PRIVATE assist/chatpanel.cpp assist/lessonoffer.cpp)   # lessonoffer: D-297 Task 53
 # D-258 Task 16: route --verify-agent-chat (session_summary is in tools_issues.cpp).
 target_sources(evolver-gui PRIVATE verify_agentchat.cpp)
 # Route --verify-early-fixes: FIX-001, 017 to 020 and 028 without keyboard focus.
@@ -540,6 +547,7 @@ target_sources(evolver-gui-unit PRIVATE assist/uiinventory.cpp assist/uilayout.c
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpassist.cpp tests/test_testwritepolicy.cpp)
 # D-258 Task 24: tools.csv, instructions and guides drift test.
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdrift.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_mcplearn.cpp)   # D-297 Task 50
 set_source_files_properties(tests/test_mcpdrift.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 target_sources(evolver-gui-unit PRIVATE automationhost.cpp tests/test_mcpautomationhost.cpp)
@@ -602,6 +610,15 @@ if (EVOLVER_BUILD_MCP)
     fluid/faceconvert.cpp fluid/designcommandmodel.cpp fluid/designcommandedit.cpp fluid/designmeasure.cpp fluid/modify.cpp
     fluid/commandwiring.cpp fluid/gizmo.cpp)
   qt_add_resources(evolver-mcp fluid-templates-mcp PREFIX "/fluid" BASE fluid FILES ${EVOLVER_FLUID_TEMPLATES})
+  # D-297 Task 50: the Learn resources read the bundled tutorials and the control help (the GUI hosts have both).
+  target_sources(evolver-mcp PRIVATE learn/index.cpp learn/search.cpp learn/draft.cpp learn/stepchoices.cpp learn/quickguide.cpp help/controlhelp.cpp
+    learn/advice.cpp learn/exercisemake.cpp learn/package.cpp
+    ide/manualindex.cpp ide/fekeywords.cpp
+    tutorial/lesson.cpp tutorial/exercise.cpp tutorial/practice.cpp tutorial/activity.cpp)
+  qt_add_resources(evolver-mcp tutorials-mcp PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})
+  qt_add_resources(evolver-mcp tutorials-p5-course-mcp PREFIX "/tutorials/aae518-project5" BASE ${EVOLVER_P5_COURSE_DIR}
+    FILES ${EVOLVER_P5_COURSE_FILES})
+  qt_add_resources(evolver-mcp control-help-mcp PREFIX "/help" BASE help FILES help/controls.json)
   target_compile_definitions(evolver-mcp PRIVATE CJSON_NESTING_LIMIT=16)
   set_target_properties(evolver-mcp PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/gui/bin")
   target_compile_options(evolver-mcp PRIVATE $<$<CXX_COMPILER_ID:GNU>:-Wall;-Wextra;-Wpedantic>)

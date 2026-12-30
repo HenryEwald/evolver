@@ -1,0 +1,56 @@
+{
+  "lesson": "sketch",
+  "steps": {
+    "sides": {
+      "do": [
+        {
+          "act": "design.sketch_new"
+        },
+        {
+          "press": "sketchPlaneXY"
+        },
+        {
+          "act": "design.sketch_tool_line"
+        },
+        {
+          "sketchPoint": [
+            -90,
+            65
+          ]
+        },
+        {
+          "sketchPoint": [
+            75,
+            65
+          ]
+        },
+        {
+          "sketchPoint": [
+            20,
+            -65
+          ]
+        }
+      ],
+      "expect": {
+        "design:closedProfiles": 0
+      }
+    },
+    "close": {
+      "do": [
+        {
+          "sketchPoint": [
+            -90,
+            65
+          ]
+        },
+        {
+          "act": "design.sketch_finish"
+        }
+      ],
+      "expect": {
+        "design:closedProfiles": 1,
+        "design:openChains": 0
+      }
+    }
+  }
+}

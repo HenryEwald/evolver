@@ -1,0 +1,53 @@
+{
+  "lesson": "tank-form",
+  "steps": {
+    "open": {
+      "do": [
+        {
+          "click": "control:design.ribbonConfigureTank"
+        }
+      ],
+      "expect": {
+        "field:tankField_radius": "20",
+        "field:tankField_opening_radius": "12",
+        "shown:tankApply": "enabled",
+        "clear:tankField_opening_radius": "yes"
+      }
+    },
+    "refuse": {
+      "do": [
+        {
+          "type": "control:design.tankField_opening_radius",
+          "text": "30"
+        }
+      ],
+      "expect": {
+        "label:tankStatus": "must be smaller than the tank radius",
+        "shown:tankApply": "disabled",
+        "clear:tankStatus": "yes",
+        "clear:tankApply": "yes"
+      }
+    },
+    "apply": {
+      "do": [
+        {
+          "type": "control:design.tankField_opening_radius",
+          "text": "12"
+        },
+        {
+          "act": "design.tankApply"
+        }
+      ],
+      "expect": {
+        "clear:designProperties": "yes"
+      }
+    },
+    "undo": {
+      "do": [
+        {
+          "answer": "Once."
+        }
+      ]
+    }
+  }
+}

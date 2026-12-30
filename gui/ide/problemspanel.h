@@ -28,6 +28,8 @@ public:
     QToolButton *filterButton(const QString &name) const;
     std::function<void(const Problem &)> activated;              // double-click or Enter: go there
     std::function<void(const Problem &,int fix)> fixRequested;   // the lightbulb (first fix) or its menu
+    // D-297 Task 24: opens the fix guide for a problem's message; empty when there is none.
+    std::function<std::function<void()>(const QString &message)> fixGuide;
 private:
     void refresh();
     QTreeWidget *view=nullptr;

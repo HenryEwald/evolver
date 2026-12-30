@@ -1,0 +1,48 @@
+{
+  "lesson": "cad",
+  "steps": {
+    "part": {
+      "do": [
+        {
+          "menu": "designFile_import_cad",
+          "in": "File",
+          "dialog": "{practice}/drum.step"
+        },
+        {
+          "expect": {
+            "label:cadImportSize": "23.9753 x 23.9877 x 36 mm"
+          }
+        },
+        {
+          "press": "cadImportOk"
+        }
+      ],
+      "expect": {
+        "design:stepReferences": 1,
+        "design:convertedWalls": 0
+      }
+    },
+    "wall": {
+      "do": [
+        {
+          "row": "drum.step"
+        },
+        {
+          "act": "design.convert"
+        },
+        {
+          "expect": {
+            "label:cadConvertBodyProposal": "Axisymmetric"
+          }
+        },
+        {
+          "press": "cadConvertBodyOk"
+        }
+      ],
+      "expect": {
+        "design:convertedWalls": 1,
+        "design:stepReferences": 1
+      }
+    }
+  }
+}

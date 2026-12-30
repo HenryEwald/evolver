@@ -1,0 +1,203 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "cavity",
+  "title": "Import a cavity and find a leak",
+  "summary": "Turn a box from a mesh file into a tank with flat walls, and see a leaking shell refused.",
+  "prerequisites": ["cad"],
+  "objective": "Import a closed shell as a tank and say why an open one is refused.",
+  "requires": "Start opens an empty design in millimetres and puts two mesh files beside it. If your Design document has unsaved changes, you are asked first. The live model is not changed.",
+  "result": "A design with the walls of a box and a gas bubble.",
+  "category": "tool",
+  "group": "Build geometry",
+  "icon": "download",
+  "level": "intermediate",
+  "minutes": 6,
+  "skills": [
+    "import-cavity"
+  ],
+  "tools": [
+    "design.import_cavity",
+    "design.ribbonImportCavity",
+    "design.cavityUnit",
+    "design.cavityGroups",
+    "design.cavityCapacity",
+    "design.cavityStatus",
+    "design.cavityCreate",
+    "design.cavityCancel"
+  ],
+  "practice": {
+    "design": "empty.evfd",
+    "files": [
+      "box.stl",
+      "leak.stl"
+    ]
+  },
+  "modules": [
+    "import",
+    "form",
+    "create",
+    "leak",
+    "why",
+    "cancel",
+    "recap"
+  ],
+  "library": {
+    "import": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.ribbonImportCavity",
+      "complete": "target.activated",
+      "title": "Import the box",
+      "text": "Choose Import planar cavity, in the Insert group of the DESIGN tab. Open box.stl, beside the practice design.",
+      "hints": [
+        "In a narrow window the group is one button, Insert. Open it and choose Import planar cavity.",
+        "The file dialog opens in the folder that holds box.stl.",
+        "If you closed the dialog, choose Import planar cavity again."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#planar-cavity",
+        "label": "User guide: Importing a planar cavity"
+      },
+      "success": "The form opens in Properties and the walls appear in the view. The design does not change yet."
+    },
+    "form": {
+      "kind": "tour",
+      "workspace": "Design",
+      "title": "Check what was read",
+      "text": "The surface in the file becomes the inside of the tank. Check four things before you create it.",
+      "manual": {
+        "page": "../gui/user-guide.html#planar-cavity",
+        "label": "User guide: Importing a planar cavity"
+      },
+      "stops": [
+        {
+          "target": "control:design.cavityUnit",
+          "title": "The unit",
+          "text": "An STL does not record a unit, so this is a guess. Compare it with the Size row: this box is 40 mm long."
+        },
+        {
+          "target": "control:design.cavityShape",
+          "title": "Closed and convex",
+          "text": "Both must be Yes. The fluid would leak from an open shell."
+        },
+        {
+          "target": "control:design.cavityCapacity",
+          "title": "The capacity",
+          "text": "40 × 30 × 20 mm is 24000 mm³. A capacity you can work out is a good check of the unit."
+        },
+        {
+          "target": "control:design.cavityGroups",
+          "title": "The walls",
+          "text": "Flat facets that lie in one plane become one wall, so 12 triangles make 6 walls. Select a row to color its walls in the view."
+        }
+      ]
+    },
+    "create": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "design.properties",
+      "title": "Create the cavity",
+      "text": "Leave Preview gas seed on and choose Create cavity.",
+      "hints": [
+        "Create cavity is at the end of the form.",
+        "If the form is closed, import box.stl again."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#planar-cavity",
+        "label": "User guide: Importing a planar cavity"
+      },
+      "try": {
+        "goal": "A box cavity with a floor, a lid and a gas start.",
+        "criteria": [
+          {
+            "label": "Cavity floor added; suppressed",
+            "value": "design:features.Cavity floor.suppressed",
+            "text": "false",
+            "wrong": "No feature is named Cavity floor. Choose Create cavity in the form."
+          },
+          {
+            "label": "Cavity lid added; suppressed",
+            "value": "design:features.Cavity lid.suppressed",
+            "text": "false",
+            "wrong": "No feature is named Cavity lid. Choose Create cavity in the form."
+          },
+          {
+            "label": "Bubble added; suppressed",
+            "value": "design:features.Bubble.suppressed",
+            "text": "false",
+            "wrong": "No feature is named Bubble. Undo, then create the cavity with Preview gas seed on."
+          }
+        ]
+      },
+      "success": "Each wall is a feature of its own, with its own contact angle."
+    },
+    "leak": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.ribbonImportCavity",
+      "complete": "target.activated",
+      "title": "Import a shell that leaks",
+      "text": "Choose Import planar cavity again and open leak.stl. It is the same box with one triangle missing.",
+      "hints": [
+        "leak.stl is in the same folder as box.stl."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#planar-cavity",
+        "label": "User guide: Importing a planar cavity"
+      },
+      "success": "The form gives the reason and the place, and Create cavity is off."
+    },
+    "why": {
+      "kind": "quiz",
+      "workspace": "Design",
+      "target": "design.properties",
+      "title": "Read the reason",
+      "text": "The form says that the shell leaks, with 3 open edges.",
+      "manual": {
+        "page": "../gui/user-guide.html#planar-cavity",
+        "label": "User guide: Importing a planar cavity"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "Why does one missing triangle give 3 open edges?",
+        "choices": [
+          {
+            "text": "Each of its edges now belongs to only one triangle.",
+            "correct": true
+          },
+          {
+            "text": "Three walls of the box are missing.",
+            "feedback": "All six walls are there. One of them has a hole."
+          },
+          {
+            "text": "The file is in the wrong unit.",
+            "feedback": "A unit changes the size, not which triangles meet."
+          }
+        ],
+        "explanation": "In a closed shell every edge is shared by exactly two triangles. The program repairs nothing: mend the shell where it was made, then import it again."
+      }
+    },
+    "cancel": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.cavityCancel",
+      "complete": "target.activated",
+      "title": "Leave the design as it is",
+      "text": "Choose Cancel.",
+      "hints": [
+        "Cancel is at the end of the form."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#planar-cavity",
+        "label": "User guide: Importing a planar cavity"
+      },
+      "success": "The form closes. The box you made before is unchanged."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Cavity imported",
+      "text": "You made a tank from a mesh file, checked its unit by its capacity, and saw an open shell refused. Next, Add steady spin turns a design about an axis."
+    }
+  }
+}

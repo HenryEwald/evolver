@@ -42,6 +42,7 @@ public:
     ImportJob job;
     bool active = false, fitted = false;
     QString path, unit, tolerance, potential, failure;
+    std::function<QString()> choose;          // answers the file dialog in a route
     bool seed = true;
     std::optional<RefData> file;              // file units, unhealed
     CavityMesh mesh;
@@ -521,9 +522,17 @@ bool runPlanarCavityAction(Shell &s)
 {
     if (!s.browser)
         s.buildDesignWorkspace();
+    if (auto c = controller(s, false); c && c->choose) {
+        const QString chosen = c->choose();
+        return !chosen.isEmpty() && openPlanarCavity(s, chosen);
+    }
     const QString start = s.designPath.isEmpty() ? QDir::homePath() : QFileInfo(s.designPath).absolutePath();
     const QString path = QFileDialog::getOpenFileName(&s, "Import planar cavity", start, "Triangle meshes (*.stl *.obj *.ply)");
     return !path.isEmpty() && openPlanarCavity(s, path);
+}
+void setPlanarCavityChooser(Shell &s, std::function<QString()> choose)
+{
+    controller(s, true)->choose = std::move(choose);
 }
 bool openPlanarCavity(Shell &s, const QString &path)
 {

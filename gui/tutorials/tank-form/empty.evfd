@@ -1,0 +1,54 @@
+{
+  "kind": "evolver-fluid-design",
+  "format_version": 1,
+  "id": "empty",
+  "name": "Empty design",
+  "units": {
+    "length": "mm",
+    "tension": "mN/m",
+    "density": "kg/m^3",
+    "pressure": "Pa",
+    "force": "uN"
+  },
+  "parameters": [],
+  "fluids": [
+    {
+      "id": "air",
+      "name": "Air",
+      "tension": "0",
+      "density": "1.204",
+      "source": "CRC Handbook of Chemistry and Physics",
+      "ambient": true
+    },
+    {
+      "id": "water",
+      "name": "Water",
+      "tension": "72.75",
+      "density": "998.21",
+      "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+      "ambient": false
+    }
+  ],
+  "tensions": [],
+  "features": [],
+  "sketches": [],
+  "angles": [],
+  "gravity": {
+    "enabled": true,
+    "magnitude": "9.80665",
+    "direction": {
+      "x": "0",
+      "y": "0",
+      "z": "-1"
+    }
+  },
+  "mesh": {
+    "target_length": "4",
+    "order": "linear"
+  },
+  "study": {
+    "refinements": 0,
+    "iterations": 20,
+    "tolerance": "1e-7"
+  }
+}

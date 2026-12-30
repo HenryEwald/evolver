@@ -1,0 +1,335 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "refine",
+  "title": "Refine and clean a mesh",
+  "summary": "Compare the energy on three meshes, then remove the short edges that refinement leaves.",
+  "objective": "Judge how much of an energy comes from the mesh, and mend poor triangles.",
+  "requires": "Start opens a practice drop in the live session, replacing the current model, or uses the model you have open after saving a checkpoint. Two refinements make 16 times as many facets, so choose a small model.",
+  "result": "Three converged energies that approach one value, on a mesh without very short edges.",
+  "category": "tool",
+  "group": "Mesh and elements",
+  "icon": "ev-mesh",
+  "level": "intermediate",
+  "minutes": 8,
+  "skills": [
+    "compare-meshes",
+    "clean-mesh"
+  ],
+  "tools": [
+    "evolve.refine",
+    "evolve.solverConvergeRun",
+    "evolve.meshEquiangulateWhole",
+    "evolve.meshAverageWhole",
+    "evolve.meshWeedField",
+    "evolve.meshWeedApply"
+  ],
+  "prerequisites": [
+    "evolve-first-run"
+  ],
+  "runs_on": [
+    "practice",
+    "own"
+  ],
+  "practice": {
+    "model": "mound.fe"
+  },
+  "modules": [
+    "first",
+    "second",
+    "expect",
+    "third",
+    "equiangulate",
+    "average",
+    "clean",
+    "settle",
+    "recap"
+  ],
+  "library": {
+    "first": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "The first mesh",
+      "text": "This mesh has {value:counts.facets} facets. Choose Run to convergence in the Evolution panel. Then type mesh1_energy := total_energy in the command input to keep the result.",
+      "target": "control:evolve.solverConvergeRun",
+      "solution": "mesh1_energy := total_energy",
+      "hints": [
+        "An energy belongs to one mesh, so let it settle before you compare.",
+        "Run to convergence is in the Evolution panel, which the panel rail opens. Its fields can stay at 1e-8 and 200."
+      ],
+      "manual": {
+        "page": "commands.htm#variable assignment",
+        "label": "variable assignment"
+      },
+      "try": {
+        "goal": "A settled energy, kept as mesh1_energy.",
+        "criteria": [
+          {
+            "label": "Run to convergence finished",
+            "event": "engine.commandSucceeded",
+            "command": "gui_converge_steps",
+            "wrong": "No Run to convergence has finished on this step yet."
+          },
+          {
+            "label": "Last change beside the energy",
+            "value": "sqrt((parameters[gui_converge_previous].value - total_energy)^2) / sqrt(total_energy^2)",
+            "below": 1e-06,
+            "wrong": "The last iteration changed the energy by {value} of its size. Run to convergence again."
+          },
+          {
+            "label": "Energy of mesh 1 recorded",
+            "value": "parameters[mesh1_energy].value / total_energy",
+            "equals": 1,
+            "tolerance": 1e-07,
+            "wrong": "mesh1_energy is not the energy the model has now. Type mesh1_energy := total_energy after the run."
+          }
+        ]
+      },
+      "success": "Mesh 1 gives {value:parameters[mesh1_energy].value|6}.",
+      "annotations": [
+        {
+          "target": "evolve.consoleInput",
+          "label": "Command input",
+          "text": "Type the command here; Enter sends it."
+        }
+      ]
+    },
+    "second": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "The second mesh",
+      "text": "Choose Refine once: every edge is halved and every facet becomes four. Then choose Run to convergence again, and type mesh2_energy := total_energy.",
+      "target": "evolve.consoleInput",
+      "solution": "mesh2_energy := total_energy",
+      "hints": [
+        "Refine alone does not move the surface. The new vertices must settle first.",
+        "Refine is on the Workflow toolbar (Ctrl+R).",
+        "Run to convergence is in the Evolution panel, which the panel rail opens. Its fields can stay at 1e-8 and 200."
+      ],
+      "manual": {
+        "page": "single.htm#r",
+        "label": "the r command"
+      },
+      "try": {
+        "goal": "A settled energy on the finer mesh, kept as mesh2_energy.",
+        "criteria": [
+          {
+            "label": "Refine finished",
+            "event": "engine.refineSucceeded",
+            "wrong": "The mesh was not refined on this step. Choose Refine once."
+          },
+          {
+            "label": "Run to convergence finished",
+            "event": "engine.commandSucceeded",
+            "command": "gui_converge_steps",
+            "wrong": "No Run to convergence has finished on this step yet."
+          },
+          {
+            "label": "Last change beside the energy",
+            "value": "sqrt((parameters[gui_converge_previous].value - total_energy)^2) / sqrt(total_energy^2)",
+            "below": 1e-06,
+            "wrong": "The last iteration changed the energy by {value} of its size. Run to convergence again."
+          },
+          {
+            "label": "Energy of mesh 2 recorded",
+            "value": "parameters[mesh2_energy].value / total_energy",
+            "equals": 1,
+            "tolerance": 1e-07,
+            "wrong": "mesh2_energy is not the energy the model has now. Type mesh2_energy := total_energy after the run."
+          }
+        ]
+      },
+      "success": "Mesh 2 has {value:counts.facets} facets and gives {value:parameters[mesh2_energy].value|6}. Mesh 1 gave {value:parameters[mesh1_energy].value|6}."
+    },
+    "expect": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "The next change",
+      "text": "The first refinement moved the energy from {value:parameters[mesh1_energy].value|6} to {value:parameters[mesh2_energy].value|6}. You will refine once more.",
+      "quiz": {
+        "type": "single",
+        "question": "If the mesh is good enough to trust, the next change should be",
+        "choices": [
+          {
+            "text": "clearly smaller",
+            "correct": true
+          },
+          {
+            "text": "about the same",
+            "feedback": "Then the energy would not approach any value, and no mesh would be fine enough."
+          },
+          {
+            "text": "larger",
+            "feedback": "Then the energy would move away. That is a sign of a fault in the model, not of a finer answer."
+          }
+        ],
+        "explanation": "Flat triangles miss a smooth surface by an amount that falls with the square of the edge length. Halving the edges should leave about a quarter of the error."
+      }
+    },
+    "third": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "The third mesh",
+      "text": "Choose Refine once more, then Run to convergence, and type mesh3_energy := total_energy. The check compares the two changes.",
+      "target": "evolve.consoleInput",
+      "solution": "mesh3_energy := total_energy",
+      "hints": [
+        "The steps are the same as on the second mesh.",
+        "Run to convergence is in the Evolution panel, which the panel rail opens. Its fields can stay at 1e-8 and 200."
+      ],
+      "manual": {
+        "page": "single.htm#r",
+        "label": "the r command"
+      },
+      "try": {
+        "goal": "A second change that is smaller than the first.",
+        "criteria": [
+          {
+            "label": "Refine finished",
+            "event": "engine.refineSucceeded",
+            "wrong": "The mesh was not refined on this step. Choose Refine once."
+          },
+          {
+            "label": "Run to convergence finished",
+            "event": "engine.commandSucceeded",
+            "command": "gui_converge_steps",
+            "wrong": "No Run to convergence has finished on this step yet."
+          },
+          {
+            "label": "Last change beside the energy",
+            "value": "sqrt((parameters[gui_converge_previous].value - total_energy)^2) / sqrt(total_energy^2)",
+            "below": 1e-06,
+            "wrong": "The last iteration changed the energy by {value} of its size. Run to convergence again."
+          },
+          {
+            "label": "Energy of mesh 3 recorded",
+            "value": "parameters[mesh3_energy].value / total_energy",
+            "equals": 1,
+            "tolerance": 1e-07,
+            "wrong": "mesh3_energy is not the energy the model has now. Type mesh3_energy := total_energy after the run."
+          },
+          {
+            "label": "Second change beside the first",
+            "value": "sqrt((parameters[mesh3_energy].value - parameters[mesh2_energy].value)^2) / sqrt((parameters[mesh2_energy].value - parameters[mesh1_energy].value)^2)",
+            "below": 1,
+            "wrong": "The second change is {value} times the first, so the energy is not settling with the mesh. Check that each mesh had converged."
+          }
+        ]
+      },
+      "success": "Mesh 3 gives {value:parameters[mesh3_energy].value|6}, and the second change is {value:sqrt((parameters[mesh3_energy].value - parameters[mesh2_energy].value)^2) / sqrt((parameters[mesh2_energy].value - parameters[mesh1_energy].value)^2)|2} of the first. The practice drop is half a sphere of volume 1, whose exact area is the cube root of 18π, or 3.8383."
+    },
+    "equiangulate": {
+      "workspace": "Evolve",
+      "kind": "action",
+      "title": "Equiangulate",
+      "text": "Refinement copies the shape of every poor triangle. Open the Mesh panel and choose Equiangulate: it swaps the diagonal of two neighboring facets where that makes better triangles.",
+      "target": "control:evolve.meshEquiangulateWhole",
+      "complete": "target.activated",
+      "requires": "model",
+      "hints": [
+        "The panel rail in Evolve opens the Mesh panel. Equiangulate is under Whole model."
+      ],
+      "manual": {
+        "page": "single.htm#u",
+        "label": "the u command"
+      },
+      "success": "The console says how many edges were switched. None means that no swap would help; the number of facets stays the same."
+    },
+    "average": {
+      "workspace": "Evolve",
+      "kind": "action",
+      "title": "Average the vertices",
+      "text": "Choose Average every vertex in the Mesh panel. It moves each vertex toward the middle of its neighbors and keeps the volumes.",
+      "target": "control:evolve.meshAverageWhole",
+      "complete": "target.activated",
+      "requires": "model",
+      "hints": [
+        "Average every vertex is under Whole model, near Equiangulate."
+      ],
+      "manual": {
+        "page": "single.htm#V",
+        "label": "the V command"
+      },
+      "success": "The triangles are more even. The energy can rise a little, because the vertices left their settled places; more iterations bring it back."
+    },
+    "clean": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Remove the short edges",
+      "text": "Measure the edges: type shortest_edge := min(edges, length); average_edge := avg(edges, length)\n\nIf the shortest is less than half the average, type 0.55*average_edge in Delete edges shorter than in the Mesh panel, choose Apply (the tick beside it), and measure again.",
+      "target": "evolve.consoleInput",
+      "solution": "shortest_edge := min(edges, length); average_edge := avg(edges, length)",
+      "hints": [
+        "Swapping and averaging keep every edge, so they seldom remove a very short one.",
+        "Show me types the line that measures; Enter sends it.",
+        "Deleting edges raises the average a little, so delete up to a little more than half of it. Fixed edges cannot be deleted."
+      ],
+      "manual": {
+        "page": "commands.htm#edgeweed",
+        "label": "the edgeweed command"
+      },
+      "try": {
+        "goal": "A shortest edge longer than half the average edge.",
+        "criteria": [
+          {
+            "label": "Edges measured",
+            "event": "engine.commandSucceeded",
+            "command": "shortest_edge\\s*:=\\s*min",
+            "wrong": "Measure the edges on this step, after your last change to the mesh."
+          },
+          {
+            "label": "Shortest edge beside the average",
+            "value": "parameters[shortest_edge].value / parameters[average_edge].value",
+            "above": 0.5,
+            "wrong": "The shortest edge is {value} of the average. Delete the edges shorter than 0.55*average_edge, then measure again."
+          }
+        ]
+      },
+      "success": "The shortest edge is {value:parameters[shortest_edge].value|3} and the average is {value:parameters[average_edge].value|3}. The mesh has {value:counts.facets} facets left."
+    },
+    "settle": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Settle and compare",
+      "text": "Cleaning moved the surface. Choose Run to convergence once more, and see whether the energy still agrees with mesh 3.",
+      "target": "control:evolve.solverConvergeRun",
+      "hints": [
+        "If the energy differs much, too many edges were deleted for the shape to survive."
+      ],
+      "manual": {
+        "page": "commands.htm#do",
+        "label": "the do loop it sends"
+      },
+      "try": {
+        "goal": "A settled energy within one part in 1000 of mesh 3.",
+        "criteria": [
+          {
+            "label": "Run to convergence finished",
+            "event": "engine.commandSucceeded",
+            "command": "gui_converge_steps",
+            "wrong": "No Run to convergence has finished on this step yet."
+          },
+          {
+            "label": "Last change beside the energy",
+            "value": "sqrt((parameters[gui_converge_previous].value - total_energy)^2) / sqrt(total_energy^2)",
+            "below": 1e-06,
+            "wrong": "The last iteration changed the energy by {value} of its size. Run to convergence again."
+          },
+          {
+            "label": "Energy beside mesh 3",
+            "value": "total_energy / parameters[mesh3_energy].value",
+            "equals": 1,
+            "tolerance": 0.001,
+            "wrong": "The energy is {value} times that of mesh 3. The cleaning changed the shape, not only the mesh."
+          }
+        ]
+      },
+      "success": "The energy is {value:total_energy|6}; mesh 3 gave {value:parameters[mesh3_energy].value|6}. The triangles are better and the answer is the same."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "An energy you can trust",
+      "text": "You compared three meshes, saw the changes shrink, and cleaned the mesh without changing the answer. In Design, Reach a mesh target sets the edge length before you solve."
+    }
+  }
+}

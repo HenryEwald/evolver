@@ -1,0 +1,199 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "undo-check",
+  "title": "Undo, History and checkpoints",
+  "summary": "Take a change back with Undo, then save a surface you can return to later.",
+  "objective": "Know when Undo is enough and when you need a checkpoint.",
+  "requires": "Start opens a practice cube in the live session, replacing the current model, or uses the model you have open after saving a checkpoint. One refinement makes four times as many facets, so choose a small model.",
+  "result": "A checkpoint of a refined surface, restored after a run.",
+  "category": "tool",
+  "group": "Run and solve",
+  "icon": "rotate-ccw",
+  "level": "basic",
+  "minutes": 5,
+  "skills": [
+    "undo-model-step",
+    "use-checkpoints"
+  ],
+  "tools": [
+    "evolve.modelUndo",
+    "evolve.history",
+    "evolve.checkpoints",
+    "evolve.checkpointLabel",
+    "evolve.checkpointCreate",
+    "evolve.checkpointRestore",
+    "evolve.createCheckpointAction",
+    "evolve.restoreCheckpointAction"
+  ],
+  "runs_on": [
+    "practice",
+    "own"
+  ],
+  "practice": {
+    "model": "fixtures/cube.fe"
+  },
+  "modules": [
+    "change",
+    "undo",
+    "redo",
+    "save",
+    "which",
+    "restore",
+    "recap"
+  ],
+  "library": {
+    "change": {
+      "workspace": "Evolve",
+      "kind": "action",
+      "title": "Make a change",
+      "target": "evolve.refine",
+      "complete": "engine.refineSucceeded",
+      "requires": "model",
+      "text": "This surface has {value:counts.facets} facets. Choose Refine: it splits every facet into four.",
+      "hints": [
+        "Refine is on the Workflow toolbar (Ctrl+R)."
+      ],
+      "manual": {
+        "page": "single.htm#r",
+        "label": "the r command"
+      },
+      "success": "It has {value:counts.facets} facets now. Evolver keeps each change to the model as a step that Undo can take back."
+    },
+    "undo": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Take it back",
+      "target": "control:evolve.modelUndo",
+      "text": "Choose Undo on the toolbar (Undo model step), and then Restore when it asks.",
+      "hints": [
+        "Undo is on the toolbar in Evolve. Ctrl+Alt+Z does the same.",
+        "Ctrl+Z is for text fields, the Editor and Design. It does not change the model in Evolve."
+      ],
+      "try": {
+        "goal": "The surface from before the refinement.",
+        "criteria": [
+          {
+            "label": "Earlier state loaded",
+            "event": "model.loaded",
+            "wrong": "No earlier state has been loaded on this step yet. Choose Undo, then Restore."
+          }
+        ]
+      },
+      "success": "The surface has {value:counts.facets} facets again. Undo loads an earlier state and repeats the steps that led to the one you want, which is why it asks first."
+    },
+    "redo": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Bring it back",
+      "target": "control:evolve.modelUndo",
+      "text": "The arrow beside Undo opens the History menu, which lists every state. Choose Redo there.",
+      "hints": [
+        "Click the small arrow at the right of the Undo button, not the button itself.",
+        "The History menu in the menu bar is the same menu."
+      ],
+      "try": {
+        "goal": "The refined surface again.",
+        "criteria": [
+          {
+            "label": "State loaded",
+            "event": "model.loaded",
+            "wrong": "No state has been loaded on this step yet. Choose Redo in the History menu."
+          },
+          {
+            "label": "Refinement repeated",
+            "event": "engine.refineSucceeded",
+            "wrong": "The refinement has not been repeated yet. Choose Redo in the History menu."
+          }
+        ]
+      },
+      "success": "The refined surface is back, with {value:counts.facets} facets. You can also choose any state in that menu to go straight to it."
+    },
+    "save": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Save a checkpoint",
+      "target": "control:evolve.checkpointCreate",
+      "text": "A checkpoint is different: it is a file that you choose to save. In the Checkpoints panel, type refined in Label and choose Create checkpoint.",
+      "hints": [
+        "The panel rail in Evolve opens the Checkpoints panel.",
+        "File > Create checkpoint does the same."
+      ],
+      "manual": {
+        "page": "commands.htm#dump",
+        "label": "the dump command it sends"
+      },
+      "try": {
+        "goal": "A checkpoint of this surface.",
+        "criteria": [
+          {
+            "label": "Checkpoint written",
+            "event": "engine.commandSucceeded",
+            "command": "dump.*cp-[0-9]",
+            "wrong": "No checkpoint has been written on this step yet. Choose Create checkpoint."
+          }
+        ]
+      },
+      "success": "The checkpoint is in the list under Saved checkpoints. Its energy is {value:total_energy|6}."
+    },
+    "which": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "title": "Which one?",
+      "text": "Undo and a checkpoint both bring back an earlier surface, but they last for different times.",
+      "quiz": {
+        "type": "single",
+        "question": "You close Evolver and open it again tomorrow. What can bring back the surface you have now?",
+        "choices": [
+          {
+            "text": "Undo",
+            "feedback": "Undo works only while this model stays open. Its states are deleted when you close the window, and loading another model starts again with none."
+          },
+          {
+            "text": "The checkpoint",
+            "correct": true
+          },
+          {
+            "text": "The list of commands in History",
+            "feedback": "It holds the text of this session's commands, not a surface."
+          }
+        ],
+        "explanation": "A checkpoint is a file with a manifest that describes it, so it stays until you delete it. Undo needs no preparation, but it belongs to the model that is open now."
+      }
+    },
+    "restore": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "title": "Restore the checkpoint",
+      "target": "control:evolve.checkpointRestore",
+      "text": "Choose Run on the toolbar, so that the surface moves on. Then click your checkpoint under Saved checkpoints and choose Restore selected.",
+      "hints": [
+        "The newest checkpoint is the one you just saved. Its label is refined.",
+        "Run is on the Workflow toolbar (F5)."
+      ],
+      "try": {
+        "goal": "The saved surface, after a run has changed it.",
+        "criteria": [
+          {
+            "label": "Run finished",
+            "event": "engine.commandSucceeded",
+            "command": "^\\s*'?g(o)?'?\\b",
+            "wrong": "The surface has not been changed on this step yet. Choose Run."
+          },
+          {
+            "label": "Checkpoint loaded",
+            "event": "model.loaded",
+            "command": "cp-[0-9]",
+            "wrong": "No checkpoint has been restored on this step yet. Select it in the list, then choose Restore selected."
+          }
+        ]
+      },
+      "success": "The energy is {value:total_energy|6} again. A restore loads a file, so Undo starts again from here: it cannot take back the restore or anything before it."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Two ways back",
+      "text": "Use Undo for the last few steps. Save a checkpoint before something risky, or when you want to return to a surface another day. Next, Select and inspect elements shows how to work on one part of the surface."
+    }
+  }
+}

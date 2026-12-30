@@ -6,12 +6,14 @@
 // has none, and every assist tool then answers "requires an attached GUI
 // session". Everything here runs on the GUI thread and changes nothing but
 // the overlay.
+#include "learn/advice.h"
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QStringList>
 #include <functional>
 
 namespace Assist { class ChatQueue; }
+namespace Ide { class ManualIndex; }
 
 namespace Mcp {
 
@@ -46,6 +48,8 @@ public:
     // {file, anchor, title, text, truncated} for a keyword, command or
     // "file.htm#anchor"; empty when the manual has no such topic.
     virtual QJsonObject manual(const QString &query, int limit) = 0;
+    // D-297 Task 51: the same manual, for learn_search; null when the host has none.
+    virtual const Ide::ManualIndex *manualIndex() { return nullptr; }
     // D-258 Task 13: the chat behind chat_wait and chat_reply; null when the
     // host has no chat.
     virtual Assist::ChatQueue *chat() { return nullptr; }
@@ -59,6 +63,23 @@ public:
         Q_UNUSED(kind);
         *why = "no lesson is running";
         return false;
+    }
+    // D-297 Task 50: the lesson the learner is in, from its first card until it
+    // is finished or left, and the folder of the user's own tutorials. Empty
+    // when there is none.
+    virtual QString runningTutorial() const { return {}; }
+    virtual QString tutorialLibrary() const { return {}; }
+    // D-297 Task 52: which controls the app has now and which values it
+    // publishes, for lesson_draft; without a function that is not checked.
+    virtual Learn::AdviceApp lessonApp() { return {}; }
+    // D-297 Task 53: shows a checked tutorial as a card in the chat, where only
+    // the user can start or save it. Returns the offer's id, or empty with `why`.
+    // tutorialState then has `offer`.
+    virtual QString offerLesson(Learn::Draft &draft, const QStringList &basedOn, const QString &note, QString *why)
+    {
+        Q_UNUSED(draft); Q_UNUSED(basedOn); Q_UNUSED(note);
+        *why = "requires an attached GUI session";
+        return {};
     }
     virtual QString lessonGuard(const QString &id) { Q_UNUSED(id); return {}; }
     // D-258 Task 18: the Editor (gui/assist/editorassist.h has the replies).

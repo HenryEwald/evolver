@@ -1,7 +1,7 @@
 // Guided tutorials (planning/gui/tutorial-preview/tutorial-system-plan.md,
 // milestone 2): the native player in the real window against the real engine.
 //
-//   1. Help > Tutorials lists the bundled lessons and Open lesson file.
+//   1. Help > Tutorials lists the first lessons and Open lesson file.
 //   2. Every catalog target resolves to a visible production control in its
 //      workspace, inside the window.
 //   3. An invalid lesson does not start; the dock names file, module and field.
@@ -13,10 +13,12 @@
 //      complete their steps; a Step while paused does not.
 //   6. Progress resumes after the lesson is closed and reopened, and a hidden
 //      target is revealed on request.
+#include "help/controllocator.h"
 #include "engine.h"
 #include "commandhistory.h"
 #include "appsettings.h"
 #include "shell.h"
+#include "learn/progress.h"
 #include "tutorial/lesson.h"
 #include "tutorial/player.h"
 #include "tutorial/placement.h"
@@ -90,13 +92,14 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
     const Tutorial::PresentationScope presentation("panel");
 
     // 1. Help menu.
+    Help::needTutorialActions(&shell);   // the menu fills when it opens
     auto *menu = shell.findChild<QMenu *>("tutorialMenu");
     QStringList entries;
     if (menu) for (auto *a : menu->actions()) if (!a->isSeparator()) entries << a->text();
     log << "Help > Tutorials: " << entries.join(" | ") << '\n';
     check(menu && entries.contains("First run in Evolve") && entries.contains("Tour of the Design workspace")
-              && entries.contains("Open lesson file..."),
-          "Help > Tutorials lists both bundled lessons and Open lesson file");
+              && entries.contains("Open lesson file...") && entries.value(0) == "Open Learn",
+          "Help > Tutorials lists Open Learn, the first lessons and Open lesson file");
     // The engine attach retitles Help's information row; it once retitled
     // the first row, which hid the Tutorials submenu under that text.
     log << "Help > Tutorials title: " << (menu ? menu->menuAction()->text() : QString()) << '\n';
@@ -113,7 +116,7 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
             rows << results->item(i)->data(Qt::UserRole).toString();
         log << "search tutorial first run: " << rows.join(" | ") << '\n';
         check(rows.contains("tutorial:tutorialOpen.evolve-first-run"),
-              "the action search lists a bundled lesson as a Help > Tutorials row");
+              "the action search lists a bundled lesson");
         search->close();
     } else check(false, "the action search opens");
 
@@ -190,6 +193,7 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
 
     // 4. Design-only lesson.
     appSettings().remove("tutorials/progress");
+    appSettings().remove("learn/skills");
     check(shell.openTutorial(":/tutorials/design-tour.json"), "the Design tour opens");
     check(label("tutorialIntro").contains("You will learn") && button("tutorialStart")->isVisible()
               && !button("tutorialResume")->isVisible(),
@@ -265,6 +269,9 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
     check(click("tutorialContinue") && click("tutorialContinue")
               && player->session().state() == Tutorial::Session::State::Finished,
           "the Design tour finishes");
+    check(Learn::progress().state(player->session().lesson().id) == Learn::Progress::State::Finished
+              && Learn::progress().knows("find-design-tools") && !Learn::progress().knows("run-iterations"),
+          "finishing records the lesson and its skills (D-297)");
     check(label("tutorialIntro").contains("What you did") && button("tutorialContinue")->text() == "Close",
           "the recap lists the steps and offers Close");
     check(int(shell.historyRecords.size()) == historyBefore, "the Design tour sent no command to the engine");

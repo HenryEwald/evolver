@@ -24,7 +24,7 @@ const QStringList &blankFields() { static const QStringList l = {"id", "label", 
 const QStringList &checkFields() { static const QStringList l = {"type", "accept", "case", "whitespace"}; return l; }
 const QStringList &feedbackFields() { static const QStringList l = {"answer", "text"}; return l; }
 const QStringList &engineCheckFields() { static const QStringList l = {"value", "equals", "tolerance", "blank", "wrong"}; return l; }
-const QStringList &repairFields() { static const QStringList l = {"problem", "explanation"}; return l; }
+const QStringList &repairFields() { static const QStringList l = {"problem", "explanation", "solved"}; return l; }
 const QStringList &whitespaceRules() { static const QStringList l = {"trim", "collapse", "ignore", "exact"}; return l; }
 
 namespace {
@@ -203,6 +203,10 @@ Exercise parseExercise(const QJsonObject &o, const QString &declaring,
         unknown(ro, repairKeys, "exercise.repair.", error);
         e.repair.problem = ro.value("problem").toString();
         e.repair.explanation = ro.value("explanation").toString();
+        if (const QString solved = ro.value("solved").toString(); !solved.isEmpty())
+            e.repair.solved = QDir::isAbsolutePath(solved) || solved.startsWith(":/")
+                                  ? QDir::cleanPath(solved) : QDir::cleanPath(QFileInfo(declaring).path() + "/" + solved);
+        else if (!ro.value("solved").isUndefined()) error("exercise.repair.solved", "must name the file without the fault");
         if (e.repair.problem.isEmpty())
             error("exercise.repair.problem", "is required: a regular expression for the Problems entry to offer");
         else if (!QRegularExpression(e.repair.problem).isValid())

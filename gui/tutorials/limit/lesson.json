@@ -1,0 +1,152 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "limit",
+  "title": "Find a limit by bracketing",
+  "summary": "Search for the gas volume at which a surface passes a plane, and read the result as a bracket.",
+  "objective": "Run a limit search and say what its bracket shows, and what it does not.",
+  "requires": "Start opens a practice design in Design. If your Design document has unsaved changes, you are asked first. The live model is not changed.",
+  "result": "A finished limit search with its probe table.",
+  "category": "tool",
+  "group": "Solve and study",
+  "icon": "search",
+  "level": "advanced",
+  "minutes": 8,
+  "prerequisites": ["sweep"],
+  "skills": [
+    "find-limit"
+  ],
+  "tools": [
+    "design.limitRun",
+    "design.limitToggleReport",
+    "design.limit_parameter",
+    "design.limitExportCsv"
+  ],
+  "practice": {
+    "design": "gas-in-tank.evfd"
+  },
+  "modules": [
+    "halve",
+    "run",
+    "table",
+    "meaning",
+    "recap"
+  ],
+  "library": {
+    "halve": {
+      "kind": "quiz",
+      "workspace": "Design",
+      "title": "How a search narrows",
+      "text": "A limit search looks for the value at which the surface passes a plane. It solves at both ends of a bracket, solves again in the middle, and keeps the half that holds the crossing.",
+      "manual": {
+        "page": "../gui/user-guide.html#limit-search",
+        "label": "User guide: Limit search"
+      },
+      "quiz": {
+        "type": "numeric",
+        "question": "The bracket runs from 0.2 to 0.35. How wide is it after two halvings?",
+        "answer": 0.0375,
+        "tolerance": 0.0001,
+        "feedback": [
+          {
+            "value": 0.075,
+            "tolerance": 0.0001,
+            "text": "That is one halving. Halve it again."
+          }
+        ],
+        "explanation": "0.15 / 4 = 0.0375. With a target width of 0.05 the search stops there, after four solves."
+      }
+    },
+    "run": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "design.study",
+      "title": "Run a limit search",
+      "text": "At which gas volume does the top of the gas pass the plane z = 0.381? In Study, set Mode to Limit search and Parameter to Gas volume. Enter lower 0.2, upper 0.35, target width 0.05, plane 0.381 and event tolerance 0.0001, then choose Run search.\n\nThe solves run in private engines, so the live model does not change. They take less than a minute.",
+      "hints": [
+        "Study is in the STUDY tab of the ribbon.",
+        "Keep Search at Single search, Axis z, Extreme max and Crossing rising.",
+        "If Run search is off, the line above it says why."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#limit-search",
+        "label": "User guide: Limit search"
+      },
+      "try": {
+        "goal": "A finished search that brackets the crossing.",
+        "criteria": [
+          {
+            "label": "Search result",
+            "value": "design:limitSearch.result",
+            "text": "crossing",
+            "wrong": "The result is \"{value}\". Run the search on this design and wait until it ends."
+          },
+          {
+            "label": "Searched parameter",
+            "value": "design:limitSearch.parameter",
+            "text": "gas_volume",
+            "wrong": "The search changed {value}. Set Parameter to Gas volume and run it again."
+          },
+          {
+            "label": "Bracket width",
+            "value": "design:limitSearch.width",
+            "below": 0.0501,
+            "wrong": "The bracket is {value} wide. Set Target width to 0.05 and run it again."
+          }
+        ]
+      },
+      "success": "The crossing lies between gas volumes {value:design:limitSearch.lower|4} and {value:design:limitSearch.upper|4}."
+    },
+    "table": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.limitToggleReport",
+      "complete": "target.activated",
+      "title": "Look at the solves",
+      "text": "Each end of the bracket is a real solve. In Results, open the Report tab and choose Show probe table in centre.",
+      "hints": [
+        "The button is below the list of probes in the Report tab."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#limit-search",
+        "label": "User guide: Read the bracket"
+      },
+      "success": "The table lists each probe with its gas volume, the height it reached and its side of the plane. Worker log shows what the engine did, and Export CSV saves the rows."
+    },
+    "meaning": {
+      "kind": "quiz",
+      "workspace": "Design",
+      "target": "design.results",
+      "title": "What the bracket says",
+      "text": "The finished search gives a bracket from {value:design:limitSearch.lower|4} to {value:design:limitSearch.upper|4}. A sphere whose top is at 0.381 has the volume 4/3 · π · 0.381³ = 0.232. The gas here is not an exact sphere: the tide and the coarse mesh change its shape a little.",
+      "manual": {
+        "page": "../gui/user-guide.html#limit-search",
+        "label": "User guide: Read the bracket"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "What does this result show?",
+        "choices": [
+          {
+            "text": "The top of the gas passes the plane somewhere in the bracket.",
+            "correct": true
+          },
+          {
+            "text": "The surface becomes unstable somewhere in the bracket.",
+            "feedback": "The search measured a height. It did not test stability."
+          },
+          {
+            "text": "The crossing is at the middle of the bracket.",
+            "feedback": "The solves at the ends show only that it is between them."
+          }
+        ],
+        "explanation": "This is a geometric crossing. It does not show that the surface becomes unstable. Stability needs its own test."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "A limit is a bracket",
+      "text": "You bracketed a crossing between two solved cases and read what it does and does not show. Next, Run a study family repeats such a search for several gravity directions."
+    }
+  }
+}

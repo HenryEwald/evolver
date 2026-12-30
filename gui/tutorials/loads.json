@@ -1,0 +1,150 @@
+{
+  "category": "tool",
+  "format_version": 3,
+  "group": "Set up physics",
+  "icon": "ruler",
+  "id": "loads",
+  "kind": "evolver-tutorial",
+  "level": "intermediate",
+  "library": {
+    "scale": {
+      "card": {
+        "placement": "below"
+      },
+      "complete": "continue",
+      "kind": "read",
+      "manual": {
+        "label": "Acceleration",
+        "page": "../gui/user-guide.html#acceleration"
+      },
+      "target": "design.browser",
+      "text": "For this drop the volume is 4 cubic millimetres. Geometry Bond uses the cube root of that volume as its length L. Use L = (4e-9)^(1/3) metres.",
+      "title": "Choose the drop scale",
+      "workspace": "Design"
+    },
+    "hand": {
+      "card": {
+        "placement": "below"
+      },
+      "kind": "quiz",
+      "manual": {
+        "label": "Acceleration",
+        "page": "../gui/user-guide.html#acceleration"
+      },
+      "quiz": {
+        "answer": 0.1726665080785552,
+        "explanation": "From the drop data, (998.21 - 1.204) times 5 times (4e-9)^(2/3) divided by 0.07275 rounds to 0.173.",
+        "feedback": [
+          {
+            "text": "That uses the capillary length. Use the cube root of the volume instead.",
+            "tolerance": 0.001,
+            "value": 1
+          }
+        ],
+        "question": "What is Geometry Bond to three decimal places?",
+        "tolerance": 0.0005,
+        "type": "numeric"
+      },
+      "target": "design.browser",
+      "text": "Use Bo = (water density - air density) times g times L squared divided by surface tension, from Collicott, chapters 1 to 3. The practice drop gives densities 998.21 and 1.204 kg/m^3 and tension 0.07275 N/m. Use g = 5 m/s^2.",
+      "title": "Calculate before changing gravity",
+      "workspace": "Design"
+    },
+    "compare": {
+      "card": {
+        "placement": "below"
+      },
+      "hints": [
+        "Use Uniform and look below the Water Bond (L0) line."
+      ],
+      "kind": "try",
+      "manual": {
+        "label": "Acceleration",
+        "page": "../gui/user-guide.html#acceleration"
+      },
+      "success": "Geometry Bond rounds to 0.173 from the drop data. Water Bond uses the capillary length for L0, so it gives 1.",
+      "target": "design.browser",
+      "text": "Open Fluid setup and set Gravity (m/s^2) to 5. Press Enter and scroll to Scales. Compare Geometry Bond with your answer before choosing Check.",
+      "title": "Compare with Geometry Bond",
+      "try": {
+        "criteria": [
+          {
+            "equals": 5,
+            "label": "Uniform gravity in m/s^2",
+            "source": "Collicott, chapters 1 to 3, two-fluid Bond number. Fluid setup, Scales and the sessile drop inputs.",
+            "tolerance": 0,
+            "value": "design:uniformGravity",
+            "wrong": "Use Uniform and look below the Water Bond (L0) line."
+          }
+        ],
+        "goal": "Compare with Geometry Bond."
+      },
+      "workspace": "Design"
+    },
+    "tide": {
+      "card": {
+        "placement": "below"
+      },
+      "hints": [
+        "Choose the gradient alone, without the uniform term."
+      ],
+      "kind": "try",
+      "manual": {
+        "label": "Acceleration",
+        "page": "../gui/user-guide.html#acceleration"
+      },
+      "success": "Uniform gravity is now off. The radial reference in the panel describes the gradient at a particular distance.",
+      "target": "design.browser",
+      "text": "Under Acceleration field choose Orbital gravity gradient. A tide varies with position, so one uniform Bond number cannot describe it.",
+      "title": "Switch to the orbital tide",
+      "try": {
+        "criteria": [
+          {
+            "label": "Acceleration field",
+            "source": "Fluid statics, Units and scales (doc/agent/fluid-statics.md), and Collicott chapter 18.",
+            "text": "gradient",
+            "value": "design:accelerationModel",
+            "wrong": "Choose the gradient alone, without the uniform term."
+          }
+        ],
+        "goal": "Switch to the orbital tide."
+      },
+      "workspace": "Design"
+    },
+    "recap": {
+      "kind": "recap",
+      "text": "You matched a uniform load to the drop size and selected a tide. Next, Add steady spin explores rotation.",
+      "title": "What you made"
+    }
+  },
+  "minutes": 7,
+  "modules": [
+    "scale",
+    "hand",
+    "compare",
+    "tide",
+    "recap"
+  ],
+  "objective": "Check a hand calculation against Fluid setup and switch to an orbital tide.",
+  "practice": {
+    "design": "fixtures/01-sessile-drop.evfd"
+  },
+  "prerequisites": [
+    "fluid"
+  ],
+  "requires": "Start opens a practice copy in Design. You are asked first if you have unsaved edits. The live model stays unchanged.",
+  "result": "A comparison of uniform gravity and a gravity gradient.",
+  "runs_on": [
+    "practice"
+  ],
+  "skills": [
+    "geometry-bond"
+  ],
+  "summary": "Predict the Geometry Bond reading for a water drop.",
+  "title": "Gravity, tide and Bond number",
+  "tools": [
+    "design.show_fluid_setup",
+    "design.design_gravityMagnitude",
+    "design.accelerationModel_gradient"
+  ]
+}

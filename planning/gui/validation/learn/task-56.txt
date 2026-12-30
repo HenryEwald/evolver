@@ -1,0 +1,81 @@
+D-297 Task 56, 2026-12-29, claude/learn, base 55cf114c
+Qt 6.8.3, MinGW 13.1.0, build-gui Release, 144 dpi
+cmake --build build-gui --target evolver-gui evolver-gui-unit --parallel 4
+The compiler warned about existing indentation at gui/shell.cpp:1455.
+
+Built the three lessons with the maker's Learn::Draft API. The maker route
+passed 984/984 before authoring (20261229-145822-cae87c7d). The outcome
+picker offers literal commands. A probe of Learn::outcomePattern accepted
+dump "C:/work/drop.dmp" but rejected the same filename under C:/mine.
+It accepted procedure my_report() { print total_area } but rejected the
+same definition printing total_energy. Supplied patterns through the draft
+for variable paths and bodies (FIX-500). Named the steps for the walks.
+
+Real-window checks used planning/gui/validation/regressions.ps1 -Build
+build-gui -Engine ../evolver/bin/evolver-engine.exe -Routes learn-walk-evolve
+with EVOLVER_WALK_ONLY=export,settings,console for the two focused runs.
+Raw logs and captures are local under build-regression/t56/<run>/<route>/.
+
+First run (first, 20261229-150213-987b9e81) failed 7 of 133 checks.
+The coach could not ring two menu actions (#7-8, #57-58, #65-66).
+Associated them with the viewport as for Save view. The picker used
+viewport.png (#14). The walk now fills the actual filename field.
+learnIndex first passed 153/154. Added the newly populated Commands and
+settings group to the expected page order.
+
+Focused run (second, 20261229-150343-1798e8b3) passed 133/133 in 16 s.
+Each Try rejected the untouched step. Back and Return, the ring and
+Finish were checked. No check uses a numerical tolerance.
+
+export   50/50 (#3-52), 5.1 s, practice converge/mound.fe
+  Saved drop.png (#14), PNG signature and IEND present, 1497 x 1010.
+  read "stl.cmd", stl >>> ".../drop.stl" and dump ".../drop.dmp" each
+  gave engine.commandSucceeded. STL ended in endsolid (#31). The dump
+  contained vertices (#40). The quiz chose the dump to resume work.
+  Independent CLI 2.70a reload and file checks against the original mesh
+                         Facets    Energy
+    mound.fe                 84    3.89150647993796
+    drop.dmp                 84    3.89150647993796
+    drop.stl                 84    252 vertex records, expected 3 per facet
+  Sources: gui/files.cpp saveViewportImage, fe/stl.cmd and
+  doc/commands.htm#read, #redirection and #dump.
+
+settings   35/35 (#53-87), 2.7 s, no practice file
+  View > Animate view changes off (#64), then on (#72), as expected
+  from the isolated store's on default. The quiz chose the next engine
+  start. Profile preview is a reading step. No profile was applied.
+  Sources: gui/settings/settingsregistry.cpp viewport/animateViews and
+  gui/user-guide.html Settings, Profile and Engine startup.
+
+console   45/45 (#88-132), 4.5 s, practice fixtures/cube.fe
+  print total_energy, print total_area and the following definition
+  each gave engine.commandSucceeded.
+    procedure my_report() { print total_energy; print total_area }
+  A successful print total_area still left the call step open (#124).
+  my_report() succeeded and passed (#125). Independent CLI 2.70a output
+  was 6 and 6, matching the six unit faces of the fixture. The card
+  reads the live energy and does not grade the numbers.
+  Sources: gui/tutorials/fixtures/cube.fe, doc/commands.htm#print, #read
+  and #procedure definition. All eight manual links checked.
+
+Eight unit suites passed 477/477
+learnIndex 154, learnSearch 55, learnStepChoices 37, tutorialBundled 32,
+tutorialBundledPractice 10, controlHelp 32, controlHelpLint 12, mcpLearn 145.
+
+Wider run (final, 20261229-150406-755784de), 11 of 12 routes passed
+learn 317, learn-own 80, control-help 60, navigation 141, viewport-image 21,
+settings 173, console 64, learn-walk-current 294, learn-walk-split 471,
+learn-walk-first 1156, learn-maker 984. These total 3761/3761.
+learn-walk-evolve failed 2 of 414 checks, both on Task 55 (FIX-501).
+At #33 and #174, Redo had loaded the model but the check had not seen
+engine.refineSucceeded. Both walks stopped early. All T56 walks finished.
+
+Comparison with the same engine, no changes to the walks or executables
+  base-check 20261229-151516-c1906daf T55 GUI c704ea4c1450 350/350
+  recheck    20261229-151556-ac95efe6 T56 GUI 516877194cd9 480/480
+The second full T56 walk saw both Redo events in both modes. It finished
+export at #399, settings at #434 and console at #479. Redo remains
+intermittent. The successful rerun does not resolve the first failure.
+
+cmp matched build-gui/gui/bin/ against bin/ and ../evolver/bin/ for both
+evolver-gui.exe and evolver-gui-unit.exe. No engine or protocol change.

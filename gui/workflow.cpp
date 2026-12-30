@@ -6,6 +6,9 @@
 // History with the exact command that was sent (GUI_PLAN.md section 3, rule 1).
 // Nothing here computes a model value: energy, counts and the volume residual
 // come from the engine's published snapshot (D-008).
+#include "help/controllocator.h"
+#include "learn/recordstage.h"
+#include "learn/share.h"
 #include "shell.h"
 #include "commandhistory.h"
 #include "modelhistory.h"
@@ -294,8 +297,9 @@ void Shell::buildWorkflow()
     connect(openAction,&QAction::triggered,this,[this] {
         const auto before=currentPrompt();
         const auto path=QFileDialog::getOpenFileName(this,"Load Evolver model",
-            Install::openDirectory(QDir::currentPath()),"Evolver datafiles (*.fe);;All files (*)");
+            Install::openDirectory(QDir::currentPath()),"Evolver datafiles (*.fe);;Shared tutorials (*.evtutorial);;All files (*)");
         if(path.isEmpty()) return;
+        if(Learn::Share::isShared(path)) { Learn::Share::of(*this).import(path); return; }
         const auto after=currentPrompt();
         if(before.session!=after.session || before.execution!=after.execution ||
            before.id!=after.id || before.context!=after.context) {
@@ -660,6 +664,9 @@ bool Shell::dispatchInput(const QString &command,const QString &origin,CommandHi
     lastErrorDiagnostic.clear();
     if(modelHistory) modelHistory->beforeCommand();
     if(tutorial) tutorial->commandSent(origin,command);
+    // The maker offers what the author sent, not answers to prompts or the app's own.
+    makerCommand=answering || kind==Kind::SavedState ? QString() : command;
+    if(recordStage && !answering && kind!=Kind::SavedState) recordStage->commandSent(origin,command);
     updateWorkflow();
     return true;
 }
@@ -685,11 +692,11 @@ public:
         card->setStyleSheet(frameRule("QFrame#evolveStartCard",16)+
             primaryButtonRule("QPushButton#evolveStartCube")+
             QString("QFrame#evolveStartCard QLabel { background: transparent; border: none; }"
-                    "QPushButton#evolveStartOpen, QPushButton#evolveStartTutorial { background: %1;"
+                    "QPushButton#evolveStartOpen, QPushButton#evolveStartTutorial, QPushButton#evolveStartBrowse { background: %1;"
                     " border: 1px solid %2; border-radius: 12px; padding: 0; }"
-                    "QPushButton#evolveStartOpen:hover, QPushButton#evolveStartTutorial:hover { background: %3;"
+                    "QPushButton#evolveStartOpen:hover, QPushButton#evolveStartTutorial:hover, QPushButton#evolveStartBrowse:hover { background: %3;"
                     " border-color: %4; }"
-                    "QPushButton#evolveStartOpen:focus, QPushButton#evolveStartTutorial:focus { border: 2px solid %4; }"
+                    "QPushButton#evolveStartOpen:focus, QPushButton#evolveStartTutorial:focus, QPushButton#evolveStartBrowse:focus { border: 2px solid %4; }"
                     "QPushButton#evolveStartCube { padding: 0; }"
                     "QFrame#evolveStartDivider { background: %2; border: none; }")
                 .arg(rgba(withAlpha(t.raised,0.7)),rgba(withAlpha(t.text,0.12)),rgba(t.raised),
@@ -741,9 +748,13 @@ private:
         if(!card) return;
         // Measure with every line shown, then fold the secondary lines when
         // the full card would not fit with a 16 px margin.
-        for(auto w:secondary) w->setVisible(true);
-        const bool fits=card->sizeHint().height()+32<=height();
-        for(auto w:secondary) w->setVisible(fits);
+        // Each button is then as low as its one line allows.
+        const auto show=[this](bool all) {
+            for(auto w:secondary) w->setVisible(all);
+            for(auto b:card->findChildren<QPushButton *>()) b->setMinimumHeight(all?56:36);
+        };
+        show(true);
+        if(card->sizeHint().height()+32>height()) show(false);
     }
 };
 }
@@ -839,19 +850,27 @@ QWidget *Shell::buildEvolveStartPanel()
     content->addSpacing(8);
     auto lesson=choice("evolveStartTutorial","book-open","Start the tutorial","A guided first run on a practice copy",false);
     connect(lesson,&QPushButton::clicked,this,[this] {
+        Help::needTutorialActions(this);
         findChild<QAction *>("tutorialOpen.evolve-first-run")->trigger();
     });
-    auto divider=new QFrame(card);
+    content->addSpacing(8);
+    auto browse=choice("evolveStartBrowse","graduation-cap","Browse tutorials","All tutorials, by tool, problem and topic",false);
+    connect(browse,&QPushButton::clicked,this,[this] { showLearn("home"); });
+    // In one widget, so that folding also takes its spacing away.
+    auto footer=new QWidget(card);
+    auto last=new QVBoxLayout(footer);
+    last->setContentsMargins(0,18,0,0);
+    last->setSpacing(12);
+    auto divider=new QFrame(footer);
     divider->setObjectName("evolveStartDivider");
     divider->setFixedHeight(1);
-    auto hint=label("Or drop a .fe or .dmp file anywhere on this view","muted",card);
+    auto hint=label("Or drop a .fe or .dmp file anywhere on this view","muted",footer);
     hint->setAlignment(Qt::AlignHCenter);
     hint->setWordWrap(true);
-    content->addSpacing(18);
-    content->addWidget(divider);
-    content->addSpacing(12);
-    content->addWidget(hint);
-    panel->secondary<<divider<<hint;
+    last->addWidget(divider);
+    last->addWidget(hint);
+    content->addWidget(footer);
+    panel->secondary<<footer;
     panel->restyle();
 
     layout->addStretch();
@@ -909,6 +928,12 @@ bool Shell::openModel(const QString &path,const QString &origin,bool share)
 
 bool Shell::openSharedDatafile(const QString &path,const QString &origin,QString *why)
 {
+    // D-297 Task 48: a shared tutorial shows what it holds; the engine never reads it.
+    if(Learn::Share::isShared(path)) {
+        Learn::Share::of(*this).import(path);
+        if(why) why->clear();
+        return false;
+    }
     const bool share=QFileInfo(path).suffix().compare("fe",Qt::CaseInsensitive)==0;
     if(openModel(path,origin,share)) return true;
     const QString message="Open model needs a ready engine or the startup file-name prompt.";

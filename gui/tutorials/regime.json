@@ -1,0 +1,212 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "category": "tool",
+  "group": "Solve and study",
+  "runs_on": [
+    "practice"
+  ],
+  "id": "regime",
+  "title": "Regime maps",
+  "summary": "Find which starting shapes exist in a flattened tube, and which has the least energy, for two contact angles.",
+  "objective": "Set up and run a small regime map, then read where each shape exists and which one wins.",
+  "requires": "Start opens a practice tube in Design. If your Design document has unsaved changes, you are asked first. The live model is not changed: a map runs in private engines.",
+  "result": "A map of two shapes at two contact angles, first by existence and then by energy.",
+  "icon": "grid-3x3",
+  "level": "advanced",
+  "minutes": 10,
+  "prerequisites": [
+    "sweep"
+  ],
+  "skills": [
+    "regime-map"
+  ],
+  "tools": [
+    "design.regime_map",
+    "design.study_run_regime",
+    "design.show_regime",
+    "design.ribbon_design_regime_map",
+    "design.ribbon_design_study_run_regime",
+    "design.ribbon_design_show_regime"
+  ],
+  "practice": {
+    "design": "fixtures/flattened-tube.evfd"
+  },
+  "modules": [
+    "question",
+    "setup",
+    "existence",
+    "read",
+    "energy",
+    "limits",
+    "recap"
+  ],
+  "library": {
+    "question": {
+      "workspace": "Design",
+      "kind": "read",
+      "title": "Two shapes, one tube",
+      "target": "design.browser",
+      "text": "Liquid in this flattened tube can sit as a drop in one rounded end, or as a plug that fills the whole section. A regime map asks two questions for each volume and contact angle: which of the shapes can exist, and which has the least energy where both can.",
+      "manual": {
+        "page": "../gui/user-guide.html#regime-map",
+        "label": "User guide: Regime maps"
+      }
+    },
+    "setup": {
+      "workspace": "Design",
+      "kind": "try",
+      "title": "Choose shapes and angles",
+      "target": "design.study",
+      "text": "In Search actions, type Regime map and choose it. Tick Flat drop and Plug. Then set Contact angles to 60, 75 and press Enter.\n\nThe volume range is ready: from 0.25 to 5 in steps of 0.5.",
+      "manual": {
+        "page": "../gui/user-guide.html#regime-map",
+        "label": "User guide: Regime maps"
+      },
+      "hints": [
+        "Search actions is at the top right.",
+        "The number beside each shape is the volume at which its search starts. Leave it."
+      ],
+      "try": {
+        "goal": "A map of two shapes at 60° and 75°.",
+        "criteria": [
+          {
+            "label": "Shapes",
+            "value": "design:regimeSetup.shapes",
+            "text": "Flat drop, Plug",
+            "wrong": "The map holds {value}. Tick Flat drop and Plug."
+          },
+          {
+            "label": "Contact angles",
+            "value": "design:regimeSetup.angles",
+            "text": "60, 75",
+            "wrong": "The angles are {value}. Enter 60, 75."
+          }
+        ]
+      },
+      "success": "Two shapes at two angles give four searches."
+    },
+    "existence": {
+      "workspace": "Design",
+      "kind": "try",
+      "title": "Where does each shape exist?",
+      "target": "design.ribbon",
+      "text": "Choose Run map. From its first volume, each search steps the volume up and down until the shape is lost or the range ends. Near a loss it halves the step, down to 0.25.\n\nThe searches run side by side in private engines and take about 40 seconds.",
+      "manual": {
+        "page": "../gui/user-guide.html#regime-map",
+        "label": "User guide: Regime maps"
+      },
+      "hints": [
+        "Run map is below the settings of the map.",
+        "The table under the button shows how far each search has come."
+      ],
+      "try": {
+        "goal": "A finished existence map.",
+        "criteria": [
+          {
+            "label": "Regime map",
+            "value": "design:regimeMap.result",
+            "text": "existence",
+            "wrong": "The map is \"{value}\". Choose Run map and wait until it ends."
+          }
+        ]
+      },
+      "success": "Drag the left edge of the Map panel to see all of it. The map shows a band for each shape, and the table below it gives the lowest and highest volume and why the shape ended there."
+    },
+    "read": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "title": "What ended the plug?",
+      "text": "Follow the plug down in volume. At 60° the last plug the map accepted has volume 1.25, and the search for 1 ended with the cause self_proximity: two separate parts of the free surface came too close to each other. A plug has two curved ends, one facing each way along the tube.",
+      "manual": {
+        "page": "../gui/user-guide.html#regime-map",
+        "label": "User guide: Regime maps"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "What happens to a plug as it loses liquid?",
+        "choices": [
+          {
+            "text": "Its two curved ends approach each other, until the plug is about to break.",
+            "correct": true
+          },
+          {
+            "text": "The solver can no longer find an answer, so nothing is known.",
+            "feedback": "That is what solve_failed says, the cause at the drop's largest volume. Here the solver did find a surface, and its two ends were too close."
+          },
+          {
+            "text": "Nothing: the map simply stopped at the end of its range.",
+            "feedback": "That would read range_end. The range goes down to 0.25."
+          }
+        ],
+        "explanation": "The liquid wets the wall, so both ends curve into the plug and are closest in the middle of the tube. At 75° they are flatter, and the plug lasts down to 0.75. Treat such a limit as a warning from this mesh. The drop ends with solve_failed, which is weaker: a finer mesh or smaller step may carry it further."
+      }
+    },
+    "energy": {
+      "workspace": "Design",
+      "kind": "try",
+      "title": "Which shape wins?",
+      "target": "design.ribbon",
+      "text": "Now set Stage to Energy and choose Run map again. This takes a moment: it compares the energies that the first stage has already found.",
+      "manual": {
+        "page": "../gui/user-guide.html#regime-map",
+        "label": "User guide: Regime maps"
+      },
+      "hints": [
+        "Stage is below the shapes. Energy can be chosen only after a finished existence map of the same design."
+      ],
+      "try": {
+        "goal": "A map of the shape with the least energy.",
+        "criteria": [
+          {
+            "label": "Regime map",
+            "value": "design:regimeMap.result",
+            "text": "energy",
+            "wrong": "The map is \"{value}\". Set Stage to Energy and choose Run map."
+          },
+          {
+            "label": "Shapes that win somewhere",
+            "value": "design:regimeMap.winners",
+            "text": "Flat drop, Plug",
+            "wrong": "The winners are {value}. Both shapes should win somewhere in this range."
+          }
+        ]
+      },
+      "success": "The drop wins at small volumes and the plug at large ones. The map names what it recognizes: your Flat drop is a Drop (D) while it touches one flat wall and a Side drop (SD) when it touches both. Click a cell to see the energies."
+    },
+    "limits": {
+      "workspace": "Design",
+      "kind": "quiz",
+      "title": "What the map leaves out",
+      "text": "At 60° and volume 4.25 the plug wins without a rival, because the search for the drop had already ended at 4.05. At 75° and the same volume the map had both energies, and the plug's was lower.",
+      "manual": {
+        "page": "../gui/user-guide.html#regime-map",
+        "label": "User guide: Regime maps"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "What does the win at 75° tell you?",
+        "choices": [
+          {
+            "text": "At that volume the plug has less energy than the drop, on this mesh.",
+            "correct": true
+          },
+          {
+            "text": "No other shape can have less energy there.",
+            "feedback": "The map compares only the shapes you ticked. Another shape, such as a sleeve along the wall, was never tried."
+          },
+          {
+            "text": "Liquid in the drop shape will turn into a plug.",
+            "feedback": "The drop may still be stable there. A shape can stay where it is although another has less energy."
+          }
+        ],
+        "explanation": "A win without a rival says less: it only shows that no other shape was found. To trust a boundary, run the map again with a smaller volume step and a finer mesh, and add the other shapes that could fit."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Existence first, energy second",
+      "text": "You found where two shapes exist and which one has the least energy where both do. Click a cell and choose Load state into the engine to look at one of the solved shapes."
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "lesson": "converge",
+  "steps": {
+    "watch": {
+      "do": [
+        {
+          "act": "evolve.run"
+        }
+      ]
+    },
+    "predict": {
+      "do": [
+        {
+          "answer": "decrease"
+        },
+        {
+          "act": "evolve.run"
+        }
+      ]
+    },
+    "converge": {
+      "do": [
+        {
+          "act": "evolve.solverConvergeRun"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ],
+      "expect": {
+        "parameters[gui_converge_steps].value": 200
+      }
+    },
+    "settle": {
+      "before": [
+        {
+          "act": "evolve.solverConvergeRun"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ],
+      "do": [
+        {
+          "act": "evolve.solverConvergeLimit",
+          "value": 2000
+        },
+        {
+          "act": "evolve.solverConvergeRun"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 60
+        }
+      ],
+      "expect": {
+        "total_energy": {
+          "equals": 3.88008,
+          "tolerance": 1e-05
+        },
+        "parameters[gui_converge_steps].value": {
+          "below": 2000
+        }
+      }
+    },
+    "meaning": {
+      "do": [
+        {
+          "answer": "On this mesh, more iterations of this kind will hardly change the energy."
+        }
+      ]
+    }
+  }
+}

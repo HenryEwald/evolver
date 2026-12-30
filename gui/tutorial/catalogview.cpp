@@ -57,6 +57,7 @@ CatalogView::CatalogView(QWidget *parent) : QDialog(parent)
                             t.description + (t.dock.isEmpty() ? QString() : " Built while its panel " + t.dock + " is shown.")};
     rows << QStringList{"blank:ID", "Editor", "(the practice copy)", "Blank", "A blank of the step's own exercise; follows typing and scrolling."};
     rows << QStringList{"feature:NAME", "Design", "(the Design view)", "Feature", "A visible point of the named feature of the open design."};
+    rows << QStringList{"control:ID", "the control's own", "(from the help catalog)", "Control", "Any control of the help catalog, by its id (format version 3)."};
     targets_ = table("tutorialCatalogTargets", {"Target id", "Workspace", "Control", "Label", "Description"}, rows);
     rows.clear();
     for (const auto &e : Tutorial::events())

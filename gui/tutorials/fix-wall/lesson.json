@@ -1,0 +1,174 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "fix-wall",
+  "title": "Liquid passes through a wall",
+  "summary": "The surface is missing a wall constraint, or the mesh is coarse near a curved wall.",
+  "objective": "Tell a missing wall constraint from a coarse mesh, and mend each one.",
+  "requires": "Start opens a practice design, or uses your open one. If your Design document has unsaved changes, you are asked before the practice copy opens. A later step replaces the live model.",
+  "result": "A wall that holds the liquid and a mesh that follows its curve.",
+  "category": "fix",
+  "group": "Design",
+  "icon": "triangle-alert",
+  "level": "basic",
+  "minutes": 3,
+  "skills": [
+    "fix-wall-crossing"
+  ],
+  "tools": [
+    "design.checks",
+    "design.designChecksChip"
+  ],
+  "runs_on": [
+    "practice",
+    "own"
+  ],
+  "offer_on": [
+    {
+      "source": "design-check",
+      "match": "^The surface can pass through this wall"
+    },
+    {
+      "source": "design-check",
+      "match": "^Mesh too coarse for this channel"
+    },
+    {
+      "source": "design-check",
+      "match": "^Contact edges can cut across the curved (tank )?wall"
+    }
+  ],
+  "practice": {
+    "design": "unguarded.evfd"
+  },
+  "modules": [
+    "open",
+    "guard",
+    "mesh",
+    "apply",
+    "confirm",
+    "recap"
+  ],
+  "library": {
+    "open": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "control:design.designChecksChip",
+      "complete": "target.activated",
+      "title": "Look for the cause",
+      "text": "Is this your symptom: the surface crosses a wall, or edges cut through its curve? The wall may have no constraint, or the mesh may be too coarse to follow it. Choose the checks count in the status bar to see which.",
+      "hints": [
+        "The count is at the right end of the status bar, at the bottom of the window.",
+        "Checks is also in the Inspect group of the DESIGN tab."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#design-checks",
+        "label": "User guide: Checks"
+      },
+      "success": "Walls that a surface can pass through: {value:design:checks.guard_missing}. Channels with a mesh that is too coarse: {value:design:checks.mesh_coarse}."
+    },
+    "guard": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "control:design.designChecksChip",
+      "title": "First cause: no constraint",
+      "text": "No mesh can hold a liquid that has no wall constraint, so begin here. If Checks says that the surface can pass through a wall, choose Make it a Tube wall in that row. The wall then holds liquid that starts in contact with it, inside its profile.\n\nIn the practice design, also suppress Free drop, which touches nothing, and tick Drop on the wall in the Browser.",
+      "hints": [
+        "To suppress Free drop, right-click it in the Browser and choose Suppress.",
+        "Drop on the wall is in the Browser, in Starting shapes under Tube.",
+        "If your own liquid touches nothing, use Place fluid to put it on the wall. If it is outside the profile, a Tube wall is wrong."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#channels",
+        "label": "User guide: Tube walls"
+      },
+      "try": {
+        "goal": "No wall that the surface can pass through.",
+        "criteria": [
+          {
+            "label": "Walls without a constraint near the liquid",
+            "value": "design:checks.guard_missing",
+            "equals": 0,
+            "tolerance": 0,
+            "wrong": "Checks still lists {value} such wall(s). Choose Make it a Tube wall in its row."
+          }
+        ]
+      },
+      "success": "Checks no longer reports the wall. Channels with a mesh that is too coarse: {value:design:checks.mesh_coarse}."
+    },
+    "mesh": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "control:design.designChecksChip",
+      "title": "Second cause: a coarse mesh",
+      "text": "With a constraint, only the vertices are held: a long straight edge between two of them still cuts across a curve. Choose the checks count again. If Checks says that the mesh is too coarse, choose Use a finer mesh.",
+      "hints": [
+        "In the practice design, choose Use a finer mesh.",
+        "The check wants edges no longer than a quarter of the channel's inner radius; the button sets a tenth.",
+        "If Checks says that contact edges can cut across a curved wall, turn on the gap energy too."
+      ],
+      "manual": {
+        "page": "../gui/user-guide.html#design-checks",
+        "label": "User guide: Checks"
+      },
+      "try": {
+        "goal": "A mesh that follows the curved wall.",
+        "criteria": [
+          {
+            "label": "Channels with a coarse mesh",
+            "value": "design:checks.mesh_coarse",
+            "equals": 0,
+            "tolerance": 0,
+            "wrong": "Checks still lists {value} channel(s) with a coarse mesh. Choose Use a finer mesh."
+          }
+        ]
+      },
+      "success": "Short edges stay close to the curve, so less of the surface lies beyond the wall."
+    },
+    "apply": {
+      "kind": "action",
+      "workspace": "Design",
+      "target": "design.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "title": "Load the mended model",
+      "text": "Choose Apply and open Evolve. The program generates the wall and the finer mesh and loads them into the engine.",
+      "hints": [
+        "Apply and open Evolve is at the right end of the Design ribbon.",
+        "If it is refused, open Checks again and clear the next error."
+      ],
+      "success": "The engine holds {value:counts.facets} facets and {value:counts.constraints} constraints."
+    },
+    "confirm": {
+      "kind": "try",
+      "workspace": "Evolve",
+      "target": "evolve.run",
+      "title": "Confirm on the model",
+      "text": "Choose Run, then look at the surface near the wall. The check also reads from the engine whether the model has a constraint at all.",
+      "hints": [
+        "Run is on the Workflow toolbar. F5 runs from the keyboard.",
+        "A model with no constraint means that the liquid does not touch the wall in the design."
+      ],
+      "try": {
+        "goal": "A run of a model that has a wall constraint.",
+        "criteria": [
+          {
+            "label": "Constraints in the engine",
+            "value": "counts.constraints",
+            "above": 0,
+            "wrong": "The model has {value} constraints, so nothing holds the liquid. In Design, let the liquid touch the wall, then apply again."
+          },
+          {
+            "label": "Run finished",
+            "event": "engine.runSucceeded",
+            "wrong": "No run has finished on this step yet. Choose Run."
+          }
+        ]
+      },
+      "success": "The wall is in the model, and the surface moved with it."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "The wall holds the liquid",
+      "text": "You separated a missing constraint from a coarse mesh and mended each one in the design. When a design does not generate at all, use the guide A design will not generate."
+    }
+  }
+}

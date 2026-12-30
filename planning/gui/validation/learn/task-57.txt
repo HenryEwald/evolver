@@ -1,0 +1,80 @@
+D-297 Task 57, 2026-12-29, claude/learn, base 555a443ab8419bf42485d908b4bd5abc75887afd
+Qt 6.8.3, MinGW 13.1.0, Release, 144 dpi
+cmake --build build-gui --target evolver-gui evolver-gui-unit --parallel 4
+CMake warned about compatibility with versions below 3.10.
+Both rebuilt executables matched bin/ and ../evolver/bin/ with cmp.
+
+Maker route on the starting build, 20261229-151950-ff0899c5, 984/984.
+Used the maker's Learn::Draft API for both lessons with the local T56
+make.exe helper. Named the steps to match the walks. The new practice
+file models two tetrahedra with outward oriented facets and separate tips.
+No new maker limitation. No engine, protocol or player change.
+
+Ran planning/gui/validation/regressions.ps1 -Build build-gui -Engine
+../evolver/bin/evolver-engine.exe with real windows off the desktop.
+Local logs and pictures under build-regression/t57/<run>/<route>/.
+First focused learn-walk-evolve, EVOLVER_WALK_ONLY=hessian-opts,topology
+20261229-152234-c5c04538 passed 110/110 in 16 s. Each Try rejected
+the untouched state. Back and Return, the target rings and Finish passed.
+Reviewed all 14 pictures. Clarified vertex labels and comparison wording,
+shortened the topology quiz, then rebuilt and ran the full route.
+
+hessian-opts  67/67 (#3-69) in 7.7 s, 9 steps, converge/mound.fe
+The practice copy of fe/mound.fe starts with g 10, r, g 10. Fix the rim
+vertices and edges to remove lateral translation and keep the same rim
+after refinement. Use hessian_normal on and three Hessian steps per mesh.
+For each linear_metric setting save eigenvalues[1] from ritz(0,3).
+The shift is zero. The CLI reported zero negative and zero null modes
+in each case, with 36 positive on the coarse mesh and 152 on the fine.
+Thus the nearest value is the lowest. The quiz displayed all four live
+parameters and accepted linear_metric on for the smaller relative change.
+
+Facets   Quantity       GUI walk        CLI reference
+    84   energy         3.891011074     3.89101107429640
+    84   metric off     0.5169290424    0.5169290423968
+    84   metric on      6.567731717     6.567731716971730
+   324   energy         3.865997369     3.86599736928846
+   324   metric off     0.1388626799    0.138862679947755
+   324   metric on      6.509285088     6.509285087771912
+
+Relative decrease 73.1370% off and 0.8899% on. Final volume 1, target 1.
+These are mesh references from the first 2.70a CLI run, not continuum
+answers. Absolute tolerance 1e-8 for energies and eigenvalues from the
+first practice run, allowing for Ritz and printed precision. Counts exact.
+No tolerance changed. Commands in gui/tests/data/learn-walks/hessian-opts.json.
+Sources in doc/
+  commands.htm#fix, toggle.htm#hessian_normal for fixed and normal motion
+  eigentut.htm#hessian iteration and #ritz, syntax.htm#eigenvalues for Ritz
+  toggle.htm#linear_metric and eigentut.htm#hessian metric for area weighting
+  eigentut.htm#hessian caveats for minimum degree, YSMP and optional METIS
+
+topology  40/40 (#70-109) in 4.3 s, 5 steps, fixtures/two-bubbles.fe
+Operation                           Measured                 Expected
+vertex_merge(1,5)                   7 vertices, 2 bodies     8 - 1, 2
+pop_disjoin on and pop vertex[1]    8 vertices, 2 bodies     7 + 1, 2
+                                    8 facets                 4 + 4
+g 10                                8.248377822 energy       8.248377821991614
+The area of two regular tetrahedra is 2 sqrt(3) (6 sqrt(2) V)^(2/3)
+from area sqrt(3) a^2 and volume a^3/(6 sqrt(2)) for side a. Each V is
+sqrt(3)/4. CLI energy 8.24837782199162. Same fixed absolute tolerance
+1e-8. CLI C completed after merge, pop and relaxation. One vertex popped.
+Tip x coordinates after relaxation were -0.1949407874 and +0.1949407874.
+Volumes 0.4330127018922193 and 0.4330127018922192, target 0.4330127018922193.
+The quiz identified the split of a shared tip. Commands in
+gui/tests/data/learn-walks/topology.json. Sources in doc/
+  commands.htm#vertex_merge and #pop, toggle.htm#pop_disjoin, single.htm#g
+  The film implementation is src/popfilm.c. There is no separate popfilm
+  command page in doc/.
+
+Final unit checks 443/443
+learnIndex 158, learnSearch 55, tutorialBundled 32, tutorialBundledPractice 10,
+mcpLearn 151, learnStepChoices 37. Verified manual anchors and model paths.
+
+Final run 20261229-152335-80c3b82f, 2140/2140 in 336 s, no retries
+learn-walk-evolve 587/587, learn 317/317, learn-own 80/80,
+learn-walk-first 1156/1156. Both Redo checks passed this time (FIX-501).
+hessian-opts #480-546 in 7.6 s and topology #547-586 in 4.2 s matched
+the focused run. Reviewed the final cards including the four live values.
+Layout and git diff --check passed. Session consistency still reports
+Unknown origin FIX-469. The base already has Origin: branch for FIX-469.
+Recorded for fixing: none.

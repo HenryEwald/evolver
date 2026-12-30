@@ -1,0 +1,34 @@
+{
+  "lesson": "fluid",
+  "steps": {
+    "place": {
+      "do": [
+        {
+          "row": "Ring"
+        },
+        {
+          "act": "design.role_liquid"
+        }
+      ],
+      "expect": {
+        "design:liquid.Ring": "Water",
+        "design:wallAngle.Tank.Water": 45
+      }
+    },
+    "angle": {
+      "do": [
+        {
+          "row": "theta"
+        },
+        {
+          "type": "design.parameter:theta",
+          "text": "60"
+        }
+      ],
+      "expect": {
+        "design:wallAngle.Tank.Water": 60,
+        "design:liquid.Ring": "Water"
+      }
+    }
+  }
+}

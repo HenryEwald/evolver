@@ -1,0 +1,205 @@
+{
+  "kind": "evolver-fluid-design",
+  "format_version": 1,
+  "id": "wall-not-guarded",
+  "name": "Drop beside a wall",
+  "units": {
+    "length": "mm",
+    "tension": "mN/m",
+    "density": "kg/m^3",
+    "pressure": "Pa",
+    "force": "uN"
+  },
+  "parameters": [],
+  "fluids": [
+    {
+      "ambient": true,
+      "density": "1.204",
+      "id": "7f548bcd-fd3a-42bc-a395-701864454b69",
+      "name": "Air",
+      "source": "CRC Handbook of Chemistry and Physics",
+      "tension": "0"
+    },
+    {
+      "ambient": false,
+      "density": "998.21",
+      "id": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+      "name": "Water",
+      "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+      "tension": "72.75"
+    }
+  ],
+  "tensions": [],
+  "features": [
+    {
+      "axis_entity": -1,
+      "convex": false,
+      "dims": {},
+      "distance": "20",
+      "fluid": "",
+      "gas_model": "fixed_volume",
+      "id": "tube",
+      "kind": "extrude",
+      "mesh_length": "",
+      "name": "Tube",
+      "origin": {
+        "x": "0",
+        "y": "0",
+        "z": "0"
+      },
+      "revolve_degrees": "360",
+      "role": "wall",
+      "rotation_axis": {
+        "x": "0",
+        "y": "0",
+        "z": "1"
+      },
+      "rotation_degrees": "0",
+      "sketch": "profile",
+      "suppressed": false,
+      "symmetric": false,
+      "variable_offset": ""
+    },
+    {
+      "axis_entity": -1,
+      "convex": false,
+      "dims": {
+        "radius": "0.7"
+      },
+      "distance": "",
+      "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+      "gas_model": "fixed_volume",
+      "id": "drop",
+      "kind": "sphere",
+      "mesh_length": "",
+      "name": "Free drop",
+      "origin": {
+        "x": "0.1",
+        "y": "0",
+        "z": "10"
+      },
+      "revolve_degrees": "360",
+      "role": "liquid",
+      "rotation_axis": {
+        "x": "0",
+        "y": "0",
+        "z": "1"
+      },
+      "rotation_degrees": "0",
+      "sketch": "",
+      "suppressed": false,
+      "symmetric": false,
+      "variable_offset": ""
+    },
+    {
+      "axis_entity": -1,
+      "convex": false,
+      "dims": {
+        "host": "tube",
+        "shape": "drop",
+        "volume": "0.3",
+        "anchor_w": "10"
+      },
+      "distance": "",
+      "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+      "gas_model": "fixed_volume",
+      "id": "wall-drop",
+      "kind": "fluid_shape",
+      "mesh_length": "",
+      "name": "Drop on the wall",
+      "origin": {
+        "x": "0",
+        "y": "0",
+        "z": "0"
+      },
+      "revolve_degrees": "360",
+      "role": "liquid",
+      "rotation_axis": {
+        "x": "0",
+        "y": "0",
+        "z": "1"
+      },
+      "rotation_degrees": "0",
+      "sketch": "",
+      "suppressed": true,
+      "symmetric": false,
+      "variable_offset": ""
+    }
+  ],
+  "sketches": [
+    {
+      "id": "profile",
+      "name": "Profile",
+      "plane": "xy",
+      "offset": "0",
+      "face_feature": "",
+      "face_index": -1,
+      "points": [
+        {
+          "id": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": 1,
+          "x": 1,
+          "y": 0
+        }
+      ],
+      "entities": [
+        {
+          "id": 0,
+          "kind": "circle",
+          "centre": 0,
+          "a": -1,
+          "b": -1,
+          "radius": 1,
+          "construction": false
+        }
+      ],
+      "constraints": [
+        {
+          "id": 0,
+          "kind": "fixed",
+          "refs": [
+            0
+          ],
+          "expression": "0,0"
+        },
+        {
+          "id": 1,
+          "kind": "radius",
+          "refs": [
+            0
+          ],
+          "expression": "1"
+        }
+      ]
+    }
+  ],
+  "angles": [
+    {
+      "fluid": "3c592af7-e3e6-4046-83c3-941cf80eba28",
+      "wall": "tube",
+      "degrees": "60"
+    }
+  ],
+  "gravity": {
+    "enabled": false,
+    "magnitude": "9.80665",
+    "direction": {
+      "x": "0",
+      "y": "0",
+      "z": "-1"
+    }
+  },
+  "mesh": {
+    "target_length": "0.3",
+    "order": "linear"
+  },
+  "study": {
+    "refinements": 0,
+    "iterations": 20,
+    "tolerance": "1e-7"
+  }
+}

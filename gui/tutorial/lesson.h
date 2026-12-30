@@ -23,12 +23,25 @@
 #include <QStringList>
 #include <functional>
 
+namespace Help {
+struct Entry;
+const Entry *find(const QString &id);
+}
+
 namespace Tutorial {
 
 // The newest format this build reads. Version 2 (D-251) is additive: every
 // version 1 file still loads, and a version 1 file that uses a version 2
-// field is refused with the field named.
-constexpr int FormatVersion = 2;
+// field is refused with the field named. Version 3 (D-297) adds the Learn
+// metadata the same way.
+constexpr int FormatVersion = 3;
+
+// D-297 Task 23: a skip_if and the steps it covers. Every step of a group has
+// the group's scope under the same id; a step's own scope has the step's id.
+struct SkipScope {
+    QString id;
+    QStringList skills;
+};
 
 struct Step {
     QString instanceId;   // unique in the lesson: the module path, e.g. "evolve.tour/step"
@@ -62,6 +75,10 @@ struct Step {
     // D-258 Task 17: an optional hint ladder an attached agent should prefer
     // (tutorial_state returns it); never shown to the learner directly.
     QStringList agentHints;
+    // Format version 3 (D-297): the skill completing this step shows, and the
+    // skills that let the player offer to skip it (its groups' first).
+    QString skill;
+    QList<SkipScope> skips;   // outermost group first, the step's own last
     // An answer step's Show solution reveals the answer (recap "revealed").
     bool answerStep() const { return exercise.present() || predict.present() || quiz.present(); }
 };
@@ -69,6 +86,11 @@ struct Step {
 struct Diagnostic {
     QString file, module, step, field, message;
     QString text() const;
+};
+
+// Version 3: the error a fix guide answers.
+struct OfferOn {
+    QString source, match;   // one of offerSources(); a regular expression
 };
 
 struct Lesson {
@@ -82,10 +104,20 @@ struct Lesson {
     // Format version 2: named fixtures a try step's Retry reopens a fresh copy
     // of, by name (absolute paths, checked like practice.model).
     QHash<QString, QString> checkpoints;
+    // Format version 3 (D-297): Learn metadata, all optional.
+    QString category, group, icon, level;
+    int minutes = 0;         // 0: not stated
+    QStringList skills, tools, problems, prerequisites;
+    QStringList runsOn{QStringLiteral("practice")};
+    QList<OfferOn> offerOn;
     QList<Step> steps;
     QStringList files;       // every file read, lesson first
     bool valid() const { return formatVersion >= 1 && formatVersion <= FormatVersion && !steps.isEmpty(); }
     int indexOf(const QString &instanceId) const;
+    // D-297 Task 22: what `own` in runs_on means: the Design document for a
+    // lesson with a practice design (or no practice file and Design as the first
+    // workspace a step names), else the model in Evolve.
+    bool onDesign() const;
 };
 
 // The stable names a lesson may use. The native player resolves each target
@@ -117,6 +149,16 @@ const QStringList &placementNames();
 const QStringList &workspaceNames();
 // The version 2 step fields: a version 1 file that uses one is an error.
 const QStringList &version2StepFields();
+// Likewise the version 3 fields, which a version 1 or 2 file cannot use.
+const QStringList &version3LessonFields();
+const QStringList &version3StepFields();   // on a step; skip_if also on a group
+// The values version 3 fields allow.
+const QStringList &categoryNames();
+const QStringList &levelNames();
+const QStringList &runsOnNames();
+const QStringList &offerSources();
+const QStringList &offerOnFields();
+constexpr int MaxLessonMinutes = 120;
 // A version 1 step's kind, from its fields: exercise (blank or repair),
 // predict, challenge, continue (read), anything else (action).
 QString inferKind(const Step &);
@@ -137,6 +179,11 @@ QString featureTarget(const QString &target);
 // says what is wrong with a malformed one.
 bool parameterisedTarget(const QString &target, QString *workspace = nullptr, QString *problem = nullptr);
 QString targetParameter(const QString &target);   // the part after the colon
+// D-297: "control:ID" is any control of the help catalog (gui/help/controls.json),
+// by its id; empty for any other target. Needs format version 3.
+QString controlTarget(const QString &target);
+// Looks a catalog id up for the loader; tests supply their own.
+using ControlLookup = std::function<const Help::Entry *(const QString &id)>;
 const EventInfo *findEvent(const QString &id);
 bool knownWorkspace(const QString &);
 
@@ -144,9 +191,11 @@ bool knownWorkspace(const QString &);
 // resources); tests substitute an in-memory map.
 using FileReader = std::function<bool(const QString &path, QByteArray *bytes)>;
 FileReader fileSystemReader();
+// The file `relative` names in the file `declaring`.
+QString resolvePath(const QString &declaring, const QString &relative);
 
 Lesson load(const QString &path, QList<Diagnostic> *diagnostics,
-            const FileReader &reader = fileSystemReader());
+            const FileReader &reader = fileSystemReader(), const ControlLookup &controls = Help::find);
 
 // Splits the preview's "Label · text" tag shorthand.
 Annotation tagAnnotation(const QString &tag, const QString &target);

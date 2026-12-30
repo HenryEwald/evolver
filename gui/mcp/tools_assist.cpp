@@ -306,16 +306,21 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
     lesson.name = "tutorial_state";
     lesson.description = "The running lesson and its current step: kind, target, attempts, last outcome, checkpoints, the "
                          "quiz prompt and options (never the answer) and the author's agent_hints, which you should prefer. "
-                         "Guide the learner; never complete the step for them.";
+                         "Guide the learner; never complete the step for them. offer is the tutorial you offered: offered, started or finished.";
     lesson.readOnly = lesson.idempotent = true;
     lesson.inputSchema = objectSchema({}, {});
     lesson.outputSchema = objectSchema({{"active", prop("boolean", {})}, {"lesson", prop("object", {})}, {"state", prop("string", {})},
                                         {"steps", prop("integer", {})}, {"done", prop("integer", {})},
                                         {"reviewing", prop("boolean", {})}, {"step", prop("object", {})},
-                                        {"checkpoints", prop("array", {})}}, {"active"});
+                                        {"checkpoints", prop("array", {})}, {"offer", prop("object", "id, lesson, title, state, step, saved")}}, {"active"});
     add(tools, lesson, host, [host](const QJsonObject &, ToolContext, ToolReply reply) {
         const QJsonObject r = host->tutorialState();
-        if (!r.value("active").toBool()) { reply({r, "No lesson is running", {}, false}); return; }
+        if (!r.value("active").toBool()) {
+            const QJsonObject offer = r.value("offer").toObject();
+            reply({r, "No lesson is running" + (offer.isEmpty() ? QString() : "; " + offer.value("id").toString() + " is "
+                                                                                 + offer.value("state").toString()), {}, false});
+            return;
+        }
         const QJsonObject step = r.value("step").toObject();
         reply({r, QString("%1, step %2 of %3 (%4): %5").arg(r.value("lesson").toObject().value("title").toString())
                       .arg(step.value("number").toInt()).arg(r.value("steps").toInt())

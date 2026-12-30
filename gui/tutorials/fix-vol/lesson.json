@@ -1,0 +1,175 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "fix-vol",
+  "title": "Volume does not hold",
+  "summary": "The body has no target volume, or its volume is counted wrongly in the datafile.",
+  "objective": "Find out whether the engine holds a volume, give the body a target and confirm that a run keeps it.",
+  "requires": "Start opens a practice model in place of the live one, or uses your open model and saves a checkpoint of it first. It looks at body 1.",
+  "result": "A body that keeps its volume.",
+  "category": "fix",
+  "group": "Evolve",
+  "icon": "droplet",
+  "level": "basic",
+  "minutes": 3,
+  "skills": [
+    "fix-volume-drift"
+  ],
+  "tools": [
+    "evolve.consoleInput",
+    "evolve.run",
+    "evolve.modelPanel",
+    "evolve.modelBodyTarget_1",
+    "evolve.modelBodyVolconst_1"
+  ],
+  "runs_on": [
+    "practice",
+    "own"
+  ],
+  "offer_on": [
+    {
+      "source": "engine-error",
+      "match": "^Degrees of freedom, \\d+, is less than number of constraints"
+    },
+    {
+      "source": "engine-error",
+      "match": "^Constraint adjustment matrix singular"
+    }
+  ],
+  "practice": {
+    "model": "drift.fe"
+  },
+  "modules": [
+    "symptom",
+    "cause",
+    "change",
+    "confirm",
+    "recap"
+  ],
+  "library": {
+    "symptom": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "target": "evolve.consoleInput",
+      "title": "See the volume change",
+      "text": "Is this your symptom: the volume changes while the surface moves? Print it before and after ten iterations, in one line. Type:\n\nv; g 10; v",
+      "hints": [
+        "Type it in the command input below the console and press Enter.",
+        "The command v computes the volume of every body and prints it beside the target."
+      ],
+      "solution": "v; g 10; v",
+      "manual": {
+        "page": "single.htm#v",
+        "label": "the v command"
+      },
+      "try": {
+        "goal": "The volume before and after a run.",
+        "criteria": [
+          {
+            "label": "Volume printed after a run",
+            "event": "engine.commandSucceeded",
+            "command": "(g|go)\\s*\\d+\\s*;\\s*v",
+            "wrong": "Type the whole line on this step, so that the volume is printed after the run."
+          }
+        ]
+      },
+      "success": "The volume of body 1 is {value:bodies[1].volume|6} now. Compare it with the first of the two tables in the console. Dashes under target volume mean that the body has none."
+    },
+    "cause": {
+      "workspace": "Evolve",
+      "kind": "quiz",
+      "target": "control:evolve.modelPanel",
+      "title": "Check the target",
+      "text": "The engine holds a volume only when the body has a target. Target on body 1 (true or false): {value:bodies[1].fixed_volume}.",
+      "manual": {
+        "page": "elements.htm#target volume",
+        "label": "body target"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "A drop without a target gets smaller with every run. Why?",
+        "choices": [
+          {
+            "text": "A smaller drop has less surface energy, and nothing asks the engine to keep the volume.",
+            "correct": true
+          },
+          {
+            "text": "The mesh is too coarse.",
+            "feedback": "A coarse mesh makes the shape less exact, but a target is held on any mesh."
+          },
+          {
+            "text": "The body's faces are listed inside out.",
+            "feedback": "That gives a wrong or negative volume from the start, before any run."
+          }
+        ],
+        "explanation": "If a target is set and the volume is wrong before any run, check the signs of the body's faces and the content integrals of its walls in the datafile. If the engine says that there are fewer degrees of freedom than constraints, a target is set where no vertex is free to move."
+      }
+    },
+    "change": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "target": "evolve.consoleInput",
+      "title": "Give the body a target",
+      "text": "Set the volume that body 1 should have. The practice drop was made with volume 1, so for it type:\n\nset body[1] target 1",
+      "hints": [
+        "On your own model, put your volume in place of the last 1.",
+        "Body target volume in the Model panel changes a target that is there. The first one needs this command.",
+        "A body with a prescribed pressure is meant to change its volume. Set a target only if the volume is what you know."
+      ],
+      "solution": "set body[1] target 1",
+      "manual": {
+        "page": "elements.htm#target volume",
+        "label": "body target"
+      },
+      "try": {
+        "goal": "A target volume on body 1.",
+        "criteria": [
+          {
+            "label": "Body 1 has a target",
+            "value": "bodies[1].fixed_volume",
+            "text": "true",
+            "wrong": "Body 1 has no target volume yet. Type set body[1] target and the volume."
+          }
+        ]
+      },
+      "success": "The target is {value:bodies[1].target_volume|6} and the volume is {value:bodies[1].volume|6}. The next iterations move the surface to close the gap."
+    },
+    "confirm": {
+      "workspace": "Evolve",
+      "kind": "try",
+      "target": "evolve.run",
+      "title": "Confirm that it holds",
+      "text": "Choose Run with the count at 10. The check compares the volume with the target.",
+      "hints": [
+        "If a gap is left, run again: a large correction can take more than one run.",
+        "If the gap stays, the target may be too far from the present volume. Change it in smaller parts, with a run after each."
+      ],
+      "manual": {
+        "page": "elements.htm#body volume",
+        "label": "body volume"
+      },
+      "try": {
+        "goal": "A volume within one part in a million of the target, after a run.",
+        "criteria": [
+          {
+            "label": "Run finished",
+            "event": "engine.runSucceeded",
+            "wrong": "Nothing has run on this step yet. Choose Run."
+          },
+          {
+            "label": "Gap beside the target",
+            "value": "sqrt((bodies[1].volume - bodies[1].target_volume)^2) / sqrt(bodies[1].target_volume^2)",
+            "below": 1e-06,
+            "wrong": "The volume is still off by {value} of the target. Run again."
+          }
+        ]
+      },
+      "success": "The volume is {value:bodies[1].volume|8} and the target is {value:bodies[1].target_volume|8}. The pressure of the body, {value:bodies[1].pressure|4}, is what holds it."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "The volume holds",
+      "text": "You saw the volume drift, set a target and confirmed that a run keeps it. To make it last, write volume after the body's faces in the datafile. Next, Run to convergence settles the energy at this volume."
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "lesson": "topology",
+  "steps": {
+    "merge": {
+      "do": [
+        {
+          "console": "vertex_merge(1,5)"
+        }
+      ]
+    },
+    "split": {
+      "do": [
+        {
+          "console": "pop_disjoin on; pop vertex[1]"
+        }
+      ]
+    },
+    "gap": {
+      "do": [
+        {
+          "console": "g 10"
+        }
+      ]
+    },
+    "meaning": {
+      "do": [
+        {
+          "answer": "One shared tip split into two."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "id": "fix-load",
+  "title": "A datafile will not load",
+  "summary": "Go to the first error and work down.",
+  "objective": "Repair a datafile that has two faults, first error first.",
+  "requires": "Start opens a practice datafile with two faults in the Editor. Your own files and the live model stay as they are.",
+  "result": "A datafile that loads, and a way to work through your own.",
+  "category": "fix",
+  "group": "Editor",
+  "icon": "file-code",
+  "level": "basic",
+  "minutes": 3,
+  "skills": [
+    "fix-load-errors"
+  ],
+  "tools": [
+    "editor.problems"
+  ],
+  "offer_on": [
+    {
+      "source": "load-error",
+      "match": "^(?!.*([Cc]annot|[Cc]an't|[Cc]ould not|[Uu]nable to) (open|find|read))"
+    },
+    {
+      "source": "editor-problem",
+      "match": "^Preview engine (error|rejected|did not accept)"
+    },
+    {
+      "source": "editor-problem",
+      "match": "not defined in this file|^Vertex .* does not parse"
+    }
+  ],
+  "modules": [
+    "repair",
+    "vanish",
+    "yours",
+    "recap"
+  ],
+  "library": {
+    "repair": {
+      "workspace": "Editor",
+      "kind": "repair",
+      "target": "editor.problems",
+      "complete": "exercise.passed",
+      "title": "Fix the first error first",
+      "text": "Is this your symptom: the engine refuses a datafile and lists several errors? Choose Show the problem, fix that line only, and watch how many rows leave Problems. Then do the same with the next row and choose Check repair.",
+      "exercise": {
+        "document": "two-faults.fe",
+        "repair": {
+          "problem": "does not parse|rejected the file at line|vertex 70",
+          "explanation": "Vertex 8 had the letter O in place of a zero, and edge 11 named a vertex that does not exist."
+        },
+        "engine": [
+          {
+            "value": "counts.bodies",
+            "equals": 1,
+            "tolerance": 0,
+            "wrong": "The engine loads {value} bodies; the cube has one."
+          },
+          {
+            "value": "bodies[1].target_volume",
+            "equals": 1,
+            "tolerance": 1e-12
+          }
+        ]
+      },
+      "hints": [
+        "The rows are in the order of the lines in the file. Leave the quick fixes on faces 2 and 3 alone: those lines are correct.",
+        "A coordinate must be a number: look for a letter in the line of vertex 8.",
+        "Edge 11 goes up from vertex 3 (1,1,0). Which vertex is directly above it?"
+      ],
+      "manual": {
+        "page": "datafile.htm#edges section",
+        "label": "the edges section"
+      },
+      "solution": "In the line of vertex 8 change `1.O` (the letter O) to `1.0`. Then change the line `11  3 70` to `11  3 7`: vertex 7 (1,1,1) is above vertex 3.",
+      "success": "The datafile loads. You mended two lines, although the list was longer."
+    },
+    "vanish": {
+      "workspace": "Editor",
+      "kind": "quiz",
+      "target": "editor.problems",
+      "title": "Know why rows vanish",
+      "text": "Problems also named faces 2 and 3, but you did not change them.",
+      "manual": {
+        "page": "datafile.htm#vertices section",
+        "label": "the vertices section"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "Why did their errors vanish when you fixed an earlier line?",
+        "choices": [
+          {
+            "text": "They were only results of it: faces 2 and 3 use edge 11, which named a wrong vertex.",
+            "correct": true
+          },
+          {
+            "text": "The Editor repaired them by itself.",
+            "feedback": "It changes nothing unless you choose a quick fix. It only reads the file again."
+          },
+          {
+            "text": "The list shows only one error at a time.",
+            "feedback": "It shows all the errors that it can find, in the order of the lines."
+          }
+        ],
+        "explanation": "A quick fix on a face would have spoiled a correct line. So fix the first error, then read the list again. New errors can appear as well, because the engine now reads further into the file."
+      }
+    },
+    "yours": {
+      "workspace": "Editor",
+      "kind": "read",
+      "target": "editor.problems",
+      "complete": "continue",
+      "title": "Now your own file",
+      "text": "Open the file that will not load in the Editor and work down its Problems list in the same way. Click a row to go to its line; if the line looks right, look at the end of the line before it."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "First error first",
+      "text": "You repaired two faults and saw that one fault can give several messages. Next, Diagnose and repair a datafile looks closer at one message and the line behind it."
+    }
+  }
+}

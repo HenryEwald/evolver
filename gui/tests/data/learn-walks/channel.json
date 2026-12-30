@@ -1,0 +1,87 @@
+{
+  "lesson": "channel",
+  "steps": {
+    "balance": {
+      "do": [
+        {
+          "answer": 1.062
+        }
+      ]
+    },
+    "apply": {
+      "do": [
+        {
+          "act": "design.applyOpenEvolve"
+        }
+      ]
+    },
+    "read": {
+      "before": [
+        {
+          "console": "suction := -body[1].pressure"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ],
+      "do": [
+        {
+          "console": "fluid_solve; solve; suction := -body[1].pressure"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        },
+        {
+          "act": "viewport.front"
+        },
+        {
+          "act": "evolve.fitViewAction"
+        }
+      ]
+    },
+    "longer": {
+      "do": [
+        {
+          "answer": "It stays the same."
+        }
+      ]
+    },
+    "flat": {
+      "do": [
+        {
+          "click": "workspace.design"
+        },
+        {
+          "row": "AR"
+        },
+        {
+          "type": "design.parameter:AR",
+          "text": "3"
+        },
+        {
+          "act": "design.applyOpenEvolve"
+        },
+        {
+          "wait": "model.loaded",
+          "seconds": 60
+        },
+        {
+          "console": "fluid_solve; solve; suction := -body[1].pressure"
+        },
+        {
+          "wait": "engine.commandSucceeded",
+          "seconds": 90
+        }
+      ]
+    },
+    "flow": {
+      "do": [
+        {
+          "answer": "Into the flat part."
+        }
+      ]
+    }
+  }
+}
