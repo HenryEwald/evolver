@@ -1,0 +1,45 @@
+Open-issues relay: results on the unfixed build (commit ae5874ac, programs in build-baseline/), 2026-12-30.
+A failure listed here is old. Anything else that fails later is new.
+
+Recount: 168 open entries, the same as the 168 in the 25 groups; none added, none dropped. The main
+checkout's ledger had no entry or status change. consistency.ps1: no Unassigned warning for an open entry
+(12 remain, all for entries that are already fixed or verified).
+
+Engine and CLI
+  PASS  CLI smoke (scripts/smoke.cmake)
+  PASS  threaded Hessian (scripts/threaded-hessian.cmake)
+  PASS  gui/protocol/test_real_engine.py
+  PASS  determinism.ps1 -Values -Threads 1,2,3,4,8,16 (all models identical)
+  PASS  arc attribute constant content corner curvature dump edge-delete element elliptic expression
+        formula gap hess-reuse hessian inverse iterate long-line meshcache orientation power settings
+        simplex solve spring thread-error (scripts/<name>-check.py; hessian-check compares the baseline
+        with itself)
+  PASS  channel-generator-check, channel-seed-check (fixtures from unit suites generatorPrism, fluidshape)
+
+Application
+  PASS  unit: 505 suites, 18602 checks, 0 failed
+  PASS  MCP conformance (gui/mcp/python/test_mcp.py, 11 groups)
+
+GUI routes named by the groups, real windows on a separate Windows desktop (on-desktop.ps1), 6 at a time.
+Causes of the failures were not investigated. A separate desktop has no input focus or cursor, so rerun
+a failing route the same way before calling a later result a change.
+  PASS  fluid-physics 170, design-workspace 128, fluid-walls 159, stl-export 147, critical-point 72,
+        evolution 97, settings 173, learn 1053, learn-maker 1175, tutorial-practice 70, agent-attach 92
+  tutorial-p5 FAIL 59/60 31s exit=1 exit 1
+        FAIL 48. E* equals the CLI reference (p5-reference.txt) to 1e-9
+  fluid-sweep FAIL 49/50 11s exit=1 exit 1
+        FAIL plot draws two starts and three bands
+  sketch-tools FAIL 179/180 59s exit=1 exit 1
+        FAIL sketch tools at QT_SCALE_FACTOR 2
+  tutorial-coach FAIL 193/194 44s exit=1 exit 1
+        FAIL 123. the line returns when the dialog closes
+  control-help FAIL 59/60 2281s exit=1 exit 1
+        FAIL 60. scale 2: 0 checks pass in a child window
+  agent-drive FAIL 29/30 14s exit=1 exit 1
+        FAIL 30. no synthesized mouse input and the OS cursor did not move except by hardware
+
+channel-physics (EVOLVER_CC_GROUP, one group per process, 6 at a time, 45 min limit): INCOMPLETE
+  PASS     loads 341, circle-40-add2 31, circle-60-add2 31, circle-80-add1 31, circle-80-add2 31
+  TIMEOUT  circle-20-add1, circle-20-add2, circle-40-add1, circle-60-add1 (killed at 45 min, 19 checks
+           passed, none failed; not a result yet)
+  NOT RUN  the other 30 groups
