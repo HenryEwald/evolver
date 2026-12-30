@@ -97,6 +97,7 @@ void PickList::fill()
         item->widget()->deleteLater();   // its own click may have led here
         delete item;
     }
+    QWidget *last = add_;
     for (const auto &id : std::as_const(chosen_)) {
         auto line = new QWidget;
         auto row = new QHBoxLayout(line);
@@ -119,7 +120,10 @@ void PickList::fill()
         });
         row->addWidget(remove, 0, Qt::AlignTop);
         rows_->addWidget(line);
+        setTabOrder(last, remove);
+        last = remove;
     }
+    if (last != add_) setTabOrder(last, add_);   // the rows stand above the list
     add_->clear();
     add_->addItem(addText_);
     for (const auto &c : std::as_const(choices_))

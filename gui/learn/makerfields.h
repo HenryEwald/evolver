@@ -1,5 +1,7 @@
 #pragma once
 // D-297 Task 40: the fields the maker's About tab and step forms share.
+#include "theme.h"
+
 #include <QComboBox>
 #include <QFontMetrics>
 #include <QLabel>
@@ -24,6 +26,7 @@ inline QPlainTextEdit *lines(const QString &name, const QString &placeholder)
     edit->setObjectName(name);
     edit->setPlaceholderText(placeholder);
     edit->setTabChangesFocus(true);
+    Theme::frameFocus(edit);
     edit->setFixedHeight(edit->fontMetrics().lineSpacing() * 3 + 14);
     return edit;
 }

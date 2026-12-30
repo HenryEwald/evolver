@@ -4,6 +4,8 @@
 #include <QPalette>
 #include <QHash>
 #include <QFile>
+#include <QPlainTextEdit>
+#include <QFocusEvent>
 #include <QPainter>
 #include <QMenuBar>
 #include <QRegularExpression>
@@ -99,13 +101,57 @@ public:
         p.setRenderHint(QPainter::Antialiasing, true);
         const auto &t = Theme::tokens(Theme::current());
         const bool filled = b->property("role").toString() == QLatin1String("primary") || b->property("primaryAction").toBool();
-        p.setPen(QPen(filled ? t.text : t.accent, 1.5));
+        const bool onAccent = b->property("onAccent").toBool();   // on a bar of the accent colour
+        p.setPen(QPen(onAccent ? Theme::readableOn(t.accent) : filled ? t.text : t.accent, 1.5));
         p.setBrush(Qt::NoBrush);
         p.drawRoundedRect(QRectF(b->rect()).adjusted(1, 1, -1, -1), 3, 3);
         return true;
     }
 };
+
+class FocusFrame : public QWidget {
+public:
+    explicit FocusFrame(QWidget *of) : QWidget(of), always_(qobject_cast<QPlainTextEdit *>(of))
+    {
+        setObjectName("focusFrame");
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setAttribute(Qt::WA_NoSystemBackground);
+        setFocusPolicy(Qt::NoFocus);
+        hide();
+        of->installEventFilter(this);
+    }
+    bool eventFilter(QObject *object, QEvent *event) override
+    {
+        auto of = parentWidget();
+        if (object != of) return false;
+        if (event->type() == QEvent::FocusIn) {
+            const auto reason = static_cast<QFocusEvent *>(event)->reason();
+            const bool keys = reason == Qt::TabFocusReason || reason == Qt::BacktabFocusReason || reason == Qt::ShortcutFocusReason;
+            if (always_ || keys || of->window()->testAttribute(Qt::WA_KeyboardFocusChange)) {
+                setGeometry(of->rect());
+                raise();
+                show();
+            }
+        } else if (event->type() == QEvent::FocusOut) hide();
+        else if (event->type() == QEvent::Resize) setGeometry(of->rect());
+        return false;
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.setPen(QPen(Theme::tokens(Theme::current()).accent, 1.5));
+        p.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 3, 3);
+    }
+
+private:
+    const bool always_;
+};
 }
+
+void Theme::frameFocus(QWidget *w) { new FocusFrame(w); }
 
 namespace {
 QColor blend(const QColor &under, const QColor &over, double a)

@@ -100,6 +100,7 @@ void describe(const Sheet &s, const Draft &draft)
     auto list = new QListWidget;
     list->setObjectName("tutorialSheetFiles");
     list->setAccessibleName("Files");
+    Theme::frameFocus(list);
     list->setSelectionMode(QAbstractItemView::NoSelection);
     for (auto it = files.cbegin(); it != files.cend(); ++it) list->addItem(it.key() + "   " + size(it->size()));
     const int rows = int(qBound(qsizetype(1), qsizetype(files.size()), qsizetype(7)));

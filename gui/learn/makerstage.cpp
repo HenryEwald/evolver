@@ -166,6 +166,7 @@ void MakerStage::test(int from)
     stop->setText("Stop");
     stop->setToolTip("Stop the test and go back to the maker");
     stop->setAccessibleName("Stop testing");
+    stop->setProperty("onAccent", true);
     connect(stop, &QToolButton::clicked, this, [this] { shell_.tutorial->leave(false); });
     bar_->addWidget(stop);
     bar_->setStyleSheet("QToolBar { background: palette(highlight); } QLabel, QToolButton { color: palette(highlighted-text); font-weight: bold; }");

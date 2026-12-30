@@ -68,6 +68,10 @@ void setToolbarRole(QToolButton *, const QString &role, const QString &icon, boo
 // Critique F17: a caution control that is quiet at rest (muted icon, no
 // outline) and shows its caution colour on hover, press and focus.
 void setQuietCaution(QAbstractButton *);
+// D-297 Task 67: an accent frame while a list, scrolled page, text field or
+// link line has the focus; Fusion marks none of them. A text field shows it
+// always, the others once the window has seen keyboard navigation.
+void frameFocus(QWidget *);
 // Accept, Yes, Apply -> primary; Reject, No, Cancel -> command; Destructive -> caution.
 // The platform's button order is kept.
 void styleButtonBox(QDialogButtonBox *);

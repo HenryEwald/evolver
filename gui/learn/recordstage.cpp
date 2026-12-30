@@ -92,6 +92,7 @@ void RecordStage::start()
         b->setText(text);
         b->setToolTip(tip);
         b->setAccessibleName(text + " recording");
+        b->setProperty("onAccent", true);
         bar_->addWidget(b);
         return b;
     };

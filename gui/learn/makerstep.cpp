@@ -1,5 +1,6 @@
 // D-297 Task 40: the maker's step forms (see makerstep.h).
 #include "learn/makerstep.h"
+#include "learn/taborder.h"
 
 #include "learn/index.h"
 #include "learn/learncard.h"
@@ -551,28 +552,7 @@ void StepForm::watch(QWidget *root)
     for (auto w : root->findChildren<QWidget *>())
         if (qobject_cast<QLineEdit *>(w) || qobject_cast<QPlainTextEdit *>(w) || qobject_cast<QComboBox *>(w) || qobject_cast<QSpinBox *>(w))
             w->installEventFilter(keys_);
-    orderTabs();
-}
-
-// Tab goes down the page. Qt puts a field made later at the end instead.
-void StepForm::orderTabs()
-{
-    QWidget *last = nullptr;
-    const std::function<void(QLayout *)> walk = [&](QLayout *layout) {
-        for (int i = 0; i < layout->count(); ++i) {
-            auto item = layout->itemAt(i);
-            if (item->layout()) walk(item->layout());
-            auto w = item->widget();
-            if (!w) continue;
-            if (w->focusPolicy() & Qt::TabFocus && !w->focusProxy()) {
-                if (last) setTabOrder(last, w);
-                last = w;
-            } else if (w->layout()) {
-                walk(w->layout());
-            }
-        }
-    };
-    walk(column_);
+    orderTabs(column_, nullptr);
 }
 
 void StepForm::showControl(bool on)

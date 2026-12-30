@@ -3405,6 +3405,10 @@ switches to the dock.
   no progress. `HelpFilter::onLearn` opens both from the help card.
   A progress record's `saved_at` says which tutorial was worked on last. Gate: `--verify-learn <directory>` (parallel).
   `--verify-learn-review <directory>` (parallel) saves every page at 1400 and 900 px in both themes; set `QT_SCALE_FACTOR` to see another scale.
+  Access (D-297 Task 67): routes `learn` and `learn-maker` press Tab through every page, tutorial card and maker form
+  (`gui/verify_learnaccess.cpp`) and check names, order, the visible focus, a 1280 x 720 window and reduced motion.
+  `EVOLVER_LEARN_ONLY=access` and `EVOLVER_MAKER_ONLY=access` run only that part. New lists and text fields need
+  `Theme::frameFocus`; controls made after the window need `Learn::orderTabs` (`gui/learn/taborder.h`).
   The rail's counts come from `Learn::countOn`; `RailRow` in `learnwindow.cpp` draws it.
 - Tutorials on the open model (D-297): `Player::start(resume, from, RunOn::Own)`
   asks the host for a checkpoint (`Host::saveCheckpoint`, the Checkpoints panel's

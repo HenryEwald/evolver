@@ -1,4 +1,5 @@
 #include "learn/learndetail.h"
+#include "learn/taborder.h"
 #include "help/controlhelp.h"
 #include "help/helpcard.h"
 #include "learn/learncard.h"
@@ -126,6 +127,7 @@ SidePane::SidePane(const QString &name, const QString &backName, const QString &
     scroll_->setObjectName(name + "Scroll");
     Responsive::makeVerticalScroll(scroll_);
     scroll_->setAccessibleName(label);   // it keeps the focus, for the arrow keys
+    Theme::frameFocus(scroll_);
     column->addWidget(scroll_, 1);
     foot_ = new QHBoxLayout;
     foot_->setSpacing(8);
@@ -145,6 +147,7 @@ void SidePane::setContents(QWidget *contents)
     contents->setAutoFillBackground(false);   // setWidget turns it on; the panel shows through
     scroll_->viewport()->setAutoFillBackground(false);
     contents->show();
+    orderTabs(contents->layout(), scroll_);
 }
 
 DetailPane::DetailPane(QWidget *parent) : SidePane("learnDetail", "learnDetailBack", "About this tutorial", parent)
@@ -359,6 +362,8 @@ void GuidePane::setGuide(const QuickGuide &guide, const QString &manualUrl)
         related_ = wrapped({}, "learnGuideRelated");
         related_->setTextFormat(Qt::RichText);
         related_->setTextInteractionFlags(Qt::TextBrowserInteraction);
+        related_->setAccessibleName("Related controls");
+        Theme::frameFocus(related_);
         connect(related_, &QLabel::linkActivated, this, [this](const QString &id) { if (related) related(QString(id)); });
         column->addWidget(related_);
         drawRelated();

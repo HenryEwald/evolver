@@ -28,6 +28,7 @@
 #include "theme.h"
 #include "tutorial/card.h"
 #include "tutorial/player.h"
+#include "verify_learnaccess.h"
 #include "verify_learnwalk.h"
 #include "verifycapture.h"
 
@@ -91,6 +92,12 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
         return done();
     };
     check(wait([&] { return engine.ready && !engine.busy() && engine.haveState; }, 30000), "real engine ready");
+    const auto access = [&] { verifyLearnAccess(shell, engine, out, [&](bool ok, const QString &what) { check(ok, what); return ok; }); };
+    if (qEnvironmentVariable("EVOLVER_LEARN_ONLY") == "access") {   // for other scales; the route runs all
+        access();
+        log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
+        return passed ? 0 : 1;
+    }
     shell.resize(1400, 900);
     QTest::qWait(300);
     const int commands = shell.historyRecords.size();
@@ -1343,6 +1350,7 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
         shell.fixGuides = nullptr;
         Feedback::setOverlaysEnabled(false);
     }
+    access();
     log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return passed ? 0 : 1;
 }

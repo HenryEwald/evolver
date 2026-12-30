@@ -2,6 +2,8 @@
 // #coach, .chead, .cbody, .fb and .cfoot in overlay-coach-mockup.html.
 #include "tutorial/card.h"
 #include "tutorial/cardstyle.h"
+#include "learn/taborder.h"
+#include "theme.h"
 #include "announce.h"
 
 #include <QAbstractSpinBox>
@@ -169,6 +171,8 @@ Card::Card(QWidget *window) : QFrame(window)
     text_->setWordWrap(true);
     text_->setTextFormat(Qt::RichText);
     text_->setTextInteractionFlags(Qt::TextBrowserInteraction);
+    text_->setFocusPolicy(Qt::ClickFocus);   // a Tab stop only with a link, see setBody
+    Theme::frameFocus(text_);
     text_->setOpenExternalLinks(false);
     // D-275 Task 30: links in a step (evolver-settings:, doc pages) go to the player.
     connect(text_, &QLabel::linkActivated, this, [this](const QString &url) { if (onLink) onLink(url); });
@@ -197,6 +201,12 @@ Card::Card(QWidget *window) : QFrame(window)
     scroll_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scroll_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scroll_->setWidget(body_);
+    // A Tab stop, for the arrow keys, only while there is more to see.
+    scroll_->setAccessibleName("Step text");
+    scroll_->setFocusPolicy(Qt::NoFocus);
+    Theme::frameFocus(scroll_);
+    connect(scroll_->verticalScrollBar(), &QScrollBar::rangeChanged, this,
+            [this](int, int most) { scroll_->setFocusPolicy(most > 0 ? Qt::StrongFocus : Qt::NoFocus); });
     scroll_->viewport()->setAutoFillBackground(false);
     body_->setAutoFillBackground(false);
     v->addWidget(scroll_);
@@ -281,6 +291,7 @@ Card::Card(QWidget *window, std::function<void(const QString &, const QString &)
     textEdit_->setAccessibleName("Step text");
     textEdit_->setPlaceholderText("What the learner reads on this step");
     textEdit_->setTabChangesFocus(true);
+    Theme::frameFocus(textEdit_);
     textEdit_->setFixedHeight(textEdit_->fontMetrics().lineSpacing() * 6 + 12);
     body->insertWidget(body->indexOf(text_), textEdit_);
     title_->hide();
@@ -348,6 +359,7 @@ void Card::setText(const QString &t)
         return;
     }
     text_->setText(t);
+    text_->setFocusPolicy(t.contains("<a ", Qt::CaseInsensitive) ? Qt::StrongFocus : Qt::ClickFocus);
     text_->setVisible(!t.isEmpty());
 }
 
@@ -370,6 +382,7 @@ void Card::setActivity(QWidget *w)
     activity_ = w;
     if (w) {
         slot_->addWidget(w);
+        Learn::orderTabs(slot_, text_);   // before the buttons under it
         w->show();
     }
     adjustSize();

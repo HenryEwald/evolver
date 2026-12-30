@@ -1,5 +1,6 @@
 // D-297 Task 39: the tutorial maker (see maker.h).
 #include "learn/maker.h"
+#include "learn/taborder.h"
 
 #include "docktitle.h"
 #include "learn/learncard.h"
@@ -66,6 +67,7 @@ QListWidget *plainList(const QString &name, const QString &label)
     list->setAccessibleName(label);
     list->setFrameShape(QFrame::NoFrame);
     list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    Theme::frameFocus(list);
     return list;
 }
 
@@ -209,6 +211,7 @@ void MakerDock::build()
     auto scroll = new QScrollArea;
     scroll->setObjectName("makerAboutScroll");
     Responsive::makeVerticalScroll(scroll);
+    scroll->setFocusPolicy(Qt::NoFocus);   // its fields take the focus, and it follows them
     scroll->setWidget(about_);
     tabs_->addTab(scroll, "About");
     checks_ = plainList("makerChecks", "Problems found");
@@ -322,6 +325,7 @@ QWidget *MakerDock::buildSteps()
     formScroll_ = new QScrollArea;
     formScroll_->setObjectName("makerFormScroll");
     Responsive::makeVerticalScroll(formScroll_);
+    formScroll_->setFocusPolicy(Qt::NoFocus);
     formScroll_->hide();
     split->addWidget(formScroll_);
     split->setStretchFactor(0, 1);
@@ -441,6 +445,7 @@ void MakerDock::refreshForm()
                 picker->start([then](const Picked &p) { then(p.target); });
             }) : ControlField::PickStart(), published, &desk, &goals);
             formScroll_->setWidget(form_);
+            orderTabs(form_->layout(), delete_);   // the form comes after the buttons of the list
             form_->show();
             if (isVisible()) fitWidth();
         }

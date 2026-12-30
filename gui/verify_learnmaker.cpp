@@ -10,6 +10,7 @@
 // Task 47: Record is in verify_learnrecord.cpp (EVOLVER_MAKER_ONLY=record).
 // Task 48: sharing is in verify_learnshare.cpp (EVOLVER_MAKER_ONLY=share).
 // Task 49: a whole tutorial of each category is in verify_learnwhole.cpp (EVOLVER_MAKER_ONLY=whole).
+// Task 67: names, focus and Tab order are in verify_learnaccess.cpp (EVOLVER_MAKER_ONLY=access).
 #include "engine.h"
 #include "learn/learnpages.h"
 #include "learn/learnwindow.h"
@@ -19,6 +20,7 @@
 #include "learn/stepchoices.h"
 #include "shell.h"
 #include "tutorial/player.h"
+#include "verify_learnaccess.h"
 #include "verify_learnforms.h"
 #include "verify_learnpick.h"
 #include "verify_learnwalk.h"
@@ -94,6 +96,11 @@ int verifyLearnMaker(Shell &shell, Engine &engine, const QString &directory)
 
     if (qEnvironmentVariable("EVOLVER_MAKER_ONLY").startsWith("whole")) {
         verifyLearnWhole(shell, engine, out, check);
+        return finish();
+    }
+
+    if (qEnvironmentVariable("EVOLVER_MAKER_ONLY") == "access") {
+        verifyMakerAccess(shell, engine, out, check);
         return finish();
     }
 
@@ -589,5 +596,6 @@ int verifyLearnMaker(Shell &shell, Engine &engine, const QString &directory)
     verifyLearnRecord(shell, engine, out, check);
     verifyLearnShare(shell, engine, out, check);
     verifyLearnWhole(shell, engine, out, check);
+    verifyMakerAccess(shell, engine, out, check);
     return finish();
 }

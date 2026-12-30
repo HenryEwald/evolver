@@ -131,7 +131,6 @@ protected:
 
 private:
     void build();
-    void orderTabs();
     void setControl(const QString &target);
     void typeLine(const QString &key, int line, const QString &text);
     void tidyLines(const QString &key);
