@@ -45,7 +45,18 @@ AGAINST baseline.txt (Task 1)
   New routes: learn 1053, learn-own 80, learn-review 36, learn-agent 41, learn-maker 1175 checks, and nine learn-walk-* routes.
 
 CHANNEL-PHYSICS
-  In progress; see HANDOFF.
+  The route takes many hours as one run, so its 37 groups ran side by side. bin/evolver-engine.exe is older than Learn, and
+  Learn changed no solver code, only panels in gui/fluid. These groups used the GUI build before the ide-diagnostics change.
+  PASS, 29 groups: loads, solid-free, solid-vessel, shape-drop, -plug, -sleeve, -bridge, -blob, circle-drop-rim, migrate,
+    drop-flat-30 and -60, bridge-oracle, split, sleeve-oracle, stability-sleeve2 and -sleeve5, gap-plug-g0 and -g1,
+    gap-sleeve-g1, circle-40, -60 and -80 (add1 and add2), ellipse-60, limit-80, limit-campaign-30.
+  FAIL: circle-20-add1, "convergence before cap" (FIX-631). The older build fails the same check, and the 6195 printed lines
+    of the solve are equal on both. The group was then cut off at 60 min on both.
+  CUT OFF at 60 min without a failed check: circle-20-add2, ellipse-30, gap-sleeve-g0, limit-20, limit-40, limit-60,
+    stability-plug. They were not run to the end. Earlier limit-20 took 672 min and ellipse-30 173 min.
+  First try: eight groups at once with 8 engine threads each overloaded the PC, and shape-drop, split and others ran out of
+    time at 30 min. They then ran with one engine thread each (EVOLVER_THREAD_LIMIT=1000000000), except shape-drop, which ran
+    beside the older build: 1956/1956 on both. The Learn run was stopped by its 6 min limit right after the last check.
 
 PACKAGE: build-package/SurfaceEvolver-2.70a-win64-setup.exe, commit e9f4ced5, tree clean, 42533905 bytes, 214 files
   installer   3fb71fe3ada5960046d5b81c553ecbe8f7646ac2728df275cf8f23d5cdc6c4de
@@ -60,8 +71,8 @@ PACKAGE: build-package/SurfaceEvolver-2.70a-win64-setup.exe, commit e9f4ced5, tr
   NOT IN THE PACKAGE: CAD import. The OCCT files are not on this PC (-NoCad).
   The main checkout's bin/ holds the same gui, gui-unit, mcp, engine and cli (cmp).
 
-OPEN LEDGER ENTRIES OF THE LEARN WORK (FIX-475 to FIX-512, and FIX-629 and FIX-630 from this task)
-  34 open:
+OPEN LEDGER ENTRIES OF THE LEARN WORK (FIX-475 to FIX-512, and FIX-629 to FIX-631 from this task)
+  35 open:
   FIX-475  tutorial-p5: the solved energy no longer matches the CLI reference
   FIX-477  the help catalog's `how` text does not say how to reach a control in a dialog
   FIX-478  cancelling the Rename preview can complete a target.changed step
@@ -96,4 +107,5 @@ OPEN LEDGER ENTRIES OF THE LEARN WORK (FIX-475 to FIX-512, and FIX-629 and FIX-6
   FIX-512  `solve` crashes the engine when `linear_metric` is on
   FIX-629  The method catalog and the g_symmetric check do not follow the engine speed work
   FIX-630  sketch-tools: the curvature command is not available at QT_SCALE_FACTOR 2
+  FIX-631  channel-physics: circle-20-add1 reaches its step limit before it converges
   Fixed: FIX-490, 493, 494, 495, 505. Closed: FIX-476.

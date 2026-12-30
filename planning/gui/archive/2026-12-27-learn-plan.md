@@ -1,6 +1,6 @@
 # Learn: implementation plan
 
-Status: done, 2026-12-30 (D-297). Tasks 1 to 69 are finished; Task 70, the full regression and the package, is the last check and is tracked in [STATUS](../STATUS.md). Stage 6 (class tools) has no cards. The mockup is approved ([design note](2026-12-27-learn-design.md), [mockup](learn-mockups/learn-mockup.html)). Run the cards with the [prompts file](2026-12-27-learn-prompts.md).
+Status: done, 2026-12-30 (D-297). All 70 tasks are finished; results of the last check are in [final.txt](../validation/learn/final.txt). Stage 6 (class tools) has no cards. The mockup is approved ([design note](2026-12-27-learn-design.md), [mockup](learn-mockups/learn-mockup.html)). Run the cards with the [prompts file](2026-12-27-learn-prompts.md).
 
 Learn replaces the flat Help > Tutorials menu with one window where a user picks a tool, a problem, a topic or a symptom. It adds a maker for new tutorials, gives an attached agent access to the content on request, and grows the catalog from 9 lessons and one tour to 67 tutorials. The player, coach card, ring and dimmed window stay.
 

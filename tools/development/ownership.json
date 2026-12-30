@@ -101,6 +101,7 @@
  {"ids":"629","owner":"Engine quantities","routes":"ide-port-quantity-methods ide-port-element-flags"},
  {"ids":"349","owner":"Control help","routes":"control-help"},
  {"ids":"630","owner":"Sketch tools","routes":"sketch-tools"},
+ {"ids":"631","owner":"Fluid physics","routes":"channel-physics"},
  {"ids":"240 241","owner":"MCP exports","routes":"agent-attach agent-drive viewport-image"},
  {"ids":"242","owner":"MCP jobs","routes":"agent-drive agent-attach"},
  {"ids":"243 244 245 246 247 248 249","owner":"Stability","routes":"critical-point agent-drive"},

@@ -7144,3 +7144,19 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-30 (Learn Task 70)
 - Triage: reproduced three times on the Learn build and once on the older one. Cause not examined; at this scale the ribbon may fold the group.
 - Status: Reproduced
+
+### FIX-631: channel-physics: circle-20-add1 reaches its step limit before it converges
+
+- Date: 2026-12-30
+- Build: branch claude/learn, Learn Task 70; the build of 65b38a1c, before Learn, fails the same way
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: route channel-physics with EVOLVER_CC_GROUP=circle-20-add1, on both builds, with 8 threads and with one.
+- Observed: "circle-solve-t20-add1 convergence before cap" fails; the solve ends at 4000 steps. All 6195 printed lines are equal in the three runs.
+- Expected: the solve converges before the limit. An older note has 1561 steps for this model in the CLI.
+- Evidence: [Learn final checks](validation/learn/final.txt)
+- Workaround: none
+- Session: Claude Code, 2026-12-30 (Learn Task 70)
+- Triage: earlier full runs were cut off in this group, so it is not known when it began. The engine speed work of 2026-12-27 was not tested as a cause.
+- Status: Reproduced
