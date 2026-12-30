@@ -1,0 +1,130 @@
+{
+  "lesson": "research",
+  "steps": {
+    "open": {
+      "do": [
+        {
+          "act": "research.workspace"
+        },
+        {
+          "folder": "drop-heights"
+        },
+        {
+          "act": "research.open"
+        }
+      ],
+      "expect": {
+        "design:research.status.H0": "matched",
+        "design:research.status.H1": "not_started"
+      }
+    },
+    "error": {
+      "before": [
+        {
+          "answer": 0.42
+        }
+      ],
+      "do": [
+        {
+          "answer": 0.547
+        }
+      ]
+    },
+    "gate": {
+      "do": [
+        {
+          "answer": "Keep the gate, record the miss and run it on a finer mesh."
+        }
+      ]
+    },
+    "review": {
+      "before": [
+        {
+          "cell": "H1",
+          "table": "researchScoreboard"
+        },
+        {
+          "press": "researchApprove"
+        }
+      ],
+      "do": [
+        {
+          "cell": "V1",
+          "table": "researchScoreboard"
+        },
+        {
+          "press": "researchApprove"
+        }
+      ],
+      "expect": {
+        "file:drop-heights/research.json": "\"id\": \"V1\""
+      }
+    },
+    "report": {
+      "do": [
+        {
+          "act": "research.report"
+        }
+      ],
+      "expect": {
+        "file:drop-heights/reports/replication.md": "| H1 | discrepancy | rel |"
+      }
+    },
+    "attach": {
+      "do": [
+        {
+          "agent": "attach",
+          "project": "drop-heights"
+        }
+      ]
+    },
+    "evaluate": {
+      "do": [
+        {
+          "act": "agent.dock"
+        },
+        {
+          "type": "object:agentChatInput",
+          "text": "Evaluate target H1 with the evidence on file. Do not run anything."
+        },
+        {
+          "agent": "read",
+          "text": "Evaluate target H1"
+        },
+        {
+          "agent": "plan",
+          "title": "Evaluate H1",
+          "steps": [
+            {
+              "text": "Compare H1 with its gate and save the verdict",
+              "tool": "target_evaluate",
+              "args": {
+                "id": "H1",
+                "overwrite": true
+              }
+            }
+          ]
+        },
+        {
+          "press": "agentPlanApprove"
+        },
+        {
+          "agent": "run"
+        },
+        {
+          "agent": "reply",
+          "text": "H1 is a discrepancy: its error is above the gate."
+        },
+        {
+          "until": "design:research.status.H1",
+          "text": "discrepancy",
+          "seconds": 5
+        }
+      ],
+      "expect": {
+        "design:research.report": "outdated",
+        "file:drop-heights/research.json": "\"status\": \"discrepancy\""
+      }
+    }
+  }
+}

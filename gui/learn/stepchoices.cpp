@@ -211,7 +211,10 @@ QString valueLabel(const QString &path)
         {"regimeMap.result", "Regime map"}, {"regimeMap.points", "Regime map points"}, {"regimeMap.cells", "Regime map cells"},
         {"regimeMap.winners", "Shapes that win in the regime map"},
         {"sequence.folder", "Sequence folder"}, {"sequence.file", "Sequence file"}, {"sequence.state", "Sequence frame state"},
-        {"sequence.frames", "Sequence frames"}, {"sequence.missing", "Sequence frames missing"}, {"sequence.curvature", "Mean curvature of the frame"}};
+        {"sequence.frames", "Sequence frames"}, {"sequence.missing", "Sequence frames missing"}, {"sequence.curvature", "Mean curvature of the frame"},
+        {"agent.state", "Agent"}, {"agent.client", "Agent client"}, {"agent.project", "Agent's project folder"}, {"agent.level", "Agent may"},
+        {"agent.messages", "Messages to the agent"}, {"agent.replies", "Replies of the agent"},
+        {"research.project", "Research project"}, {"research.selected", "Research target selected"}, {"research.report", "Research report"}};
     if (path.startsWith("design:")) {
         const QString what = path.mid(7);
         if (what.startsWith("liquid.")) return "Liquid in " + what.mid(7);

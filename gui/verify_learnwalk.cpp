@@ -18,6 +18,9 @@
 #include "verify_learnwalk.h"
 #include "appsettings.h"
 #include "assist/agentdrive.h"
+#include "assist/chatqueue.h"
+#include "automation.h"
+#include "automationpreferences.h"
 #include "engine.h"
 #include "export/sequencepanel.h"
 #include "export/stlexportpanel.h"
@@ -26,6 +29,9 @@
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
 #include "learn/index.h"
+#include "mcp/discovery.h"
+#include "mcp/toolregistry.h"
+#include "researchpanel.h"
 #include "shell.h"
 #include "tutorial/card.h"
 #include "tutorial/coach.h"
@@ -50,10 +56,12 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QLocalSocket>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QStyle>
+#include <QTableWidget>
 #include <QStyleOptionViewItem>
 #include <QToolButton>
 #include <QTreeView>
@@ -171,6 +179,10 @@ private:
     QStringList events;                        // seen during this step
     int eventMark = 0;                         // where the last operation began
     QList<QPair<int, QString>> completions;    // during this step
+    std::unique_ptr<QLocalSocket> agent;       // the scripted client of "agent" operations
+    int agentRequest = 0;
+    QString agentPlan;
+    QJsonArray agentSteps;
     int missingValues = 0, valueTexts = 0, returns = 0, returnFailures = 0;
 
     const Tutorial::Session &session() const { return player->session(); }
@@ -200,6 +212,9 @@ private:
     bool operate(int step, const QJsonObject &op, QString *why);
     bool answer(const Step &, const QJsonValue &, QString *why);
     bool edit(const QJsonObject &, QString *why);
+    bool actAsAgent(const QJsonObject &, QString *why);
+    QJsonObject agentReceive();
+    bool agentCall(const QString &tool, const QJsonObject &args, QJsonObject *data, QString *why);
     bool step(int index, const QJsonObject &entry);
 };
 
@@ -500,6 +515,98 @@ bool Walk::edit(const QJsonObject &o, QString *why)
     return true;
 }
 
+QJsonObject Walk::agentReceive()
+{
+    wait([&] { return agent->canReadLine() || agent->state() == QLocalSocket::UnconnectedState; }, 30000);
+    return QJsonDocument::fromJson(agent->readLine()).object();
+}
+
+bool Walk::agentCall(const QString &tool, const QJsonObject &args, QJsonObject *data, QString *why)
+{
+    const int request = ++agentRequest;
+    const QJsonObject message{{"jsonrpc", "2.0"}, {"id", request}, {"method", tool.isEmpty() ? "initialize" : "tools/call"},
+        {"params", tool.isEmpty() ? QJsonObject{{"protocolVersion", "2025-11-25"}, {"capabilities", QJsonObject()}, {"clientInfo", QJsonObject{{"name", "walk-agent"}, {"version", "1"}}}}
+                                  : QJsonObject{{"name", tool}, {"arguments", args}}}};
+    agent->write(QJsonDocument(message).toJson(QJsonDocument::Compact) + '\n');
+    agent->flush();
+    for (;;) {
+        const auto reply = agentReceive();
+        if (reply.isEmpty()) { *why = tool + ": no reply"; return false; }
+        if (reply.value("id") != request) continue;   // a notification
+        const auto result = reply.value("result").toObject();
+        if (data) *data = Mcp::callResultData(result);
+        if (!reply.contains("error") && !result.value("isError").toBool()) return true;
+        *why = tool + ": " + QString::fromUtf8(QJsonDocument(reply).toJson(QJsonDocument::Compact)).left(400);
+        return false;
+    }
+}
+
+// A scripted agent attached through the real relay pipe and consent dialog.
+bool Walk::actAsAgent(const QJsonObject &op, QString *why)
+{
+    const QString what = op.value("agent").toString();
+    if (what == "attach") {
+        const QString folder = QDir(player->practiceRoot + "/" + lessonId).absoluteFilePath(op.value("project").toString());
+        AutomationPreferences p;
+        p.allowAttach = true;
+        p.projectFolders = {QDir::cleanPath(folder)};
+        p.fixLedger = out.absoluteFilePath("fix-ledger.md");
+        auto settings = appSettings();
+        if (!settings.fileName().startsWith(out.absolutePath())) { *why = "the settings are not the route's own"; return false; }
+        if (!writeAutomationPreferences(settings, p, why)) return false;
+        const QString records = out.absoluteFilePath("agents");
+        shell.setProperty("automationDiscoveryDirectory", records);
+        shell.configureAutomation();
+        shell.chat->transcriptFolder = out.filePath("chat");
+        const auto found = Mcp::discoverAgents(records);
+        if (found.size() != 1) { *why = "no discovery record"; return false; }
+        QTimer consent;
+        QObject::connect(&consent, &QTimer::timeout, &shell, [this] {
+            auto *dialog = shell.findChild<QDialog *>("agentConsent");
+            if (dialog && dialog->isVisible()) dialog->findChild<QPushButton *>("agentConsentSession")->click();
+        });
+        consent.start(20);
+        agent = std::make_unique<QLocalSocket>();
+        agent->connectToServer(found[0].pipe);
+        wait([&] { return agent->state() == QLocalSocket::ConnectedState; }, 5000);
+        agent->write(QJsonDocument(QJsonObject{{"evolver_attach", 1}, {"token", found[0].token}, {"client", "walk-agent"}}).toJson(QJsonDocument::Compact) + '\n');
+        agent->flush();
+        if (!agentReceive().value("accepted").toBool()) { *why = "the window refused the client"; return false; }
+        return agentCall({}, {}, nullptr, why);
+    }
+    if (!agent) { *why = "no agent is attached"; return false; }
+    QJsonObject data;
+    if (what == "read") {   // the learner's next message
+        if (!agentCall("chat_wait", {{"wait_s", 5}}, &data, why)) return false;
+        note("the agent reads: " + data.value("text").toString());
+        if (data.value("text").toString().contains(op.value("text").toString())) return true;
+        *why = "the message is \"" + data.value("text").toString() + "\"";
+        return false;
+    }
+    if (what == "plan") {
+        agentSteps = op.value("steps").toArray();
+        if (!agentCall("ui_plan_propose", {{"title", op.value("title")}, {"steps", agentSteps}, {"wait_s", 0}}, &data, why)) return false;
+        agentPlan = data.value("plan_id").toString();
+        return !agentPlan.isEmpty();
+    }
+    if (what == "run") {    // the approved plan, one call for each step
+        for (const auto &value : std::as_const(agentSteps)) {
+            auto args = value.toObject().value("args").toObject();
+            args["plan_id"] = agentPlan;
+            if (!agentCall(value.toObject().value("tool").toString(), args, &data, why)) return false;
+            note("the agent ran " + QString::fromUtf8(QJsonDocument(data).toJson(QJsonDocument::Compact)).left(200));
+        }
+        return true;
+    }
+    if (what == "reply") {
+        QString text = op.value("text").toString();
+        text.replace("{energy}", player->publishedValues()("total_energy").value_or(QString()));
+        return agentCall("chat_reply", {{"text", text}}, nullptr, why);
+    }
+    *why = "unknown agent operation";
+    return false;
+}
+
 bool Walk::operate(int index, const QJsonObject &op, QString *why)
 {
     const Step &s = session().lesson().steps[index];
@@ -534,7 +641,11 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
     if (op.contains("folder")) {   // the folder the next folder dialog returns
         const QString folder = QDir(player->practiceRoot + "/" + lessonId).filePath(op.value("folder").toString());
         const bool there = QFileInfo(folder).isDir();
-        if (there) SequenceController::of(&shell)->chooseFolder = [folder] { return folder; };
+        if (there) {
+            SequenceController::of(&shell)->chooseFolder = [folder] { return folder; };
+            if (auto *panel = static_cast<ResearchPanel *>(shell.findChild<QWidget *>("researchPanel")))
+                panel->chooseFolder = [folder] { return folder; };
+        }
         else *why = folder + " is not in the practice folder";
         return there;
     }
@@ -547,7 +658,21 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
     }
     eventMark = events.size();
     bool ok = false;
-    if (op.contains("act")) {
+    if (op.contains("agent")) {
+        ok = actAsAgent(op, why);
+    } else if (op.contains("cell")) {
+        // A row of a table, by the text of its first column.
+        const QString text = op.value("cell").toString();
+        auto *table = qobject_cast<QTableWidget *>(visibleObject(shell, op.value("table").toString()));
+        for (int r = 0; table && !ok && r < table->rowCount(); ++r)
+            if (auto *item = table->item(r, 0); item && item->text() == text) {
+                showInPanel(table);
+                table->scrollToItem(item);
+                QTest::mouseClick(table->viewport(), Qt::LeftButton, {}, table->visualItemRect(item).center());
+                ok = table->currentRow() == r;
+            }
+        if (!ok) *why = "no visible table row reads \"" + text + "\"";
+    } else if (op.contains("act")) {
         const QString id = op.value("act").toString();
         const auto *entry = Help::find(id);
         // A learner scrolls to a field that is further down in its panel, and
@@ -1075,4 +1200,11 @@ int verifyLearnWalkEditor(Shell &shell, Engine &engine, const QString &directory
 int verifyLearnWalkProblems(Shell &shell, Engine &engine, const QString &directory)
 {
     return walkLessons(shell, engine, directory, {"inclined", "layers", "solder", "channel", "corner", "bubble", "vanes", "double", "foam", "spinning"});
+}
+
+// The agent and a research project. A scripted client attaches through the relay
+// pipe, reads the learner's message, proposes a plan and carries it out.
+int verifyLearnWalkAgent(Shell &shell, Engine &engine, const QString &directory)
+{
+    return walkLessons(shell, engine, directory, {"agent", "research"});
 }

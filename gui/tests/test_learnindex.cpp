@@ -65,7 +65,7 @@ UNIT_SUITE(learnIndex)
                                       "tube-first-step", "editor-first-datafile", "editor-repair",
                                       "p5-elliptic-end-drop", "aae518-project5-course", "mesh-target", "spin", "export-solid",
                                       "limit", "study-family", "sequences", "tank-form", "cavity", "fix-gen", "fix-wall", "converge", "refine",
-                                      "stability", "hessian-step", "eigenmodes", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine", "fix-load", "sessile", "catenoid", "bridge", "pendant", "tank", "undo-check", "select", "view", "export", "settings", "console", "hessian-opts", "topology", "sketch", "solid", "params", "fluid", "loads", "cad", "sweep", "results", "regime", "editor-nav", "constraints", "quantities", "inclined", "layers", "solder", "channel", "corner", "bubble", "vanes", "double", "foam", "spinning"};
+                                      "stability", "hessian-step", "eigenmodes", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine", "fix-load", "sessile", "catenoid", "bridge", "pendant", "tank", "undo-check", "select", "view", "export", "settings", "console", "hessian-opts", "topology", "sketch", "solid", "params", "fluid", "loads", "cad", "sweep", "results", "regime", "editor-nav", "constraints", "quantities", "inclined", "layers", "solder", "channel", "corner", "bubble", "vanes", "double", "foam", "spinning", "agent", "research"};
         const QStringList onOwn = {"fix-gen", "fix-wall", "converge", "refine", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine", "undo-check", "select", "view"};
         for (const auto &id : expected) {
             const auto *e = index.find(id);
@@ -133,7 +133,7 @@ UNIT_SUITE(learnIndex)
                              ":/tutorials/editor-repair.json", ":/tutorials/p5-elliptic/lesson.json", ":/tutorials/tank-form/lesson.json", ":/tutorials/cavity/lesson.json",
                              ":/tutorials/converge/lesson.json", ":/tutorials/refine/lesson.json", ":/tutorials/stability/lesson.json", ":/tutorials/hessian-step/lesson.json", ":/tutorials/eigenmodes/lesson.json", ":/tutorials/fix-up/lesson.json", ":/tutorials/fix-vol/lesson.json", ":/tutorials/fix-spike/lesson.json", ":/tutorials/fix-hess/lesson.json", ":/tutorials/fix-refine/lesson.json", ":/tutorials/fix-load/lesson.json", ":/tutorials/sessile/lesson.json", ":/tutorials/catenoid/lesson.json", ":/tutorials/bridge/lesson.json", ":/tutorials/pendant/lesson.json", ":/tutorials/tank/lesson.json", ":/tutorials/undo-check.json", ":/tutorials/select.json", ":/tutorials/view.json", ":/tutorials/export.json", ":/tutorials/settings.json", ":/tutorials/console.json", ":/tutorials/hessian-opts.json", ":/tutorials/topology.json",
                              ":/tutorials/sketch.json", ":/tutorials/solid.json", ":/tutorials/params.json",
-                             ":/tutorials/fluid.json", ":/tutorials/loads.json", ":/tutorials/cad.json", ":/tutorials/sweep.json", ":/tutorials/results.json", ":/tutorials/regime.json", ":/tutorials/editor-nav.json", ":/tutorials/constraints.json", ":/tutorials/quantities.json", ":/tutorials/inclined/lesson.json", ":/tutorials/layers/lesson.json", ":/tutorials/solder/lesson.json", ":/tutorials/channel/lesson.json", ":/tutorials/corner/lesson.json", ":/tutorials/bubble/lesson.json", ":/tutorials/vanes/lesson.json", ":/tutorials/double/lesson.json", ":/tutorials/foam/lesson.json", ":/tutorials/spinning/lesson.json", ":/tutorials/fix-gen/lesson.json", ":/tutorials/fix-wall/lesson.json",
+                             ":/tutorials/fluid.json", ":/tutorials/loads.json", ":/tutorials/cad.json", ":/tutorials/sweep.json", ":/tutorials/results.json", ":/tutorials/regime.json", ":/tutorials/editor-nav.json", ":/tutorials/constraints.json", ":/tutorials/quantities.json", ":/tutorials/inclined/lesson.json", ":/tutorials/layers/lesson.json", ":/tutorials/solder/lesson.json", ":/tutorials/channel/lesson.json", ":/tutorials/corner/lesson.json", ":/tutorials/bubble/lesson.json", ":/tutorials/vanes/lesson.json", ":/tutorials/double/lesson.json", ":/tutorials/foam/lesson.json", ":/tutorials/spinning/lesson.json", ":/tutorials/agent.json", ":/tutorials/research/lesson.json", ":/tutorials/fix-gen/lesson.json", ":/tutorials/fix-wall/lesson.json",
                              ":/tutorials/mesh-target/lesson.json", ":/tutorials/spin/lesson.json", ":/tutorials/export-solid/lesson.json",
                              ":/tutorials/limit/lesson.json", ":/tutorials/study-family/lesson.json", ":/tutorials/sequences/lesson.json",
                              ":/tutorials/aae518-project5/project5-lesson.json"}) {
@@ -141,7 +141,24 @@ UNIT_SUITE(learnIndex)
         files += Tutorial::load(path, &d).valid() && d.isEmpty();
         for (const auto &x : d) u.check(false, x.text());
     }
-    u.check(files == 65 && Learn::bundled().entries().size() == files, "the index holds every bundled lesson");
+    u.check(files == 67 && Learn::bundled().entries().size() == files, "the index holds every bundled lesson");
+    {   // The catalogue of the Learn plan: each tutorial with its level, and no other.
+        const QList<QPair<QString, QStringList>> levels = {
+            {"basic", {"evolve-first-run", "evolve-predict", "evolve-transfer", "undo-check", "select", "view", "export", "settings", "design-tour", "sketch", "tank-form", "fluid", "tube-first-step", "export-solid", "editor-first-datafile", "editor-nav", "agent", "sessile", "catenoid", "fix-up", "fix-vol", "fix-spike", "fix-hess", "fix-refine", "fix-load", "fix-gen", "fix-wall"}},
+            {"intermediate", {"converge", "stability", "hessian-step", "refine", "console", "solid", "cad", "cavity", "params", "loads", "spin", "mesh-target", "sweep", "results", "sequences", "editor-repair", "pendant", "inclined", "bridge", "solder", "p5-elliptic-end-drop", "channel", "tank", "bubble", "double", "layers"}},
+            {"advanced", {"eigenmodes", "hessian-opts", "topology", "limit", "study-family", "regime", "constraints", "quantities", "research", "spinning", "aae518-project5-course", "corner", "vanes", "foam"}}};
+        int listed = 0;
+        for (const auto &[level, ids] : levels)
+            for (const auto &id : ids) {
+                const auto *e = Learn::bundled().find(id);
+                listed += e != nullptr;
+                u.check(e && e->level == level, id + " is " + level);
+            }
+        u.check(listed == Learn::bundled().entries().size(), "the catalogue lists every bundled tutorial");
+        QFile file(":/tutorials/topics.json");
+        u.check(file.open(QIODevice::ReadOnly) && !file.readAll().contains("\"planned\""), "no topic waits for a tutorial");
+        u.check(Learn::bundled().topics().size() == 8, "eight topics");
+    }
 
     {   // The library folder: by title, and only what loads under an id of its own.
         QTemporaryDir folder;

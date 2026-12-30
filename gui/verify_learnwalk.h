@@ -29,3 +29,4 @@ int verifyLearnWalkDesign(Shell &, Engine &, const QString &directory);  // --ve
 int verifyLearnWalkStudy(Shell &, Engine &, const QString &directory);  // --verify-learn-walk-study
 int verifyLearnWalkEditor(Shell &, Engine &, const QString &directory);  // --verify-learn-walk-editor
 int verifyLearnWalkProblems(Shell &, Engine &, const QString &directory);  // --verify-learn-walk-problems
+int verifyLearnWalkAgent(Shell &, Engine &, const QString &directory);  // --verify-learn-walk-agent

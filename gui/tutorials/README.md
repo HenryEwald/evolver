@@ -386,7 +386,8 @@ that is not published, or a body volume the engine marks as not current, gives
   `design:checks.warnings` and `design:checks.CODE` count the rows of Design's
   Checks. Results of the panels:
   `design:limitSearch.*`, `design:limitFamily.*`, `design:sequence.*`, `design:stability.*`, `design:report.*`,
-  `design:sweep.*` and `design:regimeMap.*`, listed
+  `design:sweep.*` and `design:regimeMap.*`; also `design:agent.*` and `design:research.*`
+  for the attached agent and the open research project; all listed
   in `gui/tutorial/designvalue.h`. Give `text` to
   compare a string.
 - An event criterion has `event` (an outcome seen during the step) and an

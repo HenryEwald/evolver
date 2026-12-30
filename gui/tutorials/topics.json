@@ -87,6 +87,8 @@
     "find-limit": "You can bracket a limit with a search and say what the bracket shows.",
     "run-study-family": "You can run a study family and tell a bracketed case from an unresolved one.",
     "play-sequence": "You can play saved surfaces and compare their mean curvature.",
+    "approve-agent-plan": "You can let an agent work through plans you approve, and check its results against the engine.",
+    "judge-evidence": "You can judge a result against a gate fixed in advance and record who approved what.",
     "fix-energy-rise": "You can tell a scale that is too large from a surface that settles, and let the engine choose the step.",
     "fix-volume-drift": "You can tell whether the engine holds a volume and give a body a target.",
     "fix-slivers": "You can measure the worst facet and remove slivers before you run on.",
@@ -122,57 +124,49 @@
       "id": "start",
       "title": "Start here",
       "summary": "From your first run to a solved drop.",
-      "lessons": ["evolve-first-run", "evolve-predict", "evolve-transfer", "design-tour", "tube-first-step", "sessile"],
-      "planned": []
+      "lessons": ["evolve-first-run", "evolve-predict", "evolve-transfer", "design-tour", "tube-first-step", "sessile"]
     },
     {
       "id": "fluids",
       "title": "Fluid models in Design",
       "summary": "Geometry, physics, solve and report.",
-      "lessons": ["sketch", "solid", "fluid", "loads", "mesh-target", "sweep", "results"],
-      "planned": []
+      "lessons": ["sketch", "solid", "fluid", "loads", "mesh-target", "sweep", "results"]
     },
     {
       "id": "studies",
       "title": "Forms, studies and export",
       "summary": "Tank forms and cavities, mesh targets, limits, playback and STL.",
-      "lessons": ["tank-form", "cavity", "spin", "mesh-target", "limit", "study-family", "sequences", "export"],
-      "planned": []
+      "lessons": ["tank-form", "cavity", "spin", "mesh-target", "limit", "study-family", "sequences", "export"]
     },
     {
       "id": "trust",
       "title": "Results you can trust",
       "summary": "Mesh, convergence and stability.",
-      "lessons": ["converge", "refine", "fix-refine", "stability", "hessian-step", "hessian-opts", "eigenmodes", "topology"],
-      "planned": []
+      "lessons": ["converge", "refine", "fix-refine", "stability", "hessian-step", "hessian-opts", "eigenmodes", "topology"]
     },
     {
       "id": "files",
       "title": "Datafiles by hand",
       "summary": "Read, repair and write the engine's own language.",
-      "lessons": ["editor-first-datafile", "editor-repair", "editor-nav", "constraints", "quantities", "console"],
-      "planned": []
+      "lessons": ["editor-first-datafile", "editor-repair", "editor-nav", "constraints", "quantities", "console"]
     },
     {
       "id": "limits",
       "title": "Stability and limits",
       "summary": "Where shapes stop existing.",
-      "lessons": ["stability", "pendant", "corner", "catenoid", "limit", "regime"],
-      "planned": []
+      "lessons": ["stability", "pendant", "corner", "catenoid", "limit", "regime"]
     },
     {
       "id": "lowg",
       "title": "Low-gravity tanks",
       "summary": "Tanks, vanes, bubbles and spin.",
-      "lessons": ["tank", "loads", "bubble", "vanes", "limit"],
-      "planned": []
+      "lessons": ["tank", "loads", "bubble", "vanes", "limit"]
     },
     {
       "id": "auto",
       "title": "Agents and research",
       "summary": "Get help, automate and keep evidence.",
-      "lessons": ["settings", "console", "sweep"],
-      "planned": ["agent", "research"]
+      "lessons": ["agent", "settings", "console", "sweep", "research"]
     }
   ]
 }

@@ -13,8 +13,8 @@ using Learn::Match;
 
 namespace {
 
-// Tutorials from the plan's appendix that are not written yet. Once one is
-// bundled, the bundled lesson takes its place here.
+// Stand-ins from before each tutorial was written. The bundled lesson takes the
+// place of its stand-in; only `not-bundled` is left as an entry of its own.
 struct Planned { const char *id, *category, *group, *title; };
 const Planned planned[] = {
     {"converge", "tool", "Run and solve", "Run to convergence"},
@@ -31,7 +31,7 @@ const Planned planned[] = {
     {"sessile", "problem", "Drops", "Drop on a flat plate"},
     {"pendant", "problem", "Drops", "Hanging drop and when it falls"},
     {"inclined", "problem", "Drops", "Drop on a tilted plate"},
-    {"agent", "tool", "Agent and research", "Work with the agent"},
+    {"not-bundled", "tool", "Run and solve", "A tutorial that is not bundled"},
     {"catenoid", "problem", "Films and foams", "Soap film between two rings"},
     {"fix-up", "fix", "Evolve", "Energy goes up or the surface jumps"},
     {"fix-vol", "fix", "Evolve", "Volume does not hold"},

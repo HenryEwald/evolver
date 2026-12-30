@@ -122,6 +122,13 @@ set(EVOLVER_TUTORIAL_FILES
     tutorials/foam/foam.fe
     tutorials/spinning/lesson.json
     tutorials/spinning/spinning.fe
+    tutorials/agent.json
+    tutorials/research/lesson.json
+    tutorials/research/drop.evfd
+    tutorials/research/drop-heights/research.json
+    tutorials/research/drop-heights/runs/ledger.csv
+    tutorials/research/drop-heights/data/results/H0.result.json
+    tutorials/research/drop-heights/data/results/H1.result.json
     tutorials/tank/lesson.json
     tutorials/tank/tank.evfd
     tutorials/catenoid/lesson.json

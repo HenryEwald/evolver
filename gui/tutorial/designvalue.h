@@ -65,6 +65,14 @@ QStringList designPaths(const Fluid::FluidDesign &);
 //   regimeMap.low.SHAPE.ANGLE, .high., .lowCause., .highCause.   a row of the
 //                             existence table (_ for each space)
 //   regimeMap.winners         the shapes that win a cell, with commas
+//   agent.state               "none" or "attached"
+//   agent.client, .project    the attached client and its project folder's name, or "none"
+//   agent.level               "explain", "ask" or "edit"
+//   agent.messages, .replies  your messages and the agent's finished ones in the Chat tab
+//   research.project          the open research project's folder name, or "none"
+//   research.selected         the target selected in the scoreboard
+//   research.status.ID, .review.ID   a target's saved status; "open" or "approved"
+//   research.report           "none", "outdated" (older than research.json) or "current"
 // A search on another design than the open one reads as "none".
 std::optional<QString> studyValue(Shell &, const QString &path);
 QStringList studyPaths(Shell &);   // those of the panels that hold a result

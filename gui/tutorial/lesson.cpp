@@ -325,6 +325,7 @@ struct Loader {
         const auto *e = controls ? controls(id) : nullptr;
         if (!e) return "unknown control \"" + id + "\"";
         if (e->workspace == "global" || e->workspace == workspace.toLower()) return {};
+        if (e->workspace == "research" && workspace == "Design") return {};   // a task of Design
         const QString home = e->workspace.left(1).toUpper() + e->workspace.mid(1);
         return "\"" + target + "\" is in " + home + (workspace.isEmpty() ? "; set the step's workspace" : ", not " + workspace);
     }

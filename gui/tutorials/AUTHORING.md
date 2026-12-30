@@ -132,8 +132,14 @@ and `drawn:PROPERTY` for a flag the viewport sets as it draws (`yes` or `no`).
 | `{"open": "practice"}` | Chooses the practice model in File > Open recent |
 | `{"edit": {"find": A, "replace": B}}` | Replaces text that occurs once in the practice document |
 | `{"answer": V}` | Quiz: the text of the choice, a list of them, a number, or a region. Prediction: `decrease`, `increase` or `unchanged`. Blanks: `{"<blank>": "text"}` |
-| `{"folder": NAME}` | The folder dialog of Sequence returns this practice folder from now on |
+| `{"folder": NAME}` | The folder dialogs of Sequence and of Open in RESEARCH return this practice folder from now on |
 | `{"file": NAME}` | The file dialog of Import planar cavity returns this practice file from now on |
+| `{"cell": TEXT, "table": OBJECT}` | Clicks the table row whose first column reads TEXT |
+| `{"agent": "attach", "project": NAME}` | A scripted agent attaches with consent; its project is this practice folder |
+| `{"agent": "read", "text": TEXT}` | The agent takes the learner's next message, which must contain TEXT |
+| `{"agent": "plan", "title": T, "steps": [{"text", "tool", "args"}]}` | It proposes a plan; approve it with `{"press": "agentPlanApprove"}` |
+| `{"agent": "run"}` | It carries out the approved plan, one call for each step |
+| `{"agent": "reply", "text": TEXT}` | It answers in the Chat tab; `{energy}` stands for the engine's energy |
 | `{"until": VALUE, "text": TEXT, "seconds": N}` | Waits until a value reads TEXT, for a job in a private engine; its time is logged. `"above": N` in place of `text` waits for a number above N, as `parameters[gui_converge_steps].value` after Solve in Design |
 | `{"wait": EVENT, "seconds": N}` | Waits for an event since the last operation, 30 s by default |
 

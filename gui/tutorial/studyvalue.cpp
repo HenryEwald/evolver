@@ -2,6 +2,9 @@
 // criteria and live values (see designvalue.h). It reads what the panels hold
 // and starts nothing.
 #include "tutorial/designvalue.h"
+#include "agentdock.h"
+#include "assist/chatqueue.h"
+#include "automation.h"
 #include "criticalpanel.h"
 #include "export/sequencepanel.h"
 #include "engine.h"
@@ -11,6 +14,7 @@
 #include "fluid/regimesetup.h"
 #include "fluid/regimeview.h"
 #include "fluid/results.h"
+#include "researchpanel.h"
 #include "shell.h"
 #include <QDir>
 #include <QFile>
@@ -163,6 +167,43 @@ std::optional<QString> reportValue(Shell &shell, const QString &what)
     return std::isfinite(force) ? std::optional<QString>(QString::number(force / unit, 'g', 17)) : std::nullopt;
 }
 
+std::optional<QString> agentValue(Shell &shell, const QString &what)
+{
+    const QString client = shell.automation ? shell.automation->client() : QString();
+    if (what == "state") return QString(client.isEmpty() ? "none" : "attached");
+    if (what == "client") return client.isEmpty() ? QString("none") : client;
+    if (what == "project") return client.isEmpty() ? QString("none") : QFileInfo(shell.automation->log().project).fileName();
+    if (what == "level") return assistConsent(shell);
+    if (what == "messages" || what == "replies") {
+        int count = 0;
+        if (shell.chat)
+            for (const auto &m : shell.chat->messages()) count += m.author == (what == "replies" ? "agent" : "user") && m.final;
+        return QString::number(count);
+    }
+    return std::nullopt;
+}
+
+std::optional<QString> researchValue(Shell &shell, const QString &what)
+{
+    const auto *panel = static_cast<ResearchPanel *>(shell.findChild<QWidget *>("researchPanel"));
+    const bool any = panel && panel->project;
+    if (what == "project") return any ? QFileInfo(panel->directory()).fileName() : QString("none");
+    if (!any) return std::nullopt;
+    if (what == "selected") return panel->selectedTarget();
+    if (what == "report") {
+        const QDir root(panel->directory());
+        const QFileInfo report(root.filePath("reports/replication.md")), manifest(root.filePath("research.json"));
+        return QString(!report.exists() ? "none" : report.lastModified() < manifest.lastModified() ? "outdated" : "current");
+    }
+    const QString id = what.section('.', 1);
+    for (const auto &t : panel->project->targets) {
+        if (t.id != id) continue;
+        if (what.startsWith(QLatin1String("status."))) return t.status;
+        if (what.startsWith(QLatin1String("review."))) return QString(t.review.isEmpty() ? "open" : "approved");
+    }
+    return std::nullopt;
+}
+
 } // namespace
 
 std::optional<QString> studyValue(Shell &shell, const QString &path)
@@ -175,6 +216,8 @@ std::optional<QString> studyValue(Shell &shell, const QString &path)
     if (path.startsWith(QLatin1String("report."))) return reportValue(shell, what);
     if (path.startsWith(QLatin1String("sweep."))) return sweepValue(shell, what);
     if (path.startsWith(QLatin1String("regimeMap."))) return regimeValue(shell, what);
+    if (path.startsWith(QLatin1String("agent."))) return agentValue(shell, what);
+    if (path.startsWith(QLatin1String("research."))) return researchValue(shell, what);
     return std::nullopt;
 }
 
@@ -202,6 +245,8 @@ QStringList studyPaths(Shell &shell)
     add("sweep.", {"result", "rows", "first.value", "first.energy", "first.liquidZ", "first.gasZ", "last.value", "last.energy", "last.liquidZ", "last.gasZ"});
     add("regimeMap.", {"result", "points", "cells", "winners"});
     add("sequence.", {"folder", "file", "state", "frames", "missing", "curvature"});
+    add("agent.", {"state", "client", "project", "level", "messages", "replies"});
+    add("research.", {"project", "selected", "report"});
     return list;
 }
 

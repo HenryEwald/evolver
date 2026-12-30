@@ -36820,6 +36820,28 @@
       "since": "D-258"
     },
     {
+      "id": "research.researchScoreboard",
+      "object": "researchScoreboard",
+      "workspace": "research",
+      "title": "Research scoreboard",
+      "short": "One row for each target: reference, evidence, gate and status.",
+      "what": "Lists the project's targets with the published reference, the recorded evidence, the kind of gate and the saved status.",
+      "sources": [
+        "gui/researchpanel.cpp:researchScoreboard",
+        "gui/user-guide.html#research-workspace"
+      ],
+      "how": "Click a row to select the target that Run selected with agent and Approve selected review use. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "research.workspace"
+      ],
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-297"
+    },
+    {
       "id": "research.researchRun",
       "object": "researchRun",
       "workspace": "research",

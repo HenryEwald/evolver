@@ -1,0 +1,89 @@
+{
+  "lesson": "agent",
+  "steps": {
+    "dock": {
+      "do": [
+        {
+          "click": "control:global.agentChip"
+        }
+      ],
+      "expect": {
+        "shown:agentDock": "yes"
+      }
+    },
+    "level": {
+      "before": [
+        {
+          "answer": "It cannot refine at all."
+        }
+      ],
+      "do": [
+        {
+          "answer": "It shows a plan, and refines after you approve it."
+        }
+      ]
+    },
+    "attach": {
+      "do": [
+        {
+          "agent": "attach",
+          "project": "."
+        }
+      ],
+      "expect": {
+        "design:agent.client": "walk-agent"
+      }
+    },
+    "task": {
+      "do": [
+        {
+          "type": "object:agentChatInput",
+          "text": "Refine the mesh once, run 10 iterations and tell me the energy."
+        },
+        {
+          "agent": "read",
+          "text": "Refine the mesh once"
+        },
+        {
+          "agent": "plan",
+          "title": "Refine and run",
+          "steps": [
+            {
+              "text": "Refine the mesh once",
+              "tool": "engine_command",
+              "args": {
+                "session": "gui",
+                "command": "r"
+              }
+            },
+            {
+              "text": "Run 10 iterations",
+              "tool": "engine_command",
+              "args": {
+                "session": "gui",
+                "command": "g 10"
+              }
+            }
+          ]
+        },
+        {
+          "press": "agentPlanApprove"
+        },
+        {
+          "agent": "run"
+        },
+        {
+          "agent": "reply",
+          "text": "Refined once and ran 10 iterations. The energy is {energy}."
+        }
+      ]
+    },
+    "trust": {
+      "do": [
+        {
+          "answer": "The energy that the engine shows for this model."
+        }
+      ]
+    }
+  }
+}

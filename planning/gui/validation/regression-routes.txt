@@ -167,6 +167,7 @@ learn-walk-design
 learn-walk-study
 learn-walk-editor
 learn-walk-problems
+learn-walk-agent
 motion
 ui-sweep
 control-help

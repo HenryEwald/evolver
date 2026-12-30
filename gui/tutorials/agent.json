@@ -1,0 +1,233 @@
+{
+  "format_version": 3,
+  "kind": "evolver-tutorial",
+  "category": "tool",
+  "group": "Agent and research",
+  "runs_on": [
+    "practice"
+  ],
+  "id": "agent",
+  "title": "Work with the agent",
+  "level": "basic",
+  "minutes": 6,
+  "icon": "bot",
+  "summary": "Attach an AI agent to this window, let it run a plan you approve, and check what it says.",
+  "objective": "Give an agent a small task, approve its plan and check the result yourself.",
+  "requires": "Start replaces the current model with a practice cube. From step 4 you need an agent client, such as Claude Desktop. Without one you can do steps 1 to 3; your place is kept.",
+  "result": "A cube refined and run by the agent, with every step approved by you.",
+  "practice": {
+    "model": "fixtures/cube.fe"
+  },
+  "skills": [
+    "approve-agent-plan"
+  ],
+  "tools": [
+    "global.agentChip",
+    "global.agentDock",
+    "global.agentConsentLevel",
+    "global.agentConsentAsk",
+    "global.agentChatInput",
+    "global.agentPause",
+    "automation.preferences",
+    "help.connect_agent"
+  ],
+  "modules": [
+    "dock",
+    "tour",
+    "level",
+    "attach",
+    "task",
+    "trust",
+    "recap"
+  ],
+  "library": {
+    "dock": {
+      "kind": "action",
+      "workspace": "Evolve",
+      "target": "control:global.agentChip",
+      "complete": "target.activated",
+      "title": "Open the Agent dock",
+      "text": "An agent is an AI program that you connect to Evolver. It can explain what you see and work in this window. Choose the Agent button at the right of the menu bar.",
+      "manual": {
+        "page": "../gui/user-guide.html#agent-dock",
+        "label": "User guide: Agent dock"
+      },
+      "success": "Agent now attached: {value:design:agent.client}. The dock works without one too, so you can look around first."
+    },
+    "tour": {
+      "kind": "tour",
+      "workspace": "Evolve",
+      "title": "Who may do what",
+      "text": "Three places in the dock decide what an agent does here.",
+      "manual": {
+        "page": "../gui/user-guide.html#agent-dock",
+        "label": "User guide: Agent dock"
+      },
+      "stops": [
+        {
+          "target": "control:global.agentConsentLevel",
+          "title": "Agent may",
+          "text": "This sets how far the agent may go. At Explain it only answers and points. At Ask it changes things only through a plan you approve. At Edit it needs no plan."
+        },
+        {
+          "target": "control:global.agentTabs",
+          "title": "Four tabs",
+          "text": "Chat holds your messages, the replies and the plans. Activity lists each call the agent made. Questions waits for your answers, and Budget shows the limits you set."
+        },
+        {
+          "target": "control:global.agentPause",
+          "title": "Stop at any time",
+          "text": "Pause holds back new calls. Stop job ends the job or plan that is running. Revoke disconnects the agent and keeps your engine and model."
+        }
+      ]
+    },
+    "level": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "target": "control:global.agentConsentLevel",
+      "title": "What needs your approval?",
+      "text": "Agent may is now set to {value:design:agent.level}. Ask is the usual choice.",
+      "manual": {
+        "page": "../gui/user-guide.html#agent-consent",
+        "label": "User guide: What the agent may change"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "At Ask, the agent wants to refine the mesh. What happens?",
+        "choices": [
+          {
+            "text": "It shows a plan, and refines after you approve it.",
+            "correct": true
+          },
+          {
+            "text": "It refines, and tells you afterwards.",
+            "feedback": "That is Edit. There, each change only shows in the Activity tab."
+          },
+          {
+            "text": "It cannot refine at all.",
+            "feedback": "That is Explain. There, every change is refused."
+          }
+        ],
+        "explanation": "Each approved step can run once, with exactly the command on the card."
+      }
+    },
+    "attach": {
+      "kind": "try",
+      "workspace": "Evolve",
+      "target": "control:global.agentChip",
+      "title": "Attach an agent",
+      "text": "Attached now: {value:design:agent.client}. If that says none:\n\n1. In Edit > Preferences > Automation, allow attachment and list a project folder.\n2. In Design, choose RESEARCH > Connect an agent and copy the configuration into your agent client.\n3. Restart the client and ask it to connect to Evolver. Allow it in the question that opens here.",
+      "manual": {
+        "page": "../gui/user-guide.html#connect-agent",
+        "label": "User guide: Connect an agent"
+      },
+      "hints": [
+        "Any existing folder can be the project folder. The agent may write in the first one of the list.",
+        "Test connection in the Connect an agent dialog shows whether the server starts.",
+        "No agent client yet? Close the tutorial. Resume brings you back to this step."
+      ],
+      "try": {
+        "goal": "An agent is attached, and it asks before each change.",
+        "criteria": [
+          {
+            "label": "Agent attached",
+            "value": "design:agent.state",
+            "text": "attached",
+            "wrong": "No agent is attached. Allow attachment in Edit > Preferences > Automation, then copy the configuration from RESEARCH > Connect an agent into your agent client and connect there."
+          },
+          {
+            "label": "Agent may: Ask",
+            "value": "design:agent.level",
+            "text": "ask",
+            "wrong": "Agent may is set to {value}. Choose Ask in the Agent dock."
+          }
+        ]
+      },
+      "success": "{value:design:agent.client} is attached to this window. It works on the model you see."
+    },
+    "task": {
+      "kind": "try",
+      "workspace": "Evolve",
+      "target": "control:global.agentChatInput",
+      "title": "Give it a task",
+      "text": "In the Chat tab, type: Refine the mesh once, run 10 iterations and tell me the energy. Press Enter.\n\nThe agent answers with a plan. Read the command of each step, then choose Approve and watch. Check the result when it has replied.",
+      "manual": {
+        "page": "../gui/user-guide.html#agent-chat",
+        "label": "User guide: Chat with the agent"
+      },
+      "hints": [
+        "If the chat says Agent is not listening, tell the agent in its own client to read the Evolver chat.",
+        "If a step of the plan is not what you asked for, choose Edit plan and say what to change."
+      ],
+      "agent_hints": [
+        "Propose a plan with one refine and one run of 10 iterations, wait for approval, then report total_energy as the engine publishes it."
+      ],
+      "try": {
+        "goal": "One refinement and a run, done through a plan you approved.",
+        "criteria": [
+          {
+            "label": "You sent a message",
+            "value": "design:agent.messages",
+            "above": 0,
+            "wrong": "The Chat tab holds no message of yours. Type the task and press Enter."
+          },
+          {
+            "label": "Refined once",
+            "value": "counts.facets",
+            "equals": 96,
+            "tolerance": 0,
+            "wrong": "The surface has {value} facets. The practice cube has 24, and one refinement makes 96."
+          },
+          {
+            "label": "Energy after the run",
+            "value": "total_energy",
+            "below": 5.3,
+            "wrong": "The energy is {value}. The run should bring it below 5.3."
+          },
+          {
+            "label": "The agent replied",
+            "value": "design:agent.replies",
+            "above": 0,
+            "wrong": "The agent has not replied in the Chat tab yet."
+          }
+        ]
+      },
+      "success": "The engine's energy is {value:total_energy|8}. Compare it with the number in the agent's reply."
+    },
+    "trust": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "target": "control:global.agentTabs",
+      "title": "Check what it says",
+      "text": "The Activity tab lists each command the agent sent and how it ended. The agent wrote its reply itself.",
+      "manual": {
+        "page": "../gui/user-guide.html#agent-dock",
+        "label": "User guide: Agent dock"
+      },
+      "quiz": {
+        "type": "single",
+        "question": "An agent reports an energy that you want to use in a report. What settles whether it is right?",
+        "choices": [
+          {
+            "text": "The energy that the engine shows for this model.",
+            "correct": true
+          },
+          {
+            "text": "Asking the agent whether it is sure.",
+            "feedback": "That gives a second opinion from the same source."
+          },
+          {
+            "text": "The plan you approved.",
+            "feedback": "The plan says what was to run. It does not say what came out."
+          }
+        ],
+        "explanation": "The engine computes the numbers. Energy in Evolve and print total_energy in the Console both show its value."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "You stay in charge",
+      "text": "You set what the agent may do, approved its plan and checked its number against the engine. Revoke in the Agent dock ends the connection. Next, Research projects and evidence keeps results with their references and rules."
+    }
+  }
+}
