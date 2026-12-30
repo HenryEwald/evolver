@@ -1,0 +1,56 @@
+2026-12-30 D-298, d3d69de7, desktop 2.70a-beta.3
+Qt 6.8.3 MinGW 13.1.0 build-gui with build-native engine. Isolated verification settings.
+Live Qt probe simulated beta.1, downloaded beta.2 automatically and verified its digest. Declined setup.
+Public report checks stop before opening GitHub. No test issue posted.
+Windows exception filter probe with synthetic 0xC0000005 preserved the version and event snapshot.
+The real worker-crash route recorded engine exit 77 in its profile.
+
+PASS Help actions available without automatic network access in verification
+PASS automatic checks can be disabled
+PASS numeric beta ordering ignores drafts and API order
+PASS verify downloaded bytes and reject same-size tampering or truncation
+PASS stable supersedes beta, stable skips betas, no repeat or downgrade
+PASS reject invalid digest
+PASS reject invalid browser_download_url
+PASS reject invalid size
+PASS malformed response reports an error
+PASS engine failure persists safe diagnostic codes only
+PASS Report a Bug opens off desktop
+PASS feature selection offers its specific input fields
+PASS changing features clears stale input
+PASS diagnostics are opt-in
+PASS editable session, crash and system details
+PASS incomplete report cannot be opened on GitHub
+PASS long reports offer a clipboard handoff
+PASS oversized issue body is blocked
+PASS issue contains only encoded summary, desktop version and details
+PASS local report stays local by default
+PASS opt-in prepares a draft after recording
+RESULT PASS
+ROUTE-EXIT 0
+
+github PASS 21/21 3s exit=0
+tutorial PASS 66/66 19s exit=0
+tutorial-coach PASS 194/194 47s exit=0
+learn-walk-current PASS 309/309 37s exit=0
+learn PASS 1080/1080 164s exit=0
+evolve-start PASS 17/17 6s exit=0
+control-help PASS 60/60 22s exit=0
+worker-crash PASS 17/17 5s exit=0
+test-mode PASS 22/22 4s exit=0
+about PASS 16/16 4s exit=0
+workflow PASS 79/79 5s exit=0
+shell PASS 25/25 4s exit=0
+settings PASS 173/173 47s exit=0
+
+CTest gui-unit: 505 suites, 18599 passed, 1 failed. Windows opened an Unsupported 16-Bit Application dialog.
+FAIL mcpPoolLaunchFailure: unstartable engine: the worker is created: Engine exited or failed
+Reran mcpPoolLaunchFailure with inherited Windows error mode 0x8003 in both repository and CTest directories. 7/7 twice.
+The 8 lessons in learn-walk-current played through, including all 10 steps of evolve-first-run.
+Package build-package-beta3 with -NoCad. Qt warned about translations/catalogs.json, dxcompiler.dll, dxil.dll and runtime lookup.
+Staged CLI smoke passed. Staged manifest matched 214/214. Staged --verify-package passed 26 checks with only Windows on PATH.
+Clean-machine selftest deferred because the same application is installed here.
+installer sha256 7a2d064667c476f9226e1af477dc0767b56efc94a5a0af84d64cba595de32267
+gui sha256 aa878574bccd80f00e25c42364818687d98eaf45df8684976874f0df7125968d
+engine sha256 5a270d70e0e68baf90ff23625ba17e1dc61d63c96cc029f05c7ef3ab1e373a1d
+cli sha256 1e9635ed00827b3528020b370701826c9cb7eaeda8ba272e35ea0120785ea63f

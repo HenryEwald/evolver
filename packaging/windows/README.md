@@ -2,18 +2,20 @@
 
 How to stage and build is in `../../gui/README.md` ("Windows package").
 
-Last package: 2026-12-30, `main` at 3badb752, published as the prerelease
-[v2.70a-beta.2](https://github.com/HenryEwald/evolver/releases/tag/v2.70a-beta.2). Any later change to an executable
+Last package: 2026-12-30, `main` at d3d69de7, for the prerelease
+[v2.70a-beta.3](https://github.com/HenryEwald/evolver/releases/tag/v2.70a-beta.3). Any later change to an executable
 makes these SHA-256 hashes out of date:
 
-- installer `5ab04a3b6b033f863c3cb9865299a101d513c823c6ed07ae25304961f0b34e85`
-- GUI `97676dd2a852b0f1799b0b41e4306f7b3d274296f00862d8c7e68364e9016519`
+- installer `7a2d064667c476f9226e1af477dc0767b56efc94a5a0af84d64cba595de32267`
+- GUI `aa878574bccd80f00e25c42364818687d98eaf45df8684976874f0df7125968d`
 - engine `5a270d70e0e68baf90ff23625ba17e1dc61d63c96cc029f05c7ef3ab1e373a1d`
 - CLI `1e9635ed00827b3528020b370701826c9cb7eaeda8ba272e35ea0120785ea63f`
 
-Checked on the staged files: the manifest, the CLI smoke test, all unit suites, eight GUI routes and
-`evolver-gui.exe --verify-package`. `build.txt` reports a modified tree because `planning/gui/fix-ledger.md` had
-uncommitted entries. It is not packaged.
+The staged manifest, CLI smoke and `evolver-gui.exe --verify-package` passed.
+All 13 selected GUI routes passed. One unit check failed when Windows opened an
+error dialog for an invalid executable. Its suite passed with OS error dialogs
+suppressed. See [the checks](../../planning/gui/validation/github/checks.txt).
+The uncommitted planning and ledger files at packaging time are outside the installer.
 
 Before a stable release:
 
