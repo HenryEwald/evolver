@@ -72,7 +72,7 @@
       },
       "success": "Open the STL in a text editor. Each facet lists a normal and three vertices. This script writes the surface as it is, without closing any gaps.",
       "target": "control:evolve.consoleInput",
-      "text": "In Console, enter stl >>> \"C:/work/drop.stl\" with your own folder and a new filename. Use forward slashes and keep the quotes. The three arrows overwrite an existing file.",
+      "text": "In Console, enter stl >>> \"your-folder/drop.stl\" with your own folder and a new filename. Use forward slashes and keep the quotes. The three arrows overwrite an existing file.",
       "title": "Write the triangles",
       "try": {
         "criteria": [
@@ -95,7 +95,7 @@
       },
       "success": "The dump is an Evolver datafile. Use File > Open to load it when you want to continue.",
       "target": "control:evolve.consoleInput",
-      "text": "Enter dump \"C:/work/drop.dmp\" with a new path in your folder. Open the file as text and find the vertices.",
+      "text": "Enter dump \"your-folder/drop.dmp\" with a new path in your folder. Open the file as text and find the vertices.",
       "title": "Keep a working copy",
       "try": {
         "criteria": [

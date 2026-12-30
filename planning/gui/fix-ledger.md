@@ -6335,7 +6335,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Build: evolver.exe of task 22 of the engine overhaul
 - Kind: broken
 - Class: numerical
-- Origin: branch
+- Origin: feature
 - Tried: `py -3 scripts/perf/solve-cases.py build-native/bin/evolver.exe --out build-native/t22/run --only AR3.0_plug,capsule-R4.5,simple-vanes`
 - Observed: AR3.0_plug ends at -0.731 after 4 x 50 steps, where g reaches -0.939. The first solve of the tanks spends its 50 steps on rounds of letting contact vertices go (5 Newton steps for each). simple-vanes and the prism capped-0.025 stay at edges that shrink to nothing (status 3 or 5).
 - Expected: solve ends no higher than g (Global Constraints of planning/engine/2026-12-25-engine-overhaul-plan.md).
@@ -6344,6 +6344,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 22)
 - Triage: reproduced
 - Resolution: `solve` now slides vertices with a guard and tries gradient steps before status 3 (D-293). AR3.0_plug ends at -1.253 (g: -0.927), and all cases of solve-cases.py and solve-prisms.py end no higher than g. Still true: the AR 3.0 plug reaches the step limit, the first solve of the tanks spends its 50 steps on contact rounds, and simple-vanes and the prisms keep collapsed facets (status 2 or 5).
+- Recorded: Origin "branch"
 - Status: fixed
 
 ### FIX-470: hessian_menu option 8 crashes when constraint gradients are sparse
@@ -6351,8 +6352,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-27
 - Build: evolver.exe of tasks 24 and 25 of the engine overhaul
 - Kind: broken
-- Class: engine
-- Origin: upstream
+- Class: application
+- Origin: existing
 - Tried: p5_AR1.5_th40_plug.fe with `g 1`, then `hessian_menu`, 1, 8 and a file name
 - Observed: the process ends with a segmentation fault after the matrix is written; `write_hessian()` reads `S->C`, which exists only with `sparse_constraints off`.
 - Expected: the constraint gradients are written from `S->CA`.
@@ -6360,6 +6361,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/hessian.c, write_hessian()
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 25)
 - Triage: reproduced
+- Recorded: Class "engine"; Origin "upstream"
 - Status: open
 
 ### FIX-471: g crashes after approx_curv on when a volume or quantity is fixed
@@ -6367,8 +6369,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-27
 - Build: build-baseline/evolver.exe (frozen before the engine overhaul) and evolver.exe of e2f3bae3
 - Kind: broken
-- Class: engine
-- Origin: upstream
+- Class: application
+- Origin: existing
 - Tried: `approx_curv on`, then `g 5`, on mound.fe, cube.fe, slidestr.fe, column.fe and sphere.fe
 - Observed: the process ends with a segmentation fault (exit 139) in both builds. quad.fe runs.
 - Expected: `g` works with approximate curvature.
@@ -6376,6 +6378,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: probably the products of `vgev` and `vgef` in `calc_leftside()` (src/fixvol.c), which use one index both for quantities and for rows
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 29.1)
 - Triage: reproduced; the cause was read from the code, not traced
+- Recorded: Class "engine"; Origin "upstream"
 - Status: open
 
 ### FIX-472: with -p above 1, a constraint formula that reads a quantity value hangs
@@ -6383,8 +6386,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-27
 - Build: build-baseline/evolver.exe (frozen before the engine overhaul) and evolver.exe of 9c2f1b31
 - Kind: broken
-- Class: engine
-- Origin: upstream
+- Class: application
+- Origin: existing
 - Tried: mound.fe with `constraint 1 formula: x3 = 0.001*wq.value`, `-p4`, `r 4; g 10`
 - Observed: the program never answers. A worker thread that evaluates the formula starts a pass over the elements, which only the main thread can do. A body volume, or a function or attribute function that reads one of them, does the same.
 - Expected: the same digits as with `-p1`.
@@ -6392,6 +6395,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: scripts/thread-error-check.py, the "reads" cases
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 34)
 - Triage: reproduced; fixed in `threads_choose()` (src/runs.c), which uses one thread for such models
+- Recorded: Class "engine"; Origin "upstream"
 - Status: fixed
 
 ### FIX-473: an attribute function in the top of a datafile is refused
@@ -6399,8 +6403,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-27
 - Build: build-baseline/evolver.exe (frozen before the engine overhaul) and evolver.exe of 9c2f1b31
 - Kind: broken
-- Class: engine
-- Origin: upstream
+- Class: application
+- Origin: existing
 - Tried: the example of doc/datafile.htm, `define edge attribute bbb real function { self.bbb := self.x+self.y }`, in front of cube.fe
 - Observed: DATAFILE ERROR 2099, "Bad function definition for attribute bbb."
 - Expected: the attribute is defined, as the manual says.
@@ -6408,6 +6412,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit.c, the call of `exparse()` before error 2099
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 34)
 - Triage: reproduced
+- Recorded: Class "engine"; Origin "upstream"; no Status
+- Status: open
 
 ### FIX-475: tutorial-p5: the solved energy no longer matches the CLI reference
 
@@ -6429,20 +6435,22 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Observed: check 43 fails: "four rows, 4 with a lower bound"
 - Expected: 2 rows with a lower bound, per `gui/verify_tutorialsefit.cpp` (cause not examined)
 - Workaround: none
-- Status: closed, not fixed: the route and its tour were removed in D-297 Task 27; `study-family` uses 0 and 90 degrees (cause not examined)
+- Recorded: Status "closed"
+- Status: Closed | not fixed: the route and its tour were removed in D-297 Task 27; `study-family` uses 0 and 90 degrees (cause not examined)
 
 ### FIX-477: the help catalog's `how` text does not say how to reach a control in a dialog
 
 - Date: 2026-12-27
 - Build: claude/learn, D-297 Task 5
 - Kind: broken
-- Class: product
-- Origin: Control help
+- Class: documentation
+- Origin: existing
 - Tried: the lesson card's "How to reach it" line for `editor.ideRenameName`, and `how` of the `design.saveReview*` entries
 - Observed: `how` says what the control does and changes ("The list below shows every change; ..."), not which command or key opens its dialog.
 - Expected: `how` of a control that exists only in a dialog or form starts with the way to open it, such as "F2 on a name in the Editor".
 - Workaround: the card puts the dialog's place first when the dialog is built ("Editor > Rename preview").
 - Session: Claude Code, 2026-12-27 (Learn relay, T5)
+- Recorded: Class "product"; Origin "Control help"
 - Status: open
 
 ### FIX-478: cancelling the Rename preview can complete a target.changed step
@@ -6450,8 +6458,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-27
 - Build: branch claude/learn at 814c6051, and the Task 6 build
 - Kind: broken
-- Class: product
-- Origin: Learn Task 4 (target.changed)
+- Class: application
+- Origin: feature
 - Tried: regressions.ps1 -Routes tutorial-coach. The step targets the name field of the Rename preview; the route opens the dialog and cancels it.
 - Observed: The step counts as done although nothing was typed, so check 121 fails. Two of three runs of the Task 5 build failed, and four of five of the Task 6 builds.
 - Expected: A name the dialog filled in itself never completes the step.
@@ -6459,6 +6467,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none
 - Session: Claude Code, 2026-12-27 (Learn Task 6)
 - Triage: RenamePreview::showPlan sets the name inside a QSignalBlocker, so TargetWatch (gui/tutorial/targetwatch.cpp) keeps the empty name as its base. If the field loses the focus while the dialog closes, "angle" is judged a change. Taking the base again when the field gets the focus unmodified should fix it.
+- Recorded: Class "product"; Origin "Learn Task 4 (target.changed)"
 - Status: open
 
 ### FIX-479: Settings window category and search icons may keep the old theme's colour
@@ -6466,14 +6475,15 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-28
 - Build: branch claude/learn, Learn Task 12
 - Kind: broken
-- Class: product
-- Origin: D-275 Task 14
+- Class: application
+- Origin: feature
 - Tried: read gui/settings/settingswindow.cpp after the same fault was seen and fixed in the new Learn window. Not yet reproduced in Settings.
 - Observed: the category items and the search field take Theme::icon() once, when the window is built, and nothing sets them again on a theme change. In Learn this left near-white icons on the Light theme.
 - Expected: the icons follow a live theme change.
 - Workaround: set the theme before the first opening of Settings.
 - Session: Claude Code, 2026-12-28 (Learn Task 12)
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
+- Recorded: Class "product"; Origin "D-275 Task 14"
 - Status: open
 
 ### FIX-506: recalc leaves an info_only quantity at its old value in the published state
@@ -6481,8 +6491,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 61
 - Kind: broken
-- Class: engine
-- Origin: D-297 Task 61
+- Class: data-integrity
+- Origin: existing
 - Tried: a datafile with an info_only edge_vector_integral quantity; r; g 5; solve; recalc
 - Observed: quantities[contact_area].value still reads 1, the value at load, after the solve and after recalc. The real value is 2.81.
 - Expected: After recalc (and the Inspector's Recalculate) every published quantity is current, or it is marked as old.
@@ -6490,6 +6500,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Q, or print contact_area.value, updates it. The tutorial quantities teaches Q.
 - Session: Claude Code, 2026-12-29 (Learn Task 61)
 - Triage: calc_energy() evaluates Q_ENERGY quantities only (src/calcforc.c); Q runs calc_content(Q_INFO|Q_ENERGY|Q_FIXED) (src/command.c). Not checked: what the Inspector says about the value after Recalculate.
+- Recorded: Class "engine"; Origin "D-297 Task 61"
 - Status: Reproduced
 
 ### FIX-507: a design does not generate when its own text uses a name of the generated text
@@ -6497,8 +6508,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 62
 - Kind: unclear
-- Class: product
-- Origin: D-297 Task 62
+- Class: application
+- Origin: existing
 - Tried: a design file whose own text has a procedure with a local named ang; Apply and open Evolve
 - Observed: Apply is refused, although the generator has already given its own name another spelling (ang_d).
 - Expected: The renamed text is used, with a note, or the message says to rename the word in the user's own text.
@@ -6506,6 +6517,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: use another name in your own text.
 - Session: Claude Code, 2026-12-29 (Learn Task 62)
 - Triage: renameCollisions() (gui/fluid/datafiledoc.cpp) puts a note in the list that Apply treats as errors. Not checked: whether the refusal is meant.
+- Recorded: Class "product"; Origin "D-297 Task 62"
 - Status: Reproduced
 
 ### FIX-508: opening a two-liquid design with a fine mesh holds up Design for about 35 seconds
@@ -6513,8 +6525,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 62
 - Kind: slow
-- Class: product
-- Origin: D-297 Task 62
+- Class: performance
+- Origin: existing
 - Tried: template 10 with oil_depth 0.6 and mesh length 0.15 (7374 facets) as a practice design; the first quiz step, then Next
 - Observed: 35 s between the pictures of steps 1 and 2. With the template's own mesh of 0.25 it was 7 s; two designs with one liquid took 1 s. The engine did not run in that time.
 - Expected: Design stays usable while it prepares a preview or its checks.
@@ -6522,15 +6534,16 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: a coarser mesh length; refine in the engine.
 - Session: Claude Code, 2026-12-29 (Learn Task 62)
 - Triage: not profiled. Probably the preview or the checks of the generated mesh, whose time grows faster than the number of facets.
-- Status: Observed
+- Recorded: Class "product"; Origin "D-297 Task 62"; Status "Observed"
+- Status: Reported
 
 ### FIX-512: `solve` crashes the engine when `linear_metric` is on
 
 - Date: 2026-12-29
 - Build: bin/evolver.exe of the main checkout (2.70a), Windows
 - Kind: broken
-- Class: product
-- Origin: D-297 Task 65
+- Class: application
+- Origin: existing
 - Tried: `linear_metric; ring_settle; solve` on gui/tutorials/spinning/spinning.fe, at spin 0, 0.2 and 0.4, with `-x -p1`
 - Observed: the process ends with a segmentation fault (exit 139 or 127), before the first step or after the last one. Without linear_metric the same `solve` finishes. With it, `hessian`, `hessian_seek`, `saddle` and `eigenprobe` finish.
 - Expected: `solve` works or refuses with a message.
@@ -6538,6 +6551,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: `linear_metric off` before `solve`, or use hessian_seek.
 - Session: Claude Code, 2026-12-29 (Learn Task 65)
 - Triage: only the CLI was tried, on this one model and variants of it; look in src/solve.c for storage that the metric changes.
+- Recorded: Class "product"; Origin "D-297 Task 65"
 - Status: Reproduced
 
 ### FIX-511: a tutorial walk can check a console step before the engine has done its work
@@ -6546,7 +6560,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Build: branch claude/learn, Learn Task 64
 - Kind: broken
 - Class: harness
-- Origin: D-297 Task 64
+- Origin: feature
 - Tried: the five older lessons of route learn-walk-problems, one window each, side by side with learn and learn-review; then layers, channel and corner side by side; then corner alone
 - Observed: first run: layers, channel and corner fail the check after a console command, with the value from before the command. Second run: layers and channel pass, corner fails. Corner passed alone afterwards.
 - Expected: the walk waits until the command it typed has finished.
@@ -6554,6 +6568,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: run the lesson again alone; no tolerance is involved.
 - Session: Claude Code, 2026-12-29 (Learn Task 64)
 - Triage: probable cause, not proven: Walk::operate() (gui/verify_learnwalk.cpp) waits 60 ms after Enter and then for an idle engine, and any engine.commandSucceeded after the mark ends the wait, also that of the History dump of the command before. It could wait for the text of its own command.
+- Recorded: Origin "D-297 Task 64"
 - Status: Reproduced
 
 ### FIX-510: Design draws the running model inside a practice design that is a datafile
@@ -6561,8 +6576,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 64
 - Kind: unclear
-- Class: product
-- Origin: D-297 Task 64
+- Class: application
+- Origin: existing
 - Tried: Start of a tutorial whose practice design is a .fe with only a read section (corner.fe, tilted.fe, and a trial bubble.fe) while cube.fe runs in Evolve
 - Observed: the Browser shows Datafile > Show geometry with the 8 vertices of the cube, and the cube is drawn inside the tank.
 - Expected: only geometry of the opened file.
@@ -6570,6 +6585,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: clear Show geometry, or use an .evfd practice design, as bubble does.
 - Session: Claude Code, 2026-12-29 (Learn Task 64)
 - Triage: not investigated.
+- Recorded: Class "product"; Origin "D-297 Task 64"
 - Status: Reproduced
 
 ### FIX-509: a plug in a tube with sharp corners settles at a wrong shape, and liquid does not run along the corners
@@ -6577,8 +6593,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 63
 - Kind: broken
-- Class: product
-- Origin: D-297 Task 63
+- Class: numerical
+- Origin: existing
 - Tried: a Plug in a Tube wall with a triangular profile (inradius 1, volume 24, mesh 0.4 and 0.25); fluid_solve at a contact angle of 75°, then 400 iterations at 45°
 - Observed: at 75° the pressure is -0.638 (mesh 0.25: -0.686), and the reach into the corners is about 0.42. At 45°, below the critical angle of 60°, the reach stays near 0.7.
 - Expected: at 75° a pressure of -0.518 and a reach of 0.558 (part of a sphere). At 45° the liquid runs along the corners without end.
@@ -6586,6 +6602,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: keep the contact line's vertex at each corner on the corner line with two constraints, as gui/tutorials/corner/corner.fe does. Then the pressure is -0.517 and the reach 0.548, and the liquid runs at 45°.
 - Session: Claude Code, 2026-12-29 (Learn Task 63)
 - Triage: the profile is one constraint, so vertices slide off the corner and an edge can then cut across it, where its wall integrals belong to neither wall. The generator could put the corner vertices on both walls.
+- Recorded: Class "product"; Origin "D-297 Task 63"
 - Status: Reproduced
 
 ### FIX-505: Suite learnPackage fails on the sample paths in the lessons export and console
@@ -6594,7 +6611,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Build: branch claude/learn, Learn Task 60; the texts are from Task 56 (555a443a)
 - Kind: broken
 - Class: harness
-- Origin: D-297 Task 56
+- Origin: feature
 - Tried: evolver-gui-unit.exe learnPackage
 - Observed: 433 passed, 2 failed, the same in four runs.
 - Expected: Bundled lessons hold no absolute path, or the check knows a sample path.
@@ -6602,6 +6619,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none needed for learners; the paths are examples in the text.
 - Session: Claude Code, 2026-12-29 (Learn Task 60)
 - Triage: personalDetails() reports any drive path. Reword the two lessons (gui/tutorials/export.json, console.json) so that they show no drive, for example "your-folder/drop.dmp".
+- Recorded: Origin "D-297 Task 56"
 - Status: Reproduced
 
 ### FIX-504: The Sweep dialog and the regime map fields have no control help
@@ -6689,14 +6707,15 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 55
 - Kind: unusable
-- Class: product
-- Origin: writing the tutorial `view`
+- Class: application
+- Origin: existing
 - Tried: `ui_act` on Save view, which had no button.
 - Observed: the action could not be triggered.
 - Expected: an agent can use a command that the user can choose in a menu.
 - Workaround: none in general; Save view is now also an action of the viewport.
 - Session: Claude Code, 2026-12-29 (Learn Task 55)
 - Triage: noted by the first Task 55 session; the exact reply was not kept. Repeat it before a fix.
+- Recorded: Class "product"; Origin "writing the tutorial `view`"
 - Status: open
 
 ### FIX-498: Section plane help says turning it on sends clip_view on, but nothing is cut yet
@@ -6704,14 +6723,15 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 55
 - Kind: wrong-doc
-- Class: product
-- Origin: writing the tutorial `view`
+- Class: documentation
+- Origin: existing
 - Tried: Section plane in the viewport controls, without choosing a direction.
 - Observed: the panel opens; the surface is cut only after a direction is chosen or the arrow is dragged.
 - Expected: the help entry says when the cut starts.
 - Workaround: choose X, Y or Z in the panel.
 - Session: Claude Code, 2026-12-29 (Learn Task 55)
 - Triage: `gui/help/controls.json`, the entry whose related control is `display.clip_view`.
+- Recorded: Class "product"; Origin "writing the tutorial `view`"
 - Status: open
 
 ### FIX-497: Help of the camera controls says they send view_matrix
@@ -6719,14 +6739,15 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 55
 - Kind: wrong-doc
-- Class: product
-- Origin: writing the tutorial `view`
+- Class: documentation
+- Origin: existing
 - Tried: compared the entries of Fit, Home, Standard views and the viewport in `gui/help/controls.json` with `Viewport::commitCamera` (`gui/viewport.cpp`).
 - Observed: the entries say the final camera is sent as `view_matrix` assignments that appear in History. Moving the camera sends nothing; the engine gets the camera only before a command that reads its view.
 - Expected: the entries say that nothing is sent when the camera moves.
 - Workaround: none needed; only the text is wrong.
 - Session: Claude Code, 2026-12-29 (Learn Task 55)
 - Triage: about 20 entries; search the catalog for `view_matrix`. Their `command` fields need the same check.
+- Recorded: Class "product"; Origin "writing the tutorial `view`"
 - Status: open
 
 ### FIX-496: manual_lookup does not find the user guide sections that control help names
@@ -6734,13 +6755,14 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 54
 - Kind: broken
-- Class: product
-- Origin: agent trial, "how do I turn my drop into something I can 3D print?"
+- Class: documentation
+- Origin: existing
 - Tried: `ui_describe` of `design.stlExport_save`, then `manual_lookup` with its manual link: `../gui/user-guide.html#stl-export`, `user-guide.html#stl-export`, `stl`.
 - Observed: "no manual section for ..." each time.
 - Expected: the section that the help entry links to.
 - Workaround: `learn_search` finds the tutorial and the controls.
 - Session: Claude Code, 2026-12-29 (Learn Task 54)
+- Recorded: Class "product"; Origin "agent trial, "how do I turn my drop into something I can 3D print?""
 - Status: open
 
 ### FIX-495: Tutorials cannot write their files in test mode
@@ -6748,13 +6770,14 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 53
 - Kind: broken
-- Class: product
-- Origin: agent trial in a test profile
+- Class: application
+- Origin: feature
 - Tried: `lesson_offer` with a lesson that passes, in a window started with `--test-mode`.
 - Observed: "the tutorial could not be written: Test mode writes only inside the test profile". The tutorials folder was the user's own, outside the profile.
 - Expected: practice copies, the library and offers are kept in the profile.
 - Workaround: none
 - Session: Claude Code, 2026-12-29 (Learn Task 54)
+- Recorded: Class "product"; Origin "agent trial in a test profile"
 - Status: fixed in Learn Task 54 (`gui/main.cpp`, route `test-mode` check); [trial](validation/learn/agent-trial.md)
 
 ### FIX-494: The copies of a test stay open in the Editor
@@ -6762,13 +6785,14 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 48
 - Kind: broken
-- Class: product
-- Origin: Test in the tutorial maker, with a Repair step
+- Class: application
+- Origin: feature
 - Tried: route `learn-maker`, part `whole-fix`: test a tutorial with a repair, repair the file, then choose Stop.
 - Observed: the learner's repaired copy stays open and unsaved in front of the author's own copy.
 - Expected: the Editor is as it was before the test.
 - Workaround: close the copy by hand.
 - Session: Claude Code, 2026-12-29 (Learn Task 49)
+- Recorded: Class "product"; Origin "Test in the tutorial maker, with a Repair step"
 - Status: fixed in Learn Task 49 (`MakerStage::ended`); [check](validation/learn/maker.txt)
 
 ### FIX-493: Check says that a visible toolbar command cannot be found
@@ -6776,13 +6800,14 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 48
 - Kind: broken
-- Class: product
-- Origin: Check in the tutorial maker, for a step that points at Refine
+- Class: application
+- Origin: feature
 - Tried: route `learn-maker`, part `whole-tools`: pick Refine on screen, then open Check.
 - Observed: "The control "evolve.refine" cannot be found in the app now", with Refine in the toolbar.
 - Expected: no advice. The button belongs to an action and has no name of its own.
 - Workaround: none needed; the advice does not stop sharing.
 - Session: Claude Code, 2026-12-29 (Learn Task 49)
+- Recorded: Class "product"; Origin "Check in the tutorial maker, for a step that points at Refine"
 - Status: fixed in Learn Task 49 (`AdviceApp::found` in `gui/learn/learnshell.cpp`); [check](validation/learn/maker.txt)
 
 ### FIX-492: Show target does not reveal a command on another Design ribbon tab
@@ -6790,14 +6815,15 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 47
 - Kind: broken
-- Class: product
-- Origin: Show target in the tutorial player, for a control on a ribbon tab that is not open
+- Class: application
+- Origin: feature
 - Tried: route `learn-maker`, record part: a recorded step with target `control:design.show_fluid_setup`, played with the DESIGN tab open (the command is on the FLUID tab).
 - Observed: no ring, and nothing on screen says where the command is.
 - Expected: Show target opens the ribbon tab that has the command and rings it, or the card says which tab to open.
 - Workaround: the author adds a step that opens the tab, or the learner opens it.
 - Session: Claude Code, 2026-12-29 (Learn Task 47)
 - Triage: open the command's tab before the ring is drawn. `gui/verify_learnrecord.cpp` deletes this recorded step before Test; keep the step once this is fixed.
+- Recorded: Class "product"; Origin "Show target in the tutorial player, for a control on a ribbon tab that is not open"
 - Status: open
 
 ### FIX-491: A Try step that waits for a run does not count `g 5` typed in the console
@@ -6805,14 +6831,15 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 44
 - Kind: broken
-- Class: product
-- Origin: `isRunCommand` and `isStepCommand` (gui/tutorial/practice.cpp)
+- Class: application
+- Origin: existing
 - Tried: route `learn-maker`: `g 5` and `go 5` sent from the console while the maker notes outcomes.
 - Observed: `go 5` counts as `engine.runSucceeded`, `g 5` only as `engine.commandSucceeded`. The same holds for a goal of a Try step and an action step, as both use these functions. A challenge and a prediction use `classifyCommand`, which takes both.
 - Expected: `g 5` counts as a run, and `g` or `g 1` as a step.
 - Workaround: use the Run button or type `go 5`.
 - Session: Claude Code, 2026-12-29 (Learn Task 44)
 - Triage: let both patterns take a bare `g`, as `classifyCommand` does, then run the tutorial routes and all lesson walks: a step may rely on the difference.
+- Recorded: Class "product"; Origin "`isRunCommand` and `isStepCommand` (gui/tutorial/practice.cpp)"
 - Status: open
 
 ### FIX-490: The closed tutorial maker comes back when Design or the Editor is left
@@ -6820,14 +6847,15 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 42
 - Kind: broken
-- Class: product
-- Origin: `makerDock` and the layout that Design and the Editor restore on leaving
+- Class: application
+- Origin: feature
 - Tried: route `learn-maker`: the maker is closed after a save, then a tutorial starts in Evolve (pictures `play-1` to `play-6`).
 - Observed: the maker is on screen again, with the saved tutorial.
 - Expected: a closed maker stays closed until Make one, Edit or Copy.
 - Workaround: close it again.
 - Session: Claude Code, 2026-12-29 (Learn Task 42)
 - Triage: from the source, not confirmed by a run of its own. `restoreState(beforeDesignLayout)` (gui/fluid/designworkspace.cpp) and `restoreState(beforeEditorLayout)` (gui/ideshell.cpp) also restore docks with `workspaceIndependent` as they were on entry. Keep the current visibility of the maker across them.
+- Recorded: Class "product"; Origin "`makerDock` and the layout that Design and the Editor restore on leaving"
 - Status: fixed (Learn Task 45, branch claude/learn: a workspace switch keeps the maker open or closed; checked in verify_learntest.cpp)
 
 ### FIX-489: Route crash-capture finds no crash evidence
@@ -6836,13 +6864,14 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Build: branch claude/learn, Learn Task 39; the Task 38 build fails the same way
 - Kind: broken
 - Class: harness
-- Origin: route `crash-capture`
+- Origin: unknown
 - Tried: `regressions.ps1 -Routes crash-capture`, with other routes and alone.
 - Observed: the GUI exits with an error as intended, but the profile's `crash` and `ledger` folders stay empty. "test profile has crash evidence" and "watchdog records the crash in the test ledger" fail.
 - Expected: crash evidence in the test profile, and a line in the test ledger.
 - Workaround: none.
 - Session: Claude Code, 2026-12-29 (Learn Task 39)
 - Triage: cause not known. The route passed in the Task 36 check, so it may be a setting of this PC.
+- Recorded: Origin "route `crash-capture`"
 - Status: open
 
 ### FIX-488: Vertices slide along a Pinned edge and collapse the mesh in a long solve
@@ -6850,8 +6879,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 35
 - Kind: broken
-- Class: product
-- Origin: Design generator, Pinned edge ring (`boundary 1`)
+- Class: numerical
+- Origin: existing
 - Tried: `gui/tutorials/pendant/hanging.evfd` (volume 2 on a rim of radius 1, hanging, Bond number 2): Apply, then `fluid_solve`.
 - Observed: the ring holds its vertices on the circle but not in place along it. After about 800 iterations rim edges shrink to 1e-8 and below, facets collapse, and `eigenprobe 0` counts 52 negative eigenvalues, one for each rim vertex. Later loads hardly move the drop. Classify point gives "Not a critical point".
 - Expected: a pinned contact line stays in place, so the drop settles and is a minimum.
@@ -6859,6 +6888,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: before the solve, `fix vertex where on_boundary 1; fix edge where on_boundary 1`. Then no eigenvalue is negative (lowest 2.82) and the shape agrees with the integrated Young-Laplace equation. The tutorial `pendant` teaches this line; take its step `rim` out when this is fixed.
 - Session: Claude Code, 2026-12-29 (Learn Task 35)
 - Triage: template 03 (inclined drop) does not show it: no negative eigenvalue after `fluid_solve`. Other designs with a ring were not tried.
+- Recorded: Class "product"; Origin "Design generator, Pinned edge ring (`boundary 1`)"
 - Status: open
 
 ### FIX-487: No fix guide is offered for an engine warning
@@ -6866,8 +6896,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 31
 - Kind: broken
-- Class: product
-- Origin: Evolve error banner and Learn
+- Class: application
+- Origin: feature
 - Tried: Read `Shell` (`engine->commandFinished`, `engine->diagnostic`) for the fix guides of Learn Task 31.
 - Observed: `fixGuide` is asked only after a command that failed. Messages such as "Motion would have increased energy. Restoring coordinates." (1865) and "Volume or quantity constraints don't converge in 10 projections." (1055) are warnings, so `fix-up` and `fix-vol` are never offered on them.
 - Expected: A warning that a guide explains offers that guide.
@@ -6875,6 +6905,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: open Learn > Fix something
 - Session: Claude Code, 2026-12-29 (Learn Task 31)
 - Triage: from the source, not from a run. `offer_on` has no source for warnings.
+- Recorded: Class "product"; Origin "Evolve error banner and Learn"
 - Status: open
 
 ### FIX-486: Optimize with bound does nothing when only the scale mode would change
@@ -6882,8 +6913,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 31
 - Kind: broken
-- Class: product
-- Origin: Evolution panel, Scale
+- Class: application
+- Origin: existing
 - Tried: Fixed the scale (`optimize off`) with the bound at 1, then chose Apply beside Optimize with bound with the field still at 1.
 - Observed: No command is sent; the console says that the field is already 1. The scale stays fixed.
 - Expected: `optimize 1` is sent, because the mode changes.
@@ -6891,6 +6922,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: type `optimize 1` in the command input, or type another bound
 - Session: Claude Code, 2026-12-29 (Learn Task 31)
 - Triage: `valueRow` in `gui/evolution.cpp` compares only the published `scale_limit`, not `scale_mode`.
+- Recorded: Class "product"; Origin "Evolution panel, Scale"
 - Status: open
 
 ### FIX-485: The volume of a body without a target is old after a run, and shown as current
@@ -6898,8 +6930,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 31
 - Kind: broken
-- Class: product
-- Origin: Engine state, Model panel and Inspector
+- Class: data-integrity
+- Origin: existing
 - Tried: A drop whose body has no target volume (`gui/tutorials/fix-vol/drift.fe`); Run with the count at 10, then read `bodies[1].volume` of the published state.
 - Observed: It reads 1, the volume at load, while `print body[1].volume` gives 0.789.
 - Expected: The volume after the run, or `volumes_current` false.
@@ -6907,6 +6939,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: the command `v` computes the volume, and the state then has it
 - Session: Claude Code, 2026-12-29 (Learn Task 31)
 - Triage: `iterate()` calls `calc_content` only for fixed volumes or an ambient pressure, and does not clear `web.vol_flag`, which `src/bridge.c` publishes as `volumes_current`.
+- Recorded: Class "product"; Origin "Engine state, Model panel and Inspector"
 - Status: open
 
 ### FIX-484: The Stability panel is wider than its dock
@@ -6914,8 +6947,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 30
 - Kind: broken
-- Class: product
-- Origin: Stability panel
+- Class: application
+- Origin: existing
 - Tried: Route learn-walk-first, lessons stability and eigenmodes, window 1600 px wide (pictures `stability-02-early-meaning.png`, `eigenmodes-05-perturb.png`).
 - Observed: Verdict text, the notes and the Restore button on the Perturb tab run past the right edge; a horizontal scroll bar appears.
 - Expected: The notes wrap and the buttons fit or stack at the default dock width.
@@ -6923,6 +6956,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: widen the dock or scroll sideways
 - Session: Claude Code, 2026-12-29 (Learn Task 30)
 - Triage: not examined; the Perturb tab holds four buttons in one row, which may set the width of all tabs.
+- Recorded: Class "product"; Origin "Stability panel"
 - Status: open
 
 ### FIX-483: Mode colours stay on the film after Perturb puts it back
@@ -6930,8 +6964,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 30
 - Kind: broken
-- Class: product
-- Origin: Stability panel
+- Class: application
+- Origin: existing
 - Tried: Show mode, then Perturb and relax without Restore surface; then Load + (lesson eigenmodes, pictures 05 to 07).
 - Observed: The shape returns to the saved surface, but the facets keep the red of the mode, also on the loaded side.
 - Expected: The saved facet colours return with the surface.
@@ -6939,6 +6973,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Restore surface or Restore puts shape and colours back
 - Session: Claude Code, 2026-12-29 (Learn Task 30)
 - Triage: not examined; perturbCommand probably restores coordinates only, while restoreCommand also restores the colours.
+- Recorded: Class "product"; Origin "Stability panel"
 - Status: open
 
 ### FIX-482: The coach card cuts off "Reveal answer" on a step after a short help label
@@ -6946,8 +6981,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn, Learn Task 29
 - Kind: broken
-- Class: product
-- Origin: Tutorial coach card
+- Class: application
+- Origin: unknown
 - Tried: Route learn-walk-first, lesson converge, step 2 (picture `converge-02-predict.png`), in two runs.
 - Observed: The third footer button reads "eal ans"; its label is wider than the button. The same step kind in evolve-predict shows it whole.
 - Expected: The whole label.
@@ -6955,6 +6990,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none needed; the button is there and Hint and Record prediction are whole
 - Session: Claude Code, 2026-12-29 (Learn Task 29)
 - Triage: not examined. `Card::setHelp` changes the text of buttons that are already laid out. Not known whether the label corrects itself after a moment.
+- Recorded: Class "product"; Origin "Tutorial coach card"
 - Status: open
 
 ### FIX-481: Make it a Tube wall can clear the check and still leave the wall out of the model
@@ -6962,8 +6998,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-29
 - Build: branch claude/learn at 491f4383
 - Kind: broken
-- Class: product
-- Origin: Design checks
+- Class: application
+- Origin: existing
 - Tried: A sphere of radius 0.7 inside an extruded circle of radius 1 that is not a Tube wall, no gravity. Checks > Make it a Tube wall, then Apply and open Evolve.
 - Observed: `guard_missing` is gone, but the generated datafile has no constraint, so the surface can still pass through the wall. The generator only warns that the liquid does not touch the wall.
 - Expected: The wall holds the liquid, or Checks keeps saying that it does not.
@@ -6971,6 +7007,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: use a starting shape on the Tube wall (Place fluid)
 - Session: Claude Code, 2026-12-29 (Learn Task 33)
 - Triage: `designChecks` skips a Tube wall when it looks for `guard_missing`; `generator.cpp` adds the guard only for a wall in contact. The guide `fix-wall` teaches the workaround and reads the constraint count.
+- Recorded: Class "product"; Origin "Design checks"
 - Status: open
 
 ### FIX-480: Export STL can take seconds to read a small surface
@@ -6978,13 +7015,14 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-28
 - Build: branch claude/learn, the Task 25 build
 - Kind: poor
-- Class: product
-- Origin: Learn Task 25 (export-solid tutorial)
+- Class: performance
+- Origin: existing
 - Tried: regressions.ps1 -Routes learn-walk-split, alone. After Apply, Show target opens Results > Export STL for a surface of 408 facets.
 - Observed: Selection still reads All facets and the preview is empty for more than 8 s (8.4 s after the tour's last stop). Then the read ends and Body 1 is selected.
 - Expected: A surface this small is read in well under a second, or the panel says what it waits for.
 - Workaround: Wait. The tutorial says the read can take a few seconds.
 - Triage: cause not examined. `StlExportController::pump` waits for `engineIdle`, so another reader may hold the engine.
+- Recorded: Class "product"; Origin "Learn Task 25 (export-solid tutorial)"
 - Status: open
 
 ### FIX-474: unit suite mcpPoolLaunchFailure fails now and then
@@ -6993,7 +7031,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Build: main at 5b3251ef with the D-296 changes
 - Kind: flaky
 - Class: harness
-- Origin: MCP engine pool
+- Origin: existing
 - Tried: the whole evolver-gui-unit run, then `mcpPoolLaunchFailure` alone, three times
 - Observed: one failure in the first full run. It passed alone 3 of 3 and in the next full run (487 suites, 0 failed).
 - Expected: the suite passes every time.
@@ -7002,6 +7040,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: gui/tests/test_mcppool.cpp
 - Session: Claude Code, 2026-12-27
 - Triage: not investigated; the cause is unknown.
+- Recorded: Origin "MCP engine pool"
 - Status: open
 
 ### FIX-346: the Play row was drawn over the frame list
@@ -7009,8 +7048,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-25
 - Build: branch claude/admiring-dirac-vdqef6 at 90446210
 - Kind: broken
-- Class: product
-- Origin: SE-FIT E3
+- Class: application
+- Origin: feature
 - Tried: Results > Sequence, chose a folder with four frames in a docked panel.
 - Observed: The Play row covered the last rows of the frame list.
 - Expected: The Play row is below the list.
@@ -7018,6 +7057,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none
 - Session: Claude Code, 2026-12-25 (SE-FIT lesson)
 - Triage: the page's minimum height left out its wrapped labels, so a squeezed page overlapped.
+- Recorded: Class "product"; Origin "SE-FIT E3"
 - Status: fixed (uncommitted, [checks](validation/se-fit-tutorial/checks.txt))
 
 ### FIX-347: a saved frame or STL preview stayed over the design
@@ -7025,8 +7065,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-25
 - Build: branch claude/admiring-dirac-vdqef6 at 90446210
 - Kind: broken
-- Class: product
-- Origin: SE-FIT E1, E3
+- Class: application
+- Origin: feature
 - Tried: Showed a saved frame, then opened another design and brought Properties to the front.
 - Observed: The view kept the saved frame, so new features could not be seen.
 - Expected: The view returns to the design when Results is no longer in front.
@@ -7034,6 +7074,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: choose another tab inside Results
 - Session: Claude Code, 2026-12-25 (SE-FIT lesson)
 - Triage: Qt sends no Hide event to a dock that is covered by another tab.
+- Recorded: Class "product"; Origin "SE-FIT E1, E3"
 - Status: fixed (uncommitted, [checks](validation/se-fit-tutorial/checks.txt))
 
 ### FIX-348: a lesson card covered the Properties panel it pointed at
@@ -7041,8 +7082,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Date: 2026-12-25
 - Build: branch claude/admiring-dirac-vdqef6 at 90446210
 - Kind: broken
-- Class: product
-- Origin: Guided tutorials
+- Class: application
+- Origin: feature
 - Tried: A lesson step with target design.properties while a form was open.
 - Observed: The ring held only the title bar and the card lay on the form.
 - Expected: The ring holds the panel and the card is beside it.
@@ -7050,6 +7091,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: drag the card away
 - Session: Claude Code, 2026-12-25 (SE-FIT lesson)
 - Triage: the target rectangle left out opaque child widgets.
+- Recorded: Class "product"; Origin "Guided tutorials"
 - Status: fixed (uncommitted, [checks](validation/se-fit-tutorial/checks.txt))
 
 ### FIX-349: control-help fails one check at scale 2
@@ -7058,7 +7100,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Build: branch claude/admiring-dirac-vdqef6 at 90446210
 - Kind: broken
 - Class: harness
-- Origin: Control help
+- Origin: unknown
 - Tried: regressions.ps1 -Routes control-help, and the same route with the build before the SE-FIT lesson.
 - Observed: Both builds fail check 8 in the scale-2 child window. The rest pass.
 - Expected: The child window passes, or the route opens a window where Refine is on the toolbar.
@@ -7066,4 +7108,5 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none
 - Session: Claude Code, 2026-12-25 (SE-FIT lesson)
 - Triage: not investigated.
+- Recorded: Origin "Control help"
 - Status: open

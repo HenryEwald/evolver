@@ -88,7 +88,7 @@
         "label": "read",
         "page": "commands.htm#read"
       },
-      "text": "For repeated work, save one command per line in a plain text .cmd file. Run it with read \"C:/work/report.cmd\" using the path to your file. Read only scripts you trust because their commands run immediately.",
+      "text": "For repeated work, save one command per line in a plain text .cmd file. Run it with read \"your-folder/report.cmd\" using the path to your file. Read only scripts you trust because their commands run immediately.",
       "title": "Keep commands in a script",
       "workspace": "Evolve"
     },

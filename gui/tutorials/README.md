@@ -245,7 +245,7 @@ and 2 files load unchanged; a file that uses one is refused unless it says
 | `skip_if` | step or module with `steps` | Skill ids; when the learner knows all of them, the player offers to skip the step, or on its first step the whole module. Refused where later steps need the result: a step with a prediction or checkpoint, one that opens a document or model, and an exercise whose copy is applied later |
 
 To bundle a lesson, list its files in `files.cmake` and put its id in its topic
-in `topics.json`. That file also holds the topics, the page order of the groups
+in `topics.json`. That file also holds the topics, the page order of the groups,
 the text of each skill, and `synonyms`: groups of phrases that mean the same to
 Learn search. A topic names a lesson that is not written yet under
 `planned`; move the id to its place in `lessons` when the lesson exists. The unit
