@@ -3,15 +3,15 @@
   "kind": "evolver-tutorial",
   "id": "evolve-first-run",
   "title": "First run in Evolve",
-  "summary": "Load a practice cube, take one iteration and run ten more.",
-  "objective": "Run the gradient descent on a loaded surface and read what changed.",
+  "summary": "Getting started with a practice cube, control help, Learn and bug reports.",
+  "objective": "Run gradient descent, read what changed, find help and prepare a bug report.",
   "requires": "Starting the lesson opens a practice copy of cube.fe in the live session, replacing the current model.",
   "result": "A cube relaxed towards a sphere of the same volume, with every command recorded in History.",
   "category": "tool",
   "group": "Run and solve",
   "icon": "play",
   "level": "basic",
-  "minutes": 5,
+  "minutes": 8,
   "skills": ["switch-workspaces", "run-iterations", "search-actions"],
   "tools": ["evolve.step", "evolve.run", "evolve.history", "evolve.viewport", "evolve.modelTree", "workspace.bar", "search.actions"],
   "practice": {"model": "fixtures/cube.fe"},
@@ -19,9 +19,44 @@
     "common.json#workspace.orient",
     "evolve.meet",
     "evolve.iterate",
-    "common.json#search.find"
+    "common.json#search.find",
+    "evolve.help"
   ],
   "library": {
+    "evolve.help": {
+      "title": "Find answers and report problems",
+      "steps": [
+        {
+          "id": "control",
+          "kind": "read",
+          "workspace": "Evolve",
+          "title": "What does this button do?",
+          "text": "Hover over Step for a short tip. Hold the right mouse button on Step until the ring fills, then release. Read the help card without running a step. You can also focus a control and press F1. Press Esc to return.",
+          "target": "evolve.step",
+          "complete": "continue",
+          "tag": "Hold right-click for 0.8 seconds."
+        },
+        {
+          "id": "learn",
+          "kind": "read",
+          "workspace": "Evolve",
+          "title": "Find a command or a lesson",
+          "text": "Press Ctrl+Shift+A to find actions such as Refine. Press Esc to leave search. Open Help > Learn with Ctrl+Alt+G and search for a tool, problem or symptom. On a help card, try Quick guide or Open manual when available.",
+          "target": "search.actions",
+          "complete": "continue"
+        },
+        {
+          "id": "report",
+          "kind": "read",
+          "workspace": "Evolve",
+          "title": "Report a problem",
+          "text": "Try Help > Report a Bug. Choose a feature and field. Describe how to repeat the problem and what you expected and saw. Review optional logs and remove private details. Cancel for practice. For a real bug, review and submit on GitHub.",
+          "target": "evolve.step",
+          "complete": "continue",
+          "tag": "Report broken on a help card can fill in the control for you."
+        }
+      ]
+    },
     "evolve.meet": {
       "title": "Meet the live surface",
       "steps": [

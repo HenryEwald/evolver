@@ -1,5 +1,30 @@
 # Native desktop console and fixture workspace
 
+## GitHub releases and reports
+
+The Help menu offers daily automatic downloads, a manual update check and a
+bug report form. See the [user guide](user-guide.html#github). The
+`--verify-github` route uses fixture data and stops before opening a browser.
+Verification and unattended test sessions skip scheduled network access.
+
+The feature selector uses the built-in control help catalog and its input names.
+The diagnostics tab starts empty. The in-memory session log stores the last
+30 events. In the application-local data directory, `diagnostics/engine.log`
+holds the last unexpected engine exit and `diagnostics/desktop.log` holds
+the last unhandled Windows exception when available. The Windows exception
+filter writes a bounded snapshot without calling Qt on the failing thread.
+Test profiles keep their own crash capture and never install this filter.
+Reports use editable text only. Long drafts copy the issue body to the
+clipboard when the user selects **Copy and open GitHub**.
+
+For each Windows release, set `EVOLVER_DESKTOP_SUFFIX` in `gui/CMakeLists.txt`
+to `-beta.N` or the empty string for stable. About should show the release
+tag without its leading `v`. Keep `VERSION` as the base version. Publish
+`SurfaceEvolver-<VERSION>-win64-setup.exe` to the matching GitHub release
+in HenryEwald/evolver. Mark betas as prereleases. The updater requires the
+GitHub asset's SHA-256 digest and exact download URL. The digest checks
+integrity against GitHub metadata and relies on the repository's security.
+
 In programs, write variable members with `pdelta` and `pscale`. The Editor
 reports 3384 for invalid members such as scale. Use set and unset for
 axial_point, tetra_point and triple_point.

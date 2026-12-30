@@ -162,6 +162,32 @@ choose Evolution, Mesh, Selection, Model, Display, Advanced Analysis, Files or
 Checkpoints. <strong>Window &gt; Panel rail</strong> shows the same list as a
 column beside the panel. While the Editor is open, its line, column, indent,
 encoding and problem counts sit in the window's status bar.</p>
+<p id="github"><strong>Updates.</strong> The desktop checks GitHub Releases
+at startup and daily while open, skipping checks within 24 hours of a successful
+check. Beta builds accept newer betas and stable releases. Stable builds accept
+stable releases only. The desktop downloads the installer, verifies its SHA-256
+against GitHub and asks whether to run setup on exit. You can cancel the download
+or decline setup. Save your work and close other copies before exiting.
+Clear <strong>Help &gt; Download Updates Automatically</strong> to stop scheduled
+checks and downloads. Use <strong>Help &gt; Check for Updates</strong> at any time.</p>
+<p><strong>Help &gt; Report a Bug</strong> opens a draft. Search for a feature by
+name, workspace or control ID. Pick an input or type the field name. Say how
+often it happens, how to reproduce it, what you expected and what you saw.
+On a control help card, <strong>Report broken</strong> records a local report.
+Select the GitHub option to open a draft with that control already selected.
+Cancelling the draft leaves the local record in place.</p>
+<p><strong>Optional logs</strong> lets you add and edit recent activity, the
+latest recorded failure and system information. The session log keeps 30
+events including times, control IDs, command outcomes and diagnostic codes.
+The desktop keeps the latest engine failure and unhandled Windows exception
+locally when possible. After restarting, look for <strong>Add crash log</strong>.
+Forced termination or power loss may leave no log. No commands, model files or
+memory dumps are attached automatically.</p>
+<p>Remove private information before sharing. <strong>Review on GitHub</strong>
+puts the draft and desktop version in the browser URL, which can appear in
+browser history. For longer drafts, <strong>Copy and open GitHub</strong> puts
+the body on the clipboard. Paste it into the issue with <kbd>Ctrl+V</kbd>.
+Sign in to GitHub, review and submit to create a public issue.</p>
 <p>Engine numbers are shown to 10 significant digits. The tooltip shows the
 exact published value, and <kbd>Ctrl+C</kbd> or <strong>Copy exact
 value</strong> copies it. To show more or fewer digits, use <strong>Edit &gt;
@@ -2629,6 +2655,11 @@ seen it. A tutorial that is running closes first and keeps your step. The help
 card of a control has <strong>Quick guide</strong> and up to three of these
 tutorials.</p>
 <h3 id="learn-play">Do a tutorial</h3>
+<p>Start with <strong>First run in Evolve</strong>. After running the practice
+cube, try holding the right mouse button on Step for 0.8 seconds until the ring
+fills. Press <kbd>F1</kbd> on a focused control for the same help. Look for
+<strong>Quick guide</strong> and <strong>Open manual</strong>. Press
+<kbd>Ctrl+Alt+G</kbd> to search Learn for a problem or symptom.</p>
 <p>Help &gt; Tutorials opens Learn and lists the first tutorials; Open lesson file opens
 your own. Action search (Ctrl+Shift+A) finds every tutorial. A lesson plays in a coach card beside the control it is about: the card
 says which step you are on, what to do and what completes it, a ring marks the

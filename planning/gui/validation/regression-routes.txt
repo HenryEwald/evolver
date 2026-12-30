@@ -183,6 +183,7 @@ crash-capture
 hang-capture
 evolve-start
 about
+github
 viewport-image
 evolve-history
 model-history

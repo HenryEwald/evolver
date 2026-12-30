@@ -6890,3 +6890,19 @@ As built (2026-12-30):
 - The program start reads no tutorial. The first opening of Learn takes 145 ms and a search key at most 10 ms.
 - Limits: `cad` needs the optional CAD import component, and `agent` and `research` need an agent client for some steps.
   Class tools (assign a topic, export results) stay for later.
+
+## D-298 - GitHub updates and public bug reports (2026-12-30)
+
+- Use Windows installers from HenryEwald/evolver releases. The desktop version includes
+  the beta suffix because successive packages share the engine version and installer name.
+  Stable builds skip prereleases. Beta builds can advance to stable.
+- Download automatically with a Help menu opt-out. Require a matching asset URL, size
+  and SHA-256 from GitHub, plus user approval before launching setup on exit. Existing
+  save prompts and the installer remain responsible for shutdown and replacement.
+- GitHub handles sign-in and public submission in the browser. The desktop prepares a
+  reviewable draft and holds no GitHub credentials. D-258 local control reports remain
+  local unless the user chooses to prepare a draft and submits it separately.
+- Use the existing control help catalog for feature and input names. Include only
+  diagnostics the user adds and let them edit those lines. Keep 30 recent events
+  in memory and a bounded snapshot per failure type. Exclude command text, input
+  values and memory dumps. Long reports use an explicit copy and paste step.

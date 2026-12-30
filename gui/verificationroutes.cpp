@@ -1,5 +1,6 @@
 #include "verificationroutes.h"
 #include "about.h"
+#include "github.h"
 #include "engine.h"
 #include "shell.h"
 #include "verify_learnwalk.h"

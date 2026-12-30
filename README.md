@@ -1,10 +1,10 @@
 # Surface Evolver 2.70a — Windows desktop edition
 
-**[Download the Windows beta (64-bit)](https://github.com/HenryEwald/evolver/releases/download/v2.70a-beta.2/SurfaceEvolver-2.70a-win64-setup.exe)**
+**[Download the Windows beta (64-bit)](https://github.com/HenryEwald/evolver/releases/download/v2.70a-beta.3/SurfaceEvolver-2.70a-win64-setup.exe)**
 · [All releases](https://github.com/HenryEwald/evolver/releases)
 
-**Beta 2** is the current installer. It replaces Beta 1 in the same application folder.
-Check the SHA-256 hash in the [beta release notes](https://github.com/HenryEwald/evolver/releases/tag/v2.70a-beta.2)
+**Beta 3** is the current installer. It replaces earlier betas in the same application folder.
+Check the SHA-256 hash in the [beta release notes](https://github.com/HenryEwald/evolver/releases/tag/v2.70a-beta.3)
 before installing it.
 
 Model soap films, liquid bridges and capillary surfaces in tanks and channels.
@@ -27,6 +27,9 @@ You can run the same `.fe` datafiles in the classic command-line program.
 4. Follow the coach through one iteration, then ten more. Watch the cube
    round out as energy falls and volume stays near its target. Open **History**
    to see the commands you ran.
+5. Hold the right mouse button on **Step** for 0.8 seconds or press **F1**
+   with Step focused. Try the quick guide, then practice opening a bug report
+   without submitting it.
 
 The installer also includes the CLI, examples, scripts and HTML manual.
 Look under **Surface Evolver** in the Start menu for the **Desktop user guide**
@@ -35,7 +38,7 @@ from Windows Explorer.
 
 ### Learn
 
-Beta 2 includes **67 tutorials** covering 42 tools, 17 problem types and
+Beta 3 includes **67 tutorials** covering 42 tools, 17 problem types and
 8 troubleshooting guides. Press **Ctrl+Alt+G** to open Learn.
 
 - **Find a lesson** by tool, problem, topic or symptom. Check the estimated
@@ -51,10 +54,24 @@ Beta 2 includes **67 tutorials** covering 42 tools, 17 problem types and
 
 ### Send feedback
 
+Choose **Help > Report a Bug**. Search for a feature, pick a field and describe
+what went wrong. **Optional logs** lets you add, review and edit recent activity,
+the latest recorded crash or system details. Remove private information first.
+Choose **Review on GitHub**. For a long report, choose **Copy and open GitHub**
+and paste the body with **Ctrl+V**. Sign in and submit the public issue in
+your browser. **Report broken** on a help card can preselect the control.
+
 [Open a GitHub issue](https://github.com/HenryEwald/evolver/issues/new) with the release tag,
 Windows version, steps to reproduce, and what you expected and observed.
 For a tutorial issue, include the lesson title and step. For an unexpected
 numerical result, include the commands and a small model you can share.
+
+### Desktop updates
+
+Starting with Beta 3, the desktop checks GitHub Releases daily
+and downloads newer Windows installers automatically. You decide whether to
+run setup on exit. Turn off **Help > Download Updates Automatically** to use
+**Help > Check for Updates** only. Beta 2 and earlier need a manual upgrade.
 
 ## What the desktop app does
 

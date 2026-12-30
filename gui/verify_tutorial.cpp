@@ -354,7 +354,15 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
           "Resume restores the step, completed and assisted record");
     QTest::qWait(300);
     check(int(shell.historyRecords.size()) == beforeResume, "resuming with the practice model still loaded sends nothing");
-    check(click("tutorialContinue") && click("tutorialContinue") && player->session().state() == Tutorial::Session::State::Finished
+    check(click("tutorialContinue") && click("tutorialContinue") && player->session().current()==7,
+          "History and search lead to the control help exercise");
+    for(const auto &term:{"F1","Ctrl+Alt+G","Report a Bug"}) {
+        const auto &session=player->session();
+        check(session.current()>=0 && session.current()<session.lesson().steps.size()
+              && session.lesson().steps.at(session.current()).text.contains(term) && click("tutorialContinue"),
+              QString("the getting started lesson teaches ")+term);
+    }
+    check(player->session().state() == Tutorial::Session::State::Finished
               && label("tutorialIntro").contains("— with a hint"),
           "the Evolve lesson finishes and the recap marks the assisted step (with a hint, D-249)");
     click("tutorialContinue");

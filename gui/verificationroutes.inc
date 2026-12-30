@@ -8,6 +8,7 @@
 {"evolve-history", verifyEvolveHistory, Serial, Cube, Verify},
 {"model-tree", verifyModelTree, Serial, Cube, Verify},
 {"about", verifyAbout, Serial, Cube, Verify},
+{"github", verifyGithub, Serial, Cube, Verify},
 {"pointer", verifyPointer, Serial, Cube, Verify},
 {"viewport-image", verifyViewportImage, Serial, Cube, Verify},
 {"section", verifySection, Parallel, Cube, Verify},

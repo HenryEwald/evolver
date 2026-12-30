@@ -9,6 +9,8 @@
 #include "modelhistory.h"
 #include <QUuid>
 #include "about.h"
+#include "github.h"
+#include "reportlog.h"
 #include "refreshprobe.h"
 #include "appearancedialog.h"
 #include "motionwidgets.h"
@@ -446,6 +448,8 @@ Shell::Shell()
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->show();
     });
+    help->addSeparator();
+    GitHub::addActions(help,this);
     help->addSeparator();
     auto about = help->addAction("About Surface Evolver",this,[this] { showAbout(*this); });
     about->setObjectName("aboutSurfaceEvolverAction");
@@ -1387,6 +1391,7 @@ void Shell::attachEngine(Engine *controller)
         REFRESH_PROBE("engine commandFinished");
         reviewPicture();   // T4 (FIX-091): the boundary published its picture, or none
         traceLifecycle("finished "+outcome);
+        ReportLog::command(outcome=="ok");
         const bool display=!historyPending.isEmpty() &&
             historyRecords.at(historyPending.first()).kind==CommandHistory::Kind::Display;
         const auto settling=historyPending;
@@ -1444,6 +1449,7 @@ void Shell::attachEngine(Engine *controller)
         QTimer::singleShot(0,this,pump);
     };
     engine->diagnostic=[this](const Engine::Diagnostic &item) {
+        ReportLog::diagnostic(item.severity,item.code);
         if(item.severity=="error" && lastErrorDiagnostic.isEmpty()) lastErrorDiagnostic=item.text.trimmed();
         observeCheckpointDiagnostic(item.severity,item.text,item.execution);   // FIX-080
         if(programRunner) programRunner->engineDiagnostic(item);
@@ -1451,6 +1457,8 @@ void Shell::attachEngine(Engine *controller)
         if(editorWorkspace) editorWorkspace->sessionDiagnostic(item.severity,item.code,item.text,item.sourceFile,item.line);
     };
     engine->exited=[this](int code) {
+        if(code && !exitConfirmed && !closingEngine && engine)
+            ReportLog::engineStopped(engine->hasExited()?engine->exitCode():code);
         traceLifecycle("exited "+QString::number(code));
         if(!isVisible()) return; if(closingEngine) close();
     };

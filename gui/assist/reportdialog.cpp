@@ -2,10 +2,12 @@
 // MCP tool issue_record, with session "user".
 #include "assist/reportdialog.h"
 #include "assist/fixledger.h"
+#include "github.h"
 #include "responsive.h"
 #include "theme.h"
 
 #include <QComboBox>
+#include <QCheckBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -22,7 +24,7 @@ QString reportBroken(QWidget *parent, const QString &target, const QString &titl
     dialog.setObjectName("reportBroken");
     dialog.setWindowTitle("Report broken: " + title);
     auto *layout = new QVBoxLayout(&dialog);
-    auto *intro = new QLabel("Recorded in the fix ledger for a later fix. Nothing is sent anywhere.");
+    auto *intro = new QLabel("Record saves this report in the local fix ledger.");
     intro->setWordWrap(true);
     layout->addWidget(intro);
     auto *form = new QFormLayout;
@@ -54,6 +56,9 @@ QString reportBroken(QWidget *parent, const QString &target, const QString &titl
     auto *error = line("reportError", "Error message", "Exact text, if any");
     auto *workaround = line("reportWorkaround", "Workaround", "What you used instead, if anything");
     layout->addLayout(form);
+    auto *share = new QCheckBox("Also prepare a public GitHub issue for review");
+    share->setObjectName("reportGithub");
+    layout->addWidget(share);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     auto *ok = buttons->button(QDialogButtonBox::Ok);
     ok->setText("Record");
@@ -81,6 +86,15 @@ QString reportBroken(QWidget *parent, const QString &target, const QString &titl
     // A route's window is off the desktop; keep the dialog beside it.
     if (parent && parent->window()->x() < -1000) dialog.move(parent->window()->pos() + QPoint(24, 24));
     if (dialog.exec() != QDialog::Accepted) return {};
+    if (share->isChecked()) {
+        QStringList lines{"Control: " + target, "Problem: " + kind->currentText()};
+        if (!tried->text().isEmpty()) lines << "Steps: " + tried->text();
+        lines << "Observed: " + observed->toPlainText();
+        if (!expected->text().isEmpty()) lines << "Expected: " + expected->text();
+        if (!error->text().isEmpty()) lines << "Error: " + error->text();
+        if (!workaround->text().isEmpty()) lines << "Workaround: " + workaround->text();
+        GitHub::report(parent, title + " - " + kind->currentText(), lines.join("\n\n"), target);
+    }
     if (path) *path = ledger.path();
     return id;
 }

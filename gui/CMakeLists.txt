@@ -169,8 +169,11 @@ file(STRINGS "${PROJECT_SOURCE_DIR}/VERSION" EVOLVER_RELEASE_VERSION)
 if(NOT EVOLVER_RELEASE_VERSION MATCHES "^[0-9]+\\.[0-9]+[a-z]?$")
   message(FATAL_ERROR "VERSION must contain a release such as 2.70a")
 endif()
+target_sources(evolver-gui PRIVATE github.cpp bugreport.cpp reportlog.cpp verify_github.cpp)
+# Keep the installer base VERSION separate from the GitHub prerelease tag.
+set(EVOLVER_DESKTOP_SUFFIX "-beta.3")
 set_property(SOURCE main.cpp APPEND PROPERTY COMPILE_DEFINITIONS
-  EVOLVER_RELEASE_VERSION="${EVOLVER_RELEASE_VERSION}")
+  EVOLVER_RELEASE_VERSION="${EVOLVER_RELEASE_VERSION}${EVOLVER_DESKTOP_SUFFIX}")
 target_sources(evolver-gui-unit PRIVATE tests/test_originplanes.cpp)
 target_sources(evolver-gui PRIVATE fluid/originplanes.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/originplanes.cpp)

@@ -6,6 +6,7 @@
 #include "about.h"
 #include "constraintview.h"
 #include "crashguard.h"
+#include "reportlog.h"
 #include "assist/chatqueue.h"
 #include "engine.h"
 #include "install.h"
@@ -384,7 +385,9 @@ int main(int argc, char **argv)
     // pixel or timing assertion depends on an animation; --verify-motion
     // switches to Full inside its own route.
     if (verifying) Motion::lockForVerification(); else Motion::applyPreference();
+    app.setProperty("interactiveStartup",!verifying && !testModeRequested && !testUnattended);
     Shell shell;
+    ReportLog::start(shell);
     // FIX-182, FIX-183: the Design scene, its icons and the Editor hold theme
     // colours, so a system theme change redraws them as the Theme setting does.
     QObject::connect(app.styleHints(),&QStyleHints::colorSchemeChanged,&shell,[&app,&shell]{
