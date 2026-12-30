@@ -1004,6 +1004,7 @@ bool Walk::step(int index, const QJsonObject &entry)
             return false;
         }
     }
+    const QString pressed = card->primaryButton()->text();
     if (on(index)) {
         for (int stop = 1; stop < s.stops.size(); ++stop) {
             press();
@@ -1021,6 +1022,7 @@ bool Walk::step(int index, const QJsonObject &entry)
     const bool moved = last ? session().state() == Tutorial::Session::State::Finished : on(index + 1);
     const bool own = completions.size() == 1 && completions.first() == qMakePair(index, s.complete);
     if (!check(own && moved, name + ": it completes through " + s.complete + (own ? QString() : " (completed: " + by.join(", ") + ")"))) {
+        note(QString("card button: %1 when pressed, %2 now").arg(pressed, card->primaryButton()->text()));
         note("feedback: " + player->feedback());
         return false;
     }

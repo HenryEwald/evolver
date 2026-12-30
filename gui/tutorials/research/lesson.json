@@ -229,7 +229,7 @@
       "workspace": "Design",
       "target": "control:research.researchScoreboard",
       "title": "Have H1 evaluated",
-      "text": "Open the Agent dock and write in the Chat tab: Evaluate target H1 with the evidence on file. Do not run anything. Approve its plan when it shows one, and watch the row H1.",
+      "text": "Open the Agent dock and write in the Chat tab: Evaluate target H1 with the evidence on file. Do not run anything. Approve its plan when it shows one. Then choose Show target here to bring the scoreboard back, and look at the row H1.",
       "manual": {
         "page": "../gui/user-guide.html#research-workspace",
         "label": "User guide: Research projects"

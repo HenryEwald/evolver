@@ -89,8 +89,10 @@ UNIT_SUITE(learnPackage)
         refuse(bytesOf(package({cube, fileItem(path, "x")})), pathProblem(path), QString("path \"%1\"").arg(path));
     u.check(pathProblem("../x").contains("leaves") && pathProblem("C:\\x").contains("drive letter") && pathProblem("con.fe").contains("reserved")
                 && pathProblem("a/console.fe").isEmpty() && pathProblem("my drop 2.fe").isEmpty(), "the reason fits the path");
-    for (const char *path : {"x.exe", "x.fe.bat", "x", "lesson.json", "sub/Lesson.JSON", "x.html"})
+    for (const char *path : {"x.exe", "x.fe.bat", "x", "x.html"})
         refuse(bytesOf(package({cube, fileItem(path, "x")})), "type of file", path);
+    for (const char *path : {"lesson.json", "sub/Lesson.JSON"})
+        refuse(bytesOf(package({cube, fileItem(path, "x")})), "belongs to the tutorial itself", path);
     auto changed = [&](const char *key, const QJsonValue &value) { auto o = cube; o.insert(key, value); return bytesOf(package({o})); };
     refuse(changed("sha256", QString(64, '0')), "checksum", "a wrong checksum");
     refuse(changed("sha256", QJsonValue::Undefined), "checksum", "no checksum");

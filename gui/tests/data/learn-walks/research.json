@@ -119,6 +119,9 @@
           "until": "design:research.status.H1",
           "text": "discrepancy",
           "seconds": 5
+        },
+        {
+          "press": "tutorialCardPrimary"
         }
       ],
       "expect": {
