@@ -1,0 +1,53 @@
+D-297 Task 66, 2026-12-30, claude/learn. Lessons agent and research, route
+learn-walk-agent. Content of the Learn plan is complete.
+
+Content check (suite learnIndex, passes): 67 tutorials in the index, each with the
+level of the plan's appendix, and no topic with a planned entry.
+The user lifted the stop for approval of the content on 2026-12-29 (STATUS.md).
+
+Without an attached agent both lessons stop at their attach step. The text there says
+how to connect one, and the learner's place is kept.
+The route attaches a scripted client to the window through the same pipe and consent
+question as a real agent. No lesson was played with a real AI client.
+
+The walk of research failed step 7 at first: the Agent dock shares a column with the
+scoreboard, so the card offers Show target before Next. The lesson now says so.
+Shared tutorials may now carry .json data files; lesson.json stays reserved.
+The recorded heights of the research project come from engine runs; the references from
+an integration of the exact shape. The recorded runs were not replayed.
+
+Pictures of all steps looked at (dark theme, 150%, 1600 px).
+
+43 suites of the Learn and tutorial list: all pass but learnPackage, which fails two
+checks (FIX-505, open before this task). The full unit target was not run.
+route-inventory.ps1: 0 errors.
+
+Routes at 150%, one attempt each:
+learn-walk-first PASS 1156/1156 155s
+learn-walk-problems PASS 600/600 178s
+learn-walk-evolve PASS 587/587 60s
+learn-walk-design PASS 225/225 23s
+learn-walk-study PASS 170/170 71s
+learn-walk-editor PASS 166/166 27s
+learn-walk-split PASS 471/471 118s
+learn-walk-current PASS 294/294 30s
+learn PASS 317/317 98s
+learn-review PASS 36/36 12s
+learn-own PASS 80/80 13s
+learn-agent PASS 41/41 7s
+learn-maker PASS 984/984 141s
+learn-walk-agent PASS 142/142 18s
+research-ui PASS 30/30 8s
+control-help PASS 60/60 21s
+tutorial PASS 62/62 18s
+tutorial-exercise PASS 64/64 10s
+tutorial-tube PASS 61/61 15s
+tutorial-practice PASS 70/70 9s
+tutorial-author PASS 29/29 8s
+tutorial-coach FAIL 193/194 46s
+    FAIL 123. the line returns when the dialog closes
+tutorial-p5 FAIL 59/60 31s
+    FAIL 48. E* equals the CLI reference (p5-reference.txt) to 1e-9
+The two failures are known and older than this task: FIX-478 (not constant) and FIX-475.
+Not run: 100% scale, light theme, routes outside Learn, tutorials, research-ui and
+control-help.
