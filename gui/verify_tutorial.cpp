@@ -13,6 +13,7 @@
 //      complete their steps; a Step while paused does not.
 //   6. Progress resumes after the lesson is closed and reopened, and a hidden
 //      target is revealed on request.
+#include "help/controllocator.h"
 #include "engine.h"
 #include "commandhistory.h"
 #include "appsettings.h"
@@ -91,6 +92,7 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
     const Tutorial::PresentationScope presentation("panel");
 
     // 1. Help menu.
+    Help::needTutorialActions(&shell);   // the menu fills when it opens
     auto *menu = shell.findChild<QMenu *>("tutorialMenu");
     QStringList entries;
     if (menu) for (auto *a : menu->actions()) if (!a->isSeparator()) entries << a->text();

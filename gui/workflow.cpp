@@ -6,6 +6,7 @@
 // History with the exact command that was sent (GUI_PLAN.md section 3, rule 1).
 // Nothing here computes a model value: energy, counts and the volume residual
 // come from the engine's published snapshot (D-008).
+#include "help/controllocator.h"
 #include "learn/recordstage.h"
 #include "learn/share.h"
 #include "shell.h"
@@ -849,6 +850,7 @@ QWidget *Shell::buildEvolveStartPanel()
     content->addSpacing(8);
     auto lesson=choice("evolveStartTutorial","book-open","Start the tutorial","A guided first run on a practice copy",false);
     connect(lesson,&QPushButton::clicked,this,[this] {
+        Help::needTutorialActions(this);
         findChild<QAction *>("tutorialOpen.evolve-first-run")->trigger();
     });
     content->addSpacing(8);

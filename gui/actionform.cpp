@@ -10,6 +10,7 @@
 #include "actions.h"
 #include "theme.h"
 #include "engine.h"
+#include "help/controllocator.h"
 #include "learn/index.h"
 #include "learn/levelbadge.h"
 #include "shell.h"
@@ -701,6 +702,7 @@ ActionSearch::ActionSearch(Shell *owner,QWidget *parent)
         }
         accept();
         if(id.startsWith("tutorial:")) {
+            Help::needTutorialActions(shell);
             if(auto entry=shell->findChild<QAction *>(id.mid(9))) entry->trigger();
             return;
         }

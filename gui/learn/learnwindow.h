@@ -76,6 +76,7 @@ protected:
 
 private:
     void showPage(const QString &page);
+    void buildPage(int row);
     void showId(const QString &id);
     void fitRail();
     void countRail();
@@ -91,7 +92,8 @@ private:
     QLineEdit *search_ = nullptr;
     QListWidget *rail_ = nullptr;
     QStackedWidget *pages_ = nullptr;
-    HomePage *home_ = nullptr;
+    QList<std::function<void()>> builders_;   // by rail row; empty once the page is built
+    HomePage *home_ = nullptr;   // like the other pages but My tutorials, null until it is built
     QList<CatalogPage *> catalogs_;   // Tools and Problems
     TopicsPage *topics_ = nullptr;
     FixPage *fix_ = nullptr;

@@ -3409,6 +3409,9 @@ switches to the dock.
   (`gui/verify_learnaccess.cpp`) and check names, order, the visible focus, a 1280 x 720 window and reduced motion.
   `EVOLVER_LEARN_ONLY=access` and `EVOLVER_MAKER_ONLY=access` run only that part. New lists and text fields need
   `Theme::frameFocus`; controls made after the window need `Learn::orderTabs` (`gui/learn/taborder.h`).
+  Speed (D-297 Task 68): the start must not call `Learn::bundled()`; route `learn` checks that, the first opening (300 ms)
+  and each search key (50 ms), and `EVOLVER_LEARN_ONLY=speed` runs only that part. A page is built when first shown, and
+  the `tutorialOpen.*` actions when Help > Tutorials opens or by `Help::needTutorialActions`.
   The rail's counts come from `Learn::countOn`; `RailRow` in `learnwindow.cpp` draws it.
 - Tutorials on the open model (D-297): `Player::start(resume, from, RunOn::Own)`
   asks the host for a checkpoint (`Host::saveCheckpoint`, the Checkpoints panel's

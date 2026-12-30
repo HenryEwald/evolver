@@ -75,6 +75,7 @@ const Entry *fixFor(const Index &index, const QString &source, const QString &te
 
 // Every lesson under :/tutorials, built at first use. Problems are logged.
 const Index &bundled();
+bool bundledBuilt();   // whether that use has come
 
 // The main window's action that opens a bundled tutorial, "tutorialOpen." and
 // its file's name, or its folder's when it has one of its own. For the course

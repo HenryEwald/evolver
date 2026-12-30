@@ -133,45 +133,54 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
         note->setWordWrap(true);
         note->setProperty("mutedNote", true);
         column->addWidget(note);
-        const auto scrolled = [column](QWidget *contents) {
+        const auto scrolled = [column](auto *contents) {
             auto scroll = new QScrollArea;
             scroll->setObjectName(contents->objectName() + "Scroll");
             Responsive::makeVerticalScroll(scroll);
             scroll->setFocusPolicy(Qt::NoFocus);   // its cards take the focus, and it follows them
             scroll->setWidget(contents);
             column->addWidget(scroll, 1);
+            return contents;
         };
-        if (page.id == "home") {
-            home_ = new HomePage;
+        // A page is built when it is first shown; together they would delay the
+        // first opening. The shell connects My tutorials before that.
+        std::function<void()> build;
+        if (page.id == "home") build = [this, choose, scrolled] {
+            home_ = scrolled(new HomePage);
             home_->chosen = choose;
             home_->resume = [this](const QString &id) {
                 if (const Entry *entry = bundled().find(id); entry && startLesson) startLesson(*entry, true, {});
             };
             home_->showPage = [this](const QString &to) { showPage(to); };
-            scrolled(home_);
-        } else if (page.id == "topics") {
-            topics_ = new TopicsPage(bundled());
+            home_->refresh();
+        };
+        else if (page.id == "topics") build = [this, choose, scrolled] {
+            topics_ = scrolled(new TopicsPage(bundled()));
             topics_->chosen = choose;
-            scrolled(topics_);
-        } else if (page.id == "fix") {
-            fix_ = new FixPage(bundled());
+            topics_->refresh();
+        };
+        else if (page.id == "fix") build = [this, choose, scrolled] {
+            fix_ = scrolled(new FixPage(bundled()));
             fix_->chosen = choose;
-            scrolled(fix_);
-        } else if (page.id == "mine") {
-            mine_ = new MinePage;
+            fix_->refresh();
+        };
+        else if (page.id == "mine") {
+            mine_ = scrolled(new MinePage);
             mine_->chosen = [this](const Entry &entry) { showEntry(entry); };
-            scrolled(mine_);
-        } else {   // Tools and Problems
-            auto catalog = new CatalogPage(page.id == "tools" ? "tool" : "problem");
+        } else build = [this, choose, column, id = page.id] {   // Tools and Problems
+            auto catalog = new CatalogPage(id == "tools" ? "tool" : "problem");
             catalog->chosen = choose;
             catalog->findControl = [this] { search_->setFocus(); };
             catalogs_ << catalog;
             column->addWidget(catalog, 1);
-        }
+            catalog->refresh();
+        };
+        builders_ << build;
         pages_->addWidget(w);
     }
     connect(rail_, &QListWidget::currentRowChanged, this, [this](int row) {
         if (row < 0) return;
+        buildPage(row);
         pages_->setCurrentIndex(row);
         search_->clear();
         showId({});
@@ -205,7 +214,6 @@ LearnWindow::LearnWindow(QWidget *parent) : QDialog(parent)
     guide_->back = detail_->back;
     guide_->hide();
     side_ = detail_;
-    rail_->setCurrentRow(0);
     connect(&progress(), &Progress::changed, this, [this] { if (isVisible()) refreshPages(); });
     body->addWidget(rail_);
     body->addWidget(pages_, 1);
@@ -248,6 +256,7 @@ void LearnWindow::open(const QString &page, const QString &id)
     if (!page.isEmpty() || !id.isEmpty()) search_->clear();
     else if (!isVisible() && searching()) results_->setText(search_->text());   // an agent may have come or gone
     showPage(wanted);
+    if (rail_->currentRow() < 0) rail_->setCurrentRow(0);   // the first opening
     if (!id.isEmpty() || !wanted.isEmpty()) showId(id);
 
     if (!isVisible() && !placed_) {
@@ -305,6 +314,22 @@ void LearnWindow::keyPressEvent(QKeyEvent *event)
         return;
     }
     QDialog::keyPressEvent(event);
+}
+
+void LearnWindow::buildPage(int row)
+{
+    const auto build = std::exchange(builders_[row], nullptr);
+    if (!build) return;
+    build();
+    // Qt puts the new controls at the end of the window; Tab goes to them from the rail.
+    QList<QWidget *> controls;
+    for (auto w = rail_->nextInFocusChain(); w != rail_; w = w->nextInFocusChain())
+        if (w->focusPolicy() & Qt::TabFocus && !w->focusProxy() && pages_->widget(row)->isAncestorOf(w)) controls << w;
+    QWidget *last = rail_;
+    for (auto w : std::as_const(controls)) {
+        setTabOrder(last, w);
+        last = w;
+    }
 }
 
 void LearnWindow::showPage(const QString &page)
@@ -379,10 +404,11 @@ void LearnWindow::fitDetail()
 
 void LearnWindow::refreshPages()
 {
-    home_->refresh();
+    // Those not built yet refresh when they are.
+    if (home_) home_->refresh();
     for (auto page : std::as_const(catalogs_)) page->refresh();
-    topics_->refresh();
-    fix_->refresh();
+    if (topics_) topics_->refresh();
+    if (fix_) fix_->refresh();
     mine_->refresh();
     countRail();
     if (!details_) return;

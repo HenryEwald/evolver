@@ -27,8 +27,8 @@ public:
     bool handleKey(int key);
     void openCurrent();
 
-    // Loads the manual, a file per event-loop turn, so that the first key need
-    // not wait for it. manual() loads what is left.
+    // Loads the manual, a file per event-loop turn. A search does not wait for
+    // it: its manual rows follow. manual() loads what is left.
     void loadManual(const QString &folder);
     const Ide::ManualIndex &manual();
 
@@ -46,6 +46,7 @@ protected:
 
 private:
     void fill();
+    void addManual();
     bool agentIsHere() const;
 
     Ide::ManualIndex manual_;

@@ -256,6 +256,9 @@ const Entry *fixFor(const Index &index, const QString &source, const QString &te
     return nullptr;
 }
 
+static bool built_ = false;
+bool bundledBuilt() { return built_; }
+
 const Index &bundled()
 {
     static const Index index = [] {
@@ -273,6 +276,7 @@ const Index &bundled()
         QStringList problems;
         auto built = Index::build(lessons, ":/tutorials/topics.json", reader, &problems);
         for (const auto &p : problems) qWarning("Learn: %s", qUtf8Printable(p));
+        built_ = true;
         return built;
     }();
     return index;

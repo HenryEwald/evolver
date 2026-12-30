@@ -28,6 +28,9 @@ Located locate(QWidget *window, const QString &workspace, const QString &catalog
 // The widget an entry describes: an exposed match first, else a hidden or
 // covered one, else null.
 QWidget *findControl(QWidget *window, const Entry &);
+// The actions that open a tutorial, tutorialOpen.*, are made when first needed
+// (D-297 Task 68): with the Help > Tutorials menu, or by this.
+void needTutorialActions(QWidget *window);
 // The actions an entry describes; a menu command may have no widget.
 QList<QAction *> findActions(QWidget *window, const Entry &);
 

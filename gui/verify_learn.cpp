@@ -19,6 +19,7 @@
 #include "learn/learncard.h"
 #include "learn/learndetail.h"
 #include "learn/learnpages.h"
+#include "actions.h"
 #include "learn/learnresults.h"
 #include "learn/learnwindow.h"
 #include "learn/levelbadge.h"
@@ -116,9 +117,16 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     if (!button || !action) { log << "RESULT FAIL\n"; return 1; }
 
     check(!shell.learnWindow, "the window is not built before its first use");
+    check(!Learn::bundledBuilt(), "the start builds no tutorial index");
     shell.input->setFocus();
+    QElapsedTimer opening;
+    opening.start();
     button->click();
     auto *window = shell.learnWindow;
+    if (window) window->repaint();
+    const double firstOpening = double(opening.nsecsElapsed()) / 1e6;
+    log << QString("MEASURED first opening: %1 ms\n").arg(firstOpening, 0, 'f', 1);
+    check(firstOpening < 300, QString("the first opening takes under 300 ms: %1 ms").arg(firstOpening, 0, 'f', 1));
     check(window && window->isVisible() && window->objectName() == "learnWindow" && window->currentPage() == "home",
           "the first opening shows Home");
     if (!window) { log << "RESULT FAIL\n"; return 1; }
@@ -131,6 +139,48 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
           "rail, pages and search are there");
     if (!rail || !stack || !search) { log << "RESULT FAIL\n"; return 1; }
     check(window->focusWidget() == search, "search has the focus");
+    // Typing at once, before the idle time that loads the manual, then on.
+    double longest = 0;
+    QStringList keys;
+    for (const char c : QByteArray("how do i use hessian")) {
+        QElapsedTimer clock;
+        clock.start();
+        QTest::keyClick(search, c);
+        window->repaint();
+        const double took = double(clock.nsecsElapsed()) / 1e6;
+        keys << QString::number(took, 'f', 1);
+        longest = qMax(longest, took);
+    }
+    log << "MEASURED each key, ms: " << keys.join(' ') << '\n';
+    check(longest < 50, QString("each key takes under 50 ms: %1 ms").arg(longest, 0, 'f', 1));
+    check(wait([&] {
+              const auto &matches = window->results()->matches();
+              return !matches.isEmpty() && matches.last().kind == Learn::Match::Manual;
+          }, 5000), "the manual's rows follow without another key: " + QString::number(window->results()->matches().size()));
+    search->clear();
+    if (qEnvironmentVariable("EVOLVER_LEARN_ONLY") == "speed") {
+        double file = 0;   // a key may wait for one file of the manual that is being loaded
+        for (auto manual = Ide::ManualIndex::begin(Actions::documentationRoot()); !manual.complete();) {
+            QElapsedTimer clock;
+            clock.start();
+            manual.loadNext();
+            file = qMax(file, double(clock.nsecsElapsed()) / 1e6);
+        }
+        log << QString("MEASURED slowest manual file: %1 ms\n").arg(file, 0, 'f', 1);
+        for (int row = 1; row < rail->count(); ++row)
+            for (int again = 0; again < 2; ++again) {
+                rail->setCurrentRow(0);
+                window->repaint();
+                QElapsedTimer clock;
+                clock.start();
+                rail->setCurrentRow(row);
+                window->repaint();
+                log << QString("MEASURED page %1, %2 time: %3 ms\n").arg(window->currentPage(), again ? "second" : "first")
+                           .arg(double(clock.nsecsElapsed()) / 1e6, 0, 'f', 1);
+            }
+        log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
+        return passed ? 0 : 1;
+    }
 
     auto escape = [&](const QString &name) {
         QTest::keyClick(window->focusWidget() ? window->focusWidget() : window, Qt::Key_Escape);
@@ -786,6 +836,7 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
     check(!appSettings().value("learn/geometry").toByteArray().isEmpty(), "closing saves learn/geometry");
     {
         Learn::LearnWindow again(&shell);
+        again.open();
         check(again.size() == QSize(1000, 640) && again.currentPage() == "home", "a new window takes the saved size");
     }
     shell.showLearn();
@@ -1127,8 +1178,8 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
             for (const auto &id : topic.lessons) expected << Learn::openActionName(*index.find(id));
     expected << "" << "tutorialOpenFile" << "tutorialValidatePreview" << "tutorialAuthorCatalog";
     if (auto *menu = shell.findChild<QMenu *>("tutorialMenu")) {
+        menu->popup(shell.mapToGlobal(QPoint(200, 60)));   // it fills when it opens
         for (auto *a : menu->actions()) names << a->objectName();
-        menu->popup(shell.mapToGlobal(QPoint(200, 60)));
         QTest::qWait(150);
         menu->grab().save(out.filePath("tutorial-menu.png"));
         menu->hide();

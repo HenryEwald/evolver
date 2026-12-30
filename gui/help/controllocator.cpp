@@ -75,9 +75,15 @@ QWidget *findControl(QWidget *window, const Entry &entry)
     return fallback;
 }
 
+void needTutorialActions(QWidget *window)
+{
+    if (auto *menu = window ? window->findChild<QMenu *>("tutorialMenu") : nullptr) emit menu->aboutToShow();
+}
+
 QList<QAction *> findActions(QWidget *window, const Entry &entry)
 {
     QList<QAction *> list;
+    if (entry.object.startsWith("tutorialOpen.")) needTutorialActions(window);
     if (window)
         for (auto *a : window->findChildren<QAction *>())
             if (matchesAction(a, entry.object)) list << a;

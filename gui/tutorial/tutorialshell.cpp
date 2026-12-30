@@ -280,20 +280,24 @@ void Shell::buildTutorials(QMenu *help)
     learn->setToolTip("All tutorials, by tool, problem and topic");
     connect(learn, &QAction::triggered, this, [this] { showLearn(); });
     menu->addSeparator();
+    auto end = menu->addSeparator();
     // D-297 Task 19: every bundled tutorial has an action, which the action
     // search and the start card use. The menu holds only the Start here topic.
-    const auto &index = Learn::bundled();
-    for (const auto &entry : index.entries()) {
-        auto a = new QAction(entry.title, this);
-        a->setObjectName(Learn::openActionName(entry));
-        a->setToolTip(entry.summary);
-        connect(a, &QAction::triggered, this, [this, path = entry.path] { openTutorial(path); });
-    }
-    for (const auto &topic : index.topics())
-        if (topic.id == "start")
-            for (const auto &id : topic.lessons)
-                if (const auto *entry = index.find(id)) menu->addAction(findChild<QAction *>(Learn::openActionName(*entry)));
-    menu->addSeparator();
+    // Task 68: made when first needed, so that the start does not read the
+    // tutorials. Who needs one before the menu opens calls needTutorialActions().
+    connect(menu, &QMenu::aboutToShow, this, [this, menu, end] {
+        const auto &index = Learn::bundled();
+        for (const auto &entry : index.entries()) {
+            auto a = new QAction(entry.title, this);
+            a->setObjectName(Learn::openActionName(entry));
+            a->setToolTip(entry.summary);
+            connect(a, &QAction::triggered, this, [this, path = entry.path] { openTutorial(path); });
+        }
+        for (const auto &topic : index.topics())
+            if (topic.id == "start")
+                for (const auto &id : topic.lessons)
+                    if (const auto *entry = index.find(id)) menu->insertAction(end, findChild<QAction *>(Learn::openActionName(*entry)));
+    }, Qt::SingleShotConnection);
     auto file = menu->addAction("Open lesson file...");
     file->setObjectName("tutorialOpenFile");
     connect(file, &QAction::triggered, this, [this] {

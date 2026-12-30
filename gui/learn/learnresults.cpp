@@ -10,6 +10,7 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QPainter>
+#include <QScrollBar>
 #include <QStyledItemDelegate>
 #include <QTextLayout>
 #include <QTimer>
@@ -174,7 +175,11 @@ void SearchResults::loadManual(const QString &folder)
 {
     manual_ = Ide::ManualIndex::begin(folder);
     auto turn = new QTimer(this);
-    connect(turn, &QTimer::timeout, this, [this, turn] { if (manual_.loadNext()) turn->deleteLater(); });
+    connect(turn, &QTimer::timeout, this, [this, turn] {
+        if (!manual_.loadNext()) return;
+        turn->deleteLater();
+        if (!text_.isEmpty()) addManual();
+    });
     turn->start(0);
 }
 
@@ -188,8 +193,20 @@ void SearchResults::setText(const QString &text)
 {
     text_ = text.trimmed();
     all_.clear();
-    matches_ = search(text_, bundled(), 100000, &manual());
+    matches_ = search(text_, bundled(), 100000, manual_.complete() ? &manual_ : nullptr);
     fill();
+}
+
+// The manual's section is the last one, so the rows before it stay as they are.
+void SearchResults::addManual()
+{
+    const int row = list_->currentRow(), at = list_->verticalScrollBar()->value();
+    const bool result = row >= 0 && list_->item(row)->data(RowRole).toInt() != Ask;
+    matches_ = search(text_, bundled(), 100000, &manual_);
+    fill();
+    if (!result) return;
+    list_->setCurrentRow(row);
+    list_->verticalScrollBar()->setValue(at);
 }
 
 void SearchResults::fill()
@@ -224,7 +241,7 @@ void SearchResults::fill()
         if (shown < count) add(More, QString("Show all %1").arg(count), "chevron-down")->setData(MatchRole, first + shown);
         first += count;
     }
-    none_->setVisible(matches_.isEmpty());
+    none_->setVisible(matches_.isEmpty() && manual_.complete());
     none_->setText("Nothing in Learn matches \"" + text_.left(80) + "\". Try another word, or choose a page at the left.");
     asks_ = agentIsHere();
     if (asks_) add(Ask, "Ask the agent: \"" + text_.simplified() + "\"", "bot");
