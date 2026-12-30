@@ -6488,3 +6488,1859 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-25 (SE-FIT lesson)
 - Triage: not investigated.
 - Status: open
+
+### FIX-513: Full gravity can write before the quantity array during initialization
+
+- Date: 2026-12-29
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Use a linear 3D soap film without automatic conversion or `-q`. Declare `quantity gravtest energy method full_gravity_method global`.
+- Observed: Model initialization leaves `gravity_quantity_num` at -1 until conversion creates `gravity_quant`. The full gravity initializer writes its modulus through `GEN_QUANT(-1)`, which points before `gen_quant_list`. The ordinary gravity initializer checks the index first.
+- Expected: An explicit quantity must work without an internal gravity slot. Check both the unconverted case and the converted case in FIX-514.
+- Evidence: src/lexinit.c:256,1692-1711, src/lexinit2.c:2430-2443, src/quantity.h:299, src/quantity.c:1517-1525, src/method3.c:540-566
+- Workaround: Avoid `full_gravity_method`. Conversion creates the slot but leaves FIX-514.
+- Session: Codex static review, 2026-12-29
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-514: Full gravity clears its evaluation flag and applies G only to the default quantity
+
+- Date: 2026-12-29
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. With `-q` and G = 3, attach a separate `full_gravity_method` quantity to a positively oriented horizontal triangle of area 1/2 at z = 1 with density difference 2. Inspect that quantity separately from the built-in one.
+- Observed: After the dispatcher sets `Q_DOTHIS`, `full_gravity_init()` executes `mi->flags &= FAKE_IMPLICIT`. This clears `Q_DOTHIS` and `IMPLICIT_INSTANCE`. The element loops skip the instance. The initializer sets G on `gravity_quant` only.
+- Expected: The separate quantity should contribute 3/2 under the formula in doc/quants.htm:1235-1248. Preserve dispatch flags and apply the gravity factor to the requested contribution exactly once.
+- Evidence: src/quantity.h:173,275-284, src/quantity.c:1401-1416,1517-1525,1568-1579,2137-2144,2787-2813, src/method3.c:558-566,602-613
+- Workaround: Use the built-in gravity quantity when the intended scope is the whole model.
+- Session: Codex static review, 2026-12-29
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-515: Naming a `gravity_method` instance changes its density factor
+
+- Date: 2026-12-29
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Compare `quantity gravtest energy method gravity_method global` with `method_instance gravpart method gravity_method global` followed by `quantity gravtest energy method gravpart`. Use unit moduli, projected area 1/2, z = 1 and front minus back density 2.
+- Observed: Only the inline declaration gets `IMPLICIT_INSTANCE`. The gravity callbacks test this flag or `FAKE_IMPLICIT` before reading body densities. The explicit instance therefore uses density 1, giving 1/4 where the inline form gives 1/2.
+- Expected: Both declarations should give 1/2. The two declaration forms in doc/datafile.htm:354-376 describe the same method, whose density difference is specified in doc/quants.htm:1236-1244.
+- Evidence: src/lexinit2.c:925-931,1282-1301, src/quantity.c:599-612, src/method3.c:592-621,701-713,788-800
+- Workaround: Declare `gravity_method` inline when using adjacent body densities.
+- Session: Codex static review, 2026-12-29
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-516: An `info_only` quantity sharing an energy method changes the Newton system
+
+- Date: 2026-12-29
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Attach a global `edge_length` instance to an energy quantity of modulus 1 and an `info_only` quantity of modulus 7. Compare the method contribution on one unit edge with and without the reporting quantity.
+- Observed: The energy attachment selects the instance. `quant_hess_element()` then adds every non-constraint attachment to `coeff`, including `Q_INFO`. The method coefficient becomes 8 in both `fill_grad` and `fill_element_hess`. The ordinary force loop counts only 1.
+- Expected: Both the right-hand side and Hessian should be unchanged. `info_only` quantities only report values under doc/datafile.htm:335. Keep a second energy attachment as a positive control.
+- Evidence: src/lexinit2.c:1282-1289, src/quantity.c:788-800,2016-2025,2536-2546,2623-2634,2713,2787-2814
+- Workaround: Give the reporting quantity a separate instance of the method.
+- Session: Codex static review, 2026-12-29
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-517: Setting a method modulus to zero leaves its previous contribution in the total
+
+- Date: 2026-12-29
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use `method_instance lenpart method edge_length global` in an energy quantity of modulus 1. Evaluate on a single edge of length 2, set `lenpart.modulus := 0`, then request a fresh scalar quantity pass.
+- Observed: The setter changes only the modulus. `calc_quants()` clears `Q_DOTHIS` and skips the value update, but its combination loop still adds the cached `mi->value` of 2. An instance initialized at modulus zero starts with a zero value.
+- Expected: Both paths should yield zero for this term, including after an earlier nonzero evaluation. The instance modulus multiplies the basic value under doc/quants.htm:101-110.
+- Evidence: src/evalmore.c:4814-4833, src/quantity.c:1505-1515,1630-1664,1707-1714,2340-2370
+- Workaround: For a quantity containing just this instance, disable the whole energy quantity with its own modulus.
+- Session: Codex static review, 2026-12-29
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-518: Classic volume projection uses a unit scale for every fixed body
+
+- Date: 2026-12-29
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace `calc_content(Q_FIXED)` with classic volumes, pressure mode off, a body absolute total of 100, volume error 0.001 and target tolerance 0.0001. Check fresh and reused content.
+- Observed: The residual loop advances `bi_id` but reads `get_body_abstotal(b_id)`. The earlier loop has exhausted `b_id`, including on the reuse path. The accessor returns zero for that invalid ID, so the fallback scale is 1. The contribution is 10.
+- Expected: The current body's scale gives 0.1, matching `constraint_excess()` in src/solve.c:290-298. A body of scale 1 should keep its current result.
+- Evidence: src/calcforc.c:718-728,820-831, src/skeleton.h:412-415, src/inline.h:316-317, src/iterate.c:770-781,816-823
+- Workaround: Check each body's actual volume error against its own scale.
+- Session: Codex static review, 2026-12-29
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-519: An exactly satisfied zero quantity can stop projection of another constraint
+
+- Date: 2026-12-29
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Combine a fixed `vertex_scalar_integral` of x on one vertex at x = 0 with target 0 and a second independent fixed quantity whose normalized error exceeds 1. Check the sum after a correction that leaves the first vertex unchanged.
+- Observed: The first term has zero discrepancy and zero absolute total. Both tolerance branches in `calc_content()` divide 0 by 0. With IEEE NaN the sum fails the `diff > 1` continuation test even when the other constraint needs another correction.
+- Expected: A satisfied constraint contributes zero. Use a finite scale for a zero absolute total, as `constraint_excess()` does in src/solve.c:299-305. Check a nonzero target on the same geometry too.
+- Evidence: src/method1.c:140-147, src/quantity.c:1647-1664, src/calcforc.c:834-842, src/iterate.c:816-823
+- Workaround: Inspect individual residuals before accepting a projected state.
+- Session: Codex static review, 2026-12-29
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-520: Method modulus is missing from the scalar constraint error scale
+
+- Date: 2026-12-29
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use a fixed quantity of modulus 1 with a single `edge_length` instance of modulus 10, edge length 2, target 20.001 and tolerance 0.0001. Compare scalar and gradient passes.
+- Observed: The scalar pass scales the instance value but adds its raw absolute total. The gradient and Hessian passes scale both. All give value 20, but the absolute total is 2 versus 20. The same discrepancy therefore counts as 5 versus 0.5 tolerance units.
+- Expected: All passes should use the same scale for the same weighted terms. Moving a positive factor from a sole method to its quantity should preserve the stopping decision when `volconst` is zero.
+- Evidence: src/quantity.c:1585-1586,1634-1635,1661-1662,1701-1702,2343-2344,2368-2369,2927-2928,2952-2953, src/calcforc.c:837-841
+- Workaround: For one method with no offset, put the factor on the quantity.
+- Session: Codex static review, 2026-12-29
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-521: A quantity with `volconst` changes value between scalar and derivative passes
+
+- Date: 2026-12-29
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use a non-torus fixed quantity with one length contribution of 3, quantity modulus 2 and `volconst` 5. Compare the cached quantity value after each pass at identical coordinates.
+- Observed: `calc_quants()` multiplies the entire sum, giving `2*(5+3) = 16`. The gradient and Hessian paths start at 5 and scale only the method term, giving `5+2*3 = 11`. Each path stamps its result as current.
+- Expected: Use the same offset convention throughout. The scalar result of 16 follows the whole-quantity multiplier in doc/datafile.htm:350-352 and the offset in doc/quants.htm:213-222. Check modulus 1 as a control.
+- Evidence: src/quantity.c:1643-1664,1695-1704,2350-2370,2933-2954, src/evalmore.c:767-773
+- Workaround: Keep the quantity modulus at 1 and express the terms and offset in final units.
+- Session: Codex static review, 2026-12-29
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-522: Fixed torus quantities round negative period offsets toward the wrong cell
+
+- Date: 2026-12-29
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace a user-defined fixed `facet_volume` quantity on a unit torus with modulus 1, target 0.8 and signed sum -0.2. Compare a sum of 1.8 for the opposite direction.
+- Observed: All three passes cast `0.5 + offset` to `int`. An offset of -1 becomes `(int)-0.5`, which is 0. The value stays -0.2. An offset of +1 is corrected to 0.8.
+- Expected: Both representatives should yield 0.8. The classic fixed-body adjustment in src/calcforc.c:762-766 uses floor to select the nearest period. This case needs no reversal or change of model order.
+- Evidence: src/quantity.c:135-139,826,1676-1684,2384-2392,2965-2974, doc/quants.htm:1089-1102
+- Workaround: For a known offset, adjust the quantity's `volconst` by one cell volume.
+- Session: Codex static review, 2026-12-29
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-523: Torus normalization compares an unscaled volume with a scaled target
+
+- Date: 2026-12-29
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. On a unit torus, take a fixed `facet_volume` quantity with raw sum 1.25, zero `volconst`, modulus 2 and target 0.5. Both candidate period offsets are positive, isolating this from FIX-522.
+- Observed: The scalar pass computes `(1.25-0.5)/2 = 0.375`, removes no period and then doubles the sum to 2.5. Derivative passes compute `(2.5-0.5)/2 = 1` and return 0.5.
+- Expected: Compare target and value in matching units. All passes should select 0.5, since one period of this weighted quantity is 2. Check the unit-modulus case too.
+- Evidence: src/quantity.c:826,1676-1684,1695-1704,2368-2392,2952-2974, doc/datafile.htm:350-352
+- Workaround: Express the target in unscaled volume units and use quantity modulus 1.
+- Session: Codex static review, 2026-12-29
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-524: The Lagrange string area Hessian loses the torus cell area
+
+- Date: 2026-12-29
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use `edge_area` on a 2D Lagrange string with periods (2,0) and (0,3), no wrap and a straight edge. Compare a nonzero mixed x,y Hessian entry with a finite difference of the gradient. Repeat on a unit cell.
+- Observed: The torus callback multiplies the value and gradient by `web.torusv`. It transforms the second derivatives by the inverse period matrix on both sides without the matching factor. Each nonzero mixed entry is one sixth of the required value in this cell.
+- Expected: The Hessian must differentiate the physical area gradient. The quadratic path includes the factor. A unit cell hides the omission. `edge_area` advertises Lagrange and torus support with Hessians in doc/quants.htm:553-565.
+- Evidence: src/method1.c:1335-1337,1665-1667,1831-1853,1960-2017
+- Workaround: Use the quadratic model if it represents the same curve.
+- Session: Codex static review, 2026-12-29
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-525: The `johndust` gradient pass counts pair energies twice and drops antipodes
+
+- Date: 2026-12-29
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use `quantity jms energy method johndust global` on two unit-sphere vertices a chord length 1 apart. Compare `calc_quants()` with `calc_quant_grads()` at the same positions. Repeat at distance 2.
+- Observed: The value callback visits each pair once. The gradient callback returns a full energy from both ends for distance 1, giving 5*pi/3 instead of 5*pi/6. At distance 2 it skips both returns, giving zero instead of pi/4. The dispatcher sums these returns into the cached quantity.
+- Expected: Both passes should count the energy in doc/quants.htm:2918-2934 once per pair. Preserve both endpoint derivatives when correcting the energy accounting.
+- Evidence: src/method4.c:26-43,54-78, src/quantity.c:306-307,1994-2006,2248-2260,2340-2369
+- Workaround: Use a fresh scalar quantity evaluation for the pair energy.
+- Session: Codex static review, 2026-12-29
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-526: Compound tolerance assignment can create a dump that fails to reload
+
+- Date: 2026-12-29
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. For a user-defined fixed quantity named `lengthsum`, trace `lengthsum.tolerance := 0.125` followed by `lengthsum.tolerance -= 0.125`, then inspect dump and reload. Compare direct assignment of 0.
+- Observed: The setter checks the right operand before applying the operator. Subtracting a positive 0.125 stores zero, whereas direct assignment of zero triggers error 2050. `list_quantity()` emits `tolerance 0`, which the reader rejects with error 2128.
+- Expected: Validate the resulting tolerance before storing it. Keep the previous value on rejection and allow a subtraction that leaves a positive tolerance.
+- Evidence: src/command.yac:920-921, src/evalmore.c:4787-4812, src/dump.c:2678-2679, src/lexinit2.c:1319-1326
+- Workaround: Assign the final positive tolerance directly with `:=` before dumping.
+- Session: Codex static review, 2026-12-29
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-527: Linear `edge_scalar_integral` can produce a nonfinite gradient for a smooth zero contribution
+
+- Date: 2026-12-29
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Apply `edge_scalar_integral` with `scalar_integrand: x^2` to a linear edge with distinct vertices both at the origin. Compare its gradient with the Hessian callback's gradient and the quadratic model.
+- Observed: The first derivative callback divides the weighted integrand times the zero side vector by the zero length. The Hessian callback returns early, and quadratic integration skips zero tangents. FIX-290 changed `q_edge_tension_gradient()` but this separate integral still divides by zero.
+- Expected: The integral is zero and grows at most cubically with endpoint displacement in this example. Its gradient at the origin exists and is zero, even though bare length has no unique direction there.
+- Evidence: src/method1.c:297-303,542-573,592-602,717-725, src/quantity.c:76-77, doc/quants.htm:497-510
+- Workaround: Remove coincident edges before differentiating this integral.
+- Session: Codex static review, 2026-12-29
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-528: `sinh` and `cosh` overflow before their double-precision results exceed range
+
+- Date: 2026-12-29
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Compare literals and a runtime parameter at 710 in `sinh` and `cosh` under double precision. Check the value and derivatives at 709 as a control.
+- Observed: The implementations form `exp(710)` before halving it. That intermediate exceeds the double limit, while both final values are about 1.117e308. Constant folding, scalar execution, derivative evaluation and compiled formulas all use the overflowing intermediate.
+- Expected: Return finite values and derivatives for 710. Compare with a range-safe reference such as `exp(710-log(2))` at this magnitude. FIX-201 covered `tanh` only.
+- Evidence: src/yexparse.c:3380-3403, src/evaltree.c:1862-1868, src/eval_all.c:922-936, src/eval_sec.c:896-919, src/evalfast.c:594-600, doc/syntax.htm:407-410
+- Workaround: For large positive arguments near 710, halve the exponential by subtracting `log(2)` from its exponent before evaluation.
+- Session: Codex static review, 2026-12-29
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-529: `knot_energy` evaluates inverse distance as inverse distance squared at `knot_power = 1`
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use two unit charges at distance 2 with global `knot_energy` and unit moduli. Compare `knot_power` 1 and 2.
+- Observed: At power 1 the half-power is 0.5. Its base-2 logarithm is -1, which selects repeated squaring. The loop runs zero times and leaves the squared distance 4 as the denominator. Both powers give a pair total of 0.5. The derivative callbacks also use this denominator.
+- Expected: The two ordered contributions at power 1 sum to 1. Restrict repeated squaring to nonnegative integer logarithms and check fractional powers against the general power law.
+- Evidence: src/knot1.c:48-76,600-621,637-661,691-708, doc/quants.htm:1966-1985
+- Workaround: Avoid the affected powers of two below 2 until the shortcut is corrected.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-530: The `knot_energy` Hessian callback applies moduli twice to the reported quantity
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use two unit charges one unit apart, `knot_power = 2`, method modulus 1 and energy quantity modulus 3. Compare the quantity value after scalar and full Hessian assembly.
+- Observed: The raw sum is 2. The callback needs the modulus for direct matrix insertion but also multiplies its return value by it. The dispatcher accumulates 6 and applies the quantity modulus again, yielding 18. A nonunit method modulus is also repeated.
+- Expected: Both passes should give 6. Return the unscaled value independently of the coefficient used for the matrix. Keep unit moduli as a control.
+- Evidence: src/knot1.c:685-687,699-715, src/quantity.c:2551-2552,2565-2572,2923-2954, doc/datafile.htm:350-352,430-431
+- Workaround: Recompute the scalar quantity before using the reported value.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-531: A fixed `knot_energy` contributes Newton curvature even at zero pressure
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Attach global `knot_energy` only to a fixed quantity with unit moduli. Use two free unit charges one unit apart at power 2. Compare the coordinate block at pressures 0 and 1, holding the geometry fixed.
+- Observed: The dispatcher forms a coefficient of minus the pressure. `knot_energy_hessian()` inserts its blocks directly using only the two moduli. The insertion helpers use multiplier 1. The resulting pair curvature is independent of pressure, even with one attachment and no `info_only` quantity.
+- Expected: The constraint gradient must remain in the constraint row at pressure 0. Its contribution to the coordinate Hessian must vanish there and have the opposite sign to the energy Hessian at pressure 1.
+- Evidence: src/quantity.c:2536-2552,2623-2647,2713,2787-2814, src/knot1.c:685-687,704-714, src/hessian.c:378-412, doc/datafile.htm:337-341
+- Workaround: Avoid Newton steps with this method as a fixed quantity.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-532: `uniform_knot_energy` gives a nonzero scale derivative for a scale-invariant loop
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use a closed equilateral triangle of side 1 with global `uniform_knot_energy`, unit moduli and `knot_power = 2`. Contract the method gradient with the vertex positions for a uniform dilation.
+- Observed: `get_vertex_length_star()` returns the full sum of incident lengths. The gradient assumes half that sum when differentiating the weights. The distance terms contribute `-2E` under dilation and the length terms restore only `E`. Each star is 2 here, so the scalar sum is 24 and the predicted derivative is -24.
+- Expected: The derivative must be zero. Both the charge product and the squared distance scale quadratically. Check an unequal-sided loop too, keeping the weight convention consistent in both callbacks.
+- Evidence: src/skeleton.c:227-236, src/knot1.c:848-857,871-890,921-944,946-971, doc/quants.htm:1988-2004
+- Workaround: Do not rely on this method's forces for relaxation.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-533: `facet_knot_energy` weights one vertex by length and the other by area
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. On a closed tetrahedral soap film, set `surface_knot_power = 4`. Compare the scalar quantity before and after doubling every coordinate. Leave the adjacent-vertex correction disabled.
+- Observed: The initializer builds `f_sums` from incident edge lengths. The value callback multiplies that sum by incident facet area. Doubling the model multiplies the numerator by 8 and the denominator by 16, halving the energy. The distance gradient instead uses two area weights.
+- Expected: Both charges should be proportional to adjacent area. At distance power 4 the scalar sum should be invariant under uniform scaling. The adjacent-vertex initializer already uses areas at both ends.
+- Evidence: src/knot1.c:1075-1096,1111-1116,1144-1165,1249-1255, src/skeleton.c:227-235,244-262, doc/quants.htm:2114-2119
+- Workaround: Compute the area-weighted pair sum independently.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-534: `facet_knot_energy` and `bi_surface` return twice their scalar values during gradient assembly
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. On a closed tetrahedral film, inspect each method separately with unit moduli. Use a constant integrand of 1 for `bi_surface`. Compare the value accumulated at unchanged coordinates in the scalar and gradient passes.
+- Observed: Both initializers credit both endpoints of each pair. The scalar callbacks return `ti` times the stored sum. Both gradient callbacks return twice that product, and the dispatcher adds the return values directly. The factor persists independently of the weights used in FIX-533.
+- Expected: Each gradient callback should report the same energy as its scalar counterpart. Keep the scaling of the derivative vector separate from the value returned to the dispatcher.
+- Evidence: src/knot1.c:1093-1096,1114-1116,1170-1190,1677-1681,1700-1702,1766-1786, src/quantity.c:2248-2259,2343-2368
+- Workaround: Use a fresh scalar pass for reporting.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-535: Initializing `sphere_knot_energy` can change the exponent of `proj_knot_energy`
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. On a single equilateral facet of side 4 set `knot_power = 2` and `surface_knot_power = 4`. Declare separate global energy quantities for `proj_knot_energy` then `sphere_knot_energy`. Reverse their order and compare the scalar edge quantity.
+- Observed: Both initializers write `exponent_param` and all initializers run before element visits. If the sphere method initializes last, the edge callback reads 4 instead of 2. Even a single facet with no facet pair can change the edge result. The edge midpoint distance is 2 and both squared projection factors are 3/4.
+- Expected: The projected energy must use `knot_power` in either order. Keep the surface parameter index separate. `buck_knot_energy` also reads the shared index at evaluation time.
+- Evidence: src/quantity.c:278-291,1497-1536,2117-2148, src/knot1.c:22-23,56-62,1515,1571, src/knot2.c:9,47,65-70,100, src/knot3.c:9,603-618, doc/quants.htm:2173-2177
+- Workaround: Evaluate the two methods separately or set both exponents equal when that suits the model.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-536: `proj_knot_energy` uses an extra angular factor in its gradient
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use two parallel unit edges along the x axis with midpoints at `(0,0,0)` and `(1,1,0)`. Set `knot_power = 2`. Compare the scalar and gradient callbacks summed over both edges.
+- Observed: Both squared projection factors `b1` and `b2` equal 1/2. The scalar callback uses `b^(power/2)`. The gradient forms the same power and multiplies by `b` again for the energy term. This gives 0.5 instead of 1 overall. The angular derivative also uses `b^(power/2)` where differentiating the power requires `b^(power/2-1)`.
+- Expected: Both callbacks should return a total of 1. Compare the endpoint gradients with differences of the scalar energy for a change in midpoint separation. Both projections stay strictly positive in this case.
+- Evidence: src/knot2.c:62-72,100-101,121-157, src/quantity.c:280-281, doc/quants.htm:2164-2177
+- Workaround: Use the scalar callback for comparisons and avoid optimizing this method with the present gradient.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-537: `proj_knot_energy` drops the whole pair when only one projection vanishes
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use a unit x-directed edge centered at the origin and a unit y-directed edge centered at `(2,0,0)`. Set `knot_power = 2`. Compare with two x-directed edges at the same centers.
+- Observed: The first squared projection is 0 and the second is 1. Either zero causes an early `continue` in the gradient callback, so both ordered visits return zero and supply no force. The scalar callback retains the perpendicular contribution, giving 0.5 overall.
+- Expected: At power 2 the zero term is smooth. Keep the other term and its derivatives. Moving the second center along x gives total energy `2/x^2` and derivative -0.5 at x = 2. Two axial edges should still give zero. Changing the exponent alone in FIX-536 cannot restore the skipped pair.
+- Evidence: src/knot2.c:63-72,109-125,132-157, doc/quants.htm:2167-2177
+- Workaround: Avoid gradient-based steps on this configuration.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-538: `edge_min_knot_energy` uses incorrect projections for parallel segments
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use the `info_only` method on unit edges from `(0,0,0)` to `(1,0,0)` and `(2,1,0)` to `(3,1,0)`. Trace both ordered visits.
+- Observed: With `d` defined as the first tail minus the second, the parallel branch negates the projection onto the second edge. In the first visit `dw = -2` and `vw = 1`, so `(-dw-vw)/ww = 1` accepts the infinite-line distance squared 1. The reverse visit selects the far endpoints and gives 10. The two contributions sum to 1.1.
+- Expected: The nearest endpoints are `(1,0,0)` and `(2,1,0)`. Both squared distances should be 2 and the total should be 1. Check the longer-first branch and overlapping projections too.
+- Evidence: src/knot3.c:201-219,260-285, doc/quants.htm:2287-2307
+- Workaround: Check parallel pairs directly using clamped segment distances.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-539: `edge_min_knot_energy` counts adjacent edges after reversing one edge
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use an `info_only` quantity on a right-angle chain from `(1,0,0)` through the origin to `(0,1,0)`. Reverse only the first edge, preserving the common vertex ID.
+- Observed: The neighbor test excludes head-to-tail matches only. With two tails at the origin, neither comparison matches. The nonparallel branch finds `s = t = 0`, hence `mind = 0`, and divides by that distance. Two heads have the same omission.
+- Expected: Exclude neighbors for all four endpoint matches. This chain has no eligible pair in either orientation. Preserve the distance calculation for nonadjacent edges with distinct vertex IDs.
+- Evidence: src/knot3.c:205-219,222-223,258,283, doc/quants.htm:2287-2304
+- Workaround: Orient the chain consistently before evaluating this quantity.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-540: Two `bi_surface` instances use the last integrand's pair sums
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Declare two active global `bi_surface` energy quantities with unit moduli and constant scalar integrands 1 and 2 on the same tetrahedral film. Compare the two scalar values and reverse declaration order.
+- Observed: `bi_surface_init()` frees and rebuilds one global `bi_sums` array for each instance. The dispatcher finishes initialization for both before visiting vertices. Both callbacks read the same final array, so both values correspond to the last integrand.
+- Expected: The second integral should be twice the first regardless of order. Associate each precomputed array with its own instance and retain it through its final callback.
+- Evidence: src/knot1.c:1632-1656,1676-1684,1697-1702,1765-1766, src/quantity.c:276-277,1497-1536
+- Workaround: Keep only one `bi_surface` instance active per pass.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-541: `bi_surface` reads an uninitialized gradient component in four dimensions
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use `SPACE_DIMENSION 4` and a closed linear film with differing fourth coordinates. Trace a global `bi_surface` scalar integrand `x4^2` through the tree gradient evaluator. Compare `x3^2` in three dimensions.
+- Observed: The callback fills `d` using `SDIM` but asks `eval_all()` for exactly three partials. The evaluator writes only those entries. The subsequent loop consumes `partials[3]` in 4D even though this local array has no initializer.
+- Expected: Request one derivative per coordinate. For each pair the fourth partial of the integrand must be twice the fourth displacement. A constant integrand must have zero displacement derivatives in every dimension.
+- Evidence: src/knot1.c:1740-1761, src/eval_all.c:424-429,1678-1682,1693-1714, src/model.h:46-52, doc/datafile.htm:509-515
+- Workaround: Restrict `bi_surface` gradient calculations to three dimensions pending correction.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-542: `sphere_knot_energy` discards small nonzero angular powers in gradient mode
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use two identically oriented, congruent right triangles in parallel planes one unit apart, one directly above the other. Set `surface_cos_power = 0.00005`. Compare scalar and gradient totals with each other and with power 0.
+- Observed: The separation is normal to both triangles, so `angfac = 2`. The scalar path uses `2^0.00005` while the gradient path treats every exponent of magnitude below 0.0001 as zero. It omits the factor from both the returned energy and the area derivative.
+- Expected: Use the same exponent in both callbacks. The value ratio to the zero-power control should be `2^0.00005` in each pass. Retain the exact zero special case.
+- Evidence: src/knot3.c:618-625,687-706,781-807,810-818, doc/quants.htm:2214-2225
+- Workaround: Avoid nonzero angular powers with magnitude below 0.0001.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-543: The `sphere_knot_energy` example swaps the angular and distance powers
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: wrong-doc
+- Class: documentation
+- Origin: existing
+- Tried: Static inspection only. Compare the manual's formula, default parameters and example with `sphere_knot_energy_init()` and the scalar callback. Trace uniform dilation by 2 with defaults and with the example's explicit declarations.
+- Observed: The manual associates angular power p with `surface_knot_power` and distance power q with `surface_cos_power`. Its example sets them to 1 and 4. The implementation uses `surface_knot_power` for distance (default 4) and `surface_cos_power` for angle (default 1). The posted example therefore scales by 8 under dilation while the default energy is invariant.
+- Expected: The documented defaults and example should reproduce the same conformally invariant case as omitting both declarations. Verify the electrostatic example uses distance power 1 and angular power 0.
+- Evidence: doc/quants.htm:2210-2239, src/knot3.c:603-625,687-706
+- Workaround: Set `surface_knot_power = 4` and `surface_cos_power = 1` for the default case.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-544: `facet_knot_energy_fix` gives the wrong force under uniform dilation
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use the adjacent-vertex correction alone on a closed regular tetrahedron of side 1 with `surface_knot_power = 4` and unit moduli. Contract its gradient with the vertex positions.
+- Observed: The scalar sum E counts both directions of each edge and uses full incident areas. The distance derivative counts one direction per vertex, contributing `-2E` under dilation. The area term uses one third of each facet area derivative (`/6` instead of `/2`) and differentiates only one of the two symmetric weights. It contributes `2E/3`, leaving `-4E/3`.
+- Expected: The correction scales as area squared divided by distance to the fourth power. Its dilation derivative must be zero. Check the correction independently of FIX-533 since its scalar weights already use two areas.
+- Evidence: src/knot1.c:1232-1256,1270-1275,1303-1333,1335-1358, src/skeleton.c:244-262, src/filml.c:84-91,209-212, doc/quants.htm:2131-2144
+- Workaround: Use the correction for scalar comparisons only until the force agrees with its energy.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-545: `atan2` derivatives lose invariance under common scaling of the arguments
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. In double precision differentiate `atan2(argfactor*y,argfactor)` at `y = 1` with a positive runtime parameter `argfactor`. Compare 1, `1e200` and `1e-200` in tree and compiled formulas.
+- Observed: The tree forms the numerator and denominator from unscaled products. At the large scale the first derivative divides infinity by infinity. At the small scale both products underflow to zero. The compiled derivative also forms the unscaled sum of squares before dividing.
+- Expected: All three cases reduce to `atan2(y,1)`. The value is pi/4, the slope is 0.5 and the second derivative is -0.5. Check both derivative orders away from the origin and branch cut.
+- Evidence: src/eval_all.c:797-805, src/eval_sec.c:725-740, src/evalfast.c:874-879, doc/syntax.htm:400-401
+- Workaround: Cancel a common positive scale before passing the arguments to `atan2`.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-546: `acosh` loses a finite slope when its argument squared overflows
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. In double precision trace `acosh(argfactor*x)` with runtime `argfactor = 1e200` at `x = 1`. Compare its first derivative with the same expression at `argfactor = 1e100`.
+- Observed: The scalar formula stays finite. Both tree derivative paths and the compiled derivative form the square of the argument before taking a square root. At `1e200` that square overflows, so the local slope becomes zero and the tree propagates zero through the multiplication.
+- Expected: The derivative is `argfactor/sqrt((argfactor*x)^2-1)`, equivalently `1/sqrt(x^2-(1/argfactor)^2)` for positive `argfactor`. It rounds to 1 in both examples. Check the Hessian against -1 at the larger parameter value too.
+- Evidence: src/evaltree.c:1878-1888, src/eval_all.c:950-956, src/eval_sec.c:943-958, src/evalfast.c:285-286,947-950, doc/syntax.htm:413-416
+- Workaround: For this large-argument example, `log(argfactor) + log(x) + log(2)` is accurate to double precision around x = 1.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-547: `neo_hookean` can terminate Evolver on an unstretched facet
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static inspection only. On a linear unit right triangle with `form_factors = {1,0,1}`, trace `neo_mu = 1` and `neo_lambda = 0.0025` in double precision. Compare with `neo_lambda = 2`.
+- Observed: The deformation determinant is 1. The argument to `LambertW` is `800*exp(800)`, which overflows before the call. The bad-argument branch prints to stderr and calls `exit(1)`. This ends the entire process, including any unsaved session. A collapsed current triangle also reaches this path through division by zero.
+- Expected: For positive r, `W(r*exp(r)) = r`. At rest the energy and gradient should vanish for both parameter sets. Avoid forming the overflowing exponential and handle invalid deformations through a recoverable error, as for nonconvergence.
+- Evidence: src/method5.c:414-450,768-778,810-813, src/include.h:78,463-482, doc/quants.htm:2817-2830
+- Workaround: Avoid this method for large `2*neo_mu/neo_lambda` ratios. Save before steps that could collapse facets.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-548: `SVK_elastic` and `neo_hookean` overwrite each other's material coefficients
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use both global energy methods at unit modulus with `form_factors = {1,0,1}` and current sides `(2,0,0)` and `(0,1,0)`. Set the SVK lambda and mu to 2 and 1, both thermal attributes to zero, and the Neo-Hookean lambda and mu to 4 and 2. Reverse declaration order and compare each quantity with its standalone value.
+- Observed: Both initializers write the same file-scope `lambda_attr` and `mu_attr`. The quantity loop initializes active instances before evaluating facets. When Neo-Hookean initializes last, SVK reads twice its intended coefficients and its energy changes from `27/16` to `27/8`. The gradient and Hessian paths share these lookups.
+- Expected: Each method must read its own named attributes regardless of instance order. Varying only the Neo-Hookean coefficients must leave the SVK result unchanged.
+- Evidence: src/method5.c:27-36,57-62,124-127,159,328-329,352-357,414-415, src/quantity.c:246-249,1497-1529,1568-1579,2142-2143,2811-2812, doc/quants.htm:2797-2799,2822
+- Workaround: Evaluate the two materials in separate models when their coefficients differ.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-549: SVK and Neo-Hookean Hessians repeat one contribution across every column
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Inspect the local Hessian of an unstretched unit right triangle in the xy plane with first side along x, `form_factors = {1,0,1}`, lambda 2, mu 1 and no thermal strain. Use each method alone. Compare the x coordinate of the first side's tip with the z coordinate of the second tip.
+- Observed: Both callbacks sum potential second partials and multiply only by the strain derivative for row `(j,i)`. The column indices `(jj,ii)` appear only on the destination. For SVK the indicated mixed entry is `0.5*(3/4 + 1/4)*2 = 1` while its transpose is 0.
+- Expected: Both entries must be zero because a normal displacement has zero first variation of the Gram matrix here. Contract the potential Hessian with strain derivatives for both coordinates. Check symmetry and zero response to rigid translations against the local gradient.
+- Evidence: src/method5.c:165-178,242-277,456-469,726-741, src/method4.c:1034-1042, doc/quants.htm:2805,2827
+- Workaround: Avoid Newton steps and stability estimates using either method until the matrix agrees with gradient differences.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-550: SVK and Neo-Hookean Hessians exchange the two shear derivatives on unequal reference sides
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use `form_factors = {1,0,4}`, current sides `(1,0,0)` and `(1,2,0)`, lambda 2, mu 1 and zero thermal strain. Inspect the mixed z derivatives of the two side tips. Both first strain variations vanish, isolating this term from FIX-549.
+- Observed: The gradients pair each potential partial with the matching strain component. The geometric Hessian pairs `dpsirdc12` with `ddc21dv` and `dpsirdc21` with `ddc12dv`. For SVK the partials are `1/2` and `1/8`, and the mixed strain derivatives in 12,21 order are `1/4` and 1. The swapped sum gives `17/32` at unit reference area.
+- Expected: Differentiating the gradient gives `(1/2)*(1/4) + (1/8)*1 = 1/4`. Check both methods on unequal reference lengths. Equal orthogonal reference lengths conceal the swap.
+- Evidence: src/method5.c:141-151,181-191,206-216,266-270,436-439,498-501,516-526,730-734
+- Workaround: Use first derivatives only for these materials.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-551: `neo_hookean` reuses the wrong intermediate for one mixed potential derivative
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Take `form_factors = {1,0,1}`, current sides `(1,1,0)` and `(0,1,0)`, `neo_lambda = 2` and `neo_mu = 1`. Compare the two orders of the c12,c22 partial before assembling the vertex Hessian.
+- Observed: Here `detr = LW = tmp2 = 1`. The c22,c12 block computes `s3 = -24` and `s4 = 1/8` but skips `s2 = s3*s4`. It multiplies `s1 = 1/2` by the previous block's `s2 = 1/8`, giving `1/16`. The reverse order gives `-3/2`.
+- Expected: Both orders should give `-3/2` for this smooth potential. Check the intermediate derivatives separately from the coordinate assembly in FIX-549 and FIX-550. A diagonal deformation hides the error because c21 vanishes.
+- Evidence: src/method5.c:436-447,629-638,691-702,704-713,738-741
+- Workaround: Avoid `neo_hookean` Hessians for sheared facets.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-552: `SVK_elastic` rounds a small positive strain energy to zero
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. In double precision take `form_factors = {1,0,1}`, sides `(1,0,2^-14)` and `(0,1,0)`, lambda and mu both 1 and thermal attributes zero. Compare with zero displacement and with `2^-10`.
+- Observed: With `d = 2^-28`, c11 is exactly `1+d` and c22 is 1. Squaring c11 rounds away `d^2` before the expanded energy subtracts the constant and linear terms. Both elastic terms reduce to zero even though the gradient retains the strain.
+- Expected: The scalar formula simplifies to `d^2/6` for this facet. This positive value is representable. Evaluate the polynomial in deviations from the identity and compare the energy change with the gradient near rest.
+- Evidence: src/method5.c:139-159,181-191, src/include.h:78, src/CMakeLists.txt:19-24, doc/quants.htm:2787-2795
+- Workaround: For this case compute the energy from the squared change of the first Gram entry.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-553: Reversing a linear facet creates strain by leaving its reference metric in the old vertex order
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Start with a linear soap-film facet ordered `(0,0,0)`, `(1,0,0)`, `(0,1,0)`, `form_factors = {1,0,1}`, `poisson_ratio = 0` and global unit `linear_elastic`. Trace `reverse_orientation facet[1]` twice and compare the elastic quantity after each reversal.
+- Observed: The first reversal anchors the facet at the inverse of its first edge, exchanging the first two vertices. The current Gram entries become `{1,1,2}`. The reference entries remain `{1,0,1}`, so the elastic energy changes from 0 to `3/16` without any vertex motion. The second reversal restores the old basis.
+- Expected: Reorientation should preserve energy. Transform the reference metric into the new side basis or flag the need to rebuild it. This occurs on a linear facet without bodies, periods or higher-order control points.
+- Evidence: src/modify.c:3451-3466,3486-3489, src/utility.c:2990-3009, src/quantity.c:3481-3501, src/method4.c:919-944, doc/commands.htm:2527-2534, doc/quants.htm:2545-2547
+- Workaround: Recompute `form_factors` from stored reference coordinates in the new vertex order before evolving. See `fe/mylarcube.fe:122-141`.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-554: A collapsed reference edge suppresses the elasticity error in only one vertex order
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use a nondegenerate physical triangle in five dimensions. Give its vertices reference coordinates `(0,0)`, `(0,0)`, `(1,0)` in the last two slots. Compare gradient and Hessian requests before and after cycling the vertex list once, for `linear_elastic_B` and `relaxed_elastic` separately.
+- Observed: Both methods return zero in every mode when the first reference side has squared length zero. Cycling the same triangle makes the first reference side nonzero. The determinant check then raises error 2158 or 2162 for the same zero reference area.
+- Expected: Apply the same invalid-reference policy in every cyclic order. In derivative modes the zero first side should reach the same recoverable error as other singular reference triangles. Preserve the scalar initialization path.
+- Evidence: src/method4.c:1190-1221,1605-1638, doc/quants.htm:2642-2645,2727-2730
+- Workaround: Check the area of every reference triangle before requesting derivatives. Repair coincident reference points.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-555: `stress_integral` divides by zero on a thin facet with a nonzero normal
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. In double precision use a unit-density linear facet with sides `(1,0,0)` and `(1,2^-30,0)`. Request `stress_integral` component 11 in `info_only` mode. Compare with a triangle of the same area whose second side is `(0,2^-30,0)`.
+- Observed: Facet setup supplies the cross product `(0,0,2^-30)`. The method recomputes area from the Gram determinant. The second squared length `1 + 2^-60` rounds to 1, so the determinant becomes zero and the x component of the unit normal becomes `0/0`. Multiplication by the computed area cannot recover the integral.
+- Expected: The normal points along z in both examples. Component 11 is therefore the area `2^-31`. Use the available cross product to compute area and handle a truly zero normal before normalization.
+- Evidence: src/quantity.c:149-150,3496-3505, src/method3.c:1173-1186,1220-1222, doc/quants.htm:2938-2949
+- Workaround: Compute the component from the cross product directly for very thin facets.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-556: The manual promises automatic `form_factors` initialization for methods that require an explicit attribute
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: wrong-doc
+- Class: documentation
+- Origin: existing
+- Tried: Static inspection only. Compare the manual examples for `linear_elastic`, `relaxed_elastic_A` and `dirichlet_elastic` with their initializers. Declare `poisson_ratio` where required and omit `form_factors` only.
+- Observed: The manual says Evolver creates the attribute and adopts the initial shape. The initializers call `find_attribute` and raise recoverable errors 2152, 2166 and 4152 respectively when the attribute is absent. A declaration alone also leaves the reference metric unspecified.
+- Expected: Each example should describe how to declare and populate the three reference Gram entries before taking derivatives. The bundled `mylarcube.fe` shows both steps.
+- Evidence: doc/quants.htm:2544-2559,2680-2685,2704-2706,2766-2778, src/method4.c:873-883,2076-2088, src/method5.c:1258-1264, fe/mylarcube.fe:56-69,122-141
+- Workaround: Declare `define facet attribute form_factors real[3]` and initialize it from the unstrained sides.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-557: The `dirichlet_elastic` manual predicts quartic scaling for a quadratic energy
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: wrong-doc
+- Class: documentation
+- Origin: existing
+- Tried: Static inspection only. Use `form_factors = {1,0,1}` and dilate a unit right triangle by 2 while keeping the reference fixed. Compare the manual's density with `dirichlet_elastic_all()`.
+- Observed: The manual defines `C = FQ` from Gram matrices and gives `Tr(C C^T)`. Here `C = 4I`, so that density is 32. The implementation uses `c11 + c22`, giving density 8. With reference area `1/2`, the respective energies are 16 and 4.
+- Expected: Document the implemented density `Tr(FQ)` with these definitions. The facet energy should scale by 4 under this dilation. At unit scale both expressions agree, concealing the discrepancy.
+- Evidence: doc/quants.htm:2755-2768, src/method5.c:1294-1315,1330-1335
+- Workaround: Use `reference_area * Tr(FQ)` for analytical comparisons.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-558: The `stress_integral` example selects an unsupported component and always returns zero
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: wrong-doc
+- Class: documentation
+- Origin: existing
+- Tried: Static inspection only. Trace the manual's `scalar_integrand: 3` on a unit-density right triangle with unit legs in the xy plane. Compare with selectors 11 and 40.
+- Observed: The component switch has no case 3. Its default leaves the initialized result at zero for every regular facet, so the example cannot distinguish zero stress from an unsupported selector.
+- Expected: Use a supported selector and describe what it measures. On this triangle 11 gives `1/2` and 40 gives the trace `1`. The numerical problem in FIX-555 is absent on this geometry.
+- Evidence: doc/quants.htm:2938-2954, src/method3.c:1164-1170,1182-1204,1217-1222
+- Workaround: Use `scalar_integrand: 11` for the xx component or `scalar_integrand: 40` for the trace.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-559: The `relaxed_elastic` manual describes energy contributions as strain eigenvalues
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: wrong-doc
+- Class: documentation
+- Origin: existing
+- Tried: Static inspection only. Compare the five-dimensional example with the `relaxed_elastic1` and `relaxed_elastic2` callbacks. Use unit orthogonal reference sides, physical sides `(2,0,0)` and `(0,1/2,0)`, zero Poisson ratio and unit weight.
+- Observed: The manual directs readers to the `_A` methods for lower and higher eigenvalues. Those methods require a separate reference metric. The five-dimensional callbacks select the one-stress or two-stress branch and return weighted energies. Here the internal eigenvalues are 3 and `-3/4`, but the two outputs are `9/16` and 0.
+- Expected: Document `relaxed_elastic1` and `relaxed_elastic2` as contributions whose sum equals `relaxed_elastic`. Distinguish the `_A` family that reads `form_factors`. Check a biaxially stretched facet where only the second contribution is nonzero.
+- Evidence: doc/quants.htm:2680-2692,2727-2750, src/method4.c:1648-1677,1964-1967,2004-2015,2080-2088,2170-2184, fe/relaxed.fe:4-11
+- Workaround: Use the two non-`_A` methods for the five-dimensional energy split. Compute principal strains from the strain matrix separately.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-560: Classic Klein strings ignore edge tension when computing forces
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace a linear `KLEIN_METRIC` string from `(0,0)` to `(1/2,0)` with tension 3, gravity off and metric conversion off. Compare the classic force with the default quantity gradient.
+- Observed: `edge_energy_l` multiplies the length by 3. `edge_force_l` takes the unscaled negative gradient from `klein_length_grad` and skips the density multiplication. The head gets x force `-4/3`, the same as for tension 1.
+- Expected: The energy is `3*atanh(x)` at head position x. Its negative derivative at `1/2` is `-4`. The default `klein_length` gradient includes this factor.
+- Evidence: src/stringl.c:45-65,122-142,160-178, src/klein.c:89-104,217-246, src/lexinit2.c:2241-2245,2260-2263
+- Workaround: Use the default named quantity for the tension gradient. Check the raw force before any mobility or area normalization.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-561: Two exterior endpoints can pass the Klein disk check
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Compare the `klein_length` method on `(2,0)` and `(-2,0)` with the same first endpoint and the origin.
+- Observed: `coshKleinLength` checks the product of the two disk factors. Two negative factors give `(-3)*(-3) = 9`. The resulting ratio `5/3` clears the lower bound and gives a finite length `log(3)`. With only one exterior point the code raises error 2087.
+- Expected: Require each squared radius to be strictly below 1, as specified for `klein_length`. Reject the two exterior points even when the quotient exceeds 1.
+- Evidence: doc/quants.htm:916-925, doc/model.htm:356-363, src/klein.c:38-61,203-210
+- Workaround: Check each vertex radius before evaluating the method.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-562: Klein length collapses a valid short edge to zero in double precision
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace the edge from `(0,0)` to `(2^-30,0)` in the default double build, and compare its length and gradient with a radial segment.
+- Observed: Subtracting `2^-60` from 1 rounds to 1. The computed hyperbolic cosine is exactly 1, so the length is zero. The gradient discriminant also vanishes and the method takes warning 3359.
+- Expected: The length is `atanh(2^-30)`, about `9.313225746e-10`, with head derivative near 1. Preserve the small separation when forming the discriminant and distance. Keep a distinct check for coincident endpoints.
+- Evidence: doc/model.htm:356-363, src/klein.c:25-30,48-60,67-73,89-104,230-246
+- Workaround: Use the radial formula for this comparison. Avoid treating a zero result as proof that the vertices coincide.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-563: Converting a Klein model to quadratic measures only the first half of each edge
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace the model change on a linear `KLEIN_METRIC` string with unit tension from the origin to `(1/2,0)`. Keep its generated midpoint on the straight segment.
+- Observed: The change converts to named quantities. Edge setup stores tail, midpoint and head in slots 0, 1 and 2. Both Klein callbacks use slots 0 and 1. The energy becomes `atanh(1/4)` and the head receives no derivative. The method registration has no model guard.
+- Expected: The manual limits `klein_length` to linear models. Refuse the incompatible order before changing the mesh, or support all control points and preserve the straight length `atanh(1/2)`.
+- Evidence: doc/quants.htm:916-925, src/model.c:721-725,749-758,809-812, src/lexinit2.c:2260-2263, src/quantity.c:97-100,3340-3346, src/klein.c:203-208,217-245
+- Workaround: Keep Klein strings linear and refine the mesh for additional resolution.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-564: A metric facet includes gravity in energy and skips it in the classic force
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Compare a classic linear film with `CONFORMAL_METRIC 1` against the same Euclidean film. Use a front body of density 1, no back body, gravity 1 and an upward unit right triangle at `z = 1`.
+- Observed: The metric energy branch rejoins before the gravity integral. The force branch jumps to `end_euclidean` after the gravity derivatives. The facet contributes `1/4` to gravitational energy and zero gravitational force.
+- Expected: Translating the triangle vertically gives gravitational energy `z^2/4`. The three z forces should sum to `-1/2` at unit height, as in the Euclidean branch. Check gravity off as a control.
+- Evidence: src/filml.c:76-82,108-130,187-200,265-305, doc/model.htm:341-353
+- Workaround: Omit the identity metric for this case.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-565: Quantity workers share a writable metric tensor across different facets
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static inspection only. Trace two simultaneous `metric_facet_area` evaluations on a large converted film with `METRIC` equal to `diag(1+x^2,1,1)`. Compare translated triangles at different x positions with serial assembly.
+- Observed: The quantity loop has per-thread `q_info`, but `metric` and `metric_partial` are process globals allocated once by the reader. A second worker can replace the first worker's `g11` before the tangent contraction, or its partials before gradient assembly. A coordinate-only metric need not trigger the nested-pass exclusion.
+- Expected: Keep tensor values and derivatives local to the worker or serialize these callbacks. Scalar energy, gradients and Hessian should match serial assembly for a spatially varying metric.
+- Evidence: src/variable.c:1507-1508, src/lexinit.c:857-875, src/lexinit2.c:2365-2369, src/runs.c:185-188,215-229, src/quantity.c:1376-1412,1539-1541,2182-2186,2844-2851, src/metric.c:587-644
+- Workaround: Use serial evaluation for named general-metric quantities.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-566: A second metric area quantity adds its area to the model total again
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace a converted linear film with an identity `METRIC`, one unit right triangle and an extra global `metric_facet_area` energy of modulus 2. Compare the total area with the default method alone.
+- Observed: Conversion supplies one `metric_facet_area` instance. Each call to `metric_area_all` adds the unweighted area whenever `quantities_only_flag` is set. Both instances add `1/2`, giving total area 1 even though there is only one triangle.
+- Expected: Only the default geometry calculation should publish the area, as in the ordinary tension method. Total area should remain `1/2` while the two energies sum to `3/2`.
+- Evidence: src/lexinit2.c:2365-2377,2484, src/metric.c:713-724, src/method2.c:80-85, src/calcforc.c:158-165,320-329
+- Workaround: Read the unit-density default area quantity separately from the extra energy.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-567: A negative tangent determinant silently removes a facet after metric conversion
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace a unit xy right triangle under `METRIC` equal to `diag(1,-1,1)` with and without `-q`. Compare a genuine zero-area triangle under the identity metric.
+- Observed: The classical integration path raises error 2170 for determinant `-1`. The named metric method uses `if ( det <= 0.0 ) continue` at every integration point and reports zero contribution for the invalid tensor.
+- Expected: Report the invalid metric consistently. Separate negative determinants from a zero determinant caused by a degenerate element so an invalid model cannot appear to have minimized area.
+- Evidence: src/metric.c:305-318,621-630,713-724, src/lexinit2.c:2365-2369
+- Workaround: Check positive definiteness over the model domain before conversion.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-568: A dump omits an enabled `metric_conversion` setting
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Trace `metric_conversion on`, dump and reload on a model without a metric. Inspect the flag only. No evolution is needed.
+- Observed: The command sets the flag to 1. The writer emits only the off state and `reset_web` sets the flag to 0, so the reloaded state is off in both cases.
+- Expected: Round-trip the enabled and disabled states. This concerns serialization even on a model with no metric. The known iteration problem with the flag enabled is separate.
+- Evidence: doc/toggle.htm:729-736, src/evalmore.c:2908-2912, src/dump.c:1774-1778,2397, src/lexinit.c:398, src/bridge.c:414-422
+- Workaround: Record the setting separately. Leave it off for evolution with a metric because of the known iteration issue.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-569: The lower `lens` cap gives three times the energy of the upper cap
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Compare unit-density right triangles with unit legs in the xy plane and opposite orientations under `WULFF "lens"`.
+- Observed: The interior branch subtracts `0.5` from the normalized z component on both caps. Normals `+z` and `-z` select heights `0.5` and `-1.5`. The respective energies are `1/4` and `3/4`. The lower branch also fails to meet the rim at height zero.
+- Expected: The documented lens has two caps of thickness `1/2`. Reflecting the normal should reflect the support point and preserve energy `1/4`. Check continuity at `nx^2 + ny^2 = 3*nz^2` on the lower cap.
+- Evidence: doc/datafile.htm:998-1004, doc/energies.htm:185-193, src/wulff.c:171-196,242-245, src/filml.c:95-101
+- Workaround: Use an explicit symmetric set of support vectors for a polyhedral approximation.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-570: A collapsed facet produces a nonfinite `lens` energy
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace a lens facet with distinct collinear vertices `(0,0,0)`, `(1,0,0)` and `(2,0,0)`. Compare the same facet under `hemisphere`.
+- Observed: The cross product is zero. The strict interior test fails, so the rim branch divides both horizontal components by zero. The subsequent dot product can produce NaN even in the scalar pass. The classic force routine's small-area check does not protect this evaluation.
+- Expected: The maximum dot product with a zero vector is zero. Return finite zero energy and handle the undefined support direction explicitly before normalizing. Check a nonzero horizontal normal still selects the rim.
+- Evidence: doc/energies.htm:185-193, src/wulff.c:145-162,178-195,241-245,267-278, src/filml.c:95-101,214-235
+- Workaround: Remove zero-area facets before evaluating the lens.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-571: Loading a shorter Wulff file can retain support vectors from the preceding model
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Trace two successive loads in one process. Use rows `0 0 -1` and `0 0 5` in the first file, then only `0 0 1` in the second. Compare the second model's upward unit right triangle with a fresh load.
+- Observed: End of file breaks only the component loop. The row loop reaches `MAXWULFF` and publishes all 100 slots. Reset clears the count but the global vector table retains row two. The second model can select height 5 and return `5/2` instead of `1/2`.
+- Expected: Count only complete vectors read from the current file. The second energy should always be `1/2`. Reject an incomplete row and handle an empty file explicitly.
+- Evidence: src/wulff.c:87-103,123-135, src/extern.h:1486-1487, src/variable.c:749, src/lexinit.c:355, src/filml.c:95-101
+- Workaround: Start a fresh process for each file. This avoids inherited rows, though the reader still counts unused slots.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-572: The Wulff reader consumes vectors beyond the documented blank-line terminator
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Use a fresh process and a file with `0 0 1`, a blank line, then `0 0 7`. Compare an upward unit right triangle with the file truncated at the blank line.
+- Observed: Numeric `fscanf` skips whitespace across lines. The reader consumes the second vector and selects height 7. The scalar energy becomes `7/2` even if the file contains no stale rows.
+- Expected: The first blank line ends the specification according to the datafile manual. The energy should be `1/2`. Reading a line at a time should also keep a short row from borrowing components from the next row.
+- Evidence: doc/datafile.htm:992-997, src/wulff.c:87-102,128-135, src/filml.c:95-101
+- Workaround: Remove all data after the first blank line before loading the file.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-573: Wulff filenames starting with `lens` or `hemisphere` select a built-in shape
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Trace `WULFF "lens-test.wlf"` with a file containing `0 0 2` and compare the same file named `test.wlf` on an upward unit right triangle.
+- Observed: `strncmp` checks only four characters for `lens` and ten for `hemisphere`. A match returns before `path_open`. The first filename selects the built-in lens and gives `1/4` instead of the file's energy 1. A missing file with this prefix also bypasses the file error.
+- Expected: Reserve the complete documented special names and the existing `hemi` alias. Resolve longer names as paths and report a missing file normally.
+- Evidence: doc/datafile.htm:989-1004, src/wulff.c:63-85,178-188,242-245
+- Workaround: Rename files so their paths start with neither reserved prefix.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-574: Changing a classic Wulff film to quadratic silently replaces crystalline energy with ordinary area
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Start with an upward unit right triangle of unit tension, no gravity and `WULFF "lens"` in classic mode. Follow `M 2` with all generated midpoints on their original edges.
+- Observed: The linear calculation gives `1/4`. The conversion switches to `facet_energy_q`, which integrates the norm of the cross product and returns `1/2` without consulting the Wulff shape. The linear-only guard is in the named method initializer, outside this path.
+- Expected: Apply the linear restriction before changing the classic mesh, consistent with error 2859, or preserve the crystalline integrand through conversion. The unchanged planar patch should retain energy `1/4`.
+- Evidence: src/command.yac:584, src/evalmore.c:4435-4440, src/model.c:692-731,809-820, src/filml.c:95-101, src/filmq.c:167-181,192-212, src/wulff.c:208-221
+- Workaround: Keep the crystalline film linear and use mesh refinement.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-575: Classic Wulff films report crystalline energy as geometric `total_area`
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace the area and energy of an upward xy unit right triangle with unit tension and `WULFF "lens"` in classic linear mode. Compare `facet[1].area` with `total_area`.
+- Observed: The facet cache receives geometric area `1/2`. The Wulff branch replaces `energy` with the support integral `1/4` before the same variable is added to the area total. The triangle is unchanged.
+- Expected: The manual distinguishes area from direction-dependent energy. The total area should equal the facet area `1/2`, while the energy remains `1/4`. Check that changing tension affects energy alone.
+- Evidence: doc/syntax.htm:1480-1487, doc/energies.htm:185-195, src/filml.c:84-113, src/evalmore.c:5450-5452
+- Workaround: Sum geometric facet areas separately in classic linear mode.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-576: Converted metric and Wulff models can report zero total measure with positive energy
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace `-q` on a linear unit right triangle of unit tension with `CONFORMAL_METRIC 4`, then compare a `KLEIN_METRIC` string from the origin to `(1/2,0)` and an upward `lens` triangle.
+- Observed: `calc_energy` clears both measures and skips classic geometry. The selected scalar, Klein and Wulff value callbacks return energy without publishing the default measure. For the conformal triangle energy is 2, but `total_area` and the reported Euclidean measure remain zero. The Klein string likewise loses `total_length`.
+- Expected: Publish the default measure once, independently of tension or extra quantities. The conformal triangle has metric area 2 and Euclidean area `1/2`. The Klein length is `atanh(1/2)`. A converted lens triangle still has geometric area `1/2`.
+- Evidence: doc/syntax.htm:1480-1491, src/calcforc.c:158-174,320-329, src/lexinit2.c:2260-2282,2338-2364,2484, src/method2.c:78-87,371-394, src/klein.c:203-211,254-284, src/wulff.c:228-246, src/command.c:980-990
+- Workaround: Compute the measure independently. For the unit-tension conformal and Klein examples the default energy gives the metric measure.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-577: Reading an edge length after metric conversion can return a stale cached value
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use a linear string with `CONFORMAL_METRIC 4` and unit tension. In quantities mode compare `edge[1].length` before and after moving the head from x = 1 to x = 2 with the tail at the origin.
+- Observed: `get_edge_length` returns the stored field. `calc_edge` calls `instance_attribute` and discards the result. The default `edge_scalar_integral` returns the integral without setting that field. The same omission occurs in `klein_length_method`. An old length can survive the coordinate change.
+- Expected: Refresh the per-edge geometric length on each read. The lengths here are 2 and 4. Repeat with tension 3 to check the cache excludes tension. This read path is independent of the global sum in FIX-576.
+- Evidence: src/evaltree.c:2117-2122, src/skeleton.c:884-889, src/utility.c:1313-1335, src/quantity.c:1884-1893, src/lexinit2.c:2260-2282, src/method1.c:267-271,517-532, src/klein.c:203-211
+- Workaround: For this constant metric use twice the Euclidean endpoint distance. For general linear metric strings read the length before conversion in classic mode.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-578: `metric_edge_length` can evaluate without preparing an edge tangent
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace an unconverted linear string with an identity `METRIC`, one horizontal edge of length 2 and `quantity probe energy method metric_edge_length global` as its only named method. Compare with a second active method requesting `NEED_SIDE`.
+- Observed: The registration requests `NEED_GAUSS` alone. Edge setup only writes the tangent under `NEED_SIDE`, yet `metric_area_all` reads it for every determinant. With newly zeroed side storage the determinant is zero and the method contributes nothing. Another active method can mask the missing setup.
+- Expected: Request the tangent explicitly. The probe should give 2 independently of other active methods. Compare the probe value separately from the classic tension energy.
+- Evidence: src/quantity.c:121-124,1088-1091,1217-1228,1381-1412,3212-3214,3314-3320, src/matrix.c:107-111, src/metric.c:581-585,621-630
+- Workaround: For the identity tensor use `edge_length`.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-579: On a soap film `metric_edge_length` integrates an edge as a two-dimensional facet
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace a horizontal length-2 edge of a linear soap film in an identity `METRIC`. Supply `NEED_SIDE` through an active `edge_length` method. Use fresh side storage and no wing methods.
+- Observed: The shared metric callback checks the element type for density but uses `web.dimension`, facet quadrature and `web.simplex_factorial` for geometry. It forms a two-row Gram matrix from the edge's one tangent. With a zero second row it skips every point. In quantities mode it also selects the facet cache for this edge.
+- Expected: Use edge dimension, edge quadrature and the edge cache for an edge, or explicitly reject this combination. Supplying the missing flag from FIX-578 alone still cannot give length 2 on the film.
+- Evidence: src/quantity.c:121-124,3212-3214,3314-3320, src/metric.c:506-513,544-549,563-576,581-585,621-630,713-719, src/model.c:936-947,1025-1027
+- Workaround: Use `edge_length` for the identity tensor or a one-dimensional `edge_general_integral` for a general tensor.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-580: `quarter_turn` composition loses whole vertical periods
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Take `quarter_turn_period = 1` and a single positive z generator `w = 4096`. Trace `wrap_compose(w,wrap_inverse(w))` and the reversed order.
+- Observed: The inverse has z field 31, decoded as `-1`. The composition routine replaces that signed second exponent by its residue 3 before computing the vertical sum. It returns `4 << 12` instead of zero. Reversing the arguments gives zero.
+- Expected: Keep the full signed exponent for translation and use the residue only for rotation. Both orders must return identity. Also check composing identity with four positive periods retains all four.
+- Evidence: doc/model.htm:722-736, src/extern.h:2110-2115, src/evaltree.c:1797-1806, src/quotient.c:718-730,765-790,794-825, src/check.c:1225-1242
+- Workaround: Check composed wraps by tracking signed vertical translations separately. Avoid relying on automatic closure for these cases.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-581: `quarter_turn` force transformation writes into the input and leaves its result unset
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace the pullback of gradient `(1,2,3)` across wrap 4096 through the named quantity gradient loop. Use separate input and result arrays.
+- Observed: The caller passes `wforce` as the second argument and the computed gradient as the third. `quarter_turn_form_pullback` assigns every component of the third argument from the second. It overwrites the gradient and the caller then consumes an uninitialized result.
+- Expected: For the point rotation `(x,y,z)` to `(-y,x,z+period)`, the transpose Jacobian gives `(2,-1,3)`. Write it to `xform`, preserve `yform`, and verify all four rotation residues including a pure translation.
+- Evidence: src/registry.c:35-39,147-149, src/quotient.c:725-744,829-854, src/quantity.c:2007-2015,2271-2281,2574-2603
+- Workaround: Use an explicitly expanded patch for force comparisons. Scalar wrap checks alone cannot validate gradients.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-582: `cubocta` composition places a reflection on the wrong axis after a permutation
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace `wrap_compose(1,8)` on `(1,2,3)`. Wrap 1 changes the x sign and wrap 8 cycles coordinates. Compare sequential application in the order specified by `quotient.c`.
+- Observed: `pgcube_compose` permutes the second sign mask by the inverse first permutation. It returns 9, which changes the original x sign before cycling and yields `(3,-1,2)`. The same routine supplies the point group part of `cubelat`.
+- Expected: Apply wrap 8 first to get `(3,1,2)`, then wrap 1 to get `(-3,1,2)`. The encoded result is 12. Check the composed action against sequential action for both orders and a point with unequal coordinates.
+- Evidence: src/quotient.c:21-30,300-303,324-340,390-403,527-537, src/registry.c:137-140, doc/model.htm:653-664
+- Workaround: For this pair use the explicit combined code 12. Avoid mixed reflection and permutation paths that require further automatic composition.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-583: `dodecahedron` leaves a generator followed by its inverse encoded as a nonzero wrap
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static inspection only. Trace a triangular facet with successive wrap codes 1, 129 and 0. Code 1 is the single generator 0 and `dodec_inverse(1)` encodes generator 16 as 129.
+- Observed: The short-word branch simply concatenates generators, giving code 130 with two generators. Inverse cancellation is only attempted above five generators. The facet check compares the result to literal zero and can issue warning 2000 for this closed path.
+- Expected: Reduce inverse pairs before testing identity. Both compositions with the inverse should close without warning. Retain a distinct unmatched-generator case that still fails the check.
+- Evidence: src/dodecGroup.c:19-27,217-267,271-284,327-347, src/check.c:1219-1243, doc/syntax.htm:464-474
+- Workaround: Cancel adjacent inverse pairs when preparing group words. Inspect the actual word before interpreting a closure warning.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-584: Hyperbolic quantity gradients evaluate the wrap Jacobian at the transformed vertex
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace a linear edge under `genus2` with head at the origin and wrap 16, the single generator with start 0 and stop 1. Follow the wrapped head through quantity setup and gradient assembly.
+- Observed: Setup replaces the head pointer by its image. Assembly passes that image as `x` to the pullback. The hyperbolic callback transforms `x` again to construct its Jacobian. The same argument mismatch affects `dodecahedron`. Constant rotation matrices conceal it.
+- Expected: Use the Jacobian at the stored vertex. For the axial map `F(x)=(x+t)/(1+t*x)` the derivative at the origin is `1-t^2`. Evaluating it at the image t incorrectly divides this by `(1+t^2)^2`. Compare head forces with coordinate differences at the original vertex.
+- Evidence: src/quantity.c:3200-3211,2007-2015,2271-2281, src/khyp.c:43-50,62-66,162-175,217-227,318-336, src/dodecGroup.c:376-391, src/registry.c:129-132
+- Workaround: Check the scalar energy at nearby stored coordinates before relying on the analytic gradient.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-585: The symmetry Hessian transformation omits second derivatives of nonlinear wraps
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Consider a `genus2` string without `KLEIN_METRIC`, using ordinary length so the method supplies a Hessian. Put the head at the origin, use axial wrap 16 and place the tail on the axis to the left of the wrapped image.
+- Observed: The assembly transforms each Hessian block on the left and right by first derivatives only. Along the axis the unwrapped Euclidean length is locally linear in the transformed head, so its axial Hessian is zero. This transformation keeps it zero even with a correct Jacobian evaluation point.
+- Expected: For `F(x)=(x+t)/(1+t*x)` the stored-coordinate length has second derivative `F''(0)=-2*t*(1-t^2)`. Include the gradient times the second derivative of the wrap, or decline unsupported nonlinear Hessians. Affine rotations need no extra term.
+- Evidence: doc/model.htm:545-551, src/khyp.c:162-175,217-227,318-336, src/quantity.c:47-50,2574-2606,2631-2634, src/hessian.c:252-276
+- Workaround: Avoid Newton and stability results for nonlinear wraps until this contribution is available.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-586: A zero `rotation_order` reaches integer remainder by zero
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static inspection only. Inspect the CLI path for `symmetry_group "rotate"` with `parameter rotation_order = 0` and a nonzero wrap. Compare a fractional order of `0.5` and the default order 4.
+- Observed: `new_rot_order` casts the parameter to an integer without checking its range. Both inputs give zero, which enters the trigonometric denominators and then the `% rotorder` expression in `stdwrap`. The odd-order check for `flip_rotate` also misses zero.
+- Expected: Reject an invalid cyclic group order before constructing the matrix or reducing a wrap. Validate changes to an existing parameter as well as its initial value. Preserve the default fourfold group.
+- Evidence: doc/model.htm:607-627,629-636, src/quotient.c:54-57,87-113,141-147,174-180,245-249
+- Workaround: Specify a positive integer order and an even order for `flip_rotate`.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-587: `wrap_vertex` assumes every vertex has an incident edge
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static inspection only. Trace `wrap_vertex(1,1)` on a linear unit torus with a valid isolated vertex 1 and a connected pair elsewhere. Compare the same call on the connected vertex.
+- Observed: After translating the coordinates, the command enters a `do` loop with the result of `get_vertex_edge`. An isolated vertex has no valid first edge. The first iteration still requests its wrap and updates it before checking any link.
+- Expected: Transform the isolated point and skip the empty adjacency list, or reject it before mutating coordinates. Preserve the graph lock balance. The ordinary adjacency walk should still update all incident wraps.
+- Evidence: doc/commands.htm:3118-3125, src/evalmore.c:2869-2877, src/utility.c:4452-4482, src/skeleton.c:475-490, src/inline.h:156-169,289-294, src/skeleton.h:535
+- Workaround: Limit `wrap_vertex` to vertices with incident edges until the empty case is handled.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-588: The `xyz` manual gives the wrong group and wrap encoding
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: wrong-doc
+- Class: documentation
+- Origin: existing
+- Tried: Static inspection only. Compare the `xyz` and `cubocta` interpretations of code 3 on `(1,2,3)`. The two sign changes give an orientation-preserving cube rotation.
+- Observed: The manual says `xyz` uses the orientation-preserving subgroup with the same representation. Its implementation reduces the integer modulo 3, so code 3 acts as identity. The cube encoding gives `(-1,-2,3)`. Only the three cyclic permutations occur in `xyz`.
+- Expected: Document the order-three subgroup, with code 1 taking `(x,y,z)` to `(z,x,y)` and code 2 giving the reverse cycle. Identify `cubocta` for the full signed permutation encoding.
+- Evidence: doc/model.htm:652-669, src/registry.c:133-138, src/quotient.c:324-340,572-601
+- Workaround: Use `cubocta` when the model needs signed permutations.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-589: The screw symmetry manual understates the default translation by a factor of four
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: wrong-doc
+- Class: documentation
+- Origin: existing
+- Tried: Static inspection only. Trace wrap 1 with `symmetry_group "screw_symmetry"` and neither optional parameter declared. Compare the manual, the desktop parameter catalog and the engine initializer.
+- Observed: The manual specifies a default height of 1. The initializer creates `screw_height` with `LIFT = 4.0`, and the catalog also gives 4. The default angle is zero, so the image of `(1,0,0)` is `(1,0,4)`.
+- Expected: Document the implemented default 4 and retain the distinction between degrees and translation units. Setting `screw_height = 1` explicitly should give `(1,0,1)`.
+- Evidence: doc/model.htm:709-720, src/quotient.c:638-669, gui/authoring/symmetrycatalog.cpp:32-35
+- Workaround: Set `screw_height` explicitly in the datafile.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-590: String curvature can use the outgoing neighbor twice when the outgoing edge is listed first
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. At a right-angle corner use a unit incoming edge and a unit outgoing edge. Insert the outgoing edge first so it anchors the center vertex. Trace `sqcurve2_string` with `h_zero = 0`, then exchange the two edge records.
+- Observed: `q_vertex_setup` stores neighbor 1 before sorting the edges into incoming and outgoing order. On a swap it updates the edge IDs alone, then assigns neighbor 2 from the outgoing edge. Both side vectors now point to the same vertex. Their cross product is zero.
+- Expected: Build the neighbor IDs after ordering the edges. The squared signed curvature contribution is 1 in either listing order. Check that both distinct neighbors receive their derivatives.
+- Evidence: src/inline.h:210-238,289-302, src/utility.c:3907-3929, src/quantity.c:3015-3044, src/sqcurve2.c:1641-1659
+- Workaround: On an open chain, list the consistently oriented edges in traversal order so the incoming edge is inserted first.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-591: Wrapped string curvature gradients miss the transformation back to the stored neighbor
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use `sqcurve_string_marked` on a corner with two marked edges. Under `central_symmetry` give one neighbor wrap 1 and the other wrap 0. Choose a right angle with unit sides and inspect the first vertex pass.
+- Observed: Vertex setup transforms the coordinates of both marked and ordinary neighbors but never records their wraps in the corresponding slots. Gradient assembly tests those slots before applying the pullback. With zeroed storage the reflected neighbor receives the gradient in the image coordinates.
+- Expected: Store each neighbor's wrap together with its coordinates. Central inversion has derivative `-I`, so the reflected neighbor's nonzero gradient must change sign. A translation-only example cannot reveal the omission.
+- Evidence: src/quantity.h:36, src/quantity.c:1078-1091,2007-2015,3035-3044,3071-3080,3153-3154, src/quotient.c:609-630, src/sqcurve2.c:1451-1469
+- Workaround: Use an explicit reflected copy to check forces before reducing the model by symmetry.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-592: Combining marked and ordinary string curvature builds an inconsistent neighbor list
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static inspection only. Attach `sqcurve_string` and `sqcurve_string_marked` as active energies at the same valence-two corner. Mark both edges and insert the incoming one first. Compare with evaluating each method separately.
+- Observed: The shared setup combines both flags. The ordinary block leaves `vcount = 3`. The marked block restarts its index at 1 but increments that count twice to 5. It then reads entries 3 and 4 even though the local marked-edge list only populated entries 1 and 2.
+- Expected: Keep the two neighbor layouts consistent or prepare separate method data. With matching marked and ordinary pairs, each callback should get the same three valid vertices and retain its standalone energy and force.
+- Evidence: src/quantity.c:155-158,1217-1228,1381-1411,1948-1967,3012-3045,3047-3081
+- Workaround: Evaluate the two methods separately. Avoid requesting both layouts on the same vertex in one pass.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-593: A straight string can generate a nonfinite curvature force for power 1.5
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use `parameter_1 1.5` on a straight two-edge chain with unit segments, incoming edge first. Compare `sqcurve_string` and the version with both edges marked.
+- Observed: The scalar returns zero. The gradient sets `hh` and energy to zero but continues to `pow(hh,power/2-1)`, which is `pow(0,-0.25)`. The remaining angle derivative is zero and multiplication can produce NaN.
+- Expected: For powers strictly between 1 and 2 the energy near zero turn scales as `abs(turn)^power`, with derivative zero at straightness. Handle the zero limit separately and distinguish the nondifferentiable power-1 case.
+- Evidence: doc/quants.htm:768-775,844-849, src/sqcurve2.c:1121-1135,1170-1198,1439-1468
+- Workaround: Use power 2 if compatible with the model, or exclude exactly straight vertices from this fractional-power evaluation.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-594: `sqcurve2_string` accepts a spatial string despite using a planar derivative
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static inspection only. Trace initialization and the gradient loop for a three-coordinate linear string corner with two nonparallel unit edges.
+- Observed: The initializer checks only model order. The scalar uses the xy determinant, while the derivative loop runs to `SDIM` and uses `side[1-k][1-i]`. At coordinate index 2 this is not a valid planar component.
+- Expected: Enforce the documented ambient dimension 2 before evaluation. Retain the intrinsic-curvature calculation on a planar right angle and give a clear diagnostic for spatial strings.
+- Evidence: doc/quants.htm:791-806, src/sqcurve2.c:1596-1623,1643-1657,1683-1705
+- Workaround: Use this signed-curvature method only in two coordinates. For unsigned spatial bending consider `sqcurve_string`.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-595: The manual gives obsolete energies for three string curvature methods
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: wrong-doc
+- Class: documentation
+- Origin: existing
+- Tried: Static inspection only. Compare a unit right-angle corner at power 2 with the formulas for `sqcurve_string`, `sqcurve_string_marked` and `sqcurve3_string`. Supply the same two distinct neighbors to each.
+- Observed: The first two formulas give 2, and the third gives 4. All three implementations give `7/3` because they use an additional quadratic term in `a = 1-cos(t)`. The third also averages reciprocal lengths.
+- Expected: Document `(2*a+a^2/3)/L` for the ordinary and marked versions, with `L=(s1+s2)/2`, and `(2*a+a^2/3)*(1/s1+1/s2)/2` for the third. Include unequal lengths to distinguish the weights.
+- Evidence: doc/quants.htm:763-775,814-825,834-849, src/sqcurve2.c:1124-1135,1377-1388,1767-1778
+- Workaround: Use the implemented expressions for numerical reference values.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-596: The `sqcurve2_string` example declares an unused attribute and omits the length weight
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: wrong-doc
+- Class: documentation
+- Origin: existing
+- Tried: Static inspection only. Read the example declaration and follow the intrinsic-curvature lookup. Compare a right angle with both lengths 2 and no global `h_zero`.
+- Observed: The example declares `intrinsic_curvature`, while the lookup reads `h_zero` only. The formula also stops at the squared residual. With the default zero offset the stated formula gives `1/4`, while the callback weights it by 2 and returns `1/2`.
+- Expected: Use `define vertex attribute h_zero real` and describe `L*(sin(t)/L-h_zero)^2` with signed turning convention and `L=(s1+s2)/2`. A nonzero attribute should change the result.
+- Evidence: doc/quants.htm:791-811, src/sqcurve.c:34-60, src/sqcurve2.c:1620-1623,1647-1659,1691-1697
+- Workaround: Use `h_zero` and multiply the squared residual by the mean adjacent length.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-597: The Hessian availability check accepts unsupported string curvature powers
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static inspection only. Compare the manual's power-3 `sqcurve_string` example with the Hessian preflight and actual callback. Also inspect the marked variant and a power-2 control.
+- Observed: `quant_hessian_refusal` skips any method with a non-null, non-placeholder Hessian callback. Both string callbacks then reject powers other than 2 with errors 1763 and 1762, respectively. A valid interior corner suffices.
+- Expected: Check the effective power, including the instance override and `curvature_power` fallback, before declaring the Hessian available. Qualify the manual's Hessian support and preserve power-2 behavior.
+- Evidence: doc/quants.htm:772-788,848-855, src/solve.c:1353-1365, src/quantity.c:155-158,3757-3780, src/sqcurve.c:601-610, src/sqcurve2.c:1228-1236,1513-1521
+- Workaround: Use first-order evolution for other powers.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-598: `ddd_gamma_sq` discards periodic images for every method sharing its edge setup
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace a three-dimensional linear string across a unit x period. Place four successive vertices at x = `0.7, 0.9, 0.1, 0.3`, with a positive x wrap on the middle edge. Activate both `ddd_gamma_sq` and `edge_length` there.
+- Observed: Initial setup places the head at 1.1. The `NEED_STRING_STAR` block replaces all four coordinates with their stored values and recomputes the central side as `-0.8`. The neighboring sides remain `+0.2`. The shared length callback therefore sees length `0.8` and the third derivative sees an artificial turn.
+- Expected: Place the whole chain in a common image, composing the wrap of the central edge with that of the next edge. Length should remain `0.2` and the straight equally spaced chain should have zero third derivative up to roundoff.
+- Evidence: src/quantity.c:47-48,319-320,1381-1412,3202-3214,3297-3319, src/method1.c:258-275, src/quantblk.c:78-79, src/method4.c:449-465, doc/quants.htm:2272-2283
+- Workaround: Use explicitly unwrapped coordinates for local comparisons.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-599: The `ddd_gamma_sq` manual identifies the wrong element for local application
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: wrong-doc
+- Class: documentation
+- Origin: existing
+- Tried: Static inspection only. Compare the element listed in the manual with the method registry and its four-point construction. Consider applying the method only to the middle segment of a chain.
+- Observed: The manual lists a vertex method. The registry declares an edge method, and the callback weights the squared derivative by the central edge length. The global example hides the difference.
+- Expected: Document edge attachment, the two adjacent segments and the central length weight. Show a local application to an interior edge.
+- Evidence: doc/quants.htm:2272-2284, src/quantity.c:319-320,3297-3312, src/method4.c:438-465
+- Workaround: Attach the quantity to the central edge or use the global declaration.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-600: `sq_torsion` measures its outgoing segment in a different periodic image from its head
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use a marked chain with central edge from `(0.9,0,0)` to `(0.1,0.1,0)` across a unit x period. Put the next vertex at `(0.2,0.1,0.1)` with no additional wrap and the previous vertex at `(0.9,-0.1,0)`.
+- Observed: The central head is unwrapped to `(1.1,0.1,0)`. The marked neighbor at that end receives only its own edge wrap. Subtraction gives `(-0.9,0,0.1)` for the outgoing vector, which changes its cross product with the central tangent.
+- Expected: Compose the central and adjacent wraps for the far neighbor. Its coordinate in the shared image is `(1.2,0.1,0.1)` and the vector is `(0.1,0,0.1)`. Compare the torsion energy with that of the explicit unwrapped chain.
+- Evidence: src/quantity.c:321-322,3204-3214,3269-3285, src/knot2.c:397-414,457-493
+- Workaround: Place the marked triple in one explicit image.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-601: `sq_torsion` divides by zero for a right-angle twist with nonzero segment lengths
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use three consecutive oriented unit segments along x, y and z. Mark the chain and evaluate the method on the middle segment. Both osculating planes are well defined.
+- Observed: The normalized triple product is 1 and the scalar energy is `pi^2/4`. The gradient differentiates `asin` using `1/sqrt(1-1)` even though the derivative of the normalized triple product vanishes there. This can introduce nonfinite force components.
+- Expected: The principal-angle energy has a cusp at this configuration. Define a one-sided or explicit diagnostic policy before division. Compare both nearby twists and preserve their finite scalar values.
+- Evidence: src/knot2.c:397-410,475-496,537-550
+- Workaround: Avoid starting exactly at a right-angle twist when using this method for gradients.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-602: `sq_torsion` accepts a mark from the wrong element type
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Compare the initializer with a scalar integer `sq_torsion_mark` declared on vertices only and with the intended declaration on edges.
+- Observed: `find_extra` searches all element types. The initializer checks only a positive slot number, ignoring `eltype`, while edge setup reads that number as an edge integer. An unrelated edge attribute at the same index can determine the chosen neighbors.
+- Expected: Resolve and validate the scalar integer mark on edges before selecting neighbors. Report a misplaced mark at initialization. This lookup is independent of the `h_zero` validation in FIX-277.
+- Evidence: src/knot2.c:412-414,426-442, src/skeleton.c:1540-1554, src/quantity.c:3244-3250,3271-3277, src/sqcurve2.c:1328-1334
+- Workaround: Declare `define edge attribute sq_torsion_mark integer` and avoid reusing the name on other element types.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-603: A dump loses `parameter_2` and changes which edges enter marked curvature
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Trace a `sqcurve_string_marked` instance with `parameter_2 1` at a junction with three nonzero `sqcurve_string_mark` values 1, 1 and 2. Compare the saved method specification with its input.
+- Observed: The reader stores the second parameter and marks it present in `flags2`. `dump_method_specs` prints only the first parameter. Without the mask the reloaded callback selects all three edges and can report error 5798 instead of using the original pair.
+- Expected: Preserve the second parameter on both named and inline instances. The selected pair and curvature should be unchanged on reload. Also check an unmasked instance retains its original behavior.
+- Evidence: src/lexinit2.c:1000-1011, src/quantity.h:286-288, src/dump.c:959-983,2649-2658,2688-2695, src/sqcurve2.c:1355-1372,1412-1429
+- Workaround: Restore `parameter_2` in the saved method specification before loading the file.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-604: A dump checks the wrong flag field for `calculate_in_3d`
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Trace a `star_sq_mean_curvature` method instance with `calculate_in_3d` on a linear film in four-dimensional space. Choose a vertex whose incident sides have nonzero fourth components.
+- Observed: The reader sets `mi->flags2` and the curvature evaluator tests that field to select three coordinates. The writer tests `mi->flags` instead. With the low bit of that independent field clear the saved declaration loses the switch, so the restored dot products include coordinate four.
+- Expected: Read the same flag field during serialization and evaluation. Compare saved specifications with the option on and off, then compare curvature on the same nonplanar star.
+- Evidence: src/lexinit2.c:1012-1015, src/quantity.h:274-288, src/dump.c:959-968,2708-2716, src/sqcurve3.c:153,191-197
+- Workaround: Check and restore `calculate_in_3d` in the saved instance before reload.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-605: `sq_torsion` ignores the second parameter when selecting marked edges
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace an instance with `parameter_2 1` at a junction where the central edge and intended continuation carry bit 1 and a branch carries only bit 2. Inspect selection before any dump.
+- Observed: The initializer comment specifies bit selection. Edge setup counts every nonzero `sq_torsion_mark` and requires exactly one other marked edge at each endpoint. It rejects the branch with error 6589 or 6590 before the callback can filter it. The callback also tests only for nonzero marks.
+- Expected: Select the two matching neighbors under the instance mask, or explicitly reject unsupported masks. Compare with an unmasked instance where both branches really are eligible. This failure occurs on the original declaration independently of FIX-603.
+- Evidence: src/lexinit2.c:1006-1011, src/knot2.c:420-442,457-473, src/quantity.c:3238-3295, src/sqcurve2.c:1355-1368
+- Workaround: Mark only one chain at a time and clear all other branch marks.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-606: A runtime phase assignment bypasses the phase table's range check
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Compare the reader and the `set` command for a soap-film body assigned phase 3 with a phase file declaring a maximum of 2. Follow the corresponding string facet path.
+- Observed: The datafile reader checks bounds and reports 1198 or 1168. Both command handlers cast and store the value directly, then request recalculation. The density routines use the stored label as a table index even though only rows and columns 0 through 2 exist.
+- Expected: Validate the requested phase against the active table before changing the element. A rejected edit should preserve the old phase and tensions. Check that both 0 and the declared maximum remain valid.
+- Evidence: src/lexinit.c:3372-3376,3807-3811, src/lexinit2.c:1968-1972, src/evalmore.c:1035-1043,1563-1571, src/command.c:47-59, src/utility.c:3655-3674
+- Workaround: Keep phase assignments within the declared range and verify them before applying a batch.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-607: A facet phase assignment without a phase slot can change the facet constraint count
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Inspect a soap-film facet with a level-set constraint and no phase file. Compare reading its `phase` attribute and setting it to zero with reading the constraint list.
+- Observed: `F_PHASE_ATTR` resets to 0, the index of `F_CONSTR_LIST_ATTR`. After the constraint list expands, its data count is nonzero. The phase accessors treat that as evidence of a phase slot and read or write the first integer, which is the constraint count. The command path lacks the datafile's representation check.
+- Expected: Require an active phase declaration on the proper element type before accessing the phase slot. An unsupported phase operation should leave every constraint membership intact. This example uses a value within the normal phase range.
+- Evidence: src/storage.c:1121-1122,1151-1152, src/skeleton.h:200,462,526-528,605-609, src/skeleton.c:2122-2145, src/lexinit.c:3361-3367, src/evaltree.c:2251-2264, src/evalmore.c:1035-1042,1563-1570
+- Workaround: Use facet phases only on strings with a phase file. Use body phases for soap films.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-608: A missing phase count can inherit the previous file's phase range
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Compare a fresh load of a phase file with a nonnumeric first line and row `1 2 0.5` against a load after a valid file declaring two phases.
+- Observed: The reader ignores the return from `fscanf` into global `phasemax`. Reset clears `phase_flag` but leaves the previous maximum. A failed conversion therefore leaves 0 in a fresh process or 2 in the second case. The same row fails the range check in one case and fits the table in the other.
+- Expected: Require a valid count on the first line before creating the table. Report a missing or invalid header consistently, independently of the prior model.
+- Evidence: doc/datafile.htm:1019-1027, src/variable.c:760-763, src/lexinit.c:397,1056-1065, src/lexinit2.c:1968-1997
+- Workaround: Put a valid integer count on the first line of every phase file.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-609: The `FLOAT128` phase reader treats comments as tension records
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Compare the double and `FLOAT128` branches for a file with header `2`, row `0 1 2.5` and comment `note 1 9`.
+- Observed: The double branch requires three successful conversions. The `FLOAT128` branch splits on whitespace and uses `atoi` on `note`, yielding 0. It stores 9 for both `(0,1)` and `(1,0)`, replacing the explicit tension 2.5.
+- Expected: Ignore lines that do not start with a numeric phase pair, as documented. Both precision modes should keep tension 2.5 for this pair and the default 1 for unspecified pairs.
+- Evidence: doc/datafile.htm:1021-1027, src/lexinit2.c:1970-1997
+- Workaround: Remove comment lines from phase files used by the `FLOAT128` build.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-610: Phase-based film edge popping depends on the orientation of the coordinate axes
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace an eligible wedge on a free edge with four incident films. Use unit tensions, adjacent unit normals `(0,1,0)` and `(0,0,1)` and proposed interface tension 1. Compare the same wedge after rotating the first normal to positive x.
+- Observed: `pop_one_edge` repeats the x component for every coordinate and sums the signed component without squaring it. The resulting score before subtracting interface tension is 0 in the first frame and `sqrt(3)` in the rotated frame. A negative x sum also reaches `sqrt`.
+- Expected: The magnitude of the vector sum is `sqrt(2)` in both frames. Use all components and a squared norm, as the analogous string calculation does. The preferred physical split should survive rigid rotation.
+- Evidence: src/popfilm.c:216-237,315-353, src/verpopst.c:670-692
+- Workaround: Do not use the phase-based split ranking as a rotation-invariant stability test.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-611: Film edge popping can repeatedly inspect one incompatible wedge and miss all eligible pairs
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static inspection only. Consider a 3D edge with four unconstrained facets and one fixed facet. Anchor the facet ring at the free facet immediately before the fixed one. Compare the same cyclic ring starting at a free-free pair.
+- Observed: The initial count admits the edge because four facets have full freedom. In the wedge scan `next_fdegfree < 3` triggers `continue` before `fe = next_fe`. The counter advances while the facet pointer stays put. The scan can finish with `maxcos = -2` and raise error 1299 despite other eligible wedges.
+- Expected: Advance the facet pointer and matching normal for every wedge, including rejected ones. Each candidate should be considered once, regardless of the ring's starting link. Check a ring with no eligible pairs separately.
+- Evidence: src/popfilm.c:155-177,216-232,271-313,356-367
+- Workaround: None established. Inspect the candidate pairs independently before treating error 1299 as proof that no split exists.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-612: `pop_disjoin` can move a split vertex in the direction of an unrelated earlier pop
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Compare the same four-facet edge as the first pop and after a separate ordinary wedge split. Give opposite sectors A and C the same valid body and allow the selected wedge to split at a free end.
+- Observed: Finding the matching bodies selects B immediately and bypasses the only assignment to the global `new_displacement`. Before checking whether to create a septum, `versplit()` adds 0.01 times this vector to the duplicate's coordinates. Static storage starts at zero and retains the previous wedge direction on later calls.
+- Expected: Use a displacement determined entirely by the current disjoin, including an explicit zero if the new vertices should initially coincide. Reversing the order of independent operations should preserve the coordinates.
+- Evidence: src/popfilm.c:189,247-275,346-359,409-422,571,615-621,857-890, doc/toggle.htm:773-787
+- Workaround: Process a disjoin in a fresh session before any ordinary edge pop.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-613: The final film wedge check compares one facet with itself on a disjoin
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Take four facets A, B, C, D in ring order. Give A and C the same valid front body, A alone a `NONWALL` constraint and B no constraint. Enable `pop_disjoin` on the common free edge.
+- Observed: All four facets retain full freedom. The body match chooses B without the normal pair test. The final check takes `get_next_edge` within B, so both facet IDs name B and A's constraint goes unseen. The constraint branch also uses the edge map accessor on facet IDs. The split actually pairs B with A.
+- Expected: Check the key facet and its previous facet around the shared edge using their facet maps. Reject mismatched pairs before changing topology and accept an otherwise identical compatible pair.
+- Evidence: src/popfilm.c:155-177,216-232,247-275,369-393,445-452,592-604, src/inline.h:74-88, src/skeleton.h:523-528
+- Workaround: Check the two intended facets' constraints before enabling `pop_disjoin`.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-614: A propagating film pop can detach a wedge from a fixed vertex
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Trace a free edge common to four triangles with a unique acute wedge. Fix only its head vertex. Let the two wing edges at that end be free, each with a single facet.
+- Observed: The fixed-head guard in `try_prop()` is commented out. The two wing tests allow a split without propagation. `dup_vertex()` copies the fixed attribute, `versplit()` displaces that copy and redirects incident edges to it. The original vertex remains fixed while part of the film acquires a second fixed endpoint at a different position.
+- Expected: Honor the stated fixed-vertex restriction. Keep the incident wedge attached at the fixed end and allow an eligible split at the free end.
+- Evidence: src/popfilm.c:122-145,216-237,409-422,445-495,525-537,555-576,592-621,673-694, src/skeleton.c:506-519, src/evaltree.c:1164-1175
+- Workaround: Exclude edges touching fixed vertices from targeted film pops.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-615: Enabling `autopop` on a soap film credits edge pops to the vertex counter
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static inspection only. Compare `autopop on` and `O` from identical soap films with reset counts and an eligible four-facet edge. Trace the immediate pass on enabling the toggle.
+- Observed: Both calls use `edgepop_film()`. The toggle puts the return value in `web.vertex_pop_count` and prints a vertex count. The datafile initialization path also labels this pass as vertices. `O` and targeted edge pops account for these operations as edges.
+- Expected: Label the film pass as edges and update the corresponding counter. Preserve the vertex count for the string pass.
+- Evidence: src/evalmore.c:3037-3052,5547-5551, src/lexinit.c:1811-1819, src/popfilm.c:63-79, src/command.c:581-599, src/evaltree.c:1164-1187, doc/syntax.htm:1036-1044,1524-1530
+- Workaround: Use `O` to collect explicit film edge counts before enabling automatic popping.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-616: Lowercase `o` prints an edge count that never reaches `edge_pop_count`
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Static inspection only. Start with reset counts and trace a soap-film `o` with a positive edge pass. Compare the printed edge count with `edge_pop_count` and the sum `pop_count` in the same command.
+- Observed: `popfilm()` marks the edge count reported and prints a local value, then overwrites it with the vertex result. The command only stores that vertex result. It can also clear the edge count based on the vertex reporting bit. The two counter expressions therefore lose the edge contribution even though it was printed.
+- Expected: Publish each pass to its own counter and use the matching reporting bit. Check an edge-only pass and a pass with both kinds of change.
+- Evidence: src/popfilm.c:38-51,63-79, src/command.c:602-617, src/evalmore.c:5547-5551, doc/syntax.htm:1036-1044,1300-1302,1524-1530
+- Workaround: Record the printed edge subtotal or use `O` separately for the edge pass.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-617: An ended film split still looks up an edge from the null facetedge
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static inspection only. Trace a successful forward split on two free single-facet wings with verbose output enabled. Follow the returned key through the diagnostic and the next loop test.
+- Observed: A split without propagation returns success and sets the key to `NULLFACETEDGE`. The verbose message resolves this key as an edge to be visited. The next `try_prop()` also reads the edge before checking validity. In the ordinary indexed layout the sentinel has offset zero, so the message can name an unrelated edge from slot zero.
+- Expected: Stop traversal when there is no successor. Count the completed split, check validity before any lookup and print a propagation target only for a real successor.
+- Evidence: src/popfilm.c:409-428,461-472,488-495,525-537,555-576, src/inline.h:41-54, src/storage.c:45, src/storage.h:149-155,224
+- Workaround: Ignore any final propagation target printed after a terminal split. Disabling verbose output avoids only the diagnostic lookup.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-618: A film split can put a facet constraint into the shared empty constraint list
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Give all four facets around a free edge the same single `NONWALL` constraint. Leave all edges and vertices unconstrained so the edge constraint attribute has zero entries. Trace a successful split at an open end.
+- Observed: The facets retain three degrees of freedom and have matching maps. When `versplit()` copies the facet map onto the released edge, `get_e_constraint_map()` returns the shared `nullcon` fallback. Writing the constraint number and count there changes the empty list seen by unrelated elements whose map storage is also absent.
+- Expected: Allocate edge constraint storage before transferring a nonempty facet map. Verify that only the intended edges gain the constraint and that the default map stays empty.
+- Evidence: src/popfilm.c:155-177,290-310,381-393,621-651,653-671, src/storage.c:1113-1122, src/skeleton.h:518-528, src/skeleton.c:1568,1972-1997
+- Workaround: Avoid film edge pops with facet-only constraints until the map transfer is corrected.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-619: Pulling a film edge off a wall can leave the wall's energy method on the released edge
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. In quantities mode take an edge shared by four free facets, with a level-set constraint carrying a nonzero line energy only on that edge. Trace a wedge split and compare the released edge with the duplicate left on the wall.
+- Observed: The duplication preserves the energy method. `versplit()` then replaces the original's constraint map with the empty facet map and clears `CONSTRAINT` directly. This skips removal of the associated method. The local quantity loop evaluates attached methods without testing membership in the original wall.
+- Expected: Keep the wall contribution only on the edge that retains the constraint. Compare the active method lists and energy with a fresh model of the same final geometry.
+- Evidence: src/popfilm.c:632-671,829-846, src/skeleton.c:578-591,1997-2009,2037-2096, src/quantity.c:1589-1608, src/trirevis.c:2956-2967
+- Workaround: Avoid popping edges carrying constraint energy in quantities mode. Inspect method assignments after any manual reconstruction.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-620: A wall split measures vertex freedom using constraints on an unrelated edge
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Consider a vertex pinned by three independent bilateral constraints in three dimensions. In the indexed layout give the edge at the same storage offset just one constraint. Trace the endpoint test in `two_split()`.
+- Observed: `vertex_degfree()` passes a vertex ID to `get_e_constraint_map()`. In the indexed layout this selects the edge table and edge attribute offset. The example returns two free directions for a fully constrained vertex, so the zero-freedom stop can be missed.
+- Expected: Use the vertex map for endpoint tests. Changing the constraint set of an unrelated edge or reordering edges should leave the endpoint decision unchanged.
+- Evidence: src/popfilm.c:89-112,934-942,990-998, src/skeleton.h:446-447,520-525, src/storage.h:149-154
+- Workaround: Mark a fully pinned endpoint explicitly fixed for the `two_split()` freedom test. Other split paths require separate checks.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-621: A two-facet Y pull-out builds its new triangle with a missing edge
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Trace an isolated pair of free triangles meeting at an acute angle on a wall edge with two degrees of freedom. Use free single-facet outer edges and endpoints eligible to split. The positive normal dot product sends `two_split()` back to the Y pull-out.
+- Observed: On a two-facet ring the previous facet twice is the starting facetedge. The duplication guard skips creation of `new_a`, leaving it zero. The septum branch still passes `new_a` to `new_facetedge()` and `set_edge_fe()`. The new triangle lacks a valid third edge and the indexed setter can overwrite the anchor of edge slot zero.
+- Expected: Create the wall-side edge for this case or decline the split before mutation. Check that all three sides of the new facet have valid IDs, reciprocal links and consistent endpoints.
+- Evidence: src/popfilm.c:403-412,488-495,525-537,571,600-604,632-638,714-740,783-804,1050-1063, src/skeleton.c:730-752, src/inline.h:171-178, src/storage.h:149-154
+- Workaround: Exclude two-facet wall edges with acute wedges from edge popping.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-622: The wall split chain merge places the starting edge at the wrong end
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Trace the list assembly in `two_split()` for head list `[K,H]` and tail list `[inverse(K),T]`. Follow the resulting three entries into the angle and split loops.
+- Observed: The shift by one first leaves `[K,K,H]`. The backward copy writes `inverse(T)` at index 1, producing `[K,inverse(T),H]`. The two outer neighbors now occur consecutively even though only K connects them. The reconnection loop treats the first and last entries as the endpoints of the chain.
+- Expected: Build a contiguous oriented chain `[inverse(T),K,H]` for the two-by-two case. Check longer unequal chains and require every edge once in traversal order.
+- Evidence: src/popfilm.c:927-936,983-993,1038-1073,1090-1126
+- Workaround: Avoid automatic splitting across a run of consecutive two-facet wall edges.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-623: A single collapsed segment gives nonfinite string curvature at ordinary power two
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use three distinct vertex IDs at `(0,0)`, `(0,0)` and `(1,0)` with the incoming edge first. Trace the center value and gradient at power 2. Mark both edges for the marked variant.
+- Observed: `sqcurve_string` and `sqcurve_string_marked` normalize a zero dot product by the zero length. `sqcurve2_string` does the same with the planar cross product. The mean length is 0.5, so its zero test misses the degeneracy. The nonpositive comparisons also fail to reject a NaN. This occurs before any fractional-power issue and outside the ordinary edge-length derivatives.
+- Expected: Handle either zero length before normalization in the value and derivative paths. Compare the explicit per-length check in `sqcurve3_string` and check both orders of the collapsed side.
+- Evidence: src/sqcurve2.c:1119-1135,1166-1197,1238-1253,1377-1388,1435-1456,1641-1659,1681-1705,1765-1770
+- Workaround: Remove zero-length segments before evaluating string curvature.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-624: A wall split checks the wing at the opposite endpoint before duplicating a vertex
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Trace one two-facet wall edge K with a wide wedge, two movable endpoints and single-facet outer edges. On the selected triangle fix just the outer edge at K's tail and leave its head wing free.
+- Observed: The head pass checks K's head vertex, then takes `inverse_id(get_next_edge(inverse_id(K)))`, which is K's previous edge at the tail. The fixed tail wing clears `headsplitflag`. The reverse pass uses the free head wing to allow the tail split. Reconnection then duplicates the tail and redirects the fixed wing while the free head remains unsplit.
+- Expected: Inspect each vertex and the wing incident at that same endpoint. A single-edge test should protect the fixed wing under both orientations, independent of chain assembly.
+- Evidence: src/popfilm.c:122-145,927-964,983-1018,1040-1063,1090-1126, src/inline.h:67-79,192-208
+- Workaround: Avoid splitting a two-facet wall edge when only one end can be separated.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-625: Targeted vertex popping can delete a live interior Lagrange control point
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Take a free cubic soap-film triangle and trace `pop vertices where mid_facet` on its interior point. Inspect the owning facet's control-point list after the bare-vertex branch.
+- Observed: Interior points have a facet link and no edge link. The vertex loop includes them. `pop_given_vertex()` equates a missing edge with isolation and frees the point before checking facet ownership. The facet still lists the discarded vertex ID.
+- Expected: Keep control points owned by a facet. Restrict bare-vertex deletion to genuinely isolated vertices and check that all ten cubic triangle control points remain allocated.
+- Evidence: src/yexparse.c:1043-1053, src/evaltree.c:1177-1187,3012-3033, src/model.c:348-358, src/skeleton.c:475-493, src/skeleton.h:137-144,534-537, src/popfilm.c:1272-1284, src/storage.c:568-595,605-614, doc/elements.htm:617-624
+- Workaround: Exclude `mid_facet` vertices from pop selections. Prefer targeted pops on linear meshes.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-626: Popping vertices with only bare edges retains a full facet work list per vertex
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static inspection only. Consider one `pop vertices` selection covering many unconstrained wire vertices in a soap-film model that also has F triangles. Each selected vertex has an incident edge and no incident facet.
+- Observed: The vertex passes the isolated-vertex test. `pop_given_vertex()` allocates space for `3*F` records before looking up the first facet. When none exists the early return skips `temp_free`. For N such vertices the command can retain `3*F*N` records until temporary cleanup at the next prompt.
+- Expected: Check for a facet before allocating or free the work list on this return. Peak temporary space for the selection should not grow by a full mesh list for each skipped vertex.
+- Evidence: src/evaltree.c:1177-1187,3012-3033, src/popfilm.c:1272-1299,1351-1353, src/utility.c:4049-4063,4092-4105,4123-4133, src/tmain.c:841-850
+- Workaround: Restrict the selection to vertices incident to facets.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-627: Increasing simplex order can lose a level-set constraint shared by all contributing corners
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Take a linear simplex triangle with two endpoints on the same nonglobal unit sphere constraint and no constraint on the facet. Use orthogonal unit vectors for those endpoints. Trace `lagrange 2` at their midpoint.
+- Observed: The new point starts with the parent facet's empty constraint map. For each contributing corner the converter intersects that empty map with the corner map and adds the empty result. The projected-point branch is skipped. The midpoint stays at radius `sqrt(1/2)` and has no sphere assignment. The same initialization occurs in the edge pass.
+- Expected: Determine common constraints from the contributing corners and preserve any parent constraints. Project the shared midpoint to radius 1. Check that a constraint belonging to only one endpoint is excluded.
+- Evidence: src/model.c:123-145,252-253,2294-2342,2393-2424, src/storage.c:499-520, src/skeleton.c:475-493,1588-1597,1805-1828
+- Workaround: Explicitly assign and project the intended common constraints on new control points after a change of order.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-628: The first simplex facet visited can decide whether a shared control point is fixed
+
+- Date: 2026-12-30
+- Build: main at 85ecd5f9 (source only)
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: Static inspection only. Compare quadratic conversion of two linear simplex triangles sharing a side. Fix one facet and the two shared corners. Leave the other facet free. Exchange the two facets' traversal order.
+- Observed: The first facet creates the midpoint and `new_element()` inherits its `FIXED` bit. The local `fixed` variable starts at zero and is assigned zero again for fixed corners. A later facet that finds the existing midpoint skips the attribute logic. Visiting the free facet first can therefore leave a movable point on the fixed facet.
+- Expected: Resolve shared control-point restrictions consistently across incident facets. Preserve the fixed side in either order, and check a fully free pair as a control.
+- Evidence: src/model.c:2155-2201,2294-2342,2393-2424, src/skeleton.c:475-493, src/storage.c:499-507
+- Workaround: Inspect and explicitly fix control points on fixed simplex facets after changing order.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
