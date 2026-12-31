@@ -8693,8 +8693,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:216-237,315-353, src/verpopst.c:670-692
 - Workaround: Do not use the phase-based split ranking as a rotation-invariant stability test.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The score of a wedge with phases is now the length of the whole force of its two facets on the edge, less the tension of the proposed interface. Equal wedges are taken in ring order: one must be better by more than 1e-10, because roundoff chose between them in turned frames, also without phases. The limit for error 1299 has the same tolerance. If no split pays with these tensions, error 1299 still ends the command, as before. On the baseline three of four films with phases stopped with error 1299 in every frame, and two equal wedges popped another way in both oblique frames.
+- Status: Verified | (048dbf65, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-611: Film edge popping can repeatedly inspect one incompatible wedge and miss all eligible pairs
 
@@ -8709,8 +8710,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:155-177,216-232,271-313,356-367
 - Workaround: None established. Inspect the candidate pairs independently before treating error 1299 as proof that no split exists.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The scan goes on to the next wedge, with its normal, also from one that does not fit. The two copies of the boundary and constraint test are one function, `same_walls()`. Tested with a facet that is fixed or on a wall at each of the five places in the ring: the narrow free wedge comes off each time. On the baseline 7 of these 10 took another wedge or stopped with error 1299. A ring without two free facets side by side still gives error 1299 and is not changed.
+- Status: Verified | (048dbf65, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-612: `pop_disjoin` can move a split vertex in the direction of an unrelated earlier pop
 
@@ -8725,8 +8727,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:189,247-275,346-359,409-422,571,615-621,857-890, doc/toggle.htm:773-787
 - Workaround: Process a disjoin in a fresh session before any ordinary edge pop.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: A disjoin sets the displacement to zero, so its new vertices start at the old ones, as they did for the first pop of a process. On the baseline an earlier pop, also in a model loaded before, moved them by 0.019 for an edge of length 1.
+- Status: Verified | (048dbf65, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-613: The final film wedge check compares one facet with itself on a disjoin
 

@@ -56,3 +56,31 @@ Other checks on the new build: meshcache-check, smoke, threaded-hessian, test_re
 Same output as the baseline, with pops: cube, octa, 100grain, popstr, mound, twointor, phase.
 
 GUI routes at 1820924c, close of the group: mesh 101/101, merge-rebody 185/185, element-orientation 306/306.
+
+Group 6a, choice of edge and wedge. Task 9: FIX-610, 611, 612. Engine sources at 048dbf65, 2026-12-31.
+
+py -3 scripts/pop-check.py <evolver>
+build-native/bin: 163 checks, 0 failed (62 new; nine films, each popped again in five turned frames)
+build-baseline, new cases: FIX-610 18 of 45 failed, FIX-611 7 of 11, FIX-612 5 of 6
+AddressSanitizer build (WSL): 163 checks, 0 failed; reports only path_open (FIX-700)
+
+In the FIX-612 cases, "disjoin at one end, first pop" fails on the baseline because of FIX-614 (split at a fixed vertex).
+
+Samples with pops, build-baseline and build-native/bin with the same commands: all of fe/*.fe with three command lists
+(pop at once, after r and g 5, after r, g 20 and t 0.1; O, o, more g) and the commands of octa, cat, popstr, 100grain
+and phase. 104 runs, 10 with pops, whole output the same in all 104, so there is no difference to explain. No sample
+pops an edge with phases, a facet that cannot come off or pop_disjoin.
+Vertices, edges, facets, energy (12 digits) at the end, the same before and after the change:
+octa, r, g 5             45 144 100  23.0809257428   edges popped 6, vertices 1
+octa, at once            33 120 88   23.0986145361   edges popped 6, vertices 1
+octa, r, g 20, t 0.1     45 144 100  23.034038313    edges popped 6, vertices 1
+octa, gogo               34 123 90   22.627416998    edges popped 6 and 2, vertices 1, 1 and 1
+cat, gogo                50 120 72   13.6883491262   vertices popped 1
+popstr, r, g 5           10 9 0      2.73604674824   vertices popped 1
+popstr, at once          6 5 0       2.73205080757   vertices popped 1
+popstr, r, g 20, t 0.1   10 9 0      2.73234509921   vertices popped 1
+popstr, gogo             6 5 0       2.73205080757   vertices popped 1
+100grain, r, g 20, t 0.1 3302 3368 66  17.3795061255 vertices popped 93
+
+smoke, threaded-hessian, test_real_engine: pass. GUI routes were not run: no GUI source changed. They belong to the
+close of the group (task 10).
