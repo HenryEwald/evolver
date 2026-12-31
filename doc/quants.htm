@@ -318,7 +318,7 @@ somewhat by nature.
 <li><a href="#density_facet_area">density_facet_area</a>
 <li><a href="#density_facet_area_u">density_facet_area_u</a>
 <li><a href="#facet_2form_integral">facet_2form_integral</a>
-<li><a href="#facet_2form_integral">facet_2form_sq_integral</a>
+<li><a href="#facet_2form_sq_integral">facet_2form_sq_integral</a>
 <li><a href="#facet_area">facet_area</a>,
     <a href="#facet_tension">facet_tension</a>
 <li><a href="#facet_area_u">facet_area_u</a>
@@ -1136,12 +1136,12 @@ Uses Gaussian cubature of order integral_order_2D.
 Element: facet.
 Parameters: vector_integrand. 
 Models: linear, quadratic, Lagrange, simplex.
-Ambient dimension: any. 
+Ambient dimension: 3. 
 Hessian: yes.
 Orientable: yes.
 Example datafile declaration, for volume equivalent:
 <pre>
-quantity fvint energy method facet_vector_integrand
+quantity fvint energy method facet_vector_integral global
 vector_integrand:
 q1: 0
 q2: 0
@@ -1175,8 +1175,11 @@ q6: x3*x2  // 34 component
 <hr><h3> <a name="facet_2form_sq_integral">facet_2form_sq_integral </a></h3>
 <a href="#quantity top">Named method.</a>
 Description: 
- Integral of the square of a 2-form over 
-a facet.  Meant for ambient dimensions higher than 3.
+ Square of the integral of a 2-form over a facet; the value of a quantity
+is the sum of these squares over its facets.  The square is taken after the
+integral, so a 2-form that changes sign within a facet can cancel there, and
+the value depends on the triangulation: refining a flat facet with a constant
+2-form into four equal facets divides the value by four.  Meant for ambient dimensions higher than 3.
 Uses Gaussian cubature of order integral_order_2D.
 Element: facet. Parameters: form_integrand (components in lexicographic order). 
 Models: linear.
@@ -1212,7 +1215,8 @@ in the normal components.
 Element: facet.
 Parameters: scalar_integrand.
 Models: linear, quadratic, Lagrange.
-Ambient dimension: any. 
+Ambient dimension: 3; for higher dimensions use
+facet_general_hi_d_integral. 
 Hessian: yes.
 Example: The facet area could be calculated with this quantity:
 <pre>

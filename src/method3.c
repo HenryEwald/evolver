@@ -414,7 +414,7 @@ REAL facet_2form_integral_lagrange_hess(struct qinfo *f_info)
 
                     facet_2form_sq_integral method
 
-Integral of facetwise square of 2-form over facet.  Works in n dim.
+Square of the integral of a 2-form over each facet.  Works in n dim.
 2-form components in method instance expr list in lexicographic order,
 i.e. 01,02,03,12,13,23.  For Andy Hanson's symplectic area minimization.
 
@@ -1439,6 +1439,9 @@ void facet_general_init(
 { 
   if ( web.dimension != 2 )
      kb_error(1788,"facet_general_integral method only for surface dimension 2.\n",RECOVERABLE);
+
+  if ( SDIM != 3 ) /* the normal is a cross product */
+     kb_error(5904,"facet_general_integral method only for 3D space; use facet_general_hi_d_integral in higher dimensions.\n",RECOVERABLE);
 
 } // end facet_general_init()
 

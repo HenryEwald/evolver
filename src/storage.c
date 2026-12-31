@@ -1675,7 +1675,10 @@ void renumber_all()
 * function: interp_edge_attribute()
 *
 * purpose:  Find interpolated value of a vertex attribute at a Gauss point
-*           on an edge.
+*           on an edge.  The points are those of the edge methods, which for a
+*           linear edge run from tail to head (gauss1poly).  The order one
+*           table of gauss_lagrange runs the other way, as the methods for
+*           the Lagrange model do.
 */
 
 REAL interp_edge_attribute(
@@ -1691,7 +1694,10 @@ REAL interp_edge_attribute(
   vertex_id *v = get_edge_vertices(eid);
   struct gauss_lag *gl = &gauss_lagrange[EDGE][web.gauss1D_order];
 
-  if ( web.modeltype == QUADRATIC )
+  if ( (web.modeltype == LINEAR) && (web.representation != SIMPLEX) )
+  { sum += gauss1poly[0][ptnum]*get_extra_attrib_value(v[0],ext,inx);
+    sum += gauss1poly[1][ptnum]*get_extra_attrib_value(v[1],ext,inx);
+  } else if ( web.modeltype == QUADRATIC )
   { sum += gl->gpoly[ptnum][0]*get_extra_attrib_value(v[1],ext,inx);
     sum += gl->gpoly[ptnum][1]*get_extra_attrib_value(v[2],ext,inx);
     sum += gl->gpoly[ptnum][2]*get_extra_attrib_value(v[0],ext,inx);

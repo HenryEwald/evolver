@@ -4347,9 +4347,13 @@ q6: x3*x2  // 34 component
 
 <-------------------- facet_2form_sq_integral ---------------------------->
 facet_2form_sq_integral 
-Named method. Description: Integral of the square of a 2-form over a
-facet. Meant for ambient dimensions higher than 3. Uses Gaussian cubature
-of order integral_order_2D. Element: facet. Parameters: form_integrand
+Named method. Description: Square of the integral of a 2-form over a
+facet; the value of a quantity is the sum of these squares over its facets.
+The square is taken after the integral, so a 2-form that changes sign
+within a facet can cancel there, and the value depends on the
+triangulation: refining a flat facet with a constant 2-form into four equal
+facets divides the value by four. Meant for ambient dimensions higher than
+3. Uses Gaussian cubature of order integral_order_2D. Element: facet. Parameters: form_integrand
 (components in lexicographic order). Models: linear. Ambient dimension:
 any. Hessian: no. Orientable: no. Example datafile declaration in 4D: 
  
@@ -4440,7 +4444,8 @@ continuing the coordinate indices. That is, in 3D the position coordinates
 are x1,x2,x3 and the normal components are x4,x5,x6. For proper behavior,
 the integrand should be homogeneous of degree 1 in the normal components.
 Element: facet. Parameters: scalar_integrand. Models: linear, quadratic,
-Lagrange. Ambient dimension: any. Hessian: yes. Example: The facet area
+Lagrange. Ambient dimension: 3; for higher dimensions use
+facet_general_hi_d_integral. Hessian: yes. Example: The facet area
 could be calculated with this quantity:
 
   quantity surfacearea energy method facet_general_integral
@@ -4540,10 +4545,10 @@ Named method. Description: Integral of a vectorfield inner product with
 the surface normal over a facet. The normal is the right-hand rule normal
 of the facet as defined in the datafile. Uses Gaussian cubature of order
 integral_order_2D. Element: facet. Parameters: vector_integrand. Models:
-linear, quadratic, Lagrange, simplex. Ambient dimension: any. Hessian: yes.
+linear, quadratic, Lagrange, simplex. Ambient dimension: 3. Hessian: yes.
 Orientable: yes. Example datafile declaration, for volume equivalent:
 
-quantity fvint energy method facet_vector_integrand
+quantity fvint energy method facet_vector_integral global
 vector_integrand:
 q1: 0
 q2: 0

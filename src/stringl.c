@@ -548,6 +548,32 @@ void edge_general_init(
 
 /*********************************************************************
 *
+* function: edge_general_orient()
+*
+* purpose:  The integrand is evaluated at sign*tangent.  Change its
+*           derivatives by that argument to derivatives by the tangent.
+*/
+
+static void edge_general_orient(
+  REAL sign,
+  REAL *derivs,
+  REAL **second  /* or NULL */
+)
+{ int j,k;
+
+  if ( sign > 0.0 ) return;
+  for ( j = 0 ; j < SDIM ; j++ )
+  { derivs[SDIM+j] = -derivs[SDIM+j];
+    if ( second )
+      for ( k = 0 ; k < SDIM ; k++ )
+      { second[j][SDIM+k] = -second[j][SDIM+k];
+        second[SDIM+k][j] = -second[SDIM+k][j];
+      }
+  }
+} // end edge_general_orient()
+
+/*********************************************************************
+*
 * function: edge_general_value()
 *
 * purpose:  method value
@@ -597,6 +623,7 @@ REAL edge_general_grad(struct qinfo *e_info)
      }
      z[2*SDIM] = m; /* kludge for attr interp */
      eval_all(METH_INSTANCE(e_info->method)->expr[0],z,2*SDIM,&val,derivs,e_info->id);
+     edge_general_orient(sign,derivs,NULL);
      value += weight*val;
      for ( k = 0 ; k < edge_ctrl ; k++ )
       for ( j = 0 ; j < SDIM ; j++ )
@@ -632,6 +659,7 @@ REAL edge_general_hess(struct qinfo *e_info)
      }
      z[2*SDIM] = m; /* kludge for attr interp */
      eval_second(METH_INSTANCE(e_info->method)->expr[0],z,2*SDIM,&val,derivs,second,e_info->id);
+     edge_general_orient(sign,derivs,second);
      value += weight*val;
      for ( k = 0 ; k < edge_ctrl ; k++ )
       for ( j = 0 ; j < SDIM ; j++ )
@@ -699,6 +727,7 @@ REAL edge_general_grad_lagrange(struct qinfo *e_info)
      }
      z[2*SDIM] = m; /* kludge for attr interp */
      eval_all(METH_INSTANCE(e_info->method)->expr[0],z,2*SDIM,&val,derivs,e_info->id);
+     edge_general_orient(sign,derivs,NULL);
      value += weight*val;
      for ( k = 0 ; k < gl->lagpts ; k++ )
       for ( j = 0 ; j < SDIM ; j++ )
@@ -733,6 +762,7 @@ REAL edge_general_hess_lagrange(struct qinfo *e_info)
      }
      z[2*SDIM] = m; /* kludge for attr interp */
      eval_second(METH_INSTANCE(e_info->method)->expr[0],z,2*SDIM,&val,derivs,second,e_info->id);
+     edge_general_orient(sign,derivs,second);
      value += weight*val;
      for ( k = 0 ; k < gl->lagpts ; k++ )
       for ( j = 0 ; j < SDIM ; j++ )

@@ -103,10 +103,10 @@ class Model:
     """shift and axis describe the symmetries (None: not one), reverse is the factor of the energy when all
     elements are reversed, power the exponent of dilation. exact maps a quantity, instance or 'E' to its value. head goes before
     the declarations. fixed: decl has a fixed quantity, so only its value, conversion, dump and threads are tested.
-    start: commands after every load."""
+    start: commands after every load. error: the datafile must be refused with this error number."""
 
     def __init__(self, name, geometry, decl, group, fix=None, alt=None, exact=None, shift=SHIFT, axis=(1, 2, 3),
-                 reverse=1, power=None, skip=(), fails=None, head='', fixed=False, start=()):
+                 reverse=1, power=None, skip=(), fails=None, head='', fixed=False, start=(), error=None):
         self.name, self.geometry, self.decl, self.group, self.fix = name, geometry, decl.strip() + '\n', group, fix
         self.alt, self.exact, self.shift, self.axis = alt, exact or {}, shift, axis
         self.reverse, self.power, self.fails = reverse, power, fails
@@ -115,7 +115,7 @@ class Model:
             skip = ('force', 'hessian', 'modulus', 'symmetry', 'passes')
         elif not re.search(r'(?m)^quantity\s+\w+\s+energy\b', self.decl):
             skip = (*skip, 'passes')
-        self.tests = [t for t in ALL if t not in skip]
+        self.error, self.tests = error, ['refused'] if error else [t for t in ALL if t not in skip]
 
     def file(self, geometry=None, decl=None):
         return f'space_dimension {self.dim}\n' + self.head + (decl or self.decl).rstrip() + '\n' + (geometry or self.geometry).text()
@@ -197,6 +197,80 @@ def flat(order, wraps):
     return Geometry(points, edges=edges, edge_text=[w + ' tension 0' for w in wraps], corners=3)
 
 
+def curved(order, shape='path', orient='', dim=3):
+    """The path, or two triangles, with order - 1 control points on each edge (order 1 or 2), moved off the straight line.
+    orient: text for each edge of the path or each triangle."""
+    points = [v + (0.4 - 0.3*i,)*(dim - 3) for i, v in enumerate(TET_V)]
+    edges, faces = ([(1, 2), (2, 3), (3, 4)], []) if shape == 'path' else ([(1, 3), (3, 2), (2, 1), (2, 4), (4, 1)], [(1, 3, 2), (1, 2, 4)])
+    middle = [tuple((p + q)/2 + 0.05*(i + k) for k, (p, q) in enumerate(zip(points[a - 1], points[b - 1])))
+              for i, (a, b) in enumerate(edges)] if order == 2 else []
+    return Geometry(points + middle, faces, edges, face_text='tension 0 ' + orient, corners=4,
+                    edge_text=[orient if shape == 'path' else '']*len(edges))
+
+
+# Integrals of a function of position, tangent or normal, and a vertex attribute. The attribute differs at every vertex.
+TRACER = 'define vertex attribute tracer real\n'
+MODES = (('linear', 1, ()), ('quadratic', 2, ('quadratic',)), ('lagrange1', 1, ('lagrange 1',)), ('lagrange2', 2, ('lagrange 2',)))
+
+
+def integral(method, shape, integrand, tag, fix, mode, sign, **more):
+    name, order, start = mode
+    orient = f'orientation {sign}' if sign < 0 else ''
+    head = TRACER if 'tracer' in integrand else ''
+    if head:
+        start = (*start, 'set vertex tracer 0.3 + 0.7*id - 0.11*id^2')
+    more = {'shift': None, 'axis': None, 'reverse': None, **more}
+    geometry = curved(order, shape, orient, more.pop('dim', 3))
+    if order == 2:  # the start command makes straight edges, and the symmetry test cannot move them with the corners
+        start = (*start, *(f'vertex[{i}].x[{k}] := {x!r}' for i, v in enumerate(geometry.vertices[4:], 5) for k, x in enumerate(v, 1)))
+        more['skip'] = (*more.get('skip', ()), 'symmetry')
+    return Model(f'{method}-{tag}-{name}{sign:+}', geometry,
+                 f'quantity part energy method {method} global\n{integrand}', 12, fix=fix, head=head, start=start, **more)
+
+
+INTEGRALS = [integral(*case, mode, sign, **more) for mode in MODES for sign in (1, -1) for *case, more in (
+    ('edge_scalar_integral', 'path', 'scalar_integrand: (x + z^2)*tracer', 'tracer', 632, {'reverse': 1}),
+    ('edge_vector_integral', 'path', 'vector_integrand:\nq1: y*tracer\nq2: tracer^2\nq3: x*z*tracer', 'tracer', 632, {'reverse': -1}),
+    ('edge_general_integral', 'path', 'scalar_integrand: tracer*sqrt(x4^2 + 2*x5^2 + x6^2) + x1*tracer*x5', 'tracer', 632, {}),
+    ('edge_general_integral', 'path', 'scalar_integrand: sqrt(x4^2 + x5^2 + x6^2)', 'length', 633,
+     {'shift': SHIFT, 'axis': (1, 2, 3), 'reverse': 1, 'power': 1}),
+    ('edge_general_integral', 'path', 'scalar_integrand: x1*x4 + x2^2*x6 + x3*sqrt(x4^2 + x5^2 + x6^2)', 'mixed', 633, {}),
+    ('facet_scalar_integral', 'faces', 'scalar_integrand: (x + z^2)*tracer', 'tracer', 632, {'reverse': 1}),
+    ('facet_vector_integral', 'faces', 'vector_integrand:\nq1: y*tracer\nq2: tracer^2\nq3: x*z*tracer', 'tracer', 632, {'reverse': -1}),
+    ('facet_general_integral', 'faces', 'scalar_integrand: tracer*sqrt(x4^2 + 2*x5^2 + x6^2) + x1*tracer*x5', 'tracer', 632, {}),
+    ('facet_general_integral', 'faces', 'scalar_integrand: x1*x4 + x3*sqrt(x4^2 + x5^2 + x6^2)', 'mixed', 637, {}))]
+FORM4 = 'form_integrand:\nq1: x2\nq2: x1*x4\nq3: x4\nq4: 1\nq5: x3^2\nq6: x3*x2'
+SQUARES = [integral('facet_2form_sq_integral', 'faces', FORM4, '4d', 640, MODES[0], sign, dim=4, reverse=1, skip=('hessian',))
+           for sign in (1, -1)]
+
+
+def exact_tracer(method, integrand, value, mode, sign):
+    """The attribute equals x + 2*y at every vertex, so also inside an edge from 0 to 1 or a right triangle."""
+    name, order, start = mode
+    corners, loop = [(0, 0, 0), (1, 0, 0), (0, 1, 0)], [(1, 2), (2, 3), (3, 1)]
+    edge, orient = method.startswith('edge'), f'orientation {sign}'
+    edges = loop[:1] if edge else loop
+    middle = [tuple((p + q)/2 for p, q in zip(corners[a - 1], corners[b - 1])) for a, b in edges] if order == 2 else []
+    corners = corners[:2] if edge else corners
+    geometry = Geometry(corners + middle, [] if edge else [(1, 2, 3)], edges, face_text='tension 0 ' + orient,
+                        edge_text=[orient if edge else '']*len(edges), corners=len(corners))
+    return Model(f'{method}-exact-{name}{sign:+}', geometry, f'integral_order_1d 3\nintegral_order_2d 3\n'
+                 f'quantity part energy method {method} global\n{integrand}', 12, fix=632, head=TRACER,
+                 start=(*start, 'set vertex tracer x + 2*y'), exact={'part': value}, shift=None, axis=None, reverse=None)
+
+
+# "orientation -1" turns the tangent or normal of vector and general integrands; scalar integrals do not have one.
+EXACT_TRACERS = [exact_tracer(*case, value*(sign if turns else 1), mode, sign) for mode in MODES for sign in (1, -1)
+                 for *case, value, turns in (
+                     ('edge_scalar_integral', 'scalar_integrand: x*tracer', 1/3, False),
+                     ('edge_vector_integral', 'vector_integrand:\nq1: x*tracer\nq2: 0\nq3: 0', 1/3, True),
+                     ('edge_general_integral', 'scalar_integrand: x1*tracer*x4', 1/3, True),
+                     ('facet_scalar_integral', 'scalar_integrand: y*tracer', 5/24, False),
+                     ('facet_vector_integral', 'vector_integrand:\nq1: 0\nq2: 0\nq3: y*tracer', 5/24, True),
+                     ('facet_general_integral', 'scalar_integrand: x2*tracer*x6', 5/24, True))]
+UNIT4 = Geometry([(0, 0, 0, 0), (1, 0, 0, 0), (0, 1, 0, 0)], [(1, 2, 3)])
+
+
 MODELS = [
     # Group 1: methods without open entries, which show that this script is right.
     Model('edge_length', PATH, 'quantity len energy method edge_length global', 1,
@@ -275,6 +349,20 @@ quantity len energy modulus 2 volconst 5 function part.value^2''', 9, fix=521, s
     Model('edge_scalar-zero-length', Geometry([(0, 0, 0), (0, 0, 0)], edges=[(1, 2)]),
           'quantity es energy method edge_scalar_integral global\nscalar_integrand: x^2', 10, fix=527,
           exact={'es': 0, 'E': 0}, shift=None, axis=None, power=3, skip=('hessian',)),
+    *INTEGRALS, *SQUARES,
+    *EXACT_TRACERS,
+    Model('2form_sq-cancels', UNIT4, """
+integral_order_2d 2
+quantity part energy method facet_2form_sq_integral global
+form_integrand:
+q1: x1 - x2\nq2: 0\nq3: 0\nq4: 0\nq5: 0\nq6: 0""", 12, fix=640, exact={'part': 0}, shift=None, axis=None, skip=('hessian',)),
+    Model('2form_sq-constant', UNIT4, """
+quantity part energy method facet_2form_sq_integral global
+form_integrand:
+q1: 3\nq2: 0\nq3: 0\nq4: 0\nq5: 0\nq6: 0""", 12, fix=640, exact={'part': 2.25}, axis=None, shift=(0.3, -0.2, 0.5, 0.1),
+          power=4, skip=('hessian',)),
+    Model('general-4d', UNIT4, 'quantity part energy method facet_general_integral global\nscalar_integrand: x4*x7', 12, fix=637,
+          error='5904'),
     Model('proj_knot_energy', PARALLEL, '''
 parameter knot_power = 2
 quantity knot energy method proj_knot_energy global''', 13, fix=536, fails='force',
@@ -305,11 +393,12 @@ class Runner:
         (self.folder/name).write_text(text, encoding='ascii')
         return name
 
-    def run(self, datafile, commands, threads=1, error=None):
-        """Returns [(label, {key: [numbers]})] in the order printed. error: the number of the one error that must come."""
+    def run(self, datafile, commands, threads=1, error=None, start=None):
+        """Returns [(label, {key: [numbers]})] in the order printed. error: the number of the one error that must come.
+        start: commands to use in place of the start commands of the model."""
         env = dict(os.environ, EVOLVER_THREAD_LIMIT='0', EVOLVERPATH=str(Path(__file__).resolve().parents[1]/'doc'))
         try:
-            done = subprocess.run([self.exe, *([] if error else ['-x']), f'-p{threads}', datafile], input='\n'.join([*self.model.start, *commands, 'q', 'q', '']),
+            done = subprocess.run([self.exe, *([] if error else ['-x']), f'-p{threads}', datafile], input='\n'.join([*(self.model.start if start is None else start), *commands, 'q', 'q', '']),
                                   text=True, cwd=self.folder, env=env, capture_output=True, timeout=60, errors='replace')
         except subprocess.TimeoutExpired:
             raise Broken(f'{datafile}: more than 60 s') from None
@@ -415,7 +504,7 @@ def moved(r):
             for h in STEPS:
                 for sign in (1, -1):
                     keys.append((v, k, h, sign))
-                    at = f'vertex[{v + 1}].{"xyz"[k]}'
+                    at = f'vertex[{v + 1}].x[{k + 1}]'
                     commands += [f'{at} := {x[k] + sign*h!r}', *r.energy('p'), *r.forces()]
             commands.append(f'{at} := {x[k]!r}')
     blocks = [b for label, b in r.run(r.base, commands) if label == 'p']
@@ -448,6 +537,10 @@ def test_value(r):
         same(f'{name} against the exact value', first[name][0], x)
 
 
+def test_refused(r):
+    r.run(r.base, [], error=r.model.error)
+
+
 def test_force(r):
     base = r.state(r.base)
     at = moved(r)
@@ -455,7 +548,7 @@ def test_force(r):
     for v in range(len(r.model.geometry.vertices)):
         for k in range(r.model.dim):
             d = [(at[v, k, h, 1][0] - at[v, k, h, -1][0])/(2*h) for h in STEPS]
-            pairs.append((f'on vertex {v + 1} {"xyz"[k]}', base[f'F{v + 1}'][k], -d[0], -d[1]))
+            pairs.append((f'on vertex {v + 1} {"xyzw"[k]}', base[f'F{v + 1}'][k], -d[0], -d[1]))
     differences('force', pairs)
 
 
@@ -467,11 +560,11 @@ def test_hessian(r):
     for col in rhs:
         for row in rhs:
             d = [(at[(*col, h, -1)][1][row] - at[(*col, h, 1)][1][row])/(2*h) for h in STEPS]
-            pairs.append((f'({row[0] + 1}{"xyz"[row[1]]}, {col[0] + 1}{"xyz"[col[1]]})', matrix.get(row + col, 0.0), *d))
+            pairs.append((f'({row[0] + 1}{"xyzw"[row[1]]}, {col[0] + 1}{"xyzw"[col[1]]})', matrix.get(row + col, 0.0), *d))
     differences('matrix', pairs)
     scale = max([1.0] + [abs(x) for x in rhs.values()])
     for (v, k), x in rhs.items():
-        same(f'right hand side of vertex {v + 1} {"xyz"[k]} against __force', x, base[f'F{v + 1}'][k], scale*10)
+        same(f'right hand side of vertex {v + 1} {"xyzw"[k]} against __force', x, base[f'F{v + 1}'][k], scale*10)
 
 
 def test_modulus(r):
@@ -533,7 +626,7 @@ def test_reload(r):
         raise Broken('numbers are missing')
     r.write('other.fe', OTHER)
     for what, datafile, before in (('in a new process', 'x.dmp', []), ('after another model', 'other.fe', ['load "x.dmp"'])):
-        got = dict(r.run(datafile, [*before, *r.energy('s')])).get('s', {})
+        got = dict(r.run(datafile, [*before, *r.energy('s')], start=())).get('s', {})
         if not want.keys() <= got.keys():
             raise Broken(f'numbers are missing {what}')
         same_state(f'reload {what}', got, want)
