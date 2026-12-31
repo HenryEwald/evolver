@@ -50,6 +50,7 @@ struct qinfo {
     REAL ****hess; /* vertex hessians */
     int axial_order; /* number of times vertex repeats around axial point */
     struct linsys *S;  /* linear system associated with hessian */
+    REAL hess_coeff; /* factor of what a DIRECT_HESSIAN method adds to S */
     int marked[MAXVCOUNT]; /* for marked string curvature */
     };
 
@@ -213,6 +214,11 @@ struct gen_quant_method {
 #define ALL_NEEDS 0xFFF0
 /* flags bit for orientability */
 #define ORIENTABLE_METHOD 0x10000
+/* A method whose hessian function adds its second derivatives to the matrix
+   itself.  It must multiply them by hess_coeff of struct qinfo, which has all
+   moduli, the orientation and the pressure of a fixed quantity, and return
+   its value and gradient without them.  Not done in worker threads. */
+#define DIRECT_HESSIAN 0x20000
 /*#define TORUS_MODULO_MUNGE 0x40000 also used in flags */
 
 /* bits for spec_flags */
@@ -255,6 +261,7 @@ struct method_instance {
   REAL stamp;      /* for coordination with eval_all() and eval_sec() */
   REAL **grad;  /* at current vertex, for compound quants */
   REAL ****hess;  /* at current vertex, for compound quants */
+  REAL direct_coeff;  /* for a DIRECT_HESSIAN method in compound quants */
   REAL parameter_1;  /* parameter particular to this instance */
   REAL parameter_2;  /* parameter particular to this instance */
   vertex_id *vlist; /* for use in compound Hessian */

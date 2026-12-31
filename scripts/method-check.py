@@ -12,6 +12,7 @@ The tests, each run for every model to which it applies:
   reload    a dump gives the same values in a new process and after another model
   threads   -p1, -p2 and -p8 print the same digits
   passes    the force pass alone gives the values of the value pass
+  multiplier  (models that ask for it) as a fixed quantity, its Hessian is minus the Lagrange multiplier times that as an energy
 Differences are taken at two step sizes. The report gives the errors e1 and e2 at the two steps and their ratio:
 a right derivative has a ratio near 4 (the error of the difference), a wrong one a ratio near 1.
 
@@ -30,7 +31,7 @@ import subprocess
 import sys
 import tempfile
 
-ALL = ('value', 'force', 'hessian', 'modulus', 'convert', 'symmetry', 'reload', 'threads', 'passes')
+ALL = ('value', 'force', 'hessian', 'modulus', 'convert', 'symmetry', 'reload', 'threads', 'passes', 'multiplier')
 STEPS = (1e-3, 5e-4)
 TOL_DIFF = 1e-6   # of the largest number compared, after extrapolating the two differences to step 0
 TOL_SAME = 1e-11  # relative, for numbers that must agree
@@ -103,10 +104,11 @@ class Model:
     """shift and axis describe the symmetries (None: not one), reverse is the factor of the energy when all
     elements are reversed, power the exponent of dilation. exact maps a quantity, instance or 'E' to its value. head goes before
     the declarations. fixed: decl has a fixed quantity, so only its value, conversion, dump and threads are tested.
-    start: commands after every load. error: the datafile must be refused with this error number."""
+    start: commands after every load. multiplier: decl has one energy quantity, to be tested as a fixed one, too. error: the datafile must be refused with this error number."""
 
     def __init__(self, name, geometry, decl, group, fix=None, alt=None, exact=None, shift=SHIFT, axis=(1, 2, 3),
-                 reverse=1, power=None, skip=(), fails=None, head='', fixed=False, start=(), error=None):
+                 reverse=1, power=None, skip=(), fails=None, head='', fixed=False, start=(), error=None,
+                 multiplier=False):
         self.name, self.geometry, self.decl, self.group, self.fix = name, geometry, decl.strip() + '\n', group, fix
         self.alt, self.exact, self.shift, self.axis = alt, exact or {}, shift, axis
         self.reverse, self.power, self.fails = reverse, power, fails
@@ -115,6 +117,8 @@ class Model:
             skip = ('force', 'hessian', 'modulus', 'symmetry', 'passes')
         elif not re.search(r'(?m)^quantity\s+\w+\s+energy\b', self.decl):
             skip = (*skip, 'passes')
+        if not multiplier:
+            skip = (*skip, 'multiplier')
         self.error, self.tests = error, ['refused'] if error else [t for t in ALL if t not in skip]
 
     def file(self, geometry=None, decl=None):
@@ -408,6 +412,60 @@ quantity knot energy method proj_knot_energy global''', 13, fix=536, fails='forc
           exact={'knot': 1.0, 'E': 1.0}, power=0, skip=('hessian',)),
 ]
 
+# Knot energies of vertices. Every pair of vertices counts twice.
+SQUARE = Geometry([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], edges=[(1, 2), (2, 3), (3, 4), (4, 1)])
+TRIANGLE = Geometry([(0, 0, 0), (1, 0, 0), (0.5, 0.75**0.5, 0)], edges=[(1, 2), (2, 3), (3, 1)])
+PENTAGON = Geometry([(math.cos(0.4*math.pi*i), math.sin(0.4*math.pi*i), 0) for i in range(5)],
+                    edges=[(i + 1, (i + 1) % 5 + 1) for i in range(5)])
+LOOP = Geometry([(0, 0, 0), (1.1, 0.2, 0.1), (1.4, 1.3, -0.2), (0.2, 0.7, 0.8)], edges=[(1, 2), (2, 3), (3, 4), (4, 1)])
+STAR = Geometry(TET_V, edges=[(1, 2), (1, 3), (1, 4)])
+TWO = Geometry([(0, 0, 0), (2, 0, 0)], edges=[(1, 2)])
+
+
+def pairs(geometry, power, weighted=False):
+    """The sum over ordered pairs, with weight 1 or the length of the edges at each vertex."""
+    v = geometry.vertices
+    w = [sum(math.dist(v[a - 1], v[b - 1]) for a, b in geometry.edges if i in (a, b)) if weighted else 1
+         for i in range(1, len(v) + 1)]
+    return sum(w[i]*w[j]/math.dist(v[i], v[j])**power for i in range(len(v)) for j in range(len(v)) if i != j)
+
+
+def knot(name, geometry, power, method='knot_energy', rest='', factor=1, **more):
+    weighted = method == 'uniform_knot_energy'
+    x = factor*pairs(geometry, power, weighted)
+    more = {'skip': ('hessian', 'convert') if weighted else (), 'multiplier': not weighted and power > 0,  # convert: FIX-723
+            'power': 2*weighted - power,
+            'exact': {'knot': x, 'E': x}, **more}
+    return Model(f'{method}-{name}-{power}', geometry, f'parameter knot_power = {power}\nquantity knot energy {rest}method {method} global', 13, **more)
+
+
+KNOTS = [
+    *[knot('two', TWO, p, fix=529) for p in (0, 0.5, 1, 1.5, 2, 3, 4, 6, 8)],
+    *[knot(name, g, p, fix=529) for name, g in (('square', SQUARE), ('pentagon', PENTAGON), ('separate', PARALLEL), ('loop', LOOP))
+      for p in (1, 2, 3)],
+    knot('modulus', TWO, 2, rest='modulus 3 ', factor=3, fix=530),
+    Model('knot_energy-moduli', LOOP, '''
+method_instance part method knot_energy modulus 0.5 global
+quantity knot energy modulus 3 method part''', 13, fix=530, multiplier=True, power=-2,
+          exact={'part': pairs(LOOP, 2)/2, 'knot': 1.5*pairs(LOOP, 2)}),
+    Model('knot_energy-info-first', LOOP, '''
+method_instance part method knot_energy global
+quantity info info_only modulus 5 method part
+quantity knot energy modulus 3 method part''', 13, fix=530, exact={'E': 3*pairs(LOOP, 2)}),
+    Model('knot_energy-function', LOOP, '''
+method_instance part method knot_energy modulus 0.5 global
+method_instance len method edge_length global
+quantity knot energy modulus 3 function part.value^2/len.value''', 13, fix=530, power=-5, skip=('modulus',)),
+    knot('charges', LOOP, 2, fix=530, start=('define vertex attribute node_charge real', 'set vertex node_charge id'),
+         exact={'knot': sum(2*(i + 1)*(j + 1)/math.dist(LOOP.vertices[i], LOOP.vertices[j])**2 for j in range(4) for i in range(j))}),
+    Model('edge_length-multiplier', PATH, 'quantity len energy modulus 2 method edge_length global', 1, multiplier=True),
+    *[knot(name, g, p, 'uniform_knot_energy', fix=532)
+      for name, g in (('triangle', TRIANGLE), ('square', SQUARE), ('pentagon', PENTAGON), ('loop', LOOP), ('separate', PARALLEL),
+                      ('star', STAR)) for p in (1, 2, 3)],
+    knot('modulus', LOOP, 2, 'uniform_knot_energy', rest='modulus 3 ', factor=3, fix=532),
+]
+MODELS += KNOTS
+
 # A model that sets much of the state, loaded before a dump of another model.
 OTHER = ('space_dimension 3\ngravity_constant 5\nparameter knot_power = 3\n'
          'method_instance part method facet_area global modulus 4\nquantity len energy modulus 9 method part\n'
@@ -689,6 +747,16 @@ def test_passes(r):
                         [f'printf "@{n} %.17g\\n", {n}.value' for n in r.names], error='3005'))
     for name in r.names:
         same(f'{name} after the force pass alone', blocks['g'][name][0], blocks['s'][name][0])
+
+
+def test_multiplier(r):
+    want = r.hessian(r.base)[0]
+    for p in (0, 1, -0.6):
+        decl = re.sub(r'(?m)^(quantity\s+\w+) energy\b', rf'\1 fixed = 1 lagrange_multiplier {p}', r.model.decl)
+        got = r.hessian(r.write('fixed.fe', r.model.file(decl=decl)))[0]
+        scale = max([1.0] + [abs(x) for x in want.values()])
+        for key in sorted(want.keys() | got.keys()):
+            same(f'matrix entry {key} at multiplier {p}', got.get(key, 0.0), -p*want.get(key, 0.0), scale)
 
 
 def check(exe, model, work):

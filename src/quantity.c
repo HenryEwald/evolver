@@ -247,7 +247,7 @@ struct gen_quant_method basic_gen_methods[] =
       SVK_energy, SVK_gradient,SVK_hessian,NULL},
   {"neo_hookean",FACET,NEED_SIDE,NOSPEC,Neo_Hookean_init,
       Neo_Hookean_energy, Neo_Hookean_gradient,Neo_Hookean_hessian,NULL},
-  {"knot_energy",VERTEX,0,NOSPEC,knot_power_init,knot_energy,
+  {"knot_energy",VERTEX,DIRECT_HESSIAN,NOSPEC,knot_power_init,knot_energy,
       knot_energy_gradient,knot_energy_hessian,NULL},
   {"charge_gradient",VERTEX,0,NOSPEC,charge_gradient_init,charge_gradient,
       charge_gradient_gradient,null_q_hess,NULL},
@@ -2480,6 +2480,42 @@ static void add_quant_value(int method, int unused, REAL value)
 
 /***********************************************************************
 *
+*  function: set_direct_coeff()
+*
+*  purpose:  Finds the factor of the second derivatives of a method in the
+*            Hessian, for an instance that is used by functions.  Each
+*            function counts with its derivative by the value of the instance.
+*            Needs the present values, and mi->grad.
+*/
+static void set_direct_coeff(struct method_instance *mi)
+{ int j;
+
+  mi->direct_coeff = 0.0;
+  for ( j = 0 ; j < MMAXQUANTS ; j++ )
+  { struct gen_quant *q;
+    REAL coeff,dummy,slope = 1.0;
+
+    if ( mi->quants[j] < 0 ) continue;
+    q = GEN_QUANT(mi->quants[j]);
+    if ( q->flags & (Q_FIXED|Q_CONSERVED) )
+      coeff = -q->pressure*q->modulus*mi->modulus;
+    else if ( q->flags & Q_ENERGY ) coeff = q->modulus*mi->modulus;
+    else continue;
+    if ( q->flags & Q_COMPOUND )
+    { /* only this instance has the present stamp, so eval_all() takes its
+         gradient, here the number 1, and zero for the others */
+      mi->stamp = ++comp_quant_stamp;
+      comp_quant_vertex = 0;
+      mi->grad[0][0] = 1.0;
+      eval_all(&q->expr,NULL,1,&dummy,&slope,NULLID);
+      mi->stamp = 0;
+    }
+    mi->direct_coeff += coeff*slope;
+  }
+} /* end set_direct_coeff() */
+
+/***********************************************************************
+*
 *  function: quant_hess_element()
 *
 *  purpose:  Does all method instances of calc_quant_hess() on one element.
@@ -2559,6 +2595,12 @@ static void quant_hess_element(
         METHOD_PROFILING_START(mi,hess);
         gm = basic_gen_methods + mi->gen_method;
         zerohess(q_info);
+        if ( gm->flags & DIRECT_HESSIAN )
+        { q_info->hess_coeff = (mi->flags & Q_COMPOUND) ?
+                                      sign*mi->direct_coeff : coeff;
+          if ( mi->flags & ELEMENT_MODULUS_FLAG )
+            q_info->hess_coeff *= *(REAL*)get_extra(q_info->id,mi->elmodulus);
+        }
         if ( hess_mode ) value = (*gm->hessian)(q_info);
         else value = (*gm->gradient)(q_info);
         if ( mi->flags & ELEMENT_MODULUS_FLAG )
@@ -2814,7 +2856,7 @@ void calc_quant_hess(
           }
 #ifdef THREADS
           /* writes directly to the shared matrix */
-          if ( gm->hessian == knot_energy_hessian ) serial_hess = 1;
+          if ( gm->flags & DIRECT_HESSIAN ) serial_hess = 1;
 #endif
           mi->newvalue = 0.0;
           mi->abstotal = 0.0;
@@ -2846,6 +2888,12 @@ void calc_quant_hess(
         { mi->grad = dmatrix(0,MAXVCOUNT,0,SDIM);
           mi->hess = dmatrix4(MAXVCOUNT,MAXVCOUNT,SDIM,SDIM);
         }
+      }
+      for (  k=LOW_INST ; k < meth_inst_count ; k++ )
+      { mi = METH_INSTANCE(k);
+        if ( (mi->flags & Q_COMPOUND) && (mi->flags & Q_DOTHIS) &&
+             (basic_gen_methods[mi->gen_method].flags & DIRECT_HESSIAN) )
+          set_direct_coeff(mi);
       }
     }
 

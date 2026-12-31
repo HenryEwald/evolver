@@ -62,9 +62,9 @@ void knot_power_init(
   ke_power = globals(exponent_param)->value.real/2; /* since rr is squared */
   ke_power_i = (int) ke_power;
   ke_power_flag = 0; /* use REAL by default */
-  if (ke_power<0.) return; /* don't do anything special for negative powers */
-  ke_power_l = (int) (log(ke_power)/log(2.)); /* see if power of 2 */
-  if ( fabs(ke_power_l - log(ke_power)/log(2.)) < 1e-8  && ke_power_l <= 20)
+  if (ke_power<1.) return; /* repeated products only give powers from 1 on */
+  ke_power_l = (int) (log(ke_power)/log(2.)+0.5); /* see if power of 2 */
+  if ( ke_power_l <= 20 && ke_power == (REAL)(1 << ke_power_l) )
     ke_power_flag = -1;
   else if ( fabs(ke_power_i - ke_power) < 1e-12 && ke_power <= 150)
     ke_power_flag = 1;
@@ -665,7 +665,10 @@ REAL knot_energy_gradient(struct qinfo *v_info)
 *
 *     function: knot_energy_hessian()
 *
-*     purpose: calculate knot energy hessian
+*     purpose: calculate knot energy hessian.  A vertex pairs with all
+*              others, so this is a DIRECT_HESSIAN method: it adds its second
+*              derivatives to the matrix itself, times v_info->hess_coeff.
+*              The value and gradient are returned without coefficient.
 */
 
 REAL knot_energy_hessian(struct qinfo *v_info)
@@ -678,13 +681,9 @@ REAL knot_energy_hessian(struct qinfo *v_info)
   REAL rr,p,fact;
   MAT2D(hessvw,MAXCOORD,MAXCOORD);
   MAT2D(hessvv,MAXCOORD,MAXCOORD);
-  REAL modulus;
+  REAL coeff = v_info->hess_coeff;  /* for direct insertion into hessian */
   REAL vcharge = charge_attr >= 0 ? 
         *((REAL*)get_extra(v_info->id,charge_attr)) : 1.;
-
-  modulus = METH_INSTANCE(v_info->method)->modulus
-                  *GEN_QUANT(METH_INSTANCE(v_info->method)->quants[0])->modulus;
-  /* need modulus due to direct insertion into hessian */
 
   for(i=0;i<SDIM;i++) for(j=0;j<SDIM;j++) hessvv[i][j]=0.;
 
@@ -705,14 +704,14 @@ REAL knot_energy_hessian(struct qinfo *v_info)
       for ( j=0; j<SDIM; j++ )
       {
         register REAL hessij = fact*((2*ke_power+2)/rr * d[i]*d[j] - (i==j));
-        hessij *= modulus*charges;
+        hessij *= coeff*charges;
         hessvw[i][j] = - hessij;
         hessvv[i][j] += 2*hessij;
       }
     fill_mixed_entry(v_info->S, v_info->id, w_id, hessvw);
   }
   fill_self_entry(v_info->S, v_info->id, hessvv);
-  return modulus*energy;
+  return energy;
 } // end knot_energy_hessian()
 
 /********************************************************************/
@@ -854,7 +853,7 @@ struct method_instance *mi
   FOR_ALL_EDGES(e_id)
   {
      calc_edge(e_id);
-  } /* each vertex_star is now half the total length of incident edges */
+  } /* the weight of a vertex is the total length of its edges */
 } // end uniform_knot_energy_init()
 
 /**************************************************************
@@ -893,6 +892,33 @@ REAL uniform_knot_energy(struct qinfo *v_info)
 
 /**************************************************************
 *
+*  function: weighted_potential()
+*
+*  purpose: sum over all other vertices of their length weight over the
+*           power of the distance, for uniform_knot_energy_gradient().
+*/
+
+static REAL weighted_potential(vertex_id v_id)
+{ REAL *x = get_coord(v_id);
+  REAL sum = 0.0;
+  vertex_id w_id;
+  int i;
+
+  FOR_ALL_VERTICES(w_id)
+  { REAL *y = get_coord(w_id);
+    REAL d[MAXCOORD];
+    REAL rr,p;
+    if ( equal_id(w_id,v_id) ) continue;
+    for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
+    rr = SDIM_dot(d,d);
+    ke_pow(rr,p);
+    sum += get_vertex_length_star(w_id)/p;
+  }
+  return sum;
+} // end weighted_potential()
+
+/**************************************************************
+*
 *  function: uniform_knot_energy_gradient()
 *  
 *  purpose: calculates energy of one vertex due to potential
@@ -910,64 +936,48 @@ REAL uniform_knot_energy_gradient(struct qinfo *v_info)
   REAL d[MAXCOORD]; /* difference vector between vertices */
   REAL rr,p;
   REAL ti,tj;  /* length weights of vertices, ti for home vertex */
-  edge_id e_id;
-  REAL left[MAXCOORD],right[MAXCOORD]; /* edge vectors */
-  REAL sum,sumleft,sumright;
-  REAL *xleft,*xright;
-  REAL leftmag,rightmag;
+  edge_id e_id,start_e;
+  REAL sum;
 
   for ( i = 0 ; i < SDIM ; i++ ) 
       v_info->grad[0][i] = 0.0; /* initialize gradient */
   ti = get_vertex_length_star(v_info->id);
-  e_id = get_vertex_edge(v_info->id);
-  xright = get_coord(get_edge_headv(e_id));
-  e_id = get_next_tail_edge(e_id);  /* assuming exactly two edges per vertex */
-  xleft = get_coord(get_edge_headv(e_id));
-  sum = sumleft = sumright = 0.0;
   FOR_ALL_VERTICES(v_id)
   { REAL *y = get_coord(v_id);
     REAL fact;
 
+    if ( equal_id(v_id,v_info->id) ) continue;
     tj = get_vertex_length_star(v_id);
-
     for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
     rr = SDIM_dot(d,d);
-    if (v_id != v_info->id)
-    {
-      ke_pow(rr,p);
-      fact = ti*tj/p;
-      energy += fact;
-      fact *= 4*ke_power/rr;
-      for ( i = 0 ; i < SDIM ; i++ ) 
-        v_info->grad[0][i] -= fact*d[i];
-      sum += tj/p;
+    ke_pow(rr,p);
+    fact = ti*tj/p;
+    energy += fact;
+    fact *= 4*ke_power/rr;
+    for ( i = 0 ; i < SDIM ; i++ ) 
+      v_info->grad[0][i] -= fact*d[i];
+  }
+
+  /* The length of an edge is in the weights of both of its ends, and each
+     pair of vertices counts twice. */
+  start_e = e_id = get_vertex_edge(v_info->id);
+  if ( !valid_id(e_id) ) return energy;
+  sum = weighted_potential(v_info->id);
+  do
+  { vertex_id far_v = get_edge_headv(e_id);
+    if ( !equal_id(far_v,v_info->id) )
+    { REAL *y = get_coord(far_v);
+      REAL mag,change;
+      for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
+      mag = sqrt(SDIM_dot(d,d));
+      if ( mag > 0.0 )
+      { change = 2*(sum + weighted_potential(far_v))/mag;
+        for ( i = 0 ; i < SDIM ; i++ )
+          v_info->grad[0][i] += change*d[i];
+      }
     }
-
-    for ( i = 0 ; i < SDIM ; i++ ) d[i] = xleft[i] - y[i];
-    rr = SDIM_dot(d,d);
-    if ( rr > 1e-18) /* don't do self */
-     { 
-       ke_pow(rr,p);
-       sumleft += tj/p;
-     }
-
-    for ( i = 0 ; i < SDIM ; i++ ) d[i] = xright[i] - y[i];
-    rr = SDIM_dot(d,d);
-    if ( rr > 1e-18) /* don't do self */
-     {
-       ke_pow(rr,p);
-       sumright += tj/p;
-     }
-  }
-  for ( i = 0 ; i < SDIM ; i++ )
-  { left[i] = x[i] - xleft[i];
-    right[i] = x[i] - xright[i];
-  }
-  leftmag = sqrt(SDIM_dot(left,left));
-  rightmag = sqrt(SDIM_dot(right,right));
-  for ( i = 0 ; i < SDIM ; i++ )
-      v_info->grad[0][i] += ((left[i]/leftmag + right[i]/rightmag)*sum
-                     + left[i]/leftmag*sumleft + right[i]/rightmag*sumright);
+    e_id = get_next_tail_edge(e_id);
+  } while ( !equal_element(e_id,start_e) );
   return energy;
 } // end uniform_knot_energy_gradient()
 
