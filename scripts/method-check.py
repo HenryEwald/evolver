@@ -200,7 +200,7 @@ def flat(order, wraps):
 def curved(order, shape='path', orient='', dim=3):
     """The path, or two triangles, with order - 1 control points on each edge (order 1 or 2), moved off the straight line.
     orient: text for each edge of the path or each triangle."""
-    points = [v + (0.4 - 0.3*i,)*(dim - 3) for i, v in enumerate(TET_V)]
+    points = [v + tuple(0.4 - 0.3*i + 0.2*k*i*i for k in range(dim - 3)) for i, v in enumerate(TET_V)]
     edges, faces = ([(1, 2), (2, 3), (3, 4)], []) if shape == 'path' else ([(1, 3), (3, 2), (2, 1), (2, 4), (4, 1)], [(1, 3, 2), (1, 2, 4)])
     middle = [tuple((p + q)/2 + 0.05*(i + k) for k, (p, q) in enumerate(zip(points[a - 1], points[b - 1])))
               for i, (a, b) in enumerate(edges)] if order == 2 else []
@@ -268,6 +268,45 @@ EXACT_TRACERS = [exact_tracer(*case, value*(sign if turns else 1), mode, sign) f
                      ('facet_scalar_integral', 'scalar_integrand: y*tracer', 5/24, False),
                      ('facet_vector_integral', 'vector_integrand:\nq1: 0\nq2: 0\nq3: y*tracer', 5/24, True),
                      ('facet_general_integral', 'scalar_integrand: x2*tracer*x6', 5/24, True))]
+
+
+# facet_general_hi_d_integral: the integrand has the position and the components 12, 13, ... of the oriented facet 2-vector.
+def components(dim): return range(dim + 1, dim*(dim + 1)//2 + 1)
+
+
+def high(dim, tag, integrand, fix, mode, sign, **more):
+    return integral('facet_general_hi_d_integral', 'faces', 'scalar_integrand: ' + integrand, f'{dim}d-{tag}', fix, mode, sign, dim=dim, **more)
+
+
+def high_cases(dim, mode, sign):
+    c = components(dim)
+    root = 'sqrt(' + ' + '.join(f'{k}*x{n}^2' for k, n in enumerate(c, 1)) + ')'
+    return [high(dim, 'area', 'sqrt(' + ' + '.join(f'x{n}^2' for n in c) + ')', 634, mode, sign,
+                 shift=tuple(0.1*k + 0.2 for k in range(dim)), reverse=1, power=2),
+            high(dim, 'first', f'x{c[0]}', 638, mode, sign, reverse=-1, power=2),
+            high(dim, 'mixed', f'x1*x{c[0]} + x{dim}^2*x{c[-1]} + x2*{root} + x{c[1]}*x{c[-1]}*x3', 635, mode, sign),
+            high(dim, 'tracer', f'tracer*{root} + x{dim}*tracer*x{c[1]} + tracer^2*x{c[0]}*x{c[-1]}', 636, mode, sign)]
+
+
+def high_exact(dim, last, mode, sign):
+    """A right triangle in the plane of the first two or the last two axes. The attribute is x + 2*y there, so its integral is 1/2."""
+    name, order, start = mode
+    a, b = (dim - 1, dim) if last else (1, 2)
+    unit = lambda k: tuple(float(i == k) for i in range(1, dim + 1))
+    corners, loop = [(0.0,)*dim, unit(a), unit(b)], [(1, 2), (2, 3), (3, 1)]
+    middle = [tuple((p + q)/2 for p, q in zip(corners[i - 1], corners[j - 1])) for i, j in loop] if order == 2 else []
+    c = components(dim)[-1 if last else 0]
+    return Model(f'facet_general_hi_d_integral-exact-{dim}d-{"last" if last else "first"}-{name}{sign:+}',
+                 Geometry(corners + middle, [(1, 2, 3)], loop, face_text=f'tension 0 orientation {sign}', edge_text=['']*3, corners=3),
+                 f'integral_order_2d 3\nquantity part energy method facet_general_hi_d_integral global\nscalar_integrand: tracer*x{c}\n'
+                 f'quantity plain energy method facet_general_hi_d_integral global\nscalar_integrand: x{c}\n'
+                 f'quantity square energy method facet_general_hi_d_integral global\nscalar_integrand: x{a}*tracer*x{c}^2', 12, fix=636, head=TRACER,
+                 start=(*start, f'set vertex tracer x[{a}] + 2*x[{b}]'), exact={'part': sign/2, 'plain': sign/2, 'square': 1/12 + 2/24},
+                 shift=None, axis=None, reverse=None)
+
+
+HIGH = [m for mode in MODES[:2] for sign in (1, -1) for dim in (3, 4, 5, 6) for m in high_cases(dim, mode, sign)]
+HIGH_EXACT = [high_exact(dim, last, mode, sign) for mode in MODES[:2] for sign in (1, -1) for dim in (3, 4, 5, 6) for last in (0, 1)]
 UNIT4 = Geometry([(0, 0, 0, 0), (1, 0, 0, 0), (0, 1, 0, 0)], [(1, 2, 3)])
 
 
@@ -350,7 +389,7 @@ quantity len energy modulus 2 volconst 5 function part.value^2''', 9, fix=521, s
           'quantity es energy method edge_scalar_integral global\nscalar_integrand: x^2', 10, fix=527,
           exact={'es': 0, 'E': 0}, shift=None, axis=None, power=3, skip=('hessian',)),
     *INTEGRALS, *SQUARES,
-    *EXACT_TRACERS,
+    *EXACT_TRACERS, *HIGH, *HIGH_EXACT,
     Model('2form_sq-cancels', UNIT4, """
 integral_order_2d 2
 quantity part energy method facet_2form_sq_integral global
@@ -548,7 +587,7 @@ def test_force(r):
     for v in range(len(r.model.geometry.vertices)):
         for k in range(r.model.dim):
             d = [(at[v, k, h, 1][0] - at[v, k, h, -1][0])/(2*h) for h in STEPS]
-            pairs.append((f'on vertex {v + 1} {"xyzw"[k]}', base[f'F{v + 1}'][k], -d[0], -d[1]))
+            pairs.append((f'on vertex {v + 1} {"xyzwuv"[k]}', base[f'F{v + 1}'][k], -d[0], -d[1]))
     differences('force', pairs)
 
 
@@ -560,11 +599,11 @@ def test_hessian(r):
     for col in rhs:
         for row in rhs:
             d = [(at[(*col, h, -1)][1][row] - at[(*col, h, 1)][1][row])/(2*h) for h in STEPS]
-            pairs.append((f'({row[0] + 1}{"xyzw"[row[1]]}, {col[0] + 1}{"xyzw"[col[1]]})', matrix.get(row + col, 0.0), *d))
+            pairs.append((f'({row[0] + 1}{"xyzwuv"[row[1]]}, {col[0] + 1}{"xyzwuv"[col[1]]})', matrix.get(row + col, 0.0), *d))
     differences('matrix', pairs)
     scale = max([1.0] + [abs(x) for x in rhs.values()])
     for (v, k), x in rhs.items():
-        same(f'right hand side of vertex {v + 1} {"xyzw"[k]} against __force', x, base[f'F{v + 1}'][k], scale*10)
+        same(f'right hand side of vertex {v + 1} {"xyzwuv"[k]} against __force', x, base[f'F{v + 1}'][k], scale*10)
 
 
 def test_modulus(r):

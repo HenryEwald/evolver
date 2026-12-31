@@ -4435,6 +4435,25 @@ extension I use for datafilenames, since in early versions of Evolver,
 the datafile had to explicitly list all the facetedges.
 Synonyms: facetedges, facet_edge, facet_edges.
 
+<-------------------- facet_general_hi_d_integral ---------------------------->
+
+Named method. Description: Integral of a scalar function of position and
+oriented facet 2-vector over a facet, for any space dimension. Uses Gaussian
+cubature of order integral_order_2D. The components of the 2-vector are
+represented by continuing the coordinate indices, in the order 12, 13, ...,
+23, .... That is, in 4D the position coordinates are x1,x2,x3,x4 and the
+components 12, 13, 14, 23, 24, 34 are x5,x6,x7,x8,x9,x10; in 5D the ten
+components are x6 to x15. The component ij is u_i*v_j - u_j*v_i for the facet
+sides u and v, and it changes sign with the facet orientation. For proper
+behavior, the integrand should be homogeneous of degree 1 in the components.
+Element: facet. Parameters: scalar_integrand. Models: linear, quadratic.
+Ambient dimension: any. Hessian: yes. Example: The facet area in 4D could be
+calculated with this quantity:
+
+  quantity surfacearea energy method facet_general_hi_d_integral
+  scalar_integrand: sqrt(x5^2 + x6^2 + x7^2 + x8^2 + x9^2 + x10^2)
+
+
 <-------------------- facet_general_integral ---------------------------->
 
 Named method. Description: Integral of a scalar function of position and

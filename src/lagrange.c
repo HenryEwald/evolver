@@ -480,7 +480,7 @@ REAL edge_vector_integral_lagrange(struct qinfo *e_info)
 
   for ( m = 0 ; m < gl->gnumpts ; m++ )
   { REAL weight = sign*gl->gausswt[m];
-    e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    e_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
      for ( j = 0 ; j < SDIM ; j++ )
      { tang[j] = 0.0;
         for ( k = 0 ; k < gl->lagpts ; k++ )
@@ -512,7 +512,7 @@ REAL edge_vector_integral_lagrange_grad(struct qinfo *e_info)
 
   for ( m = 0 ; m < gl->gnumpts ; m++ )
   { REAL weight = sign*gl->gausswt[m];
-    e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    e_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
      for ( j = 0 ; j < SDIM ; j++ ) 
         { tang[j] = 0.0;
           for ( k = 0 ; k < gl->lagpts ; k++ )
@@ -555,7 +555,7 @@ REAL edge_vector_integral_lagrange_hess(struct qinfo *e_info)
 
   for ( m = 0 ; m < gl->gnumpts ; m++ )
   { REAL weight = sign*gl->gausswt[m];
-    e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    e_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
      for ( j = 0 ; j < SDIM ; j++ ) 
         { tang[j] = 0.0;
           for ( k = 0 ; k < gl->lagpts ; k++ )
@@ -623,7 +623,7 @@ REAL lagrange_vector_integral(struct qinfo *f_info)
     for ( i = 0 ; i < dim ; i++ )
       for ( j = 0 ; j < SDIM ; j++ )
           mat[i][j] = f_info->sides[m][i][j];
-    f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     for ( j = 0 ; j < SDIM ; j++ )
       mat[dim][j] = 
          eval(METH_INSTANCE(abs(f_info->method))->expr[j],
@@ -653,7 +653,7 @@ REAL lagrange_vector_integral_grad(struct qinfo *f_info)
 
   for ( m = 0 ; m < gl->gnumpts ; m++ )
   { REAL weight = sign*gl->gausswt[m]/factorial[dim];
-    f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
      for ( i = 0 ; i < dim ; i++ )
         for ( j = 0 ; j < SDIM ; j++ )
           mat[i][j] = f_info->sides[m][i][j];  /* mat destroyed by det */
@@ -715,7 +715,7 @@ REAL lagrange_vector_integral_all(
   for ( m = 0 ; m < gl->gnumpts ; m++ )
   { REAL det;
     REAL weight = sign*gl->gausswt[m]/factorial[dim];
-    f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     for ( i = 0 ; i < web.dimension ; i++ )
       for ( j = 0 ; j < SDIM ; j++ )
           mat[i][j] = f_info->sides[m][i][j];  /* mat destroyed by det */

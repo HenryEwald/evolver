@@ -1092,7 +1092,7 @@ void q_info_init(
   q_info->ss = dmatrix(0,2*SDIM,0,2*SDIM);
   if ( (mode == METHOD_GRADIENT) || (mode == METHOD_HESSIAN) )
      q_info->grad = dmatrix(0,MAXVCOUNT,0,SDIM);
-  q_info->gauss_pt = dmatrix(0,maxgauss,0,2*SDIM); /* extra for point number */
+  q_info->gauss_pt = dmatrix(0,maxgauss,0,POINT_NUMBER); /* extra for point number */
   if ( web.torus_flag && (web.representation == SOAPFILM) )
   { /* allocate some working space for facet_volume method */
     int ectrl = web.lagrange_order + 1;
@@ -3686,7 +3686,7 @@ void gauss_formulas(
   int count
 )
 {
-  q_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+  q_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
   point_formulas(METH_INSTANCE(q_info->method)->expr,q_info->gauss_pt,
     q_info->id,g,nform,order,m,count);
 } // end gauss_formulas()

@@ -805,7 +805,7 @@ REAL edge_scalar_integral_lagr(struct qinfo *e_info)
   struct method_instance *mi = METH_INSTANCE(e_info->method);
 
   for ( m = 0 ; m < gl->gnumpts ; m++ )
-  { e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+  { e_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     value += gl->gausswt[m]
          *eval(mi->expr[0],e_info->gauss_pt[m],e_info->id,NULL)
          *sqrt(SDIM_dot(e_info->sides[m][0],e_info->sides[m][0]));
@@ -831,7 +831,7 @@ REAL edge_scalar_integral_lagr_grad(struct qinfo *e_info)
   struct method_instance *mi = METH_INSTANCE(e_info->method);
 
   for ( m = 0 ; m < gl->gnumpts ; m++ )
-  { e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+  { e_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     eval_all(mi->expr[0],e_info->gauss_pt[m],SDIM,&val,derivs,e_info->id);
     tang = e_info->sides[m][0];
     len = sqrt(SDIM_dot(tang,tang));
@@ -870,7 +870,7 @@ REAL edge_scalar_integral_lagr_hess(struct qinfo *e_info)
   memset((char*)sumgrad,0,sizeof(sumgrad));
   memset((char*)sumhess,0,sizeof(sumhess));
   for ( m = 0 ; m < gl->gnumpts ; m++ )
-  { e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+  { e_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     eval_second(mi->expr[0],e_info->gauss_pt[m],SDIM,&val,
                                                      derivs,second,e_info->id);
     tang = e_info->sides[m][0];

@@ -144,7 +144,9 @@ struct ef_value
   int root,slope;
 };
 
-#define EF_MAXPARAMS (2*MAXCOORD)
+#define EF_MAXPARAMS MAXPARTIALS
+/* Room for the results of MAXCOORD formulas of 2*MAXCOORD arguments. */
+#define EF_MAXOUT (MAXCOORD*(1+2*MAXCOORD+4*MAXCOORD*MAXCOORD))
 struct ef_build
 { int count;
   int full;      /* too many values */
@@ -1107,8 +1109,11 @@ int ef_compile(
   *t = NULL;
   ef_refused_node = 0;
   if ( n < 1 || pcount < 0 || order < 0 || order > EF_MAXORDER ) return 0;
-  /* This is also the limit of eval_second(), error 1009. */
+  /* This is also the limit of eval_all() and eval_second(), errors 7009, 1009. */
   if ( order > 0 && pcount > EF_MAXPARAMS ) return 0;
+  /* Only single formulas have more arguments than this; see EF_MAXOUT. */
+  if ( order > 0 && pcount > 2*MAXCOORD &&
+       (n > 1 || 1+pcount+pcount*pcount > EF_MAXOUT) ) return 0;
 
   /* Blocks that a reload does not free, so that the owner always can. */
   w = (struct ef_build *)my_list_calloc(1,sizeof(struct ef_build),ETERNAL_BLOCK);
@@ -2269,7 +2274,6 @@ int ef_eval_block(
 *            at one point, and ef_run_many() must have the bits of ef_run().
 */
 
-#define EF_MAXOUT (MAXCOORD*(1+EF_MAXPARAMS+EF_MAXPARAMS*EF_MAXPARAMS))
 #define EF_COPIES 3
 
 static void ef_compare(
@@ -2293,8 +2297,8 @@ static void ef_compare(
                          order > 1 ? row+n+slopes : NULL);
   }
   if ( n > 1 )
-  { REAL f[EF_COPIES*MAXCOORD], df[EF_COPIES*MAXCOORD*EF_MAXPARAMS];
-    REAL d2f[EF_COPIES*MAXCOORD*EF_MAXPARAMS*EF_MAXPARAMS];
+  { REAL f[EF_COPIES*MAXCOORD], df[EF_COPIES*MAXCOORD*2*MAXCOORD];
+    REAL d2f[EF_COPIES*MAXCOORD*4*MAXCOORD*MAXCOORD];
     REAL *copies[EF_COPIES];
     int same;
     for ( k = 0 ; k < EF_COPIES ; k++ ) copies[k] = x;

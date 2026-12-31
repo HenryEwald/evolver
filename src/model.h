@@ -47,6 +47,19 @@
 #define MAXCOORD 6
 #endif
 
+/* Largest number of arguments of an integrand: the position with the tangent
+   (2*MAXCOORD) or with the components of the facet 2-vector. */
+#if MAXCOORD > 3
+#define MAXPARTIALS ((MAXCOORD*(MAXCOORD+1))/2)
+#else
+#define MAXPARTIALS (2*MAXCOORD)
+#endif
+
+/* Place in the argument list where a method leaves the number of the Gauss
+   point, for interp_edge_attribute() and interp_facet_attribute().  It comes
+   after the arguments of every method. */
+#define POINT_NUMBER (SDIM > 3 ? (SDIM*(SDIM+1))/2 : 2*SDIM)
+
 /* MAXPARAM is maximum number of boundary parameters. Must be
     at most MAXCOORD since is saved in same space by save_coord(). */
 #define MAXPARAM MAXCOORD

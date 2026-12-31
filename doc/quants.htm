@@ -322,6 +322,7 @@ somewhat by nature.
 <li><a href="#facet_area">facet_area</a>,
     <a href="#facet_tension">facet_tension</a>
 <li><a href="#facet_area_u">facet_area_u</a>
+<li><a href="#facet_general_hi_d_integral">facet_general_hi_d_integral</a>
 <li><a href="#facet_general_integral">facet_general_integral</a>
 <li><a href="#facet_scalar_integral">facet_scalar_integral</a>
 <li><a href="#facet_torus_volume">facet_torus_volume</a>
@@ -1203,6 +1204,30 @@ q6: -2*(x1^2 + x2^2)/DENOM    // dx3 wedge dx4 term
 
 </pre>
 
+<hr><h3> <a name="facet_general_hi_d_integral">facet_general_hi_d_integral </a></h3>
+<a href="#quantity top">Named method.</a>
+Description:  Integral of a scalar function
+of position and oriented facet 2-vector over a facet, for any space dimension.
+Uses Gaussian cubature of order integral_order_2D.  The components of the
+2-vector are represented by continuing the coordinate indices, in the order
+12, 13, ..., 23, .... That is, in 4D the
+position coordinates are x1,x2,x3,x4 and the components 12, 13, 14, 23, 24, 34
+are x5,x6,x7,x8,x9,x10; in 5D the ten components are x6 to x15. The
+component ij is u<sub>i</sub>v<sub>j</sub> - u<sub>j</sub>v<sub>i</sub> for
+the facet sides u and v, and it changes sign with the facet orientation.
+For proper behavior, the integrand should be homogeneous of degree 1
+in the components.
+Element: facet.
+Parameters: scalar_integrand.
+Models: linear, quadratic.
+Ambient dimension: any.
+Hessian: yes.
+Example: The facet area in 4D could be calculated with this quantity:
+<pre>
+quantity surfacearea energy method facet_general_hi_d_integral
+scalar_integrand: sqrt(x5^2 + x6^2 + x7^2 + x8^2 + x9^2 + x10^2)
+</pre>
+
 <hr><h3> <a name="facet_general_integral">facet_general_integral </a></h3>
 <a href="#quantity top">Named method.</a>
 Description:  Integral of a scalar function 
@@ -1216,7 +1241,7 @@ Element: facet.
 Parameters: scalar_integrand.
 Models: linear, quadratic, Lagrange.
 Ambient dimension: 3; for higher dimensions use
-facet_general_hi_d_integral. 
+<a href="#facet_general_hi_d_integral">facet_general_hi_d_integral</a>. 
 Hessian: yes.
 Example: The facet area could be calculated with this quantity:
 <pre>

@@ -2583,13 +2583,13 @@ static REAL eval_nodes (
          if ( id_type(id) != node->op2.eltype )
          { if ( (id_type(id)==EDGE) && (node->op2.eltype==VERTEX) && params )
            { ext = EXTRAS(VERTEX) + n;
-             *++stacktop = interp_edge_attribute(id,ext,spot,(int)params[2*SDIM]);
+             *++stacktop = interp_edge_attribute(id,ext,spot,(int)params[POINT_NUMBER]);
              break;
            }
            else 
            if ( (id_type(id)==FACET) && (node->op2.eltype==VERTEX) && params )
            { ext = EXTRAS(VERTEX) + n;
-             *++stacktop = interp_facet_attribute(id,ext,spot,(int)params[2*SDIM]);
+             *++stacktop = interp_facet_attribute(id,ext,spot,(int)params[POINT_NUMBER]);
              break;
            }
            else 

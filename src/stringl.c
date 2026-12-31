@@ -583,7 +583,7 @@ static void edge_general_orient(
 REAL edge_general_value(struct qinfo *e_info)
 { int m,k;
   REAL value = 0.0;
-  REAL z[2*MAXCOORD+1];  /*  pointers to coord and tangent */
+  REAL z[MAXPARTIALS+1];  /*  pointers to coord and tangent */
   REAL sign = (get_eattr(e_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
 
   if ( web.modeltype == LAGRANGE ) return edge_general_value_lagrange(e_info); 
@@ -593,7 +593,7 @@ REAL edge_general_value(struct qinfo *e_info)
      { z[k] = e_info->gauss_pt[m][k]; 
         z[SDIM+k] = sign*e_info->sides[m][0][k];
      }
-     z[2*SDIM] = m; /* kludge for attr interp */
+     z[POINT_NUMBER] = m; /* kludge for attr interp */
      value += weight*eval(METH_INSTANCE(e_info->method)->expr[0],z,e_info->id,NULL);
   }
   return value;
@@ -611,7 +611,7 @@ REAL edge_general_grad(struct qinfo *e_info)
   REAL value = 0.0;
   REAL val;
   REAL derivs[2*MAXCOORD];
-  REAL z[2*MAXCOORD+1];  /*  pointers to coord and tangent */
+  REAL z[MAXPARTIALS+1];  /*  pointers to coord and tangent */
   REAL sign = (get_eattr(e_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
 
   if ( web.modeltype == LAGRANGE ) return edge_general_grad_lagrange(e_info); 
@@ -621,7 +621,7 @@ REAL edge_general_grad(struct qinfo *e_info)
      { z[k] = e_info->gauss_pt[m][k]; 
         z[SDIM+k] = sign*e_info->sides[m][0][k];
      }
-     z[2*SDIM] = m; /* kludge for attr interp */
+     z[POINT_NUMBER] = m; /* kludge for attr interp */
      eval_all(METH_INSTANCE(e_info->method)->expr[0],z,2*SDIM,&val,derivs,e_info->id);
      edge_general_orient(sign,derivs,NULL);
      value += weight*val;
@@ -646,7 +646,7 @@ REAL edge_general_hess(struct qinfo *e_info)
   REAL value = 0.0;
   REAL val;
   REAL derivs[2*MAXCOORD];
-  REAL z[2*MAXCOORD+1];  /*  pointers to coord and tangent */
+  REAL z[MAXPARTIALS+1];  /*  pointers to coord and tangent */
   MAT2D(second,2*MAXCOORD,2*MAXCOORD); /* second derivatives */
   REAL sign = (get_eattr(e_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
 
@@ -657,7 +657,7 @@ REAL edge_general_hess(struct qinfo *e_info)
      { z[k] = e_info->gauss_pt[m][k]; 
        z[SDIM+k] = sign*e_info->sides[m][0][k];
      }
-     z[2*SDIM] = m; /* kludge for attr interp */
+     z[POINT_NUMBER] = m; /* kludge for attr interp */
      eval_second(METH_INSTANCE(e_info->method)->expr[0],z,2*SDIM,&val,derivs,second,e_info->id);
      edge_general_orient(sign,derivs,second);
      value += weight*val;
@@ -688,7 +688,7 @@ REAL edge_general_hess(struct qinfo *e_info)
 REAL edge_general_value_lagrange(struct qinfo *e_info)
 { int m,k;
   REAL value = 0.0;
-  REAL z[2*MAXCOORD+1];  /*  pointers to coord and tangent */
+  REAL z[MAXPARTIALS+1];  /*  pointers to coord and tangent */
   REAL sign = (get_eattr(e_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
   struct gauss_lag *gl = &gauss_lagrange[1][web.gauss1D_order];
  
@@ -697,7 +697,7 @@ REAL edge_general_value_lagrange(struct qinfo *e_info)
      { z[k] = e_info->gauss_pt[m][k]; 
        z[SDIM+k] = sign*e_info->sides[m][0][k];
      }
-     z[2*SDIM] = m; /* kludge for attr interp */
+     z[POINT_NUMBER] = m; /* kludge for attr interp */
      value += gl->gausswt[m]*eval(METH_INSTANCE(e_info->method)->expr[0],z,e_info->id,NULL);
   }
   return value;
@@ -715,7 +715,7 @@ REAL edge_general_grad_lagrange(struct qinfo *e_info)
   REAL value = 0.0;
   REAL val;
   REAL derivs[2*MAXCOORD];
-  REAL z[2*MAXCOORD+1];  /*  pointers to coord and tangent */
+  REAL z[MAXPARTIALS+1];  /*  pointers to coord and tangent */
   REAL sign = (get_eattr(e_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
   struct gauss_lag *gl = &gauss_lagrange[1][web.gauss1D_order];
 
@@ -725,7 +725,7 @@ REAL edge_general_grad_lagrange(struct qinfo *e_info)
      { z[k] = e_info->gauss_pt[m][k]; 
        z[SDIM+k] = sign*e_info->sides[m][0][k];
      }
-     z[2*SDIM] = m; /* kludge for attr interp */
+     z[POINT_NUMBER] = m; /* kludge for attr interp */
      eval_all(METH_INSTANCE(e_info->method)->expr[0],z,2*SDIM,&val,derivs,e_info->id);
      edge_general_orient(sign,derivs,NULL);
      value += weight*val;
@@ -749,7 +749,7 @@ REAL edge_general_hess_lagrange(struct qinfo *e_info)
   REAL value = 0.0;
   REAL val;
   REAL derivs[2*MAXCOORD];
-  REAL z[2*MAXCOORD+1];  /*  pointers to coord and tangent */
+  REAL z[MAXPARTIALS+1];  /*  pointers to coord and tangent */
   MAT2D(second,2*MAXCOORD,2*MAXCOORD); /* second derivatives */
   REAL sign = (get_eattr(e_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
   struct gauss_lag *gl = &gauss_lagrange[1][web.gauss1D_order];
@@ -760,7 +760,7 @@ REAL edge_general_hess_lagrange(struct qinfo *e_info)
      { z[k] = e_info->gauss_pt[m][k]; 
        z[SDIM+k] = sign*e_info->sides[m][0][k];
      }
-     z[2*SDIM] = m; /* kludge for attr interp */
+     z[POINT_NUMBER] = m; /* kludge for attr interp */
      eval_second(METH_INSTANCE(e_info->method)->expr[0],z,2*SDIM,&val,derivs,second,e_info->id);
      edge_general_orient(sign,derivs,second);
      value += weight*val;

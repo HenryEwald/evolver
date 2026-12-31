@@ -229,11 +229,17 @@ static void eval_all_nodes(
 {
   int i,n;
   REAL x,y;
-  struct estack { REAL value, deriv[2*MAXCOORD]; } localstack[100];
+  struct estack { REAL value, deriv[MAXPARTIALS]; } localstack[100];
   struct estack *stacktop = localstack;
   struct treenode *node;
   element_id id;
   struct locallist_t *localbase = ex->locals;
+
+  if ( pcount > MAXPARTIALS )
+  { sprintf(errmsg,"More variables (%d) than the maximum %d in eval_all().\n",
+      pcount,MAXPARTIALS);
+    kb_error(7009,errmsg,RECOVERABLE);
+  }
 
   for ( i = 0 ; i < pcount ; i++ )
       stacktop->deriv[i] = 0.0;
@@ -242,9 +248,6 @@ static void eval_all_nodes(
   if ( ex->start == NULL )
      kb_error(1017,"Internal error: eval_all expression node null.\n",
        RECOVERABLE);
-
-  if ( pcount > 2*MAXCOORD )
-      kb_error(7009,"More variables than 2*MAXCOORD in eval_all().\n",RECOVERABLE);
 
   if ( perf_enabled ) perf_formula_begin(PERF_TREE_WALKS);
   for ( node = ex->start+1 ; ; node++ )
@@ -546,11 +549,14 @@ static void eval_all_nodes(
            break;
   
       case DYNAMIC_LOAD_FUNC_NODE:
-           (*node->op1.funcptr)(FUNC_DERIV,params,(struct dstack*)(++stacktop));
+           stacktop++;
+           FIRST = 0.0;  /* the function may not set all of them */
+           (*node->op1.funcptr)(FUNC_DERIV,params,(struct dstack*)stacktop);
            break;
 
       case USERFUNC_NODE:
            stacktop++;
+           FIRST = 0.0;
            stacktop->value =
              (*userfunc_deriv[node->op1.userfunc])(params,stacktop->deriv);
            break;
@@ -1381,14 +1387,14 @@ static void eval_all_nodes(
          if ( id_type(id) != node->op2.eltype )
          { if ( (id_type(id)==EDGE) && (node->op2.eltype==VERTEX) && params )
            { ext = EXTRAS(VERTEX) + n;
-             (++stacktop)->value = interp_edge_attribute(id,ext,spot,(int)params[2*SDIM]);
+             (++stacktop)->value = interp_edge_attribute(id,ext,spot,(int)params[POINT_NUMBER]);
              FIRST = 0.0;
              break;
            }
            else 
            if ( (id_type(id)==FACET) && (node->op2.eltype==VERTEX) && params )
            { ext = EXTRAS(VERTEX) + n;
-             (++stacktop)->value = interp_facet_attribute(id,ext,spot,(int)params[2*SDIM]);
+             (++stacktop)->value = interp_facet_attribute(id,ext,spot,(int)params[POINT_NUMBER]);
              FIRST = 0.0;
              break;
            }

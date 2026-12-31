@@ -746,7 +746,7 @@ REAL facet_scalar_integral_lagr(struct qinfo *f_info)
     tt = SDIM_dot(tang[1],tang[1]);
     area = ss*tt-st*st;
     if ( area <= 0.0 ) continue;
-    f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     value += gl->gausswt[m]*sqrt(area)*
        eval(mi->expr[0],f_info->gauss_pt[m],f_info->id,NULL);
   } 
@@ -780,7 +780,7 @@ REAL facet_scalar_integral_lagr_grad(struct qinfo *f_info)
     det = ss*tt-st*st;
     if ( det <= 0.0 ) continue;
     area = sqrt(det)/2; 
-    f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     eval_all(mi->expr[0],f_info->gauss_pt[m],SDIM,&val,derivs,f_info->id);
     value += gl->gausswt[m]*area*val;
 
@@ -829,7 +829,7 @@ REAL facet_scalar_integral_lagr_hess(struct qinfo *f_info)
     det = ss*tt-st*st;
     if ( det <= 0.0 ) continue;
     area = sqrt(det)/2; 
-    f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     eval_second(mi->expr[0],f_info->gauss_pt[m],SDIM,&val,
                                                    derivs,second,f_info->id);
     value += gl->gausswt[m]*area*val;
