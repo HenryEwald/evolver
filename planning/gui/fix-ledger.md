@@ -8778,8 +8778,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evalmore.c:3037-3052,5547-5551, src/lexinit.c:1811-1819, src/popfilm.c:63-79, src/command.c:581-599, src/evaltree.c:1164-1187, doc/syntax.htm:1036-1044,1524-1530
 - Workaround: Use `O` to collect explicit film edge counts before enabling automatic popping.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: Each pass now counts what it pops in the counter of its element, in one function: `o`, `O`, `pop`, `autopop on`, the start of a datafile with `autopop` and the iterations. `autopop` on a film prints "Number of edges popped". After iterations with autopop the counters hold the sum of the command, and its end prints that sum, as the manual says; the baseline counted neither there.
+- Status: Verified | (f0af59ff, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-616: Lowercase `o` prints an edge count that never reaches `edge_pop_count`
 
@@ -8794,8 +8795,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:38-51,63-79, src/command.c:602-617, src/evalmore.c:5547-5551, doc/syntax.htm:1036-1044,1300-1302,1524-1530
 - Workaround: Record the printed edge subtotal or use `O` separately for the edge pass.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The film `o` adds each pass to its own counter and prints the counter, also after a `pop` or `O` in the same command. An `o` that pops only edges now recalculates; the baseline showed the energy from before the pop (2 against 2.00115 for four films).
+- Status: Verified | (f0af59ff, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-617: An ended film split still looks up an edge from the null facetedge
 
@@ -8844,8 +8846,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:632-671,829-846, src/skeleton.c:578-591,1997-2009,2037-2096, src/quantity.c:1589-1608, src/trirevis.c:2956-2967
 - Workaround: Avoid popping edges carrying constraint energy in quantities mode. Inspect method assignments after any manual reconstruction.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: A released edge drops the constraints and the boundary together with their energy and content, then takes the constraints of its facets with theirs. The content integrals of all edges at the split follow the new facets. On the baseline the energy after the pop was 12.50 against 5.50 in a fresh load of the dump; on a boundary the energy also stayed without quantities (11 against 5).
+- Status: Verified | (f0af59ff, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-620: A wall split measures vertex freedom using constraints on an unrelated edge
 
@@ -8960,8 +8963,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evaltree.c:1177-1187,3012-3033, src/popfilm.c:1272-1299,1351-1353, src/utility.c:4049-4063,4092-4105,4123-4133, src/tmain.c:841-850
 - Workaround: Restrict the selection to vertices incident to facets.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The facet is looked up before the list is made. Popping 3000 vertices of bare edges beside 16384 facets took 155 MB on the baseline and 4 MB now, as much as without the pop.
+- Status: Verified | (f0af59ff, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-627: Increasing simplex order can lose a level-set constraint shared by all contributing corners
 
@@ -9343,4 +9347,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: declare the wall as a level-set constraint
 - Session: Claude Code, 2026-12-31 (open issues relay, task 7)
 - Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-710: autopop deletes facets that an earlier deletion of the same pass already freed
+
+- Date: 2026-12-31
+- Build: f0af59ff, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: `fe/octa.fe`; `autopop on`, `r`, `m 0.02`, `g 6`, `C`, `g 1`, `C`
+- Observed: the seventh iteration prints WARNING 1311 "Trying to free invalid element" for facetedges 718 and 719 and facet 197, then ERROR 1299. After it `C` reports a facet whose edges do not link up and 399 facetedges out of 398 used. With EVOLVER_MESHCACHE=check the process does not end. The line "Autopopped n edges" also counts facets and elements that were not deleted.
+- Expected: elements that are gone are left out, the mesh stays consistent, and the line gives the edges and facets that were deleted.
+- Evidence: src/verpopst.c, autopop_pop(): the list is checked with ALLOCATED for edges but not for facets; [checks](validation/open-issues/popping/checks.txt)
+- Workaround: delete short edges and small facets by hand, with autopop off
+- Session: Claude Code, 2026-12-31 (open issues relay, task 10)
+- Triage: reproduced on both builds; the missing check is the likely cause, not yet proven
 - Status: Reported

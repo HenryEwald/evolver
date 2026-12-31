@@ -77,7 +77,7 @@ Close documentation entries with the code of their group, so the manual describe
 | 3 | Dump and reload | 526 568 603 604 | `dump.c` `evalmore.c` `lexinit.c` `lexinit2.c` | `dump-check`, `settings-check` |
 | 4 | Phases and tensions | 606 607 608 609 | `lexinit.c` `lexinit2.c` `evalmore.c` `storage.c` | Two files loaded in sequence, `settings-check` |
 | 5 | Film popping: lost or wrong topology | 613 614 617 618 620 621 622 624 | `popfilm.c` | Mesh consistency after each pop, `meshcache-check` |
-| 6 | Film popping: choice, counts and energy | 610 611 612 615 616 619 626 708 709 | `popfilm.c` `verpopst.c` `command.c` `evalmore.c` | Rotated copies of one film, counters against the mesh |
+| 6 | Film popping: choice, counts and energy | 610 611 612 615 616 619 626 708 709 710 | `popfilm.c` `verpopst.c` `command.c` `evalmore.c` | Rotated copies of one film, counters against the mesh |
 | 7 | Lagrange control points | 625 627 628 | `model.c` `storage.c` `popfilm.c` | `simplex-check`, order changes with fixed corners and constraints |
 | 8 | Gravity quantities and moduli | 513 514 515 516 517 703 706 | `quantity.c` `method3.c` `lexinit2.c` `evalmore.c` | `method-check` |
 | 9 | Constraint residuals and current values | 518 519 520 521 485 506 467 700 701 | `calcforc.c` `quantity.c` `iterate.c` `bridge.c` | `iterate-check`, `content-check`, published state against `print` |

@@ -84,3 +84,34 @@ popstr, gogo             6 5 0       2.73205080757   vertices popped 1
 
 smoke, threaded-hessian, test_real_engine: pass. GUI routes were not run: no GUI source changed. They belong to the
 close of the group (task 10).
+
+Group 6b, counters, wall energy and memory. Task 10: FIX-615, 616, 619, 626. Engine sources at f0af59ff, 2026-12-31.
+
+py -3 scripts/pop-check.py <evolver>
+build-native/bin: 204 checks, 0 failed (41 new)
+build-baseline, new cases: FIX-615 7 of 11 failed, FIX-616 4 of 9, FIX-619 13 of 20, FIX-626 1 of 1. Six of the FIX-619 failures
+are pops that do not end there (FIX-620, FIX-621), one of the FIX-615 failures is a crash of the baseline.
+AddressSanitizer build (WSL): 203 checks, 0 failed (FIX-626 is measured on Windows only); reports only path_open (FIX-700)
+
+Counters, edges and vertices, baseline -> now (the edge count equals the new vertices of the edge pass):
+four films, o              0 0 -> 2 0      four films, autopop on   0 2 -> 2 0
+octa, o                    0 1 -> 6 1      octa, autopop on         0 6 -> 6 0
+octa, pop edges[13]; O     5 0 -> 6 0      octa, pop edges[13]; o   1 1 -> 6 1
+four films, datafile start 0 0 -> 2 0      crossing strings, datafile start  0 0 -> 0 1
+two pairs of triple points, m 0.001, g 10   0 0 -> 0 2
+The GUI (mesh panel) and the bridge publish the same two counters.
+
+Energy after the pop and in a fresh load of the dump, wall energy on z = 0, everything as quantities:
+four films   baseline 12.5027355718 and 5.50273557178, now equal
+three films  baseline 12.0027355718 and 5.00273557178, now equal
+boundary     baseline 11 and 5 (also without quantities), now equal
+
+Samples, build-baseline against build-native/bin, 104 runs: 102 the same. 100grain.fe (autopop in the datafile) has the same mesh
+and energy and prints "Vertices popped: 1" at the end of the g commands that popped.
+
+iterate-check 46/46, meshcache-check 24/24, smoke, threaded-hessian, test_real_engine: pass.
+GUI routes at f0af59ff: mesh 101/101, merge-rebody 185/185, element-orientation 306/306, topology-toggles 770/770,
+topology-settings 275/275, ide-port-evolution-settings 16/16 (its expected line is now "Number of edges popped").
+
+New entry FIX-710: octa.fe, autopop on, r, m 0.02, g 7. WARNING 1311 for facet 197, ERROR 1299, 399 facetedges out of 398.
+Same on the baseline.
