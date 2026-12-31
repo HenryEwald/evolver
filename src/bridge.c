@@ -299,7 +299,7 @@ static long bridge_parameter_count(void)
   for(i=0;i<web.global_count;i++) if(bridge_is_parameter(globals(i))) n++;
   return n;
 }
-/* D-299: one rule for every published body volume, quantity and method
+/* D-304: one rule for every published body volume, quantity and method
    instance.  A value is current only if a pass computed it after the last
    change that can affect it: value_current() in query.c.  A snapshot only
    reports this: it never triggers calc_content(). */

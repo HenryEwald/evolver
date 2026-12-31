@@ -1770,7 +1770,7 @@ try:
     p.shutdown()
     print('PASS D-257 Hessian, hessian_diff, special normal and reorder_storage preconditions')
 
-    # D-299 (FIX-485, FIX-506): a published value that differs from a full
+    # D-304 (FIX-485, FIX-506): a published value that differs from a full
     # recalculation is marked old, print never shows an old one, and what is
     # current stays marked current.
     from concurrent.futures import ThreadPoolExecutor
@@ -1843,7 +1843,7 @@ vertices'''
     # Without a target the cube collapses, and solve fails.
     jobs=[(name,step) for name in models for step in steps if name.startswith('target') or 'solve' not in step[0]]
     with folder, ThreadPoolExecutor(8) as pool: list(pool.map(current_case,jobs))
-    print('PASS D-299 %d states: a value that differs from recalc is marked old, print is current'%len(jobs))
+    print('PASS D-304 %d states: a value that differs from recalc is marked old, print is current'%len(jobs))
 
     p=Peer();p.c.close();assert p.p.wait(timeout=5)==3;p.close()
     print('PASS disconnect releases waiting owner and invalidates session')

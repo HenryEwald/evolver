@@ -671,7 +671,7 @@ int mark_recalc_expr(struct expnode *ex)
 
 /*************************************************************************
 *
-* When a stored value is current (D-299): body volumes, named quantities and
+* When a stored value is current (D-304): body volumes, named quantities and
 * method instances keep the global_timestamp of the pass that computed them.
 * Every change that can change such a value raises global_timestamp, so a
 * value is current if nothing raised it since.  Drawing the surface raises it
