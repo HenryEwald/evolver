@@ -173,8 +173,13 @@ scalar_integrand: x^2 + y^2 + z^2''', 1,
     Model('info_only-shares-method', PATH, '''
 method_instance part method edge_length global
 quantity len energy method part
-quantity rep info_only modulus 7 method part''', 8, fix=516, fails='hessian',
+quantity rep info_only modulus 7 method part''', 8, fix=516,
           exact={'part': LENGTH, 'len': LENGTH, 'rep': 7*LENGTH, 'E': LENGTH}, power=1),
+    Model('energies-share-method', PATH, '''
+method_instance part method edge_length global
+quantity len energy method part
+quantity more energy modulus 7 method part''', 8, fix=516,
+          exact={'part': LENGTH, 'len': LENGTH, 'more': 7*LENGTH, 'E': 8*LENGTH}, power=1),
     Model('instance-modulus-zero', PATH, '''
 method_instance part method edge_length global
 quantity len energy method part''', 8, fix=517, fails='modulus', exact={'part': LENGTH, 'len': LENGTH}, power=1),

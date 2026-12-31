@@ -2541,7 +2541,7 @@ static void quant_hess_element(
           q = GEN_QUANT(mi->quants[j]);
           if ( q->flags & (Q_FIXED|Q_CONSERVED) )
             coeff += -q->pressure*sign*q->modulus*mi->modulus;
-          else 
+          else if ( q->flags & Q_ENERGY ) /* info_only quantities just report */
             coeff += sign*q->modulus*mi->modulus;      
         }
          
