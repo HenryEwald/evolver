@@ -553,6 +553,10 @@ int new_method_instance_alloc()
 void free_method_instance(struct method_instance *mi)
 { if ( mi->flags & Q_DELETED )
     return;
+  if ( mi->vertex_sums )
+  { myfree((char*)mi->vertex_sums);
+    mi->vertex_sums = NULL;
+  }
   mi->next = (int)meth_inst_free_head;
   mi->flags = Q_DELETED;
   if ( mi->name[0] )
@@ -674,6 +678,7 @@ int dup_method_instance(
   inst_num = new_method_instance_alloc();
   m = METH_INSTANCE(inst_num);
   *m = *METH_INSTANCE(old_inst_num);
+  m->vertex_sums = NULL; /* belongs to the old instance */
   m->self_id = METHBASE + inst_num;
   for ( j = 0 ; j < MMAXQUANTS ; j++ )
     m->quants[j] = -1; /* not attached to quantity yet */

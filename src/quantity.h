@@ -265,6 +265,7 @@ struct method_instance {
   REAL parameter_1;  /* parameter particular to this instance */
   REAL parameter_2;  /* parameter particular to this instance */
   vertex_id *vlist; /* for use in compound Hessian */
+  REAL *vertex_sums; /* of this instance only, see new_vertex_sums() */
   long timestamp;  /* when value last calculated */
 #ifdef PROF_START
   /* for profiling execution time */

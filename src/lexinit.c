@@ -176,7 +176,6 @@ void reset_web()
   fpicklist = NULL;
   cg_hvector = NULL;
   f_sums = NULL;
-  bi_sums = NULL;
   listmax = 0; list = NULL; permlist = NULL;
   if ( option_q == 2 ) option_q = 0;
   area_method_name[0] = 0;

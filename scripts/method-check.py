@@ -540,6 +540,29 @@ def sphere(name, geometry, far_power=None, angle_power=None, fix=542, **more):
                  **{'power': 4 - p, 'skip': ('hessian',), 'exact': {'ball': x, 'E': x}, **more})
 
 
+# Charges on the vertices of films, each the area of the facets at the vertex (the length of the edges in the string model).
+def area(points):
+    """Of a triangle in any dimension."""
+    a, b, c = points
+    u, v = sub(b, a), sub(c, a)
+    return math.sqrt(dot(u, u)*dot(v, v) - dot(u, v)**2)/2
+
+
+def inverse(power): return lambda d: dot(d, d)**(-power/2)
+
+
+def charged(geometry, f, near=False, apart=None):
+    """The sum of w_i*w_j*f(x_i - x_j) over ordered pairs: all, those with an edge, or those with different values in apart."""
+    v, n = geometry.vertices, len(geometry.vertices)
+    if geometry.faces:
+        w = [sum(area(c) for face, c in zip(geometry.faces, corners(geometry)) if i + 1 in face) for i in range(n)]
+    else:
+        w = [sum(math.dist(*e) for pair, e in zip(geometry.edges, ends(geometry)) if i + 1 in pair) for i in range(n)]
+    joined = {frozenset(p) for face in geometry.faces for p in itertools.combinations(face, 2)} | {frozenset(e) for e in geometry.edges}
+    return sum(w[i]*w[j]*f(sub(v[i], v[j])) for i in range(n) for j in range(n)
+               if i != j and (not near or frozenset((i + 1, j + 1)) in joined) and (not apart or apart[i] != apart[j]))
+
+
 def both(order):
     parts = {'proj': 'quantity knot energy method proj_knot_energy global\n', 'sphere': 'quantity ball energy method sphere_knot_energy global\n',
              'buck': 'quantity buck energy method buck_knot_energy global\n', 'facet': 'quantity star energy method facet_knot_energy global\n'}
@@ -549,9 +572,11 @@ def both(order):
     if 'buck' in order:
         exact['buck'] = sum((sum(math.dist(x, y) for x in a for y in b) - 2*math.dist(*a) - 2*math.dist(*b))**-2
                             for a, b in itertools.permutations(ends(PRISM), 2) if not {*a} & {*b})
-    # facet_knot_energy has open entries: its force (FIX-533) and get_edge_length() after convert_to_quantities (FIX-723).
+    if 'facet' in order:
+        exact['star'] = charged(PRISM, inverse(4))
+    # facet_knot_energy reads facet areas, which fails after convert_to_quantities (FIX-723).
     return Model('exponents-' + '-'.join(order), PRISM, 'parameter knot_power = 2\nparameter surface_knot_power = 4\n' + ''.join(parts[x] for x in order), 13,
-                 fix=535, exact=exact, skip=('hessian', *(('force', 'passes', 'convert') if 'facet' in order else ())))
+                 fix=535, exact=exact, skip=('hessian', *(('convert',) if 'facet' in order else ())))
 
 
 CROSSWISE = Geometry([(-0.5, 0, 0), (0.5, 0, 0), (2, -0.5, 0), (2, 0.5, 0)], edges=[(1, 2), (3, 4)])
@@ -590,6 +615,82 @@ PAIRS = [
     sphere('manual', TILTED, 4, 1, fix=543),
 ]
 MODELS += PAIRS
+
+
+OPEN = Geometry(TET_V, [(1, 2, 3), (1, 4, 2)])                                     # a film with a boundary
+BOOK = Geometry(TET_V + [(0.5, -0.9, 0.3)], [(1, 2, 3), (1, 2, 4), (1, 2, 5)])       # three facets on one edge
+TOUCH = Geometry(TET_V + [(-0.8, 0.3, 0.5), (-0.6, -0.7, 0.1)], [(1, 2, 3), (1, 5, 6)])  # two films with one vertex in common
+UNIT = REGULAR.moved(lambda v: scaled(8**-0.5, v))                                 # regular tetrahedron with side 1
+TET4 = Geometry([(*v, w) for v, w in zip(TET_V, (0.1, 0.5, -0.3, 0.7))], TET_F)
+FILMS = (('tet', TET), ('open', OPEN), ('book', BOOK), ('touch', TOUCH), ('layers', LAYERS), ('tet4d', TET4))
+SPREAD = '(x1^2 + 2*x2^2 + 3*x3^2 + 0.5)'
+
+
+def spread(d): return d[0]**2 + 2*d[1]**2 + 3*d[2]**2 + 0.5
+
+
+def film(name, geometry, exponent=4, method='facet_knot_energy', fix=533, factor=1, rest='', **more):
+    x = factor*charged(geometry, inverse(exponent), method.endswith('fix'))
+    more = {'exact': {'star': x, 'E': x}, 'power': 4 - exponent, 'skip': ('hessian', 'convert'),  # convert: FIX-723
+            **({'shift': None, 'axis': None} if len(geometry.vertices[0]) != 3 else {}), **more}
+    return Model(f'{method}-{name}-{exponent}', geometry, f'parameter surface_knot_power = {exponent}\nquantity star energy {rest}method {method} global', 14, fix=fix, **more)
+
+
+def double(name, geometry, parts, fix, apart=None, **more):
+    """bi_surface energies. parts: (name, modulus, integrand, the same as a function)"""
+    exact = {n: m*charged(geometry, f, apart=apart) for n, m, _, f in parts}
+    more = {'skip': ('hessian', 'convert'), 'shift': None, 'axis': None, 'exact': {**exact, 'E': sum(exact.values())}, **more}
+    return Model(f'bi_surface-{name}', geometry, ''.join(f'quantity {n} energy modulus {m} method bi_surface global\nscalar_integrand: {text}\n'
+                                                       for n, m, text, _ in parts), 14, fix=fix, **more)
+
+
+ONE, TWICE, WIDE = ('one', 1, '1', lambda d: 1), ('twice', 1, '2', lambda d: 2), ('wide', 3, SPREAD, spread)
+LAST = ('last', 1, 'x4^2', lambda d: d[3]**2)
+CHARGES = [
+    *[film(name, g, p, method, fix) for method, fix in (('facet_knot_energy', 533), ('facet_knot_energy_fix', 544))
+      for name, g in FILMS for p in (0, 1, 2, 4, 5)],
+    *[film('side1', UNIT, 4, method, fix, exact={'star': 81/4, 'E': 81/4})
+      for method, fix in (('facet_knot_energy', 533), ('facet_knot_energy_fix', 544))],
+    *[film('modulus', TET, 4, method, fix, factor=3, rest='modulus 3 ') for method, fix in (('facet_knot_energy', 534), ('facet_knot_energy_fix', 544))],
+    *[film('string', Geometry(LOOP.vertices, edges=LOOP.edges, edge_text='tension 0'), 3, method, fix, head='string\n', power=-1) for method, fix in (('facet_knot_energy', 533), ('facet_knot_energy_fix', 544))],
+    *[double(f'one-{name}', g, [ONE], 534, power=4) for name, g in FILMS],
+    *[double(f'wide-{name}', g, [WIDE], 534) for name, g in FILMS],
+    *[double('-'.join(p[0] for p in order), TET, order, 540) for n in (2, 3) for order in itertools.permutations((ONE, TWICE, WIDE), n)],
+    double('4d-last', TET4, [LAST], 541, power=6),
+    double('4d-one-last', TET4, [ONE, LAST], 541),
+    double('4d-3d', TET, [('last', 1, 'x3^2', lambda d: d[2]**2)], 534, power=6),
+    double('attribute', LAYERS, [ONE, WIDE], 540, apart=[0, 0, 0, 1, 1, 1],
+           start=('define vertex attribute bi_surface_attr integer', 'set vertex bi_surface_attr (id > 3) ? 1 : 0')),
+    Model('facet_knot_energy-corrected', TET, '''
+parameter surface_knot_power = 4
+quantity far energy method facet_knot_energy global method facet_knot_energy_fix modulus -1 global''', 14, fix=544, power=0,
+          exact={'far': 0, 'E': 0}, skip=('hessian', 'convert')),  # all pairs of a tetrahedron are neighbors
+    Model('bi_surface-function', TET, f'''
+method_instance one method bi_surface global
+scalar_integrand: 1
+method_instance wide method bi_surface modulus 0.5 global
+scalar_integrand: {SPREAD}
+quantity ratio energy function wide.value^2/one.value''', 14, fix=534, shift=None, axis=None, skip=('hessian', 'convert', 'modulus'),
+          exact={'E': charged(TET, spread)**2/4/charged(TET, lambda d: 1)}),
+]
+MODELS += CHARGES
+
+
+class Simplices(Geometry):
+    """The faces are given by their vertices, for the simplex model."""
+    def moved(self, move):
+        g = super().moved(move)
+        g.__class__ = Simplices
+        return g
+
+    def text(self):
+        return '\n'.join(['vertices', *(f'{i} ' + ' '.join(map(repr, v)) for i, v in enumerate(self.vertices, 1)), 'faces',
+                          *(f'{i} ' + ' '.join(map(str, f)) + ' ' + self.face_text for i, f in enumerate(self.faces, 1))]) + '\n'
+
+
+SIMPLEX = {'head': 'surface_dimension 2\nsimplex_representation\n'}
+MODELS += [make(f'simplex-{name}', Simplices(g.vertices, g.faces), *rest, **SIMPLEX) for name, g in (('tet', TET), ('open', OPEN), ('tet4d', TET4))
+           for make, *rest in ((film, 3), (double, [ONE, WIDE], 540))]
 
 # A model that sets much of the state, loaded before a dump of another model.
 OTHER = ('space_dimension 3\ngravity_constant 5\nparameter knot_power = 3\n'

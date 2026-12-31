@@ -851,7 +851,6 @@ extern vertex_id comp_quant_vi; /* during calc_quant_hess */
 extern vertex_id comp_quant_vj; /* during calc_quant_hess */
 
 extern REAL *f_sums;  /* facet_knot_energy, for sums to all other vertices */
-extern REAL *bi_sums;  /* b_surface method, for sums to all other vertices */
 
 /*extern char yytext[];*/
 extern char *yytext;

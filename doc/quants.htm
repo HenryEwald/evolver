@@ -2154,9 +2154,11 @@ quantity kenergy energy method edge_knotenergy global
 
 <hr><h3> <a name="facet_knot_energy">facet_knot_energy </a></h3>
 <a href="#quantity top">Named method.</a>
-Description:  Charge on vertex is proportional to area of neighboring facets. 
-Meant for knotted surfaces in 4D. Power law of potential is adjustable
-via the global parameter `knot_power'.  See also
+Description:  Charge on vertex is the total area of the neighboring facets. 
+The energy is the sum over all ordered pairs of vertices of the product
+of the charges divided by a power of the distance.
+Meant for knotted surfaces in 4D. The power is adjustable
+via the global parameter `surface_knot_power', default 4.  See also
 <a href="#facet_knot_energy_fix">facet_knot_energy_fix</a>.
 Element: vertex. 
 Parameters: none.
@@ -2165,14 +2167,15 @@ Ambient dimension: any.
 Hessian: no.
 Example datafile declaration:
 <pre>
-parameter knot_power  2     // the default
+parameter surface_knot_power  4     // the default
 quantity knotten energy method facet_knot_energy global
 </pre>
 
 <hr><h3> <a name="facet_knot_energy_fix">facet_knot_energy_fix</a></h3>
 <a href="#quantity top">Named method.</a>
 Description:  Provides adjacent vertex correction to 
-<a href="#facet_knot_energy_fix">facet_knot_energy</a>.
+<a href="#facet_knot_energy">facet_knot_energy</a>. It is the same sum,
+over the pairs of vertices that are joined by an edge.
 Element: vertex.
 Parameters: none.
 Models: linear.
@@ -2180,7 +2183,7 @@ Ambient dimension: any.
 Hessian: no.
 Example datafile declaration:
 <pre>
-parameter knot_power  2     // the default
+parameter surface_knot_power  4     // the default
 quantity knotten energy method facet_knot_energy global
                         method facet_knot_energy_fix global
 </pre>

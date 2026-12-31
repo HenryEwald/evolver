@@ -1054,6 +1054,123 @@ REAL uniform_binormalization(struct qinfo *v_info)
 
 /***************************************************************
 *
+*  The facet_knot_energy, facet_knot_energy_fix and bi_surface methods
+*  are sums over ordered pairs of vertices of w_i*w_j*f(x_i - x_j),
+*  where the weight w of a vertex is get_vertex_area_star().
+*  Each init function gives sums[i], the sum of w_j*f over the
+*  partners j of i, so the energy is the sum of w_i*sums[i].
+*
+*  function: new_vertex_sums()
+*
+*  purpose: zeroed array of sums that belongs to one method instance.
+*/
+
+static REAL *new_vertex_sums(struct method_instance *mi)
+{
+  if ( mi->vertex_sums ) myfree((char*)mi->vertex_sums);
+  mi->vertex_sums = (REAL *)mycalloc(web.skel[VERTEX].max_ord+1,sizeof(REAL));
+  return mi->vertex_sums;
+} // end new_vertex_sums()
+
+/***************************************************************
+*
+*  function: add_weight_gradient()
+*
+*  purpose: adds to grad the part of the gradient of the energy that
+*           comes from the weights: twice the sum of sums[i]*dw_i,
+*           for all vertices i whose weight depends on vertex v_id.
+*/
+
+static void add_weight_gradient(
+  vertex_id v_id,
+  REAL *sums,
+  REAL *grad
+)
+{ REAL side1[MAXCOORD],side2[MAXCOORD];
+  REAL sumi = sums[ordinal(v_id)];
+  int i;
+
+  if ( web.representation == STRING )  /* weight is length of edges */
+  { edge_id e_id,start_e;
+    e_id = start_e = get_vertex_edge(v_id);
+    if ( !valid_id(e_id) ) return;
+    do
+    { REAL len,coeff;
+      get_edge_side(e_id,side1);
+      len = sqrt(SDIM_dot(side1,side1));
+      if ( len > 0.0 )
+      { coeff = 2*(sumi + sums[ordinal(get_edge_headv(e_id))])/len;
+        for ( i = 0 ; i < SDIM ; i++ )
+          grad[i] -= coeff*side1[i];
+      }
+      e_id = get_next_tail_edge(e_id);
+    } while ( !equal_element(e_id,start_e) );
+  }
+  else if ( web.representation == SOAPFILM )
+  { facetedge_id fe,start_fe;
+    fe = start_fe = get_vertex_first_facet(v_id);
+    if ( !valid_id(fe) ) return;
+    do  /* v_id is the tail of fe */
+    { edge_id next_e = get_fe_edge(get_next_edge(fe));
+      REAL s11,s12,s22,area2,coeff;
+      get_edge_side(get_fe_edge(fe),side1);
+      get_edge_side(next_e,side2);
+      s11 = SDIM_dot(side1,side1);
+      s12 = SDIM_dot(side1,side2);
+      s22 = SDIM_dot(side2,side2);
+      area2 = sqrt(s11*s22 - s12*s12);  /* twice the area */
+      if ( area2 > 0.0 )
+      { /* the facet is in the weights of its three vertices */
+        coeff = (sumi + sums[ordinal(get_edge_tailv(next_e))]
+                      + sums[ordinal(get_edge_headv(next_e))])/area2;
+        for ( i = 0 ; i < SDIM ; i++ )
+          grad[i] += coeff*(s12*side2[i] - s22*side1[i]);
+      }
+      fe = get_next_vertex_facet(v_id,fe);
+    } while ( !equal_element(fe,start_fe) );
+  }
+  else /* SIMPLEX */
+  { facet_id f_id,start_f;
+    f_id = start_f = get_vertex_first_facet(v_id);
+    if ( !valid_id(f_id) ) return;
+    do
+    { vertex_id *v = get_facet_vertices(f_id);
+      REAL basis[MAXCOORD+1][MAXCOORD]; /* orthogonal, spans the opposite face */
+      REAL height[MAXCOORD]; /* of v_id over the opposite face */
+      REAL *base = NULL;
+      REAL sum = 0.0,hh;
+      int j,k,n = 0;
+
+      for ( k = 0 ; k <= web.dimension ; k++ )
+      { REAL *y = get_coord(v[k]);
+        sum += sums[ordinal(v[k])];
+        if ( equal_element(v[k],v_id) ) continue;
+        if ( !base ) { base = y; continue; }
+        for ( i = 0 ; i < SDIM ; i++ ) basis[n][i] = y[i] - base[i];
+        for ( j = 0 ; j < n ; j++ )
+        { REAL bb = SDIM_dot(basis[j],basis[j]);
+          REAL c = bb > 0.0 ? SDIM_dot(basis[n],basis[j])/bb : 0.0;
+          for ( i = 0 ; i < SDIM ; i++ ) basis[n][i] -= c*basis[j][i];
+        }
+        n++;
+      }
+      for ( i = 0 ; i < SDIM ; i++ ) height[i] = get_coord(v_id)[i] - base[i];
+      for ( j = 0 ; j < n ; j++ )
+      { REAL bb = SDIM_dot(basis[j],basis[j]);
+        REAL c = bb > 0.0 ? SDIM_dot(height,basis[j])/bb : 0.0;
+        for ( i = 0 ; i < SDIM ; i++ ) height[i] -= c*basis[j][i];
+      }
+      hh = SDIM_dot(height,height);
+      if ( hh > 0.0 )
+        for ( i = 0 ; i < SDIM ; i++ )
+          grad[i] += 2*sum*get_facet_area(f_id)*height[i]/hh;
+      f_id = get_next_vertex_facet(v_id,f_id);
+    } while ( !equal_element(f_id,start_f) );
+  }
+} // end add_weight_gradient()
+
+/***************************************************************
+*
 *  function: facet_knot_energy_init()
 *
 *  purpose: initialization for knot_energy() and 
@@ -1092,13 +1209,13 @@ void facet_knot_energy_init(
   FOR_ALL_VERTICES(v_id)
   { int ordv = ordinal(v_id);
      REAL val;
-     REAL ti = get_vertex_length_star(v_id);
+     REAL ti = get_vertex_area_star(v_id);
      x = get_coord(v_id);
      FOR_ALL_VERTICES(vv_id)
      { REAL *y = get_coord(vv_id);
         int ordvv = ordinal(vv_id);
         if ( ordvv <= ordv ) continue;
-        tj = get_vertex_length_star(vv_id);
+        tj = get_vertex_area_star(vv_id);
         for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
         rr = SDIM_dot(d,d);
         val = pow(rr,power/2);  /* inverse power potential */
@@ -1146,11 +1263,8 @@ REAL facet_knot_energy_gradient(struct qinfo *v_info)
   REAL d[MAXCOORD]; /* difference vector between vertices */
   REAL rr,p;
   REAL power,halfpower;
-  REAL ti,tj;  /* length weights of vertices, ti for home vertex */
-  facetedge_id fe,start_fe,next_fe;
-  REAL sumi,sumj,sumjj,area;
-  REAL s11,s12,s22,side1[MAXCOORD],side2[MAXCOORD];
-  REAL da[MAXCOORD],sum[MAXCOORD];
+  REAL ti,tj;  /* area weights of vertices, ti for home vertex */
+  REAL sum[MAXCOORD];
 
   ti = get_vertex_area_star(v_info->id);
   power = globals(surface_param)->value.real;
@@ -1163,10 +1277,11 @@ REAL facet_knot_energy_gradient(struct qinfo *v_info)
   FOR_ALL_VERTICES(v_id)
   { REAL *y = get_coord(v_id);
 
+    if ( equal_id(v_id,v_info->id) ) continue; /* don't do self */
     tj = get_vertex_area_star(v_id);
     for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
     rr = SDIM_dot(d,d);
-    if ( rr > 1e-12 ) /* don't do self */
+    if ( rr > 0.0 )
      { p = power*tj/rr/pow(rr,halfpower);  /* inverse power potential */
        for ( i = 0 ; i < SDIM ; i++ ) 
           sum[i] -= p*d[i];
@@ -1176,29 +1291,9 @@ REAL facet_knot_energy_gradient(struct qinfo *v_info)
       v_info->grad[0][i] += 2*ti*sum[i];
  
   /* area change part */
-  /* go around all neighbor vertices */
-  start_fe = get_vertex_fe(v_info->id);
-  sumi = f_sums[ordinal(v_info->id)];
-  if ( valid_id(start_fe) )
-    for ( fe = start_fe ; ; )
-    { 
-      next_fe = inverse_id(get_next_facet(get_prev_edge(fe)));
-      get_edge_side(get_fe_edge(fe),side1);
-      get_edge_side(get_fe_edge(get_next_edge(fe)),side2);
-      s11 = SDIM_dot(side1,side1);
-      s12 = SDIM_dot(side1,side2);
-      s22 = SDIM_dot(side2,side2);
-      area = sqrt(s11*s22 - s12*s12);
-      for ( i = 0 ; i < SDIM ; i++ )
-         da[i] = (s12*side2[i] - s22*side1[i])/area/6;
-      sumj = f_sums[ordinal(get_fe_headv(fe))];
-      sumjj = f_sums[ordinal(get_fe_headv(next_fe))];
-      for ( i = 0 ; i < SDIM ; i++ )
-         v_info->grad[0][i] += 2*(sumj*da[i] + sumjj*da[i] + sumi*da[i]);
-      if ( next_fe == start_fe ) break;
-      fe = next_fe;
-    }
-  return 2*ti*sumi;
+  add_weight_gradient(v_info->id,f_sums,v_info->grad[0]);
+
+  return ti*f_sums[ordinal(v_info->id)];
 } // end facet_knot_energy_gradient()
 
 /**************************************************************************/
@@ -1211,8 +1306,6 @@ REAL facet_knot_energy_gradient(struct qinfo *v_info)
 * purpose: provide adjacent vertex correction to facet_knot_energy
 *
 */
-
-static REAL *fix_sums;  /* for sums to other vertices connected by edges */
 
 /***************************************************************
 *
@@ -1232,6 +1325,7 @@ void facet_knot_energy_fix_init(
   REAL d[MAXCOORD]; /* difference vector between vertices */
   REAL rr;
   REAL power;
+  REAL *fix_sums;  /* sums to other vertices connected by edges */
 
   surface_param = lookup_global(SURF_KNOTPOW_NAME);
   if ( surface_param < 0 ) /* missing, so add */
@@ -1242,8 +1336,7 @@ void facet_knot_energy_fix_init(
     
   /* get basic sums */
   power = globals(surface_param)->value.real/2; /* since rr already square */
-  if ( fix_sums ) myfree((char*)fix_sums);
-  fix_sums = (REAL *)mycalloc(web.skel[VERTEX].max_ord+1,sizeof(REAL));
+  fix_sums = new_vertex_sums(mi);
   FOR_ALL_EDGES(e_id)
   { 
      REAL val;
@@ -1282,7 +1375,7 @@ REAL facet_knot_energy_fix(struct qinfo *v_info)
 { REAL ti,energy;
 
   ti = get_vertex_area_star(v_info->id);
-  energy = ti*fix_sums[ordinal(v_info->id)];
+  energy = ti*METH_INSTANCE(v_info->method)->vertex_sums[ordinal(v_info->id)];
   return energy;
 } // end facet_knot_energy_fix()
 
@@ -1305,11 +1398,10 @@ REAL facet_knot_energy_fix_gradient(struct qinfo *v_info)
   REAL d[MAXCOORD]; /* difference vector between vertices */
   REAL rr,p;
   REAL power,halfpower;
-  REAL ti,tj;  /* length weights of vertices, ti for home vertex */
-  facetedge_id fe,start_fe,next_fe;
-  REAL sumi,sumj,sumjj,area;
-  REAL s11,s12,s22,side1[MAXCOORD],side2[MAXCOORD];
-  REAL da[MAXCOORD],sum[MAXCOORD];
+  REAL ti,tj;  /* area weights of vertices, ti for home vertex */
+  REAL sum[MAXCOORD];
+  REAL *fix_sums = METH_INSTANCE(v_info->method)->vertex_sums;
+  edge_id e_id,start_e;
 
   ti = get_vertex_area_star(v_info->id);
   power = globals(surface_param)->value.real;
@@ -1319,54 +1411,31 @@ REAL facet_knot_energy_fix_gradient(struct qinfo *v_info)
 
   /* distant change part */
   for ( i = 0 ; i < SDIM ; i++ ) sum[i] = 0.0;
-  /* go around all neighbor vertices */
-  start_fe = get_vertex_fe(v_info->id);
-  if (valid_id(start_fe))
-    for ( fe = start_fe ; ; )
-    { 
-      REAL *y;
-      v_id = get_fe_headv(fe);
+  /* go along all edges of the vertex */
+  e_id = start_e = get_vertex_edge(v_info->id);
+  if ( valid_id(start_e) )
+    do
+    { REAL *y;
+      v_id = get_edge_headv(e_id);
       y = get_coord(v_id);
 
       tj = get_vertex_area_star(v_id);
       for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
       rr = SDIM_dot(d,d);
-      if ( rr > 1e-12 ) /* don't do self */
+      if ( rr > 0.0 )
        { p = power*tj/rr/pow(rr,halfpower);  /* inverse power potential */
          for ( i = 0 ; i < SDIM ; i++ ) 
            sum[i] -= p*d[i];
        }
-      next_fe = inverse_id(get_next_facet(get_prev_edge(fe)));
-      if ( next_fe == start_fe ) break;
-      fe = next_fe;
-    }
+      e_id = get_next_tail_edge(e_id);
+    } while ( !equal_id(e_id,start_e) );
   for ( i = 0 ; i < SDIM ; i++ )
-      v_info->grad[0][i] += ti*sum[i];
+      v_info->grad[0][i] += 2*ti*sum[i]; /* pair counts in both orders */
  
   /* area change part */
-  /* go around all neighbor vertices */
-  start_fe = get_vertex_fe(v_info->id);
-  sumi = fix_sums[ordinal(v_info->id)];
-  if (valid_id(start_fe))
-    for ( fe = start_fe ; ; )
-    { 
-      next_fe = inverse_id(get_next_facet(get_prev_edge(fe)));
-      get_edge_side(get_fe_edge(fe),side1);
-      get_edge_side(get_fe_edge(get_next_edge(fe)),side2);
-      s11 = SDIM_dot(side1,side1);
-      s12 = SDIM_dot(side1,side2);
-      s22 = SDIM_dot(side2,side2);
-      area = sqrt(s11*s22 - s12*s12);
-      for ( i = 0 ; i < SDIM ; i++ )
-         da[i] = (s12*side2[i] - s22*side1[i])/area/6;
-      sumj = fix_sums[ordinal(get_fe_headv(fe))];
-      sumjj = fix_sums[ordinal(get_fe_headv(next_fe))];
-      for ( i = 0 ; i < SDIM ; i++ )
-         v_info->grad[0][i] += sumj*da[i] + sumjj*da[i] + sumi*da[i];
-      if ( next_fe == start_fe ) break;
-      fe = next_fe;
-    }
-  return ti*sumi;
+  add_weight_gradient(v_info->id,fix_sums,v_info->grad[0]);
+
+  return ti*fix_sums[ordinal(v_info->id)];
 } // end facet_knot_energy_fix_gradient()
 
 /**************************************************************************/
@@ -1640,7 +1709,6 @@ REAL buck_knot_energy_gradient(struct qinfo *v_info)
 
 int bi_surface_attr; /* number of attribute */
 char *bi_surface_attr_name = "bi_surface_attr";
-REAL *bi_sums;  /* values for vertices */
 
 void bi_surface_init(
   int mode, /* energy or gradient */
@@ -1652,6 +1720,7 @@ void bi_surface_init(
   int i;
   REAL d[MAXCOORD]; /* difference vector between vertices */
   REAL tj;  
+  REAL *bi_sums;  /* values for vertices, of this instance */
 
   bi_surface_attr = find_attribute(VERTEX,bi_surface_attr_name);
   if ( bi_surface_attr >= 0 )
@@ -1663,8 +1732,7 @@ void bi_surface_init(
   }
 
   /* basic sums */
-  if ( bi_sums ) myfree((char*)bi_sums);
-  bi_sums = (REAL *)mycalloc(web.skel[VERTEX].max_ord+1,sizeof(REAL));
+  bi_sums = new_vertex_sums(mi);
 
   FOR_ALL_VERTICES(v_id)
   { int ordv = ordinal(v_id);
@@ -1709,7 +1777,7 @@ REAL bi_surface_energy(struct qinfo *v_info)
 { REAL ti,energy;
 
   ti = get_vertex_area_star(v_info->id);
-  energy = ti*bi_sums[ordinal(v_info->id)];
+  energy = ti*METH_INSTANCE(v_info->method)->vertex_sums[ordinal(v_info->id)];
   return energy; /* because pair counts in both orders */
 } // end bi_surface_energy()
 
@@ -1731,11 +1799,8 @@ struct qinfo *v_info;
   vertex_id v_id;
   int i;
   REAL d[MAXCOORD]; /* difference vector between vertices */
-  REAL ti,tj;  /* length weights of vertices, ti for home vertex */
-  facetedge_id fe,start_fe,next_fe;
-  REAL sumi,sumj,sumjj,area;
-  REAL s11,s12,s22,side1[MAXCOORD],side2[MAXCOORD];
-  REAL da[MAXCOORD],sum[MAXCOORD];
+  REAL ti,tj;  /* area weights of vertices, ti for home vertex */
+  REAL sum[MAXCOORD];
   int vattr = 0;
   struct method_instance *mi = METH_INSTANCE(v_info->method);
 
@@ -1764,7 +1829,7 @@ struct qinfo *v_info;
 
     tj = get_vertex_area_star(v_id);
     for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
-    eval_all(mi->expr[0],d,3,&val,partials,v_info->id);
+    eval_all(mi->expr[0],d,SDIM,&val,partials,v_info->id);
     for ( i = 0 ; i < SDIM ; i++ ) 
       sum[i] += tj*partials[i];
   }
@@ -1772,29 +1837,9 @@ struct qinfo *v_info;
       v_info->grad[0][i] += 2*ti*sum[i];
  
   /* area change part */
-  /* go around all neighbor vertices */
-  start_fe = get_vertex_fe(v_info->id);
-  sumi = bi_sums[ordinal(v_info->id)];
-  if ( valid_id(start_fe) )
-    for ( fe = start_fe ; ; )
-    { 
-      next_fe = inverse_id(get_next_facet(get_prev_edge(fe)));
-      get_edge_side(get_fe_edge(fe),side1);
-      get_edge_side(get_fe_edge(get_next_edge(fe)),side2);
-      s11 = SDIM_dot(side1,side1);
-      s12 = SDIM_dot(side1,side2);
-      s22 = SDIM_dot(side2,side2);
-      area = sqrt(s11*s22 - s12*s12);
-      for ( i = 0 ; i < SDIM ; i++ )
-         da[i] = (s12*side2[i] - s22*side1[i])/area/6;
-      sumj = bi_sums[ordinal(get_fe_headv(fe))];
-      sumjj = bi_sums[ordinal(get_fe_headv(next_fe))];
-      for ( i = 0 ; i < SDIM ; i++ )
-         v_info->grad[0][i] += 2*(sumj*da[i] + sumjj*da[i] + sumi*da[i]);
-      if ( next_fe == start_fe ) break;
-      fe = next_fe;
-    }
-  return 2*ti*sumi;
+  add_weight_gradient(v_info->id,mi->vertex_sums,v_info->grad[0]);
+
+  return ti*mi->vertex_sums[ordinal(v_info->id)];
 } // end bi_surface_gradient()
 
 /**************************************************************************/
