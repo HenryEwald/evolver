@@ -2218,6 +2218,64 @@ vertex_id baryhash_find(
 
 /************************************************************************
 *
+* Function: simplex_ctrl_from_corners()
+*
+* purpose: Give a new control point the common attributes of the corners
+*          that contribute to it, as refining does: fixed if all are fixed,
+*          and the level-set constraints that all of them have.
+*/
+void simplex_ctrl_from_corners(
+  vertex_id newv,
+  int dim,            /* the simplex has dim+1 corners */
+  vertex_id *cornerv,
+  int *inx            /* barycentric index of newv; 0 for no contribution */
+)
+{ conmap_t common[MAXCONPER];
+  vertex_id first = NULLID;
+  int fixed = 1;
+  int i,j;
+  unsigned int k;
+
+  common[0] = 0;
+  for ( i = 0 ; i <= dim ; i++ )
+  { if ( inx[i] == 0 ) continue; /* doesn't contribute */
+    if ( !(get_vattr(cornerv[i]) & FIXED) ) fixed = 0;
+    if ( !valid_id(first) )
+    { first = cornerv[i];
+      get_v_common_conmap(first,first,common,MAXCONPER); /* all it has */
+      continue;
+    }
+    for ( k = 1, j = 0 ; k <= common[0] ; k++ )
+      if ( v_on_constraint(cornerv[i],common[k]) )
+        common[++j] = common[k];
+    common[0] = (conmap_t)j;
+  }
+  if ( fixed ) set_attr(newv,FIXED);
+  if ( common[0] ) set_v_conmap(newv,common);
+} // end simplex_ctrl_from_corners()
+
+/************************************************************************
+*
+* Function: simplex_ctrl_from_parent()
+*
+* purpose: Give a new control point the restrictions of a facet or edge it
+*          is on. A shared point gets those of all its facets and edges, so
+*          the order of the elements does not matter.
+*/
+void simplex_ctrl_from_parent(
+  vertex_id newv,
+  element_id parent
+)
+{ ATTR attr = get_attr(parent);
+
+  if ( attr & FIXED ) set_attr(newv,FIXED);
+  if ( attr & CONSTRAINT )
+    set_v_conmap(newv,(id_type(parent) == FACET) ?
+       get_f_constraint_map(parent) : get_e_constraint_map(parent));
+} // end simplex_ctrl_from_parent()
+
+/************************************************************************
+*
 * Function: simplex_lagrange_to_lagrange()
 *
 * purpose: Convert order of Lagrange model.
@@ -2312,32 +2370,25 @@ void simplex_lagrange_to_lagrange(int l_order)
      for ( m = 0 ; m <= dim ; m++ ) inx[m] = 0;
      inx[0] = l_order;
      for ( k = 0 ; k < new_fctrl ; k++ )
-     { int fixed;
-        vertex_id newv;
-        conmap_t conmap[MAXCONPER];  // for common
+     { vertex_id newv;
         newv = baryhash_find(dim+1,cornerv,inx,NULLID);
         if ( newv == NULLID )
         { newv = new_vertex(newx[k],f_id);  
           set_attr(newv,Q_MIDFACET);
           set_vertex_facet(newv,f_id);  /* since doesn't have edge */
           /* set common attributes */
-          for ( i = 0, fixed = 0; i <= dim ; i++ )
+          for ( i = 0 ; i <= dim ; i++ )
           { if ( inx[i] == 0 ) continue; /* doesn't contribute */
-             if ( get_vattr(cornerv[i]) & FIXED ) fixed = 0;
              /* find centerpoint parameters for facet on boundary */
              if ( get_vattr(cornerv[i]) & BOUNDARY )    /* not working for torus */
                 kb_error(1819,"Can't do simplex Lagrange with boundaries yet.\n",
                   RECOVERABLE);
-             if ( get_vattr(cornerv[i]) & CONSTRAINT )    
-             { get_v_common_conmap(newv,cornerv[i],conmap,MAXCONPER);
-               set_v_conmap(newv,conmap);
-             }
           }
-          if ( fixed ) set_attr(newv,FIXED);
-          if ( get_vattr(newv) & CONSTRAINT )
-             project_v_constr(newv,ACTUAL_MOVE,RESET_ONESIDEDNESS);
+          simplex_ctrl_from_corners(newv,dim,cornerv,inx);
           baryhash_find(dim+1,cornerv,inx,newv);
         }
+        if ( get_vattr(newv) & NEWVERTEX ) /* not a corner */
+          simplex_ctrl_from_parent(newv,f_id);
         v[k] = newv;
         increment_lagrange_index(dim,inx);
      }
@@ -2377,15 +2428,19 @@ void simplex_lagrange_to_lagrange(int l_order)
 
   MFOR_ALL_EDGES(e_id)
   { vertex_id *v;
-     get_edge_verts(e_id,oldx,NULL);
-     mat_mult(trans,oldx,newx,new_ectrl,old_ectrl,SDIM);
      v = get_edge_vertices(e_id);
+     for ( k = 0 ; k < old_ectrl ; k++ ) /* get_edge_verts() has no simplices */
+     { REAL *x = get_coord(v[k]);
+       for ( i = 0 ; i < SDIM ; i++ ) oldx[k][i] = x[i];
+     }
+     mat_mult(trans,oldx,newx,new_ectrl,old_ectrl,SDIM);
 
      /* take care of extreme vertices */
      for ( m = 0 ; m <= dim ; m++ ) inx[m] = 0;
      for ( k = 0 ; k <= dim ; k++ )
         { inx[k] = web.lagrange_order; 
           old = lagrange_index(dim,web.lagrange_order,inx); 
+          inx[k] = 0;
           cornerv[k] = v[old];
           baryhash_find(1,&cornerv[k],&l_order,cornerv[k]);
         }
@@ -2394,32 +2449,25 @@ void simplex_lagrange_to_lagrange(int l_order)
      for ( m = 0 ; m <= dim ; m++ ) inx[m] = 0;
      inx[0] = l_order;
      for ( k = 0 ; k < new_ectrl ; k++ )
-     { int fixed;
-        vertex_id newv;
+     { vertex_id newv;
         newv = baryhash_find(dim+1,cornerv,inx,NULLID);
         if ( newv == NULLID )
-        { conmap_t conmap[MAXCONPER];
-          newv = new_vertex(newx[k],e_id);  
+        { newv = new_vertex(newx[k],e_id);  
           set_attr(newv,Q_MIDEDGE);
           set_vertex_edge(newv,e_id); 
           /* set common attributes */
-          for ( i = 0, fixed = 0; i <= dim ; i++ )
+          for ( i = 0 ; i <= dim ; i++ )
           { if ( inx[i] == 0 ) continue; /* doesn't contribute */
-             if ( get_vattr(cornerv[i]) & FIXED ) fixed = 0;
              /* find centerpoint parameters for facet on boundary */
              if ( get_vattr(cornerv[i]) & BOUNDARY )    /* not working for torus */
                 kb_error(1820,"Can't do simplex Lagrange with boundaries yet.\n",
                   RECOVERABLE);
-             if ( get_vattr(cornerv[i]) & CONSTRAINT )    
-             { get_v_common_conmap(newv,cornerv[i],conmap,MAXCONPER);
-                set_v_conmap(newv,conmap);
-             }
           }
-          if ( fixed ) set_attr(newv,FIXED);
-          if ( get_vattr(newv) & CONSTRAINT )
-             project_v_constr(newv,ACTUAL_MOVE,RESET_ONESIDEDNESS);
+          simplex_ctrl_from_corners(newv,dim,cornerv,inx);
           baryhash_find(dim+1,cornerv,inx,newv);
         }
+        if ( get_vattr(newv) & NEWVERTEX ) /* not a corner */
+          simplex_ctrl_from_parent(newv,e_id);
         v[k] = newv;
         increment_lagrange_index(dim,inx);
      }
@@ -2429,6 +2477,11 @@ void simplex_lagrange_to_lagrange(int l_order)
   free_matrix(newx);
   free_matrix(oldx);
   baryhash_end();
+
+  /* each new point has all its constraints now */
+  MFOR_ALL_VERTICES(v_id)
+    if ( (get_vattr(v_id) & NEWVERTEX) && (get_vattr(v_id) & CONSTRAINT) )
+      project_v_constr(v_id,ACTUAL_MOVE,RESET_ONESIDEDNESS);
 
   if ( l_order < web.lagrange_order )
   { expand_attribute(EDGE,E_VERTICES_ATTR,&new_ectrl);
@@ -2448,6 +2501,7 @@ void simplex_lagrange_to_lagrange(int l_order)
   change_flag = 1;
   web_timestamp = top_timestamp = ++global_timestamp;
   web.headvnum = l_order;
+  setup_q_info(); /* work space for the new number of points */
 
   LEAVE_GRAPH_MUTEX;
 } // end simplex_lagrange_to_lagrange()

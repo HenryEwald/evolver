@@ -146,8 +146,8 @@ cmake -P scripts/smoke.cmake
   `py -3 scripts/iterate-check.py <evolver>` (step choice, rollback and volume passes left out, seconds).
 - For changes to `reverse_orientation`, string body assignment or facetedge links, run
   `py -3 scripts/orientation-check.py <evolver>` (links, control points, areas and volumes, two seconds).
-- For changes to the simplex model or the facet reader in `lexinit.c`, run
-  `py -3 scripts/simplex-check.py <evolver>` (vertex counts and reversal, two seconds).
+- For changes to the simplex model, the Lagrange order or the facet reader in `lexinit.c`, run
+  `py -3 scripts/simplex-check.py <evolver>` (vertex counts, reversal, control points of a new order, three seconds).
 - For changes to body assignment, constraint or boundary content integrals, or `content_rank`, run
   `py -3 scripts/content-check.py <evolver>` (volumes against exact values and a fresh load, seconds).
 - For changes to powers in `yexparse.c`, `evaltree.c`, `eval_all.c` or `eval_sec.c`, run

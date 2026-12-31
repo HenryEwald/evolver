@@ -1356,7 +1356,10 @@ int pop_given_vertex(vertex_id v_id)
   struct cone_info cinfo;
 
   if ( !valid_id(get_vertex_edge(v_id)) )
-  { if ( !(get_vattr(v_id) & FIXED) )
+  { /* An interior control point has no edge, but its facet lists it. */
+    if ( (get_vattr(v_id) & Q_MIDFACET) && valid_element(get_vertex_facet(v_id)) )
+      return 0;
+    if ( !(get_vattr(v_id) & FIXED) )
     { if ( verbose_flag )
       { sprintf(msg,"Dissolving bare vertex %s\n",ELNAME(v_id));
         outstring(msg);

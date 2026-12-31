@@ -153,6 +153,10 @@ global refining with the
 <a href="single.htm#r">r</a> command.
 Refining subdivides each simplex 1-edge, with the edge midpoint
 inheriting the common attributes of the edge endpoints.
+A new <a href="#Lagrange model">Lagrange</a> control point likewise is fixed
+if all the corners it lies between are fixed, and gets the level-set
+constraints they have in common. It also gets the FIXED attribute and the
+constraints of every facet and edge it is on.
 Refining will increase the number of facets by
 a factor of 2^k.
 <hr>

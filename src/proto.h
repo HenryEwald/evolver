@@ -362,6 +362,8 @@ void convert_bodies_to_quantities(void);
 int string_rebody(void);
 void lagrange_to_lagrange(int);
 void simplex_lagrange_to_lagrange (int);
+void simplex_ctrl_from_corners (vertex_id,int,vertex_id *,int *);
+void simplex_ctrl_from_parent (vertex_id,element_id);
 void metis_partition (int,int);
 void metis_partition_plain (int,int);
 void metis_partition_body (int,int);
