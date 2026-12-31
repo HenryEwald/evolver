@@ -1,6 +1,6 @@
 """Check that settings survive a dump and reload, and stay with their own model.
 
-py -3 scripts/settings-check.py <evolver CLI>
+py -3 scripts/settings-check.py <evolver CLI> [--only-phases]
 
 Each case sets a value, dumps, reloads the dump in a fresh process and compares
 what the program reports and how the next steps move the surface. The leak check
@@ -20,7 +20,9 @@ import tempfile
 root = Path(__file__).resolve().parents[1]
 arg = argparse.ArgumentParser()
 arg.add_argument('evolver')
-exe = str(Path(arg.parse_args().evolver).resolve())
+arg.add_argument('--only-phases', action='store_true', help='FIX-606 to 609 alone, for a FLOAT128 or sanitizer build')
+arg = arg.parse_args()
+exe = str(Path(arg.evolver).resolve())
 env = dict(os.environ, EVOLVERPATH=os.pathsep.join([str(root/'fe'), str(root/'doc')]))
 work = Path(tempfile.mkdtemp(prefix='evset'))
 cube = (root/'fe'/'cube.fe').read_text()
@@ -183,6 +185,140 @@ def tolerance():
               'FIX-526 tolerance %s: the dump reloads' % change, out[-300:])
 
 
+# ---- phases: every case runs in a fresh process and after a model with two phases ----
+SHELL = cube[:cube.index('bodies')].replace('6  -4 -3 -2  -1', '6  -4 -3 -2  -1 constraint 1')
+FILM = 'constraint 1\nformula: z = 0\n\n' + SHELL + 'bodies\n1  1 2 3 4 5 6 %s\n2  -1 -2 -3 -4 -5 -6 %s\n'
+STRING = """space_dimension 2
+%s
+vertices
+1 0 0
+2 1 0
+3 1 1
+4 0 1
+edges
+1 1 2
+2 2 3
+3 3 4
+4 4 1
+faces
+1 1 2 3 4 %s
+2 -4 -3 -2 -1 %s
+"""
+TENSIONS = '2\n0 1 2.5\n1 2 1.5\n0 2 3.5\n'
+FACETS = 'printf "@on=%d@\\n",sum(facet,on_constraint 1)\n'
+# element with phases, its interface, numbers of the errors for: no phase file, value out of range
+KINDS = {'film': ('body', 'facet', 1195, 1198), 'string': ('facet', 'edge', 1165, 1168)}
+
+
+def phase_model(kind, phases=('', ''), top='phasefile "t.phase"\n'):
+    if kind == 'film':
+        return top + FILM % phases
+    return STRING % ((top + 'string', ) + phases if kind == 'string first' else ('string\n' + top, ) + phases)
+
+
+def phase_run(name, model, commands, table=TENSIONS):
+    """output in a fresh process and after another model with phases"""
+    d = work/re.sub(r'\W+', '_', name)
+    d.mkdir()
+    (d/'m.fe').write_text(model)
+    (d/'t.phase').write_text(table)
+    (d/'before.fe').write_text(phase_model('film', ('phase 1', 'phase 2'), 'phasefile "before.phase"\n'))
+    (d/'before.phase').write_text(TENSIONS)
+    return (('fresh', run('m.fe', commands, d)), ('second', run('before.fe', 'load "m.fe"\n' + commands, d))), d
+
+
+def phase_edits(kind):
+    owner, face, _, illegal = KINDS[kind.split()[0]]
+    ask = 'printf "@p=%%d %%d %%g@\\n",%s[1].phase,%s[2].phase,%s[1].density\n' % (owner, owner, face)
+    good = [('%s[1].phase := 0' % owner, '0 2 3.5'), ('%s[1].phase := 2' % owner, '2 2 1'),
+            ('set %s phase 0 where id == 2' % owner, '1 0 2.5'), ('set %s phase 2' % owner, '2 2 1')]
+    bad = ['%s[1].phase := 3' % owner, '%s[1].phase := -1' % owner, 'set %s phase 3 where id == 1' % owner,
+           'set %s phase 2.5' % owner, 'set %s phase -0.5' % owner, 'set %s phase 1e30' % owner]
+    model = phase_model(kind, ('phase 1', 'phase 2'))
+    for change, value in good:
+        for order, out in phase_run('606 %s good %s' % (kind, change), model, ask + change + '\n' + ask)[0]:
+            check(marks(out) == [('p', '1 2 1.5'), ('p', value)] and 'ERROR' not in out,
+                  'FIX-606 %s, %s, %s' % (kind, change, order), (marks(out), out[-300:]))
+    for change in bad:
+        for order, out in phase_run('606 %s bad %s' % (kind, change), model, change + '\n' + ask + 'recalc\n' + ask)[0]:
+            check(marks(out) == [('p', '1 2 1.5')]*2 and out.count('ERROR %d: Illegal phase value' % illegal) == 1,
+                  'FIX-606 %s, %s: refused, %s' % (kind, change, order), (marks(out), out[-300:]))
+    # the second element is refused after the first was changed: the tensions follow the phases
+    change = 'set %s phase 2*id' % owner
+    for order, out in phase_run('606 %s partly' % kind, model, change + '\n' + ask + 'recalc\n' + ask)[0]:
+        check(marks(out) == [('p', '2 2 1')]*2 and 'ERROR %d' % illegal in out,
+              'FIX-606 %s, a list refused in the middle, %s' % (kind, order), (marks(out), out[-300:]))
+    outs, d = phase_run('606 %s dump' % kind, model, '%s[1].phase := 0\ndump "a.dmp"' % owner)
+    out = run('a.dmp', ask, d)
+    check(marks(out) == [('p', '0 2 3.5')], 'FIX-606 %s, dump and reload' % kind, out[-300:])
+    for value in (3, -1):
+        for order, out in phase_run('606 %s file %d' % (kind, value), phase_model(kind, ('phase 1', 'phase %d' % value)), '')[0]:
+            check('ERROR %d: Illegal phase value' % illegal in out and 'Invalid datafile' in out,
+                  'FIX-606 %s, phase %d in a datafile, %s' % (kind, value, order), out[-300:])
+
+
+def phase_slots():
+    ask = FACETS + 'printf "@p=%d %d@\\n",facet[6].phase,body[1].phase\n'
+    changes = (('facet[6].phase := 0', 1165, 1166), ('set facet phase 0', 1165, 1166), ('facet[1].phase := 1', 1165, 1166),
+               ('body[1].phase := 0', 1195, None), ('set body phase 1', 1195, None))
+    for top, column in (('', 1), ('phasefile "t.phase"\n', 2)):
+        for change in changes:
+            if not change[column]:
+                continue
+            name = 'FIX-607 %s, %s phase file' % (change[0], 'with a' if top else 'no')
+            for order, out in phase_run(name, phase_model('film', top=top), ask + change[0] + '\n' + ask + 'recalc\n' + ask)[0]:
+                got = marks(out)
+                check(len(got) == 6 and got[:2]*3 == got and got[0][1] != '0' and got[1] == ('p', '0 0')
+                      and 'ERROR %d' % change[column] in out, '%s, %s' % (name, order), (got, out[-300:]))
+    for top, error in (('', 1195), ('phasefile "t.phase"\n', 1196)):
+        model = phase_model('string', top=top) + 'bodies\n1 1\n'
+        name = 'FIX-607 body phase in a string model, %s phase file' % ('with a' if top else 'no')
+        for order, out in phase_run(name, model, 'body[1].phase := 1\nprintf "@p=%d@\\n",body[1].phase')[0]:
+            check(marks(out) == [('p', '0')] and 'ERROR %d' % error in out, '%s, %s' % (name, order), out[-300:])
+    name = 'FIX-607 phase of an edge'
+    for order, out in phase_run(name, phase_model('film'), 'set edge phase 1')[0]:
+        check('ERROR 5900' in out, '%s, %s' % (name, order), out[-300:])
+
+
+def phase_files():
+    ask = 'printf "@p=%g@\\n",facet[1].density'
+    model = phase_model('film', ('phase 1', 'phase 2'))
+    for label, head in (('text', 'phases\n'), ('empty', ''), ('negative', '-1\n'), ('too large', '2000000000\n')):
+        for order, out in phase_run('608 ' + label, model, ask, head + ('1 2 0.5\n' if head else ''))[0]:
+            check('DATAFILE ERROR 5901' in out and 'Bad phase numbers' not in out and 'Invalid datafile' in out,
+                  'FIX-608 phase count, %s: refused, %s' % (label, order), out[-300:])
+    for order, out in phase_run('608 row', model, ask, '2\n1 3 0.5\n')[0]:
+        check('DATAFILE ERROR 1747' in out and 'Invalid datafile' in out, 'FIX-608 row outside the table, ' + order, out[-300:])
+    table = 'note 1 9\n1 note 9\n1 2\n1 2 note\n// 1 2 9\n\n'
+    for label, text, value in (('after', '2\n1 2 2.5\n' + table, '2.5'), ('before', '2\n' + table + '\t1  2\t2.5 oil\n', '2.5'),
+                               ('alone', '2\n' + table, '1'), ('note for 0 1', '2\n0 1 2.5\nnote 1 9\n', '1')):
+        for order, out in phase_run('609 ' + label, model, ask, text)[0]:
+            check(marks(out) == [('p', value)], 'FIX-609 comments, %s, %s' % (label, order), out[-300:])
+    for order, out in phase_run('609 pair', phase_model('film', ('phase 0', 'phase 1')), ask, '2\n0 1 2.5\nnote 1 9\n')[0]:
+        check(marks(out) == [('p', '2.5')], 'FIX-609 a comment read as pair 0 1, ' + order, out[-300:])
+
+
+def phase_addload():
+    """ADDLOAD keeps the phases of the loaded surface"""
+    ask = 'printf "@p=%d %d %g@\\n",body[1].phase,body[2].phase,facet[1].density\n'
+    model = phase_model('film', ('phase 1', 'phase 2'))
+    outs, d = phase_run('606 addload', model, ask)
+    (d/'less.phase').write_text('1\n0 1 9\n')
+    (d/'more.phase').write_text('3\n1 2 4.5\n')
+    added = {'no phase file': ('', '1 2 1.5', False), 'the same phase file': ('phasefile "t.phase"\n', '1 2 1.5', False),
+             'more phases': ('phasefile "more.phase"\n', '1 2 4.5', False),
+             'fewer phases': ('phasefile "less.phase"\n', '1 2 1.5', True)}
+    for i, (name, (top, value, refused)) in enumerate(added.items()):
+        (d/('add%d.fe' % i)).write_text(top + SHELL.replace(' constraint 1', ''))
+        out = run('m.fe', 'addload "add%d.fe"\nrecalc\n' % i + ask, d)
+        check(marks(out) == [('p', value)] and ('ERROR 5902' in out) == refused, 'FIX-606 addload, ' + name, out[-400:])
+
+
+def phases(pool):
+    return [pool.submit(phase_edits, k) for k in ('film', 'string', 'string first')] + \
+           [pool.submit(phase_slots), pool.submit(phase_files), pool.submit(phase_addload)]
+
+
 # ---- settings of one model must not reach the next -----------------------------
 TOGGLES = '''deturck pinning div_normal_curvature kraynikpopedge diffusion normal_motion conj_grad approx_curv runge_kutta
 check_increase area_normalization effective_area normal_curvature boundary_curvature mean_curvature_integral sqgauss
@@ -228,32 +364,34 @@ def leaks(pool):
 MOTION = 'm 0.1\n'
 try:
     with ThreadPoolExecutor(8) as pool:
-        jobs = [pool.submit(trip, *c) for c in [
-            ('FIX-218 kraynikpopvertex off', 'kraynikpopvertex off', 'printf "@k=%d@\\n",(kraynikpopvertex)\n', [('k', '0')]),
-            ('FIX-218 kraynikpopvertex on', 'kraynikpopvertex on', 'printf "@k=%d@\\n",(kraynikpopvertex)\n', [('k', '1')]),
-            ('FIX-267 total_time 1234567', 'total_time := 1234567', show('total_time'), [('total_time', '1234567')]),
-            ('FIX-267 total_time 1/3', 'total_time := 1/3', show('total_time'), [('total_time', '0.33333333333333331')]),
-            ('FIX-267 total_time -5.25', 'total_time := -5.25', show('total_time'), [('total_time', '-5.25')]),
-            ('FIX-267 total_time 0', 'total_time := 0', show('total_time'), [('total_time', '0')]),
-            ('FIX-268 scale_scale 0.5', MOTION + 'r\nscale_scale := 0.5', show('scale_scale') + STEP, [('scale_scale', '0.5')]),
-            ('FIX-268 scale_scale 0', MOTION + 'r\nscale_scale := 0', show('scale_scale') + STEP, [('scale_scale', '0')]),
-            ('FIX-269 area normalization with a limit', MOTION + 'r\na\n0.001', show('normal_change_limit') + STEP,
-             [('normal_change_limit', '0.001')]),
-            ('FIX-269 area normalization alone', MOTION + 'r\na\n', show('normal_change_limit') + STEP, [('normal_change_limit', '0')]),
-            ('FIX-270 diffusion off', 'diffusion_coeff := 0.5\ndiffusion off', show('diffusion_coeff') + 'printf "@d=%d@\\n",(diffusion)\n' + STEP, [('d', '0')]),
-            ('FIX-270 diffusion on', 'diffusion_coeff := 0.5\ndiffusion on', show('diffusion_coeff') + 'printf "@d=%d@\\n",(diffusion)\n' + STEP, [('d', '1')]),
-            ('FIX-270 diffusion on, constant 0', 'diffusion on', show('diffusion_coeff') + 'printf "@d=%d@\\n",(diffusion)\n' + STEP, [('d', '1')]),
-            ('FIX-281 deturck 3.5', MOTION + 'r\ndeturck on\n3.5', show('deturck_factor') + 'printf "@d=%d@\\n",(deturck)\n' + STEP,
-             [('deturck_factor', '3.5'), ('d', '1')]),
-            ('FIX-281 deturck 1', MOTION + 'r\ndeturck on\n1', show('deturck_factor') + 'printf "@d=%d@\\n",(deturck)\n' + STEP,
-             [('deturck_factor', '1'), ('d', '1')]),
-            ('FIX-281 deturck off, weight 3.5', MOTION + 'deturck on\n3.5\ndeturck off',
-             show('deturck_factor') + 'printf "@d=%d@\\n",(deturck)\n' + STEP, [('deturck_factor', '3.5'), ('d', '0')]),
-        ]]
-        jobs += [pool.submit(scale_case, s) for s in (0, 1, 0.5)]
-        jobs += [pool.submit(curvature), pool.submit(colors),
-                 pool.submit(metric_conversion), pool.submit(tolerance)]
-        jobs += leaks(pool)
+        jobs = phases(pool)
+        if not arg.only_phases:
+            jobs += [pool.submit(trip, *c) for c in [
+                ('FIX-218 kraynikpopvertex off', 'kraynikpopvertex off', 'printf "@k=%d@\\n",(kraynikpopvertex)\n', [('k', '0')]),
+                ('FIX-218 kraynikpopvertex on', 'kraynikpopvertex on', 'printf "@k=%d@\\n",(kraynikpopvertex)\n', [('k', '1')]),
+                ('FIX-267 total_time 1234567', 'total_time := 1234567', show('total_time'), [('total_time', '1234567')]),
+                ('FIX-267 total_time 1/3', 'total_time := 1/3', show('total_time'), [('total_time', '0.33333333333333331')]),
+                ('FIX-267 total_time -5.25', 'total_time := -5.25', show('total_time'), [('total_time', '-5.25')]),
+                ('FIX-267 total_time 0', 'total_time := 0', show('total_time'), [('total_time', '0')]),
+                ('FIX-268 scale_scale 0.5', MOTION + 'r\nscale_scale := 0.5', show('scale_scale') + STEP, [('scale_scale', '0.5')]),
+                ('FIX-268 scale_scale 0', MOTION + 'r\nscale_scale := 0', show('scale_scale') + STEP, [('scale_scale', '0')]),
+                ('FIX-269 area normalization with a limit', MOTION + 'r\na\n0.001', show('normal_change_limit') + STEP,
+                 [('normal_change_limit', '0.001')]),
+                ('FIX-269 area normalization alone', MOTION + 'r\na\n', show('normal_change_limit') + STEP, [('normal_change_limit', '0')]),
+                ('FIX-270 diffusion off', 'diffusion_coeff := 0.5\ndiffusion off', show('diffusion_coeff') + 'printf "@d=%d@\\n",(diffusion)\n' + STEP, [('d', '0')]),
+                ('FIX-270 diffusion on', 'diffusion_coeff := 0.5\ndiffusion on', show('diffusion_coeff') + 'printf "@d=%d@\\n",(diffusion)\n' + STEP, [('d', '1')]),
+                ('FIX-270 diffusion on, constant 0', 'diffusion on', show('diffusion_coeff') + 'printf "@d=%d@\\n",(diffusion)\n' + STEP, [('d', '1')]),
+                ('FIX-281 deturck 3.5', MOTION + 'r\ndeturck on\n3.5', show('deturck_factor') + 'printf "@d=%d@\\n",(deturck)\n' + STEP,
+                 [('deturck_factor', '3.5'), ('d', '1')]),
+                ('FIX-281 deturck 1', MOTION + 'r\ndeturck on\n1', show('deturck_factor') + 'printf "@d=%d@\\n",(deturck)\n' + STEP,
+                 [('deturck_factor', '1'), ('d', '1')]),
+                ('FIX-281 deturck off, weight 3.5', MOTION + 'deturck on\n3.5\ndeturck off',
+                 show('deturck_factor') + 'printf "@d=%d@\\n",(deturck)\n' + STEP, [('deturck_factor', '3.5'), ('d', '0')]),
+            ]]
+            jobs += [pool.submit(scale_case, s) for s in (0, 1, 0.5)]
+            jobs += [pool.submit(curvature), pool.submit(colors),
+                     pool.submit(metric_conversion), pool.submit(tolerance)]
+            jobs += leaks(pool)
         for j in jobs:
             j.result()
 finally:
