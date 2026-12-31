@@ -141,7 +141,7 @@
  {"ids":"467 715","owner":"Open issues group 9 (constraint residuals)","routes":"state evolution"},
  {"ids":"545 546 468","owner":"Open issues group 11 (functions and constraint Hessian)","routes":"ide-math second-order"},
  {"ids":"632 633 634 635 636 637 638 639 640","owner":"Open issues group 12 (general integrals)","routes":"quantity-tools second-order ide-port-integrands"},
- {"ids":"529 530 531 532 535 536 537 538 539 542 543","owner":"Open issues group 13 (knot edges and vertices)","routes":"quantity-tools second-order"},
+ {"ids":"529 530 531 532 535 536 537 538 539 542 543 716 717","owner":"Open issues group 13 (knot edges and vertices)","routes":"quantity-tools second-order"},
  {"ids":"533 534 540 541 544","owner":"Open issues group 14 (knot facets and pairs)","routes":"quantity-tools second-order"},
  {"ids":"560 561 562 563 564 565 566 567 576 577 578 579","owner":"Open issues group 16 (Klein and metric models)","routes":"flow-models second-order"},
  {"ids":"569 570 571 572 573 574 575","owner":"Open issues group 17 (Wulff and lens)","routes":"quantity-tools second-order"},

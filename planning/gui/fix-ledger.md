@@ -7282,8 +7282,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:135-139,826,1676-1684,2384-2392,2965-2974, doc/quants.htm:1089-1102
 - Workaround: For a known offset, adjust the quantity's `volconst` by one cell volume.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (19c4f542, [checks](validation/open-issues/torus-pairs/checks.txt))
 
 ### FIX-523: Torus normalization compares an unscaled volume with a scaled target
 
@@ -7298,8 +7298,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:826,1676-1684,1695-1704,2368-2392,2952-2974, doc/datafile.htm:350-352
 - Workaround: Express the target in unscaled volume units and use quantity modulus 1.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (44fcd673 and 19c4f542, [checks](validation/open-issues/torus-pairs/checks.txt))
 
 ### FIX-524: The Lagrange string area Hessian loses the torus cell area
 
@@ -7314,8 +7314,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:1335-1337,1665-1667,1831-1853,1960-2017
 - Workaround: Use the quadratic model if it represents the same curve.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (19c4f542, [checks](validation/open-issues/torus-pairs/checks.txt))
 
 ### FIX-525: The `johndust` gradient pass counts pair energies twice and drops antipodes
 
@@ -7330,8 +7330,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method4.c:26-43,54-78, src/quantity.c:306-307,1994-2006,2248-2260,2340-2369
 - Workaround: Use a fresh scalar quantity evaluation for the pair energy.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (19c4f542, [checks](validation/open-issues/torus-pairs/checks.txt))
 
 ### FIX-526: Compound tolerance assignment can create a dump that fails to reload
 
@@ -7363,8 +7363,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:297-303,542-573,592-602,717-725, src/quantity.c:76-77, doc/quants.htm:497-510
 - Workaround: Remove coincident edges before differentiating this integral.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (19c4f542, [checks](validation/open-issues/torus-pairs/checks.txt))
 
 ### FIX-528: `sinh` and `cosh` overflow before their double-precision results exceed range
 
@@ -9450,5 +9450,37 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c, `calc_quant_grads()` adds forces only for an instance without `Q_COMPOUND`; `quant_hess_element()` has a similar test (read, not run); [checks](validation/open-issues/residuals/checks.txt)
 - Workaround: declare a second instance of the same method for the plain quantity.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 13)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-716: `knot_thickness_p2` has a wrong force and another value in the force pass
+
+- Date: 2026-12-31
+- Build: 19c4f542, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: `quantity qq energy method knot_thickness_p2 global` with `knot_power` 2 on a closed loop of six bare edges; `__force` against central differences, and the value after a force pass alone
+- Observed: the force on vertex 4 in x is -15.319, differences give -1.241. The force pass returns 175.108, the value pass 81.517.
+- Expected: the force matches differences and both passes give 81.517.
+- Evidence: src/knot1.c, `knot_thickness_p2_gradient()` multiplies `thick` by the star length of the vertex twice; the cause of the wrong force was not looked for; [checks](validation/open-issues/torus-pairs/checks.txt)
+- Workaround: use `knot_thickness_p`, or declare the quantity info_only.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 15)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-717: `local_hooke_energy` crashes on a loop of bare edges in the soapfilm model
+
+- Date: 2026-12-31
+- Build: 19c4f542, and the baseline
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: `quantity qq energy method local_hooke_energy global` on a closed loop of six `bare` edges in the default model
+- Observed: Evolver ends with 0xC0000005 before the first prompt. A closed loop in the string model works, with and without a face.
+- Expected: the energy of the loop, or an error message.
+- Evidence: src/knot2.c, `local_hooke()` starts from `get_vertex_fe()`; a bare edge probably has no facetedge (read, not proven); [checks](validation/open-issues/torus-pairs/checks.txt)
+- Workaround: use the string model.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 15)
 - Triage: reproduced on both builds
 - Status: Reported
