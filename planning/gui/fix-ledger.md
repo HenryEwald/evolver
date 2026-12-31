@@ -7459,8 +7459,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot1.c:1075-1096,1111-1116,1144-1165,1249-1255, src/skeleton.c:227-235,244-262, doc/quants.htm:2114-2119
 - Workaround: Compute the area-weighted pair sum independently.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (5e862d52, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-534: `facet_knot_energy` and `bi_surface` return twice their scalar values during gradient assembly
 
@@ -7475,8 +7475,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot1.c:1093-1096,1114-1116,1170-1190,1677-1681,1700-1702,1766-1786, src/quantity.c:2248-2259,2343-2368
 - Workaround: Use a fresh scalar pass for reporting.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (5e862d52, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-535: Initializing `sphere_knot_energy` can change the exponent of `proj_knot_energy`
 
@@ -7571,8 +7571,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot1.c:1632-1656,1676-1684,1697-1702,1765-1766, src/quantity.c:276-277,1497-1536
 - Workaround: Keep only one `bi_surface` instance active per pass.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (5e862d52, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-541: `bi_surface` reads an uninitialized gradient component in four dimensions
 
@@ -7587,8 +7587,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot1.c:1740-1761, src/eval_all.c:424-429,1678-1682,1693-1714, src/model.h:46-52, doc/datafile.htm:509-515
 - Workaround: Restrict `bi_surface` gradient calculations to three dimensions pending correction.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (5e862d52, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-542: `sphere_knot_energy` discards small nonzero angular powers in gradient mode
 
@@ -7635,8 +7635,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot1.c:1232-1256,1270-1275,1303-1333,1335-1358, src/skeleton.c:244-262, src/filml.c:84-91,209-212, doc/quants.htm:2131-2144
 - Workaround: Use the correction for scalar comparisons only until the force agrees with its energy.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (5e862d52, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-545: `atan2` derivatives lose invariance under common scaling of the arguments
 
@@ -9594,5 +9594,21 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot1.c, `knot_energy()` adds each pair at the vertex with the lower number, but `knot_energy_gradient()` at both. The same would hold for `element_modulus` (read, not run); [checks](validation/open-issues/knots/checks.txt)
 - Workaround: use the method with `global`, and `node_charge` for unequal charges.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 20)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-725: The force of `bi_surface` is wrong for an integrand that changes when its vector is reversed
+
+- Date: 2026-12-31
+- Build: 5e862d52, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Tetrahedron with vertices (1,1,1), (1,-1,-1), (-1,1,-1), (-1,-1,1), `quantity qa energy method bi_surface global`, `scalar_integrand: x1`; the energy after `vertex[1].x[1] := 1.001`, and `__force`
+- Observed: the energy is 1728, though the sum over both orders of each pair is 0. It rises by 1.224 for a step of 0.001, a force of -1224 on vertex 1. The force on vertices 3 and 4 is -72, so the forces add up to -2592 for an energy that does not change in a translation.
+- Expected: an energy that does not depend on the numbers of the vertices, and forces that add up to 0. Even integrands (functions of squares) are right.
+- Evidence: src/knot1.c, `bi_surface_init()` evaluates the integrand once for each pair, from the vertex with the higher number to the one with the lower, and counts it twice; `bi_surface_gradient()` takes the vector from the other vertex to its own. The integrand also gets the vertex with the lower number in the first and the own vertex in the second, so vertex attributes in the integrand have the same fault (read, not run). The method is not in doc/quants.htm; [checks](validation/open-issues/knots/checks.txt)
+- Workaround: use an integrand with the same value for the reversed vector.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 22)
 - Triage: reproduced on both builds
 - Status: Reported

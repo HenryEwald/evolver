@@ -56,3 +56,26 @@ FIX-543, no declarations: the exact value is that of distance power 4 (surface_k
 Other checks on the new build: hessian-check against the baseline 104 cases, 0 differ; iterate 52, dump 66, solve, smoke,
 threaded-hessian, test_real_engine: pass. fe/knotty.fe, 25 iterations: the same digits.
 GUI routes (GUI not rebuilt, new engine): quantity-tools 161/161, second-order 344/344.
+
+Group 14, knot energies of facets and pairs. Task 22: FIX-533, 534, 540, 541, 544. Engine sources at 5e862d52, 2026-12-31.
+scripts/method-check.py --only 533 534 540 541 544: 102 models. New: 0 fail. Baseline: 102 fail. Whole default run, new: 562 models, 0 fail.
+The expected values are sums over ordered pairs, computed in the script. Shapes: tetrahedron, open film, three facets on one edge, two
+films with one common vertex, separate films, a tetrahedron in 4D, a string loop, simplex films. Powers 0, 1, 2, 4, 5, and dilation by 1.7.
+
+The weight in FIX-533: the manual says that the charge is proportional to the area of the neighboring facets, so both weights are areas.
+FIX-533, regular tetrahedron with side 1, power 4: exact 20.25, baseline 46.765 | new 20.25. After dilation by 1.7: baseline 27.509 | new 20.25.
+FIX-534, the same: force pass baseline 93.531 for its value 46.765 | new: equal. bi_surface with integrand 1: 49.887 for 24.943 | new: equal.
+FIX-540, integrands 1 and 2 on the tetrahedron: baseline 49.887 for both | new 24.943 and 49.887. All orders of two and three integrands agree, with 1, 2 and 8 threads.
+  The sums now belong to the method instance (vertex_sums in quantity.h).
+FIX-541, integrand x4^2 in 4D: force on vertex 3, fourth coordinate, differences give 43.670; baseline -0.213, and not the same with 2 threads | new agrees.
+FIX-544, side 1, power 4: force on vertex 2, z: baseline -6.364, differences 0 | new 0. The energy does not change under dilation.
+Force from the weights, all three methods: baseline had a third of the area derivative and went around the vertex from facet to facet, which
+  needs exactly two facets on each edge. The force now takes every facet of the vertex (edges in the string model, simplices in the simplex model).
+Simplex model, facet_knot_energy: baseline value 0, exact 21.845 | new 21.845. Surfaces of dimension 2 in 3D and 4D and of dimension 3 in 4D:
+  values exact, forces agree with differences to 6e-7.
+The manual now gives surface_knot_power, default 4, for both facet methods; it named knot_power, default 2.
+
+Other checks on the new build: hessian-check against the baseline 104 cases, 0 differ; iterate 52, dump 66, solve, smoke, threaded-hessian,
+test_real_engine: pass. AddressSanitizer, group 14 and one model loaded twice: only path_open (FIX-700).
+GUI routes (GUI not rebuilt, new engine): quantity-tools 161/161, second-order 344/344.
+New entry, on both builds: FIX-725, bi_surface with an integrand that is not even.
