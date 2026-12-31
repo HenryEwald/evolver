@@ -371,7 +371,7 @@ int pop_one_edge(edge_id e_id)
   /* check boundary and constraint compatibility of wedge */
   /* test to see if we really want to do this pop */
   f1 = get_fe_facet(key_fe);
-  f2 = get_fe_facet(get_next_edge(key_fe));
+  f2 = get_fe_facet(get_prev_facet(key_fe));  /* other side of the wedge */
   attr1 = get_fattr(f1);
   attr2 = get_fattr(f2);
   if ( (attr1 & FIXED) || (attr2 & FIXED) )
@@ -379,8 +379,8 @@ int pop_one_edge(edge_id e_id)
   if ( get_facet_boundary(f1) != get_facet_boundary(f2) ) 
      return 0;
   if ( (attr1 & CONSTRAINT) || (attr2 & CONSTRAINT) )
-  { conmap_t *map1 = get_e_constraint_map(f1);
-    conmap_t *map2 = get_e_constraint_map(f2);
+  { conmap_t *map1 = get_f_constraint_map(f1);
+    conmap_t *map2 = get_f_constraint_map(f2);
     conmap_t ii,jj,found;
     found = 0;
     for ( ii = 1 ; ii <= map1[0] ; ii++ )
