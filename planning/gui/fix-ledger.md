@@ -7341,8 +7341,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/command.yac:920-921, src/evalmore.c:4787-4812, src/dump.c:2678-2679, src/lexinit2.c:1319-1326
 - Workaround: Assign the final positive tolerance directly with `:=` before dumping.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The check now tests the result of the assignment, so a refused change keeps the old value and `-= -0.125` is allowed.
+- Status: Verified | (0eb75075, [checks](validation/open-issues/dump/checks.txt))
 
 ### FIX-527: Linear `edge_scalar_integral` can produce a nonfinite gradient for a smooth zero contribution
 
@@ -8013,8 +8014,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/toggle.htm:729-736, src/evalmore.c:2908-2912, src/dump.c:1774-1778,2397, src/lexinit.c:398, src/bridge.c:414-422
 - Workaround: Record the setting separately. Leave it off for evolution with a metric because of the known iteration issue.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The dump writes `metric_conversion on` when it is on and nothing when it is off, the value of a fresh model. Tested in a new process and after another model.
+- Status: Verified | (0eb75075, [checks](validation/open-issues/dump/checks.txt))
 
 ### FIX-569: The lower `lens` cap gives three times the energy of the upper cap
 
@@ -8573,8 +8575,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit2.c:1000-1011, src/quantity.h:286-288, src/dump.c:959-983,2649-2658,2688-2695, src/sqcurve2.c:1355-1372,1412-1429
 - Workaround: Restore `parameter_2` in the saved method specification before loading the file.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: `dump_method_specs()` writes `parameter_2`, also when it is 0. The baseline stops with error 5798 after the reload; named, inline, zero and absent parameters now keep their values.
+- Status: Verified | (0eb75075, [checks](validation/open-issues/dump/checks.txt))
 
 ### FIX-604: A dump checks the wrong flag field for `calculate_in_3d`
 
@@ -8589,8 +8592,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit2.c:1012-1015, src/quantity.h:274-288, src/dump.c:959-968,2708-2716, src/sqcurve3.c:153,191-197
 - Workaround: Check and restore `calculate_in_3d` in the saved instance before reload.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: `dump_method_specs()` reads `flags2`. On the four-dimensional star the baseline gives 0.887 instead of 0.816 after the reload; the values and declarations now agree with the option on and off.
+- Status: Verified | (0eb75075, [checks](validation/open-issues/dump/checks.txt))
 
 ### FIX-605: `sq_torsion` ignores the second parameter when selecting marked edges
 
@@ -9212,4 +9216,68 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none needed so far
 - Session: Claude Code, 2026-12-31 (open issues relay, task 4)
 - Triage: reproduced on the baseline
+- Status: Reported
+
+### FIX-703: a method instance name of 40 characters or more is cut, and the dump writes stray bytes
+
+- Date: 2026-12-31
+- Build: 0eb75075
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: `method_instance <40 to 127 times m> method edge_length modulus 2` with `quantity len info_only global_method <the same name>`, and the instance alone with a dump
+- Observed: from 40 characters the quantity stops with error 1559, No method exists. With the instance alone the model loads and the dump writes the first 40 characters followed by stray bytes. 39 characters work. The same in build-baseline.
+- Expected: names up to the 127 characters that `MNAMESIZE` allows work and are dumped whole; a longer one gives error 2856.
+- Evidence: src/lexinit2.c, read_method_instance(): `char mname[40]` with a strncpy() that leaves no end; src/quantity.h, `MNAMESIZE`; [checks](validation/open-issues/dump/checks.txt)
+- Workaround: names of at most 39 characters
+- Session: Claude Code, 2026-12-31 (open issues relay, task 5)
+- Triage: reproduced on the baseline
+- Status: Reported
+
+### FIX-704: edge_k_vector_integral in the linear film model reads quadrature points of a facet
+
+- Date: 2026-12-31
+- Build: 0eb75075
+- Kind: crash
+- Class: application
+- Origin: existing
+- Tried: `edge_k_vector_integral` with `k_vector_order 1` and six integrand components on a linear film of four facets in three dimensions, then a dump and a reload
+- Observed: the model loads and gives a value; its dump ends with a segmentation fault in simplex_k_vector_integral(), the same declaration read again. The same dump fails in build-baseline. The dumped declaration is complete.
+- Expected: a value from the edge quadrature, since the manual lists the linear model.
+- Evidence: src/simplex.c, simplex_k_vector_integral() loops over `gauss2D_num` points for an edge too (read from the code as the cause, not traced in a debug build); doc/quants.htm, edge_k_vector_integral; [checks](validation/open-issues/dump/checks.txt)
+- Workaround: none known
+- Session: Claude Code, 2026-12-31 (open issues relay, task 5)
+- Triage: reproduced on the baseline
+- Status: Reported
+
+### FIX-705: stress_integral crashes when its integrand uses a coordinate
+
+- Date: 2026-12-31
+- Build: 0eb75075
+- Kind: crash
+- Class: application
+- Origin: existing
+- Tried: `quantity qstr info_only global_method stress_integral scalar_integrand: x` on a linear film in three dimensions
+- Observed: segmentation fault while loading, in build-baseline too. A constant such as 11 works.
+- Expected: an error that the integrand must be a constant component number.
+- Evidence: src/method3.c, stress_integral() calls eval() with NULL for the coordinates; [checks](validation/open-issues/dump/checks.txt)
+- Workaround: use a constant selector
+- Session: Claude Code, 2026-12-31 (open issues relay, task 5)
+- Triage: reproduced on the baseline
+- Status: Reported
+
+### FIX-706: a dump drops the lagrange_multiplier of energy and info_only quantities
+
+- Date: 2026-12-31
+- Build: 0eb75075
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: `quantity en energy lagrange_multiplier 0.5 global_method edge_length` and an `info_only` quantity with 0.25; `print en.pressure` before and after a dump and reload
+- Observed: 0.5 and 0.25 before, 0 and 0 after. list_quantity() writes the multiplier for fixed and conserved quantities only. `g 3` gives the same energy in both sessions.
+- Expected: the declared value survives, or the reader refuses it for these types.
+- Evidence: src/lexinit2.c, read_named_quantity(); src/dump.c, list_quantity(); [checks](validation/open-issues/dump/checks.txt)
+- Workaround: none needed for the evolution of the surface
+- Session: Claude Code, 2026-12-31 (open issues relay, task 5)
+- Triage: reproduced on the new build
 - Status: Reported

@@ -1,0 +1,46 @@
+Group 3, values lost by dump and reload: FIX-526, 568, 603, 604. Engine sources at 0eb75075, 2026-12-31.
+
+py -3 scripts/dump-check.py <evolver.exe> and py -3 scripts/settings-check.py <evolver.exe>, failing lines cut to 120 characters:
+## build-native/bin
+dump: 66 checks, 0 failed; faults not run (no --objects); with --objects: 101 checks, 0 failed
+settings: 291 checks, 0 failed
+## build-baseline
+FAIL FIX-604 calculate_in_3d: the dump has every declaration: ['QUANTITY in3 INFO_ONLY method star_sq_mean_curvature cal
+FAIL FIX-603 parameter_2: the dump has every declaration: ['METHOD_INSTANCE inst METHOD sqcurve_string_marked modulus 2
+FAIL FIX-604 calculate_in_3d: the same values in a new process: ed': 2.449489742783179, 'in4': 0.8872349865591365, 'en':
+FAIL FIX-603 parameter_2: the same values in a new process: ({'named': 0.17760696468933215, 'inline': 0.2028870406626849
+FAIL FIX-603 parameter_2: the same dump in a new process: rintf "@plain=%.17g\n",plain.value;.
+FAIL FIX-604 calculate_in_3d: the same values after another model: ed': 2.449489742783179, 'in4': 0.8872349865591365, 'e
+FAIL FIX-603 parameter_2: the same values after another model: ({'named': 0.17760696468933215, 'inline': 0.2028870406626
+FAIL FIX-603 parameter_2: the same dump after another model:       1    3     sqcurve_string_mark 1
+FAIL FIX-604 calculate_in_3d: the same values after itself: ed': 2.449489742783179, 'in4': 0.8872349865591365, 'en': 0.0
+FAIL FIX-603 parameter_2: the same values after itself: ({'named': 0.17760696468933215, 'inline': 0.20288704066268498, '
+FAIL FIX-603 parameter_2: the same dump after itself:       1    3     sqcurve_string_mark 1
+66 checks, 11 failed; faults not run (no --objects)
+FAIL FIX-568 metric_conversion on: reloaded: (1, 1, [(('m', '1'), ('m', '0'))], '')
+FAIL FIX-568 metric_conversion on: dumped again: [('autorecalc on', 'metric_conversion off'), ('gv_binary off', 'autorec
+FAIL FIX-568 metric_conversion on: dumped as set:
+FAIL FIX-568 metric_conversion on: reloaded after another model: e>   printf "Vertex radius spread: %g\n",
+FAIL FIX-526 tolerance -= -0.125: the first session has no error: ['ERROR 2050: Tolerance must be positive.']
+FAIL FIX-526 tolerance -= -0.125: set: ([('len.tolerance', '0.25'), ('loose.tolerance', '-1')], [('len.tolerance', '0.12
+FAIL FIX-568 metric_conversion off: dumped as set:
+FAIL FIX-526 tolerance plus= -0.0625: the first session has no error: ['ERROR 2050: Tolerance must be positive.']
+FAIL FIX-526 tolerance plus= -0.0625: set: ([('len.tolerance', '0.0625'), ('loose.tolerance', '-1')], [('len.tolerance',
+FAIL FIX-526 tolerance -= 0.125: refused, the old value stays: x,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+FAIL FIX-526 tolerance -= 0.125: the dump reloads: rintf "@len.tolerance=%.17g@\n",len.tolerance.
+FAIL FIX-526 tolerance -= 1: refused, the old value stays: t((x-.5)^2+(y-.5)^2+(z-.5)^2))
+FAIL FIX-526 tolerance -= 1: the dump reloads:     max(vertices,sqrt((x - 0.5)^2 + (y - 0.5)^2 + (z - 0.5)^2)) -
+FAIL FIX-526 tolerance /= 0: refused, the old value stays: ((x-.5)^2+(y-.5)^2+(z-.5)^2));
+291 checks, 14 failed
+
+Fields that read_instance_attr() and read_named_quantity() accept, against dump_method_specs() and list_quantity():
+global, global_method, modulus, element_modulus, ignore_fixed, ignore_constraints, k_vector_order, parameter_1, parameter_2,
+calculate_in_3d, scalar_integrand, vector_integrand, form_integrand; fixed, energy, info_only, conserved, method, function,
+lagrange_multiplier, volconst, tolerance, modulus. Written for the quantities that use them, and kept in dump-check, except:
+lagrange_multiplier of energy and info_only quantities is read but not written, so .pressure prints 0 after a reload; g 3 gives the same energy (FIX-706).
+Further losses: FIX-706, and instance names from 40 characters (FIX-703).
+Crashes met on the way, in both builds: FIX-704 (exit 139 for the dump of edge_k_vector_integral, 6 of 6 runs) and FIX-705 (exit 139, 6 of 6 runs).
+The estimate method_instances_predicted counts forward declarations and can grow by one on a reload; dump-check leaves it out.
+
+Other checks on the new build: crash 5 pass, method 7 models 0 fail, expression 4664, iterate 46, smoke and test_real_engine, all without failures.
+GUI routes: numeric-settings 216/216, second-order 344/344.
