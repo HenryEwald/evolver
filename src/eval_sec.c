@@ -723,12 +723,25 @@ static void eval_second_nodes(
 
        /* This case causes a 2-min slowdown in VisualStudio.NET opt compile time*/
        case ATAN2_NODE:
-        { REAL denom;
+        { REAL denom,scale;
           int i,j;
           stacktop--;
           y = stacktop[0].value;
           x = stacktop[1].value;
           stacktop->value = atan2(y,x);
+          scale = atan2_scale(y,x);
+          if ( scale != 1.0 )
+          { x /= scale;
+            y /= scale;
+            for ( i = 0 ; i < pcount ; i++ )
+            { stacktop[0].deriv[i] /= scale;
+              stacktop[1].deriv[i] /= scale;
+              for ( j = 0 ; j < pcount ; j++ )
+              { stacktop[0].second[i][j] /= scale;
+                stacktop[1].second[i][j] /= scale;
+              }
+            }
+          }
           denom = x*x + y*y;
           SECOND = (x*stacktop[0].second[i][j]
               +stacktop[1].deriv[j]*stacktop[0].deriv[i]
@@ -895,9 +908,8 @@ static void eval_second_nodes(
 
        case SINH_NODE:
            { int i,j;
-             y = exp(stacktop->value);
-             x = (y+1/y)/2;
-             y = (y-1/y)/2;
+             x = cosh(stacktop->value);
+             y = sinh(stacktop->value);
              SECOND = y*stacktop->deriv[i]*stacktop->deriv[j]
                          + x*stacktop->second[i][j];
              FIRST *= x;
@@ -907,9 +919,8 @@ static void eval_second_nodes(
        
        case COSH_NODE:
            { int i,j;
-             y = exp(stacktop->value);
-             x = (y-1/y)/2;
-             y = (y+1/y)/2;
+             x = sinh(stacktop->value);
+             y = cosh(stacktop->value);
              SECOND = y*stacktop->deriv[i]*stacktop->deriv[j]
                          + x*stacktop->second[i][j];
              FIRST *= x;
@@ -948,13 +959,14 @@ static void eval_second_nodes(
                  file_names[node->file_no],node->line_no);
                kb_error(2572,errmsg,RECOVERABLE);
              }
-             y = 1/sqrt(stacktop->value*stacktop->value - 1);
-             x = -stacktop->value*y*y*y;
-             SECOND = x*stacktop->deriv[i]*stacktop->deriv[j]
+             y = acosh_slope(stacktop->value);
+             x = -stacktop->value*y;
+             /* y with each derivative: for a large argument its square
+                alone would underflow */
+             SECOND = x*(y*stacktop->deriv[i])*(y*stacktop->deriv[j])
                          + y*stacktop->second[i][j];
              FIRST *= y;
-             stacktop->value = 2*log(sqrt(stacktop->value + 1) +
-                   sqrt(stacktop->value - 1)) - log(2.0);
+             stacktop->value = real_acosh(stacktop->value);
              break;
            }
 

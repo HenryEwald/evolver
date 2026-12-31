@@ -1850,11 +1850,11 @@ static REAL eval_nodes (
         break;
 
       case SINH_NODE:
-         *stacktop = (exp(*stacktop)-exp(-*stacktop))/2;
+         *stacktop = sinh(*stacktop);
         break;
 
       case COSH_NODE:
-         *stacktop = (exp(*stacktop)+exp(-*stacktop))/2;
+         *stacktop = cosh(*stacktop);
         break;
 
       case TANH_NODE:
@@ -1875,7 +1875,7 @@ static REAL eval_nodes (
                  file_names[node->file_no],node->line_no);
            kb_error(2557,errmsg,RECOVERABLE);
          }
-         *stacktop = 2*log(sqrt(*stacktop+1) + sqrt(*stacktop - 1)) - log(2.0);
+         *stacktop = real_acosh(*stacktop);
          break;
 
       case ATANH_NODE:

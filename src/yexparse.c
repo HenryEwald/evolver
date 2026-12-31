@@ -3380,11 +3380,9 @@ void more_makenode(
     case SINH_NODE:
          if ( is_constant(left) )
          { /* fold constants */
-           REAL x;
            listtop--;
-           x = exp(list[listtop].op1.real);
            list[listtop].type = PUSHCONST_NODE;
-           list[listtop].op1.real = (x-1/x)/2;
+           list[listtop].op1.real = sinh(list[listtop].op1.real);
            break;
          }
          list[listtop].left = left - listtop;
@@ -3395,11 +3393,9 @@ void more_makenode(
     case COSH_NODE:
          if ( is_constant(left) )
          { /* fold constants */
-           REAL x;
            listtop--;
-           x = exp(list[listtop].op1.real);
            list[listtop].type = PUSHCONST_NODE;
-           list[listtop].op1.real = (x+1/x)/2;
+           list[listtop].op1.real = cosh(list[listtop].op1.real);
            break;
          }
          list[listtop].left = left - listtop;
@@ -3458,7 +3454,7 @@ void more_makenode(
            list[listtop].type = PUSHCONST_NODE;
            if ( x < 1.0 )
              kb_error(1424,"acosh argument is less than 1.0.\n", COMMAND_ERROR );
-           list[listtop].op1.real = 2*log(sqrt(x+1) + sqrt(x-1))-log(2.0);
+           list[listtop].op1.real = real_acosh(x);
            break;
          }
          list[listtop].left = left - listtop;

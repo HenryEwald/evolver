@@ -80,6 +80,47 @@ REAL real_asinh(
   return asinh(x);
 }
 
+/*************************************************************************
+*
+*  functions: real_acosh(), acosh_slope()
+*
+*  purpose: acosh(x) for x >= 1 and its derivative for x > 1. They use x-1,
+*           which is exact near 1, and do not square a large argument.
+*/
+
+REAL real_acosh(
+  REAL x
+)
+{ REAL t = x - 1;
+  if ( x > 1e20 )  /* sqrt(x*x-1) is x to all digits */
+    return log(x) + log(2.0);
+  return log1p(t + sqrt(t*(t + 2)));
+}
+
+REAL acosh_slope(
+  REAL x
+)
+{ return x > 1e20 ? 1/x : 1/sqrt((x - 1)*(x + 1));
+}
+
+/*************************************************************************
+*
+*  function: atan2_scale()
+*
+*  purpose: Number to divide both arguments of atan2() by, and also their
+*           derivatives, before the derivatives of atan2() are formed. These
+*           do not depend on a common factor, but the squares of the arguments
+*           can be out of range. It is 1 for arguments of ordinary size.
+*/
+
+REAL atan2_scale(
+  REAL y,
+  REAL x
+)
+{ REAL size = fabs(x) > fabs(y) ? fabs(x) : fabs(y);
+  return (size > 1e50 || (size < 1e-50 && size > 0.0)) ? size : 1.0;
+}
+
 /*****************************************************************
 *
 *  Function power_partials()
@@ -799,6 +840,16 @@ static void eval_all_nodes(
         y = stacktop[0].value;
         x = stacktop[1].value;
         stacktop->value = atan2(y,x);
+        { REAL scale = atan2_scale(y,x);
+          if ( scale != 1.0 )
+          { x /= scale;
+            y /= scale;
+            for ( i = 0 ; i < pcount ; i++ )
+            { stacktop[0].deriv[i] /= scale;
+              stacktop[1].deriv[i] /= scale;
+            }
+          }
+        }
         for ( i = 0 ; i < pcount ; i++ )
              stacktop->deriv[i] = (x*stacktop[0].deriv[i]
                  - y*stacktop[1].deriv[i])/(x*x + y*y);
@@ -920,19 +971,17 @@ static void eval_all_nodes(
         break;
 
       case SINH_NODE:
-        y = exp(stacktop->value);
-        x = (y+1/y)/2;
+        x = cosh(stacktop->value);
         for ( i = 0 ; i < pcount ; i++ )
              stacktop->deriv[i] *= x;
-        stacktop->value = (y-1/y)/2;
+        stacktop->value = sinh(stacktop->value);
         break;
 
       case COSH_NODE:
-        y = exp(stacktop->value);
-        x = (y-1/y)/2;
+        x = sinh(stacktop->value);
         for ( i = 0 ; i < pcount ; i++ )
              stacktop->deriv[i] *= x;
-        stacktop->value = (y+1/y)/2;
+        stacktop->value = cosh(stacktop->value);
         break;
 
       case TANH_NODE:
@@ -950,10 +999,9 @@ static void eval_all_nodes(
       case ACOSH_NODE:
            if ( stacktop->value <= 1.0 )
              kb_error(2490,"Acosh argument less than 1.\n",RECOVERABLE);
-           y = 1/sqrt(stacktop->value*stacktop->value - 1);
+           y = acosh_slope(stacktop->value);
            FIRST *= y;
-           stacktop->value = 2*log(sqrt(stacktop->value + 1) +
-                 sqrt(stacktop->value - 1)) - log(2.0);
+           stacktop->value = real_acosh(stacktop->value);
            break;
 
       case ATANH_NODE:
