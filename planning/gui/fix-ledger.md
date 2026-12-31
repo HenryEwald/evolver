@@ -8741,8 +8741,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:155-177,216-232,247-275,369-393,445-452,592-604, src/inline.h:74-88, src/skeleton.h:523-528
 - Workaround: Check the two intended facets' constraints before enabling `pop_disjoin`.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The last check before a pop compares the key facet with the previous facet around the edge, the two that are paired, through the facet constraint table. A mismatched pair of a disjoin is refused and the mesh is unchanged; four facets with the same constraint still part.
+- Status: Verified | (84eb14bd, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-614: A propagating film pop can detach a wedge from a fixed vertex
 
@@ -8757,8 +8758,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:122-145,216-237,409-422,445-495,525-537,555-576,592-621,673-694, src/skeleton.c:506-519, src/evaltree.c:1164-1175
 - Workaround: Exclude edges touching fixed vertices from targeted film pops.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: `try_prop()` stops at a vertex that is fixed or pinned by its constraints, and the free end still splits; with both ends held the edge is refined and parts in the middle. The guard was already commented out in the 2.30c import, with no reason given. Restored as it stood it would refuse every split on a fixed wire, and since refining a fixed edge gives fixed vertices the retry would not end. So a fixed edge is an exception: the wedge comes off with free vertices, where the baseline made fixed copies off the wire, and the wire stays. A two-facet edge that cannot part is left alone; on the baseline that retry did not end.
+- Status: Verified | (682881bb, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-615: Enabling `autopop` on a soap film credits edge pops to the vertex counter
 
@@ -8853,8 +8855,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:89-112,934-942,990-998, src/skeleton.h:446-447,520-525, src/storage.h:149-154
 - Workaround: Mark a fully pinned endpoint explicitly fixed for the `two_split()` freedom test. Other split paths require separate checks.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: `vertex_degfree()` reads the vertex constraint table. An end pinned by three constraints keeps both films and the other end parts.
+- Status: Verified | (abf68be6, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-621: A two-facet Y pull-out builds its new triangle with a missing edge
 
@@ -8917,8 +8920,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:122-145,927-964,983-1018,1040-1063,1090-1126, src/inline.h:67-79,192-208
 - Workaround: Avoid splitting a two-facet wall edge when only one end can be separated.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: Both walks of `two_split()` turn around the vertex they test, so the outer edge at that end decides. An edge with two facets that cannot move also stops the split at its end. The order of longer chains is still wrong (FIX-622).
+- Status: Verified | (29b642b3, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-625: Targeted vertex popping can delete a live interior Lagrange control point
 
@@ -9300,4 +9304,36 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: keep one element number and one value on every line
 - Session: Claude Code, 2026-12-31 (open issues relay, task 6)
 - Triage: reproduced on a FLOAT128 build; the double branch by inspection only
+- Status: Reported
+
+### FIX-708: A vertex pulled off a wall by an edge pop keeps the wall constraint
+
+- Date: 2026-12-31
+- Build: 682881bb, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: three films within 100 degrees meet on an edge on the constraint z = 0, the outer vertices fixed above it; `pop edges[1]`, then `g 3`
+- Observed: the released edge has no constraint, but its two new vertices are still on constraint 1, so the edge cannot leave the wall. The first displacement is also cut back to the plane.
+- Expected: the released edge and its vertices move off the wall and the new film joins them to it. Constraints that the outer edges share, such as a side wall, stay on the new vertices.
+- Evidence: src/popfilm.c, versplit() (dup_vertex() copies the constraints; only the edges are changed); [checks](validation/open-issues/popping/checks.txt)
+- Workaround: `unset` the constraint on the new vertices after the pop
+- Session: Claude Code, 2026-12-31 (open issues relay, task 7)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-709: Edge popping treats a boundary as a wall only when it is marked `NONWALL`
+
+- Date: 2026-12-31
+- Build: 682881bb, and the baseline
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: the three films of FIX-708 on a two-parameter boundary, z = 0, declared with and without `NONWALL`; `pop edges[1]`
+- Observed: without `NONWALL` nothing is popped; with it the edge pops as on a wall. The three freedom functions use the parameter count only when `NONWALL` is set, the reverse of their constraint branch.
+- Expected: the same rule as for constraints: an ordinary boundary is a wall and a `NONWALL` one is ignored. The manual describes `NONWALL` for constraints only.
+- Evidence: src/popfilm.c, vertex_degfree(), edge_degfree(), facet_degfree(); [checks](validation/open-issues/popping/checks.txt)
+- Workaround: declare the wall as a level-set constraint
+- Session: Claude Code, 2026-12-31 (open issues relay, task 7)
+- Triage: reproduced on both builds
 - Status: Reported

@@ -1,0 +1,43 @@
+Group 5, film popping: topology. Task 7: FIX-613, 614, 620, 624. Engine sources at 682881bb, 2026-12-31.
+
+py -3 scripts/pop-check.py <evolver>
+build-native/bin: 32 checks, 0 failed
+build-baseline: 32 checks, 24 failed; the controls with free ends pass
+AddressSanitizer build (WSL): 32 checks, 0 failed; reports only path_open (FIX-700)
+
+Failing cases of the baseline:
+FIX-613 one facet constrained
+FIX-614 both ends fixed
+FIX-614 five films, fixed head
+FIX-614 fixed head
+FIX-614 fixed head, disjoin
+FIX-614 fixed tail
+FIX-614 fixed tail, disjoin
+FIX-614 pinned head
+FIX-614 pinned tail
+FIX-614 refined, fixed ends
+FIX-614 wire
+FIX-614 wire of two edges
+FIX-614 wire of two edges, four films
+FIX-614 wire, fixed outer edges
+FIX-620 both ends pinned
+FIX-620 pinned head, first film at 160
+FIX-620 pinned head, first film at 20
+FIX-620 pinned tail, first film at 160
+FIX-620 pinned tail, first film at 20
+FIX-624 both ends fixed
+FIX-624 fixed edge at the head, film 2, first film at 160
+FIX-624 fixed edge at the head, film 2, first film at 20
+FIX-624 fixed edge at the tail, film 2, first film at 160
+FIX-624 fixed edge at the tail, film 2, first film at 20
+
+Other checks on the new build:
+meshcache-check: 24 of 24 cases, 217 steps. smoke, threaded-hessian, test_real_engine: pass.
+Same output as the baseline, with pops: cube, octa (three command lists), 100grain, popstr, mound, twointor.
+
+New entries, one model each:
+FIX-708, three films on z = 0, pop edges[1], g 3: edge 1 is off constraint 1, its vertices 6 and 7 are on it. The baseline
+also has 4 vertices on the constraint after the pop.
+FIX-709, the same films on a two-parameter boundary: no pop; with NONWALL "Edges popped: 2". Same on the baseline.
+
+GUI routes were not run: no GUI source changed. They belong to the close of the group (task 8).
