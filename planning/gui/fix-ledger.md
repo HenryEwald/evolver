@@ -7779,8 +7779,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/modify.c:3451-3466,3486-3489, src/utility.c:2990-3009, src/quantity.c:3481-3501, src/method4.c:919-944, doc/commands.htm:2527-2534, doc/quants.htm:2545-2547
 - Workaround: Recompute `form_factors` from stored reference coordinates in the new vertex order before evolving. See `fe/mylarcube.fe:122-141`.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (e968e3e6, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-554: A collapsed reference edge suppresses the elasticity error in only one vertex order
 
@@ -7795,8 +7795,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method4.c:1190-1221,1605-1638, doc/quants.htm:2642-2645,2727-2730
 - Workaround: Check the area of every reference triangle before requesting derivatives. Repair coincident reference points.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (e968e3e6, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-555: `stress_integral` divides by zero on a thin facet with a nonzero normal
 
@@ -7811,8 +7811,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:149-150,3496-3505, src/method3.c:1173-1186,1220-1222, doc/quants.htm:2938-2949
 - Workaround: Compute the component from the cross product directly for very thin facets.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (e968e3e6, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-556: The manual promises automatic `form_factors` initialization for methods that require an explicit attribute
 
@@ -7827,8 +7827,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:2544-2559,2680-2685,2704-2706,2766-2778, src/method4.c:873-883,2076-2088, src/method5.c:1258-1264, fe/mylarcube.fe:56-69,122-141
 - Workaround: Declare `define facet attribute form_factors real[3]` and initialize it from the unstrained sides.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (e968e3e6, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-557: The `dirichlet_elastic` manual predicts quartic scaling for a quadratic energy
 
@@ -7843,8 +7843,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:2755-2768, src/method5.c:1294-1315,1330-1335
 - Workaround: Use `reference_area * Tr(FQ)` for analytical comparisons.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (e968e3e6, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-558: The `stress_integral` example selects an unsupported component and always returns zero
 
@@ -7859,8 +7859,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:2938-2954, src/method3.c:1164-1170,1182-1204,1217-1222
 - Workaround: Use `scalar_integrand: 11` for the xx component or `scalar_integrand: 40` for the trace.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (e968e3e6, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-559: The `relaxed_elastic` manual describes energy contributions as strain eigenvalues
 
@@ -7875,8 +7875,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:2680-2692,2727-2750, src/method4.c:1648-1677,1964-1967,2004-2015,2080-2088,2170-2184, fe/relaxed.fe:4-11
 - Workaround: Use the two non-`_A` methods for the five-dimensional energy split. Compute principal strains from the strain matrix separately.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (e968e3e6, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-560: Classic Klein strings ignore edge tension when computing forces
 
@@ -9610,5 +9610,37 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot1.c, `bi_surface_init()` evaluates the integrand once for each pair, from the vertex with the higher number to the one with the lower, and counts it twice; `bi_surface_gradient()` takes the vector from the other vertex to its own. The integrand also gets the vertex with the lower number in the first and the own vertex in the second, so vertex attributes in the integrand have the same fault (read, not run). The method is not in doc/quants.htm; [checks](validation/open-issues/knots/checks.txt)
 - Workaround: use an integrand with the same value for the reversed vector.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 22)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-726: Reversing facets changes the sign of a global `facet_volume` quantity
+
+- Date: 2026-12-31
+- Build: e968e3e6, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: `quantity vo info_only method facet_volume global` on three facets above the xy plane, then `reverse_orientation facets` and `recalc`
+- Observed: the value goes from 1.5 to -1.5. In `fe/mylarcube.fe`, whose energy is minus this quantity, reversing every second facet moves the total energy by 1.37.
+- Expected: the value stays the same. doc/commands.htm says that the orientations of quantity integrals change to compensate; `facet_vector_integral` does so by the NEGBOUNDARY sign.
+- Evidence: src/method3.c, `q_facet_volume()` and its gradient and Hessian do not read NEGBOUNDARY; [checks](validation/open-issues/elastic/checks.txt). Body volumes use the same method with their own orientation, so test them too when this is repaired.
+- Workaround: use `facet_vector_integral` with the integrand (0, 0, z), or do not reverse facets.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 24)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-727: The area of a very thin facet can be 0
+
+- Date: 2026-12-31
+- Build: e968e3e6, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: a linear facet with sides (1,0,0) and (0,2^-30,0), and one with sides (1,0,0) and (1,2^-30,0); `facet.area`, and the energy before and after `convert_to_quantities`
+- Observed: `facet.area` is 4.65661e-10 for one and 0 for the other, though both have the area 2^-31. The energies before and after the conversion differ by the whole area.
+- Expected: 2^-31 for both, as `stress_integral` gives now.
+- Evidence: the Gram determinant of the sides in src/filml.c (energy) and src/method2.c (`facet_area`) loses the short height when its square is below the rounding of the long side; [checks](validation/open-issues/elastic/checks.txt)
+- Workaround: none is needed unless facets are thinner than about 1e-8 of their length.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 24)
 - Triage: reproduced on both builds
 - Status: Reported

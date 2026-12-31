@@ -27,3 +27,30 @@ threaded-hessian, test_real_engine: pass. FLOAT128 build in WSL compiles.
 GUI routes (GUI not rebuilt, new engine): quantity-tools 161/161, second-order 344/344, ide-port-quantity-methods 20/21. The one failure is
 not from this change: gui/authoring/methodcatalog.inc was not generated again after the gap_energy and knot_energy rows of src/quantity.c changed.
 The manual now gives the energy of neo_hookean.
+
+Group 15, second part. Task 24: FIX-553 to FIX-559. Engine sources at e968e3e6, 2026-12-31.
+scripts/method-check.py --only 553 554 555 557 558 559: 79 models. New: 0 fail. Baseline: 553 37 of 40 fail, 554 4 of 18, 555 8 of 10, 557 1 of 1.
+Whole default run, new: 763 models, 0 fail. The new test `reorder` compares energy and forces after reverse_orientation facets (once and twice),
+after each other first vertex (axial_point and C), after both together, and after a reload of that dump. All elastic models with form_factors have it.
+
+FIX-553: the example (unit right triangle at rest, poisson_ratio 0) keeps energy 0; the baseline gives 3/16. linear_elastic, relaxed_elastic_A,
+  dirichlet_elastic, SVK_elastic and neo_hookean with four unstrained shapes, general_linear_elastic with elastic_basis, and the two 5D methods
+  in three vertex orders. A mirrored copy made by detorus has the energy of its source (elastic-mirror).
+  fe/mylarcube.fe after g 10; r; g 10: quantity stretch
+    at first 0.0162580778; every second facet reversed: baseline 15.8951143816, new 0.0162580778; the others too: baseline 15.8655878901, new 0.0162580778.
+  Not covered: a torus model with mirror view transforms and form_factors expanded by detorus, whose facets are cut at the cell (read only).
+FIX-554: first reference side of length 0 in each of three orders, g and hessian: always ERROR 2158 (linear_elastic_B) or 2162 (relaxed_elastic);
+  loading gives no error. Baseline: no error in the order that starts with this side.
+FIX-555: sides (1,0,0), (1,2^-30,0), component 11 times 2^30: baseline nan, new 0.5. Also components 22, 33, 40, sides of 2^-300, and a facet of area 0 (value 0).
+FIX-556: the sources need the attribute since the first import (git log -S), so the manual was wrong, not the program. The commands that it gives now
+  for form_factors run on two facets out of the plane: energy 1.5e-32 at rest, 0.0122076394 after a vertex moved, the same after a reversal.
+FIX-557: unit right triangle, twice as large: Tr(FQ) = 8, area 1/2, energy 4 (elastic-ledger-557 has the exact 4).
+FIX-558: unit right triangle, tension 1: 11 gives 1/2, 33 gives 0, 40 gives 1, 3 gives 0 (stress-unit-*).
+FIX-559: sides (2,0,0), (0,1/2,0): strains 3/2 and -3/8, relaxed_elastic1 9/16, relaxed_elastic2 0; sides (2,0,0), (0,2,0): 0 and 9/8 (relaxed-parts-*).
+
+Other checks on the new build: hessian-check against the baseline 104 cases, 0 differ; orientation 75, iterate 52, dump 66, solve, smoke,
+threaded-hessian, test_real_engine, unit suite manualindex: pass.
+Found and recorded: FIX-726 (sign of facet_volume after a reversal: 1.5 becomes -1.5), FIX-727 (area 0 for sides (1,0,0), (1,2^-30,0)); both on both builds.
+GUI routes (GUI not rebuilt, new engine): quantity-tools 161/161, second-order 344/344, element-orientation 306/306.
+ide-port-quantity-methods 20/21: methodcatalog.inc is out of date, as in task 23. ide-port-attributes 17/18: the probe f_function expects
+DATAFILE ERROR 2099, but function attributes load since an earlier task; the engine from before this task gives the same.
