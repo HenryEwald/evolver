@@ -30,3 +30,25 @@ New entry FIX-721, on both builds: constraint integrands and metrics read a vert
 Triangle (0,0,0) (1,0,0) (0,1,0) with tracer 0 1 0, integral_order_1d 3, edge 1 on "constraint 1 formula: y",
 energy e1: tracer: total_energy 0.788675 (baseline 0.211325), after convert_to_quantities 0.5, which is right.
 conformal_metric 1 + tracer: 0.5, after convert_to_quantities 0.666667.
+
+Task 19: FIX-634, 635, 636, 638 (facet_general_hi_d_integral). Engine sources at 45f5b577, 2026-12-31.
+"Baseline" is build-baseline/evolver.exe.
+
+scripts/method-check.py: 96 new models. Linear and quadratic facets in 3D, 4D, 5D and 6D, both orientations: area, one
+component, mixed position and components, a vertex attribute, and exact integrals over a right triangle.
+new, all groups: 268 models, 0 fail. Group 12 (221 models) with EVOLVER_FORMULAS=tree and =check: 0 fail.
+baseline, --only 634 635 636 638: 96 of 96 fail.
+
+FIX-638: 5D and 6D stopped with ERROR 7009 | new: they work. Arrays have room for all position and component derivatives
+  (MAXPARTIALS); eval_all() tests the count before it clears them. The second derivatives of the tree are made in blocks,
+  so struct dstack, which functions in shared libraries use, keeps its size. The tape compiler has the same limit.
+  AddressSanitizer in WSL, EVOLVER_FORMULAS=tree, MAXCOORD 6 and 10: 96 models pass, no report except FIX-700 (path_open).
+FIX-636: example of the entry (4D, integral_order_2d 2, tracer 1 0 0, integrand tracer*x5): baseline 1/3 | new 1/6.
+  The point number has one place for all methods, POINT_NUMBER, after the last argument of any method.
+FIX-634: right hand side of the Hessian pass was 0 for vertices 2 and 3 | new: equals the force.
+FIX-635: 4D, x5, orientation -1: matrix entry (1y, 4x) was 0.5, differences give -0.5 | new: agrees.
+Not supported: Lagrange model, ERROR 3679 as before. The method has an entry in doc/quants.htm, index.htm and evhelp.txt now.
+usr1 in the integrand in 5D: eigenprobe stopped with ERROR 1009 | new: works; in 3D both builds give the same counts.
+
+Other checks on the new build: dump 66, integrand 145, manualindex 11, solve, thread-error, test_real_engine: pass.
+GUI routes (GUI not rebuilt, new engine): quantity-tools 161/161, second-order 344/344.

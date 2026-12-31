@@ -9098,8 +9098,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:118-120,2550-2552,2623-2646,3791-3795, src/model.c:1055-1064, src/method3.c:1874-1894,1922-1942,1949-1953,1985-1989
 - Workaround: For this projection use `facet_2form_integral` with first component 1 and all others zero.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced. The right hand side of vertices 2 and 3 was zero. The gradient loop now ends before the Hessian is made.
+- Status: Verified | (45f5b577, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-635: The `facet_general_hi_d_integral` Hessian keeps the positive sign on a negatively oriented facet
 
@@ -9114,8 +9114,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit.c:3305-3312, src/model.c:1061-1064, src/method3.c:1832-1848,1914-1930,1945-1947,1956-1985
 - Workaround: Use `facet_2form_integral` for integrands linear in the oriented components.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced. All derivatives of a component now have the orientation sign.
+- Status: Verified | (45f5b577, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-636: A 4D facet integral uses a component of the oriented area as a quadrature point index
 
@@ -9130,8 +9130,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method3.c:1837-1845,1874-1881,1922-1929, src/evaltree.c:2600-2603, src/eval_all.c:1341-1345, src/eval_sec.c:1406-1410, src/storage.c:1713-1750, src/model.c:1997-2004,2040-2069, src/variable.c:865-868
 - Workaround: On this triangle express the tracer as `1-x1-x2`.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced (1/3, now 1/6). The point number has one place after the arguments of every method, `POINT_NUMBER`.
+- Status: Verified | (45f5b577, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-637: `facet_general_integral` accepts a fourth coordinate but drops its force
 
@@ -9162,8 +9162,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/model.h:30-34,45-48, src/lexinit.c:705-724, src/lexinit2.c:1036-1039, src/method3.c:1807-1818,1874-1881,1922-1929, src/eval_all.c:180-206,1701-1714, src/eval_sec.c:66-77, src/evalfast.c:146,1076-1078
 - Workaround: For this linear projection use `facet_2form_integral` with ten components, only the first equal to 1.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced (ERROR 7009). All components are supported up to the largest space dimension, and the count is tested before the array is cleared.
+- Status: Verified | (45f5b577, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-639: The volume example for `facet_vector_integral` names a nonexistent method
 
