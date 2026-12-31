@@ -1,0 +1,38 @@
+Group 11, functions. Task 16: FIX-528, 545, 546. Engine sources at 1d81241e, 2026-12-31.
+
+py -3 scripts/inverse-check.py <evolver> --objects <evolver.dir> --cc <gcc>
+80-digit references; value, gradient and Hessian in eval(), eval_all(), eval_second(), compiled formulas of order 1 and 2, and
+folded literals; tolerance 1e-13 of the largest term.
+build-native/bin: 2643 checks, 0 failed; 115 values of compiled formulas at extreme sizes go to the tree, which is checked too.
+build-baseline: 2606 checks, 375 failed (its compiled formulas are read with the same probe).
+  sinh, cosh at 710, 710.4     baseline: not finite in the trees. New: 1.1169973830808556e308 and 1.67e308.
+  sinh at 1e-10, 1e-200        baseline: 1.000000082740371e-10 and 0. New: exact to the last digit.
+  atan2 at a common scale of 1e200, 1e-200, 1e300, 1e-300   baseline: 0 or nan for the slope. New: 0.5 and -0.5 at y = 1.
+  acosh(1e200*x) at x = 1      baseline: slope 0. New: slope 1, second derivative -1.
+  acosh slope at 1+1e-10       baseline: wrong in digit 7. New: right to 1e-13.
+
+Error in units of the last place against 70 digits, largest and mean of 1500 arguments in each band (TDM-GCC 10.3):
+|x| (acosh: x-1)    1e-12..1e-6        1e-6..0.01       0.01..0.3     0.3..1        1..3          3..20         20..300       300..709
+sinh old value      2.7e11  1.2e10     3.5e5  2.0e4     47    5.6     1.5   0.47    1.21  0.34    0.96  0.34    0.51  0.25    0.50  0.25
+sinh new            0.50    0.08       0.50   0.25      0.51  0.25    0.68  0.26    0.86  0.28    0.91  0.28    0.81  0.26    0.51  0.25
+cosh old value      0.85    0.11       0.86   0.28      0.84  0.29    1.03  0.31    0.99  0.33    0.98  0.33    0.51  0.25    0.50  0.25
+cosh new            0.50    0.09       0.50   0.24      0.51  0.25    0.99  0.27    1.15  0.28    1.01  0.29    0.52  0.25    0.51  0.25
+acosh slope old     2.0e7   2.0e6      1.6e5  9.2e3     21    2.5     1.9   0.42    1.6   0.38    1.6   0.39    1.6   0.36    1.8   0.38
+acosh slope new     1.96    0.43       1.84   0.43      2.0   0.42    2.2   0.40    1.6   0.38    1.6   0.39    1.6   0.36    1.8   0.38
+The old derivative trees used (y-1/y)/2 with a larger mean error than the old value in every band from 0.3 up.
+The value of acosh is log1p(t+sqrt(t(t+2))) with t = x-1; the old formula lost up to 2e6 units of the last place near 1.
+atan2 keeps its digits for arguments with the larger one between 1e-50 and 1e50: the scale is then 1.
+
+formula-check, seeds 1 and 2: 13257 and 13259 checks, 0 failed. The random formulas now have atan2 and acosh with factors of 1e200
+and 1e-200, and sinh and cosh near 709.5. sinh, cosh and acosh have the same bits in eval() and in compiled formulas.
+The probe also marks an operation whose terms underflow as extreme for first derivatives (before only for second ones).
+
+power, constant, elliptic, attribute, expression, smoke, threaded-hessian, test_real_engine: pass. method-check: 47 models, 0 fail.
+18 samples, plain and -q: 4647 rounds, as before this change. FLOAT128 (WSL): sinh(710), acosh(1.0000000001), acosh(1e200)
+agree with 50-digit values to 32 digits.
+GUI routes: ide-math 62/62, second-order 344/344. ide-port-integrands 25/26: its fixed digits of probe ep.fe changed with 44fcd673
+(FIX-720); the CLIs of 19c4f542 and 1d81241e both give -6.7778363462978426.
+
+New entries, on both builds: FIX-718 (asinh Hessian), FIX-719 (printf above 1e300).
+asinh(1e200*(x+2*y)) at x = 1: Hessian 0 in eval_second() and in the compiled formula, -1 -2 -2 -4 is right. 1e100 is right.
+printf "%g\n",1.2e308 prints (NaN); print 1.2e308 prints 1.2e+308.

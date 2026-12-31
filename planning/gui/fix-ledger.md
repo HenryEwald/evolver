@@ -7379,8 +7379,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/yexparse.c:3380-3403, src/evaltree.c:1862-1868, src/eval_all.c:922-936, src/eval_sec.c:896-919, src/evalfast.c:594-600, doc/syntax.htm:407-410
 - Workaround: For large positive arguments near 710, halve the exponential by subtracting `log(2)` from its exponent before evaluation.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (1d81241e, [checks](validation/open-issues/functions/checks.txt))
 
 ### FIX-529: `knot_energy` evaluates inverse distance as inverse distance squared at `knot_power = 1`
 
@@ -7651,8 +7651,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/eval_all.c:797-805, src/eval_sec.c:725-740, src/evalfast.c:874-879, doc/syntax.htm:400-401
 - Workaround: Cancel a common positive scale before passing the arguments to `atan2`.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (1d81241e, [checks](validation/open-issues/functions/checks.txt))
 
 ### FIX-546: `acosh` loses a finite slope when its argument squared overflows
 
@@ -7667,8 +7667,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evaltree.c:1878-1888, src/eval_all.c:950-956, src/eval_sec.c:943-958, src/evalfast.c:285-286,947-950, doc/syntax.htm:413-416
 - Workaround: For this large-argument example, `log(argfactor) + log(x) + log(2)` is accurate to double precision around x = 1.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (1d81241e, [checks](validation/open-issues/functions/checks.txt))
 
 ### FIX-547: `neo_hookean` can terminate Evolver on an unstretched facet
 
@@ -9483,4 +9483,52 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: use the string model.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 15)
 - Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-718: The second derivative of `asinh` is zero for arguments above about 1e108
+
+- Date: 2026-12-31
+- Build: 1d81241e, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Hessian of `asinh(1e200*(x+2*y))` at x = 1, y = 0, with scripts/power-probe.c, in eval_second() and in a compiled formula of order 2
+- Observed: All four entries are 0. With a factor of 1e100 they are right.
+- Expected: -1, -2, -2, -4
+- Evidence: src/eval_sec.c (ASINH_NODE) and src/evalfast.c (EF_ASINH_DX) cube the slope before the derivatives of the argument are multiplied in, so it underflows; [checks](validation/open-issues/functions/checks.txt)
+- Workaround: for a large positive argument z, write `log(z) + log(2)`; that is `asinh(z)` to all digits.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 16)
+- Triage: reproduced on both builds; the case ACOSH_NODE and EF_ACOSH_DX show the fix
+- Status: Reported
+
+### FIX-719: `printf` shows (NaN) for finite numbers above 1e300
+
+- Date: 2026-12-31
+- Build: 1d81241e, and the baseline
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: `printf "%g\n",1.2e308` and `print 1.2e308`
+- Observed: `printf` writes (NaN), `print` writes 1.2e+308.
+- Expected: the number
+- Evidence: src/evalmore.c, the format letters f, g and e use is_finite(), which in src/include.h means below 1e300; [checks](validation/open-issues/functions/checks.txt)
+- Workaround: use `print`, or divide by a power of ten.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 16)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-720: Route `ide-port-integrands` expects the old digits of the unbounded probe `ep.fe`
+
+- Date: 2026-12-31
+- Build: 44fcd673 to 1d81241e
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Route `ide-port-integrands`, and its probe ep.fe with `g 5` on the CLIs of e8a97b50, 44fcd673, 19c4f542 and 1d81241e
+- Observed: 25 of 26 checks pass. The energy after `g 5` is -6.7778363462978426; the route expects -30.062635287893166. e8a97b50 and the baseline still give the expected value.
+- Expected: the route agrees with the engine, after a check that the new path of the step search is right. The energy has no lower bound, so its value shows only the path.
+- Evidence: 44fcd673 (one residual scale) changed the first step from scale 0.730622 to 0.789648; gui/verify_ideport_integrands.cpp:305; [checks](validation/open-issues/functions/checks.txt)
+- Workaround: none needed; the engine is not affected.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 16)
+- Triage: reproduced
 - Status: Reported

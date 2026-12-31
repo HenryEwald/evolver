@@ -80,9 +80,9 @@ Close documentation entries with the code of their group, so the manual describe
 | 6 | Film popping: choice, counts and energy | 610 611 612 615 616 619 626 708 709 710 | `popfilm.c` `verpopst.c` `command.c` `evalmore.c` | Rotated copies of one film, counters against the mesh |
 | 7 | Lagrange control points | 625 627 628 711 712 713 714 | `model.c` `storage.c` `popfilm.c` | `simplex-check`, order changes with fixed corners and constraints |
 | 8 | Gravity quantities and moduli | 513 514 515 516 517 703 706 | `quantity.c` `method3.c` `lexinit2.c` `evalmore.c` | `method-check` |
-| 9 | Constraint residuals and current values | 518 519 520 521 485 506 467 700 701 715 | `calcforc.c` `quantity.c` `iterate.c` `bridge.c` | `iterate-check`, `content-check`, published state against `print` |
+| 9 | Constraint residuals and current values | 518 519 520 521 485 506 467 700 701 715 720 | `calcforc.c` `quantity.c` `iterate.c` `bridge.c` | `iterate-check`, `content-check`, published state against `print` |
 | 10 | Torus, pair and scalar methods | 522 523 524 525 527 | `quantity.c` `method1.c` `method4.c` | `method-check` in a skewed cell |
-| 11 | Functions and constraint Hessian | 528 545 546 468 | `eval_all.c` `eval_sec.c` `evaltree.c` `evalfast.c` `hessian3.c` | `formula-check`, `inverse-check`, `hessian-check` |
+| 11 | Functions and constraint Hessian | 528 545 546 468 718 719 | `eval_all.c` `eval_sec.c` `evaltree.c` `evalfast.c` `hessian3.c` | `formula-check`, `inverse-check`, `hessian-check` |
 | 12 | General integrals and attributes | 632 633 634 635 636 637 638 639 640 702 704 707 | `method1.c` `method3.c` `stringl.c` `quantity.c` `eval_all.c` `eval_sec.c` | `method-check` in 3D, 4D and 5D, both orientations |
 | 13 | Knot energies: edges and vertices | 529 530 531 532 535 536 537 538 539 542 543 716 717 | `knot1.c` `knot2.c` `knot3.c` `quantity.c` | `method-check` with dilation |
 | 14 | Knot energies: facets and pairs | 533 534 540 541 544 | `knot1.c` | `method-check` with dilation |
