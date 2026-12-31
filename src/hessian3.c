@@ -800,6 +800,19 @@ void sdrv_flag_check(
 
 /************************************************************************
 *
+* function: metric_rows()
+*
+* purpose:  size of the metric matrix.  It must be the size that the Hessian
+*           has when it is factored; S->N can still have a row for every body
+*           and quantity here, if the metric is set up first.
+*/
+
+static int metric_rows(struct linsys *S)
+{ return S->A_rows + (augmented_hessian_mode ? S->CN : 0);
+}
+
+/************************************************************************
+*
 * function: star_metric_setup()
 *
 * purpose:  set up vector-to-form metric sparse matrix for local
@@ -831,10 +844,10 @@ void star_metric_setup(
     sp_CHinvC_func = sp_CHinvC;
     outstring("Using alternate minimal degree with area normalization.\n");
   }
-  M->N = S->N;
+  M->N = metric_rows(S);
   M->flags &= ~ S_ODRV_REORDERED; 
 
-  Total_entries = S->N;  /* pure diagonal */
+  Total_entries = M->N;  /* pure diagonal */
 
   /* allocate storage for arrays */
   M->IA = (int *)temp_calloc(M->N+1,sizeof(int));
@@ -867,7 +880,7 @@ void star_metric_setup(
     M->A[i] = 1.0;
     M->IP[i] = M->P[i] = i;    /* unpermuted */
   }
-  for ( i = S->bodyrowstart ; i < S->N ; i++ )
+  for ( i = S->bodyrowstart ; i < M->N ; i++ )
   { /* make sure rest of diagonal exists, but no shift */
     M->IA[i] = M->JA[i] = i + A_OFF;
     M->A[i] = 0.0;
@@ -942,7 +955,7 @@ void linear_metric_setup(
     outstring(
         "Using alternate minimal degree with linear interpolation metric.\n");
   }
-  M->N = S->N;
+  M->N = metric_rows(S);
   M->flags &= ~ S_ODRV_REORDERED; 
 
   /* allocate storage for arrays */
@@ -1013,7 +1026,7 @@ void linear_metric_setup(
          M->IA[j] += vh->freedom;
     }
   }
-  for ( i = S->optparamrowstart ; i < S->N ; i++ )
+  for ( i = S->optparamrowstart ; i < M->N ; i++ )
     M->IA[i] = 1;  /* diagonal elements */
 
   for ( i = 0, sum = 0 ; i < M->N ; i++ ) /* add to running totals */
@@ -1383,7 +1396,7 @@ void linear_metric_setup_quadratic(
     outstring(
        "Using alternate minimal degree with linear interpolation metric.\n");
   }
-  M->N = S->N;
+  M->N = metric_rows(S);
   M->flags &= ~ S_ODRV_REORDERED; 
 
   /* allocate storage for arrays */
@@ -1391,7 +1404,7 @@ void linear_metric_setup_quadratic(
   if ( M->P == NULL ) M->P = (int *)temp_calloc(M->N,sizeof(int));
   if ( M->IP == NULL ) M->IP = (int *)temp_calloc(M->N,sizeof(int));
 
-  for ( i = S->optparamrowstart ; i < S->N ; i++ )
+  for ( i = S->optparamrowstart ; i < M->N ; i++ )
   { /* make sure rest of diagonal exists, but no shift */
     M->IA[i] = 1;
   }
@@ -1766,7 +1779,7 @@ void linear_metric_setup_lagrange(
      outstring(
         "Using alternate minimal degree with Lagrange linear interpolation metric.\n");
   }
-  M->N = S->N;
+  M->N = metric_rows(S);
   M->flags &= ~ S_ODRV_REORDERED; 
 
   /* allocate storage for arrays */
@@ -1990,7 +2003,7 @@ void linear_metric_setup_lagrange(
   }
   /* leave rest of diagonal zero in case of augmented hessian */
 
-  for ( i = S->optparamrowstart ; i < S->N ; i++ )
+  for ( i = S->optparamrowstart ; i < M->N ; i++ )
   { /* make sure rest of diagonal exists, but no shift */
     mlist[count].row = i;
     mlist[count].col = i;
