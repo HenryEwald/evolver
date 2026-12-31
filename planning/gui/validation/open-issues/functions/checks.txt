@@ -36,3 +36,39 @@ GUI routes: ide-math 62/62, second-order 344/344. ide-port-integrands 25/26: its
 New entries, on both builds: FIX-718 (asinh Hessian), FIX-719 (printf above 1e300).
 asinh(1e200*(x+2*y)) at x = 1: Hessian 0 in eval_second() and in the compiled formula, -1 -2 -2 -4 is right. 1e100 is right.
 printf "%g\n",1.2e308 prints (NaN); print 1.2e308 prints 1.2e+308.
+
+Task 17: FIX-468. Engine sources at 0119896f, 2026-12-31. "Before" is the CLI of 1d81241e.
+Two faults in edge_constr_hessian(), both only for integrands that are not linear: no second derivatives of the
+integrand, and the weights of the two ends exchanged in the cross terms.
+
+py -3 scripts/integrand-check.py <evolver>
+Matrix against differences of the force and against the converted model; loose, plane, cylinder and cylinder with plane;
+linear and quadratic edges; both edge directions; integral_order_1d 2, 5, 11. Quadratic models are converted by hessian itself.
+new: 145 checks, 0 failed; largest error 5e-7 against differences (limit 1e-6), 1e-14 against conversion.
+before: 145 checks, 49 failed, all with linear edges (48) or the ritz() case of the entry.
+
+Eigenvalues of the entry's integrand on the fan of the script, hessian_normal off:
+  before               -2.144232 -1.670808 -0.622728
+  new                  -1.799707 -1.480221 -0.621097     converted: the same; hessian_diff: the same to 1e-6
+
+Contact angle and wall energy models, before | new:
+  fe/mound.fe (flat wall, linear integrand)    nothing changes: g 5 gives 0.199370 0.228594 0.307632, five hessian steps the same digits
+  gui/tutorials/spinning/spinning.fe (liquid ring on a rod), g 5, hessian_normal off
+      lowest eigenvalues   0.00976550 0.01268425 0.01333921 | 0.00979397 0.01269420 0.01336098 (converted: the same)
+      with hessian_normal on the lowest three and the 25 steps of solve do not change
+  film across a tube with wall energy (z-0.3x)^2 per length, r 3; g 5, hessian_normal on
+      lowest eigenvalues   0.194147 0.349073 0.453926 | 0.292831 0.385611 0.541603
+      hessian              diverges, "not positive definite" at step 1 to 4 | converged at step 4, energy 3.21426193827094
+      solve                step limit after 50 steps | converged after 39 steps
+  24 files in fe, gui, research and planning/fluid have constraint energy: 23 give the same output before and after
+      (flat walls with linear integrands, or converted because of content, gravity or gap energy), spinning.fe is the other.
+
+hessian-check, baseline against new: 104 cases, 0 differ, also with --threads 8. No model of it has an integrand of this kind
+without conversion. Before this task 8 cases differed (sleeve, dbubble, tube, phelanc). That was the surface, not the matrix:
+since 44fcd673 g 1 chooses another scale and corrects volumes to another residual. The script now gives both engines the old
+engine's scale, at most 0.01; coordinates are then the same in all digits printed (sleeve, phelanc). Old script, before against
+new: 104 cases, 0 differ.
+
+hess-reuse, solve, gap 81/81, method 47 models, formula 13257, content 591, smoke, threaded-hessian, test_real_engine: pass.
+solve-cases --only known runs without errors.
+GUI routes: ide-math 62/62, second-order 344/344.

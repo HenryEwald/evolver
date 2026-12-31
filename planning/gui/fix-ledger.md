@@ -6328,7 +6328,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: convert_to_quantities before hessian. Models with gap energy convert by themselves.
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 18)
 - Triage: cause known. edge_content_hessian() in the same file has the missing term.
-- Status: open
+- Status: Verified | (0119896f, [checks](validation/open-issues/functions/checks.txt))
 
 ### FIX-469: solve stops at the step limit or at a collapsed edge on some fluid models
 
