@@ -38,8 +38,12 @@ a failing route the same way before calling a later result a change.
   agent-drive FAIL 29/30 14s exit=1 exit 1
         FAIL 30. no synthesized mouse input and the OS cursor did not move except by hardware
 
-channel-physics (EVOLVER_CC_GROUP, one group per process, 6 at a time, 45 min limit): INCOMPLETE
-  PASS     loads 341, circle-40-add2 31, circle-60-add2 31, circle-80-add1 31, circle-80-add2 31
-  TIMEOUT  circle-20-add1, circle-20-add2, circle-40-add1, circle-60-add1 (killed at 45 min, 19 checks
-           passed, none failed; not a result yet)
-  NOT RUN  the other 30 groups
+channel-physics (EVOLVER_CC_GROUP, one group per process, 6 at a time, 45 min limit per group):
+  PASS     loads, circle-40-add2, circle-60-add2, circle-80-add1, circle-80-add2, circle-drop-rim,
+           ellipse-60, drop-flat-30, drop-flat-60, solid-free, solid-vessel, shape-drop, shape-plug,
+           shape-sleeve, shape-bridge, shape-blob, limit-60, limit-80, limit-campaign-30, bridge-oracle,
+           stability-sleeve5, stability-sleeve2, split, migrate  (24 groups, no failing check)
+  NO RESULT, time limit: circle-20-add1, circle-20-add2, circle-40-add1, circle-60-add1 (killed at
+           45 min, the checks reached had passed); ellipse-30, sleeve-oracle, stability-plug, gap-plug,
+           gap-plug-g0, gap-plug-g1, gap-sleeve, gap-sleeve-g0, gap-sleeve-g1, limit-20, limit-40
+           (not run: 1 to 10 h each in the issue-ledger relay)  (15 groups)
