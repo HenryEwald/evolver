@@ -1,0 +1,508 @@
+"""Check energy methods on small models.
+
+py -3 scripts/method-check.py <evolver> [--only GROUP|FIX ...] [--expect-fail FIX ...]
+
+The tests, each run for every model to which it applies:
+  value     a quantity or instance reads the same after value, force and Hessian passes, and equals the exact value
+  force     __force matches central differences of the energy
+  hessian   the Hessian matches central differences of the force (both triangles), and its right hand side the force
+  modulus   twice the instance or quantity modulus doubles the contribution, zero removes it
+  convert   convert_to_quantities, and the other declaration (inline or named), give the same energy and forces
+  symmetry  translation, rotation and element reversal keep the energy; dilation scales it by the documented power
+  reload    a dump gives the same values in a new process and after another model
+  threads   -p1, -p2 and -p8 print the same digits
+Differences are taken at two step sizes. The report gives the errors e1 and e2 at the two steps and their ratio:
+a right derivative has a ratio near 4 (the error of the difference), a wrong one a ratio near 1.
+
+To add a model, append a Model(...) line to MODELS with its geometry, declarations, group and FIX number. A model
+that belongs to an open entry gets fails='test' and is left out of the default run; --only and --expect-fail take it.
+The group that fixes the entry removes fails. --expect-fail exits 0 only if each named model loads and gives a wrong
+number in that test. Exit code 0: all selected tests pass.
+"""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import math
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+ALL = ('value', 'force', 'hessian', 'modulus', 'convert', 'symmetry', 'reload', 'threads')
+STEPS = (1e-3, 5e-4)
+TOL_DIFF = 1e-6   # of the largest number compared, after extrapolating the two differences to step 0
+TOL_SAME = 1e-11  # relative, for numbers that must agree
+DILATE = 1.7
+SHIFT = (0.3, -0.2, 0.5)
+
+
+class Geometry:
+    """Vertices, faces as loops of vertex numbers (from 1), bare edges and bodies as lists of face numbers."""
+
+    def __init__(self, vertices, faces=(), edges=(), bodies=(), face_text='tension 0', body_text=''):
+        self.vertices = [tuple(map(float, v)) for v in vertices]
+        self.faces, self.edges, self.bodies = [list(f) for f in faces], [tuple(e) for e in edges], [list(b) for b in bodies]
+        self.face_text, self.body_text = face_text, body_text
+
+    def moved(self, move):
+        g = Geometry([move(v) for v in self.vertices], self.faces, self.edges, self.bodies, self.face_text, self.body_text)
+        return g
+
+    def reversed(self):
+        g = self.moved(lambda v: v)
+        g.faces = [f[::-1] for f in self.faces]
+        g.edges = [(b, a) for a, b in self.edges]
+        g.bodies = [[-f for f in b] for b in self.bodies]
+        return g
+
+    def text(self):
+        edges, loops = list(self.edges), []
+        bare = len(edges)
+        for face in self.faces:
+            loop = []
+            for a, b in zip(face, face[1:] + face[:1]):
+                if (a, b) in edges:
+                    loop.append(edges.index((a, b)) + 1)
+                elif (b, a) in edges:
+                    loop.append(-edges.index((b, a)) - 1)
+                else:
+                    edges.append((a, b))
+                    loop.append(len(edges))
+            loops.append(loop)
+        out = ['vertices'] + [f'{i} ' + ' '.join(repr(x) for x in v) for i, v in enumerate(self.vertices, 1)]
+        out += ['edges'] + [f'{i} {a} {b}' + (' bare' if i <= bare else '') for i, (a, b) in enumerate(edges, 1)]
+        if loops:
+            out += ['faces'] + [f'{i} ' + ' '.join(map(str, f)) + ' ' + self.face_text for i, f in enumerate(loops, 1)]
+        if self.bodies:
+            out += ['bodies'] + [f'{i} ' + ' '.join(map(str, b)) + ' ' + self.body_text for i, b in enumerate(self.bodies, 1)]
+        return '\n'.join(out) + '\n'
+
+
+def sub(a, b): return tuple(x - y for x, y in zip(a, b))
+def dot(a, b): return sum(x*y for x, y in zip(a, b))
+def cross(a, b): return (a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0])
+
+
+def turn(axis, angle=0.7):
+    """Rotation about an axis through the origin."""
+    n = [x/math.sqrt(dot(axis, axis)) for x in axis]
+    c, s = math.cos(angle), math.sin(angle)
+    return lambda v: tuple(c*v[i] + s*cross(n, v)[i] + (1 - c)*dot(n, v)*n[i] for i in range(3))
+
+
+class Model:
+    """shift and axis describe the symmetries (None: not one), reverse is the factor of the energy when all
+    elements are reversed, power the exponent of dilation. exact maps a quantity, instance or 'E' to its value."""
+
+    def __init__(self, name, geometry, decl, group, fix=None, alt=None, exact=None, shift=SHIFT, axis=(1, 2, 3),
+                 reverse=1, power=None, skip=(), fails=None):
+        self.name, self.geometry, self.decl, self.group, self.fix = name, geometry, decl.strip() + '\n', group, fix
+        self.alt, self.exact, self.shift, self.axis = alt, exact or {}, shift, axis
+        self.reverse, self.power, self.fails = reverse, power, fails
+        self.tests = [t for t in ALL if t not in skip]
+        self.zero_instances = 'zero-instance' not in skip  # FIX-517: group 8 removes this skip
+
+    def file(self, geometry=None, decl=None):
+        return 'space_dimension 3\n' + (decl or self.decl) + (geometry or self.geometry).text()
+
+    def declared(self):
+        """name -> (modulus, instances used if a quantity, energy?) for the quantities and instances of decl."""
+        out = {}
+        for kind, name, rest in re.findall(r'(?m)^(quantity|method_instance)\s+(\w+)(.*(?:\n(?![a-z_]+\s).*)*)', self.decl):
+            m = re.search(r'(?<!_)\bmodulus\s+([-\d.eE]+)', rest)
+            used = re.findall(r'\bmethod\s+(\w+)', rest) if kind == 'quantity' else []
+            out[name] = (float(m[1]) if m else 1.0, kind, used, bool(re.search(r'\benergy\b', rest)))
+        return out
+
+
+# A tetrahedron with no symmetry, faces counterclockwise from outside, and an open path of three edges.
+TET_V = [(0, 0, 0), (1.1, 0.2, 0.1), (0.3, 0.9, -0.2), (0.2, 0.3, 0.8)]
+TET_F = [(1, 3, 2), (1, 2, 4), (2, 3, 4), (3, 1, 4)]
+TET = Geometry(TET_V, TET_F)
+PATH = Geometry(TET_V, edges=[(1, 2), (2, 3), (3, 4)])
+BODY = Geometry(TET_V, TET_F, bodies=[[1, 2, 3, 4]], face_text='', body_text='pressure 0.7')
+HEAVY = Geometry(TET_V, TET_F, bodies=[[1, 2, 3, 4]], face_text='', body_text='density 2')
+HEAVY_BARE = Geometry(TET_V, TET_F, bodies=[[1, 2, 3, 4]], body_text='density 2')  # faces carry no area energy
+
+
+def tet_area():
+    return sum(math.sqrt(dot(n, n))/2 for f in TET_F
+               for a, b, c in [[TET_V[i - 1] for i in f]] for n in [cross(sub(b, a), sub(c, a))])
+
+
+def tet_volume():
+    return dot(TET_V[1], cross(TET_V[2], TET_V[3]))/6
+
+
+def tet_moment():  # integral of z over the tetrahedron
+    return tet_volume()*sum(v[2] for v in TET_V)/4
+
+
+LENGTH = sum(math.dist(PATH.vertices[a - 1], PATH.vertices[b - 1]) for a, b in PATH.edges)
+SCALAR = sum(x*x + y*y + z*z for x, y, z in TET_V)
+
+# Two parallel unit edges with midpoints (0,0,0) and (1,1,0), as in FIX-536.
+PARALLEL = Geometry([(-0.5, 0, 0), (0.5, 0, 0), (0.5, 1, 0), (1.5, 1, 0)], edges=[(1, 2), (3, 4)])
+
+MODELS = [
+    # Group 1: methods without open entries, which show that this script is right.
+    Model('edge_length', PATH, 'quantity len energy method edge_length global', 1,
+          alt='method_instance part method edge_length global\nquantity len energy method part\n',
+          exact={'len': LENGTH, 'E': LENGTH}, power=1),
+    Model('edge_length-named', PATH, '''
+method_instance part method edge_length global modulus 3
+quantity len energy modulus 0.5 method part
+quantity rep info_only method edge_length global''', 1, skip=('zero-instance',),
+          exact={'part': 3*LENGTH, 'len': 1.5*LENGTH, 'rep': LENGTH, 'E': 1.5*LENGTH}, power=1),
+    Model('facet_area', TET, 'quantity surf energy method facet_area global', 1,
+          alt='method_instance part method facet_area global\nquantity surf energy method part\n',
+          exact={'surf': tet_area(), 'E': tet_area()}, power=2),
+    Model('gravity_method', HEAVY_BARE, 'gravity_constant 0\nquantity grav energy method gravity_method global', 1,
+          exact={'grav': 2*tet_moment(), 'E': 2*tet_moment()}, shift=(0.3, -0.2, 0), axis=(0, 0, 1), power=4),
+    Model('vertex_scalar', TET, '''
+quantity vs energy method vertex_scalar_integral global
+scalar_integrand: x^2 + y^2 + z^2''', 1,
+          alt='method_instance part method vertex_scalar_integral global\nscalar_integrand: x^2 + y^2 + z^2\n'
+              'quantity vs energy method part\n',
+          exact={'vs': SCALAR, 'E': SCALAR}, shift=None, power=2),
+    Model('body-pressure', BODY, '', 1, exact={'E': tet_area() - 0.7*tet_volume()}, skip=('modulus',)),
+    Model('body-gravity', HEAVY, 'gravity_constant 3', 1, exact={'E': tet_area() + 6*tet_moment()},
+          shift=(0.3, -0.2, 0), axis=(0, 0, 1), skip=('modulus',)),
+    # Entries that are open.
+    Model('info_only-shares-method', PATH, '''
+method_instance part method edge_length global
+quantity len energy method part
+quantity rep info_only modulus 7 method part''', 8, fix=516, fails='hessian',
+          exact={'part': LENGTH, 'len': LENGTH, 'rep': 7*LENGTH, 'E': LENGTH}, power=1),
+    Model('instance-modulus-zero', PATH, '''
+method_instance part method edge_length global
+quantity len energy method part''', 8, fix=517, fails='modulus', exact={'part': LENGTH, 'len': LENGTH}, power=1),
+    Model('named-gravity', HEAVY_BARE, 'gravity_constant 0\nquantity grav energy method gravity_method global', 8,
+          fix=515, fails='convert', shift=(0.3, -0.2, 0), axis=(0, 0, 1), power=4,
+          alt='gravity_constant 0\nmethod_instance part method gravity_method global\nquantity grav energy method part\n'),
+    Model('proj_knot_energy', PARALLEL, '''
+parameter knot_power = 2
+quantity knot energy method proj_knot_energy global''', 13, fix=536, fails='force',
+          exact={'knot': 1.0, 'E': 1.0}, power=0, skip=('hessian',)),
+]
+
+# A model that sets much of the state, loaded before a dump of another model.
+OTHER = ('space_dimension 3\ngravity_constant 5\nparameter knot_power = 3\n'
+         'method_instance part method facet_area global modulus 4\nquantity len energy modulus 9 method part\n'
+         + HEAVY.text())
+
+
+class Wrong(Exception):
+    """A number that does not agree."""
+
+
+class Broken(Exception):
+    """No number at all: the model did not load or a command failed."""
+
+
+class Runner:
+    def __init__(self, exe, model, folder):
+        self.exe, self.model, self.folder = exe, model, folder
+        self.names = list(model.declared())
+        self.base = self.write('m.fe', model.file())
+
+    def write(self, name, text):
+        (self.folder/name).write_text(text, encoding='ascii')
+        return name
+
+    def run(self, datafile, commands, threads=1):
+        """Returns [(label, {key: [numbers]})] in the order printed."""
+        env = dict(os.environ, EVOLVER_THREAD_LIMIT='0', EVOLVERPATH=str(Path(__file__).resolve().parents[1]/'doc'))
+        try:
+            done = subprocess.run([self.exe, '-x', f'-p{threads}', datafile], input='\n'.join([*commands, 'q', 'q', '']),
+                                  text=True, cwd=self.folder, env=env, capture_output=True, timeout=60, errors='replace')
+        except subprocess.TimeoutExpired:
+            raise Broken(f'{datafile}: more than 60 s') from None
+        text = done.stdout + done.stderr
+        error = re.search(r'^.*(ERROR|Cannot open).*$', text, re.M)
+        if error or done.returncode:
+            raise Broken(f'{datafile}: ' + (error[0].strip() if error else f'exit code {done.returncode}'))
+        blocks = [('', {})]
+        for label, key, numbers in re.findall(r'@(?:@ (\S+)|(\S+) ([^\n]*))', text):
+            if label:
+                blocks.append((label, {}))
+            else:
+                blocks[-1][1][key] = [float(x) for x in numbers.split()]
+        return blocks
+
+    # commands
+    def energy(self, label):
+        return [f'printf "@@ {label}\\n"', 'recalc', 'printf "@E %.17g\\n", total_energy'] + [
+            f'printf "@{n} %.17g\\n", {n}.value' for n in self.names]
+
+    def forces(self):
+        return ['m 0; g', 'foreach vertex vv do printf "@F%d %.17g %.17g %.17g\\n", id, __force[1], __force[2], __force[3]']
+
+    HESSIAN = ['hessian_normal off', 'hessian_menu', '1', '8', 'h.txt', '2', 'D', 'd', 'q']
+
+    def state(self, datafile, before=(), label='s', threads=1):
+        """Values and forces of a datafile, as one dictionary."""
+        blocks = self.run(datafile, [*before, *self.energy(label), *self.forces()], threads)
+        got = dict(blocks)[label] if label in dict(blocks) else {}
+        if 'E' not in got or any(n not in got for n in self.names) or not any(k.startswith('F') for k in got):
+            raise Broken(f'{datafile}: numbers are missing')
+        return got
+
+    def hessian(self, datafile, threads=1):
+        """(matrix as {(vertex, k, vertex, k): x}, right hand side as {(vertex, k): x}, text of both files)"""
+        for f in ('h.txt', 'd_rhs.dat'):
+            (self.folder/f).unlink(missing_ok=True)
+        self.run(datafile, self.HESSIAN, threads)
+        try:
+            text = (self.folder/'h.txt').read_text(encoding='ascii')
+            rhs_text = (self.folder/'d_rhs.dat').read_text(encoding='ascii')
+        except OSError:
+            raise Broken('no Hessian was written') from None
+        lines = [line.split() for line in text.splitlines()]
+        rows, count = int(lines[1][0]), int(lines[2][0])
+        where = []
+        for line in lines[6:6 + rows]:
+            x, direction = [float(c) for c in line[1:4]], [float(c) for c in line[4:7]]
+            v = min(range(len(self.model.geometry.vertices)),
+                    key=lambda i: math.dist(x, self.model.geometry.vertices[i]))
+            k = max(range(3), key=lambda i: abs(direction[i]))
+            if math.dist(x, self.model.geometry.vertices[v]) > 1e-9 or direction[k] != 1:
+                raise Broken(f'unknown Hessian row {line}')
+            where.append((v, k))
+        matrix = {}
+        for i, j, value in lines[6 + rows:6 + rows + count]:
+            a, b = where[int(i)], where[int(j)]
+            matrix[a + b] = matrix[b + a] = float(value)
+        rhs = [float(x) for x in rhs_text.split()]
+        if len(rhs) != rows:
+            raise Broken('right hand side has a wrong length')
+        return matrix, dict(zip(where, rhs)), text + rhs_text
+
+
+def same(what, got, want, scale=None):
+    scale = max(abs(want), 1.0) if scale is None else scale
+    if not abs(got - want) <= TOL_SAME*scale:
+        raise Wrong(f'{what}: {got!r}, expected {want!r}')
+
+
+def same_state(what, got, want):
+    scale = max([1.0] + [abs(x) for k, v in want.items() if k.startswith('F') for x in v])
+    for key, numbers in want.items():
+        for i, x in enumerate(numbers):
+            same(f'{what} {key}[{i}]', got[key][i], x, scale if key.startswith('F') else None)
+
+
+def differences(what, pairs):
+    """pairs: (name, derivative given, difference at STEPS[0], at STEPS[1])"""
+    scale = max([1.0] + [abs(p[1]) for p in pairs])
+    e1 = max(abs(d1 - x) for _, x, d1, _ in pairs)
+    e2 = max(abs(d2 - x) for _, x, _, d2 in pairs)
+    worst = max(pairs, key=lambda p: abs((4*p[3] - p[2])/3 - p[1]))
+    name, x, d1, d2 = worst
+    if not abs((4*d2 - d1)/3 - x) <= TOL_DIFF*scale:
+        raise Wrong(f'{what} {name}: {x:.10g}, differences give {(4*d2 - d1)/3:.10g}; '
+                    f'e1 {e1:.2e} e2 {e2:.2e} ratio {e1/e2 if e2 else math.inf:.2f}')
+
+
+def moved(r):
+    """Energy and forces with each coordinate moved by +-h: {(vertex, k, h, sign): (E, {(vertex, k): F})}"""
+    keys, commands = [], []
+    for v, x in enumerate(r.model.geometry.vertices):
+        for k in range(3):
+            for h in STEPS:
+                for sign in (1, -1):
+                    keys.append((v, k, h, sign))
+                    at = f'vertex[{v + 1}].{"xyz"[k]}'
+                    commands += [f'{at} := {x[k] + sign*h!r}', *r.energy('p'), *r.forces()]
+            commands.append(f'{at} := {x[k]!r}')
+    blocks = [b for label, b in r.run(r.base, commands) if label == 'p']
+    if len(blocks) != len(keys):
+        raise Broken('numbers are missing')
+    n = len(r.model.geometry.vertices)
+    try:
+        return {key: (b['E'][0], {(v, k): b[f'F{v + 1}'][k] for v in range(n) for k in range(3)})
+                for key, b in zip(keys, blocks)}
+    except KeyError as missing:
+        raise Broken(f'no {missing} printed') from None
+
+
+def test_value(r):
+    commands = [*r.energy('value'), *r.forces(), *r.energy('force')]
+    if 'hessian' in r.model.tests:
+        commands += [*r.HESSIAN, *r.energy('hessian')]
+    commands += [*r.forces(), 'printf "@@ print\\n"', 'printf "@E %.17g\\n", total_energy'] + [
+        f'printf "@{n} %.17g\\n", {n}.value' for n in r.names]
+    blocks = dict(r.run(r.base, commands))
+    first = blocks.get('value', {})
+    missing = [n for n in ['E', *r.names] if n not in first]
+    if missing:
+        raise Broken(f'no value of {missing}')
+    for label, got in blocks.items():
+        for name, x in first.items():
+            if label and name in got and not name.startswith('F'):
+                same(f'{name} after the {label} pass', got[name][0], x[0])
+    for name, x in r.model.exact.items():
+        same(f'{name} against the exact value', first[name][0], x)
+
+
+def test_force(r):
+    base = r.state(r.base)
+    at = moved(r)
+    pairs = []
+    for v in range(len(r.model.geometry.vertices)):
+        for k in range(3):
+            d = [(at[v, k, h, 1][0] - at[v, k, h, -1][0])/(2*h) for h in STEPS]
+            pairs.append((f'on vertex {v + 1} {"xyz"[k]}', base[f'F{v + 1}'][k], -d[0], -d[1]))
+    differences('force', pairs)
+
+
+def test_hessian(r):
+    base = r.state(r.base)
+    matrix, rhs, _ = r.hessian(r.base)
+    at = moved(r)
+    pairs = []
+    for col in rhs:
+        for row in rhs:
+            d = [(at[(*col, h, -1)][1][row] - at[(*col, h, 1)][1][row])/(2*h) for h in STEPS]
+            pairs.append((f'({row[0] + 1}{"xyz"[row[1]]}, {col[0] + 1}{"xyz"[col[1]]})', matrix.get(row + col, 0.0), *d))
+    differences('matrix', pairs)
+    scale = max([1.0] + [abs(x) for x in rhs.values()])
+    for (v, k), x in rhs.items():
+        same(f'right hand side of vertex {v + 1} {"xyz"[k]} against __force', x, base[f'F{v + 1}'][k], scale*10)
+
+
+def test_modulus(r):
+    names = r.model.declared()
+    if not names:
+        raise Broken('no quantity to test')
+    commands = [*r.energy('base')]
+    for n, (modulus, *_) in names.items():
+        commands += [f'{n}.modulus := {2*modulus!r}', *r.energy(f'2:{n}')]
+        if names[n][1] == 'quantity' or r.model.zero_instances:
+            commands += [f'{n}.modulus := 0', *r.energy(f'0:{n}')]
+        commands += [f'{n}.modulus := {modulus!r}']
+    blocks = dict(r.run(r.base, commands))
+    base = blocks.get('base', {})
+    for n, (_, kind, _, energy) in names.items():
+        if kind == 'quantity':
+            part = base[n][0] if energy else 0.0
+        else:
+            part = base[n][0]*sum(m*used.count(n) for m, k, used, e in names.values() if k == 'quantity' and e)
+        for factor, label in ((2, 'twice'), (0, 'zero')):
+            if not factor and kind != 'quantity' and not r.model.zero_instances:
+                continue
+            got = blocks.get(f'{factor}:{n}')
+            if not got:
+                raise Broken(f'numbers are missing with {label} modulus of {n}')
+            same(f'{label} modulus of {n}, its value', got[n][0], factor*base[n][0])
+            same(f'{label} modulus of {n}, energy', got['E'][0], base['E'][0] + (factor - 1)*part)
+
+
+def test_convert(r):
+    want = r.state(r.base)
+    same_state('after convert_to_quantities', r.state(r.base, before=['convert_to_quantities']), want)
+    if r.model.alt:
+        got = r.run(r.write('alt.fe', r.model.file(decl=r.model.alt)), [*r.energy('s'), *r.forces()])
+        got = dict(got).get('s', {})
+        keys = {k for k in want if k == 'E' or k.startswith('F') or k in got}
+        if 'E' not in got or not keys <= got.keys():
+            raise Broken('numbers are missing from the other declaration')
+        same_state('other declaration', got, {k: v for k, v in want.items() if k in keys})
+
+
+def test_symmetry(r):
+    m = r.model
+    want = r.state(r.base)['E'][0]
+    cases = []
+    if m.shift:
+        cases.append(('translation', m.geometry.moved(lambda v: tuple(a + b for a, b in zip(v, m.shift))), 1))
+    if m.axis:
+        cases.append(('rotation', m.geometry.moved(turn(m.axis)), 1))
+    if m.reverse is not None:
+        cases.append(('reversal', m.geometry.reversed(), m.reverse))
+    if m.power is not None:
+        cases.append(('dilation', m.geometry.moved(lambda v: tuple(DILATE*a for a in v)), DILATE**m.power))
+    for name, geometry, factor in cases:
+        got = r.state(r.write(f'{name}.fe', m.file(geometry)))['E'][0]
+        same(f'energy after {name}', got, factor*want)
+
+
+def test_reload(r):
+    dumped = dict(r.run(r.base, [*r.energy('s'), 'dump "x.dmp"']))
+    want = dumped.get('s', {})
+    if 'E' not in want:
+        raise Broken('numbers are missing')
+    r.write('other.fe', OTHER)
+    for what, datafile, before in (('in a new process', 'x.dmp', []), ('after another model', 'other.fe', ['load "x.dmp"'])):
+        got = dict(r.run(datafile, [*before, *r.energy('s')])).get('s', {})
+        if not want.keys() <= got.keys():
+            raise Broken(f'numbers are missing {what}')
+        same_state(f'reload {what}', got, want)
+
+
+def test_threads(r):
+    results = []
+    for p in (1, 2, 8):
+        state = r.state(r.base, threads=p)
+        results.append((state, r.hessian(r.base, threads=p)[2] if 'hessian' in r.model.tests else ''))
+        if results[-1] != results[0]:
+            key = next((k for k in state if state[k] != results[0][0].get(k)), 'the Hessian')
+            raise Wrong(f'-p{p} differs from -p1 in {key}')
+
+
+def check(exe, model, work):
+    """{test: None or the exception}"""
+    folder = work/model.name
+    folder.mkdir()
+    r = Runner(exe, model, folder)
+    out = {}
+    for test in model.tests:
+        try:
+            globals()[f'test_{test}'](r)
+            out[test] = None
+        except (Wrong, Broken) as failure:
+            out[test] = failure
+    return out
+
+
+def number(text):
+    return int(re.fullmatch(r'(?i)(FIX-)?(\d+)', text)[2])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('evolver')
+    parser.add_argument('--only', nargs='+', type=number, help='group (below 100) or FIX numbers')
+    parser.add_argument('--expect-fail', nargs='+', type=number, metavar='FIX')
+    options = parser.parse_args()
+    exe = str(Path(options.evolver).resolve(strict=True))
+    wanted = options.expect_fail or options.only
+    if wanted:
+        models = [m for m in MODELS if m.fix in wanted or (not options.expect_fail and m.group in wanted)]
+        unknown = [n for n in wanted if not any(n in (m.group, m.fix) for m in models)]
+        if unknown:
+            parser.error(f'no model for {unknown}')
+    else:
+        models = [m for m in MODELS if not m.fails]
+    with tempfile.TemporaryDirectory(prefix='evmethod') as work, ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(lambda m: check(exe, m, Path(work)), models))
+    bad = 0
+    for model, result in zip(models, results):
+        failed = {t: e for t, e in result.items() if e}
+        title = f'{model.name} (group {model.group}{f", FIX-{model.fix}" if model.fix else ""})'
+        if options.expect_fail:
+            good = isinstance(result.get(model.fails), Wrong)
+            title += f': {"fails" if good else "DOES NOT FAIL"} in {model.fails} as expected'
+        else:
+            good = not failed
+        bad += not good
+        print('  ' if good else 'X ', title, '' if failed else 'passes ' + ' '.join(result))
+        for test, failure in failed.items():
+            print(f'      {test}: {"" if isinstance(failure, Wrong) else "no result: "}{failure}')
+    print(f'{len(models)} models, {bad} {"do not fail as expected" if options.expect_fail else "fail"}')
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
