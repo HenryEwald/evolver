@@ -165,6 +165,9 @@ cmake -P scripts/smoke.cmake
   same arguments (compiled formulas against the tree, on random formulas and the benchmark models, seconds).
 - For changes to `gap_edge()` in `method4.c`, or to edges and body volumes in `hessian3.c`, run `scripts/gap-check.py`
   with the same arguments (gap energy derivatives on seven walls, and `hessian` with and without conversion, two seconds).
+- For changes to `edge_constr_hessian()` or the Hessian of constraint energy, run
+  `py -3 scripts/integrand-check.py <evolver>` (the matrix against differences of the force on straight and curved walls,
+  linear and quadratic edges, with and without conversion, three seconds).
 - For changes to `sqcurve.c`, `sqcurve2.c` or the curvature toggles, run
   `py -3 scripts/curvature-check.py <evolver>` (forces against differences of the energy, a second).
 - For changes to the hooke methods in `method1.c`, run `py -3 scripts/spring-check.py <evolver>`

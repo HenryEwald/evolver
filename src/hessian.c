@@ -1849,7 +1849,7 @@ char *hessian_refusal(int *errnum)
 
     /* body_hessian() can do constraint content, but only models with gap
        energy use that, to leave the results of others as they were.
-       edge_constr_hessian() leaves out second derivatives of integrands. */
+       Models with gap energy and constraint energy are converted, too. */
     for ( i = 0 ; i < web.maxcon ; i++ )
       if ( get_constraint(i)->attr & (web.convex_flag ? CON_ENERGY : CON_CONTENT) )
       { NEED_QUANTITIES(1843,

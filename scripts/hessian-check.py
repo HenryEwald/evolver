@@ -3,7 +3,9 @@
 py -3 scripts/hessian-check.py <old CLI> <new CLI> [--only name,... | --all] [--threads n]
 
 Each quick model of scripts/perf/models.csv, plugr and a few more (--all: every model, 3 minutes) is set up and moved
-by one g step. Then the matrix, the constraint gradients and the right hand side are dumped from hessian_menu. This is
+by one g step. The step has the scale that the old engine finds, but at most 0.01: engines may choose another scale or
+correct the volume of a long step once more, and then the matrices would belong to different surfaces.
+The matrix, the constraint gradients and the right hand side are dumped from hessian_menu. This is
 done with hessian_normal on and off (one and up to three free directions), before and after convert_to_quantities.
 Models without a Hessian must give the same error message in both engines.
 
@@ -103,12 +105,17 @@ def compare(old, new):
 
 def check(args):
     name, datafile, options, setup, normal, convert, threads, old, new, work = args
-    commands = '\n'.join([setup or '//', 'convert_to_quantities' if convert else '//', 'g 1', 'sparse_constraints off',
-                          f'hessian_normal {normal}', 'hessian_menu', '1', '8', 'h.txt', '2', 'D', 'd', 'q', 'q', 'q', ''])
+    start = [setup or '//', 'convert_to_quantities' if convert else '//']
     title = f'{name:12} normal {normal:3} {"quantities" if convert else "":10}'
     folder = work/f'{name}-{normal}-{convert}'
     folder.mkdir()
     options = options.split()
+    find = [*start, 'g 1', 'printf "%.17g\\n",scale >> "scale.txt"', 'q', 'q', '']
+    run(old, [*options, '-p1'], datafile, '\n'.join(find), folder/'step')
+    step = folder/'step'/'scale.txt'
+    step = f'm {min(float(step.read_text()), 0.01)!r}' if step.exists() else '//'  # else the runs below show the error
+    commands = '\n'.join([*start, step, 'g 1', 'sparse_constraints off', f'hessian_normal {normal}', 'hessian_menu',
+                          '1', '8', 'h.txt', '2', 'D', 'd', 'q', 'q', 'q', ''])
     errors = [run(old, [*options, '-p1'], datafile, commands, folder/'old'),
               run(new, [*options, f'-p{threads}'], datafile, commands, folder/'new')]
     if errors[0] or errors[1]:

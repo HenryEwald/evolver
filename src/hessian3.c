@@ -346,66 +346,52 @@ void  edge_constr_hessian(
   REAL ****second
 )
 {
-  REAL *tcoord,*hcoord;
-  struct constraint *constr;
-  int i,m;
-  REAL side[MAXCOORD];
-  REAL green[MAXCOORD];
-  REAL green_deriv_space[MAXCOORD][MAXCOORD];
-  REAL *green_deriv[MAXCOORD];
-  int j,sign;
-  conmap_t *conmap;
-  REAL midpt[MAXCOORD];
-  REAL grad[MAXCOORD];
+  REAL *x[2],side[MAXCOORD];
+  conmap_t *conmap = get_e_constraint_map(e_id);
+  int a,b,i,j,k,m,n,sign;
 
-  conmap = get_e_constraint_map(e_id);
   if ( !conmap[0] ) return;
-  if ( get_eattr(e_id) & NEGBOUNDARY ) sign = -1;
-  else sign = 1;
+  SET_FILE_ELEMENT(e_id);
+  sign = (get_eattr(e_id) & NEGBOUNDARY) ? -1 : 1;
   if ( inverted(e_id) ) sign = -sign;
 
-  tcoord = get_coord(get_edge_tailv(e_id));
-  hcoord = get_coord(get_edge_headv(e_id));
-  for ( j = 0 ; j < SDIM ; j++ )
-     { 
-        side[j] = hcoord[j] - tcoord[j];
-        green_deriv[j] = green_deriv_space[j];
-     }
+  x[0] = get_coord(get_edge_tailv(e_id));
+  x[1] = get_coord(get_edge_headv(e_id));
+  for ( i = 0 ; i < SDIM ; i++ ) side[i] = x[1][i] - x[0][i];
 
   for ( j = 1 ; j <= (int)conmap[0] ; j++ )
-   {
-     constr = get_constraint(conmap[j]);
-     if ( !(constr->attr & CON_ENERGY) 
-              || (constr->compcount != SDIM) ) continue;
-     for ( m = 0 ; m < gauss1D_num ; m++ )
-      {
-         for ( i = 0 ; i < SDIM ; i++ )
-            midpt[i] = gauss1Dpt[m]*hcoord[i] + (1 - gauss1Dpt[m])*tcoord[i];
-         for ( i = 0 ; i < SDIM ; i++ )
-            eval_all(constr->envect[i],midpt,SDIM,&green[i],green_deriv[i],e_id);
-         vec_mat_mul(side,green_deriv,grad,SDIM,SDIM);
-         for ( i = 0 ; i < SDIM ; i++ )
-            { int jj;
+  { struct constraint *constr = get_constraint(conmap[j]);
+    struct edge_block eb;
 
-              first[0][i] += sign*gauss1Dwt[m]*((1-gauss1Dpt[m])*grad[i]-green[i]);
-              first[1][i] += sign*gauss1Dwt[m]*(gauss1Dpt[m]*grad[i] + green[i]);
+    if ( !(constr->attr & CON_ENERGY) || (constr->compcount != SDIM) )
+      continue;
+    for ( m = 0 ; m < gauss1D_num ; m++ )
+    { REAL w = sign*gauss1Dwt[m];
+      REAL part[2],step[2];      /* of the point and the side for each end */
 
-              if ( hess_flag )
-                for ( jj = 0 ; jj < SDIM ; jj++ )
-                { second[0][0][i][jj] -= sign*gauss1Dwt[m]*
-                    (green_deriv[i][jj]+green_deriv[jj][i])*(1-gauss1Dpt[m]);
-                  second[0][1][i][jj] += sign*gauss1Dwt[m]*
-                    (-green_deriv[i][jj]*(1-gauss1Dpt[m])
-                        + green_deriv[jj][i]*gauss1Dpt[m]);
-                  second[1][0][i][jj] += sign*gauss1Dwt[m]*
-                    (-green_deriv[jj][i]*(1-gauss1Dpt[m])
-                        + green_deriv[i][jj]*gauss1Dpt[m]);
-                  second[1][1][i][jj] += sign*gauss1Dwt[m]*
-                    (green_deriv[i][jj]+green_deriv[jj][i])*gauss1Dpt[m];
-                }
-            }
+      part[0] = 1 - gauss1Dpt[m];  part[1] = gauss1Dpt[m];
+      step[0] = -1.0;              step[1] = 1.0;
+      edge_formulas(constr->envect,x[0],x[1],e_id,&eb,hess_flag ? 2 : 1,m);
+      for ( i = 0 ; i < SDIM ; i++ )
+      { REAL along = 0.0;
+        for ( k = 0 ; k < SDIM ; k++ )
+          along += side[k]*eb.g.deriv[k*SDIM+i];
+        for ( a = 0 ; a < 2 ; a++ )
+          first[a][i] += w*(part[a]*along + step[a]*eb.g.val[i]);
+        if ( !hess_flag ) continue;
+        for ( n = 0 ; n < SDIM ; n++ )
+        { REAL bend = 0.0;       /* second derivatives of the integrand */
+          for ( k = 0 ; k < SDIM ; k++ )
+            bend += side[k]*eb.g.second[(k*SDIM+i)*SDIM+n];
+          for ( a = 0 ; a < 2 ; a++ )
+            for ( b = 0 ; b < 2 ; b++ )
+              second[a][b][i][n] += w*(part[a]*part[b]*bend
+                + part[a]*step[b]*eb.g.deriv[n*SDIM+i]
+                + step[a]*part[b]*eb.g.deriv[i*SDIM+n]);
         }
+      }
     }
+  }
 } /* end edge_constr_hessian() */
 
 /********************************************************************
