@@ -19,7 +19,7 @@
 #include "include.h"
 
 /* for accessing knot energy exponent as adjustable parameter */
-int exponent_param;  /* parameter number */
+int exponent_param;  /* number of knot_power, set by knot_power_init() alone */
 #define KNOTPOWER_NAME "knot_power"  /* name in datafile */
 
 static int ke_power_flag; /* 0: real, 1: integer, -1: log */
@@ -1061,6 +1061,7 @@ REAL uniform_binormalization(struct qinfo *v_info)
 */
 
 #define SURF_KNOTPOW_NAME "surface_knot_power"
+static int surface_param;  /* its parameter number, for the facet_knot_energy methods */
 
 void facet_knot_energy_init(
   int mode, /* energy or gradient */
@@ -1075,14 +1076,14 @@ void facet_knot_energy_init(
   REAL power;
   REAL tj;  
 
-   exponent_param = lookup_global(SURF_KNOTPOW_NAME);
-  if ( exponent_param < 0 ) /* missing, so add */
-  { exponent_param = add_global(SURF_KNOTPOW_NAME);
-    globals(exponent_param)->value.real = 4.0;  /* default */
-    globals(exponent_param)->flags |=  ORDINARY_PARAM | RECALC_PARAMETER | ALWAYS_RECALC;
+   surface_param = lookup_global(SURF_KNOTPOW_NAME);
+  if ( surface_param < 0 ) /* missing, so add */
+  { surface_param = add_global(SURF_KNOTPOW_NAME);
+    globals(surface_param)->value.real = 4.0;  /* default */
+    globals(surface_param)->flags |=  ORDINARY_PARAM | RECALC_PARAMETER | ALWAYS_RECALC;
   }
     
-  power = globals(exponent_param)->value.real;
+  power = globals(surface_param)->value.real;
 
   /* basic sums */
   if ( f_sums ) myfree((char*)f_sums);
@@ -1152,7 +1153,7 @@ REAL facet_knot_energy_gradient(struct qinfo *v_info)
   REAL da[MAXCOORD],sum[MAXCOORD];
 
   ti = get_vertex_area_star(v_info->id);
-  power = globals(exponent_param)->value.real;
+  power = globals(surface_param)->value.real;
   halfpower = power/2;
   for ( i = 0 ; i < SDIM ; i++ ) 
     v_info->grad[0][i] = 0.0; /* intialize gradient */
@@ -1232,15 +1233,15 @@ void facet_knot_energy_fix_init(
   REAL rr;
   REAL power;
 
-  exponent_param = lookup_global(SURF_KNOTPOW_NAME);
-  if ( exponent_param < 0 ) /* missing, so add */
-   { exponent_param = add_global(SURF_KNOTPOW_NAME);
-     globals(exponent_param)->value.real = 4.0;  /* default */
-     globals(exponent_param)->flags |=  ORDINARY_PARAM | RECALC_PARAMETER | ALWAYS_RECALC;
+  surface_param = lookup_global(SURF_KNOTPOW_NAME);
+  if ( surface_param < 0 ) /* missing, so add */
+   { surface_param = add_global(SURF_KNOTPOW_NAME);
+     globals(surface_param)->value.real = 4.0;  /* default */
+     globals(surface_param)->flags |=  ORDINARY_PARAM | RECALC_PARAMETER | ALWAYS_RECALC;
    }
     
   /* get basic sums */
-  power = globals(exponent_param)->value.real/2; /* since rr already square */
+  power = globals(surface_param)->value.real/2; /* since rr already square */
   if ( fix_sums ) myfree((char*)fix_sums);
   fix_sums = (REAL *)mycalloc(web.skel[VERTEX].max_ord+1,sizeof(REAL));
   FOR_ALL_EDGES(e_id)
@@ -1311,7 +1312,7 @@ REAL facet_knot_energy_fix_gradient(struct qinfo *v_info)
   REAL da[MAXCOORD],sum[MAXCOORD];
 
   ti = get_vertex_area_star(v_info->id);
-  power = globals(exponent_param)->value.real;
+  power = globals(surface_param)->value.real;
   halfpower = power/2;
   for ( i = 0 ; i < SDIM ; i++ ) 
     v_info->grad[0][i] = 0.0; /* intialize gradient */
@@ -1385,11 +1386,11 @@ void xfacet_knot_energy_init(
   struct method_instance *mi
 )
 {
-  exponent_param = lookup_global(SURF_KNOTPOW_NAME);
-  if ( exponent_param < 0 ) /* missing, so add */
-  { exponent_param = add_global(SURF_KNOTPOW_NAME);
-    globals(exponent_param)->value.real = 4.0;  /* default */
-    globals(exponent_param)->flags |=  ORDINARY_PARAM | RECALC_PARAMETER | ALWAYS_RECALC;
+  surface_param = lookup_global(SURF_KNOTPOW_NAME);
+  if ( surface_param < 0 ) /* missing, so add */
+  { surface_param = add_global(SURF_KNOTPOW_NAME);
+    globals(surface_param)->value.real = 4.0;  /* default */
+    globals(surface_param)->flags |=  ORDINARY_PARAM | RECALC_PARAMETER | ALWAYS_RECALC;
   }
 
 } // end xfacet_knot_energy_init()
@@ -1439,7 +1440,7 @@ REAL xfacet_knot_energy_gradient(struct qinfo *v_info)
   REAL da[MAXCOORD],sum[MAXCOORD];
 
   ti = get_vertex_length_star(v_info->id);
-  power = globals(exponent_param)->value.real;
+  power = globals(surface_param)->value.real;
   halfpower = power/2;
   for ( i = 0 ; i < SDIM ; i++ ) 
     v_info->grad[0][i] = 0.0; /* intialize gradient */

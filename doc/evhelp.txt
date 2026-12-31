@@ -3396,7 +3396,8 @@ square power of distance between closest points of edges:
     Energy = 1/d^2 * |e1||e2|
 
  This should be roughly the same as edge_edge_knot_energy, but distances
-are calculated from edge midpoints there. This is not a smooth function, so
+are calculated from edge midpoints there. Edges with
+a common vertex are left out. This is not a smooth function, so
 we don't try to compute a gradient. DO NOT use as an energy; use just for
 info_only quantities.
  Element: edge. Parameters: none. Models: linear. Ambient dimension: 3.
@@ -12498,13 +12499,13 @@ tangent to f2 at x_2. The energy is conformally invariant for p = 1 and q =
 4. For p=0 and q=1, one gets electrostatic energy for a uniform charge
 density. Note that facet self-energies are not included. For electrostatic
 energy, this is approximately 2.8A^{3/2} per facet.
- The powers p and q are Evolver variables surface_knot_power and
-surface_cos_power respectively. The defaults are p=1 and q=4. Element:
+ The angular power p is the Evolver variable surface_cos_power, and the
+distance power q is surface_knot_power. The defaults are p=1 and q=4. Element:
 facet. Parameters: none. Models: linear. Ambient dimension: any. Hessian:
 no. Example datafile declaration:
 
-parameter surface_knot_power  1     // the default
-parameter surface_cos_power  4     // the default
+parameter surface_knot_power  4     // the default
+parameter surface_cos_power  1     // the default
 quantity knotten energy method sphere_knot_energy global
 
 

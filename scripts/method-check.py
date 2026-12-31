@@ -23,6 +23,7 @@ number in that test. Exit code 0: all selected tests pass.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import itertools
 import math
 import os
 from pathlib import Path
@@ -406,10 +407,6 @@ q1: 3\nq2: 0\nq3: 0\nq4: 0\nq5: 0\nq6: 0""", 12, fix=640, exact={'part': 2.25}, 
           power=4, skip=('hessian',)),
     Model('general-4d', UNIT4, 'quantity part energy method facet_general_integral global\nscalar_integrand: x4*x7', 12, fix=637,
           error='5904'),
-    Model('proj_knot_energy', PARALLEL, '''
-parameter knot_power = 2
-quantity knot energy method proj_knot_energy global''', 13, fix=536, fails='force',
-          exact={'knot': 1.0, 'E': 1.0}, power=0, skip=('hessian',)),
 ]
 
 # Knot energies of vertices. Every pair of vertices counts twice.
@@ -465,6 +462,134 @@ quantity knot energy modulus 3 function part.value^2/len.value''', 13, fix=530, 
     knot('modulus', LOOP, 2, 'uniform_knot_energy', rest='modulus 3 ', factor=3, fix=532),
 ]
 MODELS += KNOTS
+
+
+# Knot energies of pairs of edges and of facets.
+def middle(points): return tuple(sum(x)/len(points) for x in zip(*points))
+def scaled(a, x): return tuple(a*y for y in x)
+
+
+def ends(geometry): return [[geometry.vertices[i - 1] for i in e] for e in geometry.edges]
+
+
+def projected(geometry, power):
+    """The sum over ordered pairs of both projected terms; the sines come from cross products."""
+    total = 0
+    for a, b in itertools.permutations(ends(geometry), 2):
+        r = sub(middle(b), middle(a))
+        far, u, v = math.hypot(*r), sub(a[1], a[0]), sub(b[1], b[0])
+        total += sum(math.hypot(*u)*math.hypot(*v)/far**power*(math.hypot(*cross(w, r))/math.hypot(*w)/far)**power for w in (u, v))
+    return total
+
+
+def proj(name, geometry, power, fix=536, rest='', factor=1, **more):
+    x = factor*projected(geometry, power)
+    return Model(f'proj_knot_energy-{name}-{power}', geometry, f'parameter knot_power = {power}\nquantity knot energy {rest}method proj_knot_energy global',
+                 13, fix=fix, **{'power': 2 - power, 'skip': ('hessian',), 'exact': {'knot': x, 'E': x}, **more})
+
+
+def near(a, b):
+    """Least distance of two segments by nested search; the distance is convex."""
+    def least(f):
+        lo, hi = 0.0, 1.0
+        for _ in range(80):
+            p, q = lo + (hi - lo)/3, hi - (hi - lo)/3
+            lo, hi = (lo, q) if f(p) <= f(q) else (p, hi)
+        return min(f(0.0), f(1.0), f((lo + hi)/2))
+    def at(e, s): return tuple(x + s*(y - x) for x, y in zip(*e))
+    return least(lambda s: least(lambda t: math.dist(at(a, s), at(b, t))))
+
+
+def closest(name, points, chain, want, fix=538):
+    """Two edges, in all four orientations. want: the squared distance, or None for no pair."""
+    out = []
+    for flip in range(4):
+        edges = [e[::-1] if flip >> i & 1 else e for i, e in enumerate(chain)]
+        g = Geometry(points, edges=edges)
+        a, b = ends(g)
+        if want is not None and abs(near(a, b)**2 - want) > 1e-7:
+            raise SystemExit(f'closest {name}: wrong expected value')
+        x = 0.0 if want is None else 2*math.dist(*a)*math.dist(*b)/want
+        for label, shape in (('', g), ('-turned', g.moved(turn((1, 2, 3))))):
+            out.append(Model(f'edge_min_knot_energy-{name}-{flip}{label}', shape, 'quantity knot info_only method edge_min_knot_energy global', 13,
+                             fix=fix, exact={'knot': x}, skip=('force', 'hessian'), reverse=None, shift=None, axis=None))
+    return out
+
+
+def corners(geometry): return [[geometry.vertices[i - 1] for i in f] for f in geometry.faces]
+
+
+def spheres(geometry, far_power, angle_power):
+    """The sum over ordered pairs of facets. The normal of one facet, reflected in the plane normal to r, is the normal at
+    the other midpoint of the sphere that is tangent to the first facet."""
+    total = 0
+    for f, g in itertools.permutations(corners(geometry), 2):
+        r = sub(middle(g), middle(f))
+        m, n = (scaled(0.5, cross(sub(x[1], x[0]), sub(x[2], x[0]))) for x in (f, g))
+        areas = math.hypot(*m)*math.hypot(*n)
+        cosine = dot(m, sub(n, scaled(2*dot(n, r)/dot(r, r), r)))/areas
+        total += areas/math.hypot(*r)**far_power*(max(1 - cosine, 0)**angle_power if angle_power else 1)
+    return total
+
+
+def sphere(name, geometry, far_power=None, angle_power=None, fix=542, **more):
+    p, q = 4 if far_power is None else far_power, 1 if angle_power is None else angle_power
+    head = ('' if far_power is None else f'parameter surface_knot_power = {p}\n') + ('' if angle_power is None else f'parameter surface_cos_power = {q}\n')
+    x = spheres(geometry, p, q)
+    return Model(f'sphere_knot_energy-{name}-{p}-{q}', geometry, head + 'quantity ball energy method sphere_knot_energy global', 13, fix=fix,
+                 **{'power': 4 - p, 'skip': ('hessian',), 'exact': {'ball': x, 'E': x}, **more})
+
+
+def both(order):
+    parts = {'proj': 'quantity knot energy method proj_knot_energy global\n', 'sphere': 'quantity ball energy method sphere_knot_energy global\n',
+             'buck': 'quantity buck energy method buck_knot_energy global\n', 'facet': 'quantity star energy method facet_knot_energy global\n'}
+    exact = {'knot': projected(PRISM, 2)} if 'proj' in order else {}
+    if 'sphere' in order:
+        exact['ball'] = spheres(PRISM, 4, 1)
+    if 'buck' in order:
+        exact['buck'] = sum((sum(math.dist(x, y) for x in a for y in b) - 2*math.dist(*a) - 2*math.dist(*b))**-2
+                            for a, b in itertools.permutations(ends(PRISM), 2) if not {*a} & {*b})
+    # facet_knot_energy has open entries: its force (FIX-533) and get_edge_length() after convert_to_quantities (FIX-723).
+    return Model('exponents-' + '-'.join(order), PRISM, 'parameter knot_power = 2\nparameter surface_knot_power = 4\n' + ''.join(parts[x] for x in order), 13,
+                 fix=535, exact=exact, skip=('hessian', *(('force', 'passes', 'convert') if 'facet' in order else ())))
+
+
+CROSSWISE = Geometry([(-0.5, 0, 0), (0.5, 0, 0), (2, -0.5, 0), (2, 0.5, 0)], edges=[(1, 2), (3, 4)])
+AXIAL = Geometry([(-0.5, 0, 0), (0.5, 0, 0), (1.5, 0, 0), (2.5, 0, 0)], edges=[(1, 2), (3, 4)])
+OBLIQUE = AXIAL.moved(turn((1, 2, 3)))  # still on one line, but with rounding errors
+SKEW = Geometry([(0, 0, 0), (1.1, 0.2, 0.1), (0.4, 1.3, -0.2), (0.2, 0.7, 0.8)], edges=[(1, 2), (3, 4)])
+RIGHT = [(0, 0, 0), (1, 0, 0), (0, 1, 0)]
+LAYERS = Geometry(RIGHT + [(x, y, 1) for x, y, _ in RIGHT], [(1, 2, 3), (4, 5, 6)])
+TILTED = Geometry(RIGHT + [(0.2, 0.1, 1), (1.3, 0.2, 1.4), (0.1, 0.9, 0.8)], [(1, 2, 3), (4, 5, 6)])
+PRISM = Geometry([(x, y, 3*z) for x, y, z in TILTED.vertices], TILTED.faces, edges=[(1, 2), (2, 3), (3, 1), (4, 5), (5, 6), (6, 4)])
+REGULAR = Geometry([(1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)], [(1, 2, 3), (1, 4, 2), (1, 3, 4), (2, 4, 3)])  # cospherical facets
+
+PAIRS = [
+    proj('ledger', PARALLEL, 2, exact={'knot': 1.0, 'E': 1.0}),
+    *[proj(name, g, p) for name, g in (('parallel', PARALLEL), ('skew', SKEW), ('loop', LOOP), ('star', STAR)) for p in (0, 0.5, 1, 2, 3, 4.5)],
+    proj('modulus', LOOP, 2, rest='modulus 3 ', factor=3),
+    proj('crosswise', CROSSWISE, 2, fix=537, exact={'knot': 0.5, 'E': 0.5}),
+    *[proj('crosswise', CROSSWISE, p, fix=537) for p in (0, 3, 4)],
+    *[proj(name, g, p, fix=537, exact={'knot': 0, 'E': 0}) for name, g in (('axial', AXIAL), ('oblique', OBLIQUE)) for p in (2, 3)],
+    *[both(order) for order in (('proj', 'sphere'), ('sphere', 'proj'), ('buck', 'sphere'), ('sphere', 'buck'), ('proj', 'facet'), ('facet', 'proj'))],
+    *closest('endpoints', [(0, 0, 0), (1, 0, 0), (2, 1, 0), (3, 1, 0)], [(1, 2), (3, 4)], 2),
+    *closest('longer', [(0, 0, 0), (3, 0, 0), (4, 1, 0), (5, 1, 0)], [(1, 2), (3, 4)], 2),
+    *closest('shorter', [(4, 1, 0), (5, 1, 0), (0, 0, 0), (3, 0, 0)], [(1, 2), (3, 4)], 2),
+    *closest('overlap', [(0, 0, 0), (3, 0, 0), (2, 1, 0), (4, 1, 0)], [(1, 2), (3, 4)], 1),
+    *closest('inside', [(0, 0, 0), (3, 0, 0), (1, 1, 0), (2, 1, 0)], [(1, 2), (3, 4)], 1),
+    *closest('axial', [(0, 0, 0), (1, 0, 0), (3, 0, 0), (4, 0, 0)], [(1, 2), (3, 4)], 4),
+    *closest('crossing', [(-1, 0, 0), (1, 0, 0), (0.5, -1, 1), (0.5, 1, 1)], [(1, 2), (3, 4)], 1),
+    *closest('side', [(-1, 0, 0), (1, 0, 0), (3, -1, 0), (3, 1, 0)], [(1, 2), (3, 4)], 4),
+    *closest('neighbors', [(1, 0, 0), (0, 0, 0), (0, 1, 0)], [(1, 2), (2, 3)], None, fix=539),
+    *closest('straight', [(1, 0, 0), (0, 0, 0), (-1, 0, 0)], [(1, 2), (2, 3)], None, fix=539),
+    *[sphere('layers', LAYERS, 4, q) for q in (0, 0.00005, -0.00005, 0.5, 1, 2)],
+    *[sphere('tilted', TILTED, p, q) for p in (1, 4, 5) for q in (0, 0.00005, 0.5, 1, 3)],
+    *[sphere('cospherical', REGULAR, 4, q, exact={'ball': 0, 'E': 0}) for q in (1, 2)],
+    sphere('cospherical', REGULAR, 4, 0.00005, exact={'ball': 0, 'E': 0}, skip=('hessian', 'force')),  # a cusp, without differences
+    sphere('defaults', TILTED, fix=543),
+    sphere('manual', TILTED, 4, 1, fix=543),
+]
+MODELS += PAIRS
 
 # A model that sets much of the state, loaded before a dump of another model.
 OTHER = ('space_dimension 3\ngravity_constant 5\nparameter knot_power = 3\n'

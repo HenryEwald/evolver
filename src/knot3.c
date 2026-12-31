@@ -7,7 +7,6 @@
 
 /* for accessing knot energy exponent as adjustable parameter */
 extern int exponent_param;  /* parameter number */
-int cos_exponent_param;  /* parameter number */
 #define KNOTPOWER_NAME "knot_power"  /* name in datafile */
 
 /******************************************************************
@@ -178,6 +177,22 @@ This should be roughly the same as edge_edge_knot_energy, but distances
 are calculated from edge midpoints there.
 ******************************************************************/
 
+/* Squared distance of the points x + s*v and y + t*w of two edges, where d = x - y. */
+static REAL edge_point_dist(REAL *d, REAL *v, REAL *w, REAL s, REAL t)
+{ REAL sum = 0.0;
+  int j;
+
+  for ( j = 0 ; j < SDIM ; j++ )
+  { REAL diff = d[j] + s*v[j] - t*w[j];
+    sum += diff*diff;
+  }
+  return sum;
+}
+
+#define clip(x) ((x) > 0. ? ((x) < 1. ? (x) : 1.) : 0.)
+#define nearest(s,t) \
+  { REAL dist = edge_point_dist(d,v,w,s,t); if ( dist < mind ) mind = dist; }
+
 /**************************************************************
 *
 *  function: edge_min_knot_energy()
@@ -187,100 +202,55 @@ are calculated from edge midpoints there.
 *  input: info about edge is in qinfo structure.
 *
 */
-#define clip(x) ( x = (x<0.? 0. : (x>1.? 1. : x)) )
 
 REAL edge_min_knot_energy(struct qinfo *e_info)
 { edge_id e1 = e_info->id,e2;
+  vertex_id tail1,head1,tail2,head2;
   REAL *x1,*x2,*yy1,*y2; /* end coordinates */
   REAL energy = 0.0;
   REAL v[MAXCOORD], w[MAXCOORD], d[MAXCOORD];
-  REAL vv,ww,vw,dv,dw,dd, mind;
+  REAL vv,ww,vw,dv,dw, mind;
   REAL vwvw, s,t;
   int j;
 
-  x1 = get_coord(get_edge_tailv(e1));
-  x2 = get_coord(get_edge_headv(e1));
+  tail1 = get_edge_tailv(e1);
+  head1 = get_edge_headv(e1);
+  x1 = get_coord(tail1);
+  x2 = get_coord(head1);
   for ( j = 0 ; j < SDIM ; j++ ) v[j] = x2[j] - x1[j];
   vv = SDIM_dot(v,v);
+  if ( vv == 0.0 ) return 0.0;
   FOR_ALL_EDGES(e2)
     { if ( e2 == e1 ) continue; /* skip self */
-      if (get_edge_tailv(e2) == get_edge_headv(e1)
-        || get_edge_tailv(e1) == get_edge_headv(e2)) continue; /* skip nhbrs */
-      yy1 = get_coord(get_edge_tailv(e2));
-      y2 = get_coord(get_edge_headv(e2));
-      ww = vw = dv = dw = dd = 0.0;
+      tail2 = get_edge_tailv(e2);
+      head2 = get_edge_headv(e2);
+      if ( tail1 == tail2 || tail1 == head2 || head1 == tail2 || head1 == head2 )
+        continue; /* skip nhbrs */
+      yy1 = get_coord(tail2);
+      y2 = get_coord(head2);
+      ww = vw = dv = dw = 0.0;
       for ( j = 0 ; j < SDIM ; j++ )
       {
             w[j] = y2[j] - yy1[j];
             d[j] = x1[j] - yy1[j];
             ww += w[j]*w[j]; vw += v[j]*w[j];
-            dv += d[j]*v[j]; dw += d[j]*w[j]; dd += d[j]*d[j];
+            dv += d[j]*v[j]; dw += d[j]*w[j];
       }
+      if ( ww == 0.0 ) continue;
+
+      /* Unless the closest points are both inside, one is an end. */
+      t = dw/ww;      mind = edge_point_dist(d,v,w,0.,clip(t));
+      t = (dw+vw)/ww; nearest(1.,clip(t));
+      s = -dv/vv;     nearest(clip(s),0.);
+      s = (vw-dv)/vv; nearest(clip(s),1.);
+      /* For parallel edges s and t are of no use, but they are never closer
+         than the closest points. */
       vwvw = vv*ww-vw*vw;
-      if (vwvw > 0.)
-      {
-            s = (vw*dw-ww*dv)/vwvw; t = (-vw*dv+vv*dw)/vwvw;
-            if (s>=0. && s<=1.)
-            {
-                if (t<0.)    { t = 0.; s = -dv/vv; clip(s); }
-                else if (t>1.)        { t = 1.; s = (vw-dv)/vv; clip(s); }
-            }
-            else if (t>=0. && t<=1.)
-            {
-                if (s<0.)    { s = 0.; t = dw/ww; clip(t); }
-                else if (s>1.)        { s = 1.; t = (vw+dw)/ww; clip(t); }
-            }
-            else if (s<0. && t<0.)
-            {
-                /* s=0 and t=dw/ww clipped; or t=0 and s=-dv/vv clipped */
-                if (dw/ww > 0.)      { s = 0.; t = dw/ww; clip(t); }
-                else                     { t = 0.; s =-dv/vv; clip(s); }
-            }
-            else if (s<0. && t>1.)
-            {
-                /* s=0 and t=dw/ww clipped; or t=1 and s=(vw-dv)/vv clipped */
-                if (dw/ww < 1.)      { s = 0.; t = dw/ww; clip(t); }
-                else                     { t = 1.; s =(vw-dv)/vv; clip(s); }
-            }
-            else if (s>1. && t<0.)
-            {
-                /* s=1 and t=(vw+dw)/ww clipped; or t=0 and s=-dv/vv clipped */
-                if ((vw+dw)/ww > 0.)          { s = 1.; t = (vw+dw)/ww; clip(t); }
-                else                     { t = 0.; s =-dv/vv; clip(s); }
-            }
-            else if (s>1. && t>1.)
-            {
-                /* s=0 and t=(vw+dw)/ww clipped; or t=1 and s=(vw-dv)/vv clipped */
-                if ((vw+dw)/ww < 1.)          { s = 1.; t = (vw+dw)/ww; clip(t); }
-                else                     { t = 1.; s =(vw-dv)/vv; clip(s); }
-            }
-
-            mind = dd+2*s*dv-2*t*dw+s*s*vv+t*t*ww-2*s*t*vw;
+      if ( vwvw > 0. )
+      { s = (vw*dw-ww*dv)/vwvw; t = (vv*dw-vw*dv)/vwvw;
+        if ( s > 0. && s < 1. && t > 0. && t < 1. ) nearest(s,t);
       }
-      else /* v,w are parallel */
-      {
-          mind = dd - dv*dv/vv; /* the dist between || lines */
-          if (vv>ww) /* w is shorter edge, look at its endpoints */
-          {
-                s = (dv-vw)/vv; if (s>=0. && s<=1.) goto ok;
-                s = dv/vv; if (s>=0. && s<=1.) goto ok;
-                if (vw<0.)
-                     mind = (s<0.? dd : dd+2*dv-2*dw+vv+ww-2*vw);
-                else
-                     mind = (s<0.? dd-2*dw+ww : dd+2*dv+vv);
-
-          }
-          else /* v is shorter edge, look at its endpoints */
-          {
-                t = (-dw-vw)/ww; if (t>=0. && t<=1.) goto ok;
-                t = -dw/ww; if (t>=0. && t<=1.) goto ok;
-                if (vw<0.)
-                     mind = (t<0.? dd : dd+2*dv-2*dw+vv+ww-2*vw);
-                else
-                     mind = (t<0.? dd+2*dv+vv : dd-2*dw+ww);
-          }
-      }
- ok: energy += sqrt(vv*ww)/mind;
+      energy += sqrt(vv*ww)/mind;
     }
   return energy;
 } // end edge_min_knot_energy()
@@ -609,6 +579,8 @@ void sphere_knot_energy_init(
   struct method_instance *mi
 )
 {
+  int exponent_param,cos_exponent_param;  /* parameter numbers */
+
   exponent_param = lookup_global(SURF_KNOTPOW_NAME);
   if ( exponent_param < 0 ) /* missing, so add */
         { exponent_param = add_global(SURF_KNOTPOW_NAME);
@@ -624,6 +596,10 @@ void sphere_knot_energy_init(
         }
   cpower = globals(cos_exponent_param)->value.real;
 } // end sphere_knot_energy_init()
+
+/* 1 - cos(alpha), where x is -cos(alpha). It is 0 for cospherical facets, and
+   below 1e-14 it is rounding error. */
+#define sphere_angle(x) ((x) < 1e-14 - 1 ? 0.0 : 1 + (x))
 
 /**************************************************************
 *
@@ -698,7 +674,8 @@ REAL sphere_knot_energy(struct qinfo *f_info)
          }
          det =    rr2*t1s1*t2s2 + rs1*t1s2*t2r + rs2*t1r*t2s1
                  - rr2*t1s2*t2s1 - rs1*t1r*t2s2 - rs2*t1s1*t2r;
-         angfac = 1 + det/rr2/AsAt; /* 0 for cospherical faces */
+         det = det/rr2/AsAt;
+         angfac = sphere_angle(det);
          pp = pow(angfac,cpower);
       }
       energy += AsAt * pp / pow(2*rr2,spower);
@@ -728,7 +705,7 @@ REAL sphere_knot_energy_gradient(struct qinfo *f_info)
   REAL rr2,rs1,rs2,t1r,t1s1,t1s2,t2r,t2s1,t2s2;
   REAL s1s1,s1s2,s2s2,t1t1,t1t2,t2t2;
   REAL dEdrr2,dEdrs1,dEdrs2,dEdt1r,dEdt1s1,dEdt1s2,dEdt2r,dEdt2s1,dEdt2s2;
-  REAL angfac,mult,qq;
+  REAL angfac,mult,pp,qq;
   REAL As,AsAt,detr;
   facetedge_id fe;
   vertex_id v[FACET_VERTS],w[FACET_VERTS];
@@ -780,7 +757,7 @@ REAL sphere_knot_energy_gradient(struct qinfo *f_info)
       }
       rr2 /= 2;
       AsAt = As*sqrt(t1t1*t2t2-t1t2*t1t2);
-      if (fabs(cpower)<.0001)
+      if ( cpower == 0.0 )
       {
             REAL q;
             q = AsAt/2/pow(2*rr2,spower);
@@ -807,15 +784,20 @@ REAL sphere_knot_energy_gradient(struct qinfo *f_info)
       }
       detr = (rr2*t1s1*t2s2 + rs1*t1s2*t2r + rs2*t1r*t2s1 - rr2*t1s2*t2s1
                  - rs1*t1r*t2s2 - rs2*t1s1*t2r)/rr2;
-      angfac = 1 + detr/AsAt;
-      if ( cpower == 1.0 )
-          qq = 1.0 / pow(2*rr2,spower+1);
-      else 
-          qq = pow(angfac,cpower-1) / pow(2*rr2,spower+1);
-      energy += qq*angfac*rr2*AsAt/2;
+      detr = detr/AsAt;
+      angfac = sphere_angle(detr);
+      detr = detr*AsAt;
+      /* The angular power and its derivative, which is 0 where angfac is
+         least, except for power 1. */
+      mult = 1.0 / pow(2*rr2,spower+1);
+      pp = mult*pow(angfac,cpower);
+      if ( cpower == 1.0 ) qq = mult;
+      else if ( angfac == 0.0 ) qq = 0.0;
+      else qq = mult*cpower*pow(angfac,cpower-1);
+      energy += pp*rr2*AsAt/2;
 
       /* mult = enf*(AsAt-detr)/As; */
-      mult = qq*rr2 * (angfac - cpower*detr/AsAt) * AsAt/As;
+      mult = rr2 * (pp - qq*detr/AsAt) * AsAt/As;
       for ( j = 0 ; j < SDIM ; j++ ) 
         {
              register REAL ff1, ff2;
@@ -825,8 +807,8 @@ REAL sphere_knot_energy_gradient(struct qinfo *f_info)
              f_info->grad[2][j] += ff2;
         }
 
-      mult = cpower*qq/3;
-      dEdrr2 = mult*(t1s1*t2s2 - t1s2*t2s1 - detr) - spower*qq*angfac*AsAt/3;
+      mult = qq/3;
+      dEdrr2 = mult*(t1s1*t2s2 - t1s2*t2s1 - detr) - spower*pp*AsAt/3;
       dEdrs1 = mult*(t1s2*t2r - t1r*t2s2); dEdrs2 = mult*(t1r*t2s1 - t1s1*t2r);
       for ( j = 0 ; j < SDIM ; j++ ) 
         {

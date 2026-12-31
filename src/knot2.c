@@ -21,6 +21,26 @@ between midpoints of edges, but projected on normal to edge.
 
 ******************************************************************/
 
+/* Squared sine of the angle between dx and r. perp is r less its projection
+   on dx, for the derivative by dx, and side is dx less its projection on r. A
+   sine below 1e-14 is rounding error; its direction means nothing. */
+static REAL proj_factor(
+  REAL *dx, REAL LL,
+  REAL *r, REAL rr,
+  REAL re,          /* dx.r */
+  REAL *side, REAL *perp
+)
+{ REAL b;
+  int j;
+
+  for ( j = 0 ; j < SDIM ; j++ )
+  { side[j] = dx[j] - re/rr*r[j];
+    perp[j] = r[j] - re/LL*dx[j];
+  }
+  b = SDIM_dot(side,side)/LL;
+  return b < 1e-28 ? 0.0 : b;
+}
+
 /**************************************************************
 *
 *  function: proj_knot_energy()
@@ -42,6 +62,7 @@ REAL proj_knot_energy(struct qinfo *e_info)
   REAL LL1,L1,LL2,L2,rr,re1,re2;
   REAL p;
   REAL b1,b2,c1,c2;
+  REAL side[MAXCOORD],perp[MAXCOORD];
   int j;
 
   power = globals(exponent_param)->value.real;
@@ -63,8 +84,8 @@ REAL proj_knot_energy(struct qinfo *e_info)
       re1 = SDIM_dot(r,dx1);
       re2 = SDIM_dot(r,dx2);
       p = pow(rr ,-power/2);
-      b1 = 1 - re1*re1/rr/LL1;
-      b2 = 1 - re2*re2/rr/LL2;
+      b1 = proj_factor(dx1,LL1,r,rr,re1,side,perp);
+      b2 = proj_factor(dx2,LL2,r,rr,re2,side,perp);
       c1 = pow(b1,power/2);
       c2 = pow(b2,power/2);
       energy += L1*L2*p*(c1 + c2);
@@ -95,6 +116,9 @@ REAL proj_knot_energy_gradient(struct qinfo *e_info)
   REAL p,en;
   REAL c1,c2;
   REAL b1,b2;
+  REAL f1,f2,g; /* factors of the derivatives of c1, c2 and the rest */
+  REAL side1[MAXCOORD],side2[MAXCOORD];
+  REAL perp1[MAXCOORD],perp2[MAXCOORD];
   int i,j;
 
   power = globals(exponent_param)->value.real;
@@ -119,38 +143,20 @@ REAL proj_knot_energy_gradient(struct qinfo *e_info)
       re1 = SDIM_dot(r,dx1);
       re2 = SDIM_dot(r,dx2);
       p = pow(rr ,-power/2);
-      b1 = 1 - re1*re1/rr/LL1;
-      if ( b1 <= 0.0 ) continue;
-      b2 = 1 - re2*re2/rr/LL2;
-      if ( b2 <= 0.0 ) continue;
-      if ( poww == 0.0 ) 
-          c1 = c2 = 1.0;
-      else 
-         { c1 = pow(b1,poww);
-            c2 = pow(b2,poww);
-         }
-      en = L1*L2*p*(c1*b1 + c2*b2);
+      b1 = proj_factor(dx1,LL1,r,rr,re1,side1,perp1);
+      b2 = proj_factor(dx2,LL2,r,rr,re2,side2,perp2);
+      c1 = pow(b1,poww);
+      c2 = pow(b2,poww);
+      en = L1*L2*p*(c1 + c2);
       energy += en;
+      /* The factors are least at 0, so there their derivative is 0 (for powers
+         up to 1 they have a corner or a cusp). */
+      f1 = b1 > 0.0 ? -2*power*L1*L2*p*pow(b1,poww-1)*re1/rr/LL1 : 0.0;
+      f2 = b2 > 0.0 ? -2*power*L1*L2*p*pow(b2,poww-1)*re2/rr/LL2 : 0.0;
       for ( j = 0 ; j < SDIM ; j++ ) 
-        { e_info->grad[0][j] += 2*en/LL1*(-dx1[j])
-             + (-power)*en/rr*(-r[j])
-             + L1*L2*p*(power)*c1*(-1)*
-                 (-re1*re1/LL1/rr/rr*(-r[j])
-                  -2*re1*re1/rr/LL1/LL1*(-dx1[j])
-                  + re1/rr/LL1*(-dx1[j] - 2*r[j]))
-             + L1*L2*p*(power)*c2*(-1)*
-                 (-re2*re2/LL2/rr/rr*(-r[j])
-                  + re2/rr/LL2*(-dx2[j]));
-
-          e_info->grad[1][j] += 2*en/LL1*(dx1[j])
-             + (-power)*en/rr*(-r[j])
-             + L1*L2*p*(power)*c1*(-1)*
-                 (-re1*re1/LL1/rr/rr*(-r[j])
-                  -2*re1*re1/rr/LL1/LL1*(dx1[j])
-                  + re1/rr/LL1*(-dx1[j] + 2*r[j]))
-             + L1*L2*p*(power)*c2*(-1)*
-                 (-re2*re2/LL2/rr/rr*(-r[j])
-                  + re2/rr/LL2*(-dx2[j]));
+        { g = power*en/rr*r[j] - (f1*side1[j] + f2*side2[j])/2;
+          e_info->grad[0][j] += g - 2*en/LL1*dx1[j] - f1*perp1[j];
+          e_info->grad[1][j] += g + 2*en/LL1*dx1[j] + f1*perp1[j];
         }
     }
 
