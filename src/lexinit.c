@@ -1819,13 +1819,7 @@ define_exit:
   }
   
   if ( autopop_flag )
-  { int n;
-    if ( web.representation == STRING )
-      sprintf(msg,"Number of vertices popped: %d\n", n = verpop_str());
-    else
-      sprintf(msg,"Number of vertices popped: %d\n", n = edgepop_film());
-    outstring(msg);
-    if ( n > 0 ) update_display();
+  { if ( immediate_pop() > 0 ) update_display();
   }
 
   if ( web.homothety && (web.skel[BODY].count == 0) )

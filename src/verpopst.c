@@ -23,7 +23,7 @@
 *            single-vertex routine for vertices with more than 3
 *            edges.  List is first made as list of edge-vertex
 *            pairs, then sorted on vertex.  Also deletes
-*            bare, nonfixed vertices.
+*            bare, nonfixed vertices.  Counts them in vertex_pop_count.
 *
 *  Return:  Number of vertices popped.
 */
@@ -40,6 +40,7 @@ int verpop_str()
     else if ( (valence >= 2) && (get_vattr(v_id) & (CONSTRAINT|BOUNDARY)) )
        popcount += poponest(v_id,valence);
   } 
+  count_pops(vertex_pop_count_bit,popcount);
   
   if ( popcount )
   { calc_content(Q_FIXED);
@@ -1147,7 +1148,13 @@ void autopop_pop()
     if ( web.representation == STRING )
       popped = verpop_str();
     else 
-      popped = popfilm();
+    { int edges = edgepop_film();
+      sprintf(msg,"Edges popped: %d\n",edges); outstring(msg);
+      if ( edges ) web.counts_changed |= edge_pop_count_bit;
+      popped = verpop_film();
+    }
+    /* the end of the command prints the sum over its iterations */
+    if ( popped ) web.counts_changed |= vertex_pop_count_bit;
   }
   
   if ( (autopop_count > 0) || (popped > 0) )

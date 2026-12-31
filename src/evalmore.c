@@ -3032,14 +3032,7 @@ void more_other_stuff(
          outstring(autopop_flag ? "Autopopping ON.\n" : "Autopopping OFF.\n");
          outstring(old?" (was on)\n":" (was off)\n");
          if ( autopop_flag )
-            { n = 0; 
-              if ( web.representation == STRING )
-                 sprintf(msg,"Number of vertices popped: %d\n",
-                    web.vertex_pop_count = n=verpop_str());
-              else
-                 sprintf(msg,"Number of vertices popped: %d\n",
-                            web.vertex_pop_count = n = edgepop_film());
-              outstring(msg);
+            { n = immediate_pop();
               if ( n > 0 ) recalc();
             }
          break;

@@ -1034,11 +1034,12 @@ Also reset by <a href="commands.htm#reset_counts">reset_counts</a>.
 		     </dd>
 
 <dt><a name="edge_pop_count"> edge_pop_count </a></dt>
-	<dd>Internal read-only variable.  Number of edges popd by 
+	<dd>Internal read-only variable.  Number of edges popped by 
 		     <a href="commands.htm#pop">pop edges</a>,
 		     <a href="single.htm#o">o</a>, or
-		     <a href="single.htm#O">O</a>,
- commands.
+		     <a href="single.htm#O">O</a>
+ commands, and by <a href="toggle.htm#autopop">autopop</a> in the soapfilm model.
+A pop that goes on along several edges, or parts an edge at both ends, counts each step.
 Prints and resets to 0 at the end of a command execution, or when 
 <a href="commands.htm#flush_counts">flush_counts</a> is done.  
 Also reset by <a href="commands.htm#reset_counts">reset_counts</a>.
@@ -1524,7 +1525,9 @@ Also reset by <a href="commands.htm#reset_counts">reset_counts</a>.
 <dt><a name="vertex_pop_count"> vertex_pop_count </a></dt>
 	<dd>Internal read-only variable.  Number of vertices popped by 
 		     <a href="commands.htm#pop">pop</a> or
-<a href="single.htm#o">o</a> command.
+<a href="single.htm#o">o</a> command, or by
+<a href="toggle.htm#autopop">autopop</a>.  In the string model also by
+<a href="single.htm#O">O</a>.
 Prints and resets to 0 at the end of a command execution, or when 
 <a href="commands.htm#flush_counts">flush_counts</a> is done.  
 Also reset by <a href="commands.htm#reset_counts">reset_counts</a>.

@@ -568,18 +568,14 @@ void letter_command (int c)
                 }
                 if ( web.representation == STRING )
                 { 
-                  if ( web.counts_reported & vertex_pop_count_bit )
-                    web.vertex_pop_count = 0;
-                  web.vertex_pop_count += n = verpop_str();
+                  n = verpop_str();
                   sprintf(msg,"Vertices popped: %d\n",web.vertex_pop_count);
                   outstring(msg);
                   web.counts_reported |= vertex_pop_count_bit;
                 }
                 else
                 { 
-                  if ( web.counts_reported & edge_pop_count_bit )
-                    web.edge_pop_count = 0;
-                  web.edge_pop_count = n = edgepop_film();
+                  n = edgepop_film();
                   sprintf(msg,"Edges popped: %d\n",web.edge_pop_count);
                   outstring(msg);
                   web.counts_reported |= edge_pop_count_bit;
@@ -594,11 +590,9 @@ void letter_command (int c)
                   break;
                 }
                 if ( web.representation == STRING )
-                  web.vertex_pop_count = n = verpop_str();
+                  n = verpop_str();
                 else
-                  web.vertex_pop_count = n = popfilm();
-                if ( web.counts_reported & vertex_pop_count_bit )
-                  web.edge_pop_count = 0;
+                  n = popfilm();
                 sprintf(msg,"Vertices popped: %d\n",web.vertex_pop_count);
                 outstring(msg);
                 web.counts_reported |= vertex_pop_count_bit;

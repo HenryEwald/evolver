@@ -889,6 +889,8 @@ int run_checks(void);
 int pop_vertex (vertex_id,int,struct cone_info *);
 int kraynik_pop (vertex_id,int,struct cone_info *);
 int popfilm(void);
+void count_pops(int,int);
+int immediate_pop(void);
 void face_triangulate (facet_id,int);
 void file_wulff (REAL *,REAL *);
 void lens_wulff (REAL *,REAL *);

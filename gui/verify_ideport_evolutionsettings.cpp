@@ -231,7 +231,7 @@ int verifyIdePortEvolutionSettings(Shell &shell,Engine &active,const QString &en
     // ---- 1. the reader's rules, measured live, against the author document --------------------
     const QVector<Probe> probes={
         {"base","",true,true,{},{},"the engine defaults: scale 0.1 optimizing, every toggle off"},
-        {"autopop","autopop\n",true,true,{"Number of vertices popped"},{},"pops once while loading"},
+        {"autopop","autopop\n",true,true,{"Number of edges popped"},{},"pops once while loading"},
         {"autopop_colon","autopop:\n",true,true,{},{},"a colon is read"},
         {"autopop_quartic","autopop_quartic\n",true,true,{},{},""},
         {"autochop","autochop 0.015\n",true,true,{},{},""},

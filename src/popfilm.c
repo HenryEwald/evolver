@@ -37,18 +37,54 @@ static int vfcomp(
 
 int popfilm()
 {
-  int popped = 0;
+  int popped = edgepop_film();
 
-  if ( web.counts_reported & edge_pop_count_bit )
-    web.edge_pop_count = 0;
-  popped = edgepop_film();
+  sprintf(msg,"Edges popped: %d\n",web.edge_pop_count); outstring(msg);
   web.counts_reported |= edge_pop_count_bit;
-  sprintf(msg,"Edges popped: %d\n",popped); outstring(msg);
 
-  popped = verpop_film();
-  
-  return popped;
+  return popped + verpop_film();
 } // end popfilm()
+
+/********************************************************************
+*
+*  Function: count_pops()
+*
+*  Purpose:  Add to vertex_pop_count or edge_pop_count, which starts
+*            again at 0 if it has been reported.
+*/
+
+void count_pops(
+  int count_bit,  /* vertex_pop_count_bit or edge_pop_count_bit */
+  int popped
+)
+{ int *count = (count_bit == edge_pop_count_bit) ? &web.edge_pop_count
+                                                 : &web.vertex_pop_count;
+
+  if ( web.counts_reported & count_bit )
+  { *count = 0;
+    web.counts_reported &= ~count_bit;
+  }
+  *count += popped;
+} // end count_pops()
+
+/********************************************************************
+*
+*  Function: immediate_pop()
+*
+*  Purpose:  The pass when autopop goes on: vertices in the string
+*            model, else edges.  Prints the number popped and returns it.
+*/
+
+int immediate_pop()
+{ int strings = (web.representation == STRING);
+  int popped = strings ? verpop_str() : edgepop_film();
+
+  sprintf(msg,"Number of %s popped: %d\n",strings ? "vertices" : "edges",popped);
+  outstring(msg);
+  web.counts_reported |= strings ? vertex_pop_count_bit : edge_pop_count_bit;
+
+  return popped;
+} // end immediate_pop()
 
 
 /********************************************************************
@@ -58,6 +94,7 @@ int popfilm()
 *  Purpose:  Reconfigure all edges with more than 3 facets into
 *                triple edges.  Also does two or more facets with 
 *                common edge on boundary or constraint.
+*                Counts them in edge_pop_count.
 */
 
 int edgepop_film()
@@ -70,9 +107,12 @@ int edgepop_film()
      pop-worthy.
    */
 
+  count_pops(edge_pop_count_bit,0);
   e_id = NULLEDGE;
   FOR_ALL_EDGES(e_id)
-  { popped += pop_one_edge(e_id);
+  { int n = pop_one_edge(e_id);
+    count_pops(edge_pop_count_bit,n);
+    popped += n;
   }
 
   return popped;
@@ -652,34 +692,22 @@ int try_prop(
 *  Function: release_edge()
 *
 *  Purpose:  Fix up attributes of an edge pulled off a wall or wire with a
-*            wedge: it has the constraints of the wedge's facets only.
+*            wedge: it has the constraints of the wedge's facets only, and
+*            no energy or content of the wall. Call fixup_edge_content_meths()
+*            when the facets are linked.
 */
 
 static void release_edge(edge_id e_id, facet_id f_id)
-{ conmap_t *emap,*fmap = get_f_constraint_map(f_id);
-  int count = (int)fmap[0];
-  int i;
-
-  unset_attr(e_id,FIXED);
+{
+  if ( everything_quantities_flag && (get_eattr(e_id) & BOUNDARY) )
+  { struct boundary *bdry = get_edge_boundary(e_id);
+    if ( bdry->attr & CON_ENERGY )
+      unapply_method(e_id,bdry->energy_method);
+  }
   set_edge_boundary_num(e_id,0);
-  unset_attr(e_id,BOUNDARY); 
-  /* without room for the list the map can be the shared empty one */
-  if ( count && (count >= EXTRAS(EDGE)[E_CONSTR_LIST_ATTR].array_spec.datacount) )
-  { int newmax = count+4;
-    expand_attribute(EDGE,E_CONSTR_LIST_ATTR,&newmax);
-  }
-  emap = get_e_constraint_map(e_id);
-  for ( i = 1 ; i <= count ; i++ )
-    emap[i] = fmap[i]; 
-  for ( ; i <= (int)emap[0] ; i++ ) emap[i] = 0;
-  if ( count )
-  { emap[0] = fmap[0];
-    set_attr(e_id,CONSTRAINT);
-  }
-  else
-  { if ( emap[0] ) emap[0] = 0;
-    unset_attr(e_id,CONSTRAINT);
-  }
+  unset_e_all_constraints(e_id);
+  unset_attr(e_id,FIXED|BOUNDARY|NEGBOUNDARY|BDRY_ENERGY|BDRY_CONTENT); 
+  set_e_conmap(e_id,get_f_constraint_map(f_id));
 } // end release_edge()
 
 /**********************************************************************
@@ -981,6 +1009,15 @@ void versplit(
       set_edge_fe(new_b,fe_b_next);
     }
   }
+
+  /* the content of a wall goes by the facets now at each edge */
+  fixup_edge_content_meths(old_a);
+  if ( valid_id(new_a) ) fixup_edge_content_meths(new_a);
+  if ( valid_id(new_e) ) fixup_edge_content_meths(new_e);
+  if ( valid_id(fe_b) )
+  { fixup_edge_content_meths(old_b);
+    fixup_edge_content_meths(new_b);
+  }
 } // end versplit()
 
 /***************************************************************************
@@ -1125,6 +1162,8 @@ int two_split(
     set_prev_facet(fe,fe);
     set_next_facet(fe_a,fe_a);
     set_prev_facet(fe_a,fe_a);
+    fixup_edge_content_meths(old_e);
+    fixup_edge_content_meths(new_e);
   }
 
   /* then the vertices, when no edge still joins the films there */
@@ -1200,14 +1239,17 @@ int two_split(
 *
 *  Purpose:  Pop vertices with non-minimal tangent cones.  Assumes
 *                all edges are at most triple edges.
+*                Counts them in vertex_pop_count.
 */
 
 int verpop_film()
 {
   int popcount = 0;
 
+  count_pops(vertex_pop_count_bit,0);
   while ( find_vertex_to_pop() )
   { popcount++;
+    count_pops(vertex_pop_count_bit,1);
   }
 
   return popcount;
@@ -1329,7 +1371,10 @@ int pop_given_vertex(vertex_id v_id)
   con_hits = v_hit_constraint_count(v_id);
   if ( con_hits ) 
     return pop_constrained_vertex(v_id);
-   
+
+  start_fe = get_vertex_first_facet(v_id);
+  if ( !valid_id(start_fe) )
+    return 0;  /* only bare edges here */
 
   /* Allocate list, with room for each facet thrice */
   maxcount = 3*web.skel[FACET].count;
@@ -1337,10 +1382,7 @@ int pop_given_vertex(vertex_id v_id)
 
   /* create unsorted list */
   count = 0;
-  start_fe = get_vertex_first_facet(v_id);
   loop_fe = start_fe;
-  if ( !valid_id(loop_fe) )
-    return 0;
   do
   { f_id = get_fe_facet(loop_fe);
     vflist[count].f_id = f_id;

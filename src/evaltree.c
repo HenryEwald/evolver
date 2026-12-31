@@ -1165,25 +1165,13 @@ static REAL eval_nodes (
          n = 0;
          if ( id_type(q_id) == EDGE )
          { n = pop_one_edge(q_id); 
-           if ( web.counts_reported & edge_pop_count_bit )
-           { web.edge_pop_count = 0; 
-             web.counts_reported &= ~edge_pop_count_bit;
-           }
-           if ( n )
-           { web.edge_pop_count += n; 
-             web.counts_changed |= edge_pop_count_bit;
-           }
+           count_pops(edge_pop_count_bit,n);
+           if ( n ) web.counts_changed |= edge_pop_count_bit;
          }
          else if ( id_type(q_id) == VERTEX )
          { n = pop_given_vertex(q_id); 
-           if ( web.counts_reported & vertex_pop_count_bit )
-           { web.vertex_pop_count = 0; 
-             web.counts_reported &= ~vertex_pop_count_bit;
-           }
-           if ( n )
-           { web.vertex_pop_count += n; 
-             web.counts_changed |= vertex_pop_count_bit;
-           }
+           count_pops(vertex_pop_count_bit,n);
+           if ( n ) web.counts_changed |= vertex_pop_count_bit;
          }
          else 
          { sprintf(errmsg,"Only vertices and edges poppable.\n");

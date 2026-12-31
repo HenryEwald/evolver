@@ -482,9 +482,195 @@ for name, earlier in (('first pop', ''), ('after a pop', film(NARROW)), ('after 
         earlier=earlier)
     add(f'FIX-612 disjoin at one end, {name}', film(FOUR, bodies=TWO, head='fixed'), both(counts(1, 1, 0), on_old(1)),
         setup='pop_disjoin on', earlier=earlier)
+def session(name, model, commands, *flags, folder=None):
+    """output of these commands on a model; ends without an error"""
+    folder = folder or work/re.sub(r'\W+', '-', name)
+    folder.mkdir(exist_ok=True)
+    (folder/'m.fe').write_text(model)
+    p = subprocess.run([exe, '-p1', *flags, 'm.fe'], input=commands + '\nq\nq\n', text=True, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, cwd=folder, env=env, timeout=10, errors='replace')
+    if p.returncode or 'ERROR' in p.stdout:
+        raise RuntimeError(f'exit code {p.returncode}: ' + ' '.join(p.stdout.split())[-300:])
+    return p.stdout.replace('Enter command: ', '\n')
+
+
+def report(name, bad):
+    results.append(not bad)
+    print(('ok   ' if not bad else 'FAIL ') + name + ''.join('\n       ' + b.strip()[:300] for b in bad[:6]), flush=True)
+
+
+COUNT = 'printf "@n %d %d %d %d %.15g\\n",edge_pop_count,vertex_pop_count,pop_count,vertex_count,total_energy'
+
+
+def counter(name, model, command, edges, vertices, prints=None):
+    """The counters after the command, also when printed inside it; a vertex is added by each step of an edge pop, and the
+    energy is up to date. prints: lines that the command must print."""
+    if only not in name:
+        return
+    try:
+        text = session(name, model, f'{COUNT}\n{{ {command}; {COUNT} }}\n{COUNT}\nrecalc\n{COUNT}\n')
+        _, inside, after, fresh = [r.split() for r in re.findall(r'^@n (.*)$', text, re.M)]
+        want = [str(n) for n in (edges, vertices, edges + vertices)]
+        bad = [f'{where}: edge, vertex and total count {got[:3]}, not {want}' for where, got in
+               (('in the command', inside), ('after it', after)) if got[:3] != want]
+        if abs(float(after[4]) - float(fresh[4])) > 1e-12:
+            bad.append(f'energy {after[4]}, after recalc {fresh[4]}')
+        bad += [f'"{line}" is not printed' for line in prints or () if not re.search(rf'^{line}\s*$', text, re.M)]
+    except (RuntimeError, ValueError, subprocess.TimeoutExpired) as e:
+        bad = [str(e)]
+    report(name, bad)
+
+
+def reload(name, model, *flags, pop='pop edges[1]'):
+    """energy, wall energy and volumes after the pop are those of a fresh load of the dump"""
+    if only not in name:
+        return
+    show = ('printf "@r energy %.12g\\n",total_energy\nforeach body bb do printf "@r volume_%d %.12g\\n",bb.id,bb.volume\n'
+            'printf "@r lengths %.12g\\n",sum(edge,on_constraint 1)')
+    folder = work/re.sub(r'\W+', '-', name)
+    try:
+        text = session(name, model, f'{show}\n{pop}\nprintf "@@pop\\n"\nrecalc\n{show}\ndump "d.fe"', *flags, folder=folder)
+        old, now = [dict(r.split() for r in re.findall(r'^@r (.*)$', t, re.M)) for t in text.split('@@pop', 1)]
+        fresh = dict(r.split() for r in re.findall(r'^@r (.*)$', session(name, (folder/'d.fe').read_text(), f'recalc\n{show}',
+                                                                        *flags, folder=folder), re.M))
+        bad = [f'{k} is {now[k]}, in a fresh load {fresh[k]}' for k in now if abs(float(now[k]) - float(fresh[k])) > 1e-9]
+        if 'popped: 0' in text or 'popped' not in text:
+            bad.append('nothing popped')
+    except (RuntimeError, ValueError, KeyError, subprocess.TimeoutExpired) as e:
+        bad = [repr(e)]
+    report(name, bad)
+
+
+def iterations(name, model, command):
+    """after iterations with autopop the counters are the sums of what each one printed, and so are the last lines"""
+    if only not in name:
+        return
+    try:
+        text = session(name, model, f'autopop on\nreset_counts\n{command}\n{COUNT}')
+        end = text.rindex('@n ')
+        passes = re.findall(r'(?:Edges popped: (\d+)\s+)?Autopopped \d+ edges, (\d+) vertices', text)
+        want = [sum(int(p[k] or 0) for p in passes) for k in (0, 1)]
+        got = [int(n) for n in text[end:].split()[1:3]]
+        bad = [] if got == want else [f'edge and vertex count {got}, not {want}']
+        if max(want) < 2:
+            bad.append(f'only {want} pops')
+        last = re.sub(r'.*Autopopped[^\n]*', '', text[:end], flags=re.S)
+        for n, what in zip(want, ('Edges', 'Vertices')):
+            if n and f'{what} popped: {n}\n' not in last:
+                bad.append(f'"{what} popped: {n}" is not printed at the end')
+    except (RuntimeError, ValueError, subprocess.TimeoutExpired) as e:
+        bad = [str(e)]
+    report(name, bad)
+
+
+def peak(process):
+    """largest memory that a process took, MB"""
+    import ctypes
+    size = ctypes.c_size_t
+
+    class Counters(ctypes.Structure):
+        _fields_ = [('cb', ctypes.c_uint32), ('faults', ctypes.c_uint32)] + [(f'n{i}', size) for i in range(8)]
+    c = Counters(cb=ctypes.sizeof(Counters))
+    if not ctypes.windll.kernel32.K32GetProcessMemoryInfo(ctypes.c_void_p(int(process._handle)), ctypes.byref(c), c.cb):
+        raise OSError('no memory information')
+    return c.n7/2**20
+
+
+def bare(name, wires=1500):
+    """popping vertices of bare edges beside a film changes nothing and takes no list of the film for each"""
+    if only not in name:
+        return
+    if sys.platform != 'win32':
+        print('skip ' + name + ' (measures memory on Windows)')
+        return
+    model = ['vertices', '1 0 0 0 fixed', '2 1 0 0 fixed', '3 0 1 0 fixed']
+    model += [f'{4 + i} {i % 50} {i // 50} {2 + i % 2} bare' for i in range(2*wires)]
+    model += ['edges', '1 1 2 fixed', '2 2 3 fixed', '3 3 1 fixed']
+    model += [f'{4 + i} {4 + 2*i} {5 + 2*i} bare' for i in range(wires)] + ['faces', '1 1 2 3', '']
+    folder = work/re.sub(r'\W+', '-', name)
+    folder.mkdir()
+    (folder/'m.fe').write_text('\n'.join(model))
+    size, bad = [], []
+    for pop in ('', f'pop vertices where id > 3 and id <= {2*wires + 3}\n'):
+        text = 'refine facets\n'*7 + pop + 'printf "@m %d %d %d\\n",facet_count,vertex_count,vertex_pop_count\nq\nq\n'
+        with open(folder/'out.txt', 'w+') as out:
+            p = subprocess.Popen([exe, '-p1', 'm.fe'], stdin=subprocess.PIPE, stdout=out, stderr=out, text=True, cwd=folder, env=env)
+            try:
+                p.communicate(text, timeout=30)
+            except subprocess.TimeoutExpired:
+                p.kill()
+                bad.append('no result in 30 s')
+            size.append(peak(p))
+            out.seek(0)
+            found = re.search(r'^.*@m (\d+) (\d+) (\d+)', out.read(), re.M)
+        if not found or int(found[1]) < 2000 or int(found[2]) < 2*wires or found[3] != '0':
+            bad.append(f'facets, vertices, pops: {found and found.groups()}')
+    if size[1] > size[0] + 5:
+        bad.append(f'{size[1]:.0f} MB, {size[0]:.0f} MB without the pop')
+    report(name, bad)
+
+
+# FIX-615, FIX-616: each pass counts what it pops
+OCTA = (root/'fe/octa.fe').read_text()
+CROSSING = 'string\nspace_dimension 2\nvertices\n1 0 0\n' + ''.join(
+    f'{i} {x} {y} fixed\n' for i, x, y in ((2, 1, 0), (3, 0, 1), (4, -1, 0), (5, 0, -1))) + 'edges\n' + ''.join(
+    f'{i} 1 {i + 1}\n' for i in (1, 2, 3, 4))
+added = [
+    (counter, ('FIX-616 o, edges only', film(NARROW), 'o', 2, 0, ('Edges popped: 2', 'Vertices popped: 0'))),
+    (counter, ('FIX-616 O', film(NARROW), 'O', 2, 0, ('Edges popped: 2',))),
+    (counter, ('FIX-616 pop edges', film(NARROW), 'pop edges', 2, 0, ('Edges popped: 2',))),
+    (counter, ('FIX-616 o, nothing to pop', film((0, 120, 240)), 'o', 0, 0, ('Edges popped: 0', 'Vertices popped: 0'))),
+    (counter, ('FIX-616 o, edges and vertices', OCTA, 'o', 6, 1, ('Edges popped: 6', 'Vertices popped: 1'))),
+    (counter, ('FIX-616 O after a targeted pop', OCTA, 'pop edges[13]; O', 6, 0, ('Edges popped: 6',))),
+    (counter, ('FIX-616 o after a targeted pop', OCTA, 'pop edges[13]; o', 6, 1, ('Edges popped: 6', 'Vertices popped: 1'))),
+    (counter, ('FIX-616 a reported count starts again', OCTA, 'O; O', 0, 0, ('Edges popped: 6', 'Edges popped: 0'))),
+    (counter, ('FIX-616 o after O', OCTA, 'O; o', 0, 1, ('Edges popped: 6', 'Vertices popped: 1'))),
+    (counter, ('FIX-615 autopop on, film', film(NARROW), 'autopop on', 2, 0, ('Number of edges popped: 2',))),
+    (counter, ('FIX-615 autopop on, octa', OCTA, 'autopop on', 6, 0, ('Number of edges popped: 6',))),
+    (counter, ('FIX-615 autopop on after a targeted pop', OCTA, 'pop edges[13]; autopop on', 6, 0)),
+    (counter, ('FIX-615 datafile, film', film(NARROW, top='autopop'), 'flush_counts', 2, 0, ('Number of edges popped: 2',))),
+    (counter, ('FIX-615 datafile, string', CROSSING.replace('string', 'string\nautopop', 1), 'flush_counts', 0, 1,
+               ('Number of vertices popped: 1',))),
+] + [(counter, (f'FIX-615 {c}, string', CROSSING, c, 0, 1, (line,))) for c, line in (
+    ('o', 'Vertices popped: 1'), ('O', 'Vertices popped: 1'), ('pop vertices', 'Vertices popped: 1'),
+    ('autopop on', 'Number of vertices popped: 1'))]
+# two pairs of triple points, close enough to meet
+PAIRS = 'string\nspace_dimension 2\nvertices\n' + ''.join(
+    f'{6*k + i} {x + 5*k} {y} {f}\n' for k in (0, 1) for i, x, y, f in ((1, -.02, 0, ''), (2, .02, 0, ''), (3, -.5, 1, 'fixed'),
+        (4, -.5, -1, 'fixed'), (5, .5, 1, 'fixed'), (6, .5, -1, 'fixed'))) + 'edges\n' + ''.join(
+    f'{5*k + i} {6*k + a} {6*k + b}\n' for k in (0, 1) for i, a, b in ((1, 1, 2), (2, 1, 3), (3, 1, 4), (4, 2, 5), (5, 2, 6)))
+added += [(iterations, ('FIX-615 autopop in iterations, string', PAIRS, 'm 0.001\ng 10')),
+          (iterations, ('FIX-615 autopop in iterations, film', OCTA, 'g 5')),
+          (bare, ('FIX-626 vertices of bare edges',))]
+# FIX-619: an edge that comes off a wall leaves the energy and the content of the wall behind
+PAID = WALLS.replace('formula: z = 0', 'formula: z = 0\nenergy:\ne1: 3 + x\ne2: 0\ne3: 0\ncontent:\nc1: 0.3*(1 + y) + z\nc2: 0\nc3: 0', 1)
+FAN = (20, 60, 100, 160)
+SPACES = 'bodies\n1 -1 2\n2 -2 3\n3 -3 4\n'
+for mode, flags in (('quantities', ('-q',)), ('built in', ())):
+    for kind, angles, regions in (('four films', FAN, SPACES), ('three films', FAN[1:], 'bodies\n1 -1 2\n2 -2 3\n'),
+                                  ('films as a Y', (60, 100), 'bodies\n1 -1 2\n'), ('films part', WIDE, 'bodies\n1 -1 2\n')):
+        for ends, free in (('free ends', ON), ('fixed ends', ON + ' fixed')):
+            added.append((reload, (f'FIX-619 {mode}, {kind}, {ends}', film(angles, head=free, tail=free, edge=ON, top=PAID,
+                                                                         bodies=regions), *flags)))
+    added.append((reload, (f'FIX-619 {mode}, facets on a second wall', film(NARROW, head='constraints 1 4', tail='constraints 1 4',
+        edge='constraints 1 4', top=PAID.replace('constraint 4 nonwall\nformula: z = 0', 'constraint 4 nonwall\nformula: z = 0\n'
+        'energy:\ne1: 7\ne2: 0\ne3: 0'), facets=ALL4), *flags)))
+RAIL = """boundary 1 parameters 1
+x1: p1
+x2: 0
+x3: 0
+energy:
+e1: 3
+e2: 0
+e3: 0
+"""
+for mode, flags in (('quantities', ('-q',)), ('built in', ())):
+    model = film(FAN, edge='boundary 1', top=RAIL, bodies=SPACES)
+    model = model.replace('\n1 0 0 0 ', '\n1 0 boundary 1').replace('\n2 1 0 0 ', '\n2 1 boundary 1')
+    added.append((reload, (f'FIX-619 {mode}, boundary', model, *flags)))
 try:
     with ThreadPoolExecutor(8) as pool:
-        for j in [pool.submit(case, *a, **k) for a, k in cases]:
+        for j in [pool.submit(case, *a, **k) for a, k in cases] + [pool.submit(f, *a) for f, a in added]:
             j.result()
 finally:
     shutil.rmtree(work, ignore_errors=True)
