@@ -941,11 +941,11 @@ int two_split(
       break;
     }
   
-    /* find next wall edge forward */
+    /* find next wall edge forward; fe_aaa and fe_aa start at the vertex */
     fe_aaa = inverse_id(fe_a);
     do 
     { 
-      fe_aa = inverse_id(get_next_edge(fe_aaa));
+      fe_aa = inverse_id(get_prev_edge(fe_aaa));
       fe_aaa = get_next_facet(fe_aa);
       if ( !equal_id(fe_aa,get_next_facet(fe_aaa))  )
       { /* run into valence more than 2, can't split head */
@@ -973,6 +973,7 @@ int two_split(
       else if ( aa_degfree != 3 )
       { /* end of the line  */
         stopflag = 1;
+        headsplitflag = 0; /* edge cannot leave its place */
       }
       
     } while ( aa_degfree == 3 );
@@ -997,10 +998,10 @@ int two_split(
       break;
     }
   
-    /* find next wall edge forward */
+    /* find next wall edge forward; fe_aaa and fe_aa start at the vertex */
     fe_aaa = inverse_id(fe_a);
     do 
-    { fe_aa = inverse_id(get_next_edge(fe_aaa));
+    { fe_aa = inverse_id(get_prev_edge(fe_aaa));
       fe_aaa = get_next_facet(fe_aa);
       if ( !equal_id(fe_aa,get_next_facet(fe_aaa))  )
       { /* run into valence more than 2, can't split tail */
@@ -1028,6 +1029,7 @@ int two_split(
       else if ( aa_degfree != 3 )
       { /* end of the line  */
         stopflag = 1;
+        tailsplitflag = 0; /* edge cannot leave its place */
       }
       
     } while ( aa_degfree == 3 );
