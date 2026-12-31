@@ -441,6 +441,7 @@ extern void wulff_method_init (QINT,struct method_instance*);
 extern REAL facet_wulff_value(QINFO);
 extern REAL facet_wulff_grad(QINFO);
 
+extern void klein_init(int,struct method_instance*);
 extern REAL klein_length_method(QINFO);
 extern REAL klein_length_method_grad(QINFO);
 

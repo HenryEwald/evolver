@@ -124,6 +124,9 @@ void edge_force_l(edge_id e_id)
   { if ( klein_metric_flag )
     { len = klein_length(x[0],x[1]);
       klein_length_grad(x[0],x[1],forces[0],forces[1]);
+      for ( i = 0 ; i < 2 ; i++ )
+        for ( j = 0 ; j < SDIM ; j++ )
+          forces[i][j] *= density;
     }
     else
     { len = simplex_energy_metric(v,x);

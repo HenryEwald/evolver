@@ -108,6 +108,8 @@ void linear_to_lagrange(int l_order)
   facetedge_id fe;
   vertex_id *v;
 
+  klein_model_check(0);
+
   if ( web.skel[VERTEX].count > 0 )
     if ( !everything_quantities_flag )
     {  if ( auto_convert_flag ) convert_to_quantities(); else
@@ -694,6 +696,8 @@ void linear_to_quad()
   edge_id e_id;
         
   if ( web.modeltype == QUADRATIC ) return;
+
+  klein_model_check(0);
 
   if ( square_curvature_flag )
       kb_error(1827,"Cannot do square curvature in quadratic model.\n",

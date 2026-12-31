@@ -922,7 +922,9 @@ quantity mel energy method metric_edge_length global
 <a href="#quantity top">Named method.</a>
 Description:  Edge length in Klein hyperbolic plane model. Does not
 depend on <a href="datafile.htm#klein_metric">klein_metric</a>
-being declared.  Vertices should be inside unit sphere.
+being declared.  Every vertex must be inside the unit sphere; others give
+error 2087.  The length is that of the geodesic between the endpoints, so a
+change to the quadratic or Lagrange model is refused (error 5908).
 Element: edge.
 Parameters: none.
 Models: linear.
@@ -1356,7 +1358,8 @@ Description:  Facet area in Klein hyperbolic 3D space model.
 Does not
 depend on <a href="datafile.htm#klein_metric">klein_metric</a>
 being declared in the datafile.
-Vertices should be inside the unit sphere.
+Every vertex must be inside the unit sphere; others give error 2087.
+A change to the quadratic or Lagrange model is refused (error 5908).
 Element: facet.
 Parameters: none.
 Models: linear.

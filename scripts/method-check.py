@@ -12,7 +12,7 @@ The tests, each run for every model to which it applies:
   reload    a dump gives the same values in a new process and after another model
   threads   -p1, -p2 and -p8 print the same digits
   passes    the force pass alone gives the values of the value pass
-  derivatives  (models with an exact energy) forces and Hessian equal those of a 60-digit reference
+  derivatives  (models with an exact energy) forces and Hessian equal those of an 80-digit reference
   newton    (models that ask for it) the command hessian converges quadratically from a displaced point
   multiplier  (models that ask for it) as a fixed quantity, its Hessian is minus the Lagrange multiplier times that as an energy
 Differences are taken at two step sizes. The report gives the errors e1 and e2 at the two steps and their ratio:
@@ -860,6 +860,76 @@ MODELS += [
       for c, x in values.items()],
 ]
 
+
+
+def klein_length(head, tail):
+    a, b, ab = (1 - dot(x, y) for x, y in ((head, head), (tail, tail), (head, tail)))
+    x = ((ab*ab - a*b)/(a*b)).sqrt()
+    return (x + (1 + x*x).sqrt()).ln()
+
+
+def klein(name, vertices, fix, metric=True, edges=((1, 2),), tension=None, **rest):
+    """A string in the Klein disk or ball, with KLEIN_METRIC and tensions, or with the named method. tension None: each
+    edge has energy 1, so that relative errors of short lengths are seen."""
+    with localcontext() as c:
+        c.prec = 60
+        at = [tuple(map(Decimal, map(float, v))) for v in vertices]
+        weights = [1]*len(edges) if 'error' in rest else [Decimal(float(tension or 1/klein_length(at[a - 1], at[b - 1]))) for a, b in edges]
+
+        def energy(v):
+            return sum((w*klein_length(v[a - 1], v[b - 1]) for w, (a, b) in zip(weights, edges)), Decimal(0))
+        if 'error' not in rest:
+            rest.update(energy=energy, exact={'E': float(energy(at))})
+    decl, head, text = '', 'string\nklein_metric\n', [f'tension {float(w)!r}' for w in weights]
+    if not metric:
+        decl, head, text = '\n'.join(f'quantity k{i} energy modulus {float(w)!r} method klein_length' for i, w in enumerate(weights)), 'string\n', \
+            [f'tension 0 k{i}' for i in range(len(edges))]
+    rest['head'] = head + rest.pop('after', '')
+    return Model(f'klein-{name}-{"metric" if metric else "named"}', Geometry(vertices, edges=edges, edge_text=text), decl, 16, fix=fix,
+                 shift=None, axis=rest.pop('axis', None), skip=('hessian', *(('modulus',) if metric else ()), *rest.pop('skip', ())), start=rest.pop('start', () if 'error' in rest else ('metric_conversion off',)), **rest)
+
+
+def klein_edges():
+    """Points at hyperbolic distance about 1e-12 to 10 from a base point, in directions along and across the radius"""
+    out = []
+    for place, base in (('centre', (0.0, 0.0)), ('inside', (0.3, -0.2)), ('outer', (0.6*0.9999, 0.8*0.9999)), ('edge', (0.6 - 6e-11, 0.8 - 8e-11))):
+        r = math.hypot(*base)
+        u = (base[0]/r, base[1]/r) if r else (1.0, 0.0)
+        room = 1 - r*r
+        for way in ('radial', 'across', 'oblique'):
+            for size in ('1e-12', '1e-9', '1e-6', '1e-3', '0.1', '1', '10'):
+                t = math.tanh(float(size))
+                if way == 'radial':   # inwards: room for a length of 10
+                    step = (-u[0]*t*room/(1 - r*t), -u[1]*t*room/(1 - r*t))
+                elif way == 'across':
+                    step = (-u[1]*t*math.sqrt(room), u[0]*t*math.sqrt(room))
+                else:
+                    if place != 'inside':
+                        continue
+                    step = (0.6*t, 0.7*t) if t < 0.9 else (0.6*0.9*t, 0.7*0.9*t)
+                end = (base[0] + step[0], base[1] + step[1])
+                if end != base and 1 - dot(end, end) > 1e-14:   # rounding can move others out of the disk
+                    out.append((f'{place}-{way}-{size}', [base, end]))
+    return out
+
+
+KLEIN_PATH = [(0.1, 0.2), (0.6, -0.3), (-0.5, -0.7)]
+KLEIN_BALL = [(0.1, 0.2, 0.3), (0.6, -0.3, -0.1), (-0.5, -0.4, 0.6)]
+KLEIN_FACET = Geometry(KLEIN_BALL, [(1, 2, 3)], face_text='')
+MODELS += [
+    *[klein(name, v, 562, metric, skip=[t for t in ALL if t not in ('value', 'derivatives', 'convert')]) for name, v in klein_edges() for metric in (True, False)],
+    *[klein(name, v, 560, metric, ((1, 2), (2, 3)), tension, axis=axis) for metric in (True, False) for tension in (1, 3)
+      for name, v, axis in ((f'path{tension}', KLEIN_PATH, None), (f'ball{tension}', KLEIN_BALL, (1, 2, 3)))],
+    klein('ledger-560', [(0, 0), (0.5, 0)], 560, tension=3),
+    klein('ledger-562', [(0, 0), (2.0**-30, 0)], 562, skip=['force']),
+    *[klein(f'outside-{name}', v, 561, metric, error='2087') for metric in (True, False) for name, v in (
+        ('both', [(2, 0), (-2, 0)]), ('one', [(2, 0), (0, 0)]), ('other', [(0, 0), (0, -1.5)]), ('circle', [(1, 0), (0, 0)]), ('near', [(2, 0), (2, 0.1)]))],
+    *[klein(f'order-{start.replace(" ", "-")}', KLEIN_PATH, 563, metric, error='5908', start=(start,)) for metric in (True, False) for start in ('quadratic', 'lagrange 1', 'lagrange 3', 'M 2')],
+    *[klein(f'load-{order.replace(" ", "-")}', KLEIN_PATH, 563, metric, ((1, 3, 2),), error='5908', after=order + '\n') for metric, order in ((True, 'quadratic'), (False, 'quadratic'), (True, 'lagrange_order 2'))],   # a named one crashes with order 2 (FIX-713),
+    *[Model(f'klein-facet-{start}-{len(decl)}', KLEIN_FACET, decl, 16, fix=563, head=head, start=(start,), error='5908')
+      for start in ('quadratic', 'lagrange 2') for decl, head in (('', 'klein_metric\n'), ('quantity area_q info_only method klein_area global', ''))],
+]
+
 # A model that sets much of the state, loaded before a dump of another model.
 OTHER = ('space_dimension 3\ngravity_constant 5\nparameter knot_power = 3\n'
          'method_instance part method facet_area global modulus 4\nquantity len energy modulus 9 method part\n'
@@ -1154,10 +1224,10 @@ def test_multiplier(r):
 
 
 def test_derivatives(r):
-    """Differences with a step of 1e-14 in 60 digits have an error of about 1e-28."""
+    """The step is far below the length of the shortest edges, 1e-14."""
     with localcontext() as c:
-        c.prec = 60
-        h = Decimal('1e-14')
+        c.prec = 80
+        h = Decimal('1e-26')
         start = [tuple(map(Decimal, v)) for v in r.model.geometry.vertices]
         keys = [(v, k) for v in range(len(start)) for k in range(r.model.dim)]
         seen = {}

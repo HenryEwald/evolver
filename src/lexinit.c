@@ -1706,6 +1706,8 @@ define_exit:
              
   if ( parse_errors ) return;
 
+  klein_model_check(1);
+
   datafile_flag = 1;  /* got zeroed by pop_commandfd; need to read x1 */
   if ( option_q || everything_quantities_flag )
      convert_to_quantities();

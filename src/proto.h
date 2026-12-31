@@ -621,6 +621,7 @@ void klein_area_grad (REAL **,REAL**);
 REAL klein_area (REAL**);
 void klein_length_grad (REAL*,REAL*,REAL*,REAL*);
 REAL klein_length (REAL*,REAL*);
+void klein_model_check (int);
 void  geomview_start(void);
 void  geomview_facet (struct graphdata *, facet_id);
 void  geomview_edge (struct graphdata *, edge_id);

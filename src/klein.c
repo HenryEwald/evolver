@@ -10,67 +10,125 @@
 
 #include "include.h"
 
-#undef SQR
-#define SQR(a) ((a)*(a))
-
-REAL coshKleinLength (REAL*,REAL*);
+/* Splits a number into two halves whose products are exact. */
+#ifdef FLOAT128
+#define SPLITTER 144115188075855873.0Q
+#elif defined(LONGDOUBLE)
+#define SPLITTER 4294967297.0L
+#else
+#define SPLITTER 134217729.0
+#endif
 
 /*****************************************************************
-* This function takes the inverse hyperbolic cosine of a number
-* who's value is greater than or equal to one and returns the
-* positive answer.  Included here since some libraries don't
-* have it or long double version.
+* Adds a*b to sum[0]+sum[1] with about twice the working precision.
 */
+static void add_product(REAL a, REAL b, REAL *sum)
+{ REAL t,ah,al,bh,bl,p,s,part;
 
-REAL kb_acosh(REAL value /* the value who's acosh is being taken */)
-{
-  if(value>=1)
-     return(log(value + sqrt(SQR(value) - 1)));
-  else
-     return(0);
-} // end kb_acosh()
+  t = SPLITTER*a; ah = t - (t - a); al = a - ah;
+  t = SPLITTER*b; bh = t - (t - b); bl = b - bh;
+  p = a*b;
+  s = sum[0] + p;
+  part = s - sum[0];
+  sum[1] += (sum[0] - (s - part)) + (p - part);
+  sum[1] += ((ah*bh - p) + ah*bl + al*bh) + al*bl;
+  sum[0] = s;
+} // end add_product()
+
+/*****************************************************************
+* 1 - |x|^2, to all digits also near the unit sphere. Every point of
+* the Klein model must be inside the sphere, so others are an error.
+*/
+static REAL klein_factor(REAL *x)
+{ int i;
+  REAL sum[2];
+
+  sum[0] = 1.0; sum[1] = 0.0;
+  for ( i = 0 ; i < SDIM ; i++ )
+    add_product(-x[i],x[i],sum);
+  sum[0] += sum[1];
+  if ( !(sum[0] > 0.0) )  /* also for NaN */
+     kb_error(2087,"Points outside unit disk in Klein model.\n",RECOVERABLE);
+  return sum[0];
+} // end klein_factor()
+
+/*****************************************************************
+* x.(y-x), to all digits
+*/
+static REAL klein_slope(REAL *x, REAL *y)
+{ int i;
+  REAL sum[2];
+
+  sum[0] = sum[1] = 0.0;
+  for ( i = 0 ; i < SDIM ; i++ )
+  { add_product(x[i],y[i],sum);
+    add_product(-x[i],x[i],sum);
+  }
+  return sum[0] + sum[1];
+} // end klein_slope()
 
 /****************************************************************
 * This function finds the hyperbolic cosine of an edge in the Klein
-* model of the hyperbolic plane. It is used to calculate edge
-* lengths and angles in the model.
+* model of the hyperbolic plane. It is used to calculate angles
+* in the model.
 */
 REAL coshKleinLength(
   REAL *head,     /* coordinates of edge */
   REAL *tail
 )
 {
-  REAL num;     /* numerator and den0minator of returned value */
-  REAL den;
-  REAL temp;
-  REAL retval;
+  REAL retval = (1 - SDIM_dot(head,tail))
+                  /sqrt(klein_factor(head)*klein_factor(tail));
 
-  num = 1 - SDIM_dot(head,tail);
-  den = 1 - SDIM_dot(head,head);
-  temp = 1 - SDIM_dot(tail,tail);
-  if((den*=temp)>0)
-  { den = sqrt(den);
-     retval = num/den;
-  }
-  else
-     retval = 0.0;
-
-  if ( retval < 1.0 )
-     kb_error(2087,"Points outside unit disk in Klein model.\n",RECOVERABLE);
-  return(retval);
+  return retval < 1.0 ? 1.0 : retval;  /* less only by rounding */
 } // end coshKleinLength()
 
 /***********************************************************************
 * This function finds the length of an edge in the klein model of
-* hyperbolic space.
+* hyperbolic space, and adds its gradient if grads are given.
+* With s = head-tail, a = 1-|head|^2 and b = 1-|tail|^2,
+*    sinh(length)^2 = (b*|s|^2 + (tail.s)^2)/(a*b)
+* has only positive terms, so short edges keep all their digits.
 */
+static REAL klein_length_all(
+  REAL *head,      /* coordinates of edge */
+  REAL *tail,
+  REAL *head_grad, /* gradients to add to, or NULL */
+  REAL *tail_grad,
+  REAL coeff       /* of the gradients */
+)
+{ int i;
+  REAL side[MAXCOORD];
+  REAL a = klein_factor(head);
+  REAL b = klein_factor(tail);
+  REAL ts = klein_slope(tail,head);
+  REAL root;
+
+  for ( i = 0 ; i < SDIM ; i++ )
+    side[i] = head[i] - tail[i];
+  root = sqrt(b*SDIM_dot(side,side) + ts*ts);
+
+  if ( head_grad )
+  { if ( root == 0.0 )
+      kb_error(3107,"Zero length edge in Klein model.\n",WARNING);
+    else
+    { REAL hs = -klein_slope(head,tail);
+      for ( i = 0 ; i < SDIM ; i++ )
+      { head_grad[i] += coeff*(side[i] + hs*head[i]/a)/root;
+        tail_grad[i] -= coeff*(side[i] + ts*tail[i]/b)/root;
+      }
+    }
+  }
+  return real_asinh(root/sqrt(a*b));
+} // end klein_length_all()
+
 REAL klein_length(
   REAL *head,      /* coordinates of edge */
   REAL *tail
 )
 {
-  return(kb_acosh(coshKleinLength(head, tail)));
-}
+  return klein_length_all(head,tail,NULL,NULL,0.0);
+} // end klein_length()
 
 /**********************************************************************
 * This function finds the contribution to the gradient of the edge with
@@ -84,25 +142,40 @@ void klein_length_grad(
   REAL *tail_grad  /* gradients of head and tail */
 )
 {
-  int i;
-  REAL aa,bb,ab,den,disc;
-  aa = 1 - SDIM_dot(head,head);
-  bb = 1 - SDIM_dot(tail,tail);
-  ab = 1 - SDIM_dot(head,tail);
-  disc = ab*ab - aa*bb;
-  if ( disc == 0.0 ) 
-  { kb_error(3107,"Vertices outside Klein disk, or zero length edge.\n",
-         WARNING); return;
-  }
-  if ( disc < 0.0 ) 
-  { kb_error(1664,"Vertices outside Klein disk.\n",WARNING); return; }
-
-  den = sqrt(disc);
-  for ( i = 0 ; i < SDIM ; i++ )
-  { head_grad[i] -= (ab*head[i]/aa- tail[i])/den;
-    tail_grad[i] -= (ab*tail[i]/bb - head[i])/den;
-  }
+  klein_length_all(head,tail,head_grad,tail_grad,-1.0);
 } // end klein_length_grad()
+
+/***********************************************************************
+* The Klein lengths and areas are those of geodesic edges and facets
+* between the vertices, so they are only for the linear model.
+*/
+void klein_init(int mode, struct method_instance *mi)
+{
+  if ( web.modeltype != LINEAR )
+    kb_error(5907,"klein_length and klein_area methods only for LINEAR model.\n",
+        RECOVERABLE);
+} // end klein_init()
+
+/***********************************************************************
+* To be called before a change to another model, while the surface is
+* still as it was, and after loading (with loaded nonzero).
+*/
+void klein_model_check(int loaded)
+{ int k;
+  int found = klein_metric_flag;
+
+  if ( loaded && web.modeltype == LINEAR ) return;
+  for ( k = LOW_INST ; k < meth_inst_count && !found ; k++ )
+  { struct method_instance *mi = METH_INSTANCE(k);
+    if ( !(mi->flags & Q_DELETED) && 
+          (basic_gen_methods[mi->gen_method].init == klein_init) )
+      found = 1;
+  }
+  if ( found )
+    kb_error(5908,
+"KLEIN_METRIC, klein_length and klein_area are only for the LINEAR model.\n",
+        RECOVERABLE);
+} // end klein_model_check()
 
 /***********************************************************************
 * This function finds the area of a triangle in the klein model of the
@@ -197,17 +270,23 @@ REAL **force       /* the gradients */
 **************************************************************************/
 
 /***********************************************************************
+* The default quantity includes the density of the edge.
+*/
+static REAL klein_edge_factor(struct qinfo *e_info)
+{
+  if ( everything_quantities_flag  && 
+      (METH_INSTANCE(e_info->method)->quants[0] == default_area_quant_num) )
+     return get_edge_density(e_info->id);
+  return 1.0;
+} // end klein_edge_factor()
+
+/***********************************************************************
 * This function finds the length of an edge in the klein model of
 * hyperbolic space.
 */
 REAL klein_length_method(struct qinfo *e_info)
-{ REAL area;
-  area = kb_acosh(coshKleinLength(e_info->x[1], e_info->x[0]));
-  if ( everything_quantities_flag  && 
-      (METH_INSTANCE(e_info->method)->quants[0] == default_area_quant_num) )
-     area *= get_edge_density(e_info->id);
-
-  return(area);
+{
+  return klein_edge_factor(e_info)*klein_length(e_info->x[1],e_info->x[0]);
 } // end klein_length_method()
 
 /**********************************************************************
@@ -215,35 +294,10 @@ REAL klein_length_method(struct qinfo *e_info)
 * endpoints tail and head at those endpoints.
 */
 REAL klein_length_method_grad(struct qinfo *e_info)
-{
-  int i;
-  REAL aa,bb,ab,den,disc;
-  REAL *head = e_info->x[1];
-  REAL *tail = e_info->x[0];
-  REAL fudge;
-  if ( everything_quantities_flag  && 
-      (METH_INSTANCE(e_info->method)->quants[0] == default_area_quant_num) )
-     fudge = get_edge_density(e_info->id);
-  else fudge = 1.0;
+{ REAL fudge = klein_edge_factor(e_info);
 
-
-  aa = 1 - SDIM_dot(head,head);
-  bb = 1 - SDIM_dot(tail,tail);
-  ab = 1 - SDIM_dot(head,tail);
-  disc = ab*ab - aa*bb;
-  if ( disc == 0.0 ) 
-  { kb_error(3359,"Vertices outside Klein disk, or zero length edge.\n",
-         WARNING); return 0.0;
-  }
-  if ( disc < 0.0 ) 
-  { kb_error(1665,"Vertices outside Klein disk.\n",WARNING); return 0.0; }
-
-  den = sqrt(disc);
-  for ( i = 0 ; i < SDIM ; i++ )
-  { e_info->grad[1][i] += fudge*(ab*head[i]/aa - tail[i])/den;
-    e_info->grad[0][i] += fudge*(ab*tail[i]/bb - head[i])/den;
-  }
-  return(fudge*kb_acosh(coshKleinLength(head, tail)));
+  return fudge*klein_length_all(e_info->x[1],e_info->x[0],
+                  e_info->grad[1],e_info->grad[0],fudge);
 } // end klein_length_method_grad()
 
 /***********************************************************************
