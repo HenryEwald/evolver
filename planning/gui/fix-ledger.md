@@ -6506,7 +6506,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 61)
 - Triage: calc_energy() evaluates Q_ENERGY quantities only (src/calcforc.c); Q runs calc_content(Q_INFO|Q_ENERGY|Q_FIXED) (src/command.c). Not checked: what the Inspector says about the value after Recalculate.
 - Recorded: Class "engine"; Origin "D-297 Task 61"
-- Status: Reproduced
+- Fixed: the quantity was already marked stale, but its value stayed old; the recalc command now also computes info_only quantities, and changes of a modulus, volconst, variable, attribute or function mark values as old (D-304)
+- Status: Verified | (0a09d437, [checks](validation/open-issues/current-values/checks.txt))
 
 ### FIX-507: a design does not generate when its own text uses a name of the generated text
 
@@ -6949,7 +6950,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 31)
 - Triage: `iterate()` calls `calc_content` only for fixed volumes or an ambient pressure, and does not clear `web.vol_flag`, which `src/bridge.c` publishes as `volumes_current`.
 - Recorded: Class "product"; Origin "Engine state, Model panel and Inspector"
-- Status: open
+- Fixed: a body volume is current only if a pass computed it after the last change (D-304); after a run without a target `volumes_current` is false and the body has `stale` true, and recalc or v makes it current
+- Status: Verified | (0a09d437, [checks](validation/open-issues/current-values/checks.txt))
 
 ### FIX-484: The Stability panel is wider than its dock
 

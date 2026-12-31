@@ -6890,3 +6890,21 @@ As built (2026-12-30):
 - The program start reads no tutorial. The first opening of Learn takes 145 ms and a search key at most 10 ms.
 - Limits: `cad` needs the optional CAD import component, and `agent` and `research` need an agent client for some steps.
   Class tools (assign a topic, export results) stay for later.
+
+## D-304 - When a published value is current (2026-12-31)
+
+One rule for body volumes, named quantities and method instances (FIX-485, FIX-506): a value is current only if a pass
+computed it after the last change that can affect it. Otherwise it is published as stale.
+
+- `value_current()` in `src/query.c` is the rule. It compares the `global_timestamp` of the pass with the clock.
+- These changes raise the clock: the surface; a modulus or volconst; a variable, element attribute or function that a
+  method instance or a constraint or boundary integrand reads; and any change that would recalculate while `autorecalc` is off.
+- Redrawing raises the clock for the graphics only, so it makes no value old.
+- `volumes_current` is true if no body is stale. `values_stale` is true if a body or a fixed, energy or info_only
+  quantity is stale. Bodies have a new optional field `stale`. Protocol v1 is otherwise unchanged.
+- A snapshot never computes anything. After a run, an info_only quantity and the volume of a body without a target are
+  therefore stale until something asks for them.
+- The command `recalc` also computes info_only quantities, so the Inspector's Recalculate makes everything current.
+  The automatic recalculation does not, because these quantities can be slow.
+- The rule may call a right value old (a new modulus makes all values old), never the reverse, except for attributes that
+  a method reads by a fixed name and not through its formula.
