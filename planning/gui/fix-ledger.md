@@ -8947,8 +8947,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/yexparse.c:1043-1053, src/evaltree.c:1177-1187,3012-3033, src/model.c:348-358, src/skeleton.c:475-493, src/skeleton.h:137-144,534-537, src/popfilm.c:1272-1284, src/storage.c:568-595,605-614, doc/elements.htm:617-624
 - Workaround: Exclude `mid_facet` vertices from pop selections. Prefer targeted pops on linear meshes.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: On the baseline a cubic film of two triangles went from 16 to 14 vertices and its dump did not load. `pop` refuses the simplex model (ERROR 2432), so only films were affected. `pop_given_vertex()` leaves a point alone that a facet lists. A vertex on nothing is still dissolved.
+- Status: Verified | (40eabcf8, [checks](validation/open-issues/lagrange/checks.txt))
 
 ### FIX-626: Popping vertices with only bare edges retains a full facet work list per vertex
 
@@ -8980,8 +8981,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/model.c:123-145,252-253,2294-2342,2393-2424, src/storage.c:499-520, src/skeleton.c:475-493,1588-1597,1805-1828
 - Workaround: Explicitly assign and project the intended common constraints on new control points after a change of order.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: On the baseline no new point had a constraint of its corners. Now a new point gets the constraints that all contributing corners have, and those of every facet and edge it is on. It is projected once, when all are known. The edge pass could not run at all (ERROR 1369, facets half converted), and a second change to a higher order overran the quantity work space; both are mended.
+- Status: Verified | (40eabcf8, [checks](validation/open-issues/lagrange/checks.txt))
 
 ### FIX-628: The first simplex facet visited can decide whether a shared control point is fixed
 
@@ -8996,8 +8998,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/model.c:2155-2201,2294-2342,2393-2424, src/skeleton.c:475-493, src/storage.c:499-507
 - Workaround: Inspect and explicitly fix control points on fixed simplex facets after changing order.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline in both facet orders
+- Resolution: A shared point is fixed if one of its facets or edges is, or if all contributing corners are. The second rule is that of refining ("common attributes", doc/model.htm); the old code had it, but always assigned 0.
+- Status: Verified | (40eabcf8, [checks](validation/open-issues/lagrange/checks.txt))
 
 ### FIX-629: The method catalog and the g_symmetric check do not follow the engine speed work
 
@@ -9363,4 +9366,68 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: delete short edges and small facets by hand, with autopop off
 - Session: Claude Code, 2026-12-31 (open issues relay, task 10)
 - Triage: reproduced on both builds; the missing check is the likely cause, not yet proven
+- Status: Reported
+
+### FIX-711: `dissolve vertices` deletes every vertex of a simplex model
+
+- Date: 2026-12-31
+- Build: 40eabcf8, and the baseline
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: a linear simplex model of two triangles and one free vertex; `dissolve vertices`, also after `r`
+- Observed: "Vertices dissolved: 5" (10 after `r`). No vertex is left, and the facets still list them.
+- Expected: only the free vertex is dissolved.
+- Evidence: src/modify.c, dissolve_vertex(): it reads the vertex-facet link, which make_vfacet_lists() fills only when get_vertex_first_facet() is called; [checks](validation/open-issues/lagrange/checks.txt)
+- Workaround: do not use `dissolve vertices` in the simplex model
+- Session: Claude Code, 2026-12-31 (open issues relay, task 11)
+- Triage: reproduced on both builds; the unfilled link is the likely cause, not yet proven
+- Status: Reported
+
+### FIX-712: A change of order after loading a simplex Lagrange dump leaves the old control points
+
+- Date: 2026-12-31
+- Build: 40eabcf8, and the baseline
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: two triangles, `lagrange 2`, `dump`; load the dump, `lagrange 3` or `lagrange 1`
+- Observed: 22 vertices after `lagrange 3` where the session without a reload has 17, and 10 after `lagrange 1` where it has 5. The five old midpoints stay as vertices on nothing. On the baseline `lagrange 3` crashed here.
+- Expected: the same vertices as without the reload.
+- Evidence: src/lexinit.c:3274: Q_MIDFACET is set in the soap film model only, so `mid_facet` is 0 after the load; src/model.c, end of simplex_lagrange_to_lagrange(); [checks](validation/open-issues/lagrange/checks.txt)
+- Workaround: change the order before the dump, or delete the old points by hand
+- Session: Claude Code, 2026-12-31 (open issues relay, task 11)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-713: A Lagrange dump of a string in the plane crashes on load
+
+- Date: 2026-12-31
+- Build: 40eabcf8, and the baseline
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: three edges in `space_dimension 2`, `lagrange 2`, `dump`; load the dump
+- Observed: the CLI ends with a segmentation fault. AddressSanitizer: heap-buffer-overflow in matcopy(), called by resize() from recalc() in linear_to_lagrange(), while initialize() reads `lagrange_order`.
+- Expected: the dump loads with the same length.
+- Evidence: src/lexinit.c:990, src/model.c (linear_to_lagrange), src/grapher.c:797, src/matrix.c:55; [checks](validation/open-issues/lagrange/checks.txt)
+- Workaround: dump the linear model and change the order after the load
+- Session: Claude Code, 2026-12-31 (open issues relay, task 11)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-714: `C` reports interior Lagrange control points of a film as vertices without edges
+
+- Date: 2026-12-31
+- Build: 40eabcf8, and the baseline
+- Kind: broken
+- Class: stale-expectation
+- Origin: existing
+- Tried: two triangles as a soap film, `lagrange 3`, `C`
+- Observed: "Vertex 5 has no edges." and the same for vertex 6, the interior points of the two facets.
+- Expected: control points that a facet lists are not reported.
+- Evidence: src/check.c:425; [checks](validation/open-issues/lagrange/checks.txt)
+- Workaround: ignore the lines for vertices with `mid_facet`
+- Session: Claude Code, 2026-12-31 (open issues relay, task 11)
+- Triage: reproduced on both builds
 - Status: Reported
