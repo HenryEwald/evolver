@@ -102,7 +102,7 @@ int vertex_degfree(vertex_id v_id)
       degfree = vbdry->pcount;
   }
   else if ( vattr & CONSTRAINT )
-  { vmap = get_e_constraint_map(v_id);
+  { vmap = get_v_constraint_map(v_id);
     for ( i = 1; i <= (int)vmap[0] ; i++ )
      if (!((get_constraint(vmap[i])->attr)&(NONPOSITIVE|NONNEGATIVE|NONWALL)))
       degfree--;
