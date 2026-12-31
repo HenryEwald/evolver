@@ -1,0 +1,32 @@
+Task 18: FIX-632, 633, 637, 639, 640. Engine sources at 693ba8b3, 2026-12-31. "Baseline" is build-baseline/evolver.exe.
+
+py -3 scripts/method-check.py <evolver> [--only 12]
+Group 12 has 125 models: scalar, vector and general integrals on edges and facets, with a vertex attribute and with mixed
+position and tangent (normal) terms; linear, quadratic, lagrange 1 and lagrange 2; "orientation -1" and +1 for each.
+Forces against differences of the energy, Hessian against differences of the force, exact values, dump, threads, moduli.
+new: 172 models (all groups), 0 fail.
+baseline, --only 12: 22 of 125 fail.
+
+FIX-632, attribute equal to x on the edge (0,0,0) to (1,0,0), integral of x*tracer, 1/3 is right:
+  linear, baseline 1/6 in edge_scalar_integral, edge_vector_integral and edge_general_integral | new 1/3
+  quadratic, lagrange 1, lagrange 2: 1/3 before and after. Facets, exact 5/24: right before and after, all four models.
+  Callers of interp_edge_attribute(): eval(), eval_all(), eval_second(). The methods for linear edges take their points from
+  gauss1poly (tail to head); the Lagrange methods take points, weights and attributes from gauss_lagrange, which runs the
+  other way but agrees with itself. So the table is unchanged, and only the linear case reads gauss1poly.
+FIX-633, "orientation -1": length, tracer and mixed integrands had the wrong force and Hessian in all four models | new right.
+FIX-637: x4*x7 in 4D was accepted | new: ERROR 5904, "facet_general_integral method only for 3D space; use
+  facet_general_hi_d_integral in higher dimensions." A normal vector exists only in 3D, so the case is refused.
+  Two dimensions are refused too (the normal had no meaning there).
+FIX-639: the declaration in doc/quants.htm, copied into fe/cube.fe, gives fvint = 1. Manual and help text say 3D now.
+FIX-640: the code is kept and the manual corrected. The comment of the method in src/method3.c said "facetwise square of
+  2-form", and value and gradient both square the integral. Checked in 4D: x1-x2 gives 0, the constant 3 on area 1/2 gives
+  2.25, forces agree with differences, both orientations give the same energy.
+
+Other checks on the new build: dump 66, integrand 145, manualindex 11, smoke, threaded-hessian, test_real_engine: pass.
+GUI routes (GUI not rebuilt, new engine): quantity-tools 161/161, second-order 344/344. ide-port-integrands 25/26: the
+failing check is FIX-720; its probe ep.fe gives the same digits with the CLI before this task and the new one.
+
+New entry FIX-721, on both builds: constraint integrands and metrics read a vertex attribute at one point only.
+Triangle (0,0,0) (1,0,0) (0,1,0) with tracer 0 1 0, integral_order_1d 3, edge 1 on "constraint 1 formula: y",
+energy e1: tracer: total_energy 0.788675 (baseline 0.211325), after convert_to_quantities 0.5, which is right.
+conformal_metric 1 + tracer: 0.5, after convert_to_quantities 0.666667.

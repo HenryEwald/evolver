@@ -9066,8 +9066,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:517-532, src/quantity.c:3200-3205,3314-3320,3720-3732, src/evaltree.c:2593-2597, src/storage.c:1681-1701, src/inline.h:192-208, src/model.c:993-1006,1853-1869,1937-1946,2040-2069
 - Workaround: For this coordinate-defined tracer use `x^2` directly.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced
+- Status: Verified | (693ba8b3, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-633: Negative edge orientation reverses the length gradient in `edge_general_integral`
 
@@ -9082,8 +9082,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:532-550, src/lexinit.c:2703-2711, src/model.c:1002-1006, src/stringl.c:557-573,589-605,624-648,689-706,725-749
 - Workaround: Use `edge_length` for ordinary arclength.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced
+- Status: Verified | (693ba8b3, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-634: The `facet_general_hi_d_integral` Hessian callback returns a gradient for only the first control point
 
@@ -9146,8 +9146,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:1196-1214, src/quantity.c:115-117, src/lexinit2.c:1032-1035, src/matrix.c:592-597, src/method3.c:1434-1442,1452-1474,1495-1519,1553-1575, src/quantity.c:2245-2250
 - Workaround: For this projected integral use `facet_2form_integral` with first component `x4` and all others zero.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced. A normal vector exists only in 3D, so other dimensions are refused with ERROR 5904.
+- Status: Verified | (693ba8b3, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-638: A 5D facet gradient exceeds the derivative array before the evaluator checks its size
 
@@ -9178,8 +9178,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:1122-1142, doc/evhelp.txt:4537-4550, src/lexinit2.c:1292-1302, src/quantity.c:104-108,587-596, src/method2.c:889-900
 - Workaround: Use `quantity fvint energy method facet_vector_integral global` with the listed components for the whole closed surface.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced
+- Status: Verified | (693ba8b3, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-640: `facet_2form_sq_integral` squares the facet integral after cancellation, contrary to the manual
 
@@ -9194,8 +9194,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:1168-1178, doc/evhelp.txt:4348-4354, src/method3.c:451-468,487-504,517-522, src/variable.c:865-868
 - Workaround: For the pointwise square on this planar example use `facet_scalar_integral` with `scalar_integrand: (x1-x2)^2`.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced. The code is kept: its comment says facetwise square, and value and gradient agree. The manual was corrected.
+- Status: Verified | (693ba8b3, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-700: path_open reads one byte before its name buffer
 
@@ -9531,4 +9531,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none needed; the engine is not affected.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 16)
 - Triage: reproduced
+- Status: Reported
+
+### FIX-721: Constraint integrands and metrics read a vertex attribute at one point of the edge or facet only
+
+- Date: 2026-12-31
+- Build: baseline and 693ba8b3
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Triangle (0,0,0) (1,0,0) (0,1,0) with vertex attribute tracer 0 1 0, `integral_order_1d 3`, edge 1 on `constraint 1` with formula y and `energy: e1: tracer, e2: 0, e3: 0`. Then the same triangle with `conformal_metric 1 + tracer`.
+- Observed: The constraint energy is 0.788675 (0.211325 on the baseline), and 0.5 after convert_to_quantities. The metric energy is 0.5, and 0.666667 after conversion.
+- Expected: The same energy before and after conversion: 0.5 (the integral of tracer along the edge) and 0.666667.
+- Evidence: `interp_edge_attribute()` and `interp_facet_attribute()` need the number of the integration point in element 2*SDIM of the point. `gauss_formulas()` in src/quantity.c sets it, but `edge_formulas()`, `calc_constr_force_e()` and the quadratic versions in src/cnstrnt.c, and src/metric.c, do not. That element is then not set at all, so the number could also be out of range. [checks](validation/open-issues/integrals/checks.txt)
+- Workaround: convert_to_quantities.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 18)
+- Triage: reproduced; cause read in the source
 - Status: Reported
