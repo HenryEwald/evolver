@@ -7133,8 +7133,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit.c:256,1692-1711, src/lexinit2.c:2430-2443, src/quantity.h:299, src/quantity.c:1517-1525, src/method3.c:540-566
 - Workaround: Avoid `full_gravity_method`. Conversion creates the slot but leaves FIX-514.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline: the inline form gives 0, the named form crashes on load
+- Status: Verified | (e8a97b50, [checks](validation/open-issues/gravity/checks.txt))
 
 ### FIX-514: Full gravity clears its evaluation flag and applies G only to the default quantity
 
@@ -7149,8 +7149,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.h:173,275-284, src/quantity.c:1401-1416,1517-1525,1568-1579,2137-2144,2787-2813, src/method3.c:558-566,602-613
 - Workaround: Use the built-in gravity quantity when the intended scope is the whole model.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline as a crash on load. G and the densities now apply to the instance itself, times its modulus; the value is 0 while gravity is off
+- Status: Verified | (e8a97b50, [checks](validation/open-issues/gravity/checks.txt))
 
 ### FIX-515: Naming a `gravity_method` instance changes its density factor
 
@@ -7165,8 +7165,11 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit2.c:925-931,1282-1301, src/quantity.c:599-612, src/method3.c:592-621,701-713,788-800
 - Workaround: Declare `gravity_method` inline when using adjacent body densities.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline and the new build (method-check model named-gravity)
+- Decision needed: should a named `gravity_method` instance use the body densities, as the inline form does? doc/quants.htm and doc/news_11.htm say that the method uses them and name no exception, so the present behavior is not documented; but a datafile that declares the instance by name and puts the density in the modulus would change its energy.
+  Option A (recommended): use the densities in both forms, as documented. Existing files with a named instance then get the density as an extra factor, and give 0 where no body has a density. No sample in fe/ declares one. Note the change in the manual.
+  Option B: keep density 1 for a named instance and write this exception in doc/quants.htm and doc/evhelp.txt. No existing file changes.
+- Status: Blocked | (see Decision needed, [checks](validation/open-issues/gravity/checks.txt))
 
 ### FIX-516: An `info_only` quantity sharing an energy method changes the Newton system
 
@@ -7181,8 +7184,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit2.c:1282-1289, src/quantity.c:788-800,2016-2025,2536-2546,2623-2634,2713,2787-2814
 - Workaround: Give the reporting quantity a separate instance of the method.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline: the matrix is 8 times too large
+- Status: Verified | (f76775c8, [checks](validation/open-issues/gravity/checks.txt))
 
 ### FIX-517: Setting a method modulus to zero leaves its previous contribution in the total
 
@@ -7197,8 +7200,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evalmore.c:4814-4833, src/quantity.c:1505-1515,1630-1664,1707-1714,2340-2370
 - Workaround: For a quantity containing just this instance, disable the whole energy quantity with its own modulus.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline. Cleared in the value, force and Hessian passes
+- Status: Verified | (e8a97b50, [checks](validation/open-issues/gravity/checks.txt))
 
 ### FIX-518: Classic volume projection uses a unit scale for every fixed body
 

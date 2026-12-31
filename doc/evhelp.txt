@@ -4938,7 +4938,10 @@ window. Default off.
  Named method. Description: Gravitational energy, integral of p z^2/2 dxdy
 over a facet, where p is difference in adjacent body densities. Note: this
 method uses the gravitational constant as the modulus if invoked as
-full_gravity_method. Just gravity_method does not automatically use the
+full_gravity_method; a declared modulus multiplies it, and the value is zero
+while gravity is off. As an energy quantity it adds to the built-in
+gravitational energy of the bodies, and does not replace it.
+Just gravity_method does not automatically use the
 gravitational constant. Element: facet. Parameters: none. Models: linear,
 quadratic, Lagrange. Ambient dimension: 3. Hessian: yes. Orientable: yes.
 Example datafile declaration:
