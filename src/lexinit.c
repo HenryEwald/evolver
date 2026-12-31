@@ -816,16 +816,23 @@ void initialize()  /* initialize from data file */
              anum = add_attribute(e_type,name,attr_type,dim,sizes,DUMP_ATTR,NULL,MPI_NO_PROPAGATE);
              if ( (tok == FUNCTION_TOK) && (dim == 0) )
              { /* have calculable attribute */
-               struct extra *ext = EXTRAS(e_type) + anum;
-               esize = exparse(SDIM,&(ext->code),USERCOPY);
-               sprintf(ext->code.name,"attribute '%s' formula",name);
+               /* The body is commands, so it is read as a command, as for
+                  function and procedure definitions here. */
+               char text[2*ATTR_NAME_SIZE+100];
+               sprintf(text,"define %s attribute %s %s function _anti_line_no_",
+                  typenames[e_type],name,datatype_name[attr_type]);
+               datafile_flag = 0;
+               function_kludge_flag = 1;
+               command(text,NO_HISTORY);
+               function_kludge_flag = 0;
+               datafile_flag = 1;
+               verb_flag = 0;
                tok = yylex();
-               if ( esize <= 0 )
+               if ( EXTRAS(e_type)[anum].code.start == NULL )
                { sprintf(errmsg,
                  "Bad function definition for attribute %s.\n",name);
                  kb_error(2099,errmsg,DATAFILE_ERROR);
                }
-               ext->flags |= FUNCTION_ATTR;
              }
             
             } /* end DEFINE */
