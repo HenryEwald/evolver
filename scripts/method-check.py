@@ -446,7 +446,7 @@ KNOTS = [
     knot('modulus', TWO, 2, rest='modulus 3 ', factor=3, fix=530),
     Model('knot_energy-moduli', LOOP, '''
 method_instance part method knot_energy modulus 0.5 global
-quantity knot energy modulus 3 method part''', 13, fix=530, multiplier=True, power=-2,
+quantity knot energy modulus 3 method part''', 13, fix=531, multiplier=True, power=-2,
           exact={'part': pairs(LOOP, 2)/2, 'knot': 1.5*pairs(LOOP, 2)}),
     Model('knot_energy-info-first', LOOP, '''
 method_instance part method knot_energy global

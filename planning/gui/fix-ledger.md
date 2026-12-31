@@ -7395,8 +7395,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot1.c:48-76,600-621,637-661,691-708, doc/quants.htm:1966-1985
 - Workaround: Avoid the affected powers of two below 2 until the shortcut is corrected.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (62776a71, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-530: The `knot_energy` Hessian callback applies moduli twice to the reported quantity
 
@@ -7411,8 +7411,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot1.c:685-687,699-715, src/quantity.c:2551-2552,2565-2572,2923-2954, doc/datafile.htm:350-352,430-431
 - Workaround: Recompute the scalar quantity before using the reported value.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (62776a71, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-531: A fixed `knot_energy` contributes Newton curvature even at zero pressure
 
@@ -7427,8 +7427,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:2536-2552,2623-2647,2713,2787-2814, src/knot1.c:685-687,704-714, src/hessian.c:378-412, doc/datafile.htm:337-341
 - Workaround: Avoid Newton steps with this method as a fixed quantity.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (62776a71, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-532: `uniform_knot_energy` gives a nonzero scale derivative for a scale-invariant loop
 
@@ -7443,8 +7443,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/skeleton.c:227-236, src/knot1.c:848-857,871-890,921-944,946-971, doc/quants.htm:1988-2004
 - Workaround: Do not rely on this method's forces for relaxation.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (62776a71, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-533: `facet_knot_energy` weights one vertex by length and the other by area
 
@@ -9547,4 +9547,52 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: convert_to_quantities.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 18)
 - Triage: reproduced; cause read in the source
+- Status: Reported
+
+### FIX-722: The Hessian of a fixed function quantity ignores its Lagrange multiplier and squares its modulus
+
+- Date: 2026-12-31
+- Build: 62776a71, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: One global `edge_length` instance `part` on an edge from (0,0,0) to (1,0,0), `quantity knot fixed=2 modulus 3 function part.value` with `lagrange_multiplier` 0 and 1, `function_quantity_sparse off`, and the matrix from `hessian_menu`. The same quantity with `method part`.
+- Observed: With the function, matrix entry (1y,1y) is 3 at both multipliers and the constraint gradient is -9. With the method it is 0 and -3, and the gradient is -3.
+- Expected: both declarations give the same matrix.
+- Evidence: src/quantity.c, `calc_quant_hess()`: the element loop for function quantities uses `q->modulus` without `-q->pressure`, for the gradient too, and `fill_constraint_grad()` multiplies by the modulus a second time; [checks](validation/open-issues/knots/checks.txt)
+- Workaround: use `g` in place of Newton steps, or `method` in place of `function`.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 20)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-723: `uniform_knot_energy` is 0 after `convert_to_quantities`
+
+- Date: 2026-12-31
+- Build: 62776a71, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Triangle with side 1, `quantity knot energy method uniform_knot_energy global`, then `convert_to_quantities; recalc` or the option -q, in the soap film and string models
+- Observed: the value goes from 24 to 0.
+- Expected: 24 in all cases.
+- Evidence: src/skeleton.c, `get_edge_length()` calls `calc_edge()`, which after the conversion calls `instance_attribute()` (src/quantity.c). That writes the edge into the `q_info` of the thread, which the vertex method is still using. Other methods that read lengths in this way (`knot_thickness_p`, `knot_thickness_p2`, `uniform_knot_energy_normalizer`) were not tested. A fix also ends the `convert` skip in `knot()` of scripts/method-check.py; [checks](validation/open-issues/knots/checks.txt)
+- Workaround: do not convert, and do not use commands that convert.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 20)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-724: The value of `knot_energy` on a part of the vertices depends on their numbers
+
+- Date: 2026-12-31
+- Build: 62776a71, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Two vertices at distance 1, power 2, with the quantity on one vertex only
+- Observed: on vertex 1 the energy is 2, on vertex 2 it is 0. The force has the size 4 in both cases.
+- Expected: the same energy for both, and a force that is its derivative.
+- Evidence: src/knot1.c, `knot_energy()` adds each pair at the vertex with the lower number, but `knot_energy_gradient()` at both. The same would hold for `element_modulus` (read, not run); [checks](validation/open-issues/knots/checks.txt)
+- Workaround: use the method with `global`, and `node_charge` for unequal charges.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 20)
+- Triage: reproduced on both builds
 - Status: Reported

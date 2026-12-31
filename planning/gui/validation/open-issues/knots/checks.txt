@@ -1,0 +1,34 @@
+Group 13, knot energies of edges and vertices. Task 20: FIX-529, 530, 531, 532. Engine sources at 62776a71, 2026-12-31.
+"Baseline" is build-baseline/evolver.exe.
+
+scripts/method-check.py: 45 new models and a new test, multiplier: the Hessian of a fixed quantity is minus its Lagrange
+multiplier times the Hessian of the same quantity as an energy, at multipliers 0, 1 and -0.6. Shapes: two points, square,
+triangle, pentagon, two separate edges, a loop with unequal sides, a star of three edges. The values are compared with sums over
+ordered pairs, and every model is dilated by 1.7.
+new, group 13: 46 models, 1 fails: proj_knot_energy, FIX-536 (open, task 21). All groups, default run: 0 fail.
+baseline, --only 529 530 531 532: 45 models, 43 fail.
+
+FIX-529: two charges at distance 2, knot_power 0, 0.5, 1, 1.5, 2: exact 2, 1.41421, 1, 0.70711, 0.5.
+  baseline 0.5, 0.5, 0.5, right, right | new: exact. Powers 0 to 8 agree, with force and Hessian.
+FIX-530: two charges at distance 1, power 2, quantity modulus 3: value 6; after the Hessian pass baseline 18 | new 6.
+  An instance used first by an info_only quantity (modulus 5) and then by an energy (modulus 3): matrix 37.199 for 22.320 | new: agrees.
+FIX-531: the same pair, fixed: matrix entry (2x,2x) is 12 for the energy. Multiplier 0: baseline 12 | new 0. Multiplier 1: new -12.
+FIX-532: triangle with side 1, power 2: force on vertex 3 was 13.856, differences give 0 | new: agrees. All shapes at powers 1, 2, 3.
+  The weight is the total length of the edges at a vertex, as the value function always had it. The force now takes every edge of a
+  vertex; before, it needed exactly two.
+
+Methods that insert into the matrix themselves: only knot_energy (fill_mixed_entry() and fill_self_entry() have no other caller among
+the methods; hessian2.c, hessian3.c and simplex.c call them for the built-in energies). The flag DIRECT_HESSIAN in quantity.h states the
+rule: such a method multiplies by hess_coeff of struct qinfo and returns its value and gradient without it.
+In a function quantity it also gets the derivative of the function: model knot_energy-function, matrix 16.406 for 21.318 | new: agrees.
+
+Other checks on the new build: hessian-check against the baseline 104 cases, 0 differ; iterate 52, dump 66, solve, smoke,
+threaded-hessian, test_real_engine: pass. fe/knotty.fe, 25 iterations: the same digits.
+GUI routes (GUI not rebuilt, new engine): quantity-tools 161/161, second-order 344/344.
+
+New entries, on both builds: FIX-722 fixed function quantity, FIX-723 uniform_knot_energy after convert_to_quantities,
+FIX-724 knot_energy on a part of the vertices.
+FIX-722, edge of length 1, modulus 3, entry (1y,1y) at multipliers 0 and 1, then the constraint gradient of 1x:
+  method part 0, -3, -3 | function part.value 3, 3, -9.
+FIX-723, triangle: 24, after convert_to_quantities and recalc 0. The same with -q, and in the string model.
+FIX-724, two charges at distance 1, method on vertex 1 only: 2, force -4 on it; on vertex 2 only: 0, force 4.
