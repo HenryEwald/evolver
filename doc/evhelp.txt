@@ -9162,8 +9162,18 @@ will inherit the edge method.
 <-------------------- neo_mu ---------------------------->
 
 neo_hookean 
-Named method. Contributed by Prof. Rabah Bouzidi. I don't seem to have the
-compact formula for this one. Needs neo_lambda, neo_mu, and form_factors.
+Named method. Contributed by Prof. Rabah Bouzidi. The energy density, per
+area of the unstrained facet, is 
+  neo_mu/2*(tr(C) - 3) - neo_mu*ln(J) + neo_lambda/2*(ln(J))^2 
+where C is the Cauchy-Green tensor of the material in three dimensions and
+J = sqrt(det(C)). In the facet, C = FQ, with F the Gram matrix of the sides
+of the strained facet and Q the inverse of the Gram matrix of the
+unstrained one. The entry of C across the facet, c, follows from the
+condition of plane stress, neo_mu*(c - 1) + neo_lambda*ln(J) = 0. The
+energy of a facet that collapses to area 0 is infinite, which is an error.
+neo_lambda must be greater than -2*neo_mu. Needs real-valued facet
+attributes neo_lambda and neo_mu, and the facet attribute form_factors,
+described in linear_elastic. 
 Element: facet. Parameters: none. Models: linear. Ambient dimension: any.
 Hessian: yes. Example datafile declaration: 
  

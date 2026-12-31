@@ -14,7 +14,149 @@
 
 #include "include.h"
 
-REAL LambertW(REAL);
+/************************************************************************
+     Common part of SVK_elastic and neo_hookean, whose energy densities
+     depend on the strain only through
+        p = Tr(FQ) - 2   and   d = det(F)/det(S)
+     where S is the Gram matrix of the sides of the unstrained facet,
+     Q its inverse, and F the Gram matrix of the strained facet.
+     All is kept as differences from the unstrained state, G = F - S, so
+     that a small strain keeps its digits.
+************************************************************************/
+struct facet_strain {
+  REAL q[2][2];  /* Q */
+  REAL a[2][2];  /* adj(G)/det(S) */
+  REAL k[2][2];  /* adj(F)/det(S) = Q + a */
+  REAL p;        /* Tr(GQ) */
+  REAL dm;       /* d - 1 */
+  REAL gdet;     /* det(GQ) = dm - p */
+  REAL gsq;      /* Tr(GQGQ) */
+  REAL dets;     /* det(S) */
+};
+
+/* Derivatives of the energy density W(p,d) */
+struct strain_partials {
+  REAL p;        /* dW/dp */
+  REAL sum;      /* dW/dp + dW/dd, 0 for zero stress */
+  REAL d;        /* dW/dd */
+  REAL pp,dd;    /* second derivatives; both methods have no mixed one */
+};
+
+static void get_facet_strain (REAL **, REAL *, struct facet_strain *);
+static void strain_derivatives (struct qinfo *, struct facet_strain *,
+   struct strain_partials *, REAL, int);
+static REAL log_excess (REAL, REAL);
+static int plane_stress (REAL, REAL, REAL *, REAL *, REAL *);
+
+/***************************************************************
+*
+*  function: get_facet_strain()
+*
+*  purpose: strain of a facet with sides side[0], side[1] against
+*           the Gram matrix s = {s11,s12,s22}, which has det > 0.
+*/
+static void get_facet_strain(
+  REAL **side,
+  REAL *s,
+  struct facet_strain *st
+)
+{
+  REAL f11 = SDIM_dot(side[0],side[0]);
+  REAL f12 = SDIM_dot(side[0],side[1]);
+  REAL f22 = SDIM_dot(side[1],side[1]);
+  REAL g11 = f11 - s[0];
+  REAL g12 = f12 - s[1];
+  REAL g22 = f22 - s[2];
+  REAL det = s[0]*s[2] - s[1]*s[1];
+  REAL e11,e12,e21,e22;
+
+  st->dets = det;
+  st->q[0][0] = s[2]/det;
+  st->q[0][1] = st->q[1][0] = -s[1]/det;
+  st->q[1][1] = s[0]/det;
+  st->a[0][0] = g22/det;
+  st->a[0][1] = st->a[1][0] = -g12/det;
+  st->a[1][1] = g11/det;
+  st->k[0][0] = f22/det;
+  st->k[0][1] = st->k[1][0] = -f12/det;
+  st->k[1][1] = f11/det;
+
+  e11 = g11*st->q[0][0] + g12*st->q[0][1];
+  e12 = g11*st->q[0][1] + g12*st->q[1][1];
+  e21 = g12*st->q[0][0] + g22*st->q[0][1];
+  e22 = g12*st->q[0][1] + g22*st->q[1][1];
+  st->p = e11 + e22;
+  st->gdet = (g11*g22 - g12*g12)/det;
+  st->dm = st->p + st->gdet;
+  st->gsq = e11*e11 + 2*e12*e21 + e22*e22;
+} // end get_facet_strain()
+
+/***************************************************************
+*
+*  function: strain_derivatives()
+*
+*  purpose: gradient, and with METHOD_HESSIAN also the hessian, of
+*           area*W(p,d) for the vertices of a facet.
+*/
+static void strain_derivatives(
+  struct qinfo *f_info,
+  struct facet_strain *st,
+  struct strain_partials *w,
+  REAL area,
+  int mode
+)
+{
+  static const int sign[FACET_VERTS][2] = {{-1,-1},{1,0},{0,1}};
+  REAL **side = f_info->sides[0];
+  REAL stress[2][2];  /* dW/dF */
+  REAL ds[2][MAXCOORD],dp[2][MAXCOORD],dd[2][MAXCOORD]; /* by sides */
+  int a,b,i,ii,j,jj;
+
+  for ( a = 0 ; a < 2 ; a++ )
+    for ( b = 0 ; b < 2 ; b++ )
+      /* the same number, without cancellation near rest or collapse */
+      if ( fabs(st->dm) < 0.5 )
+        stress[a][b] = w->sum*st->q[a][b] + w->d*st->a[a][b];
+      else
+        stress[a][b] = w->p*st->q[a][b] + w->d*st->k[a][b];
+
+  for ( a = 0 ; a < 2 ; a++ )
+    for ( i = 0 ; i < SDIM ; i++ )
+    { ds[a][i] = 2*(stress[a][0]*side[0][i] + stress[a][1]*side[1][i]);
+      dp[a][i] = 2*(st->q[a][0]*side[0][i] + st->q[a][1]*side[1][i]);
+      dd[a][i] = 2*(st->k[a][0]*side[0][i] + st->k[a][1]*side[1][i]);
+    }
+
+  for ( i = 0 ; i < SDIM ; i++ )
+  { f_info->grad[1][i] = area*ds[0][i];
+    f_info->grad[2][i] = area*ds[1][i];
+    f_info->grad[0][i] = -(f_info->grad[1][i] + f_info->grad[2][i]);
+  }
+
+  if ( mode != METHOD_HESSIAN ) return;
+
+  for ( i = 0 ; i < SDIM ; i++ )
+    for ( ii = 0 ; ii < SDIM ; ii++ )
+    { REAL h[2][2];  /* second derivatives by side[a][i] and side[b][ii] */
+      REAL c = 2*w->d/st->dets;
+
+      for ( a = 0 ; a < 2 ; a++ )
+        for ( b = 0 ; b < 2 ; b++ )
+          h[a][b] = w->pp*dp[a][i]*dp[b][ii] + w->dd*dd[a][i]*dd[b][ii]
+                     + (i == ii ? 2*stress[a][b] : 0.0);
+      /* the rest of the second derivatives of d */
+      h[0][0] -= c*side[1][i]*side[1][ii];
+      h[1][1] -= c*side[0][i]*side[0][ii];
+      h[0][1] += c*(2*side[0][i]*side[1][ii] - side[1][i]*side[0][ii]);
+      h[1][0] += c*(2*side[1][i]*side[0][ii] - side[0][i]*side[1][ii]);
+
+      for ( j = 0 ; j < FACET_VERTS ; j++ )
+        for ( jj = 0 ; jj < FACET_VERTS ; jj++ )
+          for ( a = 0 ; a < 2 ; a++ )
+            for ( b = 0 ; b < 2 ; b++ )
+              f_info->hess[j][jj][i][ii] += area*sign[j][a]*sign[jj][b]*h[a][b];
+    }
+} // end strain_derivatives()
 
 /************************************************************************
      Named method: SVK (Saint-Venant - Kirchhoff) potential
@@ -92,35 +234,18 @@ REAL SVK_all(
 )
 {
   REAL *s;  /* pointer to extra attributes */
-  REAL **side; 
-  REAL q11,q12,q22;  /* Q entries */
   REAL det;    /* det S */
   REAL lambda;  /* lambda coefficient  */
   REAL area;  /* reference area of facet (area of facet in initial configuration - undeformed facet)*/
   REAL mu; /* mu coefficient  */
   REAL alpha; /* Thermic dilatation coefficient */
   REAL theta ; /* Relative variation of temperture to the the reference state's temperature*/
-  REAL f11,f12,f22;
-  REAL c11,c12,c21,c22;
+  REAL beta;  /* thermal stress */
+  REAL plane; /* lambda + 2*mu */
   REAL energy;
-  REAL dc11dv[FACET_VERTS][MAXCOORD];
-  REAL dc12dv[FACET_VERTS][MAXCOORD];
-  REAL dc21dv[FACET_VERTS][MAXCOORD];
-  REAL dc22dv[FACET_VERTS][MAXCOORD];
-  REAL ddc11dv[FACET_VERTS][MAXCOORD][FACET_VERTS];
-  REAL ddc12dv[FACET_VERTS][MAXCOORD][FACET_VERTS];
-  REAL ddc21dv[FACET_VERTS][MAXCOORD][FACET_VERTS];
-  REAL ddc22dv[FACET_VERTS][MAXCOORD][FACET_VERTS];
+  struct facet_strain st;
+  struct strain_partials w;
 
-  /* Potential derivatives */
-  REAL dpsirdc11,dpsirdc12,dpsirdc21,dpsirdc22;
-  REAL ddpsirdc11dc11, ddpsirdc11dc12, ddpsirdc11dc21, ddpsirdc11dc22;
-  REAL ddpsirdc12dc11, ddpsirdc12dc12, ddpsirdc12dc21, ddpsirdc12dc22;
-  REAL ddpsirdc21dc11, ddpsirdc21dc12, ddpsirdc21dc21, ddpsirdc21dc22;
-  REAL ddpsirdc22dc11, ddpsirdc22dc12, ddpsirdc22dc21, ddpsirdc22dc22;
-
-  int i,j,ii,jj;
-  
   lambda = *(REAL*)get_extra(f_info->id,lambda_attr);
   mu = *(REAL*)get_extra(f_info->id,mu_attr);
   alpha = *(REAL*)get_extra(f_info->id,alpha_attr);
@@ -137,145 +262,27 @@ REAL SVK_all(
      }
 
   area = sqrt(det)/2.0;
-  
-  q11 = s[2]/det; q12 = -s[1]/det; q22 = s[0]/det;
-
-  side = f_info->sides[0];
-  f11 = SDIM_dot(side[0],side[0]);
-  f12 = SDIM_dot(side[0],side[1]);
-  f22 = SDIM_dot(side[1],side[1]);
-
-  c11 = f11*q11 + f12*q12;
-  c12 = f11*q12 + f12*q22;
-  c21 = f12*q11 + f22*q12;
-  c22 = f12*q12 + f22*q22;
+  get_facet_strain(f_info->sides[0],s,&st);
 
  /*
- This exression of the potential takes into account the plane stress condition : Sig33 = 0, 
- This condition leads to the expression of c33, which can be written as a
- function of c11 and c22 : c33 = -(lambda*(c11+c22-3)-2*mu)/(lambda+2*mu)
+ This expression of the potential takes into account the plane stress condition : Sig33 = 0.
+ With E = GQ/2 the strain in the facet, that gives
+ E33 = (beta - lambda*Tr(E))/(lambda+2*mu).
  */
+  beta = (2.0*mu+3.0*lambda)*alpha*theta;
+  plane = lambda + 2.0*mu;
+  energy = area*(mu*st.gsq/4 + mu*(lambda*st.p*st.p/4 - beta*st.p)/plane
+                  - beta*beta/2/plane);
 
-  energy =area*((2.0*mu+3.0*lambda)*alpha*theta*(-(2.0*mu+3.0*lambda)*alpha*theta-2.0*mu*(c11+c22-2.0))+((c22*c22+c11*c11+2.0*c12*c21+2.0-2.0*c11-2.0*c22)*mu*mu+(c11*c22+c12*c21+c22*c22+c11*c11+3.0-3.0*c11-3.0*c22)*lambda*mu))/(2.0*lambda+4.0*mu);
-	      
   if ( mode == METHOD_VALUE ) return energy;
 
-  /* gradient */
-
-  for ( i = 0 ; i < SDIM  ; i++ )
-  {
-     dc11dv[1][i] = 2*side[0][i]*q11 + side[1][i]*q12;
-     dc11dv[2][i] =                          side[0][i]*q12;
-     dc12dv[1][i] = 2*side[0][i]*q12 + side[1][i]*q22;
-     dc12dv[2][i] =                          side[0][i]*q22;
-     dc21dv[1][i] = side[1][i]*q11;
-     dc21dv[2][i] = side[0][i]*q11 + 2*side[1][i]*q12;
-     dc22dv[1][i] = side[1][i]*q12;
-     dc22dv[2][i] = side[0][i]*q12 + 2*side[1][i]*q22;
-     dc11dv[0][i] = -(dc11dv[1][i] + dc11dv[2][i]);
-     dc12dv[0][i] = -(dc12dv[1][i] + dc12dv[2][i]);
-     dc21dv[0][i] = -(dc21dv[1][i] + dc21dv[2][i]);
-     dc22dv[0][i] = -(dc22dv[1][i] + dc22dv[2][i]);
-  }
-	    
-  dpsirdc11 = mu*((2.0*c11-2.0)*mu+2.0*lambda*c11-3.0*lambda+lambda*c22-4.0*alpha*theta*mu-6.0*alpha*theta*lambda)/(lambda+2.0*mu)/2.0;
-  dpsirdc12 = mu*c21/2.0;
-  dpsirdc21 = mu*c12/2.0;
-  dpsirdc22 = mu*((2.0*c22-2.0)*mu+2.0*lambda*c22-3.0*lambda+lambda*c11-4.0*alpha*theta*mu-6.0*alpha*theta*lambda)/(lambda+2.0*mu)/2.0;
-
-  for ( j = 0 ; j < FACET_VERTS  ; j++ )
-     for ( i = 0 ; i < SDIM  ; i++ )
-     { f_info->grad[j][i] = area*(dpsirdc11*dc11dv[j][i]  
-                                 +dpsirdc12*dc12dv[j][i]
-                                 +dpsirdc21*dc21dv[j][i]
-                                 +dpsirdc22*dc22dv[j][i]);
-     }
-
-  if ( mode == METHOD_GRADIENT ) return energy;
-
-  /* hessian */
-
-  for ( i = 0 ; i < SDIM  ; i++ )
-  {
-     ddc11dv[1][i][1] = 2*q11;
-     ddc11dv[1][i][2] = q12;
-
-     ddc11dv[2][i][1] = q12;
-     ddc11dv[2][i][2] = 0.0;
-
-     ddc12dv[1][i][1] = 2*q12;
-     ddc12dv[1][i][2] = q22;
-
-     ddc12dv[2][i][1] = q22;
-     ddc12dv[2][i][2] = 0.0;
-
-     ddc21dv[1][i][1] = 0.0;
-     ddc21dv[1][i][2] = q11;
-
-     ddc21dv[2][i][1] = q11;
-     ddc21dv[2][i][2] = 2*q12;
-
-     ddc22dv[1][i][1] = 0.0;
-     ddc22dv[1][i][2] = q12;
-
-     ddc22dv[2][i][1] = q12;
-     ddc22dv[2][i][2] = 2*q22;
-
-     for ( j = 1 ; j < FACET_VERTS;  j++ )
-     { 
-        ddc11dv[0][i][j] = -(ddc11dv[1][i][j] + ddc11dv[2][i][j]);
-        ddc12dv[0][i][j] = -(ddc12dv[1][i][j] + ddc12dv[2][i][j]);
-        ddc21dv[0][i][j] = -(ddc21dv[1][i][j] + ddc21dv[2][i][j]);
-        ddc22dv[0][i][j] = -(ddc22dv[1][i][j] + ddc22dv[2][i][j]);
-        ddc11dv[j][i][0] = -(ddc11dv[j][i][1] + ddc11dv[j][i][2]);
-        ddc12dv[j][i][0] = -(ddc12dv[j][i][1] + ddc12dv[j][i][2]);
-        ddc21dv[j][i][0] = -(ddc21dv[j][i][1] + ddc21dv[j][i][2]);
-        ddc22dv[j][i][0] = -(ddc22dv[j][i][1] + ddc22dv[j][i][2]);
-     }
-     ddc11dv[0][i][0] = -(ddc11dv[1][i][0] + ddc11dv[2][i][0]);
-     ddc12dv[0][i][0] = -(ddc12dv[1][i][0] + ddc12dv[2][i][0]);
-     ddc21dv[0][i][0] = -(ddc21dv[1][i][0] + ddc21dv[2][i][0]);
-     ddc22dv[0][i][0] = -(ddc22dv[1][i][0] + ddc22dv[2][i][0]);
-  }
-
-
-  ddpsirdc11dc11 = mu*(mu+lambda)/(lambda+2.0*mu);
-  ddpsirdc11dc12 = 0.0;
-  ddpsirdc11dc21 = 0.0 ;
-  ddpsirdc11dc22 = lambda*mu/(2.0*lambda+4.0*mu);
-
-  ddpsirdc12dc11 = 0.0;
-  ddpsirdc12dc12 = 0.0;
-  ddpsirdc12dc21 = mu/2.0;
-  ddpsirdc12dc22 = 0.0;
-
-  ddpsirdc21dc11 = 0.0;
-  ddpsirdc21dc12 = mu/2.0;
-  ddpsirdc21dc21 = 0.0;
-  ddpsirdc21dc22 = 0.0;
-
-  ddpsirdc22dc11 = mu*lambda/(2.0*lambda+4.0*mu);
-  ddpsirdc22dc12 = 0.0;
-  ddpsirdc22dc21 = 0.0;
-  ddpsirdc22dc22 = mu*(mu+lambda)/(lambda+2.0*mu) ; 
-
-  for ( j = 0 ; j < FACET_VERTS  ; j++ )
-     for ( i = 0 ; i < SDIM  ; i++ )
-        for ( jj = 0 ; jj < FACET_VERTS  ; jj++ )
-        {
-          f_info->hess[j][jj][i][i] += 
-                  area*(dpsirdc11*ddc11dv[j][i][jj]
-                       +dpsirdc12*ddc21dv[j][i][jj]
-                       +dpsirdc21*ddc12dv[j][i][jj]
-                       +dpsirdc22*ddc22dv[j][i][jj]);
-
-          for ( ii = 0 ; ii < SDIM  ; ii++ )
-             f_info->hess[j][jj][i][ii] += 
-            area*((ddpsirdc11dc11+ddpsirdc12dc11+ddpsirdc21dc11+ddpsirdc22dc11)*dc11dv[j][i] 
-                 +(ddpsirdc11dc12+ddpsirdc12dc12+ddpsirdc21dc12+ddpsirdc22dc12)*dc12dv[j][i]
-                 +(ddpsirdc11dc21+ddpsirdc12dc21+ddpsirdc21dc21+ddpsirdc22dc21)*dc21dv[j][i]
-                 +(ddpsirdc11dc22+ddpsirdc12dc22+ddpsirdc21dc22+ddpsirdc22dc22)*dc22dv[j][i]);
-        }
+  /* Tr(GQGQ) = p*p + 2*p - 2*(d-1) */
+  w.d = -mu/2;
+  w.sum = mu*(st.p/2 + (lambda*st.p/2 - beta)/plane);
+  w.p = w.sum - w.d;
+  w.pp = mu*(lambda + mu)/plane;
+  w.dd = 0.0;
+  strain_derivatives(f_info,&st,&w,area,mode);
 
   return energy;
 } // end SVK_all()
@@ -323,11 +330,16 @@ REAL SVK_hessian(struct qinfo *f_info)
 /***********************************************************************/
 /************************************************************************
      Named method: Neo_Hookean
+     Psi = mu/2*(Tr(C) - 3) - mu*ln(J) + lambda/2*ln(J)^2
+     with C the 3D Cauchy-Green tensor and J = sqrt(det C).  The thickness
+     strain C33 follows from the plane stress condition.
      Written by  Dr. Rabah Bouzidi  
 ************************************************************************/
 #define NEO_LAMBDA_NAME "neo_lambda"
 #define NEO_MU_NAME "neo_mu"
 #define FORM_FACTORS_NAME "form_factors"
+static int neo_lambda_attr; /* number of neo_lambda extra attribute */
+static int neo_mu_attr; /* number of neo_mu extra attribute */
 /***************************************************************
 *
 *  function: Neo_Hookean_init()
@@ -349,11 +361,11 @@ void Neo_Hookean_init(
         RECOVERABLE);
 
   /* extra edge atribute */
-  lambda_attr = find_attribute(FACET,NEO_LAMBDA_NAME);
-  if ( lambda_attr < 0 ) /* not found */
+  neo_lambda_attr = find_attribute(FACET,NEO_LAMBDA_NAME);
+  if ( neo_lambda_attr < 0 ) /* not found */
      kb_error(2837,"Facet extra attribute neo_lambda missing. Needed by Neo_Hookean.\n",RECOVERABLE);
-  mu_attr = find_attribute(FACET,NEO_MU_NAME);
-  if ( mu_attr < 0 ) /* not found */
+  neo_mu_attr = find_attribute(FACET,NEO_MU_NAME);
+  if ( neo_mu_attr < 0 ) /* not found */
      kb_error(2838,"Facet extra attribute neo_mu missing. Needed by Neo_Hookean.\n",RECOVERABLE);
 
   form_factors_attr = find_attribute(FACET,FORM_FACTORS_NAME);
@@ -379,40 +391,22 @@ REAL Neo_Hookean_all(
 )
 {
   REAL *s;  /* pointer to extra attributes */
-  REAL **side; 
-  REAL q11,q12,q22;  /* Q entries */
   REAL det;    /* det S */
   REAL lambda;  /* coefficient lambda */
   REAL area;  /* reference area of facet */
   REAL mu; /* coefficient mu */
-  REAL f11,f12,f22;
-  REAL c11,c12,c21,c22;
   REAL energy;
-  REAL dc11dv[FACET_VERTS][MAXCOORD];
-  REAL dc12dv[FACET_VERTS][MAXCOORD];
-  REAL dc21dv[FACET_VERTS][MAXCOORD];
-  REAL dc22dv[FACET_VERTS][MAXCOORD];
-  REAL ddc11dv[FACET_VERTS][MAXCOORD][FACET_VERTS];
-  REAL ddc12dv[FACET_VERTS][MAXCOORD][FACET_VERTS];
-  REAL ddc21dv[FACET_VERTS][MAXCOORD][FACET_VERTS];
-  REAL ddc22dv[FACET_VERTS][MAXCOORD][FACET_VERTS];
-  /* potential derivatives declaration */
-  REAL dpsirdc11,dpsirdc12,dpsirdc21,dpsirdc22;
-  REAL ddpsirdc11dc11, ddpsirdc11dc12, ddpsirdc11dc21, ddpsirdc11dc22;
-  REAL ddpsirdc12dc11, ddpsirdc12dc12, ddpsirdc12dc21, ddpsirdc12dc22;
-  REAL ddpsirdc21dc11, ddpsirdc21dc12, ddpsirdc21dc21, ddpsirdc21dc22;
-  REAL ddpsirdc22dc11, ddpsirdc22dc12, ddpsirdc22dc21, ddpsirdc22dc22;
+  REAL r;     /* lambda/(2*mu) */
+  REAL d;     /* det(F)/det(S) */
+  REAL logd;
+  REAL x,v,c; /* C33 - 1, ln(C33), C33 */
+  REAL u;     /* 2*ln(J) = ln(d*C33) */
+  struct facet_strain st;
+  struct strain_partials w;
+  int i,j;
 
-  REAL s1, s2, s3, s4, s5, s6, s7;
-  REAL LW, tmp1, tmp2, logtmp2;
-
-  int i,j,ii,jj;
-  
-  REAL detr;
-
-
-  lambda = *(REAL*)get_extra(f_info->id,lambda_attr);
-  mu = *(REAL*)get_extra(f_info->id,mu_attr);
+  lambda = *(REAL*)get_extra(f_info->id,neo_lambda_attr);
+  mu = *(REAL*)get_extra(f_info->id,neo_mu_attr);
 
   s = (REAL*)get_extra(f_info->id,form_factors_attr);
   det = s[0]*s[2] - s[1]*s[1];
@@ -424,395 +418,138 @@ REAL Neo_Hookean_all(
         kb_error(2852,errmsg,RECOVERABLE);
      }
 
+  if ( mu == 0.0 ) /* then the thickness takes up any strain */
+  { if ( mode != METHOD_VALUE )
+      for ( j = 0 ; j < FACET_VERTS ; j++ )
+        for ( i = 0 ; i < SDIM ; i++ )
+          f_info->grad[j][i] = 0.0;
+    return 0.0;
+  }
+
   area = sqrt(det)/2.0;
-  
-  q11 = s[2]/det; q12 = -s[1]/det; q22 = s[0]/det;
+  get_facet_strain(f_info->sides[0],s,&st);
 
-  side = f_info->sides[0];
-  f11 = SDIM_dot(side[0],side[0]);
-  f12 = SDIM_dot(side[0],side[1]);
-  f22 = SDIM_dot(side[1],side[1]);
+  if ( fabs(st.dm) < 0.5 )
+  { d = 1 + st.dm;
+    logd = log1p(st.dm);
+  }
+  else /* sum of squares, for a nearly collapsed facet */
+  { REAL **side = f_info->sides[0];
+    for ( i = 0, d = 0.0 ; i < SDIM ; i++ )
+      for ( j = 0 ; j < i ; j++ )
+      { REAL m = side[0][i]*side[1][j] - side[0][j]*side[1][i];
+        d += m*m;
+      }
+    d /= det;
+    if ( !(d > 0.0) || !is_finite(d) )
+    { sprintf(errmsg,"neo_hookean: Facet %d has collapsed or has bad coordinates; its energy is not finite.\n",
+          ordinal(f_info->id)+1);
+      kb_error(5905,errmsg,RECOVERABLE);
+    }
+    logd = log(d);
+  }
 
-  c11 = f11*q11 + f12*q12 ;
-  c12 = f11*q12 + f12*q22;
-  c21 = f12*q11 + f22*q12;
-  c22 = f12*q12 + f22*q22;
+  r = lambda/mu/2;
+  if ( !plane_stress(r,logd,&x,&v,&c) )
+  { sprintf(errmsg,"neo_hookean: Facet %d has no plane stress state with neo_lambda %g and neo_mu %g.\n",
+        ordinal(f_info->id)+1,(DOUBLE)lambda,(DOUBLE)mu);
+    kb_error(5906,errmsg,RECOVERABLE);
+  }
+  u = fabs(r) > 1 ? -x/r : v + logd;
 
-  detr = c11*c22-c12*c21;
-  /* plane stress condition */
-  LW = LambertW(2.0*mu/detr/lambda*exp(2.0*mu/lambda));
- 
-  tmp1 = log(exp(-LW+2.0*mu/lambda));
-  tmp2 = exp(-(LW*lambda-2.0*mu)/lambda);
-  logtmp2 = log(tmp2);
-
-
-  energy =area*(mu*c11/2.0+mu*c22/2.0+mu/exp(LW)*pow(exp(mu/lambda),2.0)/(detr)/2.0-3.0/2.0*mu-mu*tmp1/2.0+lambda*pow(tmp1,2.0)/8.0);
+  /* Psi*2/mu = p + x - u + r*u*u/2, where u = logd + v; the terms
+     of first order cancel. */
+  energy = area*mu/2*((fabs(st.dm) < 0.1 ? log_excess(st.dm,logd) - st.gdet : st.p - logd)
+              + log_excess(x,v) + r*u*u/2);
 
   if ( mode == METHOD_VALUE ) return energy;
 
-  /* gradient */
-
-  for ( i = 0 ; i < SDIM  ; i++ )
-  {
-     dc11dv[1][i] = 2*side[0][i]*q11 + side[1][i]*q12;
-     dc11dv[2][i] =                          side[0][i]*q12;
-     dc12dv[1][i] = 2*side[0][i]*q12 + side[1][i]*q22;
-     dc12dv[2][i] =                          side[0][i]*q22;
-     dc21dv[1][i] = side[1][i]*q11;
-     dc21dv[2][i] = side[0][i]*q11 + 2*side[1][i]*q12;
-     dc22dv[1][i] = side[1][i]*q12;
-     dc22dv[2][i] = side[0][i]*q12 + 2*side[1][i]*q22;
-     dc11dv[0][i] = -(dc11dv[1][i] + dc11dv[2][i]);
-     dc12dv[0][i] = -(dc12dv[1][i] + dc12dv[2][i]);
-     dc21dv[0][i] = -(dc21dv[1][i] + dc21dv[2][i]);
-     dc22dv[0][i] = -(dc22dv[1][i] + dc22dv[2][i]);
-  }
-	  
-
-  s1 = (1/(pow(detr,2.0))*LW/(1.0+LW)*c22*exp(-LW+2.0*mu/lambda)/2.0-1/(pow(detr,2.0))*c22*exp(-LW+2.0*mu/lambda)/2.0-LW/(1.0+LW)/(detr)*c22/2.0+1.0/2.0)*mu;      
-  s2 = lambda*tmp1*LW/(1.0+LW)/(detr)*c22/4.0;      
-  dpsirdc11 = s1+s2;
-
-  s1 = c21/4.0;      
-  s4 = 2.0*mu*tmp2+2.0*mu*LW*c11*c22;      
-  s3 = s4-2.0*mu*LW*c12*c21-lambda*logtmp2*LW*c11*c22+lambda*logtmp2*LW*c12*c21;      
-  s4 = 1/(pow(detr,2.0))/(1.0+LW);      
-  s2 = s3*s4;       
-  dpsirdc12 = s1*s2;
-
-  s1 = c12/4.0;      
-  s4 = 2.0*mu*tmp2+2.0*mu*LW*c11*c22;      
-  s3 = s4-2.0*mu*LW*c12*c21-lambda*logtmp2*LW*c11*c22+lambda*logtmp2*LW*c12*c21;      
-  s4 = 1/(pow(detr,2.0))/(1.0+LW);      
-  s2 = s3*s4;      
-  dpsirdc21 = s1*s2;
-
-  s1 = (1/(pow(detr,2.0))*LW/(1.0+LW)*c11*exp(-LW+2.0*mu/lambda)/2.0-1/(pow(detr,2.0))*c11*exp(-LW+2.0*mu/lambda)/2.0-LW/(1.0+LW)/(detr)*c11/2.0+1.0/2.0)*mu;      
-  s2 = lambda*tmp1*LW/(1.0+LW)/(detr)*c11/4.0;      
-  dpsirdc22 = s1+s2;
-
-  
-  for ( j = 0 ; j < FACET_VERTS  ; j++ )
-     for ( i = 0 ; i < SDIM  ; i++ )
-     { f_info->grad[j][i] = area*(dpsirdc11*dc11dv[j][i]  
-                                 +dpsirdc12*dc12dv[j][i]
-                                 +dpsirdc21*dc21dv[j][i]
-                                 +dpsirdc22*dc22dv[j][i]);
-     }
-
-  if ( mode == METHOD_GRADIENT ) return energy;
-
-  /* hessian */
-
-  for ( i = 0 ; i < SDIM  ; i++ )
-  {
-     ddc11dv[1][i][1] = 2*q11;
-     ddc11dv[1][i][2] = q12;
-
-     ddc11dv[2][i][1] = q12;
-     ddc11dv[2][i][2] = 0.0;
-
-     ddc12dv[1][i][1] = 2*q12;
-     ddc12dv[1][i][2] = q22;
-
-     ddc12dv[2][i][1] = q22;
-     ddc12dv[2][i][2] = 0.0;
-
-     ddc21dv[1][i][1] = 0.0;
-     ddc21dv[1][i][2] = q11;
-
-     ddc21dv[2][i][1] = q11;
-     ddc21dv[2][i][2] = 2*q12;
-
-     ddc22dv[1][i][1] = 0.0;
-     ddc22dv[1][i][2] = q12;
-
-     ddc22dv[2][i][1] = q12;
-     ddc22dv[2][i][2] = 2*q22;
-
-     for ( j = 1 ; j < FACET_VERTS;  j++ )
-     { 
-        ddc11dv[0][i][j] = -(ddc11dv[1][i][j] + ddc11dv[2][i][j]);
-        ddc12dv[0][i][j] = -(ddc12dv[1][i][j] + ddc12dv[2][i][j]);
-        ddc21dv[0][i][j] = -(ddc21dv[1][i][j] + ddc21dv[2][i][j]);
-        ddc22dv[0][i][j] = -(ddc22dv[1][i][j] + ddc22dv[2][i][j]);
-        ddc11dv[j][i][0] = -(ddc11dv[j][i][1] + ddc11dv[j][i][2]);
-        ddc12dv[j][i][0] = -(ddc12dv[j][i][1] + ddc12dv[j][i][2]);
-        ddc21dv[j][i][0] = -(ddc21dv[j][i][1] + ddc21dv[j][i][2]);
-        ddc22dv[j][i][0] = -(ddc22dv[j][i][1] + ddc22dv[j][i][2]);
-     }
-     ddc11dv[0][i][0] = -(ddc11dv[1][i][0] + ddc11dv[2][i][0]);
-     ddc12dv[0][i][0] = -(ddc12dv[1][i][0] + ddc12dv[2][i][0]);
-     ddc21dv[0][i][0] = -(ddc21dv[1][i][0] + ddc21dv[2][i][0]);
-     ddc22dv[0][i][0] = -(ddc22dv[1][i][0] + ddc22dv[2][i][0]);
-  }
-
-  s1 = c22*c22/4.0;      
-  s5 = 2.0*mu*pow(LW,2.0)*tmp2+4.0*mu*pow(LW,2.0)*c11*c22+4.0*mu*LW*c11*c22+4.0*mu*tmp2;      
-  s4 = s5+4.0*mu*LW*tmp2-4.0*mu*pow(LW,2.0)*c12*c21-4.0*mu*LW*c12*c21+2.0*mu*pow(LW,3.0)*c11*c22-2.0*mu*pow(LW,3.0)*c12*c21;      
-  s5 = s4-lambda*pow(LW,2.0)*c12*c21-2.0*lambda*logtmp2*LW*c11*c22+lambda*pow(LW,3.0)*c11*c22+lambda*pow(LW,2.0)*c11*c22;      
-  s6 = s5+lambda*logtmp2*pow(LW,3.0)*c12*c21-lambda*logtmp2*pow(LW,3.0)*c11*c22;      
-  s7 = s6-lambda*pow(LW,3.0)*c12*c21;      
-  s3 = s7+2.0*lambda*logtmp2*pow(LW,2.0)*c12*c21+2.0*lambda*logtmp2*LW*c12*c21-2.0*lambda*logtmp2*pow(LW,2.0)*c11*c22;      
-  s4 = 1/(pow(detr,3.0))/pow(1.0+LW,3.0);      
-  s2 = s3*s4;      
-  ddpsirdc11dc11 = s1*s2;
-
-  s1 = -c22*c21/4.0;      
-  s5 = 2.0*mu*pow(LW,2.0)*tmp2+4.0*mu*pow(LW,2.0)*c11*c22+4.0*mu*LW*c11*c22+4.0*mu*tmp2;      
-  s4 = s5+4.0*mu*LW*tmp2-4.0*mu*pow(LW,2.0)*c12*c21-4.0*mu*LW*c12*c21+2.0*mu*pow(LW,3.0)*c11*c22-2.0*mu*pow(LW,3.0)*c12*c21;      
-  s5 = s4-lambda*pow(LW,2.0)*c12*c21-2.0*lambda*logtmp2*LW*c11*c22+lambda*pow(LW,3.0)*c11*c22+lambda*pow(LW,2.0)*c11*c22;      
-  s6 = s5+lambda*logtmp2*pow(LW,3.0)*c12*c21-lambda*logtmp2*pow(LW,3.0)*c11*c22;      
-  s7 = s6-lambda*pow(LW,3.0)*c12*c21;      
-  s3 = s7+2.0*lambda*logtmp2*pow(LW,2.0)*c12*c21+2.0*lambda*logtmp2*LW*c12*c21-2.0*lambda*logtmp2*pow(LW,2.0)*c11*c22;      
-  s4 = 1/(pow(detr,3.0))/pow(1.0+LW,3.0);      
-  s2 = s3*s4;      
-  ddpsirdc11dc12 = s1*s2;
-  
-  
-  s1 = -c22*c12/4.0;      
-  s5 = 2.0*mu*pow(LW,2.0)*tmp2+4.0*mu*pow(LW,2.0)*c11*c22+4.0*mu*LW*c11*c22+4.0*mu*tmp2;      
-  s4 = s5+4.0*mu*LW*tmp2-4.0*mu*pow(LW,2.0)*c12*c21-4.0*mu*LW*c12*c21+2.0*mu*pow(LW,3.0)*c11*c22-2.0*mu*pow(LW,3.0)*c12*c21;      
-  s5 = s4-lambda*pow(LW,2.0)*c12*c21-2.0*lambda*logtmp2*LW*c11*c22+lambda*pow(LW,3.0)*c11*c22+lambda*pow(LW,2.0)*c11*c22;      
-  s6 = s5+lambda*logtmp2*pow(LW,3.0)*c12*c21-lambda*logtmp2*pow(LW,3.0)*c11*c22;      
-  s7 = s6-lambda*pow(LW,3.0)*c12*c21;      
-  s3 = s7+2.0*lambda*logtmp2*pow(LW,2.0)*c12*c21+2.0*lambda*logtmp2*LW*c12*c21-2.0*lambda*logtmp2*pow(LW,2.0)*c11*c22;      
-  s4 = 1/(pow(detr,3.0))/pow(1.0+LW,3.0);      
-  s2 = s3*s4;     
-  ddpsirdc11dc21 = s1*s2;
-
-
-  s3 = mu*tmp2*c12*c21/2.0+mu*LW*c11*c11*c22*c22/2.0+lambda*pow(LW,3.0)*c11*c11*c22*c22/4.0+lambda*pow(LW,2.0)*c11*c11*c22*c22/4.0-mu*pow(LW,3.0)*c12*c12*c21*c21/2.0;      
-  s4 = s3-mu*pow(LW,2.0)*c12*c12*c21*c21-mu*LW*c12*c12*c21*c21/2.0;      
-  s2 = s4+mu*c22*c11*tmp2/2.0+mu*LW*tmp2*c12*c21+mu*pow(LW,2.0)*tmp2*c12*c21/2.0;      
-  s4 = s2-lambda*logtmp2*pow(LW,3.0)*c11*c22*c12*c21/4.0;      
-  s3 = s4-lambda*logtmp2*pow(LW,2.0)*c11*c22*c12*c21/2.0-lambda*logtmp2*LW*c11*c11*c22*c22/4.0-lambda*pow(LW,3.0)*c11*c22*c12*c21/4.0;      
-  s4 = s3-lambda*pow(LW,2.0)*c11*c22*c12*c21/4.0+mu*pow(LW,3.0)*c11*c22*c12*c21/2.0;      
-  s5 = s4+mu*pow(LW,2.0)*c11*c22*c12*c21;      
-  s1 = s5+lambda*logtmp2*pow(LW,3.0)*c12*c12*c21*c21/4.0+lambda*logtmp2*LW*c12*c12*c21*c21/4.0+lambda*logtmp2*pow(LW,2.0)*c12*c12*c21*c21/2.0;      
-  s2 = 1/(pow(detr,3.0))/pow(1.0+LW,3.0);      
-  ddpsirdc11dc22 = s1*s2;
-
-  s1 = c21*c22/4.0;      
-  s6 = lambda*logtmp2*pow(LW,3.0)*c11*c22-lambda*logtmp2*pow(LW,3.0)*c12*c21;      
-  s5 = s6+2.0*lambda*logtmp2*LW*c11*c22+2.0*lambda*logtmp2*pow(LW,2.0)*c11*c22;      
-  s6 = s5-2.0*lambda*logtmp2*LW*c12*c21-2.0*lambda*logtmp2*pow(LW,2.0)*c12*c21;      
-  s4 = s6-4.0*mu*tmp2-4.0*mu*LW*tmp2-2.0*mu*pow(LW,2.0)*tmp2;      
-  s5 = s4+4.0*mu*pow(LW,2.0)*c12*c21+4.0*mu*LW*c12*c21-4.0*mu*pow(LW,2.0)*c11*c22-4.0*mu*LW*c11*c22;      
-  s3 = s5-2.0*mu*pow(LW,3.0)*c11*c22+lambda*pow(LW,3.0)*c12*c21+lambda*pow(LW,2.0)*c12*c21-lambda*pow(LW,3.0)*c11*c22-lambda*pow(LW,2.0)*c11*c22+2.0*mu*pow(LW,3.0)*c12*c21;      
-  s4 = 1/(pow(detr,3.0))/pow(1.0+LW,3.0);      
-  s2 = s3*s4;      
-  ddpsirdc12dc11 = s1*s2;
-
-  s1 = -c21*c21/4.0;      
-  s6 = lambda*logtmp2*pow(LW,3.0)*c11*c22-lambda*logtmp2*pow(LW,3.0)*c12*c21;      
-  s5 = s6+2.0*lambda*logtmp2*LW*c11*c22+2.0*lambda*logtmp2*pow(LW,2.0)*c11*c22;      
-  s6 = s5-2.0*lambda*logtmp2*LW*c12*c21-2.0*lambda*logtmp2*pow(LW,2.0)*c12*c21;      
-  s4 = s6-4.0*mu*tmp2-4.0*mu*LW*tmp2-2.0*mu*pow(LW,2.0)*tmp2;      
-  s5 = s4+4.0*mu*pow(LW,2.0)*c12*c21+4.0*mu*LW*c12*c21-4.0*mu*pow(LW,2.0)*c11*c22-4.0*mu*LW*c11*c22;      
-  s3 = s5-2.0*mu*pow(LW,3.0)*c11*c22+lambda*pow(LW,3.0)*c12*c21+lambda*pow(LW,2.0)*c12*c21-lambda*pow(LW,3.0)*c11*c22-lambda*pow(LW,2.0)*c11*c22+2.0*mu*pow(LW,3.0)*c12*c21;      
-  s4 = 1/(pow(detr,3.0))/pow(1.0+LW,3.0);      
-  s2 = s3*s4;      
-  ddpsirdc12dc12 = s1*s2;
-
-  s3 = -mu*LW*c12*c12*c21*c21/2.0-lambda*pow(LW,3.0)*c12*c12*c21*c21/4.0-lambda*pow(LW,2.0)*c12*c12*c21*c21/4.0+mu*pow(LW,3.0)*c11*c11*c22*c22/2.0+mu*pow(LW,2.0)*c11*c11*c22*c22;      
-  s4 = s3+mu*c21*c12*tmp2/2.0+mu*pow(LW,2.0)*tmp2*c11*c22/2.0;      
-  s2 = s4+mu*LW*tmp2*c11*c22-mu*pow(LW,2.0)*c12*c21*c11*c22+mu*tmp2*c11*c22/2.0;      
-  s3 = s2+lambda*logtmp2*LW*c12*c12*c21*c21/4.0+lambda*pow(LW,3.0)*c12*c21*c11*c22/4.0+lambda*pow(LW,2.0)*c12*c21*c11*c22/4.0+mu*LW*c11*c11*c22*c22/2.0;      
-  s4 = s3-mu*pow(LW,3.0)*c12*c21*c11*c22/2.0+lambda*logtmp2*pow(LW,2.0)*c12*c21*c11*c22/2.0;      
-  s5 = s4+lambda*logtmp2*pow(LW,3.0)*c12*c21*c11*c22/4.0;      
-  s1 = s5-lambda*logtmp2*pow(LW,3.0)*c11*c11*c22*c22/4.0-lambda*logtmp2*LW*c11*c11*c22*c22/4.0-lambda*logtmp2*pow(LW,2.0)*c11*c11*c22*c22/2.0;      
-  s2 = 1/(pow(detr,3.0))/pow(1.0+LW,3.0);    
-  ddpsirdc12dc21 = s1*s2; 
-
-  s1 = c21*c11/4.0;      
-  s6 = lambda*logtmp2*pow(LW,3.0)*c11*c22-lambda*logtmp2*pow(LW,3.0)*c12*c21;      
-  s5 = s6+2.0*lambda*logtmp2*LW*c11*c22+2.0*lambda*logtmp2*pow(LW,2.0)*c11*c22;      
-  s6 = s5-2.0*lambda*logtmp2*LW*c12*c21-2.0*lambda*logtmp2*pow(LW,2.0)*c12*c21;      
-  s4 = s6-4.0*mu*tmp2-4.0*mu*LW*tmp2-2.0*mu*pow(LW,2.0)*tmp2;      
-  s5 = s4+4.0*mu*pow(LW,2.0)*c12*c21+4.0*mu*LW*c12*c21-4.0*mu*pow(LW,2.0)*c11*c22-4.0*mu*LW*c11*c22;      
-  s3 = s5-2.0*mu*pow(LW,3.0)*c11*c22+lambda*pow(LW,3.0)*c12*c21+lambda*pow(LW,2.0)*c12*c21-lambda*pow(LW,3.0)*c11*c22-lambda*pow(LW,2.0)*c11*c22+2.0*mu*pow(LW,3.0)*c12*c21;      
-  s4 = 1/(pow(detr,3.0))/pow(1.0+LW,3.0);      
-  s2 = s3*s4;      
-  ddpsirdc12dc22 =  s1*s2;
-  
-
-  s1 = c12*c22/4.0;      
-  s5 = 4.0*mu*pow(LW,2.0)*c12*c21+4.0*mu*LW*c12*c21-4.0*mu*pow(LW,2.0)*c11*c22-4.0*mu*LW*c11*c22;      
-  s4 = s5-2.0*mu*pow(LW,3.0)*c11*c22+2.0*mu*pow(LW,3.0)*c12*c21+lambda*pow(LW,2.0)*c12*c21-lambda*pow(LW,3.0)*c11*c22-lambda*pow(LW,2.0)*c11*c22;      
-  s5 = s4+lambda*pow(LW,3.0)*c12*c21-4.0*mu*tmp2-4.0*mu*LW*tmp2-2.0*mu*pow(LW,2.0)*tmp2;      
-  s6 = s5-2.0*lambda*logtmp2*pow(LW,2.0)*c12*c21-2.0*lambda*logtmp2*LW*c12*c21;      
-  s7 = s6+2.0*lambda*logtmp2*pow(LW,2.0)*c11*c22;      
-  s3 = s7+2.0*lambda*logtmp2*LW*c11*c22+lambda*logtmp2*pow(LW,3.0)*c11*c22-lambda*logtmp2*pow(LW,3.0)*c12*c21;      
-  s4 = 1/(pow(detr,3.0))/pow(1.0+LW,3.0);      
-  s2 = s3*s4;      
-  ddpsirdc21dc11 = s1*s2;
-
-
-  s4 = -lambda*logtmp2*pow(LW,3.0)*c11*c11*c22*c22/4.0-lambda*logtmp2*LW*c11*c11*c22*c22/4.0;      
-  s3 = s4-lambda*logtmp2*pow(LW,2.0)*c11*c11*c22*c22/2.0+lambda*logtmp2*pow(LW,3.0)*c21*c12*c11*c22/4.0-mu*LW*c21*c21*c12*c12/2.0;      
-  s2 = s3+mu*tmp2*c11*c22/2.0+mu*LW*c11*c11*c22*c22/2.0-lambda*pow(LW,3.0)*c21*c21*c12*c12/4.0-lambda*pow(LW,2.0)*c21*c21*c12*c12/4.0+mu*pow(LW,3.0)*c11*c11*c22*c22/2.0;      
-  s3 = s2+mu*pow(LW,2.0)*c11*c11*c22*c22+mu*c12*c21*tmp2/2.0+mu*pow(LW,2.0)*tmp2*c11*c22/2.0+mu*LW*tmp2*c11*c22;      
-  s4 = s3-mu*pow(LW,2.0)*c21*c12*c11*c22-mu*pow(LW,3.0)*c21*c12*c11*c22/2.0;      
-  s1 = s4+lambda*logtmp2*LW*c21*c21*c12*c12/4.0+lambda*logtmp2*pow(LW,2.0)*c21*c12*c11*c22/2.0+lambda*pow(LW,3.0)*c21*c12*c11*c22/4.0+lambda*pow(LW,2.0)*c21*c12*c11*c22/4.0;      
-  s2 = 1/(pow(detr,3.0))/pow(1.0+LW,3.0);      
-  ddpsirdc21dc12 = s1*s2;
-
-  s1 = -c12*c12/4.0;      
-  s5 = 4.0*mu*pow(LW,2.0)*c12*c21+4.0*mu*LW*c12*c21-4.0*mu*pow(LW,2.0)*c11*c22-4.0*mu*LW*c11*c22;      
-  s4 = s5-2.0*mu*pow(LW,3.0)*c11*c22+2.0*mu*pow(LW,3.0)*c12*c21+lambda*pow(LW,2.0)*c12*c21-lambda*pow(LW,3.0)*c11*c22-lambda*pow(LW,2.0)*c11*c22;      
-  s5 = s4+lambda*pow(LW,3.0)*c12*c21-4.0*mu*tmp2-4.0*mu*LW*tmp2-2.0*mu*pow(LW,2.0)*tmp2;      
-  s6 = s5-2.0*lambda*logtmp2*pow(LW,2.0)*c12*c21-2.0*lambda*logtmp2*LW*c12*c21;      
-  s7 = s6+2.0*lambda*logtmp2*pow(LW,2.0)*c11*c22;      
-  s3 = s7+2.0*lambda*logtmp2*LW*c11*c22+lambda*logtmp2*pow(LW,3.0)*c11*c22-lambda*logtmp2*pow(LW,3.0)*c12*c21;      
-  s4 = 1/(pow(detr,3.0))/pow(1.0+LW,3.0);      
-  s2 = s3*s4;      
-  ddpsirdc21dc21 = s1*s2;
-
-  s1 = c12*c11/4.0;      
-  s5 = 4.0*mu*pow(LW,2.0)*c12*c21+4.0*mu*LW*c12*c21-4.0*mu*pow(LW,2.0)*c11*c22-4.0*mu*LW*c11*c22;      
-  s4 = s5-2.0*mu*pow(LW,3.0)*c11*c22+2.0*mu*pow(LW,3.0)*c12*c21+lambda*pow(LW,2.0)*c12*c21-lambda*pow(LW,3.0)*c11*c22-lambda*pow(LW,2.0)*c11*c22;      
-  s5 = s4+lambda*pow(LW,3.0)*c12*c21-4.0*mu*tmp2-4.0*mu*LW*tmp2-2.0*mu*pow(LW,2.0)*tmp2;      
-  s6 = s5-2.0*lambda*logtmp2*pow(LW,2.0)*c12*c21-2.0*lambda*logtmp2*LW*c12*c21;      
-  s7 = s6+2.0*lambda*logtmp2*pow(LW,2.0)*c11*c22;      
-  s3 = s7+2.0*lambda*logtmp2*LW*c11*c22+lambda*logtmp2*pow(LW,3.0)*c11*c22-lambda*logtmp2*pow(LW,3.0)*c12*c21;      
-  s4 = 1/(pow(detr,3.0))/pow(1.0+LW,3.0);      
-  s2 = s3*s4;      
-  ddpsirdc21dc22 = s1*s2;
-
-  s3 = mu*LW*c22*c22*c11*c11/2.0-mu*pow(LW,3.0)*c12*c12*c21*c21/2.0-mu*pow(LW,2.0)*c12*c12*c21*c21-mu*LW*c12*c12*c21*c21/2.0+lambda*pow(LW,2.0)*c22*c22*c11*c11/4.0;      
-  s4 = s3+lambda*pow(LW,3.0)*c22*c22*c11*c11/4.0+mu*LW*tmp2*c12*c21;      
-  s2 = s4+mu*c11*c22*tmp2/2.0-lambda*logtmp2*pow(LW,3.0)*c22*c11*c12*c21/4.0-lambda*logtmp2*pow(LW,2.0)*c22*c11*c12*c21/2.0;      
-  s3 = s2-lambda*pow(LW,3.0)*c22*c11*c12*c21/4.0-lambda*pow(LW,2.0)*c22*c11*c12*c21/4.0-lambda*logtmp2*LW*c22*c22*c11*c11/4.0+mu*pow(LW,3.0)*c22*c11*c12*c21/2.0;      
-  s4 = s3+mu*pow(LW,2.0)*c22*c11*c12*c21+mu*tmp2*c12*c21/2.0;      
-  s5 = s4+mu*pow(LW,2.0)*tmp2*c12*c21/2.0;      
-  s1 = s5+lambda*logtmp2*pow(LW,2.0)*c12*c12*c21*c21/2.0+lambda*logtmp2*pow(LW,3.0)*c12*c12*c21*c21/4.0+lambda*logtmp2*LW*c12*c12*c21*c21/4.0;      
-  s2 = 1/(pow(detr,3.0))/pow(1.0+LW,3.0);      
-  ddpsirdc22dc11 = s1*s2;
-
-  s1 = c11*c21/4.0;      
-  s6 = -4.0*mu*LW*tmp2-2.0*lambda*logtmp2*LW*c12*c21;      
-  s5 = s6-2.0*lambda*logtmp2*pow(LW,2.0)*c12*c21+2.0*lambda*logtmp2*LW*c11*c22;      
-  s6 = s5+2.0*lambda*logtmp2*pow(LW,2.0)*c11*c22-2.0*mu*pow(LW,2.0)*tmp2;      
-  s4 = s6-lambda*logtmp2*pow(LW,3.0)*c12*c21+lambda*logtmp2*pow(LW,3.0)*c11*c22-2.0*mu*pow(LW,3.0)*c11*c22;      
-  s5 = s4+4.0*mu*pow(LW,2.0)*c12*c21+4.0*mu*LW*c12*c21-4.0*mu*pow(LW,2.0)*c11*c22-4.0*mu*LW*c11*c22;      
-  s3 = s5+lambda*pow(LW,3.0)*c12*c21+lambda*pow(LW,2.0)*c12*c21-lambda*pow(LW,3.0)*c11*c22-lambda*pow(LW,2.0)*c11*c22+2.0*mu*pow(LW,3.0)*c12*c21-4.0*mu*tmp2;      
-  s4 = 1/(pow(detr,3.0))/pow(1.0+LW,3.0);      
-  ddpsirdc22dc12 = s1*s2;
-
-  s1 = c11*c12/4.0;      
-  s6 = -4.0*mu*LW*tmp2-2.0*lambda*logtmp2*LW*c12*c21;      
-  s5 = s6-2.0*lambda*logtmp2*pow(LW,2.0)*c12*c21+2.0*lambda*logtmp2*LW*c11*c22;      
-  s6 = s5+2.0*lambda*logtmp2*pow(LW,2.0)*c11*c22-2.0*mu*pow(LW,2.0)*tmp2;      
-  s4 = s6-lambda*logtmp2*pow(LW,3.0)*c12*c21+lambda*logtmp2*pow(LW,3.0)*c11*c22-2.0*mu*pow(LW,3.0)*c11*c22;      
-  s5 = s4+4.0*mu*pow(LW,2.0)*c12*c21+4.0*mu*LW*c12*c21-4.0*mu*pow(LW,2.0)*c11*c22-4.0*mu*LW*c11*c22;      
-  s3 = s5+lambda*pow(LW,3.0)*c12*c21+lambda*pow(LW,2.0)*c12*c21-lambda*pow(LW,3.0)*c11*c22-lambda*pow(LW,2.0)*c11*c22+2.0*mu*pow(LW,3.0)*c12*c21-4.0*mu*tmp2;      
-  s4 = 1/(pow(detr,3.0))/pow(1.0+LW,3.0);      
-  s2 = s3*s4;      
-  ddpsirdc22dc21 = s1*s2;
-
-  s1 = -c11*c11/4.0;      
-  s6 = -4.0*mu*LW*tmp2-2.0*lambda*logtmp2*LW*c12*c21;      
-  s5 = s6-2.0*lambda*logtmp2*pow(LW,2.0)*c12*c21+2.0*lambda*logtmp2*LW*c11*c22;      
-  s6 = s5+2.0*lambda*logtmp2*pow(LW,2.0)*c11*c22-2.0*mu*pow(LW,2.0)*tmp2;      
-  s4 = s6-lambda*logtmp2*pow(LW,3.0)*c12*c21+lambda*logtmp2*pow(LW,3.0)*c11*c22-2.0*mu*pow(LW,3.0)*c11*c22;      
-  s5 = s4+4.0*mu*pow(LW,2.0)*c12*c21+4.0*mu*LW*c12*c21-4.0*mu*pow(LW,2.0)*c11*c22-4.0*mu*LW*c11*c22;      
-  s3 = s5+lambda*pow(LW,3.0)*c12*c21+lambda*pow(LW,2.0)*c12*c21-lambda*pow(LW,3.0)*c11*c22-lambda*pow(LW,2.0)*c11*c22+2.0*mu*pow(LW,3.0)*c12*c21-4.0*mu*tmp2;      
-  s4 = 1/(pow(detr,3.0))/pow(1.0+LW,3.0);      
-  s2 = s3*s4;      
-  ddpsirdc22dc22 = s1*s2;
-
-  for ( j = 0 ; j < FACET_VERTS  ; j++ )
-     for ( i = 0 ; i < SDIM  ; i++ )
-        for ( jj = 0 ; jj < FACET_VERTS  ; jj++ )
-        {
-          f_info->hess[j][jj][i][i] += 
-                  area*(dpsirdc11*ddc11dv[j][i][jj]
-                       +dpsirdc12*ddc21dv[j][i][jj]
-                       +dpsirdc21*ddc12dv[j][i][jj]
-                       +dpsirdc22*ddc22dv[j][i][jj]);
-
-          for ( ii = 0 ; ii < SDIM  ; ii++ )
-             f_info->hess[j][jj][i][ii] += 
-            area*((ddpsirdc11dc11+ddpsirdc12dc11+ddpsirdc21dc11+ddpsirdc22dc11)*dc11dv[j][i] 
-                 +(ddpsirdc11dc12+ddpsirdc12dc12+ddpsirdc21dc12+ddpsirdc22dc12)*dc12dv[j][i]
-                 +(ddpsirdc11dc21+ddpsirdc12dc21+ddpsirdc21dc21+ddpsirdc22dc21)*dc21dv[j][i]
-                 +(ddpsirdc11dc22+ddpsirdc12dc22+ddpsirdc21dc22+ddpsirdc22dc22)*dc22dv[j][i]);
-        }
+  /* C33 is stationary, so it does not add to the first derivatives */
+  w.d = -mu/2*c/d;
+  w.sum = mu/2*(st.dm - x)/d;
+  w.p = mu/2;
+  w.pp = 0.0;
+  w.dd = mu/2*c*(1 + r/(c + r))/d/d;
+  strain_derivatives(f_info,&st,&w,area,mode);
 
   return energy;
 } // end Neo_Hookean_all()
 
-/* Lambert W function. 
-   Was ~/C/LambertW.c written K M Briggs Keith dot Briggs at bt dot com 97 May 21.  
-   Revised KMB 97 Nov 20; 98 Feb 11, Nov 24, Dec 28; 99 Jan 13; 00 Feb 23; 01 Apr 09
-
-   Computes Lambert W function, principal branch.
-   See LambertW1.c for -1 branch.
-
-   Returned value W(z) satisfies W(z)*exp(W(z))=z
-   test data...
-      W(1)= 0.5671432904097838730
-      W(2)= 0.8526055020137254914
-      W(20)=2.2050032780240599705
-   To solve (a+b*R)*exp(-c*R)-d=0 for R, use
-   R=-(b*W(-exp(-a*c/b)/b*d*c)+a*c)/b/c
-
-   Test: 
-     gcc -DTESTW LambertW.c -o LambertW -lm && LambertW
-   Library:
-     gcc -O3 -c LambertW.c 
+/**************************************************************
+*
+*  function: log_excess()
+*
+*  purpose: x - ln(1+x) without cancellation for small x.
+*
+*  input: x, and logx = ln(1+x)
 */
-
-REAL LambertW(REAL z)
+static REAL log_excess(REAL x, REAL logx)
 {
-  int i; 
-  const REAL eps=4.0e-16, em1=0.3678794411714423215955237701614608; 
-  REAL p,e,t,w;
-  if (z<-em1 || !is_finite(z)) { 
-    fprintf(stderr,"LambertW: bad argument %g, exiting.\n",(DOUBLE)z); 
-    exit(1); 
-  }
+  REAL sum = 0.0,power = 1.0,old;
+  int n;
 
-  if (0.0==z) return 0.0;
-  if (z<-em1+1e-4) { /* series near -em1 in sqrt(q) */
-    double q=z+em1,r=sqrt(q),q2=q*q,q3=q2*q;
-    w = -1.0
-     +2.331643981597124203363536062168*r
-     -1.812187885639363490240191647568*q
-     +1.936631114492359755363277457668*r*q
-     -2.353551201881614516821543561516*q2
-     +3.066858901050631912893148922704*r*q2
-     -4.175335600258177138854984177460*q3
-     +5.858023729874774148815053846119*r*q3
-     -8.401032217523977370984161688514*q3*q;  /* error approx 1e-16 */
-     fprintf(stderr,"LambertW expression 1: W(%15.12g) = %15.12g \n",
-            (DOUBLE)z,(DOUBLE)w); 
-	 return w;
-
+  if ( fabs(x) >= 0.1 ) return x - logx;
+  for ( n = 2 ; n < 100 ; n++ )
+  { old = sum;
+    sum += power/n;
+    if ( sum == old ) break;
+    power *= -x;
   }
-  /* initial approx for iteration... */
-  if (z<1.0) { /* series near 0 */
-    p=sqrt(2.0*(2.7182818284590452353602874713526625*z+1.0));
-    w=-1.0+p*(1.0+p*(-0.333333333333333333333+p*0.152777777777777777777777)); 
-  } else 
-    w=log(z); /* asymptotic */
-  if (z>3.0) w-=log(w); /* useful? */
-  for (i=0; i<10; i++) { /* Halley iteration */
-    e=exp(w); 
-    t=w*e-z;
-    p=w+1.0;
-    t/=e*p-0.5*(p+1.0)*t/p; 
-    w-=t;
-    if (fabs(t)<eps*(1.0+fabs(w))) return w; /* rel-abs error */
-  }
-  /* should never get here */
-  sprintf(errmsg,"LambertW: No convergence at z=%g, exiting.\n",(DOUBLE)z); 
-  kb_error(3747,errmsg,RECOVERABLE);
+  return x*x*sum;
+} // end log_excess()
 
-  return 0; /* keep compilers happy */
-} // end LambertW()
+/**************************************************************
+*
+*  function: plane_stress()
+*
+*  purpose: Find the thickness strain c = C33 of a neo_hookean facet
+*           without stress across it,
+*              (c - 1) + r*(ln(c) + logd) = 0,   r = lambda/(2*mu).
+*           The solution can be written with the Lambert W function of
+*           exp(1/r)/(r*d), but that overflows for small r.
+*           The equation is convex or concave, so Newton steps
+*           come to the solution from one side.
+*
+*  output: x = c - 1, v = ln(c), and c
+*  return: 0 if there is no stable solution
+*/
+static int plane_stress(
+  REAL r,
+  REAL logd,
+  REAL *x,
+  REAL *v,
+  REAL *c
+)
+{
+  REAL step,last = 0.0;
+  int n;
+
+  *x = *v = 0.0; *c = 1.0;
+  if ( !(r > -1.0) || !is_finite(r) ) return 0;
+
+  for ( n = 0 ; n < 200 ; n++ )
+  { if ( r > 0.0 && logd > 0.0 )  /* c < 1: solve for v */
+    { step = -(*x + r*(*v + logd))/(*c + r);
+      *v += step;
+      *x = expm1(*v);
+      *c = exp(*v);
+    }
+    else  /* solve for x */
+    { step = -(*x + r*(*v + logd))*(*c)/(*c + r);
+      *x += step;
+      *c = 1 + *x;
+      if ( !(*c > 0.0) || !(*c + r > 0.0) ) return 0;
+      *v = log1p(*x);
+    }
+    /* The steps get shorter until rounding stops that. */
+    if ( step == 0.0 ) return 1;
+    if ( n > 1 && fabs(step) >= fabs(last)
+          && fabs(step) <= 1e-6*(r > 0.0 && logd > 0.0 ? fabs(*v) : fabs(*x)) )
+      return 1;
+    last = step;
+  }
+  return 0;
+} // end plane_stress()
 
 /**************************************************************
 *

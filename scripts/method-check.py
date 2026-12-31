@@ -12,6 +12,8 @@ The tests, each run for every model to which it applies:
   reload    a dump gives the same values in a new process and after another model
   threads   -p1, -p2 and -p8 print the same digits
   passes    the force pass alone gives the values of the value pass
+  derivatives  (models with an exact energy) forces and Hessian equal those of a 60-digit reference
+  newton    (models that ask for it) the command hessian converges quadratically from a displaced point
   multiplier  (models that ask for it) as a fixed quantity, its Hessian is minus the Lagrange multiplier times that as an energy
 Differences are taken at two step sizes. The report gives the errors e1 and e2 at the two steps and their ratio:
 a right derivative has a ratio near 4 (the error of the difference), a wrong one a ratio near 1.
@@ -22,7 +24,8 @@ The group that fixes the entry removes fails. --expect-fail exits 0 only if each
 number in that test. Exit code 0: all selected tests pass.
 """
 import argparse
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
+from decimal import Decimal, localcontext
 import itertools
 import math
 import os
@@ -32,7 +35,7 @@ import subprocess
 import sys
 import tempfile
 
-ALL = ('value', 'force', 'hessian', 'modulus', 'convert', 'symmetry', 'reload', 'threads', 'passes', 'multiplier')
+ALL = ('value', 'force', 'hessian', 'modulus', 'convert', 'symmetry', 'reload', 'threads', 'passes', 'multiplier', 'derivatives', 'newton')
 STEPS = (1e-3, 5e-4)
 TOL_DIFF = 1e-6   # of the largest number compared, after extrapolating the two differences to step 0
 TOL_SAME = 1e-11  # relative, for numbers that must agree
@@ -105,11 +108,12 @@ class Model:
     """shift and axis describe the symmetries (None: not one), reverse is the factor of the energy when all
     elements are reversed, power the exponent of dilation. exact maps a quantity, instance or 'E' to its value. head goes before
     the declarations. fixed: decl has a fixed quantity, so only its value, conversion, dump and threads are tested.
-    start: commands after every load. multiplier: decl has one energy quantity, to be tested as a fixed one, too. error: the datafile must be refused with this error number."""
+    start: commands after every load. multiplier: decl has one energy quantity, to be tested as a fixed one, too. error: the datafile must be refused with this error number.
+    energy: function from the vertices, as tuples of Decimal, to the exact energy. newton: commands that displace the surface."""
 
     def __init__(self, name, geometry, decl, group, fix=None, alt=None, exact=None, shift=SHIFT, axis=(1, 2, 3),
                  reverse=1, power=None, skip=(), fails=None, head='', fixed=False, start=(), error=None,
-                 multiplier=False):
+                 multiplier=False, energy=None, newton=()):
         self.name, self.geometry, self.decl, self.group, self.fix = name, geometry, decl.strip() + '\n', group, fix
         self.alt, self.exact, self.shift, self.axis = alt, exact or {}, shift, axis
         self.reverse, self.power, self.fails = reverse, power, fails
@@ -120,6 +124,8 @@ class Model:
             skip = (*skip, 'passes')
         if not multiplier:
             skip = (*skip, 'multiplier')
+        self.energy, self.newton = energy, newton
+        skip = (*skip, *(() if energy else ('derivatives',)), *(() if newton else ('newton',)))
         self.error, self.tests = error, ['refused'] if error else [t for t in ALL if t not in skip]
 
     def file(self, geometry=None, decl=None):
@@ -692,6 +698,115 @@ SIMPLEX = {'head': 'surface_dimension 2\nsimplex_representation\n'}
 MODELS += [make(f'simplex-{name}', Simplices(g.vertices, g.faces), *rest, **SIMPLEX) for name, g in (('tet', TET), ('open', OPEN), ('tet4d', TET4))
            for make, *rest in ((film, 3), (double, [ONE, WIDE], 540))]
 
+
+# Elastic facets. The reference is the energy of the three-dimensional material, with the thickness strain that minimizes it.
+def neo_density(tr, d, lam, mu):
+    if not mu:
+        return Decimal(0)
+    r, log = lam/mu/2, d.ln()       # x = ln(C33) solves exp(x) - 1 + r*(x + ln d) = 0
+    x = max(-log, Decimal(0)) if r > 0 else Decimal(0)   # the left side is convex: Newton steps come down to the solution
+    for _ in range(400):
+        e = x.exp()
+        step = (e - 1 + r*(x + log))/(e + r)
+        x -= step
+        if abs(step) < Decimal('1e-55'):
+            break
+    else:
+        raise ArithmeticError('no plane stress state')
+    log += x                        # 2*ln(J)
+    return mu/2*(tr + x.exp() - 3) - mu/2*log + lam/8*log*log
+
+
+def svk_density(tr, d, lam, mu, alpha, theta):
+    beta = (3*lam + 2*mu)*alpha*theta
+    e = (tr - 2)/2
+    square = (tr*tr - 2*d - 2*tr + 2)/4      # Tr(E^2), from Tr(C^2) = tr^2 - 2*d
+    e33 = (beta - lam*e)/(lam + 2*mu)
+    return lam/2*(e + e33)**2 + mu*(square + e33*e33) - beta*(e + e33)
+
+
+def elastic_energy(density, faces, form, coefficients, factor=1):
+    s11, s12, s22 = (Decimal(x) for x in form)
+    det = s11*s22 - s12*s12
+    coefficients = [Decimal(x) for x in coefficients]
+    def energy(vertices):
+        total = Decimal(0)
+        for face in faces:
+            p, q, r = (vertices[i - 1] for i in face)
+            a, b = sub(q, p), sub(r, p)
+            f11, f12, f22 = dot(a, a), dot(a, b), dot(b, b)
+            total += density((f11*s22 - 2*f12*s12 + f22*s11)/det, (f11*f22 - f12*f12)/det, *coefficients)
+        return Decimal(factor)*det.sqrt()/2*total
+    return energy
+
+
+def exact_value(energy, vertices):
+    with localcontext() as c:
+        c.prec = 60
+        return float(energy([tuple(map(Decimal, v)) for v in vertices]))
+
+
+ELASTIC = {'neo': ('neo_hookean', neo_density, ('neo_lambda', 'neo_mu')),
+           'svk': ('SVK_elastic', svk_density, ('SVK_lambda', 'SVK_mu', 'SVK_alpha', 'SVK_theta'))}
+
+
+def elastic(name, vertices, form, fix, neo=None, svk=None, order='neo svk', faces=((1, 2, 3),), modulus=1, **more):
+    """neo and svk: the coefficients of the methods that the model uses"""
+    given = {'neo': neo, 'svk': svk}
+    used = [k for k in order.split() if given[k] is not None]
+    head = 'define facet attribute form_factors real[3]\n'
+    text = 'tension 0 form_factors {%r,%r,%r}' % tuple(form)
+    decl, parts = '', {}
+    for k in used:
+        method, density, attributes = ELASTIC[k]
+        head += ''.join(f'define facet attribute {a} real\n' for a in attributes)
+        text += ''.join(f' {a} {x!r}' for a, x in zip(attributes, given[k]))
+        decl += f'quantity {k}_q energy modulus {repr(modulus).replace("+", "")} method {method} global\n'
+        parts[f'{k}_q'] = elastic_energy(density, faces, form, given[k], modulus)
+    if 'error' not in more:
+        exact = {n: exact_value(e, vertices) for n, e in parts.items()}
+        more = {'exact': {**exact, 'E': sum(exact.values())}, 'energy': lambda v: sum(e(v) for e in parts.values()), **more}
+    return Model(f'elastic-{name}', Geometry(vertices, faces, face_text=text), decl, 15, fix=fix, head=head, reverse=None, **more)
+
+
+# Reference triangles (s11, s12, s22) and facets that are stretched, sheared, compressed and out of the plane.
+FORMS = (('right', (1, 0, 1)), ('unequal', (1, 0, 4)), ('oblique', (1.3, 0.4, 0.9)), ('narrow', (1.0, -0.9, 1.1)))
+BENT = [(0, 0, 0), (1.1, 0.2, 0.1), (0.3, 1.4, -0.2)]
+SMALL = [(0.1, 0, 0), (0.6, 0.2, 0.1), (0.3, 0.5, -0.1)]
+MATERIALS = (('even', {'neo': (2, 1)}), ('soft', {'neo': (0.0025, 1)}), ('zero', {'neo': (0, 1)}), ('auxetic', {'neo': (-0.1, 1)}),
+             ('stiff', {'neo': (300, 1.5)}), ('cold', {'svk': (2, 1, 0, 0)}), ('hot', {'svk': (2, 1, 0.1, 3)}), ('shear', {'svk': (0, 1.5, 0, 0)}))
+TINY = [(0, 0, 0), (1, 0, 2.0**-14), (0, 1, 0)]
+VALUES = ('force', 'hessian', 'modulus', 'convert', 'symmetry')   # skipped where the numbers are too small or too large for differences
+UPRIGHT = [(0, 0, 0), (1, 0, 0), (0, 1, 0)]
+SHEET = [(0, 0, 0), (3, 0.2, 0), (1.2, 2.9, 0.1), (1.3, 1.1, 0)]
+FAN = ((1, 2, 4), (2, 3, 4), (3, 1, 4))
+MODELS += [
+    *[elastic(f'{material}-{form}-{shape}', at, s, 550 if form == 'unequal' else 551 if 'neo' in m else 549, **m)
+      for material, m in MATERIALS for form, s in FORMS for shape, at in (('bent', BENT), ('small', SMALL))],
+    # At rest, with parameter sets of FIX-547 and with exp(2*mu/lambda) far out of range
+    *[elastic(f'rest-{lam}', UPRIGHT, (1, 0, 1), 547, neo=(lam, 1)) for lam in (2, 0.0025, 1e-12, 0, -0.5)],
+    elastic('rest-svk', UPRIGHT, (1, 0, 1), 549, svk=(2, 1, 0, 0)),
+    elastic('rest-none', BENT, (1, 0, 1), 547, neo=(0, 0)),
+    elastic('fluid', BENT, (1, 0, 1), 547, neo=(3, 0)),
+    *[elastic(f'far-{scale}-{lam}', [scaled(scale, v) for v in BENT], (1, 0, 1), 547, neo=(lam, 1), modulus=min(1.0, scale**-2), skip=VALUES)
+      for scale in (1e-6, 1e-2, 30, 1e6) for lam in (0.0025, 0.3, 2, 1e4)],
+    elastic('collapsed', [(0, 0, 0), (1, 0, 0), (2, 0, 0)], (1, 0, 1), 547, neo=(2, 1), error='5905'),
+    elastic('no-state', SMALL, (1, 0, 1), 547, neo=(-1.9, 1), error='5906'),
+    # FIX-548: both methods in one model
+    *[elastic(f'both-{order.replace(" ", "-")}', [(0, 0, 0), (2, 0, 0), (0, 1, 0)], (1, 0, 1), 548, neo=(4, 2), svk=(2, 1, 0, 0), order=order)
+      for order in ('neo svk', 'svk neo')],
+    # The examples of FIX-549 to FIX-551
+    elastic('ledger-550', [(0, 0, 0), (1, 0, 0), (1, 2, 0)], (1, 0, 4), 550, svk=(2, 1, 0, 0)),
+    elastic('ledger-551', [(0, 0, 0), (1, 1, 0), (0, 1, 0)], (1, 0, 1), 551, neo=(2, 1)),
+    # FIX-552: the modulus makes the energy of a small strain about 1
+    elastic('tiny-svk', TINY, (1, 0, 1), 552, svk=(1, 1, 0, 0), modulus=2.0**58, skip=VALUES),
+    elastic('tiny-neo', TINY, (1, 0, 1), 552, neo=(1, 1), modulus=2.0**58, skip=VALUES),
+    elastic('4d-neo', [(*v, w) for v, w in zip(BENT, (0, 0.3, -0.4))], (1.3, 0.4, 0.9), 551, neo=(2, 1), axis=None, shift=(0.3, -0.2, 0.5, 0.1)),
+    elastic('4d-svk', [(*v, w) for v, w in zip(BENT, (0, 0.3, -0.4))], (1.3, 0.4, 0.9), 549, svk=(2, 1, 0.1, 3), axis=None, shift=(0.3, -0.2, 0.5, 0.1)),
+    *[elastic(f'fan-{material}-{form}', SHEET, s, 549, faces=FAN, newton=('fix vertices where id < 4', 'hessian_normal off'), **m)
+      for material, m in MATERIALS for form, s in FORMS[:3]],
+]
+
 # A model that sets much of the state, loaded before a dump of another model.
 OTHER = ('space_dimension 3\ngravity_constant 5\nparameter knot_power = 3\n'
          'method_instance part method facet_area global modulus 4\nquantity len energy modulus 9 method part\n'
@@ -985,6 +1100,56 @@ def test_multiplier(r):
             same(f'matrix entry {key} at multiplier {p}', got.get(key, 0.0), -p*want.get(key, 0.0), scale)
 
 
+def test_derivatives(r):
+    """Differences with a step of 1e-14 in 60 digits have an error of about 1e-28."""
+    with localcontext() as c:
+        c.prec = 60
+        h = Decimal('1e-14')
+        start = [tuple(map(Decimal, v)) for v in r.model.geometry.vertices]
+        keys = [(v, k) for v in range(len(start)) for k in range(r.model.dim)]
+        seen = {}
+
+        def energy(*moves):
+            """moves: ((vertex, k), number of steps); a move by the same coordinate adds up"""
+            total = {}
+            for key, n in moves:
+                total[key] = total.get(key, 0) + n
+            total = tuple(sorted((k, n) for k, n in total.items() if n))
+            if total not in seen:
+                at = [list(v) for v in start]
+                for (v, k), n in total:
+                    at[v][k] += n*h
+                seen[total] = r.model.energy([tuple(v) for v in at])
+            return seen[total]
+        force = {a: float((energy((a, -1)) - energy((a, 1)))/(2*h)) for a in keys}
+        matrix = {a + b: float((energy((a, 1), (b, 1)) - energy((a, 1), (b, -1)) - energy((a, -1), (b, 1)) + energy((a, -1), (b, -1)))/(4*h*h))
+                  for i, a in enumerate(keys) for b in keys[i:]}
+    base = r.state(r.base)
+    scale = max([1.0] + [abs(x) for x in force.values()])
+    for (v, k), x in force.items():
+        same(f'force on vertex {v + 1} {"xyzwuv"[k]} against the exact one', base[f'F{v + 1}'][k], x, scale)
+    if 'hessian' not in r.model.tests:
+        return
+    got = r.hessian(r.base)[0]
+    scale = max([1.0] + [abs(x) for x in matrix.values()])
+    for (v, k, w, l), x in matrix.items():
+        same(f'matrix entry ({v + 1}{"xyzwuv"[k]}, {w + 1}{"xyzwuv"[l]}) against the exact one', got.get((v, k, w, l), 0.0), x, scale)
+
+
+def test_newton(r):
+    """Each step of hessian must square the force that is left, up to a factor."""
+    show = ['m 0; g', 'printf "@@ n\\n@left %.17g\\n", max(vertices where not fixed, sqrt(__force[1]^2 + __force[2]^2 + __force[3]^2))']
+    left = [b['left'][0] for label, b in r.run(r.base, [*r.model.newton, *show, *['hessian', *show]*9]) if label == 'n']
+    text = ' '.join(f'{x:.1e}' for x in left)
+    if len(left) != 10:
+        raise Broken('forces are missing')
+    if not left[-1] <= 1e-11*max(1.0, left[0]):
+        raise Wrong(f'the forces after each hessian do not vanish: {text}')
+    for a, b in zip(left, left[1:]):
+        if a < 0.1 and not b <= 100*a*a + 1e-13*max(1.0, left[0]):
+            raise Wrong(f'the forces after each hessian do not fall quadratically: {text}')
+
+
 def check(exe, model, work):
     """{test: None or the exception}"""
     folder = work/model.name
@@ -998,6 +1163,11 @@ def check(exe, model, work):
         except (Wrong, Broken) as failure:
             out[test] = failure
     return out
+
+
+def check_number(exe, index, work):
+    """For a worker process, which has its own MODELS"""
+    return check(exe, MODELS[index], Path(work))
 
 
 def number(text):
@@ -1019,8 +1189,10 @@ def main():
             parser.error(f'no model for {unknown}')
     else:
         models = [m for m in MODELS if not m.fails]
-    with tempfile.TemporaryDirectory(prefix='evmethod') as work, ThreadPoolExecutor(8) as pool:
-        results = list(pool.map(lambda m: check(exe, m, Path(work)), models))
+    with tempfile.TemporaryDirectory(prefix='evmethod') as work, ProcessPoolExecutor(8) as pool:
+        # processes, since the exact elastic energies are computed in Python
+        places = {id(m): i for i, m in enumerate(MODELS)}
+        results = [f.result() for f in [pool.submit(check_number, exe, places[id(m)], work) for m in models]]
     bad = 0
     for model, result in zip(models, results):
         failed = {t: e for t, e in result.items() if e}
