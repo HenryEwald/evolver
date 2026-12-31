@@ -6294,7 +6294,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none needed so far; deleting 655 facets of cube.fe gives the same dump with and without link-time optimization
 - Session: Claude Code, 2026-12-26 (engine overhaul relay, task 5)
 - Triage: read from the code and the warning; no wrong result seen.
-- Status: open
+- Resolution: The last pass no longer stores a fourth edge. `scripts/crash-check.py` (`delete`) deletes facets of a small body and checks the surface; AddressSanitizer reports no write outside the array.
+- Status: Verified | (87c5781c, [checks](validation/open-issues/crashes/checks.txt))
 
 ### FIX-467: A fixed quantity defined by a function of a method instance stops g with error 3005
 
@@ -6362,7 +6363,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 25)
 - Triage: reproduced
 - Recorded: Class "engine"; Origin "upstream"
-- Status: open
+- Resolution: Option 8 writes the constraint gradients from the sparse, dense or augmented storage in use. All modes give the same matrix, and the constraint rows equal differences of the volume and of a named quantity to 1e-6 (`crash-check.py option8`).
+- Status: Verified | (de42ba93, [checks](validation/open-issues/crashes/checks.txt))
 
 ### FIX-471: g crashes after approx_curv on when a volume or quantity is fixed
 
@@ -6379,7 +6381,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 29.1)
 - Triage: reproduced; the cause was read from the code, not traced
 - Recorded: Class "engine"; Origin "upstream"
-- Status: open
+- Resolution: Cause: `mobility_cleanup()` freed `vgev` and `vgef` before `calc_leftside()` read them. The converted gradients are now kept in the volgrad structures of every vertex. The energy falls as estimated for a small step on ten models, and equilibria stay put (`crash-check.py approx`). The GUI still offers only switching it off; its text no longer says that g crashes.
+- Status: Verified | (5d0cbe3b, [checks](validation/open-issues/crashes/checks.txt))
 
 ### FIX-472: with -p above 1, a constraint formula that reads a quantity value hangs
 
@@ -6413,7 +6416,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 34)
 - Triage: reproduced
 - Recorded: Class "engine"; Origin "upstream"; no Status
-- Status: open
+- Resolution: The body is parsed as a command, as `function` and `procedure` definitions in the top are. Values, a dump with reload, and a mistake in the body are checked (`crash-check.py attribute`).
+- Status: Verified | (4a4fccb3, [checks](validation/open-issues/crashes/checks.txt))
 
 ### FIX-475: tutorial-p5: the solved energy no longer matches the CLI reference
 
@@ -6553,7 +6557,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 65)
 - Triage: only the CLI was tried, on this one model and variants of it; look in src/solve.c for storage that the metric changes.
 - Recorded: Class "product"; Origin "D-297 Task 65"
-- Status: Reproduced
+- Resolution: Cause: the metric had a row for every body and quantity, and `sp_hessian_mult()` wrote that many numbers into a vector of the size of the Hessian. `solve` now gives the same energy with and without `linear_metric` to 1e-7, and as `g` with `hessian` (`crash-check.py metric`).
+- Status: Verified | (5cf96cf2, [checks](validation/open-issues/crashes/checks.txt))
 
 ### FIX-511: a tutorial walk can check a console step before the engine has done its work
 
@@ -9159,4 +9164,52 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: For the pointwise square on this planar example use `facet_scalar_integral` with `scalar_integrand: (x1-x2)^2`.
 - Session: Codex static review, 2026-12-30
 - Triage: unconfirmed
+- Status: Reported
+
+### FIX-700: path_open reads one byte before its name buffer
+
+- Date: 2026-12-31
+- Build: 154fba0d
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: any datafile name without a folder, in an AddressSanitizer build
+- Observed: `while ( (*user != PATHCHAR) && ... && (user >= name) )` reads `*user` before it compares `user` with `name`; the same for `found` and `path`.
+- Expected: the bounds are tested first.
+- Evidence: src/utility.c, path_open(), the loop under SETDATAFILENAME
+- Workaround: none needed so far
+- Session: Claude Code, 2026-12-31 (open issues relay, task 4)
+- Triage: reproduced with AddressSanitizer; no wrong result seen
+- Status: Reported
+
+### FIX-701: the residual of solve leaves out the metric of area_normalization
+
+- Date: 2026-12-31
+- Build: 154fba0d
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: reading sp_hessian_mult() beside the factoring
+- Observed: with `area_normalization` and a shift the factored matrix is H - lambda*Met (src/mindeg.c), but sp_hessian_mult() subtracts lambda times the identity, so solve compares residuals of another matrix.
+- Expected: the product uses Met, as with linear_metric.
+- Evidence: src/hessian.c, sp_hessian_mult()
+- Workaround: none needed so far
+- Session: Claude Code, 2026-12-31 (open issues relay, task 4)
+- Triage: read from the code, not run
+- Status: Reported
+
+### FIX-702: the first read of an attribute function gives the old value
+
+- Date: 2026-12-31
+- Build: 154fba0d
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: `define edge attribute bbb real function { self.bbb := self.x+self.y }` in the read section of cube.fe, then `print edge[1].bbb`
+- Observed: it prints 0; after a loop that reads `ee.bbb` it prints 1. The same in build-baseline.
+- Expected: 1 at the first read; the manual says that the function runs whenever the value is read.
+- Evidence: doc/datafile.htm; src/evaltree.c
+- Workaround: none needed so far
+- Session: Claude Code, 2026-12-31 (open issues relay, task 4)
+- Triage: reproduced on the baseline
 - Status: Reported

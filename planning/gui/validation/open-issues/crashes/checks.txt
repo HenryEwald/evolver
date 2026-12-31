@@ -1,0 +1,20 @@
+Group 2, crashes and memory errors: FIX-466, 470, 471, 512, 473. Engine sources at 154fba0d, 2026-12-31.
+
+py -3 scripts/crash-check.py <evolver.exe>, new build and baseline (exit 3221225477 is a segmentation fault, 3221226356 heap corruption, 2099 the refused definition):
+## build-native/bin
+PASS delete
+PASS option8
+PASS approx
+PASS metric
+PASS attribute
+## build-baseline
+PASS delete
+FAIL option8: AssertionError: h-sparse: exit 3221225477: 6.87999750718393 energy:  6.87999750718393  scale: 0.00000 |   1. area:  6.87999750718394 energy:  6.87999750718394  scale: 0.00000 | Enter com
+FAIL approx: AssertionError: rate-body: exit 3221225477: Element memory: 15 KB, or 0 MB | Total data memory: 1792 KB, or 1 MB. | Scale fixed at 0.
+FAIL metric: AssertionError: solve-body: exit 3221226356:   4. area:  6.01439474896368 energy:  6.01439474896368  scale: 1.00000  decrement: 5.67e-12 |   5. area:  6.01439474896366 energy:  6.01439474
+FAIL attribute: AssertionError: attributes0: exit 2099: DATAFILE ERROR 2099: Bad function definition for attribute both. |   Input line so far:  | define edge attribute both real function {
+
+AddressSanitizer (WSL gcc, Debug): before, solve with linear_metric on spinning.fe wrote 0 bytes past an 18856-byte vector in sp_hessian_mult (called from projected_gradient). After, no heap or array error in spinning, cube, mound, slidestr, column, sphere, cat, catbody, quad and the small models. The remaining report is FIX-700.
+Settled samples after r (plain g 400, then approx_curv and g 40): cube 4.90195572359 both, sphere 2.71948078851 both, quad 4.35250179897 both, catbody 8.0085415998 and 8.0085415988, mound 3.88011111 and 3.88010819, cat 17.20745523 both.
+Other checks on the new build: gate quick/roundoff 3 of 3, method 7 models 0 fail, dump 30, settings 224, iterate 46, edge-delete 141, element 48, all without failures.
+GUI route numeric-settings 216/216; engine protocol test passes; unit suites engineSettings and engineBaseline pass.
