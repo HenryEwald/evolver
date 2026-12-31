@@ -2590,8 +2590,17 @@ Let Q be the inverse of S.
    extra attribute array form_factors[3] = {s11,s12,s22}, which 
    are the entries in S.  That is, s11 = dot(v2-v1,v2-v1), 
    s12 = dot(v2-v1,v3-v1), and s22 = dot(v3-v1,v3-v1).
-   If form_factor is not defined by the user, it will be created by Evolver,
-   and the initial facet shape will be assumed to be unstrained.
+   The user must define both attributes and give them values, as in the
+   example below; Evolver does not create them, and a facet with
+   form_factors all 0 has energy 0 and no force, which is an error as soon as
+   a force is needed.
+   Here v1, v2, v3 are the vertices of the facet in its own order.
+   Evolver changes form_factors to the new order when
+   <a href="commands.htm#reverse_orientation">reverse_orientation</a>
+   reverses a facet or when the facet gets another first vertex. Refining and
+   other changes of the triangulation do not calculate the unstrained shapes
+   of the new facets, so set form_factors again after them;
+   see mylarcube.fe for a way to do so.
 For a version of this method that gives compression zero energy, see
 <a href="#relaxed_elastic_A">relaxed_elastic_A</a>.
 Element: facet.
@@ -2601,7 +2610,25 @@ Ambient dimension: 3.
 Hessian: yes.
 Example datafile declaration:
 <pre>
+define facet attribute poisson_ratio real
+define facet attribute form_factors real[3]
 quantity lastic energy method linear_elastic global
+</pre>
+<a name="set_form_factors"></a>
+Commands for the "read" section that make the present shape the unstrained
+one. Edge 3 runs from v3 to v1, which gives the minus sign:
+<pre>
+set facet poisson_ratio 0.3
+set_form_factors := {
+  foreach facet ff do
+  { ff.form_factors[1] := ff.edge[1].length^2;
+    ff.form_factors[2] := -(ff.edge[1].x*ff.edge[3].x
+        + ff.edge[1].y*ff.edge[3].y + ff.edge[1].z*ff.edge[3].z);
+    ff.form_factors[3] := ff.edge[3].length^2;
+  }
+}
+set_form_factors
+recalc
 </pre>
 
 
@@ -2655,6 +2682,8 @@ Then
   Note that the E<sub>i</sub> are defined with respect to the original
    sides as defined by the form factors, so it is up to you to
    make sure everything works out right.  Test carefully!!!
+   When a facet is reversed or gets another first vertex, Evolver changes
+   elastic_basis to the new sides; the axes of the E<sub>i</sub> stay the same.
    The elastic_coeff attribute must be created and initialized by the
    user.
 
@@ -2719,21 +2748,27 @@ Let Q be the inverse of S.
     Let F be Gram matrix of strained facet.
 	Let C = (FQ-I)/2, the Cauchy-Green strain tensor.
 	    Let v be Poisson ratio.
-	Then the energy is
+	Then the energy density without wrinkling is
 <pre> (1/2/(1+v))(Tr(C^2) + v*(Tr C)^2/(1-(dim-1)*v))
 </pre>
   Each facet has extra attribute poisson_ratio and
    extra attribute array form_factors[3] = {s11,s12,s22}, which 
    are the entries in S.  That is, s11 = dot(v2-v1,v2-v1), 
    s12 = dot(v2-v1,v3-v1), and s22 = dot(v3-v1,v3-v1).
-   If form_factor is not defined by the user, it will be created by Evolver,
-   and the initial facet shape will be assumed to be unstrained.
-The compression is detected by doing an eigenvalue analysis of the strain
-tensor, and discarding any negative eigenvalues.  
-Facets which are stressed in one or two dimensions  can
-be separately counted by the relaxed_elastic1_A (one stress direction, and one
-wrinkle direction) and
-relaxed_elastic2_A (two stressed directions) methods, which are meant to be
+   The user must define both attributes and give them values; see
+   <a href="#set_form_factors">linear_elastic</a>.
+The energy density depends on the eigenvalues e1 &ge; e2 of C, the principal
+strains:
+<ul>
+<li>If e2 + v*e1 &gt; 0 and e1 &gt; 0, the facet is stressed in two directions, and
+the density is the one above.
+<li>If e2 + v*e1 &le; 0 and e1 &gt; 0, the facet is stressed in one direction and
+wrinkled in the other, and the density is e1^2/2.
+<li>If e1 &le; 0, the density is 0.
+</ul>
+The energy of the facets stressed in one direction is given separately by
+relaxed_elastic1_A, and that of the facets stressed in two directions by
+relaxed_elastic2_A. The sum of both is relaxed_elastic_A. They are meant to be
 used in <a href="datafile.htm#info_only">info_only</a> mode.
 There can also be a
 real-valued facet extra attribute LEBweight, which can be used to give
@@ -2748,6 +2783,8 @@ Ambient dimension: 3.
 Hessian: yes.
 Example datafile declaration:
 <pre>
+define facet attribute poisson_ratio real
+define facet attribute form_factors real[3]
 quantity lastic energy method relaxed_elastic_A global
 </pre>
 
@@ -2756,7 +2793,7 @@ quantity lastic energy method relaxed_elastic_A global
 relaxed_elastic1, relaxed_elastic2</h3>
 <a href="#quantity top">Named method.</a>
 Description:  A variation of the
-<a href="#linear_elastic">linear_elastic</a> method.
+<a href="#linear_elastic_B">linear_elastic_B</a> method.
 Calculates the linear elastic strain 
 energy for facets based on the Cauchy-Green strain matrix,
 with compression counting for zero energy, simulating, say, plastic film.
@@ -2766,22 +2803,41 @@ Let Q be the inverse of S.
     Let F be Gram matrix of strained facet.
 	Let C = (FQ-I)/2, the Cauchy-Green strain tensor.
 	    Let v be Poisson ratio.
-	Then energy density is
+	Then the energy density without wrinkling is
 <pre> (1/2/(1+v))(Tr(C^2) + v*(Tr C)^2/(1-(dim-1)*v))
 </pre>
   Each facet has extra attribute poisson_ratio and
   each vertex has two extra coordinates, the coordinates of
   the unstrained surface in a plane.  Hence the surface must
   be set up as five dimensional.
-The compression is detected by doing an eigenvalue analysis of the strain
-tensor, and discarding any negative eigenvalues.  The eigenvalues may
-be separately accessed by the relaxed_elastic1_A (lower eigenvalue) and
-relaxed_elastic2_A (higher eigenvalue) methods, which are meant to be
-used in <a href="datafile.htm#info_only">info_only</a> mode.
+The energy density depends on the eigenvalues e1 &ge; e2 of C, the principal
+strains:
+<ul>
+<li>If e2 + v*e1 &gt; 0 and e1 &gt; 0, the facet is stressed in two directions, and
+the density is the one above.
+<li>If e2 + v*e1 &le; 0 and e1 &gt; 0, the facet is stressed in one direction and
+wrinkled in the other, and the density is e1^2/2.
+<li>If e1 &le; 0, the density is 0.
+</ul>
+The energy of the facets stressed in one direction is given separately by
+relaxed_elastic1, and that of the facets stressed in two directions by
+relaxed_elastic2. The sum of both is relaxed_elastic. They are energies, not
+strains, and are meant to be used in
+<a href="datafile.htm#info_only">info_only</a> mode. (The methods
+<a href="#relaxed_elastic_A">relaxed_elastic1_A and relaxed_elastic2_A</a>
+do the same for unstrained shapes in form_factors.)
+<p>
+Example with v = 0 and LEBweight 1: a facet with unstrained sides (1,0) and
+(0,1) has the reference area 1/2. With the strained sides (2,0,0) and
+(0,1/2,0), e1 = (4-1)/2 = 3/2 and e2 = (1/4-1)/2 = -3/8, so relaxed_elastic1 is
+(1/2)*(3/2)^2/2 = 9/16 and relaxed_elastic2 is 0. With the strained sides
+(2,0,0) and (0,2,0), both strains are 3/2, so relaxed_elastic1 is 0 and
+relaxed_elastic2 is (1/2)*(1/2)*(9/4 + 9/4) = 9/8.
+<p>
 There can also be a real-valued facet extra attribute LEBweight, which
 can be used to give a per-facet weighting of the energy.
-For a sample datafile, see mylarcube.fe.
-For a version of this method that gives compression zero energy, see
+For a sample datafile, see relaxed.fe.
+For a version of this method that gives compression positive energy, see
 <a href="#linear_elastic_B">linear_elastic_B</a>.
 
 Element: facet.
@@ -2792,7 +2848,10 @@ Hessian: yes.
 Example datafile declaration:
 <pre>
 space_dimension 5
+define facet attribute poisson_ratio real
 quantity lastic energy method relaxed_elastic global
+quantity lastic1 info_only method relaxed_elastic1 global
+quantity lastic2 info_only method relaxed_elastic2 global
 </pre> 
 
 
@@ -2804,15 +2863,20 @@ energy for facets, minimization of which gives conformal mapping.
  Let S be Gram matrix of unstrained facet (dots of sides).
 Let Q be the inverse of S.
     Let F be Gram matrix of strained facet.
-	Let C = FQ, the linear deformation matrix.
-	Then energy density is
-<blockquote><tt>  Tr(CC<sup>T</sup>)
+	Then the energy density, per area of the unstrained facet, is
+<blockquote><tt>  Tr(FQ)
 </tt></blockquote>
+  This is Tr(AA<sup>T</sup>), the sum of the squares of the entries of A, where
+  A is the linear map from the unstrained facet to the strained one. The energy
+  is quadratic in the coordinates: a facet with form_factors {1,0,1} has the
+  reference area 1/2 and the energy 1 in its unstrained shape, and the energy 4
+  when it is twice as large (F = 4I, Tr(FQ) = 8).
+
   Each facet has an extra attribute array form_factors[3] = {s11,s12,s22}, 
    which  are the entries in S.  That is, s11 = dot(v2-v1,v2-v1), 
    s12 = dot(v2-v1,v3-v1), and s22 = dot(v3-v1,v3-v1).
-   If form_factor is not defined by the user, it will be created by Evolver,
-   and the initial facet shape will be assumed to be unstrained.
+   The user must define the attribute and give it values; see
+   <a href="#set_form_factors">linear_elastic</a>.
 Element: facet.
 Parameters: none.
 Models: linear.
@@ -2820,6 +2884,7 @@ Ambient dimension: 3.
 Hessian: yes.
 Example datafile declaration:
 <pre>
+define facet attribute form_factors real[3]
 quantity dirich energy method dirichlet_elastic global
 </pre>
 
@@ -2994,10 +3059,21 @@ quantity jms energy method johndust global
 
 <hr><h3> <a name="stress_integral">stress_integral</a></h3>
 <a href="#quantity top">Named method.</a>
-Description: Hmm.  Looks like this one calculates integrals of
- components of a stress tensor.  The scalar_integrand value
-is set as an integer standing for which component to do (a kludge).
-See the function stress_integral in method3.c for details.
+Description: Integral over the facets of a component of the stress tensor of
+surface tension, T<sub>ij</sub> = t*(&delta;<sub>ij</sub> - n<sub>i</sub>n<sub>j</sub>),
+where t is the facet tension (density) and n the unit normal.
+The value of scalar_integrand is a constant integer that selects the component:
+<table>
+<tr><td>11, 22, 33</td><td>T<sub>xx</sub>, T<sub>yy</sub>, T<sub>zz</sub></td></tr>
+<tr><td>12, 13, 23</td><td>T<sub>xy</sub>, T<sub>xz</sub>, T<sub>yz</sub></td></tr>
+<tr><td>40</td><td>the trace T<sub>xx</sub> + T<sub>yy</sub> + T<sub>zz</sub> = 2t</td></tr>
+<tr><td>120, 130, 230</td><td>T<sub>xx</sub> - T<sub>yy</sub>, T<sub>xx</sub> - T<sub>zz</sub>, T<sub>yy</sub> - T<sub>zz</sub></td></tr>
+<tr><td>210, 310, 320</td><td>the same with the opposite sign</td></tr>
+<tr><td>10, 20, 30</td><td>T<sub>yy</sub> - T<sub>zz</sub>, T<sub>zz</sub> - T<sub>xx</sub>, T<sub>xx</sub> - T<sub>yy</sub></td></tr>
+</table>
+Any other value gives 0. For example, a right triangle with unit legs along the
+x and y axes and tension 1 has the area 1/2 and n = (0,0,1), so 11 gives 1/2,
+33 gives 0 and 40 gives 1.
 Does not have a gradient, so should be used for just info_only quantities.
 Element: facet.
 Parameters: scalar_integrand.
@@ -3007,7 +3083,7 @@ Hessian: no.
 Example datafile declaration:
 <pre>
 quantity stressy info_only method stress_integral global
-scalar_integrand: 3
+scalar_integrand: 11
 </pre>
 
 <hr><h3> <a name="ackerman">ackerman</a></h3>

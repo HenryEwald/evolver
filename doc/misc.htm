@@ -389,7 +389,6 @@ A vertex attribute used internally by Hessian routines.
 A facet extra attribute vector used by several elastic energy named
 methods: <a href="quants.htm#linear_elastic">linear_elastic</a>, 
 <a href="quants.htm#neo_hookean">neo_hookean</a>, 
-<a href="quants.htm#relaxed_elastic">relaxed_elastic</a>, 
 <a href="quants.htm#relaxed_elastic_A">relaxed_elastic_A</a>,
 <a href="quants.htm#SVK_elastic">SVK_elastic</a>, and 
 <a href="quants.htm#dirichlet_elastic">dirichlet_elastic</a>.  
@@ -397,9 +396,8 @@ The entries are the dot products of
 the sides of the relaxed facet. Due to symmetry, there are only three
 distinct dot products, so form_factors just has length 3.  The entries
 are {s11,s12,s22}, where s11 = dot(v2-v1,v2-v1), s12 = dot(v2-v1,v3-v1),
-and s22 = dot(v3-v1,v3-v1).  If form_factor is not defined by the user,
-it will be created by Evolver, and the initial facet shape will be assumed
-to be unstrained.
+and s22 = dot(v3-v1,v3-v1).  The user must define this attribute and
+<a href="quants.htm#set_form_factors">set its values</a>.
 
 <hr>
 <a name="poisson_ratio"></a><h3>poisson_ratio</h3>

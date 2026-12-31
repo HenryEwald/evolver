@@ -1165,20 +1165,22 @@ void stress_integral_init(
 REAL stress_integral(struct qinfo *f_info)
 { REAL value = 0.0;
   REAL area;
-  REAL ss,st,tt;
-  int stress_comp;
+  REAL big,len;
+  int i,stress_comp;
   REAL un[MAXCOORD];
   REAL density = get_facet_density(f_info->id);
   struct method_instance *mi = METH_INSTANCE(f_info->method);
 
-  ss = SDIM_dot(f_info->sides[0][0],f_info->sides[0][0]);
-  st = SDIM_dot(f_info->sides[0][0],f_info->sides[0][1]);
-  tt = SDIM_dot(f_info->sides[0][1],f_info->sides[0][1]);
-  area = sqrt(ss*tt-st*st)/2;
-  un[0] = f_info->normal[0]/(2*area);
-  un[1] = f_info->normal[1]/(2*area);
-  un[2] = f_info->normal[2]/(2*area);
-
+  /* The area is taken from the normal, since the Gram determinant of the
+     sides of a thin facet can round to 0.  Dividing by the largest component
+     first keeps the squares in range. */
+  for ( i = 0, big = 0.0 ; i < 3 ; i++ )
+    if ( fabs(f_info->normal[i]) > big ) big = fabs(f_info->normal[i]);
+  if ( big == 0.0 ) return 0.0;
+  for ( i = 0 ; i < 3 ; i++ ) un[i] = f_info->normal[i]/big;
+  len = sqrt(un[0]*un[0] + un[1]*un[1] + un[2]*un[2]);
+  for ( i = 0 ; i < 3 ; i++ ) un[i] /= len;
+  area = big*len/2;
 
   stress_comp = (int)eval(mi->expr[0],NULL,f_info->id,NULL);
 

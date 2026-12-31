@@ -35,7 +35,7 @@ import subprocess
 import sys
 import tempfile
 
-ALL = ('value', 'force', 'hessian', 'modulus', 'convert', 'symmetry', 'reload', 'threads', 'passes', 'multiplier', 'derivatives', 'newton')
+ALL = ('value', 'force', 'hessian', 'modulus', 'convert', 'symmetry', 'reload', 'threads', 'passes', 'multiplier', 'derivatives', 'newton', 'reorder')
 STEPS = (1e-3, 5e-4)
 TOL_DIFF = 1e-6   # of the largest number compared, after extrapolating the two differences to step 0
 TOL_SAME = 1e-11  # relative, for numbers that must agree
@@ -109,11 +109,12 @@ class Model:
     elements are reversed, power the exponent of dilation. exact maps a quantity, instance or 'E' to its value. head goes before
     the declarations. fixed: decl has a fixed quantity, so only its value, conversion, dump and threads are tested.
     start: commands after every load. multiplier: decl has one energy quantity, to be tested as a fixed one, too. error: the datafile must be refused with this error number.
-    energy: function from the vertices, as tuples of Decimal, to the exact energy. newton: commands that displace the surface."""
+    energy: function from the vertices, as tuples of Decimal, to the exact energy. newton: commands that displace the surface.
+    reorder: reversing the facets or giving them another first vertex must not change the energy and the forces."""
 
     def __init__(self, name, geometry, decl, group, fix=None, alt=None, exact=None, shift=SHIFT, axis=(1, 2, 3),
                  reverse=1, power=None, skip=(), fails=None, head='', fixed=False, start=(), error=None,
-                 multiplier=False, energy=None, newton=()):
+                 multiplier=False, energy=None, newton=(), reorder=False):
         self.name, self.geometry, self.decl, self.group, self.fix = name, geometry, decl.strip() + '\n', group, fix
         self.alt, self.exact, self.shift, self.axis = alt, exact or {}, shift, axis
         self.reverse, self.power, self.fails = reverse, power, fails
@@ -125,7 +126,7 @@ class Model:
         if not multiplier:
             skip = (*skip, 'multiplier')
         self.energy, self.newton = energy, newton
-        skip = (*skip, *(() if energy else ('derivatives',)), *(() if newton else ('newton',)))
+        skip = (*skip, *(() if energy else ('derivatives',)), *(() if newton else ('newton',)), *(() if reorder else ('reorder',)))
         self.error, self.tests = error, ['refused'] if error else [t for t in ALL if t not in skip]
 
     def file(self, geometry=None, decl=None):
@@ -746,13 +747,27 @@ def exact_value(energy, vertices):
         return float(energy([tuple(map(Decimal, v)) for v in vertices]))
 
 
-ELASTIC = {'neo': ('neo_hookean', neo_density, ('neo_lambda', 'neo_mu')),
+def linear_density(tr, d, poisson):
+    return ((tr*tr - 2*d - 2*tr + 2)/4 + poisson*((tr - 2)/2)**2/(1 - poisson))/2/(1 + poisson)
+
+
+def relaxed_density(tr, d, poisson):
+    """stressed in both directions, in one (the larger strain counts) or in none"""
+    mean, root = (tr - 2)/4, max(tr*tr/4 - d, Decimal(0)).sqrt()/2
+    high, low = mean + root, mean - root
+    return Decimal(0) if high <= 0 else high*high/2 if low + poisson*high <= 0 else linear_density(tr, d, poisson)
+
+
+ELASTIC = {'linear': ('linear_elastic', linear_density, ('poisson_ratio',)),
+           'relaxed': ('relaxed_elastic_A', relaxed_density, ('poisson_ratio',)),
+           'dirichlet': ('dirichlet_elastic', lambda tr, d: tr, ()),
+           'neo': ('neo_hookean', neo_density, ('neo_lambda', 'neo_mu')),
            'svk': ('SVK_elastic', svk_density, ('SVK_lambda', 'SVK_mu', 'SVK_alpha', 'SVK_theta'))}
 
 
-def elastic(name, vertices, form, fix, neo=None, svk=None, order='neo svk', faces=((1, 2, 3),), modulus=1, **more):
-    """neo and svk: the coefficients of the methods that the model uses"""
-    given = {'neo': neo, 'svk': svk}
+def elastic(name, vertices, form, fix, neo=None, svk=None, linear=None, relaxed=None, dirichlet=None, order='neo svk linear relaxed dirichlet', faces=((1, 2, 3),), modulus=1, **more):
+    """neo to dirichlet: the coefficients of the methods that the model uses"""
+    given = {'neo': neo, 'svk': svk, 'linear': linear, 'relaxed': relaxed, 'dirichlet': dirichlet}
     used = [k for k in order.split() if given[k] is not None]
     head = 'define facet attribute form_factors real[3]\n'
     text = 'tension 0 form_factors {%r,%r,%r}' % tuple(form)
@@ -766,7 +781,7 @@ def elastic(name, vertices, form, fix, neo=None, svk=None, order='neo svk', face
     if 'error' not in more:
         exact = {n: exact_value(e, vertices) for n, e in parts.items()}
         more = {'exact': {**exact, 'E': sum(exact.values())}, 'energy': lambda v: sum(e(v) for e in parts.values()), **more}
-    return Model(f'elastic-{name}', Geometry(vertices, faces, face_text=text), decl, 15, fix=fix, head=head, reverse=None, **more)
+    return Model(f'elastic-{name}', Geometry(vertices, faces, face_text=text), decl, 15, fix=fix, head=head, reverse=None, reorder=True, **more)
 
 
 # Reference triangles (s11, s12, s22) and facets that are stretched, sheared, compressed and out of the plane.
@@ -777,6 +792,8 @@ MATERIALS = (('even', {'neo': (2, 1)}), ('soft', {'neo': (0.0025, 1)}), ('zero',
              ('stiff', {'neo': (300, 1.5)}), ('cold', {'svk': (2, 1, 0, 0)}), ('hot', {'svk': (2, 1, 0.1, 3)}), ('shear', {'svk': (0, 1.5, 0, 0)}))
 TINY = [(0, 0, 0), (1, 0, 2.0**-14), (0, 1, 0)]
 VALUES = ('force', 'hessian', 'modulus', 'convert', 'symmetry')   # skipped where the numbers are too small or too large for differences
+WRINKLED = [(0, 0, 0), (1.9, 0.1, 0.2), (0.1, 0.4, -0.1)]
+CYCLES = ((1, 2, 3), (2, 3, 1), (3, 1, 2))
 UPRIGHT = [(0, 0, 0), (1, 0, 0), (0, 1, 0)]
 SHEET = [(0, 0, 0), (3, 0.2, 0), (1.2, 2.9, 0.1), (1.3, 1.1, 0)]
 FAN = ((1, 2, 4), (2, 3, 4), (3, 1, 4))
@@ -805,6 +822,42 @@ MODELS += [
     elastic('4d-svk', [(*v, w) for v, w in zip(BENT, (0, 0.3, -0.4))], (1.3, 0.4, 0.9), 549, svk=(2, 1, 0.1, 3), axis=None, shift=(0.3, -0.2, 0.5, 0.1)),
     *[elastic(f'fan-{material}-{form}', SHEET, s, 549, faces=FAN, newton=('fix vertices where id < 4', 'hessian_normal off'), **m)
       for material, m in MATERIALS for form, s in FORMS[:3]],
+    # FIX-553, and the energies of the manual (FIX-557, FIX-559)
+    *[elastic(f'{method}-{form}-{shape}', at, s, 553, **{method: () if method == 'dirichlet' else (0.3,)})
+      for method in ('linear', 'relaxed', 'dirichlet') for form, s in FORMS for shape, at in (('bent', BENT), ('small', SMALL), ('wrinkled', WRINKLED))],
+    elastic('ledger-553', UPRIGHT, (1, 0, 1), 553, linear=(0,)),
+    elastic('ledger-557', [scaled(2, v) for v in UPRIGHT], (1, 0, 1), 557, dirichlet=()),
+    *[Model(f'elastic-general-{name}', Geometry(at, [(1, 2, 3)], face_text='tension 0 elastic_basis {{1.1,0.2},{-0.3,0.9}} elastic_coeff {%s}' % c),
+            'quantity gen energy method general_linear_elastic global', 15, fix=553, reverse=None, reorder=True,
+            head='define facet attribute elastic_basis real[2][2]\ndefine facet attribute elastic_coeff real[6]\n')
+      for name, at in (('bent', BENT), ('small', SMALL)) for c in ('2,1.5,0.4,0.3,-0.2,1.7',)],
+    Model('elastic-mirror', Geometry(BENT, [(1, 2, 3)], face_text='tension 0 poisson_ratio 0.3 form_factors {1.3,0.4,0.9}'),
+          'quantity lin energy method linear_elastic global', 15, fix=553, start=('transform_expr "a"', 'detorus'), skip=[x for x in ALL if x != 'value'],
+          exact={'E': 2*exact_value(elastic_energy(linear_density, [(1, 2, 3)], (1.3, 0.4, 0.9), (0.3,)), BENT)},
+          head='view_transform_generators 1\n-1 0 0 -1\n0 1 0 0\n0 0 1 0\n0 0 0 1\ndefine facet attribute poisson_ratio real\ndefine facet attribute form_factors real[3]\n'),
+    # Five dimensions: the last two coordinates are the unstrained shape
+    *[Model(f'{method}-order-{k}', Geometry([(*v, *w) for v, w in zip(BENT, ((0, 0), (1.1, 0.2), (-0.3, 0.9)))], [f], face_text='tension 0 poisson_ratio 0.3'),
+            f'quantity lin energy method {method} global', 15, fix=554, axis=None, shift=(0.3, -0.2, 0.5, 0.1, 0.4), reorder=True, reverse=1,
+            head='define facet attribute poisson_ratio real\n', exact={'lin': exact_value(elastic_energy(density, [(1, 2, 3)], (1.25, -0.15, 0.9), (0.3,)), BENT)})
+      for method, density in (('linear_elastic_B', linear_density), ('relaxed_elastic', relaxed_density)) for k, f in enumerate(CYCLES)],
+    *[Model(f'{method}-collapsed-{k}-{command}', Geometry([(*v, *w) for v, w in zip(BENT, ((0, 0), (0, 0), (1, 0)))], [f], face_text='tension 0 poisson_ratio 0.3'),
+            f'quantity lin energy method {method} global', 15, fix=554, error=error, start=(command,), head='define facet attribute poisson_ratio real\n')
+      for method, error in (('linear_elastic_B', '2158'), ('relaxed_elastic', '2162')) for k, f in enumerate(CYCLES) for command in ('g', 'hessian')],
+    # FIX-559: strains 3/2 and -3/8 (one stress), and 3/2 twice (two stresses)
+    *[Model(f'relaxed-parts-{name}', Geometry([(0, 0, 0, 0, 0), (2, 0, 0, 1, 0), (0, y, 0, 0, 1)], [(1, 2, 3)], face_text='tension 0 poisson_ratio 0'),
+            'quantity all_q energy method relaxed_elastic global\nquantity one_q info_only method relaxed_elastic1 global\nquantity two_q info_only method relaxed_elastic2 global',
+            15, fix=559, axis=None, shift=None, reorder=True, head='define facet attribute poisson_ratio real\n', exact={'all_q': one + two, 'one_q': one, 'two_q': two})
+      for name, y, one, two in (('one', 0.5, 9/16, 0), ('two', 2, 0, 9/8))],
+    # FIX-555 and FIX-558. The modulus makes the integrals about 1
+    *[Model(f'stress-{name}-{c}', Geometry(at, [(1, 2, 3)], face_text='tension 1'), f'quantity s_q info_only modulus {m} method stress_integral global\nscalar_integrand: {c}',
+            15, fix=fix, exact={'s_q': x}, axis=(1, 2, 3) if c == 40 else None, skip=('force', 'hessian', 'passes', *(('convert',) if fix == 555 else ())))   # the area energy of a thin facet has its own rounding (FIX-727)
+      for name, at, m, fix, values in (
+          ('unit', UPRIGHT, 1, 558, {11: 0.5, 12: 0, 33: 0, 40: 1, 10: 0.5, 30: 0, 130: 0.5, 3: 0}),
+          ('ledger', [(0, 0, 0), (1, 0, 0), (1, 2.0**-30, 0)], 2**30, 555, {11: 0.5, 22: 0.5, 33: 0, 40: 1}),
+          ('upright', [(0, 0, 0), (1, 0, 0), (0, 2.0**-30, 0)], 2**30, 555, {11: 0.5, 40: 1}),
+          ('small', [scaled(2.0**-300, v) for v in UPRIGHT], '%s' % repr(2.0**600).replace('+', ''), 555, {11: 0.5, 40: 1}),
+          ('flat', [(0, 0, 0), (1, 0, 0), (2, 0, 0)], 1, 555, {11: 0, 40: 0}))
+      for c, x in values.items()],
 ]
 
 # A model that sets much of the state, loaded before a dump of another model.
@@ -1148,6 +1201,18 @@ def test_newton(r):
     for a, b in zip(left, left[1:]):
         if a < 0.1 and not b <= 100*a*a + 1e-13*max(1.0, left[0]):
             raise Wrong(f'the forces after each hessian do not fall quadratically: {text}')
+
+
+def test_reorder(r):
+    """The C command makes an axial point the first vertex of its facets. After it the order is v2 v3 v1 or v3 v1 v2."""
+    first = [f[0] for f in r.model.geometry.faces]
+    turns = [[f'set vertex[{f[k]}] axial_point' for f in r.model.geometry.faces] + ['C', 'unset vertices axial_point'] for k in (1, 2)] if len(set(first)) == 1 == len(first) else []
+    changes = [['reverse_orientation facets'], ['reverse_orientation facets']*2, *turns, *[[*x, 'reverse_orientation facets'] for x in turns]]
+    want = r.state(r.base)
+    for x in changes:
+        same_state(' '.join(x), r.state(r.base, before=x), want)
+    r.run(r.base, [*changes[-1], 'dump "turned.dmp"'])
+    same_state('reload of the last one', r.state('turned.dmp'), want)
 
 
 def check(exe, model, work):

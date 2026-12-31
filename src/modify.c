@@ -3425,6 +3425,81 @@ void reverse_orientation_edge(edge_id e_id)
 
 /***************************************************************************
 *
+* Function: reorder_facet_reference()
+*
+* Purpose: rewrite the unstrained shape of a facet, which the elastic methods
+*          keep in the attributes form_factors and elastic_basis, after the
+*          vertices of the facet were put in another order.  The shape is given
+*          by the sides from the first vertex to the second and the third.
+*/
+
+void reorder_facet_reference(
+  facet_id f_id,
+  int v0, int v1, int v2  /* old places (0 to 2) of the vertices now in places 0 to 2 */
+)
+{ static char *names[2] = { "form_factors", "elastic_basis" };
+  int m[2][2];  /* new sides in terms of the old ones */
+  int which,i,j,a,b;
+
+  for ( j = 0 ; j < 2 ; j++ )
+  { m[0][j] = (v1 == j+1) - (v0 == j+1);
+    m[1][j] = (v2 == j+1) - (v0 == j+1);
+  }
+
+  for ( which = 0 ; which < 2 ; which++ )
+  { REAL *s;
+    REAL old[2][2],now[2][2];
+    struct extra *ex;
+    int attr = find_attribute(FACET,names[which]);
+
+    if ( attr < 0 ) continue;
+    ex = EXTRAS(FACET) + attr;
+    if ( (ex->type != REAL_TYPE) || (ex->flags & FUNCTION_ATTR) ||
+         (ex->array_spec.datacount != (which ? 4 : 3)) ) continue;
+    s = (REAL*)get_extra(f_id,attr);
+    if ( which == 0 )
+    { /* dot products of the sides */
+      old[0][0] = s[0]; old[0][1] = old[1][0] = s[1]; old[1][1] = s[2];
+      for ( i = 0 ; i < 2 ; i++ )
+        for ( j = 0 ; j < 2 ; j++ )
+          for ( a = 0, now[i][j] = 0.0 ; a < 2 ; a++ )
+            for ( b = 0 ; b < 2 ; b++ )
+              now[i][j] += m[i][a]*m[j][b]*old[a][b];
+      s[0] = now[0][0]; s[1] = now[0][1]; s[2] = now[1][1];
+    }
+    else
+    { /* the sides themselves */
+      for ( i = 0 ; i < 4 ; i++ ) old[i/2][i%2] = s[i];
+      for ( i = 0 ; i < 4 ; i++ )
+        s[i] = m[i/2][0]*old[0][i%2] + m[i/2][1]*old[1][i%2];
+    }
+  }
+} // end reorder_facet_reference()
+
+/***************************************************************************
+*
+* Function: start_facet_at()
+*
+* Purpose: make a facetedge the first one of its triangular facet, with the
+*          facet data that depend on the vertex order.
+*/
+
+void start_facet_at(
+  facet_id f_id,
+  facetedge_id fe
+)
+{ facetedge_id old_fe = get_facet_fe(f_id);
+  int k;
+
+  for ( k = 0 ; (k < FACET_EDGES) && !equal_id(fe,old_fe) ; k++ )
+    old_fe = get_next_edge(old_fe);
+  set_facet_fe(f_id,fe);
+  if ( (k > 0) && (k < FACET_EDGES) )
+    reorder_facet_reference(f_id,k,(k+1)%3,(k+2)%3);
+} // end start_facet_at()
+
+/***************************************************************************
+*
 * Function: reverse_orientation_facet()
 *
 * Purpose: reverse the orientation of one facet.
@@ -3444,6 +3519,7 @@ void reverse_orientation_facet(facet_id f_id)
   if ( web.representation == SIMPLEX )
   { /* an ordered vertex list, without facetedges */
     reverse_simplex_vertices(get_facet_vertices(f_id),web.dimension);
+    if ( web.dimension == 2 ) reorder_facet_reference(f_id,1,0,2);
     fptr(f_id)->attr ^= NEGBOUNDARY;
     return;
   }
@@ -3460,9 +3536,14 @@ void reverse_orientation_facet(facet_id f_id)
       set_facet_fe(f_id,inverse_id(last_fe));
     else if ( (web.representation == SOAPFILM) && (web.modeltype == LAGRANGE) )
       /* keep the first vertex, since wrapped control points are relative to it */
-      set_facet_fe(f_id,inverse_id(get_prev_edge(start_fe)));
+    { set_facet_fe(f_id,inverse_id(get_prev_edge(start_fe)));
+      reorder_facet_reference(f_id,0,2,1);
+    }
     else
-      set_facet_fe(f_id,inverse_id(start_fe));
+    { set_facet_fe(f_id,inverse_id(start_fe));
+      if ( web.representation == SOAPFILM )
+        reorder_facet_reference(f_id,1,0,2);
+    }
   }
     
   /* Transpose the whole triangle of Lagrange vertices, edges included, to

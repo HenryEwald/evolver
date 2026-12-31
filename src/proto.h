@@ -575,6 +575,8 @@ void fix_ctm (REAL**,REAL,REAL);
 void my_exit (int);
 void reverse_orientation_edge (edge_id);
 void reverse_orientation_facet (facet_id);
+void reorder_facet_reference (facet_id,int,int,int);
+void start_facet_at (facet_id,facetedge_id);
 int dissolve_vertex (vertex_id);
 int dissolve_edge (edge_id);
 int dissolve_facet (facet_id);

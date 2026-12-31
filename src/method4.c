@@ -1216,9 +1216,9 @@ REAL linear_elastic_B_all(
    for ( i = 0 ; i < SDIM ; i++ ) 
     side[j][i] = f_info->sides[0][j][i];
   s[0][0] = dot(side[0]+sdim,side[0]+sdim,web.dimension);  /* in ref */
-  if ( s[0][0] == 0.0 ) return 0.0;
+  if ( (s[0][0] == 0.0) && (mode == METHOD_VALUE) ) return 0.0;
   s[0][1] = dot(side[0]+sdim,side[1]+sdim,web.dimension);  /* in ref */
-  combo = s[0][1]/s[0][0];
+  combo = (s[0][0] == 0.0) ? 0.0 : s[0][1]/s[0][0];  /* 0 gives det 0 below */
   for ( i = 0 ; i < SDIM ; i++ ) 
     side[1][i] -= combo*side[0][i];
 
@@ -1633,9 +1633,9 @@ REAL relaxed_elastic_all(
    for ( i = 0 ; i < SDIM ; i++ ) 
     side[j][i] = f_info->sides[0][j][i];
   s[0][0] = dot(side[0]+sdim,side[0]+sdim,web.dimension);  /* in ref */
-  if ( s[0][0] == 0.0 ) return 0.0;
+  if ( (s[0][0] == 0.0) && (mode == METHOD_VALUE) ) return 0.0;
   s[0][1] = dot(side[0]+sdim,side[1]+sdim,web.dimension);  /* in ref */
-  combo = s[0][1]/s[0][0];
+  combo = (s[0][0] == 0.0) ? 0.0 : s[0][1]/s[0][0];  /* 0 gives det 0 below */
   for ( i = 0 ; i < SDIM ; i++ ) 
     side[1][i] -= combo*side[0][i];
 

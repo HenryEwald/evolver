@@ -613,7 +613,7 @@ facet_check:
          { v_id = get_edge_tailv(e_id);
            if ( id_task(v_id) == this_task )
            { if ( (thiscount != 0) && (get_vattr(v_id) & AXIAL_POINT))
-             { set_facet_fe(f_id,fe_id);       
+             { start_facet_at(f_id,fe_id);       
              }
            }
          }
@@ -622,7 +622,7 @@ facet_check:
    #endif
        { v_id = get_edge_tailv(e_id);
          if ( (thiscount != 0) && (get_vattr(v_id) & AXIAL_POINT))
-         { set_facet_fe(f_id,fe_id);       
+         { start_facet_at(f_id,fe_id);       
          }
        }
 
