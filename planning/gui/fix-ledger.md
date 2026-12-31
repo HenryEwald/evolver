@@ -7683,8 +7683,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method5.c:414-450,768-778,810-813, src/include.h:78,463-482, doc/quants.htm:2817-2830
 - Workaround: Avoid this method for large `2*neo_mu/neo_lambda` ratios. Save before steps that could collapse facets.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (0b3f891d, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-548: `SVK_elastic` and `neo_hookean` overwrite each other's material coefficients
 
@@ -7699,8 +7699,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method5.c:27-36,57-62,124-127,159,328-329,352-357,414-415, src/quantity.c:246-249,1497-1529,1568-1579,2142-2143,2811-2812, doc/quants.htm:2797-2799,2822
 - Workaround: Evaluate the two materials in separate models when their coefficients differ.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (0b3f891d, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-549: SVK and Neo-Hookean Hessians repeat one contribution across every column
 
@@ -7715,8 +7715,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method5.c:165-178,242-277,456-469,726-741, src/method4.c:1034-1042, doc/quants.htm:2805,2827
 - Workaround: Avoid Newton steps and stability estimates using either method until the matrix agrees with gradient differences.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (0b3f891d, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-550: SVK and Neo-Hookean Hessians exchange the two shear derivatives on unequal reference sides
 
@@ -7731,8 +7731,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method5.c:141-151,181-191,206-216,266-270,436-439,498-501,516-526,730-734
 - Workaround: Use first derivatives only for these materials.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (0b3f891d, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-551: `neo_hookean` reuses the wrong intermediate for one mixed potential derivative
 
@@ -7747,8 +7747,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method5.c:436-447,629-638,691-702,704-713,738-741
 - Workaround: Avoid `neo_hookean` Hessians for sheared facets.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (0b3f891d, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-552: `SVK_elastic` rounds a small positive strain energy to zero
 
@@ -7763,8 +7763,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method5.c:139-159,181-191, src/include.h:78, src/CMakeLists.txt:19-24, doc/quants.htm:2787-2795
 - Workaround: For this case compute the energy from the squared change of the first Gram entry.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (0b3f891d, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-553: Reversing a linear facet creates strain by leaving its reference metric in the old vertex order
 
