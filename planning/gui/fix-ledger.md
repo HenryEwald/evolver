@@ -8625,8 +8625,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit.c:3372-3376,3807-3811, src/lexinit2.c:1968-1972, src/evalmore.c:1035-1043,1563-1571, src/command.c:47-59, src/utility.c:3655-3674
 - Workaround: Keep phase assignments within the declared range and verify them before applying a batch.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: A phase assignment uses the checks and error numbers of the reader (1165, 1166, 1168 for facets, 1195, 1196, 1198 for bodies) as recoverable errors. The value is checked before it is cut to an integer, so 2.5 and -0.5 are refused. A refused value is not stored and the tensions follow the phases, also when a command had changed other elements first. ADDLOAD keeps the phases and refuses a smaller table (5902).
+- Status: Verified | (444c0989, [checks](validation/open-issues/phases/checks.txt))
 
 ### FIX-607: A facet phase assignment without a phase slot can change the facet constraint count
 
@@ -8641,8 +8642,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/storage.c:1121-1122,1151-1152, src/skeleton.h:200,462,526-528,605-609, src/skeleton.c:2122-2145, src/lexinit.c:3361-3367, src/evaltree.c:2251-2264, src/evalmore.c:1035-1042,1563-1570
 - Workaround: Use facet phases only on strings with a phase file. Use body phases for soap films.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: Index 0 now means that there is no phase slot, for facets and for bodies, whose index 0 is the method list. Setting a phase without a phase file, or on the wrong element, is an error; reading gives 0. The slot is made after the top section, so `STRING` after `PHASEFILE` works too. The other unset indexes were checked and are tested before use.
+- Status: Verified | (444c0989, [checks](validation/open-issues/phases/checks.txt))
 
 ### FIX-608: A missing phase count can inherit the previous file's phase range
 
@@ -8657,8 +8659,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/datafile.htm:1019-1027, src/variable.c:760-763, src/lexinit.c:397,1056-1065, src/lexinit2.c:1968-1997
 - Workaround: Put a valid integer count on the first line of every phase file.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The first line must give a count from 0 to 10000, otherwise error 5901 and no table, whatever was loaded before. A row outside the table is refused and no longer written.
+- Status: Verified | (444c0989, [checks](validation/open-issues/phases/checks.txt))
 
 ### FIX-609: The `FLOAT128` phase reader treats comments as tension records
 
@@ -8673,8 +8676,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/datafile.htm:1021-1027, src/lexinit2.c:1970-1997
 - Workaround: Remove comment lines from phase files used by the `FLOAT128` build.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on a FLOAT128 build of the old sources
+- Resolution: The `FLOAT128` branch reads two integers and a tension in full precision, and skips other lines. Checked with a full `FLOAT128` build in WSL.
+- Status: Verified | (444c0989, [checks](validation/open-issues/phases/checks.txt))
 
 ### FIX-610: Phase-based film edge popping depends on the orientation of the coordinate axes
 
@@ -9280,4 +9284,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none needed for the evolution of the surface
 - Session: Claude Code, 2026-12-31 (open issues relay, task 5)
 - Triage: reproduced on the new build
+- Status: Reported
+
+### FIX-707: a `FLOAT128` build crashes on a parameter file line without a value
+
+- Date: 2026-12-31
+- Build: 444c0989, built with -DFLOAT128 in WSL
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: `parameter pp parameter_file "p.par"` above fe/cube.fe, with `1 2.5` followed by a blank line, by a line `2`, or after a line `note`
+- Observed: exit 139 in all three; the file with only `1 2.5` loads. The branch passes the result of strtok() to atof() without a test. By inspection, the double branch ignores the count of sscanf(), so such a line stores the previous value again, and no branch refuses a negative element number.
+- Expected: lines without a number and a value are skipped or reported, and element numbers outside 0 to 999 are refused, in every precision.
+- Evidence: src/lexinit2.c, the PARAMETER_FILE_TOK branch
+- Workaround: keep one element number and one value on every line
+- Session: Claude Code, 2026-12-31 (open issues relay, task 6)
+- Triage: reproduced on a FLOAT128 build; the double branch by inspection only
 - Status: Reported

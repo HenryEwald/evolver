@@ -1,0 +1,64 @@
+Group 4, phases and tensions: FIX-606, 607, 608, 609. Engine sources at 444c0989, 2026-12-31.
+
+py -3 scripts/settings-check.py <evolver> (all cases) or with --only-phases. Each case runs in a fresh process and after a model with two phases.
+build-native/bin, all settings: 418 checks, 0 failed
+FLOAT128 build, --only-phases: 127 checks, 0 failed
+AddressSanitizer build, --only-phases: 127 checks, 0 failed; reports only path_open (FIX-700)
+build-baseline, --only-phases: 127 checks, 84 failed
+FLOAT128 build of the sources before the fix, --only-phases: 127 checks, 90 failed
+
+Failures before the fix, by entry:
+base: FIX-606 52, FIX-607 22, FIX-608 10
+f128base: FIX-606 52, FIX-607 22, FIX-608 10, FIX-609 6
+
+Failing cases of the baseline, fresh and second alike:
+FIX-606 film, body[1].phase := -1: refused
+FIX-606 film, body[1].phase := 3: refused
+FIX-606 film, set body phase -0.5: refused
+FIX-606 film, set body phase 1e30: refused
+FIX-606 film, set body phase 2.5: refused
+FIX-606 film, set body phase 3 where id == 1: refused
+FIX-606 string first, facet[1].phase := -1: refused
+FIX-606 string first, facet[1].phase := 0
+FIX-606 string first, facet[1].phase := 2
+FIX-606 string first, facet[1].phase := 3: refused
+FIX-606 string first, set facet phase -0.5: refused
+FIX-606 string first, set facet phase 0 where id == 2
+FIX-606 string first, set facet phase 1e30: refused
+FIX-606 string first, set facet phase 2
+FIX-606 string first, set facet phase 2.5: refused
+FIX-606 string first, set facet phase 3 where id == 1: refused
+FIX-606 string, facet[1].phase := -1: refused
+FIX-606 string, facet[1].phase := 3: refused
+FIX-606 string, set facet phase -0.5: refused
+FIX-606 string, set facet phase 1e30: refused
+FIX-606 string, set facet phase 2.5: refused
+FIX-606 string, set facet phase 3 where id == 1: refused
+FIX-607 body phase in a string model, no phase file
+FIX-607 body phase in a string model, with a phase file
+FIX-607 body[1].phase := 0, no phase file
+FIX-607 facet[1].phase := 1, no phase file
+FIX-607 facet[1].phase := 1, with a phase file
+FIX-607 facet[6].phase := 0, no phase file
+FIX-607 facet[6].phase := 0, with a phase file
+FIX-607 phase of an edge
+FIX-607 set body phase 1, no phase file
+FIX-607 set facet phase 0, no phase file
+FIX-607 set facet phase 0, with a phase file
+FIX-608 phase count, empty: refused
+FIX-608 phase count, negative: refused
+FIX-608 phase count, text: refused
+FIX-608 phase count, too large: refused
+FIX-608 row outside the table
+FIX-609 a comment read as pair 0 1
+FIX-609 comments, after
+FIX-609 comments, alone
+
+The FLOAT128 variant is a full build, not a test of the reader alone: gcc in WSL, -DFLOAT128, -lquadmath, headless, build tree /tmp/f128.
+It cannot be built on Windows, where the system headers use the name FLOAT128.
+
+Other attribute indexes that are 0 when unset: V/E/F_BOUNDARY_ATTR, opacity_attr, extra_bdry_attr and extra_bdry_param_attr are tested
+before each use, and index 0 of their element is always a built-in attribute. The body phase had the defect too: index 0 is b_method_list.
+
+Other checks on the new build: dump 66, iterate 46, expression 4664, method 7 models, crash, smoke and test_real_engine, no failures.
+GUI routes: files 116/116, settings 173/173, model-order 329/329.

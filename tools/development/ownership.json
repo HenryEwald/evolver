@@ -133,6 +133,7 @@
  {"ids":"703 704 705 706","owner":"Open issues group 3 (dump and reload)","routes":"second-order"},
  {"ids":"466 470 471 473 700 701 702","owner":"Open issues group 2 (crashes)","routes":"second-order evolution mesh"},
  {"ids":"568 603 604","owner":"Open issues group 3 (dump and reload)","routes":"files checkpoints"},
+ {"ids":"707","owner":"Open issues group 12 (general integrals and attributes)","routes":"files"},
  {"ids":"606 607 608 609","owner":"Open issues group 4 (phases and tensions)","routes":"files settings model-order"},
  {"ids":"613 614 617 618 620 621 622 624","owner":"Open issues group 5 (popping topology)","routes":"mesh merge-rebody element-orientation"},
  {"ids":"610 611 612 615 616 619 626","owner":"Open issues group 6 (popping choice and energy)","routes":"mesh merge-rebody analysis"},
