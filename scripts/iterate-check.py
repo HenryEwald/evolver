@@ -249,7 +249,90 @@ def reuse(name, model, commands, left_out, options=(), ahead=None):
     return check
 
 
+# Fixed quantities on a string: a weight of 10 on the method or on the quantity (FIX-520), and one that is met
+# exactly at 0 next to one that needs several rounds (FIX-519).
+WEIGHT = 'string\nspace_dimension 3\nquantity held fixed = 20.01 {} global_method edge_length {}\n' \
+    'vertices\n1 0 0 0\n2 2 0 0 fixed\nedges\n1 1 2\n'
+MET = '''string
+space_dimension 3
+quantity met fixed = {} method vertex_scalar_integral
+scalar_integrand: x
+quantity bent fixed = 3 method vertex_scalar_integral
+scalar_integrand: x^2+y
+vertices
+1 0 0 0 met
+2 1 0 0 bent
+3 5 0 0 fixed
+4 6 0 0 fixed
+edges
+1 3 4
+'''
+
+
+def cubes(*sizes):
+    """Separate cubes, each body with a target of 1.01 times its volume."""
+    blocks = [re.split(r'(?m)^(?:vertices|edges|faces|bodies).*$', CUBE)[1:]][0]
+    v, e, f = ([line.split()[1:] for line in b.splitlines() if re.match(r'\s*\d', line)] for b in blocks[:3])
+    out = [[], [], [], []]
+    for n, size in enumerate(sizes):
+        out[0] += [' '.join(repr(size*float(x) + 100*n*(k == 0)) for k, x in enumerate(p)) for p in v]
+        out[1] += [' '.join(str(int(x) + 8*n) for x in p) for p in e]
+        out[2] += [' '.join(str(int(x) + (12*n if int(x) > 0 else -12*n)) for x in p) for p in f]
+        out[3].append(' '.join(str(k + 6*n) for k in range(1, 7)) + f' volume {1.01*size**3!r}')
+    return '\n'.join(head + '\n' + '\n'.join(f'{i} {x}' for i, x in enumerate(rows, 1))
+                     for head, rows in zip(('vertices', 'edges', 'faces', 'bodies'), out)) + '\n'
+
+
+def residuals(name, model, after=''):
+    """The errors in units of the tolerance at each round of a step of scale 0."""
+    code, _, text = run('residual-' + name, model, 'itdebug on\nm 0\ng\nitdebug off\n' + after)
+    if code or 'ERROR' in text:
+        return None, text
+    return [float(x) for x in re.findall(r'(?m)^Diff: ' + number, text)], text
+
+
+def scales(name, models, factors):
+    """The first error of each model is that of the first one times its factor."""
+    def check():
+        first = [(residuals(f'{name}-{i}', m)[0] or [float('nan')])[0] for i, m in enumerate(models)]
+        return first[0] > 1 and all(abs(x - f*first[0]) < 1e-4*first[0] for x, f in zip(first, factors)), first
+    return check
+
+
+def met(target):
+    def check():
+        seen, text = residuals(f'met-{target}', MET.format(target),
+                               'printf "@v.met=%.17g\\n",met.value\nprintf "@v.bent=%.17g\\n",bent.value\n')
+        got = dict(re.findall(r'@v\.(\w+)=' + number, text))
+        ok = bool(seen) and len(seen) > 2 and abs(float(got['met']) - target) < 1e-4 and abs(float(got['bent']) - 3) < 1e-3
+        return ok, (seen, got)
+    return check
+
+
+def function_quantity():
+    """A fixed function of an instance: a global instance reaches the target, one on no element has no gradient (FIX-467)."""
+    text = lambda how, formula, target: CUBE.replace('\nvertices', f"""
+method_instance part method facet_scalar_integral {how}
+scalar_integrand: 0.2*z^2 + z/20
+quantity keep fixed = {target} function {formula}
+vertices""", 1)
+    ends = []
+    for i, (formula, target) in enumerate((('part.value', .5), ('2*part.value + part.value^2', 1.25))):
+        code, found, out = run(f'function-{i}', text('global', formula, target),
+                               'target_tolerance := 1e-10\nr 2\ng 5\nprintf "@a.k=%.17g\\n",keep.value')
+        ends.append(code == 0 and 'ERROR' not in out and abs(found['a']['k'] - target) < 1e-8)
+    unused = run('function-unused', text('', 'part.value', .5), 'r 2\ng 3')[2]
+    return all(ends) and 'ERROR 3005' in unused, (ends, unused[-300:])
+
+
 CHECKS = {
+    'each body has its own error scale (FIX-518)': scales('body', [cubes(1), cubes(10)], [1, 1]),
+    'the same for two bodies of different size': scales('bodies', [cubes(1), cubes(1, 10), cubes(10, 1)], [1, 2, 2]),
+    'a quantity met exactly at 0 does not stop the projection (FIX-519)': met(0),
+    'the same quantity with a target that is not 0': met(.001),
+    'a weight on the method counts in the error scale (FIX-520)':
+        scales('weight', [WEIGHT.format('modulus 10', ''), WEIGHT.format('', 'modulus 10')], [1, 1]),
+    'a fixed function of a method instance (FIX-467)': function_quantity,
     'the best step at the limit is kept (FIX-262)': best(1, .5, 1, 1),
     'the same with a limit of 0.25': best(.25, .125, .25, .25),
     'a best step below the limit is found from below': best(.9, .5, 1, .9),

@@ -155,7 +155,7 @@ int verifyBridge(Shell &shell,Engine &engine,const QString &directory)
               "BRIDGE energy 4.904653762656122 counts 50 144 96 1"); }),
           "real printed refined energy/counts match p1 baseline (energy tolerance 1e-12)");
     check(wait([&] { return engine.stdoutBytes.contains("1.00000000429515") &&
-          engine.stdoutBytes.contains("3.27089373812967"); }),
+          engine.stdoutBytes.contains("3.27089373813295"); }),
           "body volume and pressure match baseline");
     check(wait([&] { return engine.stdoutBytes.contains("Checks completed."); }),
           "real consistency check");

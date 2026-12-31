@@ -377,10 +377,12 @@ and multiplied by the quantity modulus to get the quantity value.
 The <tt>FUNCTION</tt> <i>methodexpr</i> variant
  defines the quantity as a function of 
 previously defined method instances.  Example:
-<pre>   method_instance qwerty method facet_scalar_integral
+<pre>   method_instance qwerty method facet_scalar_integral global
      scalar_integrand: x^2
-   quantity foobar energy function qwerty^3
+   quantity foobar energy function qwerty.value^3
 </pre>
+An instance used in a function must be declared <tt>GLOBAL</tt> or be
+applied to elements; otherwise its value is 0.
 <p>
 Non-global quantities may
  be applied to elements individually by adding the quantity

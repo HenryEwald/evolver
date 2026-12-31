@@ -141,6 +141,8 @@ def tet_moment():  # integral of z over the tetrahedron
 LENGTH = sum(math.dist(PATH.vertices[a - 1], PATH.vertices[b - 1]) for a, b in PATH.edges)
 SCALAR = sum(x*x + y*y + z*z for x, y, z in TET_V)
 
+THREE = Geometry([(0, 0, 0), (1, 2, 2)], edges=[(1, 2)])  # an edge of length 3
+
 # Two parallel unit edges with midpoints (0,0,0) and (1,1,0), as in FIX-536.
 PARALLEL = Geometry([(-0.5, 0, 0), (0.5, 0, 0), (0.5, 1, 0), (1.5, 1, 0)], edges=[(1, 2), (3, 4)])
 
@@ -195,6 +197,15 @@ quantity grav info_only method part''', 8, fix=514,
     Model('named-gravity', HEAVY_BARE, 'gravity_constant 0\nquantity grav energy method gravity_method global', 8,
           fix=515, fails='convert', shift=(0.3, -0.2, 0), axis=(0, 0, 1), power=4,
           alt='gravity_constant 0\nmethod_instance part method gravity_method global\nquantity grav energy method part\n'),
+    Model('volconst', THREE, 'quantity len energy modulus 2 volconst 5 method edge_length global', 9, fix=521,
+          alt='method_instance part method edge_length global\nquantity len energy modulus 2 volconst 5 method part\n',
+          exact={'len': 16, 'E': 16}),
+    Model('volconst-modulus-one', THREE, 'quantity len energy volconst 5 method edge_length global', 9,
+          exact={'len': 8, 'E': 8}),
+    Model('volconst-function', THREE, '''
+method_instance part method edge_length global
+quantity len energy modulus 2 volconst 5 function part.value^2''', 9, fix=521, skip=('modulus',),
+          exact={'part': 3, 'len': 28, 'E': 28}),
     Model('proj_knot_energy', PARALLEL, '''
 parameter knot_power = 2
 quantity knot energy method proj_knot_energy global''', 13, fix=536, fails='force',
@@ -253,7 +264,8 @@ class Runner:
     def forces(self):
         return ['m 0; g', 'foreach vertex vv do printf "@F%d %.17g %.17g %.17g\\n", id, __force[1], __force[2], __force[3]']
 
-    HESSIAN = ['hessian_normal off', 'hessian_menu', '1', '8', 'h.txt', '2', 'D', 'd', 'q']
+    # With function_quantity_sparse on, part of the Hessian of a function is kept outside the matrix that is written.
+    HESSIAN = ['function_quantity_sparse off', 'hessian_normal off', 'hessian_menu', '1', '8', 'h.txt', '2', 'D', 'd', 'q']
 
     def state(self, datafile, before=(), label='s', threads=1):
         """Values and forces of a datafile, as one dictionary."""
@@ -343,10 +355,10 @@ def moved(r):
 
 def test_value(r):
     commands = [*r.energy('value'), *r.forces(), *r.energy('force')]
-    if 'hessian' in r.model.tests:
-        commands += [*r.HESSIAN, *r.energy('hessian')]
-    commands += [*r.forces(), 'printf "@@ print\\n"', 'printf "@E %.17g\\n", total_energy'] + [
-        f'printf "@{n} %.17g\\n", {n}.value' for n in r.names]
+    show = ['printf "@E %.17g\\n", total_energy'] + [f'printf "@{n} %.17g\\n", {n}.value' for n in r.names]
+    if 'hessian' in r.model.tests:  # eigenprobe ends with a Hessian pass, so this shows the values of that pass
+        commands += [*r.HESSIAN, *r.energy('hessian'), 'eigenprobe 1', 'printf "@@ eigenprobe\\n"', *show]
+    commands += [*r.forces(), 'printf "@@ print\\n"', *show]
     blocks = dict(r.run(r.base, commands))
     first = blocks.get('value', {})
     missing = [n for n in ['E', *r.names] if n not in first]

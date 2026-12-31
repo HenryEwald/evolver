@@ -216,7 +216,8 @@ A quantity can have a constant value added to it, similar to the
 body attribute <a href="elements.htm#body volconst">volconst</a>.
 This quantity attribute is also called <tt>volconst</tt>.  It is
 useful for adding in known values of say integrals that are omitted
-from the actual calculation.  It can be set in the quantity's
+from the actual calculation.  The quantity modulus multiplies the
+whole sum, including <tt>volconst</tt>.  It can be set in the quantity's
 datafile <a href="datafile.htm#named quantity decl">definition</a>, or
 by an <a href="commands.htm">assignment</a> command.
 <p>
@@ -244,10 +245,13 @@ a named quantity can be an arbitrary function of named method values.
 The datafile syntax has "function expression" instead of a method list.
 For example:
 <pre>
-  method_instance qwerty method facet_scalar_integral
+  method_instance qwerty method facet_scalar_integral global
      scalar_integrand: x^2
    quantity foobar energy function qwerty.value^3
 </pre>
+The instance must be declared <tt>global</tt> or be applied to elements;
+otherwise its value is 0, and a fixed quantity that depends only on it
+has no gradient (error 3005).
 Note the method name is used with a "value" suffix.  Also
 note that the method values used are global values, not element-wise.
 Quantity functions can do Hessian operations, if the component methods
