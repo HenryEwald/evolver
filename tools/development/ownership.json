@@ -143,7 +143,7 @@
  {"ids":"632 633 634 635 636 637 638 639 640 721 726 727","owner":"Open issues group 12 (general integrals)","routes":"quantity-tools second-order ide-port-integrands"},
  {"ids":"716 717 723 724","owner":"Open issues group 13 (knot edges and vertices)","routes":"quantity-tools second-order"},
  {"ids":"725","owner":"Open issues group 14 (knot facets and pairs)","routes":"quantity-tools second-order"},
- {"ids":"560 561 562 563 564 565 566 567 576 577 578 579","owner":"Open issues group 16 (Klein and metric models)","routes":"flow-models second-order"},
+ {"ids":"560 561 562 563 564 565 566 567 576 577 578 579 728","owner":"Open issues group 16 (Klein and metric models)","routes":"flow-models second-order"},
  {"ids":"569 570 571 572 573 574 575","owner":"Open issues group 17 (Wulff and lens)","routes":"quantity-tools second-order"},
  {"ids":"580 581 582 583 584 585 586 587 588 589","owner":"Open issues group 18 (symmetry groups)","routes":"quantity-tools model-order"},
  {"ids":"590 591 592 593 594 595 596 597 598 599 600 601 602 605 623","owner":"Open issues group 19 (string curvature)","routes":"curvature-settings quantity-tools"},

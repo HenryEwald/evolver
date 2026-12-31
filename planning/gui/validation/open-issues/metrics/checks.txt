@@ -1,0 +1,20 @@
+Group 16, first part. Task 25: FIX-560 to FIX-563 (Klein strings). Engine sources at 2802ffcc, 2026-12-31.
+scripts/method-check.py --only 560 561 562 563: 153 models. New: 0 fail. Baseline: 119 fail (560 3 of 9, 561 2 of 10, 562 99 of 119, 563 15 of 15).
+All groups on the new build: 917 models, 0 fail, except named-gravity (FIX-515, waits for a decision).
+
+FIX-560: tension 3 from (0,0) to (1/2,0): force on the head -4, the baseline gives -4/3. Force against differences of the energy and an 80-digit
+  reference in 2D and 3D, tensions 1 and 3; the same before and after convert_to_quantities.
+FIX-561: (2,0) and (-2,0), and (2,0) and (2,0.1): ERROR 2087 with KLEIN_METRIC and with the named method; the baseline gives a length.
+  One point outside or on the circle: ERROR 2087 on both builds.
+FIX-562: (0,0) to (2^-30,0) with tension 3: 2.7939677238464355e-09 = 3 atanh(2^-30), also in the FLOAT128 build; the baseline gives 0.
+  Lengths of about 1e-12 to 10 from the centre, (0.3,-0.2), and points at 1e-4 and 1e-10 from the circle, along and across the radius: length and
+  gradient equal the 80-digit reference to 1e-11 (relative). Left out: points that rounding puts on another point or within 1e-14 of the circle.
+  Coincident endpoints: length 0 and warning 3107 in the force, as before.
+FIX-563: decided to refuse, as the manual allows only the linear model. quadratic, M 2, lagrange 1 and lagrange 3 give ERROR 5908 and the surface
+  stays as it was (energy 0.549306144334055, 2 vertices, g still works). Datafiles in these models are refused, too, also for klein_area.
+  Not covered: a planar Lagrange string of order 2 without KLEIN_METRIC crashes on load on both builds with any method (FIX-713).
+
+Other checks on the new build: hessian-check against the baseline 104 cases, 0 differ; dump-check 66, smoke, threaded-hessian, test_real_engine,
+unit suite manualindex: pass. FLOAT128 build in WSL compiles.
+GUI routes (GUI not rebuilt, new engine): ide-port-metric-view 39/39, second-order 344/344, flow-models 269/269.
+Found and recorded: FIX-728 (Klein area of small facets), on both builds.

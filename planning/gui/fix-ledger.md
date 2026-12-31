@@ -7891,8 +7891,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/stringl.c:45-65,122-142,160-178, src/klein.c:89-104,217-246, src/lexinit2.c:2241-2245,2260-2263
 - Workaround: Use the default named quantity for the tension gradient. Check the raw force before any mobility or area normalization.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (2802ffcc, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-561: Two exterior endpoints can pass the Klein disk check
 
@@ -7907,8 +7907,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:916-925, doc/model.htm:356-363, src/klein.c:38-61,203-210
 - Workaround: Check each vertex radius before evaluating the method.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (2802ffcc, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-562: Klein length collapses a valid short edge to zero in double precision
 
@@ -7923,8 +7923,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/model.htm:356-363, src/klein.c:25-30,48-60,67-73,89-104,230-246
 - Workaround: Use the radial formula for this comparison. Avoid treating a zero result as proof that the vertices coincide.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (2802ffcc, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-563: Converting a Klein model to quadratic measures only the first half of each edge
 
@@ -7939,8 +7939,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:916-925, src/model.c:721-725,749-758,809-812, src/lexinit2.c:2260-2263, src/quantity.c:97-100,3340-3346, src/klein.c:203-208,217-245
 - Workaround: Keep Klein strings linear and refine the mesh for additional resolution.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (2802ffcc, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-564: A metric facet includes gravity in energy and skips it in the classic force
 
@@ -9642,5 +9642,21 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: the Gram determinant of the sides in src/filml.c (energy) and src/method2.c (`facet_area`) loses the short height when its square is below the rounding of the long side; [checks](validation/open-issues/elastic/checks.txt)
 - Workaround: none is needed unless facets are thinner than about 1e-8 of their length.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 24)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-728: The Klein area of a small facet is 0 or negative
+
+- Date: 2026-12-31
+- Build: 2802ffcc, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: `klein_metric` and one facet with a right angle at the origin and both legs s; `print total_energy`
+- Observed: s = 1e-3 gives 5.00044e-7 (four right digits), 1e-4 gives 0, 1e-5 gives -1.1e-16. Both builds print the same.
+- Expected: about s^2/2: 5e-7, 5e-9 and 5e-11.
+- Evidence: src/klein.c, `klein_area()` and `klein_area_method()` take pi minus three angles from the hyperbolic cosines of the sides, so the error is about 1e-16/s^2 per angle; the gradients use the same angles. A formula for tan(area/2) from the vertices has no such loss. [checks](validation/open-issues/metrics/checks.txt)
+- Workaround: keep the sides of facets above about 1e-2.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 25)
 - Triage: reproduced on both builds
 - Status: Reported
