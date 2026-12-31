@@ -964,7 +964,7 @@ void dump_method_specs(int meth)
   if ( mi->flags & GLOBAL_INST ) outstring(" global ");
   if ( mi->flags & IGNORE_CONSTR ) outstring(" ignore_constraints ");
   if ( mi->flags & IGNORE_FIXED ) outstring(" ignore_fixed ");
-  if ( mi->flags & CALC_IN_3D ) outstring(" calculate_in_3d ");
+  if ( mi->flags2 & CALC_IN_3D ) outstring(" calculate_in_3d ");
   if ( mi->flags & ELEMENT_MODULUS_FLAG )
   {  outstring(" element_modulus ");
      outstring(EXTRAS(mi->type)[mi->elmodulus].name);
@@ -977,6 +977,11 @@ void dump_method_specs(int meth)
   if ( mi->flags & METH_PARAMETER_1 )
   { 
      sprintf(msg," parameter_1 %s ",exact_real(mi->parameter_1));
+     outstring(msg);
+  }
+  if ( mi->flags2 & METH_PARAMETER_2 )
+  { 
+     sprintf(msg," parameter_2 %s ",exact_real(mi->parameter_2));
      outstring(msg);
   }
   outstring("\n");
@@ -2394,7 +2399,7 @@ void bottom_dump(FILE *fd)
   if ( boundary_curvature_flag ) toggle_save("boundary_curvature");
   if ( normal_motion_flag ) toggle_save("normal_motion");
   if ( check_pinning_flag ) toggle_save("pinning");
-  if ( !metric_convert_flag ) toggle_save_off("metric_conversion");
+  if ( metric_convert_flag ) toggle_save("metric_conversion");
   if ( autorecalc_flag ) toggle_save("autorecalc");
   if ( make_pos_def_flag ) toggle_save("force_pos_def");
   if ( !gv_binary_flag ) toggle_save_off("gv_binary");

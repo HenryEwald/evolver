@@ -4785,12 +4785,6 @@ skip: ;
      break;
 
     case SET_QTOLERANCE_NODE:
-      if ( *stacktop <= 0.0 )
-      { sprintf(errmsg,"Tolerance must be positive.\n");
-        sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
-                                file_names[node->file_no],node->line_no);
-         kb_error(2050,errmsg,RECOVERABLE);
-      }
       { REAL v = GEN_QUANT(node->op1.quant_id)->tolerance;
          switch ( node->op2.assigntype )
          { case ASSIGN_OP: v = *(stacktop--); break;
@@ -4807,6 +4801,12 @@ skip: ;
              v /= *(stacktop--); 
              break;
          } 
+        if ( !(v > 0.0) )
+        { sprintf(errmsg,"Tolerance must be positive.\n");
+          sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
+                                  file_names[node->file_no],node->line_no);
+           kb_error(2050,errmsg,RECOVERABLE);
+        }
         GEN_QUANT(node->op1.quant_id)->tolerance = v;
      }
      break;

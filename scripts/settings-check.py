@@ -148,13 +148,48 @@ def colors():
     check('colorfile' not in (d/'a.dmp').read_text(), 'FIX-283 no color file, no line')
 
 
+def metric_conversion():
+    probe = 'printf "@m=%d@\\n",(metric_conversion)\n'
+    for state, value, lines in (('on', '1', ['metric_conversion on']), ('off', '0', [])):
+        name = 'FIX-568 metric_conversion ' + state
+        trip(name, 'metric_conversion on\nmetric_conversion ' + state, probe, [('m', value)])
+        d = work/re.sub(r'\W+', '_', name)
+        check(re.findall('(?m)^metric_conversion .*$', (d/'a.dmp').read_text()) == lines, name + ': dumped as set')
+        out = run('m.fe', 'metric_conversion %s\nload "a.dmp"\n%s' % ('off' if state == 'on' else 'on', probe), d)
+        check(marks(out) == [('m', value)], name + ': reloaded after another model', out[-300:])
+
+
+TOLERANCE = with_top('quantity len fixed = 12 tolerance 0.125 method edge_length global\nquantity loose info_only method edge_length global')
+
+
+def tolerance():
+    probe = show('len.tolerance', 'loose.tolerance')
+    good = (('-= 0.0625', '0.0625'), ('-= -0.125', '0.25'), ('+= -0.0625', '0.0625'), ('+= 0.125', '0.25'),
+            ('*= 0.5', '0.0625'), ('/= 0.5', '0.25'), (':= 0.5', '0.5'))
+    for change, value in good:
+        name = 'FIX-526 tolerance ' + change
+        trip(name.replace('*', 'times').replace('/', 'over').replace('+', 'plus').replace(':', 'set'),
+             'len.tolerance ' + change, probe, [('len.tolerance', value), ('loose.tolerance', '-1')], TOLERANCE)
+    d = work/'tolerance'
+    d.mkdir()
+    (d/'m.fe').write_text(TOLERANCE)
+    for i, change in enumerate(('-= 0.125', '-= 1', '+= -0.125', '*= 0', '*= -1', '/= -1', ':= 0', ':= -1', '/= 0')):
+        out = run('m.fe', 'len.tolerance %s\n%sdump "%d.dmp"' % (change, probe, i), d)
+        error = 'Division by zero' if change == '/= 0' else 'ERROR 2050: Tolerance must be positive'
+        check(error in out and dict(marks(out)).get('len.tolerance') == '0.125',
+              'FIX-526 tolerance %s: refused, the old value stays' % change, out[-300:])
+        out = run('%d.dmp' % i, probe, d)
+        check('ERROR' not in out and dict(marks(out)).get('len.tolerance') == '0.125',
+              'FIX-526 tolerance %s: the dump reloads' % change, out[-300:])
+
+
 # ---- settings of one model must not reach the next -----------------------------
 TOGGLES = '''deturck pinning div_normal_curvature kraynikpopedge diffusion normal_motion conj_grad approx_curv runge_kutta
 check_increase area_normalization effective_area normal_curvature boundary_curvature mean_curvature_integral sqgauss
 kusner conf_edge autopop autochop dirichlet_mode sobolev_mode pop_disjoin pop_to_edge post_project
 force_pos_def self_similar interp_bdry_param quiet estimate assume_oriented old_area quietgo homothety zener_drag
-volgrads_every jiggle'''.split()
-TOGGLES_OFF = 'kraynikpopvertex ribiere hessian_normal metric_conversion gravity hessian_quiet'.split()
+volgrads_every jiggle metric_conversion'''.split()
+TOGGLES_OFF = 'kraynikpopvertex ribiere hessian_normal gravity hessian_quiet'.split()
 VALUES = {'scale_scale': '0.5', 'total_time': '-5', 'diffusion_coeff': '0.5', 'scale_limit': '0.3', 'scale': '0.2'}
 
 
@@ -216,7 +251,8 @@ try:
              show('deturck_factor') + 'printf "@d=%d@\\n",(deturck)\n' + STEP, [('deturck_factor', '3.5'), ('d', '0')]),
         ]]
         jobs += [pool.submit(scale_case, s) for s in (0, 1, 0.5)]
-        jobs += [pool.submit(curvature), pool.submit(colors)]
+        jobs += [pool.submit(curvature), pool.submit(colors),
+                 pool.submit(metric_conversion), pool.submit(tolerance)]
         jobs += leaks(pool)
         for j in jobs:
             j.result()
