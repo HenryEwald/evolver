@@ -32,3 +32,27 @@ FIX-722, edge of length 1, modulus 3, entry (1y,1y) at multipliers 0 and 1, then
   method part 0, -3, -3 | function part.value 3, 3, -9.
 FIX-723, triangle: 24, after convert_to_quantities and recalc 0. The same with -q, and in the string model.
 FIX-724, two charges at distance 1, method on vertex 1 only: 2, force -4 on it; on vertex 2 only: 0, force 4.
+
+Task 21: FIX-535, 536, 537, 538, 539, 542, 543. Engine sources at 3feefcce, 2026-12-31.
+scripts/method-check.py --only 535 536 537 538 539 542 543: 146 models. New: 0 fail. Baseline: 94 fail. Whole default run, new: 460 models, 0 fail.
+The expected values are sums over ordered pairs, computed in the script with other formulas (cross products, nested search for the
+least distance, reflected normals).
+
+FIX-535, prism with knot_power 2 and surface_knot_power 4, proj_knot_energy declared before sphere_knot_energy: exact 85.575.
+  baseline 216.574 (85.575 in the other order) | new: exact in both orders. buck_knot_energy and facet_knot_energy: the same fault, now right.
+  exponent_param is now the number of knot_power alone; the facet methods have surface_param, sphere_knot_energy has local numbers.
+FIX-536, two parallel edges, power 2, exact 1: after the force pass baseline 0.5 | new 1. The force agrees with differences for powers
+  0, 0.5, 1, 2, 3 and 4.5 on four shapes; baseline: the force fails on all of them.
+FIX-537, crosswise edges, power 2, exact 0.5: force pass baseline 0, no force | new 0.5, force agrees. Edges on one line: 0.
+  On one line in a turned direction baseline gave NaN for odd powers, by the rounding of 1 - cos^2 | new 0.
+FIX-538, edges from the entry: exact 1, baseline 1.1 | new 1. Eight pairs in four orientations, also turned; baseline fails on
+  parallel edges only.
+FIX-539, two edges with a common vertex, one reversed: no pair, 0. Baseline NaN | new 0. The manual states the rule.
+FIX-542, layers, surface_cos_power 0.00005: force pass exact 0.5000173, baseline 0.5 | new exact.
+  Cospherical facets with this power: baseline NaN by rounding of 1 - cos | new 0.
+FIX-543, no declarations: the exact value is that of distance power 4 (surface_knot_power) and angular power 1 (surface_cos_power).
+  The example in doc/quants.htm and doc/evhelp.txt now has these values and gives the same energy as the defaults.
+
+Other checks on the new build: hessian-check against the baseline 104 cases, 0 differ; iterate 52, dump 66, solve, smoke,
+threaded-hessian, test_real_engine: pass. fe/knotty.fe, 25 iterations: the same digits.
+GUI routes (GUI not rebuilt, new engine): quantity-tools 161/161, second-order 344/344.

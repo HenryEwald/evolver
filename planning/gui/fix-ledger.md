@@ -7491,8 +7491,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:278-291,1497-1536,2117-2148, src/knot1.c:22-23,56-62,1515,1571, src/knot2.c:9,47,65-70,100, src/knot3.c:9,603-618, doc/quants.htm:2173-2177
 - Workaround: Evaluate the two methods separately or set both exponents equal when that suits the model.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (3feefcce, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-536: `proj_knot_energy` uses an extra angular factor in its gradient
 
@@ -7507,8 +7507,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot2.c:62-72,100-101,121-157, src/quantity.c:280-281, doc/quants.htm:2164-2177
 - Workaround: Use the scalar callback for comparisons and avoid optimizing this method with the present gradient.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (3feefcce, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-537: `proj_knot_energy` drops the whole pair when only one projection vanishes
 
@@ -7523,8 +7523,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot2.c:63-72,109-125,132-157, doc/quants.htm:2167-2177
 - Workaround: Avoid gradient-based steps on this configuration.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (3feefcce, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-538: `edge_min_knot_energy` uses incorrect projections for parallel segments
 
@@ -7539,8 +7539,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot3.c:201-219,260-285, doc/quants.htm:2287-2307
 - Workaround: Check parallel pairs directly using clamped segment distances.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (3feefcce, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-539: `edge_min_knot_energy` counts adjacent edges after reversing one edge
 
@@ -7555,8 +7555,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot3.c:205-219,222-223,258,283, doc/quants.htm:2287-2304
 - Workaround: Orient the chain consistently before evaluating this quantity.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (3feefcce, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-540: Two `bi_surface` instances use the last integrand's pair sums
 
@@ -7603,8 +7603,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot3.c:618-625,687-706,781-807,810-818, doc/quants.htm:2214-2225
 - Workaround: Avoid nonzero angular powers with magnitude below 0.0001.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (3feefcce, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-543: The `sphere_knot_energy` example swaps the angular and distance powers
 
@@ -7619,8 +7619,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:2210-2239, src/knot3.c:603-625,687-706
 - Workaround: Set `surface_knot_power = 4` and `surface_cos_power = 1` for the default case.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (3feefcce, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-544: `facet_knot_energy_fix` gives the wrong force under uniform dilation
 
