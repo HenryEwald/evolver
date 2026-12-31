@@ -1,0 +1,9 @@
+2026-12-31 Windows Beta 1.4, v2.70a-beta.4, commit 2343ad60, D-298
+build-convis-gui and build-native-270, stage.ps1 -NoCad
+CLI smoke PASS
+github PASS 32/32
+shell PASS 25/25
+state PASS 37/37
+Staged package PASS 26/26, manifest 214/214. Clean-machine installation untested.
+GitHub installer 42717124 bytes, SHA-256 verified
+6bce8a46acbe5d91c7cc0c65adfbab8edcad2902644072cfc17578e843a1ccc7
