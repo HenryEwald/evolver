@@ -398,8 +398,8 @@ void registerSession(QList<ActionSpec> &list)
         list.last().coverageRow="toggle.numeric";
     }
     list << make("numeric.approx_curv","Switch approx_curv off","Evolve",
-        "Switch off approximate polyhedral curvature. Switching it on is not offered: "
-        "g then crashes this engine on many models.",
+        "Switch off approximate polyhedral curvature. To switch it on, type "
+        "approx_curv on at the command prompt.",
         "approx_curv approximate curvature polyhedral","toggle.htm","approx_curv",
         "numeric_approx_curv","","approx_curv off");
     list.last().coverageRow="toggle.numeric";

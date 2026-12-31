@@ -2266,15 +2266,7 @@ void local_convert_forms_to_vectors(
     zd = lookup_global(ZENER_COEFF_NAME);
     if ( zd >= 0 ) zener_coeff = globals(zd)->value.real;
   }
-  if ( approx_curve_flag )
-  { /* approx_curvature();*/  /* Dzuik and Schmidt version */
-    mobility_setup();
-    approx_curv_calc(mode); /* convert form to vector */
-    mobility_cleanup();
-    return;
-  }
-
-  if ( (web.modeltype == LAGRANGE) && web.area_norm_flag )
+  if ( (web.modeltype == LAGRANGE) && web.area_norm_flag && !approx_curve_flag )
   { /* set up weight matrix and invert */
      int ctrl;
      struct gauss_lag *gl;
@@ -2366,7 +2358,13 @@ void local_convert_forms_to_vectors(
     }  /* end Lagrange area_normalization */
 
   convert_mode = mode;
-  if ( web.metric_flag && metric_convert_flag )
+  if ( approx_curve_flag )
+  { /* approx_curvature();*/  /* Dzuik and Schmidt version */
+    mobility_setup();
+    approx_curv_calc(mode); /* convert form to vector */
+    mobility_cleanup();
+  }
+  else if ( web.metric_flag && metric_convert_flag )
     FOR_ALL_VERTICES(v_id) v_id = convert_vertex(v_id);
   else vertex_loop(convert_vertex_only);
 

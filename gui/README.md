@@ -1728,7 +1728,7 @@ and coordinates are equal in both engines and in a fresh p1 CLI. The route
 also checks extrapolate and the letter e alias over three refinement levels,
 the check_increase, effective_area and metric_conversion aliases, approx_curv
 off, utest on simplex3, and the stability_test refusal. Throwaway CLIs
-demonstrate the approx_curv and stability_test crashes.
+demonstrate the stability_test crash.
 
 `--verify-output-settings DIR` (21aw) drives Advanced Analysis > Console
 output and execution. Each output switch, on and then off, runs through its

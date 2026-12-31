@@ -531,7 +531,7 @@ void mobility_setup()
         { for ( i = 0 ; i < dimf[tord] ; i++ )
             for ( j = i ; j < dimf[tord] ; j++ )
                  A[IA[tail+i]-A_OFF+(j-i)] += 
-                  quadratic_form(cbh->vec[i],proj,cbh->vec[j],SDIM)/3; 
+                  quadratic_form(cbt->vec[i],proj,cbt->vec[j],SDIM)/3; 
         }
       else
         { for ( i = 0 ; i < dimf[tord] ; i++ )
@@ -556,6 +556,7 @@ void mobility_setup()
          }
          
       /* seek column, add if not already there */
+      if ( dimf[orda] > 0 )
       for ( i = 0 ; i < dimf[ordb] ; i++ )
         {
           for ( j = IA[base+i]-A_OFF ; j < IA[base+i+1]-A_OFF ; j++ )
@@ -654,6 +655,20 @@ void mobility_setup()
             }
         }
     }
+  }
+
+  /* Leave out places that no facet or edge filled, as for a bare edge or for two
+     edges between the same vertices, and vertices without area stay put. */
+  { int spot = 0;
+    for ( i = 0, j = 0 ; i < mobN ; i++ )
+    { int end = IA[i+1] - A_OFF;
+      if ( A[j] <= 0.0 ) A[j] = 1.0;
+      IA[i] = spot + A_OFF;
+      for ( ; j < end ; j++ )
+        if ( JA[j] != EMPTY )
+        { JA[spot] = JA[j]; A[spot] = A[j]; spot++; }
+    }
+    IA[mobN] = spot + A_OFF;
   }
 
 #ifdef GDEBUG
@@ -814,8 +829,6 @@ void mobility_mult(doublereal *B)
 void mobility_cleanup()
 {
   /* free stuff */
-  free_matrix(vgef); vgef = NULL;
-  free_matrix(vgev); vgev = NULL;
   temp_free((char *)IA); IA = NULL;
   temp_free((char *)IA_INV); IA_INV = NULL;
   temp_free((char *)A);  A = NULL;

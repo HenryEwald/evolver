@@ -800,11 +800,9 @@ static void add_flow_settings(cJSON *values,int loaded)
   cJSON_AddStringToObject(caps,"flow_homothety_reason",
     "Cannot do homothety without bodies (error 1233).");
 }
-/* 21av: numeric iteration switches.  approx_curv and stability_test share
-   the mobility matrix code (mobility_setup), which crashes this engine on
-   fixed vertices, volume constraints, constraints and strings (measured on
-   fe/cube.fe, fe/mound.fe, fe/knotty.fe, fe/cat.fe and fe/quad.fe), so only
-   switching approx_curv off is offered and stability_test is never sent. */
+/* 21av: numeric iteration switches.  Only switching approx_curv off is
+   offered; typed on, it works (FIX-471).  stability_test crashes on models
+   with fixed or boundary vertices and is never sent. */
 static void add_numeric_settings(cJSON *values,int loaded)
 {
   cJSON *s,*caps;
@@ -818,9 +816,8 @@ static void add_numeric_settings(cJSON *values,int loaded)
   cJSON_AddBoolToObject(s,"approx_curv",approx_curve_flag?1:0);
   cJSON_AddBoolToObject(caps,"numeric_approx_curv",approx_curve_flag?1:0);
   cJSON_AddStringToObject(caps,"numeric_approx_curv_reason",
-    "Unavailable in this engine: with approx_curv on, g crashes on models with "
-    "fixed vertices, volume constraints, constraints or strings (mobility_setup; "
-    "measured on cube, mound and knotty). Only switching it off is offered.");
+    "approx_curv is off. Only switching it off is offered here; type "
+    "approx_curv on at the command prompt to use it.");
   cJSON_AddBoolToObject(caps,"stability_test",0);
   cJSON_AddStringToObject(caps,"stability_test_reason",
     "Unavailable in this engine: stability_test crashes or corrupts memory on "

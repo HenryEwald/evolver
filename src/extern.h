@@ -193,8 +193,6 @@ extern int clip_coeff_global;
 extern REAL clip_coeff[MAXCLIPS][MAXCOORD+2];
 extern int clip_coeff_set_flag;
 
-extern REAL **vgev;  /* vector vol grads, for approx curvature */
-extern REAL **vgef;  /* form vol grads, for approx curvature */
 
 /* auxiliary structures needed to hold accumulated data for some
    squared curvature methods */
