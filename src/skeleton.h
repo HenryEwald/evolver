@@ -602,11 +602,12 @@ extern conmap_t nullcon[2];  /* default empty constraint list */
 #define get_battr(id)    (bptr(id)->attr)
 #define get_feattr(id)  (feptr(id)->attr)
 
-#define set_f_phase(f_id,p)  (EXTRAS(FACET)[F_PHASE_ATTR].array_spec.datacount ? (*FINT(f_id,F_PHASE_ATTR) = (p)):0)
-#define set_b_phase(b_id,p)  (EXTRAS(BODY)[B_PHASE_ATTR].array_spec.datacount ? (*BINT(b_id,B_PHASE_ATTR) = (p)):0)
+/* index 0 is always another attribute, so it means there is no phase slot */
+#define set_f_phase(f_id,p)  (F_PHASE_ATTR ? (*FINT(f_id,F_PHASE_ATTR) = (p)):0)
+#define set_b_phase(b_id,p)  (B_PHASE_ATTR ? (*BINT(b_id,B_PHASE_ATTR) = (p)):0)
 
-#define get_f_phase(f_id)  ((EXTRAS(FACET)[F_PHASE_ATTR].array_spec.datacount && valid_id(f_id)) ? (*FINT(f_id,F_PHASE_ATTR)):0)
-#define get_b_phase(b_id)  ((EXTRAS(BODY)[B_PHASE_ATTR].array_spec.datacount && valid_id(b_id)) ? (*BINT(b_id,B_PHASE_ATTR)):0)
+#define get_f_phase(f_id)  ((F_PHASE_ATTR && valid_id(f_id)) ? (*FINT(f_id,F_PHASE_ATTR)):0)
+#define get_b_phase(b_id)  ((B_PHASE_ATTR && valid_id(b_id)) ? (*BINT(b_id,B_PHASE_ATTR)):0)
 
 
 #define set_original(id,oid)  (elptr(id)->original = (oid) )

@@ -3675,6 +3675,54 @@ void set_f_phase_density(facet_id f_id)
 
 /**********************************************************************
 *
+*  function: set_phase_densities()
+*
+*  purpose: set all interface tensions from the phases, if there are any.
+*/
+void set_phase_densities()
+{
+  if ( !phase_flag ) return;
+  if ( web.representation == STRING )
+  { edge_id e_id;
+    FOR_ALL_EDGES(e_id)
+      set_e_phase_density(e_id);
+  }
+  else
+  { facet_id f_id;
+    FOR_ALL_FACETS(f_id)
+      set_f_phase_density(f_id);
+  }
+} // end set_phase_densities()
+
+/**********************************************************************
+*
+*  function: assign_phase()
+*
+*  purpose: phase assignment by a command, with the checks and error
+*           numbers of the datafile reader.
+*/
+void assign_phase(element_id id, REAL value)
+{ int facet = id_type(id) == FACET;
+
+  if ( !facet && (id_type(id) != BODY) )
+    kb_error(5900,"Only facets and bodies have a phase.\n",RECOVERABLE);
+  if ( !phase_flag )
+    kb_error(facet ? 1165 : 1195,"Phases not in effect.\n",RECOVERABLE);
+  if ( facet && (web.representation != STRING) )
+    kb_error(1166,"Phases on facets only in STRING model.\n",RECOVERABLE);
+  if ( !facet && (web.representation == STRING) )
+    kb_error(1196,"Phases must be on facets in STRING model.\n",RECOVERABLE);
+  if ( !((value >= 0) && (value <= phasemax)) )  /* also refuses nan */
+  { /* the same command may have changed other elements already */
+    set_phase_densities();
+    kb_error(facet ? 1168 : 1198,"Illegal phase value.\n",RECOVERABLE);
+  }
+  if ( facet ) set_f_phase(id,(int)value);
+  else set_b_phase(id,(int)value);
+} // end assign_phase()
+
+/**********************************************************************
+*
 *  function: make_vedge_lists()
 *
 *  purpose: construct from scratch edge lists aound vertices.

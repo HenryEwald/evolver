@@ -395,6 +395,8 @@ void reset_web()
   for ( j = 0 ; j < NUMELEMENTS ; j++ ) el_list[j] = NULL;
   v_procnum = NULL;
   phase_flag = 0;
+  phasemax = 0;
+  phase_data = NULL;
   metric_convert_flag = 0;
   end_geomview_object();
   end_normal_motion();
@@ -1599,6 +1601,16 @@ define_exit:
   /* see that all forward declarations resolved */
   check_forwards();
   
+  /* the element with phases depends on the representation, which can be
+     declared after the phase file; ADDLOAD keeps the slot it finds */
+  if ( phase_flag && !F_PHASE_ATTR && !B_PHASE_ATTR )
+  { int one = 1;
+    if ( web.representation == STRING )
+      F_PHASE_ATTR = add_attribute(FACET,"phase",INTEGER_TYPE,0,&one,0,NULL,MPI_NO_PROPAGATE);
+    else
+      B_PHASE_ATTR = add_attribute(BODY,"phase",INTEGER_TYPE,0,&one,0,NULL,MPI_NO_PROPAGATE);
+  }
+
   /* set up gaussian quadrature */
   gauss_setup();
   setup_q_info();
@@ -1762,16 +1774,7 @@ define_exit:
 
 
   /* phase boundary energies */
-  if ( phase_flag && (web.representation == STRING) )
-  { edge_id e_id;
-    FOR_ALL_EDGES(e_id)
-      set_e_phase_density(e_id);
-  }
-  if ( phase_flag && (web.representation != STRING) )
-  { facet_id f_id;
-    FOR_ALL_FACETS(f_id)
-      set_f_phase_density(f_id);
-  }
+  set_phase_densities();
 
   /* run preliminary checks */
   if ( web.representation != SIMPLEX  )
@@ -3376,10 +3379,10 @@ void read_faces()
                 { kb_error(1167,"Phase missing.\n",DATAFILE_ERROR);
                   break;
                 }
-                if ( (yylval.i < 0) || (yylval.i > phasemax) )
+                if ( phase_flag && ((yylval.i < 0) || (yylval.i > phasemax)) )
                   kb_error(1168,"Illegal phase value.\n",DATAFILE_ERROR);
 
-                set_f_phase(this_facet_id,yylval.i);
+                else set_f_phase(this_facet_id,yylval.i);
                 tok = yylex();
                 break;
 
@@ -3811,7 +3814,7 @@ void read_bodies()
                { kb_error(1197,"Phase missing.\n",DATAFILE_ERROR);
                   break;
                }
-              if ( (yylval.i < 0) || (yylval.i > phasemax) )
+              if ( phase_flag && ((yylval.i < 0) || (yylval.i > phasemax)) )
                 kb_error(1198,"Illegal phase value.\n",DATAFILE_ERROR);
 
               else set_b_phase(blist[k],yylval.i);

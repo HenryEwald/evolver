@@ -1940,20 +1940,15 @@ void string_fixup()
 *
 */
 
+#define MAXPHASE 10000  /* keeps the tension table below 1 GB */
+
 void phase_initialize(char *phasename)
 {
   FILE *pfd;
   int i,j;         /* which phases */
+  int count;       /* from the first line */
   REAL value;
   char line[200];
-  int one = 1;
-
-  phase_flag = 1;
-
-  if ( web.representation == STRING )
-    F_PHASE_ATTR = add_attribute(FACET,"phase",INTEGER_TYPE,0,&one,0,NULL,MPI_NO_PROPAGATE);
-  else
-    B_PHASE_ATTR = add_attribute(BODY,"phase",INTEGER_TYPE,0,&one,0,NULL,MPI_NO_PROPAGATE);
 
   /* save  name */
   strncpy(phase_file_name,phasename,sizeof(phase_file_name));
@@ -1965,7 +1960,20 @@ void phase_initialize(char *phasename)
     return;
   }
 
-  fscanf(pfd,"%d",&phasemax);
+  if ( (fscanf(pfd,"%d",&count) != 1) || (count < 0) || (count > MAXPHASE) )
+  { fclose(pfd);
+    sprintf(errmsg,"Phase file %s must start with the number of phases, 0 to %d.\n",
+      phasename,MAXPHASE);
+    kb_error(5901,errmsg,DATAFILE_ERROR);
+    return;
+  }
+  if ( (F_PHASE_ATTR || B_PHASE_ATTR) && (count < phasemax) )
+  { fclose(pfd);  /* ADDLOAD: elements may have the higher phases */
+    kb_error(5902,"Phase file has fewer phases than the loaded surface.\n",DATAFILE_ERROR);
+    return;
+  }
+  phasemax = count;
+  phase_flag = 1;
   phase_data = dmatrix(0,phasemax,0,phasemax);
   for ( i = 0 ; i <= phasemax ; i++ )
      for ( j = 0 ; j <= phasemax ; j++ ) 
@@ -1973,16 +1981,11 @@ void phase_initialize(char *phasename)
   while ( fgets(line,sizeof(line),pfd) )
   { 
 #ifdef FLOAT128
-    char *c;
-    c = strtok(line," \t");
-    if ( !c ) continue;
-    i = atoi(c);
-    c = strtok(NULL," \t");
-    if ( !c ) continue;
-    j = atoi(c);
-    c = strtok(NULL," \t");
-    if ( !c ) continue;
-    value = atof(c);
+    int used = 0;
+    char *end = line;
+    if ( sscanf(line,"%d %d%n",&i,&j,&used) == 2 )
+      value = strtoflt128(line+used,&end);
+    if ( used && (end != line+used) )
 #elif defined(LONGDOUBLE)
     if ( sscanf(line,"%d %d %Lf",&i,&j,&value) == 3 ) 
 #else
@@ -1992,7 +1995,8 @@ void phase_initialize(char *phasename)
       { sprintf(errmsg,"Bad phase numbers: %d %d\n",i,j);
         kb_error(1747,errmsg,DATAFILE_ERROR);
       }
-      phase_data[i][j] = phase_data[j][i] = value;
+      else
+        phase_data[i][j] = phase_data[j][i] = value;
     }
   }
   fclose(pfd);

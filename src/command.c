@@ -44,19 +44,7 @@ void recalc()
   if ( overall_size <= 0 ) resize();
   update_display();
 
-  if ( phase_flag )
-  {
-    if ( web.representation == STRING )
-    { edge_id e_id;
-      FOR_ALL_EDGES(e_id)
-        set_e_phase_density(e_id);
-    }
-    else
-    { facet_id f_id;
-      FOR_ALL_FACETS(f_id)
-        set_f_phase_density(f_id);
-    }
-  }
+  set_phase_densities();
 
   #ifdef MPI_EVOLVER
   if ( this_task == 0 )

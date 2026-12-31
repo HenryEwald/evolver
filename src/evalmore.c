@@ -1033,11 +1033,7 @@ void other_stuff(
            break;
    
       case SET_PHASE_NODE:
-          { int phase = (int)*(stacktop--);
-              switch ( id_type(id) )
-                 { case BODY: set_b_phase(id,phase); break;
-                   case FACET: set_f_phase(id,phase); break;
-                 }
+          { assign_phase(id,*(stacktop--));
               *recalc_flag = 1;
            }
            break;
@@ -1561,11 +1557,7 @@ void other_stuff(
            break;
    
            case SET_PHASE_NODE:
-           { int phase = (int)*(stacktop--);
-              switch ( id_type(id) )
-                 { case BODY: set_b_phase(id,phase); break;
-                   case FACET: set_f_phase(id,phase); break;
-                 }
+           { assign_phase(id,*(stacktop--));
               *recalc_flag = 1;
            }
            break;

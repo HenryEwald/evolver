@@ -669,6 +669,8 @@ void unput_tok(void);
 void unput_string (char*);
 void set_f_phase_density (facet_id);
 void set_e_phase_density (edge_id);
+void set_phase_densities (void);
+void assign_phase (element_id, REAL);
 int bdry_basis (vertex_id,REAL**);
 int constr_basis (vertex_id,REAL**);
 void  sp_factor (struct linsys *,int);
