@@ -787,7 +787,7 @@ void other_stuff(
     case PUSHMVALUE_NODE:
       { struct method_instance *q 
               = METH_INSTANCE(node->op1.meth_id);
-        if ((q->timestamp<graph_timestamp) || (q->timestamp<web_timestamp))
+        if ( q->timestamp<global_timestamp )
                    calc_quants((Q_INFO|Q_ENERGY|Q_FIXED));
         *++stacktop = q->value;
       }
@@ -955,6 +955,7 @@ void other_stuff(
               }
               stacktop -= ext->array_spec.dim;
    
+              value_attr_changed(id_type(id),n);
               switch ( ext->type )
               { case REAL_TYPE:  ((REAL*)get_extra(id,n))[spot] = *(stacktop--); 
                    break;
@@ -1399,6 +1400,7 @@ void other_stuff(
                 spot += (int)(stacktop[-ext->array_spec.dim+k+1]) - 1;
               }
               stacktop -= ext->array_spec.dim;
+             value_attr_changed(id_type(id),n);
    
    #define ATTRCASE(type) \
             switch ( assign_type ) \
@@ -2262,7 +2264,11 @@ void other_stuff(
           outstring(old?" (was on)\n":" (was off)\n");
           break;
 
-    case RECALC_NODE: recalc(); break;
+    case RECALC_NODE:
+       recalc();
+       /* recalc() leaves the info_only values; the command does everything */
+       calc_content(Q_INFO);
+       break;
 
     case CLOSE_SHOW_NODE: close_graphics(); break;
 
@@ -2757,6 +2763,7 @@ void other_stuff(
     case DEFINE_CONSTRAINT_NODE:
     case DEFINE_BOUNDARY_NODE:
        /* was parse-time action */
+       forget_value_inputs();
        break;
 
     case GRAVITY_NODE:
@@ -4766,6 +4773,7 @@ skip: ;
               break;
          } 
         GEN_QUANT(node->op1.quant_id)->modulus = v;
+        global_timestamp++;  /* stored values are old */
      }
      break;
 
@@ -4814,6 +4822,7 @@ skip: ;
              break;
          } 
         METH_INSTANCE(node->op1.meth_id)->modulus = v;
+        global_timestamp++;  /* stored values are old */
      }
      break;
 
@@ -4837,6 +4846,7 @@ skip: ;
          } 
          if ( valid_id(q->b_id) )
               set_body_volconst(q->b_id,q->volconst);
+         global_timestamp++;  /* stored values are old */
       }
     break;
 

@@ -696,6 +696,7 @@ extern REAL **ritzvecs;
 
 // Bits for flags2 of struct global
 #define NO_DUMP_BIT  0x00000001
+#define VALUE_INPUT  0x00000002  /* see value_input_changed() */
 
 extern struct expnode torus_period_expr[MAXCOORD][MAXCOORD];
 extern struct expnode torus_display_period_expr[MAXCOORD][MAXCOORD];
@@ -982,6 +983,7 @@ struct extra { char name[ATTR_NAME_SIZE+1];
 #define READ_ONLY_ATTR   0x10
 #define VIRTUAL_ATTR     0x20
 #define INTERNAL_ATTR    0x40
+#define VALUE_INPUT_ATTR 0x80  /* see value_input_changed() */
 
 /* useful for debugging */
 extern struct extra *Extras[NUMELEMENTS];

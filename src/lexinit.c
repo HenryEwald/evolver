@@ -1736,6 +1736,7 @@ define_exit:
   else areaname = "area";
 
   mark_recalc_params();
+  forget_value_inputs();
 
 #ifdef MPI_EVOLVER
   mpi_task_set_thin_corona();  /* get neighbor elements, with basic corona */

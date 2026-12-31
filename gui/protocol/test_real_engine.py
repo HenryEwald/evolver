@@ -1770,6 +1770,81 @@ try:
     p.shutdown()
     print('PASS D-257 Hessian, hessian_diff, special normal and reorder_storage preconditions')
 
+    # D-299 (FIX-485, FIX-506): a published value that differs from a full
+    # recalculation is marked old, print never shows an old one, and what is
+    # current stays marked current.
+    from concurrent.futures import ThreadPoolExecutor
+    cube=(root/'fe/cube.fe').read_text(encoding='utf-8')
+    declared='''parameter kk = 1.5
+parameter ff = 2
+define edge attribute wt real
+define vertex attribute ww real[2]
+function real fmult(real aa) { return aa*ff; }
+quantity info_q info_only method facet_area global
+quantity en_q energy modulus 0.1 global_method edge_length
+method_instance par_m method vertex_scalar_integral scalar_integrand: kk*x^2+z
+quantity par_q info_only global_method par_m
+quantity att_q info_only method edge_scalar_integral scalar_integrand: 1+wt global
+quantity arr_q info_only method vertex_scalar_integral scalar_integrand: x+ww[2] global
+quantity fun_q info_only method vertex_scalar_integral scalar_integrand: fmult(x) global
+vertices'''
+    models={'target':cube.replace('vertices',declared,1)}
+    models['free']=models['target'].replace('5 6  volume 1','5 6',1)
+    assert models['free']!=models['target']
+    for name in ('target','free'): models[name+'-q']='everything_quantities\n'+models[name]
+    watched=['info_q','en_q','par_q','att_q','arr_q','fun_q','par_m','body[1]']
+    # Each entry: commands, whether everything must be current, and whether the
+    # volume must be (None: not checked, only the comparison with print).
+    steps=[(['print 1'],True,True),(['g 3'],False,'target'),(['g 3','v'],True,True),
+        (['g 3','Q'],True,True),(['g 3','recalc'],True,True),(['solve'],False,None),
+        (['solve','recalc'],True,True),(['r'],False,None),(['r','recalc'],True,True),
+        (['g 3','recalc','ideal_rad := 3'],True,True)]
+    for change in ('kk := 2.5','ff := 3','kk += 1','set edge wt 3','edge[1].wt := 3',
+            'set vertex ww[2] 4','vertex[1].ww := {5,6}','par_m.modulus := 2','info_q.modulus := 3',
+            'info_q.volconst := 1','en_q.modulus := 0.3','set body[1] volconst 0.25',
+            'function real fmult(real aa) { return 5*aa; }','info_q.modulus := 0; g',
+            'autorecalc off; set vertex x x*1.1','par_q.modulus := 0; g'):
+        steps+=[(['g 3','recalc',change],False,None),(['g 3','recalc',change,'recalc'],None,None)]
+    folder=tempfile.TemporaryDirectory(prefix='evcurrent')
+    for name,text in models.items(): (Path(folder.name)/(name+'.fe')).write_text(text,encoding='utf-8')
+    def current_case(job):
+        name,(commands,all_current,volume)=job
+        peer=Peer(source=str(Path(folder.name)/(name+'.fe')))
+        try:
+            for c in commands: assert peer.submit(c)['payload']['outcome']=='ok',(name,commands,c)
+            values=peer.query()['payload']['values']
+            entries={q['name']:q for q in values['quantities']}
+            entries.update({m['name']:m for q in values['quantities'] for m in q['methods'] if m['name']=='par_m'})
+            entries['body[1]']=dict(values['bodies'][0],value=values['bodies'][0]['volume'])
+            body=entries['body[1]']
+            page=peer.page(type='body',offset='0',limit='1')['elements'][0]
+            assert page['stale']==body['stale'] and values['volumes_current']==(not body['stale']),(name,commands)
+            old=[q['name'] for q in values['quantities'] if q['kind'] in ('fixed','energy','info') and q['stale']]
+            assert values['values_stale']==bool(old or body['stale']),(name,commands,old)
+            if all_current is not None: assert values['values_stale']==(not all_current),(name,commands,old)
+            if volume=='target': volume=name.startswith('target')
+            if volume is not None: assert body['stale']==(not volume),(name,commands)
+            fields=[w+('.volume' if w=='body[1]' else '.value') for w in watched]
+            for part,first in (('p',None),('r','recalc')):
+                if first: assert peer.submit(first)['payload']['outcome']=='ok'
+                for i,f in enumerate(fields):
+                    assert peer.submit('printf "@%s%d=%%.17g@\\n",%s'%(part,i,f))['payload']['outcome']=='ok'
+            peer.shutdown()
+            out=bytes(peer.output[0]).decode(errors='replace')
+            for i,w in enumerate(watched):
+                shown,fresh=(float(re.search('@%s%d=(.*?)@'%(part,i),out)[1]) for part in 'pr')
+                near=lambda a: abs(a-fresh)<=1e-9*max(1,abs(fresh))
+                # An instance of a quantity with modulus 0 is not computed.
+                unused=w=='par_m' and any('par_q.modulus := 0' in c for c in commands)
+                assert near(shown) or unused,(name,commands,w,'print',shown,fresh)
+                assert entries[w]['stale'] or near(float(entries[w]['value'])),(name,commands,w,entries[w]['value'],fresh)
+                if unused: assert entries[w]['stale'],(name,commands,w)
+        finally: peer.close()
+    # Without a target the cube collapses, and solve fails.
+    jobs=[(name,step) for name in models for step in steps if name.startswith('target') or 'solve' not in step[0]]
+    with folder, ThreadPoolExecutor(8) as pool: list(pool.map(current_case,jobs))
+    print('PASS D-299 %d states: a value that differs from recalc is marked old, print is current'%len(jobs))
+
     p=Peer();p.c.close();assert p.p.wait(timeout=5)==3;p.close()
     print('PASS disconnect releases waiting owner and invalidates session')
 except Exception:

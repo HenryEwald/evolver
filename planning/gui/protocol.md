@@ -229,9 +229,14 @@ sends no command and cannot change a value.
 
 Values are read straight from `web` through the ordinary accessors. A snapshot
 never calls `recalc()`, `calc_content()` or anything else that advances the
-solver, so `values_stale` (the same timestamp test `show_volumes()` uses) and
-`volumes_current` report that stored values predate the last mutation instead of
-silently recomputing them; refreshing them stays an explicit user command.
+solver, so it reports that stored values are old instead of silently recomputing
+them; refreshing them stays an explicit user command (`recalc`, `Q` or `v`).
+
+One rule decides this (D-299): a value is current only if a pass computed it after
+the last change that can affect it. Each quantity and method instance, and since
+D-299 each body and body element record (optional field), has `stale`.
+`volumes_current` is true if no body is stale. `values_stale` is true if a body or
+a fixed, energy or info_only quantity is stale. Redrawing changes no value.
 
 ### Positioned annotations, added in card 21ah1 (D-108)
 

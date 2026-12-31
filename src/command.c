@@ -1419,7 +1419,7 @@ void report_quantities()
      if ( (q->flags & DEFAULT_QUANTITY) && !show_all_quantities ) continue;
      if ( q->flags & Q_DELETED ) continue;
      if ( !(q->flags & (Q_INFO|Q_ENERGY|Q_FIXED)) ) continue;
-     if ( (q->timestamp < graph_timestamp) || (q->timestamp<web_timestamp) )
+     if ( q->timestamp < global_timestamp )
          calc_content(Q_INFO|Q_ENERGY|Q_FIXED);
 
      /* name and value */

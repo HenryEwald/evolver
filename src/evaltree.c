@@ -889,6 +889,8 @@ static REAL eval_nodes (
         tree_copy(&g->value.proc, node+node->op2.jumpsize);
         g->value.proc.start[2].type = FUNCTION_START_NODE;
         strcpy(g->value.proc.name, g->name);
+        forget_value_inputs();
+        global_timestamp++;  /* formulas may call it */
         g->attr.procstuff.proc_timestamp = proc_timestamp++;
         locals_copy(&(g->value.proc.locals),node->op5.locals);
         node += node->op2.jumpsize; /* skip over procedure */
@@ -4512,6 +4514,7 @@ static REAL eval_nodes (
         }
         if ( g->flags & RECALC_PARAMETER )
             recalc_flag = 1;
+        else value_input_changed(node->op2.name_id);
         if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
             dont_resize_flag = 1;
 
@@ -4910,6 +4913,7 @@ adfadf:
               
           if ( node->flags & RECALC_FLAG )
             recalc_flag = 1;
+          else value_input_changed(node->op2.name_id);
           if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
             dont_resize_flag = 1;
 
@@ -5009,6 +5013,7 @@ adfadf:
 
            if ( node->flags & RECALC_FLAG )
              recalc_flag = 1;
+           else value_input_changed(node->op2.name_id);
            if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
              dont_resize_flag = 1;
 
@@ -5045,6 +5050,7 @@ adfadf:
 
            if ( node->flags & RECALC_FLAG )
              recalc_flag = 1;
+           else value_input_changed(node->op2.name_id);
            if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
              dont_resize_flag = 1;
 
@@ -5235,6 +5241,7 @@ adfadf:
 
           if ( node->flags & RECALC_FLAG )
             recalc_flag = 1;
+          else value_input_changed(node->op2.name_id);
           if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
              dont_resize_flag = 1;
 
@@ -5354,6 +5361,7 @@ adfadf:
  
           if ( node->flags & RECALC_FLAG )
             recalc_flag = 1;
+          else value_input_changed(node->op2.name_id);
           if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
             dont_resize_flag = 1;
 
@@ -5501,6 +5509,7 @@ adfadf:
        
          if ( node->flags & RECALC_FLAG )
            recalc_flag = 1;
+         else value_input_changed(node->op2.name_id);
          if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
            dont_resize_flag = 1;
        
@@ -5646,6 +5655,7 @@ adfadf:
        
          if ( node->flags & RECALC_FLAG )
            recalc_flag = 1;
+         else value_input_changed(node->op2.name_id);
           if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
             dont_resize_flag = 1;
 
@@ -5780,6 +5790,7 @@ adfadf:
        
          if ( node->flags & RECALC_FLAG )
            recalc_flag = 1;
+         else value_input_changed(node->op2.name_id);
          if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
             dont_resize_flag = 1;
 
@@ -5961,6 +5972,7 @@ adfadf:
 
           if ( node->flags & RECALC_FLAG )
             recalc_flag = 1;
+          else value_input_changed(node->op2.name_id);
           if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
             dont_resize_flag = 1;
      
@@ -6171,6 +6183,7 @@ adfadf:
 
          if ( node->flags & RECALC_FLAG )
            recalc_flag = 1;
+         else value_input_changed(node->op2.name_id);
          if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
            dont_resize_flag = 1;
 
@@ -6230,6 +6243,7 @@ adfadf:
          }
          if ( g->flags & RECALC_PARAMETER )
             recalc_flag = 1;
+         else value_input_changed(node->op1.name_id);
 
        }
        break;
@@ -6257,6 +6271,7 @@ adfadf:
          }
          if ( g->flags & RECALC_PARAMETER )
             recalc_flag = 1;
+         else value_input_changed(node->op1.name_id);
        }
        break;
 
@@ -6271,6 +6286,7 @@ adfadf:
          *x = *(stacktop--); 
          if ( g->flags & RECALC_PARAMETER )
             recalc_flag = 1;
+         else value_input_changed(node->op1.name_id);
        }
        break;
 
@@ -6378,7 +6394,11 @@ the_exit:
        flush_counts();
 
     if ( recalc_flag && autorecalc_flag ) recalc();
-    else if ( update_display_flag ) update_display();
+    else
+    { if ( recalc_flag && !calc_quant_flag )
+        global_timestamp++;  /* stored values are old */
+      if ( update_display_flag ) update_display();
+    }
   }
   PROF_EVAL_END(ex_original);
   iterate_flag = old_flag; 

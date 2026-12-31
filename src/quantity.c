@@ -1619,7 +1619,8 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
                    ((q->modulus == 0.0) || !(q->flags & mode)))
           || (mi->modulus == 0.0) /* || (mi->timestamp == global_timestamp) */ )
       { mi->flags &= ~Q_DOTHIS;
-        if ( q->flags & mode ) 
+        /* not if the quantity has modulus 0: then the value is an old one */
+        if ( (q->flags & mode) && (mi->modulus == 0.0) )
            mi->timestamp = global_timestamp;
       }
       else
@@ -1799,7 +1800,8 @@ void quant_stamp(int mode)
   { struct method_instance *mi = METH_INSTANCE(k);
     if ( mi->flags & Q_DELETED ) continue;
     for ( j = 0 ; j < MMAXQUANTS ; j++ )
-      if ( (mi->quants[j] != -1) && (GEN_QUANT(mi->quants[j])->flags & mode) )
+      if ( (mi->quants[j] != -1) && (GEN_QUANT(mi->quants[j])->flags & mode) &&
+           ((GEN_QUANT(mi->quants[j])->modulus != 0.0) || (mi->modulus == 0.0)) )
         mi->timestamp = global_timestamp;
   }
   for ( k = 0 ; k < gen_quant_count ; k++ )
