@@ -910,6 +910,7 @@ void constr_edge_energy_q (edge_id);
 void tordup (int);
 void add_outside(void);
 REAL calc_content (int);
+REAL constraint_excess (void);
 void local_calc_content (int);
 int equal_constr (element_id ,element_id);
 void bdry_spring_energy (edge_id);

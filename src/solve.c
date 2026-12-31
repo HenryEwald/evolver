@@ -278,36 +278,6 @@ void solve_unwind()
 
 /*************************************************************************
 *
-* function: constraint_excess()
-*
-* purpose: Total error of the fixed volumes and quantities in units of their
-*          tolerances, from the values of the last pass.
-*/
-static REAL constraint_excess(void)
-{ REAL sum = 0.0;
-  int k;
-
-  if ( !everything_quantities_flag && !web.pressure_flag )
-  { body_id b_id;
-    FOR_ALL_BODIES(b_id)
-    { REAL size = get_body_abstotal(b_id);
-      if ( !(get_battr(b_id) & FIXEDVOL) ) continue;
-      sum += fabs(get_body_fixvol(b_id) - get_body_volume(b_id))
-               /(web.target_tolerance*(size ? size : 1.0));
-    }
-  }
-  for ( k = 0 ; k < gen_quant_count ; k++ )
-  { struct gen_quant *q = GEN_QUANT(k);
-    if ( (q->flags & Q_DELETED) || !(q->flags & Q_FIXED) ) continue;
-    sum += fabs(q->target - q->value)
-             /((q->tolerance > 0.0 ? q->tolerance : web.target_tolerance)
-                 *(q->abstotal ? q->abstotal : 1.0));
-  }
-  return sum;
-} // end constraint_excess()
-
-/*************************************************************************
-*
 * function: tolerances_met()
 *
 * purpose: Tell whether volumes, quantities and all constraints of the

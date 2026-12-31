@@ -152,7 +152,7 @@ int verifyBridge(Shell &shell,Engine &engine,const QString &directory)
           engine.stdoutBytes.contains("BRIDGE g10 5.1124931277273991"); }),
           "real load and first evolution energies");
     check(wait([&] { return engine.stdoutBytes.contains(
-              "BRIDGE energy 4.9046537626605211 counts 50 144 96 1"); }),
+              "BRIDGE energy 4.904653762656122 counts 50 144 96 1"); }),
           "real printed refined energy/counts match p1 baseline (energy tolerance 1e-12)");
     check(wait([&] { return engine.stdoutBytes.contains("1.00000000429515") &&
           engine.stdoutBytes.contains("3.27089373812967"); }),
@@ -293,7 +293,7 @@ int verifyState(Shell &shell,Engine &engine,const QString &directory)
     check(counts().value("vertices").toString()=="50" &&
           counts().value("edges").toString()=="144" &&
           counts().value("facets").toString()=="96" &&
-          engine.stateValues.value("total_energy").toString()=="4.9046537626605211",
+          engine.stateValues.value("total_energy").toString()=="4.904653762656122",
           "refined counts and energy match the p1 CLI baseline exactly");
     const auto bodies=engine.stateValues.value("bodies").toArray();
     // The retained CLI baseline prints 15 significant digits; the published

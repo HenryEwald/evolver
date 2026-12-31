@@ -697,6 +697,36 @@ void force_normalization()
   return;
 } /* end force_normalization() */
 
+/*************************************************************************
+*
+* function: constraint_excess()
+*
+* purpose: Total error of the fixed volumes and quantities in units of their
+*          tolerances, from the values of the last pass.
+*/
+REAL constraint_excess(void)
+{ REAL sum = 0.0;
+  int k;
+
+  if ( !everything_quantities_flag && !web.pressure_flag )
+  { body_id b_id;
+    FOR_ALL_BODIES(b_id)
+    { REAL size = get_body_abstotal(b_id);
+      if ( !(get_battr(b_id) & FIXEDVOL) ) continue;
+      sum += fabs(get_body_fixvol(b_id) - get_body_volume(b_id))
+               /(web.target_tolerance*(size ? size : 1.0));
+    }
+  }
+  for ( k = 0 ; k < gen_quant_count ; k++ )
+  { struct gen_quant *q = GEN_QUANT(k);
+    if ( (q->flags & Q_DELETED) || !(q->flags & Q_FIXED) ) continue;
+    sum += fabs(q->target - q->value)
+             /((q->tolerance > 0.0 ? q->tolerance : web.target_tolerance)
+                 *(q->abstotal ? q->abstotal : 1.0));
+  }
+  return sum;
+} // end constraint_excess()
+
 /*************************************************************
 *
 *  Function: calc_content()
@@ -709,10 +739,8 @@ void force_normalization()
 REAL calc_content (
    int mode  // Q_FIXED, Q_ENERGY, Q_INFO, etc.
 )
-{ body_id b_id,bi_id;
-  int k;
-  REAL diff = 0.0;
-  struct gen_quant *gq;
+{ body_id b_id;
+  REAL diff;
   facet_id f_id;
 
   mesh_cache_ready();
@@ -720,7 +748,6 @@ REAL calc_content (
   PERF_BEGIN(PERF_CONTENT);
   if ( content_known(mode) )
   { quant_stamp(mode);
-    FOR_ALL_BODIES(b_id) ;  /* leaves b_id as below */
     goto have_content;
   }
   PERF_COUNT(PERF_CONTENT_PASSES,1);
@@ -818,29 +845,8 @@ REAL calc_content (
   content_done(mode);
 
 have_content:
-  /* get total deviation from constraints */
-  if ( !everything_quantities_flag && !web.pressure_flag ) 
-  { FOR_ALL_BODIES(bi_id)
-    { REAL absvol = get_body_abstotal(b_id);
-      REAL target = get_body_fixvol(bi_id);
-      REAL actual = get_body_volume(bi_id);
+  diff = constraint_excess();
 
-      if ( !(get_battr(bi_id) & FIXEDVOL) ) continue;
-      diff += fabs(target - actual)/
-                        (web.target_tolerance*(absvol?absvol:1.0));
-    }
-  }
- 
-  for ( k = 0 ; k < gen_quant_count ; k++ )
-  { gq = GEN_QUANT(k);
-    if ( gq->flags & Q_DELETED ) continue;
-    if ( !(gq->flags & Q_FIXED) ) continue;
-    if ( gq->tolerance > 0.0 )
-      diff += fabs(gq->target - gq->value)/(gq->tolerance*gq->abstotal);
-    else
-      diff += fabs(gq->target - gq->value)/(web.target_tolerance*gq->abstotal);
-  }
-  
   if ( mode & Q_FIXED )
     fixed_volume_timestamp = global_timestamp;
   if ( mode & Q_INFO )

@@ -1474,6 +1474,102 @@ static void clear_zero_instance(struct method_instance *mi)
 
 /***********************************************************************
 *
+*  function: combine_instances()
+*
+*  purpose:  Set instance and quantity values at the end of every pass, for
+*            values, gradients or Hessian.  With raw the sum over elements:
+*              instance = modulus * raw
+*              quantity = modulus * (volconst + sum of instances)
+*            For a function of instances, the function takes the place of the
+*            sum.  The absolute total is the size that a constraint error is
+*            compared with: the same sums with absolute values and without
+*            volconst, and 1 for a function.
+*/
+
+static void combine_instances(
+  int mode,  /* types of quantities in this pass */
+  int values_only  /* 1 for calc_quants(), which also sets body volumes */
+)
+{ int j,k;
+  struct gen_quant *q;
+  struct method_instance *mi;
+
+  for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
+  { mi = METH_INSTANCE(k);
+    if ( mi->flags & Q_DELETED ) continue;
+    if ( mi->flags & Q_DOTHIS )
+    { mi->value = mi->modulus*mi->newvalue;
+      mi->abstotal *= fabs(mi->modulus);
+    }
+  }
+
+  for ( k = 0 ; k < gen_quant_count ; k++ )
+  { q = GEN_QUANT(k);
+    if ( q->flags & Q_DELETED ) continue;
+    if ( q->flags & mode ) 
+    { q->value = q->volconst;
+      #ifdef MPI_EVOLVER
+      if ( values_only ) q->value = 0.0;
+      #endif
+      q->abstotal = 0.0;
+      q->timestamp = global_timestamp;
+    }
+  }
+  for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
+  { mi = METH_INSTANCE(k);
+    if ( mi->flags & Q_DELETED ) continue;
+    for ( j = 0 ; j < MMAXQUANTS ; j++ )
+    { if ( mi->quants[j] < 0 ) continue;
+      q = GEN_QUANT(mi->quants[j]);
+      if ( (q->flags & mode) && !(q->flags & Q_COMPOUND) )
+      { q->value += mi->value;
+        q->abstotal += mi->abstotal;
+      }
+    }
+  }
+
+  if ( (mode & Q_FIXED) && web.torus_flag )
+  { /* munge fixed volumes modulo torus volume */
+    for ( k = 0 ; k < gen_quant_count ; k++ )
+    { q = GEN_QUANT(k);
+      if ( (q->flags & Q_DELETED) || (q->modulus == 0.0) ) continue;
+      if ( (q->flags & Q_FIXED) && (q->flags & TORUS_MODULO_MUNGE) ) 
+          q->value -= web.torusv*
+                  (int)(0.5+(q->value - q->target/q->modulus)/web.torusv);
+    }
+  }
+  if ( values_only && everything_quantities_flag )
+  { body_id b_id;
+    FOR_ALL_BODIES(b_id)
+    { q = GEN_QUANT(get_body_volquant(b_id));
+      if ( q->flags & mode )
+         set_body_volume(b_id,q->value,SETSTAMP);
+    }
+  }
+  
+  for ( k = 0 ; k < gen_quant_count ; k++ )
+  { q = GEN_QUANT(k);
+    if ( q->flags & Q_DELETED ) continue;
+    if ( (q->flags & mode) && !(q->flags & Q_COMPOUND) ) 
+    { q->value *= q->modulus;
+      q->abstotal *= fabs(q->modulus);
+    }
+  }
+
+  /* last, since a function may use the values of other quantities */
+  for ( k = compound_quant_list_head ; k >= 0 ; k = q->next_compound )
+  { q = GEN_QUANT(k);
+    if ( (q->flags & Q_DELETED) || !(q->flags & mode) ) continue;
+    if ( q->modulus == 0.0 ) q->value = 0.0;
+    else
+    { q->value = q->modulus*(q->volconst + eval(&q->expr,NULL,NULLID,NULL));
+      q->abstotal = fabs(q->modulus);
+    }
+  }
+} // end combine_instances()
+
+/***********************************************************************
+*
 *  function: calc_quants()
 *
 *  purpose:  calculate all values of quantities.
@@ -1642,81 +1738,7 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
   }
 
   add_to_quantities:
-  for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
-  { mi = METH_INSTANCE(k);
-    if ( mi->flags & Q_DELETED ) continue;
-    if ( mi->flags & Q_DOTHIS )
-      mi->value = mi->modulus*mi->newvalue;
-  }
-
-  /* combine methods to quantities */
-  for ( k = 0 ; k < gen_quant_count ; k++ )
-  { q = GEN_QUANT(k);
-    if ( q->flags & Q_DELETED ) continue;
-    if ( q->flags & mode ) 
-    { 
-      #ifdef MPI_EVOLVER
-      q->value = 0.0;
-      #else
-      q->value = q->volconst;
-      #endif
-      q->abstotal = 0.0;
-      q->timestamp = global_timestamp;
-    }
-  }
-  for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
-  { mi = METH_INSTANCE(k);
-    if ( mi->flags & Q_DELETED ) continue;
-    for ( j = 0 ; j < MMAXQUANTS ; j++ )
-    {
-      if ( mi->quants[j] < 0 ) continue;
-      q = GEN_QUANT(mi->quants[j]);
-      if ( q->flags & mode )
-      { q->value += mi->value;
-        q->abstotal += mi->abstotal;
-      }
-    }
-  }
-  
-  for ( k = compound_quant_list_head ; k >= 0 ; k = q->next_compound )
-  { q = GEN_QUANT(k);
-    if ( (q->flags & mode) && ( q->flags & Q_COMPOUND ) && ( q->modulus != 0.0 ) )
-    {  q->value = eval(&q->expr,NULL,NULLID,NULL);
-       q->abstotal = 1.0;  /* best I can think of for the moment */
-    }
-  }
-  
-  /* set up body volumes */
-  if ( (mode & Q_FIXED) && web.torus_flag )
-  { /* munge fixed volumes modulo torus volume */
-    for ( k = 0 ; k < gen_quant_count ; k++ )
-    { q = GEN_QUANT(k);
-      if ( q->flags & Q_DELETED ) continue;
-      if ( (q->flags & Q_FIXED) && (q->flags & TORUS_MODULO_MUNGE) ) 
-          q->value -= web.torusv*
-                  (int)(0.5+(q->value - q->target)/(q->modulus*web.torusv));
-    }
-  }
-  if ( everything_quantities_flag )
-  { body_id b_id;
-    FOR_ALL_BODIES(b_id)
-    { q = GEN_QUANT(get_body_volquant(b_id));
-      if ( q->flags & mode )
-         set_body_volume(b_id,q->value,SETSTAMP);
-    }
-  }
-  
-  /* multiply by quantity modulus */
-  for ( k = 0 ; k < gen_quant_count ; k++ )
-  { q = GEN_QUANT(k);
-    if ( q->flags & Q_DELETED ) continue;
-    if ( q->flags & mode ) 
-    {     
-      q->value *= q->modulus;    
-      q->abstotal *= fabs(q->modulus);
-      q->timestamp = global_timestamp;
-    }
-  }
+  combine_instances(mode,1);
 
   /* add to total energy, if needed */
   if ( mode & Q_ENERGY )
@@ -2351,61 +2373,7 @@ void calc_quant_grads(
     }
   }
 
-  for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
-  { mi = METH_INSTANCE(k);
-    if ( mi->flags & Q_DELETED ) continue;
-    if ( mi->flags & Q_DOTHIS )
-    {  mi->value = mi->modulus*mi->newvalue;
-       mi->abstotal *= fabs(mi->modulus);
-    }
-  }
-
-  /* combine methods to quantities */
-  for ( k = 0 ; k < gen_quant_count ; k++ )
-  { q = GEN_QUANT(k);
-    if ( q->flags & Q_DELETED ) continue;
-    if ( q->flags & mode ) 
-    { q->value = q->volconst;
-      q->abstotal = 0.0;
-      q->timestamp = global_timestamp;
-    }
-  }
-  for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
-  { int j;
-    mi = METH_INSTANCE(k);
-    if ( mi->flags & Q_DELETED ) continue;
-    
-    for ( j = 0 ; j < MMAXQUANTS ; j++ )
-    { if ( mi->quants[j] < 0 )
-         continue;
-      q = GEN_QUANT(mi->quants[j]);
-      if ( q->flags & mode ) 
-      { q->value += q->modulus*mi->value;
-        q->abstotal += fabs(q->modulus)*mi->abstotal;
-      }
-    }
-  }
-
-  for ( k = 0 ; k < gen_quant_count ; k++ )
-  { q = GEN_QUANT(k);
-    if ( q->flags & Q_DELETED ) continue;
-    if ( q->flags & mode ) 
-      if ( (q->flags & Q_COMPOUND) && (q->modulus != 0.0) )
-      {  q->value = q->modulus*eval(&q->expr,NULL,NULLID,NULL);
-         q->abstotal = 1.0;
-      }
-  }
-
-  if ( (mode & Q_FIXED) && web.torus_flag )
-  { /* munge fixed volumes modulo torus volume */
-    for (  k = 0 ; k < gen_quant_count ; k++ )
-    { q = GEN_QUANT(k);
-      if ( q->flags & Q_DELETED ) continue;
-      if ( (q->flags & Q_FIXED) && (q->flags & TORUS_MODULO_MUNGE) ) 
-          q->value -= q->modulus*web.torusv*
-                  (int)(0.5+(q->value - q->target)/(q->modulus*web.torusv));
-    }
-  }
+  combine_instances(mode,0);
 
   /* take care of any cleanup */
   for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
@@ -2936,59 +2904,7 @@ void calc_quant_hess(
     }
   }
 
-  for ( k = LOW_INST ; k < meth_inst_count ; k++ )
-  { mi = METH_INSTANCE(k);
-    if ( mi->flags & Q_DELETED ) continue;
-    if ( mi->flags & Q_DOTHIS )
-    {  mi->value = mi->modulus*mi->newvalue;
-       mi->abstotal *= fabs(mi->modulus);
-    }
-  }
-
-  /* combine methods to quantities */
-  for (  k = 0 ; k < gen_quant_count ; k++ )
-  { q = GEN_QUANT(k);
-    if ( q->flags & Q_DELETED ) continue;
-    if ( q->flags & mode ) 
-    { q->value = q->volconst;
-      q->abstotal = 0.0;
-      q->timestamp = global_timestamp;
-    }
-  }
-  for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
-    { mi = METH_INSTANCE(k);
-      if ( mi->flags & Q_DELETED ) continue;
-      if ( mi->flags & Q_COMPOUND ) continue;
-      gm = basic_gen_methods + mi->gen_method;
-      for ( j = 0 ; j < MMAXQUANTS ; j++ )
-      { if ( mi->quants[j] < 0 ) 
-          continue;
-        q = GEN_QUANT(mi->quants[j]);
-        if ( q->flags & mode ) 
-        { q->value += q->modulus*mi->value;
-          q->abstotal += fabs(q->modulus)*mi->abstotal;
-        }
-      }
-    }
-  for ( k = compound_quant_list_head ; k >= 0 ; k = q->next_compound )
-  { q = GEN_QUANT(k);
-    if ( (q->flags & mode) && ( q->flags & Q_COMPOUND ) && ( q->modulus != 0) )
-    {  q->value = q->modulus*eval(&q->expr,NULL,NULLID,NULL);
-       q->abstotal = 1.0;
-    }
-  }
-
-  if ( (mode & Q_FIXED) && web.torus_flag )
-  { /* munge fixed volumes modulo torus volume */
-    for ( k = 0 ; k < gen_quant_count ; k++ )
-    { q = GEN_QUANT(k);
-      if ( q->flags & Q_DELETED ) continue;
-      if ( (q->flags & Q_FIXED) 
-             && (q->flags & TORUS_MODULO_MUNGE) ) 
-          q->value -= q->modulus*web.torusv*
-                    (int)(0.5+(q->value - q->target)/(q->modulus*web.torusv));
-    }
-  }
+  combine_instances(mode,0);
 
   /* take care of any cleanup */
   for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
