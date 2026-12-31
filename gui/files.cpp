@@ -18,6 +18,7 @@
 #include "atomicwrite.h"
 #include "commandhistory.h"
 #include "shell.h"
+#include "saveprompt.h"
 #include "startup.h"
 #include "historyscript.h"
 #include "modelhistory.h"
@@ -686,6 +687,14 @@ bool Shell::loadWorkspace(const QString &path)
             break;
         }
     }
+    const auto model=document.value("model").toObject().value("path").toString();
+    QStringList options;
+    for(const auto &entry:document.value("engine").toObject().value("options").toArray())
+        options.append(entry.toString());
+    const bool relaunch=engine && !options.isEmpty() && options!=engine->options && relaunchRequested;
+    if(engine && (relaunch ||
+       (QFileInfo(model).isFile() && QFileInfo(model)!=QFileInfo(loadedModelPath))) &&
+       !SavePrompt::surface(*this)) return false;
     // Client state first: none of it needs the engine.
     const auto recent=document.value("recent_models").toArray();
     recentModels.clear();
@@ -716,12 +725,7 @@ bool Shell::loadWorkspace(const QString &path)
     // reads those options once at startup; the model and the camera are then
     // applied at the engine's own boundaries by `pumpWorkspace`.
     pendingWorkspace=document;
-    const auto engineBlock=document.value("engine").toObject();
-    QStringList options;
-    for(const auto &entry : engineBlock.value("options").toArray())
-        options.append(entry.toString());
-    const auto model=document.value("model").toObject().value("path").toString();
-    if(engine && !options.isEmpty() && options!=engine->options && relaunchRequested) {
+    if(relaunch) {
         workspaceNote="Restarting the engine with the recorded launch profile "+
             options.join(' ')+".";
         transcript->appendPlainText("["+workspaceNote+"]");

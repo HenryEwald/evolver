@@ -6,6 +6,7 @@
 //   2. a second click mid-transition ends on the second target;
 //   3. Shell::dispatch is not delayed by a running transition;
 //   4. the busy line stays hidden for a short command and shows for a long one;
+//      buttons keep their look for a short command and fade for a long one;
 //   5. a notice pauses while hovered and is announced; a failed command opens
 //      the error banner; the console counts unread lines and Ctrl+End jumps;
 //   6. the crossfade overlay holds the drawn GL viewport (no blank frame);
@@ -15,6 +16,7 @@
 #include "engine.h"
 #include "feedback.h"
 #include "motion.h"
+#include "motionstyle.h"
 #include "motionwidgets.h"
 #include "announce.h"
 #include "shell.h"
@@ -37,7 +39,10 @@
 #include <QSet>
 #include <QTabBar>
 #include <QTextStream>
+#include <QToolButton>
+#include <QAction>
 #include <QtTest/QTest>
+#include <algorithm>
 #include <cmath>
 #include <functional>
 
@@ -219,11 +224,11 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
         const qint64 fadeRun = fadeMs >= 0 && fadeStart >= 0 ? fadeMs - fadeStart : -1;
         timing << "workspace transition: " << ticks << " event-loop passes, longest " << longest << " ms, longest while fading "
                << longestFading << " ms\n";
-        timing << "workspace pill " << pillMs << " ms (budget " << standard + 100 << ")\n"
+        timing << "workspace pill ended " << pillMs << " ms\n"
                << "workspace crossfade started " << fadeStart << " ms, ended " << fadeMs << " ms, ran " << fadeRun
                << " ms (budget " << standard + 100 << ")\n";
-        check(pillMs >= 0 && pillMs <= standard + 100 && pill->isHidden() && WorkspaceEvidence::current(shell) == 1,
-              QString("workspace pill rests within %1 ms (%2 ms)").arg(standard + 100).arg(pillMs));
+        check(pillMs >= 0 && fadeMs >= 0 && qAbs(pillMs - fadeMs) <= 32 && pill->isHidden() && WorkspaceEvidence::current(shell) == 1,
+              QString("workspace pill and page finish together (pill %1 ms, fade %2 ms)").arg(pillMs).arg(fadeMs));
         check(fadeStart >= 0 && fadeStart <= 400, QString("workspace crossfade starts after the first frame, within 400 ms (%1 ms)").arg(fadeStart));
         check(fadeRun >= standard - 20 && fadeRun <= standard + 100,
               QString("workspace crossfade runs its full %1 ms once started (%2 ms)").arg(standard).arg(fadeRun));
@@ -244,6 +249,29 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
               "workspace pill: a second click mid-transition ends on the second target");
         WorkspaceEvidence::userSwitch(shell, 0);
         QTest::qWait(standard + 100);
+    }
+    // A shared end time alone misses a highlight that leads the page.
+    // Check every direction, including leaving Design via the Evolve layout.
+    for (int target : {1, 2, 0, 2, 1, 0}) {
+        const int source = WorkspaceEvidence::current(shell);
+        const QRectF from = pill->restingRect(WorkspaceEvidence::barButton(shell, source));
+        click(WorkspaceEvidence::barButton(shell, target), pill);
+        QPointer<QWidget> page = Motion::crossfadeOverlay(&shell);
+        bool aligned = page && pill->current() == from;
+        int frames = 0;
+        double previous = 0;
+        while (page && pill->moving() && gesture.elapsed() < standard + 3000) {
+            const double painted = page->property("pagePainted").toDouble();
+            const double expected = from.x() + (pill->destination().x() - from.x()) * Motion::easeInOutCubic(painted);
+            if (qAbs(pill->current().x() - expected) > 0.01) aligned = false;
+            if (painted > previous) ++frames;
+            previous = painted;
+            QTest::qWait(2);
+        }
+        check(aligned && frames > 0 && !pill->moving() && WorkspaceEvidence::current(shell) == target,
+              QString("workspace %1 to %2: highlight follows painted page (%3 blended frames)")
+              .arg(source).arg(target).arg(frames));
+        gesture.invalidate();
     }
     // 1, 2. Rail edge and drawer line.
     {
@@ -345,6 +373,72 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
         timing << "short command " << ms << " ms\n";
         check(ms >= BusyLine::ShowDelay || busy->shownCount == shown,
               QString("busy line stays hidden for a short command (%1 ms)").arg(ms));
+    }
+    // 4. Buttons the engine locks: no visible change in a short command.
+    QList<QWidget *> locked;
+    for (auto action : {"runAction", "refineAction", "stopAction"})
+        if (auto a = shell.findChild<QAction *>(action))
+            for (auto o : a->associatedObjects())
+                if (auto b = qobject_cast<QToolButton *>(o); b && b->isVisible()) { locked << b; break; }
+    if (auto count = shell.findChild<QWidget *>("runCount"); count && count->isVisible()) locked << count;
+    check(locked.size() == 4, QString("Run, Refine, Stop and the run count are visible (%1)").arg(locked.size()));
+    auto looks = [&] {
+        QList<QImage> images;
+        for (auto w : locked) {
+            // Not grab(): it fills the rounded corners with a palette colour
+            // that depends on isEnabled() and is never drawn on screen.
+            const double ratio = w->devicePixelRatioF();
+            QImage image((QSizeF(w->size()) * ratio).toSize(), QImage::Format_ARGB32_Premultiplied);
+            image.setDevicePixelRatio(ratio);
+            image.fill(Qt::transparent);
+            w->render(&image, QPoint(), QRegion(), QWidget::DrawChildren);
+            images << image;
+        }
+        return images;
+    };
+    {
+        QTest::qWait(500);
+        const auto rest = looks();
+        QList<bool> enabledAtRest;
+        for (auto w : locked) enabledAtRest << w->isEnabled();
+        bool changedState = false, changedLook = false;
+        auto compare = [&](const QString &when) {
+            const auto now = looks();
+            for (int k = 0; k < now.size(); ++k) {
+                if (now[k] == rest[k]) continue;
+                if (!changedLook) {
+                    rest[k].save(directory + "/look-rest.png");
+                    now[k].save(directory + "/look-changed.png");
+                    log << "NOTE control " << k << " changed look " << when << ", enabled " << locked[k]->isEnabled()
+                        << ", held " << MotionStyle::holdsLook(locked[k]) << '\n';
+                }
+                changedLook = true;
+            }
+        };
+        int samples = 0;
+        qint64 longest = 0;
+        for (int i = 0; i < 5; ++i) {
+            const int before = finished;
+            QElapsedTimer t;
+            t.start();
+            // recalc leaves the energy for the next check to change.
+            shell.dispatch("recalc", "Motion verification");
+            while ((finished == before || !engine.ready) && t.elapsed() < 5000) {
+                for (int k = 0; k < locked.size(); ++k) changedState |= locked[k]->isEnabled() != enabledAtRest[k];
+                compare("during the run");
+                ++samples;
+                QTest::qWait(1);
+            }
+            longest = qMax(longest, t.elapsed());
+            QTest::qWait(20);
+            compare("after the run");
+        }
+        timing << "short runs: longest " << longest << " ms, " << samples << " looks compared\n";
+        check(changedState, "a short command still locks the buttons at once");
+        if (longest < MotionStyle::EnableHold)
+            check(!changedLook, QString("buttons look the same through five short commands (longest %1 ms)").arg(longest));
+        else
+            log << "NOTE short commands took " << longest << " ms; unchanged look not exercised\n";
     }
     // 5. Values switch, then flash.
     {
@@ -524,9 +618,17 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
         longRun.start();
         shell.dispatch("g 1000", "Motion verification");
         bool seen = false;
-        qint64 appeared = -1;
+        qint64 appeared = -1, faded = -1;
+        QList<QImage> lockedLook;
+        QTest::qWait(0);
+        const bool heldFirst = std::any_of(locked.begin(), locked.end(), [](QWidget *w) { return MotionStyle::holdsLook(w); });
         while (finished == before2 && longRun.elapsed() < 120000) {
             if (!seen && busy->isVisible()) { seen = true; appeared = longRun.elapsed(); }
+            if (faded < 0 && longRun.elapsed() > MotionStyle::EnableHold
+                && std::none_of(locked.begin(), locked.end(), [](QWidget *w) { return MotionStyle::holdsLook(w); })) {
+                faded = longRun.elapsed();
+                lockedLook = looks();
+            }
             QTest::qWait(5);
         }
         const qint64 longMs = longRun.elapsed();
@@ -539,6 +641,14 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
         settle();
         QTest::qWait(BusyLine::MinimumVisible + 200);
         check(!busy->isVisible(), "busy line hides after the command");
+        const auto after = looks();
+        timing << "locked look complete at " << faded << " ms\n";
+        if (longMs > MotionStyle::EnableHold + standard + 100) {
+            bool allChanged = lockedLook.size() == locked.size();
+            for (int k = 0; allChanged && k < locked.size(); ++k) allChanged = lockedLook[k] != after[k];
+            check(heldFirst && faded >= MotionStyle::EnableHold && allChanged,
+                  QString("a long command shows every locked look after the hold (complete at %1 ms)").arg(faded));
+        }
     }
 
     // Evidence frames (EVOLVER_MOTION_FRAMES=1): each surface filmed in the

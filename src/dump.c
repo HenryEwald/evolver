@@ -39,6 +39,9 @@ char *color_names[] = {
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
+#ifdef _WIN32
+#include <io.h>
+#endif
 #include <errno.h>
 #ifndef _WIN32
 #include <unistd.h>
@@ -65,21 +68,9 @@ char *exact_real(REAL value)
 { static char bufs[8][64];
   static int next;
   char *buf = bufs[next];
-  int prec;
 
   next = (next+1) % 8;
-  for ( prec = DPREC ; prec <= DPREC+5 ; prec++ )
-  { volatile REAL back; /* no extra register precision in the comparison */
-#ifdef FLOAT128
-    sprintf(buf,"%.*Qg",prec,value);
-#elif defined(LONGDOUBLE)
-    sprintf(buf,"%.*Lg",prec,value);
-#else
-    sprintf(buf,"%.*g",prec,(double)value);
-#endif
-    back = (REAL)atof(buf);
-    if ( back == value ) break;
-  }
+  real_text(buf,value);
   return buf;
 } // end exact_real()
 
@@ -140,6 +131,23 @@ void dump()
 
 /****************************************************************************
 *
+* function: element_text()
+*
+* purpose: name of an element with its type.  Worker threads use it, so it does
+*          without the shared buffers of ELNAME().
+*/
+
+static void element_text(char *dest, char *type, element_id id)
+{ if ( !valid_id(id) ) { strcpy(dest,"none"); return; }
+#ifdef MPI_EVOLVER
+  sprintf(dest,"%s[%d@%d]",type,(int)(id&OFFSETMASK)+1,id_task(id));
+#else
+  sprintf(dest,"%s[%d]",type,(int)(id&OFFSETMASK)+1);
+#endif
+} // end element_text()
+
+/****************************************************************************
+*
 * function: print_data_value()
 *
 * purpose: print string representation of datatype value.
@@ -158,7 +166,7 @@ void print_data_value(
     switch ( type )
     { case REAL_TYPE:
           if ( mode == PRINT_DUMP || mode == PRINT_ATTR )
-          { strcpy(dest,exact_real(*(REAL *)src)); break; }
+          { real_text(dest,*(REAL *)src); break; }
           sprintf(dest,
 #ifdef FLOAT128
               "%2.*Qg",DPREC,*(REAL *)src);
@@ -207,34 +215,19 @@ void print_data_value(
             sprintf(dest,"%p",*(char**)src);
             break;
        case VERTEX_TYPE:
-            if ( valid_id(*(element_id*)src) )
-              sprintf(dest,"vertex[%s]",ELNAME(*(element_id*)src));
-            else 
-              sprintf(dest,"none");
+            element_text(dest,"vertex",*(element_id*)src);
             break;
        case EDGE_TYPE:
-            if ( valid_id(*(element_id*)src) )
-              sprintf(dest,"edge[%s]",ELNAME(*(element_id*)src));
-            else 
-              sprintf(dest,"none");
+            element_text(dest,"edge",*(element_id*)src);
             break;
        case FACET_TYPE:
-            if ( valid_id(*(element_id*)src) )
-              sprintf(dest,"facet[%s]",ELNAME(*(element_id*)src));
-            else 
-              sprintf(dest,"none");
+            element_text(dest,"facet",*(element_id*)src);
             break;
        case BODY_TYPE:
-            if ( valid_id(*(element_id*)src) )
-              sprintf(dest,"body[%s]",ELNAME(*(element_id*)src));
-            else 
-              sprintf(dest,"none");
+            element_text(dest,"body",*(element_id*)src);
             break;
        case FACETEDGE_TYPE:
-            if ( valid_id(*(element_id*)src) )
-              sprintf(dest,"facetedge[%s]",ELNAME(*(element_id*)src));
-            else 
-              sprintf(dest,"none");
+            element_text(dest,"facetedge",*(element_id*)src);
             break;
        case BOUNDARY_TYPE:
             sprintf(dest,"%s",web.boundaries[*(int*)src].name);
@@ -324,12 +317,25 @@ void print_array(
 
 /***********************************************************************
 *
-* function: print_array_atttribute()
+* functions: put_data_value(), put_attribute()
 *
-* purpose: Print attribute array elements in bracket-delimited form.  Used in
-*          element dump.
+* purpose: Add an attribute value or the values of an array attribute, in
+*          bracket-delimited form, to the text of an element.
 */
-void print_array_attribute(
+
+static void put_data_value(
+  struct dumptext *t,
+  int type,
+  void *src,
+  int maxspace
+)
+{ dumptext_room(t,msgmax);
+  print_data_value(t->s+t->length,type,src,maxspace,PRINT_ATTR);
+  t->length += strlen(t->s+t->length);
+} // end put_data_value()
+
+static void put_attribute(
+  struct dumptext *t,
   struct extra *ex,
   void *datastart
 )
@@ -337,52 +343,63 @@ void print_array_attribute(
   int spots[100];
   int depth;
   char * spot = datastart;
-  size_t linelength;
+  size_t linestart;  /* in the text, not counting the brackets */
 
   if ( ex->array_spec.dim == 0 ) /* scalar */
-  { print_data_value(msg,ex->type,spot,msgmax-5,PRINT_ATTR);
-    outstring(msg);
+  { put_data_value(t,ex->type,spot,msgmax-5);
     return;
   }
 
-  outstring("{");
+  put_text(t,"{");
   depth = 1;
   spots[depth] = 0;
-  linelength = 0;
+  linestart = t->length;
   for (;;)
-  { msg[0] = 0;
-    if ( (spots[depth] < ex->array_spec.sizes[depth-1]) && (depth < ex->array_spec.dim) )
-    { outstring("{"); depth++; spots[depth] = 0; continue; }
+  { if ( (spots[depth] < ex->array_spec.sizes[depth-1]) && (depth < ex->array_spec.dim) )
+    { put_text(t,"{"); linestart++; depth++; spots[depth] = 0; continue; }
     if ( depth == ex->array_spec.dim )
     { for ( k = 0 ; k < ex->array_spec.sizes[depth-1] ; k++ )
-      { print_data_value(msg+strlen(msg),ex->type,spot,msgmax-100,PRINT_ATTR);
+      { put_data_value(t,ex->type,spot,msgmax-100);
         spot += ex->array_spec.itemsize;
-        if ( k < ex->array_spec.sizes[depth-1] - 1 ) 
-        { strcat(msg,",");
-          if ( linelength+strlen(msg) > 70 )
-          { outstring(msg);
-            outstring("\n   ");
-            linelength = 0;
-            msg[0] = 0;
+        if ( k < ex->array_spec.sizes[depth-1] - 1 )
+        { put_text(t,",");
+          if ( t->length - linestart > 70 )
+          { put_text(t,"\n   ");
+            linestart = t->length;
           }
-        } 
+        }
       }
-      outstring(msg);
-      linelength += strlen(msg);
     }
-    
-    outstring("}");
+
+    put_text(t,"}"); linestart++;
     depth--;
     if ( depth > 0 && (spots[depth]++ < ex->array_spec.sizes[depth-1]-1) )
-    { outstring(",");
-      if ( linelength > 70 )
-      { outstring("\n   ");
-        linelength = 0;
+    { put_text(t,","); linestart++;
+      if ( t->length - linestart > 70 )
+      { put_text(t,"\n   ");
+        linestart = t->length;
       }
-    } 
+    }
     if ( depth == 0 ) break;
   }
-  outstring(" ");
+  put_text(t," ");
+} /* end put_attribute() */
+
+/***********************************************************************
+*
+* function: print_array_attribute()
+*
+* purpose: Print attribute array elements in bracket-delimited form.
+*/
+void print_array_attribute(
+  struct extra *ex,
+  void *datastart
+)
+{ static struct dumptext text;
+
+  text.length = 0;
+  put_attribute(&text,ex,datastart);
+  outstring(text.s);
 } /* end print_array_attribute() */
 
 /************************************************************************
@@ -1014,75 +1031,69 @@ void dump_method_specs(int meth)
 
 /*************************************************************************
 *
-* function: vertex_dump()
+* function: vertex_text()
 *
 * purpose: write one vertex definition to datafile
 *
 */
 
-void vertex_dump(
+static void vertex_text(
   vertex_id v_id,
-  FILE *fd   /* destination file */
+  struct dumptext *t
 )
 { int i;
   REAL *x;
-  FILE *old_fd = outfd;
   struct extra *ex;
   ATTR attr = get_vattr(v_id);
   vertex_id orig;
-
-  outfd = fd;
-        
   if ( !valid_id(v_id) ) return;
   x = get_coord(v_id);
   if ( attr & BOUNDARY )
   { /* print boundary parameters */
     struct boundary *bdry = get_boundary(v_id);
     REAL *param = get_param(v_id);
-
-    sprintf(msg,"%3s",ELNAME(v_id)); outstring(msg); 
+    put_id(t,v_id,3,0);
     for ( i = 0 ; i < bdry->pcount ; i++ )
-    { sprintf(msg,"  %17s",exact_real(param[i])); outstring(msg); }
-    sprintf(msg,"  boundary %s ",bdry->name); 
-    outstring(msg); 
-    sprintf(msg," /* ("); outstring(msg); 
+    { put_text(t,"  "); put_real(t,param[i],17); }
+    put(t,"  boundary %s ",bdry->name);
+    put_text(t," /* (");
     for ( i = 0; i < SDIM ; i++)
-    { sprintf(msg," %17s",exact_real(x[i])); outstring(msg); }
-    sprintf(msg,") */"); outstring(msg); 
+    { put_text(t," "); put_real(t,x[i],17); }
+    put_text(t,") */");
   } /* end BOUNDARY parameters */
   else
   { /* print regular coordinates */
-    sprintf(msg,"%3s ",ELNAME(v_id)); outstring(msg); 
+    { put_id(t,v_id,3,0); put_text(t," "); }
     for ( i = 0; i < SDIM ; i++)
-      { sprintf(msg," %17s",exact_real(x[i])); outstring(msg); }
+      { put_text(t," "); put_real(t,x[i],17); }
   }
   if ( attr & CONSTRAINT )
   { conmap_t * conmap = get_v_constraint_map(v_id);
     struct constraint *con;
-    sprintf(msg,"  constraints "); outstring(msg); 
+    put_text(t,"  constraints ");
     for ( i = 1 ; i <= (int)conmap[0] ; i++ )
     { con = get_constraint(conmap[i]);
       if ( !(con->attr & GLOBAL) )
       { if ( con->attr & NAMED_THING )
-         { sprintf(msg,"%s ",con->name); outstring(msg); }
+         { put(t,"%s ",con->name); }
         else
-         { sprintf(msg,"%d ",conmap[i]&CONMASK); outstring(msg); }
+         { put(t,"%d ",conmap[i]&CONMASK); }
       }
     }
   }
-  if ( attr & NEGBOUNDARY ) outstring(" orientation -1 ");
-  if ( attr & FIXED ) { sprintf(msg, " fixed "); outstring(msg); }
-  if ( attr & HIT_PARTNER ) outstring(" hit_partner ");
-  if ( attr & AXIAL_POINT ) 
-     { sprintf(msg, " axial_point "); outstring(msg); }
+  if ( attr & NEGBOUNDARY ) put_text(t," orientation -1 ");
+  if ( attr & FIXED ) { put_text(t," fixed "); }
+  if ( attr & HIT_PARTNER ) put_text(t," hit_partner ");
+  if ( attr & AXIAL_POINT )
+     { put_text(t," axial_point "); }
   if ( attr & BARE_NAKED )
-     { sprintf(msg, " bare "); outstring(msg); }
+     { put_text(t," bare "); }
   if ( attr & NO_HESSIAN_NORMAL_ATTR )
-     { sprintf(msg, " no_hessian_normal "); outstring(msg); }
+     put_text(t," no_hessian_normal ");
 
   orig = get_original(v_id);
-  if ( valid_id(orig) && !equal_element(orig,v_id) ) 
-  { sprintf(msg," original %s",ELNAME(orig)); outstring(msg); }
+  if ( valid_id(orig) && !equal_element(orig,v_id) )
+  { put_text(t," original "); put_id(t,orig,0,0); }
 
   if ( elptr(v_id)->method_count )
   { struct method_instance *mi;
@@ -1093,9 +1104,8 @@ void vertex_dump(
         if ( GEN_QUANT(mi->quants[0])->flags & (DEFAULT_QUANTITY|Q_DELETED) )
           continue;
         if ( mi->flags & IMPLICIT_INSTANCE )
-           sprintf(msg," %s ",GEN_QUANT(mi->quants[0])->name);
-        else sprintf(msg," %s%c ",mi->name,methlist[i]<0?'-':' '); 
-        outstring(msg); 
+           put(t," %s ",GEN_QUANT(mi->quants[0])->name);
+        else put(t," %s%c ",mi->name,methlist[i]<0?'-':' ');
       }
   }
 
@@ -1104,134 +1114,124 @@ void vertex_dump(
               i++,ex++ )
     { char *at = get_v_extra(v_id,i);
       if ( !(ex->flags & DUMP_ATTR) ) continue;
-      sprintf(msg," %s ",ex->name);
-      outstring(msg);
-      print_array_attribute(ex,at);
+      put_text(t," "); put_text(t,ex->name); put_text(t," ");
+      put_attribute(t,ex,at);
     }
 
-  sprintf(msg,"\n"); outstring(msg); 
-  outfd = old_fd;
-} /* end vertex_dump() */
+  put_text(t,"\n");
+} /* end vertex_text() */
 
 /***************************************************************************
 *
-* function: edge_dump()
+* function: edge_text()
 *
 * purpose: write out one edge definition
 *
 */
 
-void edge_dump(
+static void edge_text(
   edge_id e_id,
-  FILE *fd  /* destination file */
+  struct dumptext *t,
+  int listing  /* for the list command: with the length */
 )
 { int i;
   ATTR attr;
-  FILE *old_fd = outfd;
   struct extra *ex;
   edge_id orig;
-
-  outfd = fd;
-
   if ( !valid_id(e_id) ) return;
   attr = get_eattr(e_id);
 
-  sprintf(msg,"%3s     ",ELNAME(e_id)); outstring(msg); 
+  put_id(t,e_id,3,0); put_text(t,"     ");
   if ( web.modeltype == LAGRANGE )
   {
       vertex_id *v = get_edge_vertices(e_id);
       int num = web.skel[EDGE].ctrlpts;
       for ( i = 0 ; i < num ; i++ )
-        { sprintf(msg,"%3s  ",ELNAME(v[i])); outstring(msg); }
+        { put_id(t,v[i],3,0); put_text(t,"  "); }
   }
   else
   {
     if ( web.representation == SIMPLEX )
      { vertex_id *v = get_edge_vertices(e_id);
         for ( i = 0 ; i <= web.dimension-1 ; i++ )
-          { sprintf(msg,"%3s  ",ELNAME(v[i])); outstring(msg); }
+          { put_id(t,v[i],3,0); put_text(t,"  "); }
      }
     else
-    { sprintf(msg,"%3s  %3s    ", ELNAME(get_edge_tailv(e_id)),
-                ELNAME1(get_edge_headv(e_id))); 
-      outstring(msg); 
+    { put_id(t,get_edge_tailv(e_id),3,0); put_text(t,"  ");
+      put_id(t,get_edge_headv(e_id),3,0); put_text(t,"    ");
     }
     if ( web.modeltype == QUADRATIC )
-    { sprintf(msg,"  /*midpt*/ %3s ",ELNAME(get_edge_midv(e_id))); 
-      outstring(msg); 
+    { put_text(t,"  /*midpt*/ "); put_id(t,get_edge_midv(e_id),3,0); put_text(t," ");
     }
   }
 
-  if ( web.torus_flag ) 
+  if ( web.torus_flag )
   { WRAPTYPE wrap = get_edge_wrap(e_id);
     WRAPTYPE w = wrap;
     int smallwrap = 1; /* whether can do with - * + */
     for ( i = 0 ; i < SDIM ; i++, w >>= TWRAPBITS )
       switch ( w & WRAPMASK  )
       {
-          case  NEGWRAP: case  0:  case  POSWRAP: break;  
-          default : 
-             smallwrap = 0; 
+          case  NEGWRAP: case  0:  case  POSWRAP: break;
+          default :
+             smallwrap = 0;
       }
     if ( !smallwrap )
-    { sprintf(msg," wrap 0x%06lX\n",wrap);
-      outstring(msg);
+    { put(t," wrap 0x%06lX\n",wrap);
     }
-    else 
+    else
      for ( i = 0 ; i < SDIM ; i++, wrap >>= TWRAPBITS )
       switch ( wrap & WRAPMASK  )
       {
-          case  NEGWRAP : sprintf(msg," -"); outstring(msg);   break;
-          case  0       : sprintf(msg," *"); outstring(msg);   break;
-          case  POSWRAP : sprintf(msg," +"); outstring(msg);   break;
-          default : 
+          case  NEGWRAP : put_text(t," -");   break;
+          case  0       : put_text(t," *");   break;
+          case  POSWRAP : put_text(t," +");   break;
+          default :
               sprintf(errmsg,"Bad wrap %lX on edge %s period %d\n",
                   wrap&WRAPMASK,ELNAME(e_id),i+1);
               kb_error(1005,errmsg,WARNING);
-              sprintf(msg," bad"); outstring(msg); 
+              put_text(t," bad");
             break;
       }
   }
   else if ( web.symmetry_flag )
   { WRAPTYPE wrap = get_edge_wrap(e_id);
-    sprintf(msg," wrap %ld ",wrap); outstring(msg); 
+    put(t," wrap %ld ",wrap);
   }
   if ( (attr & DENSITY) || ((web.representation==STRING) &&
                     (get_edge_density(e_id) != 1.0)))
-    { sprintf(msg,"  density %s ",exact_real(get_edge_density(e_id))); outstring(msg); }
+    { put_text(t,"  density "); put_real(t,get_edge_density(e_id),0); put_text(t," "); }
   if ( attr & BOUNDARY )
      { struct boundary *bdry = get_edge_boundary(e_id);
-       sprintf(msg,"  boundary %s ",bdry->name); 
-       outstring(msg); 
-     }                    
+       put(t,"  boundary %s ",bdry->name);
+     }
   if ( attr & CONSTRAINT )
   { conmap_t * conmap = get_e_constraint_map(e_id);
     struct constraint *con;
-    sprintf(msg,"  constraints "); outstring(msg); 
+    put_text(t,"  constraints ");
     for ( i = 1 ; i <= (int)conmap[0] ; i++ )
     { con = get_constraint(conmap[i]);
       if ( !(con->attr & GLOBAL) )
       { if ( con->attr & NAMED_THING )
-         { sprintf(msg,"%s ",con->name); outstring(msg); }
+         { put(t,"%s ",con->name); }
         else
-         { sprintf(msg,"%d ",conmap[i]&CONMASK); outstring(msg); }
+         { put(t,"%d ",conmap[i]&CONMASK); }
       }
     }
   }
 
-  if ( attr & NEGBOUNDARY ) outstring(" orientation -1 ");
+  if ( attr & NEGBOUNDARY ) put_text(t," orientation -1 ");
   if ( attr & FIXED )
-      { sprintf(msg,"fixed "); outstring(msg); }
-  if ( attr & BARE_NAKED ) { sprintf(msg," bare "); outstring(msg); }
-  if ( attr & NO_REFINE ) outstring(" no_refine ");
-  if ( attr & NO_TRANSFORM ) outstring(" no_transform ");
-  if ( attr & NONCONTENT ) outstring(" noncontent ");
- 
+      { put_text(t,"fixed "); }
+  if ( attr & BARE_NAKED ) { put_text(t," bare "); }
+  if ( attr & NO_REFINE ) put_text(t," no_refine ");
+  if ( attr & NO_TRANSFORM ) put_text(t," no_transform ");
+  if ( attr & NONCONTENT ) put_text(t," noncontent ");
   if ( get_edge_color(e_id)  != DEFAULT_EDGE_COLOR )
-  { sprintf(msg," color %s ",COLORNAME(get_edge_color(e_id))); outstring(msg); }
-  if ( (fd == old_fd) && (web.representation != SIMPLEX) )
+  { put(t," color %s ",COLORNAME(get_edge_color(e_id))); }
+  if ( listing && (web.representation != SIMPLEX) )
   { calc_edge(e_id);
-    sprintf(msg," /*length %g*/ ",(DOUBLE)get_edge_length(e_id)); outstring(msg); 
+    put(t," /*length %g*/ ",(DOUBLE)get_edge_length(e_id));
   }
   if ( elptr(e_id)->method_count )
   { struct method_instance *mi;
@@ -1240,18 +1240,17 @@ void edge_dump(
     for ( i = 0 ; i < elptr(e_id)->method_count ; i++ )
       { int mm = methlist[i];
         mi = METH_INSTANCE(abs(mm));
-        if ( mi->quants[0] >= 0 && 
-          (GEN_QUANT(mi->quants[0])->flags & (DEFAULT_QUANTITY|Q_DELETED)) ) 
+        if ( mi->quants[0] >= 0 &&
+          (GEN_QUANT(mi->quants[0])->flags & (DEFAULT_QUANTITY|Q_DELETED)) )
           continue;
         if ( mi->quants[0] >= 0 && (mi->flags & IMPLICIT_INSTANCE) )
-           sprintf(msg,"%s%c ",GEN_QUANT(mi->quants[0])->name,(mm<0?'-':' '));
-        else sprintf(msg,"%s%c ",mi->name,(mm<0?'-':' ')); 
-        outstring(msg); 
+           put(t,"%s%c ",GEN_QUANT(mi->quants[0])->name,(mm<0?'-':' '));
+        else put(t,"%s%c ",mi->name,(mm<0?'-':' '));
       }
-  } 
+  }
   orig = get_original(e_id);
-  if ( valid_id(orig) && !equal_element(orig,e_id) ) 
-     { sprintf(msg," original %s",ELNAME(orig)); outstring(msg); }
+  if ( valid_id(orig) && !equal_element(orig,e_id) )
+     { put_text(t," original "); put_id(t,orig,0,0); }
 
   /* extra attributes */
   for ( i = 0, ex = EXTRAS(EDGE) ; i < web.skel[EDGE].extra_count;
@@ -1259,41 +1258,34 @@ void edge_dump(
     { char *at = get_e_extra(e_id,i);
       if ( !(ex->flags & DUMP_ATTR) ) continue;
       if ( ex->array_spec.datacount == 0 ) continue;
-      sprintf(msg," %s ",ex->name);
-      outstring(msg);
-      print_array_attribute(ex,at);
+      put_text(t," "); put_text(t,ex->name); put_text(t," ");
+      put_attribute(t,ex,at);
     }
 
-  outstring("\n"); 
-
-  outfd = old_fd;
-}  /* end edge_dump() */
+  put_text(t,"\n");
+}  /* end edge_text() */
 
 /***************************************************************************
 *
-* function: facet_dump()
+* function: facet_text()
 *
 * purpose: write out one facet definition
 *
 */
 
-void facet_dump(
+static void facet_text(
   facet_id f_id,
-  FILE *fd  /* destination file */
+  struct dumptext *t
 )
 { int i;
-  int per_line = 0; 
+  int per_line = 0;
   edge_id e_id;
   facetedge_id fe;
-  FILE *old_fd = outfd;
   struct extra *ex;
   ATTR attr = get_fattr(f_id);
   facet_id orig;
-
-  outfd = fd;
-
   if ( !valid_id(f_id) ) return;
-  { sprintf(msg,"%3s  ",ELNAME(f_id)); outstring(msg); }
+  { put_id(t,f_id,3,0); put_text(t,"  "); }
     if ( web.representation == SIMPLEX )
     { vertex_id *v = get_facet_vertices(f_id);
       int num;
@@ -1301,18 +1293,18 @@ void facet_dump(
          num = binom_coeff(web.lagrange_order+web.dimension,web.dimension);
       else num = web.dimension+1;
       for ( i = 0 ; i < num ; i++ )
-         { sprintf(msg," %3s",ELNAME(v[i])); outstring(msg); }
+         { put_text(t," "); put_id(t,v[i],3,0); }
     }
     else
     { facetedge_id first_fe;
       fe = first_fe = get_facet_fe(f_id);
       if ( valid_id(fe) ) do
       { e_id = get_fe_edge(fe);
-        sprintf(msg," %s",SELNAME(e_id) );
-        outstring(msg); 
+        put_text(t," "); put_id(t,e_id,0,1);
+
         per_line++;
         if ( per_line >= 10 )
-        { sprintf(msg," \\\n              "); outstring(msg); 
+        { put_text(t," \\\n              ");
           per_line = 0;
         }
         fe = get_next_edge(fe);
@@ -1320,49 +1312,47 @@ void facet_dump(
       if ( (web.modeltype == LAGRANGE) && (web.representation != STRING) )
       { int num = binom_coeff(web.lagrange_order+web.dimension,web.dimension);
         vertex_id *v = get_facet_vertices(f_id);
-        outstring(" vertices ");
+        put_text(t," vertices ");
         for ( i = 0 ; i < num ; i++ )
-        { sprintf(msg,"%3s ",ELNAME(v[i])); outstring(msg); }
+        { put_id(t,v[i],3,0); put_text(t," "); }
       }
     }
     if ( attr & BOUNDARY )
       { struct boundary *bdry = get_facet_boundary(f_id);
-        sprintf(msg,"  boundary %s ",bdry->name); 
-        outstring(msg); 
-      }                    
+        put(t,"  boundary %s ",bdry->name);
+      }
     if ( attr & CONSTRAINT )
       { conmap_t * conmap = get_f_constraint_map(f_id);
         struct constraint *con;
-        sprintf(msg,"  constraints "); outstring(msg); 
+        put_text(t,"  constraints ");
         for ( i = 1 ; i <= (int)conmap[0] ; i++ )
         { con = get_constraint(conmap[i]);
           if ( !(con->attr & GLOBAL) )
           { if ( con->attr & NAMED_THING )
-             { sprintf(msg,"%s ",con->name); outstring(msg); }
+             { put(t,"%s ",con->name); }
             else
-             { sprintf(msg,"%d ",conmap[i]&CONMASK); outstring(msg); }
+             { put(t,"%d ",conmap[i]&CONMASK); }
       }
         }
       }
-    if ( attr & NEGBOUNDARY ) outstring(" orientation -1 ");
+    if ( attr & NEGBOUNDARY ) put_text(t," orientation -1 ");
     if ( attr & DENSITY )
-    { sprintf(msg,"  density %s ",exact_real(get_facet_density(f_id))); outstring(msg); }
-    if ( attr & FIXED )  outstring(" fixed " ); 
-    if ( attr & NO_REFINE ) outstring(" no_refine ");
-    if ( attr & NO_TRANSFORM ) outstring(" no_transform ");
-    if ( attr & NONCONTENT ) outstring(" noncontent ");
-    if ( attr & NODISPLAY ) outstring(" nodisplay"); 
+    { put_text(t,"  density "); put_real(t,get_facet_density(f_id),0); put_text(t," "); }
+    if ( attr & FIXED )  put_text(t," fixed " );
+    if ( attr & NO_REFINE ) put_text(t," no_refine ");
+    if ( attr & NO_TRANSFORM ) put_text(t," no_transform ");
+    if ( attr & NONCONTENT ) put_text(t," noncontent ");
+    if ( attr & NODISPLAY ) put_text(t," nodisplay");
     if ( phase_flag && (web.representation == STRING) )
-     { sprintf(msg," phase %d ",get_f_phase(f_id)); outstring(msg); }
+     { put(t," phase %d ",get_f_phase(f_id)); }
     if ( get_facet_color(f_id) != DEFAULT_FACET_COLOR  )
-     { sprintf(msg," color %s ",COLORNAME(get_facet_color(f_id)));
-       outstring(msg); }
+     { put(t," color %s ",COLORNAME(get_facet_color(f_id)));
+       }
     if ( get_facet_backcolor(f_id) !=  get_facet_color(f_id) )
-     { sprintf(msg," backcolor %s ",COLORNAME(get_facet_backcolor(f_id))); 
-       outstring(msg); }
+     { put(t," backcolor %s ",COLORNAME(get_facet_backcolor(f_id)));
+       }
     if ( opacity_attr )
-    { sprintf(msg," opacity %s ",exact_real(*(REAL*)get_extra(f_id,opacity_attr)));
-      outstring(msg);
+    { put_text(t," opacity "); put_real(t,*(REAL*)get_extra(f_id,opacity_attr),0); put_text(t," ");
     }
     if ( elptr(f_id)->method_count )
     { struct method_instance *mi;
@@ -1376,15 +1366,17 @@ void facet_dump(
             (GEN_QUANT(mi->quants[0])->flags & (DEFAULT_QUANTITY|Q_DELETED)) )
              continue;
           if ( mi->quants[0] >= 0 && (mi->flags & IMPLICIT_INSTANCE) )
-             sprintf(msg," %s%c ",GEN_QUANT(mi->quants[0])->name,(mm<0?'-':' '));
-          else sprintf(msg," %s%c ",mi->name,(mm<0?'-':' ')); 
-          outstring(msg); 
+             put(t," %s%c ",GEN_QUANT(mi->quants[0])->name,(mm<0?'-':' '));
+          else put(t," %s%c ",mi->name,(mm<0?'-':' '));
         }
     }
-    sprintf(msg," /*area %g*/", (DOUBLE)get_facet_area(f_id)); outstring(msg); 
+    put_text(t," /*area ");
+    if ( !t->areas_known ) recalc_facet_area(f_id);
+    put_short_real(t,(DOUBLE)fptr(f_id)->area);
+    put_text(t,"*/");
     orig = get_original(f_id);
     if ( valid_id(orig) && !equal_element(orig,f_id) )
-        { sprintf(msg," original %s",ELNAME(orig)); outstring(msg); }
+        { put_text(t," original "); put_id(t,orig,0,0); }
 
   /* extra attributes */
   for ( i = 0, ex = EXTRAS(FACET) ; i < web.skel[FACET].extra_count;
@@ -1392,52 +1384,44 @@ void facet_dump(
     { char *at = get_f_extra(f_id,i);
       if ( !(ex->flags & DUMP_ATTR) ) continue;
       if ( ex->array_spec.datacount == 0 ) continue;
-      sprintf(msg," %s ",ex->name);
-      outstring(msg);
-      print_array_attribute(ex,at);
+      put_text(t," "); put_text(t,ex->name); put_text(t," ");
+      put_attribute(t,ex,at);
     }
 
-  outstring("\n"); 
-
-  outfd = old_fd;
-}  /* end facet_dump() */
+  put_text(t,"\n");
+}  /* end facet_text() */
 
 /*************************************************************************
 *
-* function: body_dump()
+* function: body_text()
 *
 * purpose: Write out definition of one body.
 *
 */
 
-void body_dump(
+static void body_text(
   body_id b_id,
-  FILE *fd  /* destination file */
+  struct dumptext *t
 )
-{ 
+{
   REAL den;
   int per_line = 0;
   facet_id startf,f_id;
   int i;
-  FILE *old_fd = outfd;
   struct extra *ex;
   REAL bvol;
   body_id orig;
   int maxcount = 2*web.skel[FACET].count;
   int count = 0;
-
-  outfd = fd;
-
   if ( !valid_id(b_id) ) return;
   /* make_bfacet_lists(); */
-  sprintf(msg,"%3s      ",ELNAME(b_id)); outstring(msg); 
+  put_id(t,b_id,3,0); put_text(t,"      ");
   startf = f_id = get_body_facet(b_id);
   while ( valid_id(f_id) )
-  { sprintf(msg," %s",SELNAME(f_id));
-    outstring(msg); 
+  { put_text(t," "); put_id(t,f_id,0,1);
     per_line++;
     if ( per_line >= 10 )
-    { sprintf(msg," \\\n          "); outstring(msg); 
+    { put_text(t," \\\n          ");
       per_line = 0;
     }
     f_id = get_next_body_facet(f_id);
@@ -1451,35 +1435,36 @@ void body_dump(
   }
   bvol = get_body_volume(b_id);
   if ( get_battr(b_id) & FIXEDVOL )
-    { sprintf(msg,
-        "  volume %s  /*actual: %s*/ lagrange_multiplier %s ",exact_real(get_body_fixvol(b_id)),exact_real(bvol),exact_real(get_body_pressure(b_id)));
-      outstring(msg); 
+    { put_text(t,"  volume "); put_real(t,get_body_fixvol(b_id),0);
+      put_text(t,"  /*actual: "); put_real(t,bvol,0);
+      put_text(t,"*/ lagrange_multiplier ");
+      put_real(t,get_body_pressure(b_id),0); put_text(t," ");
     }
 
   if ( get_battr(b_id) & WANT_CENTEROFMASS )
     {
-      outstring(" centerofmass "); 
+      put_text(t," centerofmass ");
     }
 
     if ( (get_body_volconst(b_id) != 0.0) )
-      { sprintf(msg, "  volconst %s ",exact_real(get_body_volconst(b_id)));
-        outstring(msg); }
+      { put_text(t,"  volconst "); put_real(t,get_body_volconst(b_id),0); put_text(t," ");
+        }
 
     if ( web.torus_flag && ((bvol > web.torusv) || (bvol < 0.0)) )
-    { sprintf(msg, "  actual_volume %s ",exact_real(bvol));
-      outstring(msg); }
+    { put_text(t,"  actual_volume "); put_real(t,bvol,0); put_text(t," ");
+      }
 
-    if ( get_battr(b_id) & PRESSURE ) 
-      { sprintf(msg,"  pressure %s",exact_real(get_body_pressure(b_id))); outstring(msg); }
+    if ( get_battr(b_id) & PRESSURE )
+      { put_text(t,"  pressure "); put_real(t,get_body_pressure(b_id),0); }
     den = get_body_density(b_id);
     if ( den != 0.0 )
-         { sprintf(msg,"  density %s ",exact_real(den)); outstring(msg); }
+         { put_text(t,"  density "); put_real(t,den,0); put_text(t," "); }
     if ( phase_flag && (web.representation == SOAPFILM) )
-         { sprintf(msg," PHASE %d ",get_b_phase(b_id)); outstring(msg); }
+         { put(t," PHASE %d ",get_b_phase(b_id)); }
     orig = get_original(b_id);
-    if ( valid_id(orig) && !equal_element(orig,b_id) ) 
-    { sprintf(msg," original %s",ELNAME(orig)); 
-    outstring(msg); }
+    if ( valid_id(orig) && !equal_element(orig,b_id) )
+    { put_text(t," original "); put_id(t,orig,0,0);
+    }
     if ( elptr(b_id)->method_count )
     { struct method_instance *mi;
       int meth_offset = EXTRAS(BODY)[web.meth_attr[BODY]].offset;
@@ -1487,9 +1472,8 @@ void body_dump(
       for ( i = 0 ; i < (int)elptr(b_id)->method_count ; i++ )
       { mi = METH_INSTANCE(abs(methlist[i]));
         if ( mi->flags & IMPLICIT_INSTANCE )
-          sprintf(msg,"%s ",GEN_QUANT(mi->quants[0])->name);
-        else sprintf(msg,"%s%c ",mi->name,methlist[i]>0?' ':'-'); 
-        outstring(msg); 
+          put(t,"%s ",GEN_QUANT(mi->quants[0])->name);
+        else put(t,"%s%c ",mi->name,methlist[i]>0?' ':'-');
       }
     }
 
@@ -1499,21 +1483,110 @@ void body_dump(
     { char *at = get_b_extra(b_id,i);
       if ( !(ex->flags & DUMP_ATTR) ) continue;
       if ( ex->array_spec.datacount == 0 ) continue;
-      sprintf(msg," %s ",ex->name);
-      outstring(msg);
-      print_array_attribute(ex,at);
+      put_text(t," "); put_text(t,ex->name); put_text(t," ");
+      put_attribute(t,ex,at);
     }
 
-  outstring("\n"); 
+  put_text(t,"\n");
 
+} /* end body_text() */
+
+/*************************************************************************
+*
+* functions: vertex_dump(), edge_dump(), facet_dump(), body_dump()
+*
+* purpose: write one element definition, for the list commands
+*/
+
+static struct dumptext one_text;
+
+static void write_one(FILE *fd)
+{ FILE *old_fd = outfd;
+  if ( one_text.length == 0 ) return;
+  outfd = fd;
+  outstring(one_text.s);
   outfd = old_fd;
-} /* end body_dump */
+} /* end write_one() */
+
+void vertex_dump(vertex_id v_id, FILE *fd /* destination file */)
+{ one_text.length = 0;
+  vertex_text(v_id,&one_text);
+  write_one(fd);
+}
+
+void edge_dump(edge_id e_id, FILE *fd /* destination file */)
+{ one_text.length = 0;
+  edge_text(e_id,&one_text,fd == outfd);
+  write_one(fd);
+}
+
+void facet_dump(facet_id f_id, FILE *fd /* destination file */)
+{ one_text.length = 0;
+  facet_text(f_id,&one_text);
+  write_one(fd);
+}
+
+void body_dump(body_id b_id, FILE *fd /* destination file */)
+{ one_text.length = 0;
+  body_text(b_id,&one_text);
+  write_one(fd);
+}
+
+/*************************************************************************
+*
+* The elements of a dump.  The threads take pieces of the list in the order in
+* which they are free, and the main thread writes the texts in the order of the
+* elements, so the file does not depend on the number of threads.
+*/
+
+#define PIECE_ELEMENTS 1024
+#define PIECES_PER_THREAD 4
+static struct
+{ element_id *id;          /* the elements of this round */
+  int count;
+  int id_alloc;
+  int type;
+  struct dumptext *piece;  /* the text of each PIECE_ELEMENTS of them */
+  int pieces;
+  volatile long next;      /* piece to be taken */
+} dumpjob;
+
+static void piece_text(int n)
+{ struct dumptext *t = dumpjob.piece + n;
+  int i = n*PIECE_ELEMENTS;
+  int end = i + PIECE_ELEMENTS;
+
+  if ( end > dumpjob.count ) end = dumpjob.count;
+  t->length = 0;
+  for ( ; i < end ; i++ )
+    switch ( dumpjob.type )
+    { case VERTEX: vertex_text(dumpjob.id[i],t); break;
+      case EDGE:   edge_text(dumpjob.id[i],t,0); break;
+      case FACET:  facet_text(dumpjob.id[i],t); break;
+      case BODY:   body_text(dumpjob.id[i],t); break;
+    }
+  dumptext_line_ends(t);
+} /* end piece_text() */
+
+#ifdef THREADS
+void thread_dump_text(void)
+{ long n;
+#ifdef _MSC_VER
+  while ( (n = InterlockedIncrement(&dumpjob.next)-1) < dumpjob.pieces )
+#else
+  while ( (n = __atomic_fetch_add(&dumpjob.next,1,__ATOMIC_RELAXED))
+              < dumpjob.pieces )
+#endif
+    piece_text((int)n);
+} /* end thread_dump_text() */
+#endif
+
 
 static int readflag; /* whether READ section has been started */
 
 /* A dump goes to a temporary file beside the target, which replaces the
    target only after every write, the flush and the close have succeeded. */
-static FILE *dumpfd;
+FILE *dumpfd;  /* outstring() does not flush it */
 #ifdef _WIN32
 #define DUMPCHAR wchar_t  /* so a UTF-8 name reaches the engine's files intact */
 #else
@@ -1779,6 +1852,90 @@ void toggle_save_off(char *togglename)
 
 /***********************************************************************
 *
+* function: dump_elements()
+*
+* purpose: write all elements of a type to dumpfd
+*/
+
+static void dump_elements(int type, char *name)
+{ static int piece_alloc;
+  element_id id = web.skel[type].used;
+  int threads = 1;
+  int areas_known = 0;
+  int round,i;
+
+#ifdef THREADS
+  if ( type != BODY ) threads = threads_for_text(web.skel[type].count);
+#endif
+  if ( threads*PIECES_PER_THREAD > piece_alloc )
+  { struct dumptext *p = realloc(dumpjob.piece,
+                       threads*PIECES_PER_THREAD*sizeof(struct dumptext));
+    if ( p == NULL )
+      kb_error(8791,"Out of memory for the text of a dump.\n",RECOVERABLE);
+    dumpjob.piece = p;
+    memset(p+piece_alloc,0,
+      (threads*PIECES_PER_THREAD-piece_alloc)*sizeof(struct dumptext));
+    piece_alloc = threads*PIECES_PER_THREAD;
+  }
+  round = threads*PIECES_PER_THREAD*PIECE_ELEMENTS;
+  if ( type == BODY ) round = 1;  /* a body lists all its facets */
+  if ( round > dumpjob.id_alloc )
+  { element_id *p = realloc(dumpjob.id,round*sizeof(element_id));
+    if ( p == NULL )
+      kb_error(8792,"Out of memory for the text of a dump.\n",RECOVERABLE);
+    dumpjob.id = p;
+    dumpjob.id_alloc = round;
+  }
+
+  /* Only the plain area of a facet can be calculated in any thread */
+  if ( (type == FACET) && (threads > 1) && (everything_quantities_flag ||
+       ((web.representation == SOAPFILM) && (web.metric_flag ||
+         ((calc_facet_energy != facet_energy_l)
+             && (calc_facet_energy != facet_energy_q))))) )
+  { facet_id f_id;
+    MFOR_ALL_FACETS(f_id) recalc_facet_area(f_id);
+    areas_known = 1;
+  }
+
+  dumptext_init();
+  dumpjob.type = type;
+#ifdef _WIN32
+  /* The texts have the line ends already.  In text mode, the library would
+     write them in blocks of a few kilobytes. */
+  if ( fflush(dumpfd) != 0 ) dump_fail(name);
+  _setmode(_fileno(dumpfd),_O_BINARY);
+#endif
+  while ( valid_id(id) )
+  { dumpjob.count = 0;
+    while ( valid_id(id) && (dumpjob.count < round) )
+    { if ( elptr(id)->attr & ALLOCATED ) dumpjob.id[dumpjob.count++] = id;
+      id = elptr(id)->forechain;
+    }
+    dumpjob.pieces = (dumpjob.count+PIECE_ELEMENTS-1)/PIECE_ELEMENTS;
+    dumpjob.next = 0;
+    for ( i = 0 ; i < dumpjob.pieces ; i++ )
+      dumpjob.piece[i].areas_known = areas_known;
+#ifdef THREADS
+    if ( (threads > 1) && (dumpjob.pieces > 1) )
+      thread_launch(TH_DUMP_TEXT,type);
+    else
+#endif
+      for ( i = 0 ; i < dumpjob.pieces ; i++ ) piece_text(i);
+
+    for ( i = 0 ; i < dumpjob.pieces ; i++ )
+    { struct dumptext *t = dumpjob.piece + i;
+      fwrite(t->s,1,t->length,dumpfd);
+      if ( ferror(dumpfd) ) dump_fail(name);
+    }
+  }
+#ifdef _WIN32
+  if ( fflush(dumpfd) != 0 ) dump_fail(name);
+  _setmode(_fileno(dumpfd),_O_TEXT);
+#endif
+} /* end dump_elements() */
+
+/***********************************************************************
+*
 * function: do_dump()
 *
 * purpose: dump whole datafile.  Open file, call section dumps.
@@ -1786,10 +1943,6 @@ void toggle_save_off(char *togglename)
 */
 void do_dump(char *name)
 {
-  vertex_id v_id;
-  edge_id e_id;
-  facet_id f_id;
-  body_id b_id;
   char defaultname[DUMPNAMESIZE];
   int old_quiet = quiet_flag;
 
@@ -1802,6 +1955,7 @@ void do_dump(char *name)
 
   outstring("Dumping to "); outstring(name); outstring(".\n");
   dump_open(name);
+  setvbuf(dumpfd,NULL,_IOFBF,1<<18);
 
   fprintf(dumpfd,"// %s: Dump of structure.\n\n",name); 
 
@@ -1810,37 +1964,25 @@ void do_dump(char *name)
 
   /* vertex dump */
   fputs("\nvertices        /*  coordinates  */    \n",dumpfd);
-  MFOR_ALL_VERTICES(v_id)
-  { vertex_dump(v_id,dumpfd);
-    if ( ferror(dumpfd) ) dump_fail(name);
-  }
+  dump_elements(VERTEX,name);
      
   /* edge dump */
   fputs("\nedges  \n",dumpfd);
-  MFOR_ALL_EDGES(e_id)
-  { edge_dump(e_id,dumpfd);
-    if ( ferror(dumpfd) ) dump_fail(name);
-  }
+  dump_elements(EDGE,name);
 
   /* facet dump */
   if ( web.representation == SIMPLEX )
      fputs("\nfaces    /* vertex set */      \n",dumpfd);
   else
      fputs("\nfaces    /* edge loop */      \n",dumpfd);
-  MFOR_ALL_FACETS(f_id)
-  { facet_dump(f_id,dumpfd);
-    if ( ferror(dumpfd) ) dump_fail(name);
-  }
+  dump_elements(FACET,name);
 
   /* body dump */
   #ifndef MPI_EVOLVER
 //  calc_content(Q_FIXED|Q_INFO|Q_ENERGY|Q_CONSERVED);
   #endif
   fputs("\nbodies  /* facets */\n",dumpfd);
-  MFOR_ALL_BODIES(b_id)
-  { body_dump(b_id,dumpfd);
-    if ( ferror(dumpfd) ) dump_fail(name);
-  }
+  dump_elements(BODY,name);
 
   bottom_dump(dumpfd);
 

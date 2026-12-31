@@ -8,6 +8,7 @@
 #include "refreshprobe.h"
 #include "engine.h"
 #include "feedback.h"
+#include "motionstyle.h"
 #include "viewport.h"
 #include "workspacebar.h"
 #include "tutorial/lessonmap.h"
@@ -99,6 +100,11 @@ void Shell::notify(const QString &text,int timeout,int kind,const QString &actio
 void Shell::buildFeedback()
 {
     if(notices) return;
+    // D-252: buttons locked for a short run keep their look (MotionStyle).
+    MotionStyle::setEngineProbe([self=QPointer<Shell>(this)] {
+        const auto e=self?self->engine:nullptr;
+        return e && !e->failed && !e->finished && (e->busy() || !e->ready);
+    });
     notices=new NoticeHost(this,viewport);
     statusBar()->addPermanentWidget(notices->historyButton(statusBar()));
     if(workspaceBar) busyLine=new BusyLine(workspaceBar);

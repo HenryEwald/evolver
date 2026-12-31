@@ -902,14 +902,34 @@ QStringList EditorWorkspace::unsavedNames() const
     return out;
 }
 
-bool EditorWorkspace::closeDocument(int index)
+bool EditorWorkspace::confirmClose(int index)
 {
     if(index<0 || index>=docs.size()) return false;
+    const auto &d=docs[index];
+    auto *editor=d.editor;
+    if(!editor->isModified() || (!editor->length() && d.untitled)) return true;
+    const bool untitled=d.untitled;
+    const QString name=untitled?d.title:QFileInfo(d.state.path).fileName();
+    const auto revision=d.state.revision;
+    const auto question="Save changes to "+name+"?";
+    auto choice=askYesNo ? (askYesNo(question)?QMessageBox::Discard:QMessageBox::Cancel)
+                         : QMessageBox::question(this,"Unsaved changes",question,
+                               QMessageBox::Save|QMessageBox::Discard|QMessageBox::Cancel,QMessageBox::Save);
+    if(editorAt(index)!=editor || docs[index].state.revision!=revision) return false;
+    if(choice!=QMessageBox::Save) return choice==QMessageBox::Discard;
+    QString why;
+    if(untitled) {
+        const auto path=QFileDialog::getSaveFileName(this,"Save source",name,
+            "Evolver files (*.fe *.cmd);;All files (*)");
+        if(path.isEmpty() || editorAt(index)!=editor || !saveAs(index,path,&why)) return false;
+    } else if(!save(index,&why)) return false;
+    return editorAt(index)==editor && !editor->isModified();
+}
+
+bool EditorWorkspace::closeDocument(int index)
+{
+    if(!confirmClose(index)) return false;
     auto &d=docs[index];
-    if(d.editor->isModified() && (d.editor->length()>0 || !d.untitled)) {
-        const QString name=d.untitled?d.title:QFileInfo(d.state.path).fileName();
-        if(!confirm(name+" has changes that are not saved. Close it and discard them?")) return false;
-    }
     saveBookmarks(index);
     delete d.preview.data();                    // stops its engine
     FeEditor *editor=d.editor;
@@ -923,9 +943,8 @@ bool EditorWorkspace::closeDocument(int index)
 
 bool EditorWorkspace::confirmCloseAll()
 {
-    const auto names=unsavedNames();
-    return names.isEmpty() || confirm("These Editor documents have changes that are not saved: "+names.join(", ")+
-                                      ". Discard them?");
+    for(int i=0;i<docs.size();++i) if(!confirmClose(i)) return false;
+    return true;
 }
 
 void EditorWorkspace::checkDisk()

@@ -1,0 +1,27 @@
+2026-12-30 D-298, working tree based on 5d3f62a7
+Qt 6.8.3 MinGW 13.1.0 build-gui, bin/evolver-engine.exe. Real Windows GUI off desktop.
+Initial test build needed commandhistory.h for CommandHistory::Record.
+Initial github 29/30. The size test retained a manual feature, so the body
+still exceeded the limit after removal. Cleared that separate test input.
+The final test counts the picked field alone against the same 64000 limit.
+No browser or public submission. No change to engine or protocol.
+
+Package built with stage.ps1 -GuiBuild build-gui -EngineBuild build-native -NoCad.
+The first stage invocation stopped when PowerShell redirected windeployqt
+warnings as errors. Running directly succeeded with warnings about missing
+translation catalogs, DX compiler DLLs and runtime lookup via PATH.
+installer sha256 24b914a0fc7ce51906c95c9a06070367d2f309f07766bfa6a3cff5ef8b9d904b
+gui sha256 641f4b9a6c26878cbff7f5f7b604b1bc919ba2dc028eec6e43816af051507c73
+engine sha256 5a270d70e0e68baf90ff23625ba17e1dc61d63c96cc029f05c7ef3ab1e373a1d
+cli sha256 1e9635ed00827b3528020b370701826c9cb7eaeda8ba272e35ea0120785ea63f
+BLOCKED selftest.ps1 detected an existing per-user installation before setup.
+Nothing installed or removed. Installation and removal remain unverified.
+PASS staged --verify-package 26/26 and CLI cube.fe g 10, r, g 10, exit 0
+with EVOLVERPATH unset and only Windows directories on PATH.
+
+Real-window run 20261230-141813-53b28039, serial, no retries
+PASS github 31/31 including workspace changes, pause, repeated picks, removal,
+draft restoration, no commands or values, and draft length validation.
+PASS learn-maker 1175/1175
+PASS tutorial 66/66
+PASS control-help 60/60

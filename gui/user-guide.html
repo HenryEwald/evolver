@@ -154,6 +154,16 @@ session model and selects that source in Editor and Design. Switching
 workspaces sends no engine command. Editor keeps unsaved text in its open
 tabs. Unsaved Design work stays open until you save it or explicitly discard
 it. The Design button marks unsaved changes.</p>
+<p>When you close an edited tab, replace a design or close a changed Evolve
+model, choose <strong>Save</strong>, <strong>Discard</strong> or
+<strong>Cancel</strong>. Exit checks each item separately, including tutorial
+drafts. Cancel keeps the window open. If you already saved another item, its
+file stays saved.</p>
+<p>For Evolve, Save writes a snapshot of the live surface. Choose a separate
+filename so the snapshot preserves your source file. Editing the surface again
+after a dump brings the prompt back. Automatic checkpoints and History copies
+do not count as a save. If you cancel the file picker or saving fails, the
+model stays open.</p>
 <p>The menus run <strong>File, Edit, View, Model, Evolve, Mesh, Design,
 Analysis, Scripts, History, Window, Help</strong>. Preferences are under
 <strong>Edit &gt; Preferences</strong>. In Evolve, the open panel's title is
@@ -163,15 +173,22 @@ Checkpoints. <strong>Window &gt; Panel rail</strong> shows the same list as a
 column beside the panel. While the Editor is open, its line, column, indent,
 encoding and problem counts sit in the window's status bar.</p>
 <p id="github"><strong>Updates.</strong> The desktop checks GitHub Releases
-at startup and daily while open, skipping checks within 24 hours of a successful
-check. Beta builds accept newer betas and stable releases. Stable builds accept
+five seconds after every startup and daily while open.
+Beta builds accept newer betas and stable releases. Stable builds accept
 stable releases only. The desktop downloads the installer, verifies its SHA-256
 against GitHub and asks whether to run setup on exit. You can cancel the download
 or decline setup. Save your work and close other copies before exiting.
 Clear <strong>Help &gt; Download Updates Automatically</strong> to stop scheduled
 checks and downloads. Use <strong>Help &gt; Check for Updates</strong> at any time.</p>
-<p><strong>Help &gt; Report a Bug</strong> opens a draft. Search for a feature by
-name, workspace or control ID. Pick an input or type the field name. Say how
+<p><strong>Help &gt; Report a Bug</strong> opens a draft. Choose
+<strong>Pick from window</strong> to set the draft aside. Switch workspaces,
+open tabs or scroll to a field. Click each highlighted control you want to
+include. Picking adds its name and ID once and leaves its value private.
+Uncheck <strong>Pick fields</strong> to use the app normally, then check it
+again to resume. Choose <strong>Done</strong> or press Esc to return to the
+draft. Select a picked field and choose <strong>Remove</strong> to drop it.</p>
+<p>You can also search by feature name, workspace or control ID and select an
+input or type a field name. Use this for fields without a highlight. Say how
 often it happens, how to reproduce it, what you expected and what you saw.
 On a control help card, <strong>Report broken</strong> records a local report.
 Select the GitHub option to open a draft with that control already selected.
@@ -471,7 +488,10 @@ checkpoint</strong>. A checkpoint contains an ASCII dump and a manifest for
 the validated state subset.</li>
 <li>Select a saved entry and choose <strong>Restore selected</strong>. Check
 the engine's reported energy, volumes and counts after reload.</li>
-<li>Autosave starts tracking changes when each model becomes ready. The keep
+<li>Autosave starts tracking changes when each model becomes ready. The engine
+waits while a save is written. If that takes a second or more, the next save
+comes later than the interval, so that saving takes about a twentieth of the
+time at most. The keep
 limit applies to this window. Other open windows keep their own autosaves.
 Delete removes only the manifest of a rejected checkpoint. Inspect shared
 files manually if deletion is refused.</li>
@@ -706,6 +726,49 @@ values cite their sources and are reference values to verify for your material.
 The panel shows solver scales, Bond at L0 and a separate geometry-scale Bond
 check for density or length unit mistakes. Mesh previews generated edges and
 colours contact lines. Geometry is advisory; the engine remains the solver.</p>
+<h3>Inspect acceleration in Design and Evolve</h3>
+<p>Click <b>Acceleration</b> beside Refine in Evolve, open
+<b>View &gt; Acceleration field</b> (Ctrl+Shift+G) or check
+<b>Show acceleration field</b> in the Fluid acceleration controls. Move the
+inspector beside the model to watch the arrows as you rotate it. Choose
+XZ, XY or YZ and slide the section through the model. Use <b>Face section
+in 3D</b> if the arrows overlap. Closing the inspector removes the arrows.</p>
+<p>Switch between uniform gravity, orbital gradient and their sum. Arrows
+show the projected vector. Equal lengths emphasizes direction. The color
+scale and A–B graph show full magnitudes and rescale with the field.
+Contours divide the scale into eighths. The wireframe traces the section
+through displayed surfaces, with sampling on dense meshes. The square
+includes space outside the liquid. Select A or B and drag in the map to
+compare vectors. Probes follow relative positions in the displayed bounds.
+The local gradient rows give the change in all three components per unit
+distance along each coordinate axis.</p>
+<p>Design uses the current document. A direct Bond input uses the first
+nonambient fluid's tension and maximum reference density. Evolve reads
+the latest published parameters and geometry. For generated models choose
+a fluid to inspect its signed, scaled load. Differences in density and
+model scales can change the values and sign relative to the design preview.
+For ordinary models the display uses built-in gravity in engine units.
+Spin and custom energy formulas are excluded. These display estimates
+never change loads or issue simulation commands.</p>
+<h3>Applying edits to a hand-written datafile</h3>
+<p>Save, Preview and Apply finish an active Design form edit first.
+For <code>vanetank-zero-thickness.fe</code>, Design recognizes the V25
+gas buoyancy integral. The file starts with zero Bond number. Select
+Uniform or Uniform + gradient and set a nonzero Bond number or SI
+gravity magnitude to see a uniform load. Apply and open Evolve writes
+the load controls in removable Design blocks and retains the original
+source. Save As first to keep a separate copy of the example.</p>
+<p>Design shows the liquid settling direction. The gas acceleration
+parameters AX, AY and AZ point the opposite way. For example, settling
+along +Z gives AZ = −1. In SI, one model coordinate represents one
+selected length unit. Check the liquid and ambient densities and surface
+tension before applying. Evolve shows the live field in physical units
+for this SI model. Very small values use µm/s².</p>
+<p>Other source-only files keep Design settings as metadata. Mesh and
+Study settings do not rebuild a hand-written mesh or change its scripts.
+Apply reports unsupported gravity mappings. Edit those equations in
+the source. Unlink removes Design settings and leaves generated commands
+and equations as ordinary text.</p>
 <p>File &gt; New/Open/Save design uses ordinary .fe datafiles with embedded design
 metadata. Unsaved designs are marked with an asterisk and protected on close.
 The Design camera is local, including the cube, standard views and perspective;
@@ -826,6 +889,10 @@ button shows a thin accent ring.</p>
 <h2 id="visual-styles">Visual styles and mesh display</h2>
 <p>In Display, Local presentation changes this window only. Studio provides a
 key light, fill light and gradient; Legacy preserves the classic picture.
+In Studio, mesh edges fade where facets are only a few pixels wide. Zoom in to
+see them again. Above about 559,000 facets the view shows a simplified surface
+with no gaps, and a note says so. Zoom in and pause: the real facets of the part in
+view appear after a second or two. Calculations always use the full mesh.
 Engine follows the engine display flags. Shaded shows faces, Shaded with edges
 adds all visible segments, Wireframe shows only segments, and Hidden line hides
 rear segments with background-coloured faces. CLEAR and hidden facets remain
@@ -835,7 +902,7 @@ constraint highlighting requires the edge and both endpoints to share an active
 constraint. Inactive one-sided guards are not highlighted.
 Element shrink keeps the triangles of each source facet together. Orientation
 tint distinguishes front and back winding. X-ray reveals overlapping faces;
-the ground grid reports its spacing and requires three dimensions. All these
+the ground grid requires three dimensions. The Display panel shows its spacing. All these
 options are local presentation settings and leave the simulation unchanged.</p>
 <a name="settings"></a><h2 id="settings">Settings</h2>
 <p>Press <kbd>Ctrl+,</kbd> or choose <b>Edit &gt; Preferences &gt; Settings&hellip;</b>
@@ -886,7 +953,11 @@ default</b> follows the operating system: on Windows, turning off
 effects) selects Off. <b>Full</b> moves the selection marks (the workspace pill,
 the Evolve rail edge, the drawer line and the Design task underline) to their
 new place, fades and slides panels and pages, grows a reopened panel or drawer
-to its size and eases the camera. <b>Reduced</b> keeps only short fades
+to its size and eases the camera. When you switch between Evolve, Editor
+and Design, the highlight waits for the new page to start fading in.
+Controls lock as soon as a command starts, but their look changes only after
+300&nbsp;ms, so short runs do not make them blink.
+<b>Reduced</b> keeps only short fades
 (120&nbsp;ms or less) and stops repeating motion. <b>Off</b> makes every change
 at once. All three end in the same layout; the preview in the dialog shows the
 chosen mode. The setting is saved for your account.</p>
@@ -1832,17 +1903,22 @@ certify convergence. P11 tank physics acceptance remains incomplete.</p>
 <p>Open <strong>View &gt; Constraint surfaces...</strong> or click the
 <strong>Constraint surfaces</strong> layers button in the bottom 3D viewport
 tray (expand its chevron if collapsed). Both open the Constraint surfaces
-section of Display. Enable
-<strong>Show constraint surfaces</strong> and click
-<strong>Fit surface and constraints</strong>. For <code>vanetank.fe</code>,
-this displays the tank wall and both vanes, clipping the vanes inside tank
-constraint 1. Its initial box is the bubble seed; run <code>gomesh</code>
+section of Display. A model shows its constraints when it loads. Clear
+<strong>Show constraint surfaces</strong> to hide them, or turn them off for
+every model under Preferences &gt; Viewport (from the next engine start). Click
+<strong>Fit surface and constraints</strong> to see everything. For
+<code>vanetank.fe</code>, you see the tank wall and both vanes.
+<strong>Automatic</strong> clipping cuts the surfaces at every one-sided
+constraint that the whole mesh satisfies; you can choose one constraint or
+None instead. Its initial box is the bubble seed; run <code>gomesh</code>
 in the console for the model's preparation.</p>
 <p>Use individual visibility, opacity, translucent fill, surface outlines (the open rims of
 bounded walls such as vanes, on by default), surface wireframe,
 sampling box and contact highlighting to inspect the model. Section controls
-can cut the display. After selecting new constraints or changing formulas,
-click <strong>Refresh surfaces</strong>. Scalar parameter changes refresh
+can cut the display. Constraints that share one surface are drawn once and
+marked "same surface as". A constraint marked "cannot be drawn" uses values of
+mesh elements, so it has no surface. After changing formulas, the resolution
+or the sampling box, click <strong>Refresh surfaces</strong>. Scalar parameter changes refresh
 samples automatically; mesh motion uses cached samples. Manual bounds can
 include walls beyond the automatic sampling box. Oversized previews reduce
 resolution automatically to retain complete surfaces. If even the minimum
@@ -1854,8 +1930,7 @@ caps. The auxiliary quadrant and opening constraints start unchecked.
 Their full zero sets are not the physical vanes. The file supplies explicit
 display patches; the purple tank outline remains visible with preview off.
 These patches add no numerical mesh elements. The tank guard itself is
-drawn, avoiding holes caused by clipping its duplicate against the same
-equation. Show resets to the new model's preview state on reload.</p>
+drawn. Loading a model shows its constraints again.</p>
 <p>Constraint surfaces are approximate, cannot be selected as mesh elements,
 and do not change numerical evolution. Preview supports 3D without periodic
 or symmetry copies, nonidentity view transforms or slice view, with at most

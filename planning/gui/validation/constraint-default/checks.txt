@@ -1,0 +1,22 @@
+2026-12-30 D-299, FIX-641, working tree based on 5d3f62a7
+Engine TDM-GCC 10.3; GUI Qt 6.8.3 MinGW 13.1.0 Release, real Windows GUI off desktop.
+channel-ellipse.fe, constraints 1 and 2, clip Constraint 2, resolution 32:
+  before: 23040 triangles, 6664 open edges, cut edge length 252.8 on constraint 1
+  after:  9360 triangles, 260 open edges, cut edge length 12.56 (the two rims)
+  clip Constraint 2, None and Automatic give the same surface.
+constraint-surfaces PASS 74/74. It first failed 4 checks: the clip parameter
+refused -1, and the panel kept the engine's first default instead of the layout
+that vanetank-zero-thickness.fe prepares. Both fixed.
+Affected routes PASS: bridge state geometry workflow workspace-navigation
+workspace-visual usability actions evolution console model-history agent-drive
+session files checkpoints ide-session selection display settings
+numeric-settings startup-failure shell viewport camera-commands learn tutorial.
+These routes run with the new default off.
+Unit suites PASS, 18603 checks. test_real_engine.py PASS. CLI smoke PASS.
+Also PASS: github motion visual-overhaul fluid-core learn-own learn-agent
+tutorial-coach learn-walk-current.
+The installer was not rebuilt; recorded
+package hashes predate this change.
+engine sha256 09627a438445a05b952fe289debb0a9b35fd630635c77af158a6b649ea10de69
+gui sha256 372d515eb8fb3956f3bdcb60edcc51f92572fd15067428be60eb7f645d43789e
+mcp sha256 53def1ab9216e7085b728ec51cf72233034af855385633bb6a5de028336ebf65

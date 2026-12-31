@@ -1,0 +1,34 @@
+2026-12-30  Acceleration field. Qt 6.8.3, MinGW 13.1, TDM-GCC 10.3.
+Real off-desktop Windows OpenGL, NVIDIA GeForce RTX 5070 Laptop GPU, DPR 1.5.
+Native comparison against planning/gui/2026-12-30-acceleration-proposal.html
+Sphere radius 1 m, omega 0.001 rad/s, radial X, full tidal Z, uniform -1.5 um/s^2.
+A=(0.65,0,0.35), B=(-0.70,0,-0.25) m. Fixed UI tolerance 0.005 um/s^2.
+PASS gradient |a(A)| 1.98116, combined 2.688 displayed, |a(B)-a(A)| 4.0942.
+Reviewed sphere and combined captures, Design and Evolve cylinder maps and
+both GL framebuffers. The square shows the surroundings and uses automatic
+scales. The tank outline follows the actual section. A separate window keeps
+the 3D camera usable. The face-section action addresses edge-on overlaps.
+PASS 121 projected glyphs per cylinder viewport, probe drag, mode and slice
+changes, mirror, display toggles, unchanged design and Undo index.
+PASS Evolve uniform load 0.1 -> 0.0125 on gz=-0.5, live gg_k change, go 1
+state revision 4 -> 5 and geometry snapshot 7 -> 8.
+PASS real engine cube built-in gravity disabled -> G 2 enabled -> G 0 disabled.
+PASS acceleration-ui 47, bridge 50, geometry 29 (field-6).
+PASS state 37, viewport 69, evolution 97, fluid-gg 109 including fresh CLI,
+workspace-navigation 181 (field-4, before SI display and mirror refinements).
+PASS orbit 13, fluidDesignAcceleration 11. Route inventory 0 errors.
+GUI unit first attempt timed out after an unsupported executable dialog in
+the broken-engine fixture. Completed run 506 suites, 18618 passed, 1 failed:
+manualindex 303 ms versus <300 ms, isolated rerun 169 ms, 11/11 passed.
+git diff --check flags pre-existing whitespace on gui/viewport.cpp:183.
+Layout passed. All four bin executables compared byte for byte with cmp.
+PASS CLI smoke 6 -> 4.90465376266052. Protocol CTest 2, Python 22,
+real interpreter 66 PASS lines. The first interpreter run failed on the
+100grain fixture at r 7, also reproduced with the earlier engine. The
+concurrently updated fixture uses r 10 and passed on rerun.
+Earlier UI checks compared independent revision counters and supplied a
+dimensionless zero Bond load in the SI example. Both fixtures were corrected.
+Package without optional CAD: all 214 staged hashes checked, staged GUI
+26 checks passed, staged CLI smoke passed. Installer selftest refused the
+existing per-user installation. Nothing installed or removed.
+Installer SHA256 bf856e376f8a446f1d8344cc73544a9361f1f79faebdb7f2c0af37e4d2615a7d

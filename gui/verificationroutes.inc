@@ -12,6 +12,7 @@
 {"pointer", verifyPointer, Serial, Cube, Verify},
 {"viewport-image", verifyViewportImage, Serial, Cube, Verify},
 {"section", verifySection, Parallel, Cube, Verify},
+{"dense-mesh", verifyDenseMesh, Parallel, Cube, Verify},
 {"stl-export", verifyStlExport, Parallel, Cube, Verify},
 {"sequence", verifySequence, Parallel, Cube, Verify},
 {"learn", verifyLearn, Parallel, Cube, Verify},

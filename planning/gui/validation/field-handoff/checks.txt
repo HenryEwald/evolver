@@ -1,0 +1,12 @@
+2026-12-31 D-303, working tree based on 5d3f62a7. Real Windows GUI off desktop.
+User report: field direction and units edited in Design for the zero-thickness vane tank did not reach Evolve.
+Two causes: the last field typed was not committed before Apply (any Design form field could lose it), and the
+hand-written vane field was not recognised, so new loads never reached its own buoyancy integral.
+Installed GUI and engine:
+PASS acceleration-ui 59, design-datafile 70, design-save-follow 51, design-workspace 129
+PASS workspace-visual 231 (includes display scales 1, 1.25 and 2)
+Vane tank from Design to Evolve: engine energy 8.4089212029683349, fresh CLI 8.4089212029683349.
+The Evolve toolbar button opens the shared inspector.
+Same sources, private build: PASS fluid-core 102, control-help 60.
+gui sha256 30b2e80831800b5be0b4520c392686a14f679e2097c7190749658d51f06e78aa
+engine sha256 as tested 8aa25c600a8b039606d834ecee12dea3bb70f3d3f228a4be22b049737e15e195

@@ -1,7 +1,8 @@
 /* Fault injection for scripts/dump-check.py; never part of a product build.
    The check links this file with the CLI objects and GNU ld --wrap, and sets
-   DUMP_FAULT to write:N (the file goes bad at the Nth piece written), flush,
-   sync, close or rename. Each fault happens once, on the first file written. */
+   DUMP_FAULT to write:N (the file goes bad at the Nth fputs), block:N (at the
+   Nth fwrite, which writes the elements), flush:N (the Nth flush fails), sync,
+   close or rename. Each fault happens once, on the first file written. */
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,7 +15,7 @@
 #endif
 
 static FILE *watched; /* first ordinary file written */
-static int pieces, dirty, done;
+static int pieces, blocks, flushes, done;
 
 static int fault(const char *kind)
 { const char *want = getenv("DUMP_FAULT");
@@ -26,8 +27,7 @@ int __wrap_fputs(const char *s,FILE *f)
 { if ( f != stdout && f != stderr )
   { if ( !watched ) watched = f;
     if ( f == watched )
-    { dirty = 1;
-      /* a genuine I/O error: the descriptor vanishes under the stream */
+    { /* a genuine I/O error: the descriptor vanishes under the stream */
       if ( fault("write:") && ++pieces >= atoi(getenv("DUMP_FAULT")+6) )
       { done = 1; close(fileno(f)); }
     }
@@ -35,13 +35,17 @@ int __wrap_fputs(const char *s,FILE *f)
   return __real_fputs(s,f);
 }
 
+size_t __real_fwrite(const void *,size_t,size_t,FILE *);
+size_t __wrap_fwrite(const void *s,size_t size,size_t n,FILE *f)
+{ if ( f == watched && f && fault("block:") && ++blocks >= atoi(getenv("DUMP_FAULT")+6) )
+  { done = 1; close(fileno(f)); }
+  return __real_fwrite(s,size,n,f);
+}
+
 int __real_fflush(FILE *);
 int __wrap_fflush(FILE *f)
-{ /* outstring() flushes each piece; a flush with nothing new is the last one */
-  if ( f && f == watched )
-  { if ( !dirty && fault("flush") ) { done = 1; errno = ENOSPC; return EOF; }
-    dirty = 0;
-  }
+{ if ( f && f == watched && fault("flush:") && ++flushes >= atoi(getenv("DUMP_FAULT")+6) )
+  { done = 1; errno = ENOSPC; return EOF; }
   return __real_fflush(f);
 }
 

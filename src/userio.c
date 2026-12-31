@@ -16,6 +16,9 @@
 #undef DOUBLE
 #endif
 #include "include.h"
+#ifdef EVOLVER_BRIDGE
+#include "constraintvis.h"
+#endif
 
 /***********************************************************************
 *
@@ -43,7 +46,9 @@ void outstring(char *outmsg)
      fputs(outmsg,outfd);
 #else
   fputs(outmsg,outfd);
-  fflush(outfd);
+  /* Whoever reads the output of a long command wants to see it at once, but a
+     dump is not in place before it is complete; see dump_commit(). */
+  if ( outfd != dumpfd ) fflush(outfd);
 #endif
 }  // end outstring()
 
@@ -952,6 +957,9 @@ void kb_error(
      worker thread stops its task and leaves the error to the main thread. */
   if ( thread_data_ptrs )
     worker_error(errnum,emsg,mode);
+#endif
+#ifdef EVOLVER_BRIDGE
+  if ( convis_trap(mode) ) return;
 #endif
 
   bridge_error(errnum,emsg,mode);

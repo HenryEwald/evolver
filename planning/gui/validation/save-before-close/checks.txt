@@ -1,0 +1,20 @@
+2026-12-31 D-303, working tree based on 5d3f62a7. Real Windows GUI off desktop.
+Installed GUI and engine:
+PASS session 103, startup 181, design-workspace 129, ide-editor 126, automation 53, checkpoints 185 (7 of 7 runs)
+PASS workspace-navigation 181, run alone
+Private build of the same sources:
+PASS files 116, workflow 79, model-history 91, evolution 97, ide-session 79, agent 62, agent-attach 92, mcp-capture 92
+PASS unit suite: 508 suites, 18637 passed, 0 failed
+automation covers an agent's quit: Cancel answers the agent and keeps the model; access revoked while the question
+is open sends nothing, and the user's next command is not cancelled.
+Failures seen on the way:
+  checkpoints "evolved further" failed once in 7 runs of an earlier build. The check now waits for a ready engine.
+  The cause was not proven.
+  workspace-navigation (1 check) and workspace-visual (3 checks) failed on keyboard focus while other routes ran.
+  Both passed alone.
+  checkpoints failed 2 deadline checks on the private build, whose checkpoints.cpp object predated the last edit.
+  It passed after that file was compiled again.
+Not run: the installer was not rebuilt from the final sources; recorded package hashes predate this change.
+gui sha256 30b2e80831800b5be0b4520c392686a14f679e2097c7190749658d51f06e78aa
+gui-unit sha256 4238666b6789a556b7aca485125268ab24ad6005ff67120936db214d1a7c1ea3
+engine sha256 as tested 8aa25c600a8b039606d834ecee12dea3bb70f3d3f228a4be22b049737e15e195

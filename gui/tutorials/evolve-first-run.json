@@ -50,7 +50,7 @@
           "kind": "read",
           "workspace": "Evolve",
           "title": "Report a problem",
-          "text": "Try Help > Report a Bug. Choose a feature and field. Describe how to repeat the problem and what you expected and saw. Review optional logs and remove private details. Cancel for practice. For a real bug, review and submit on GitHub.",
+          "text": "Try Help > Report a Bug. Choose Pick from window, click one or more controls, then choose Done. Describe how to repeat the problem and what you expected and saw. Review optional logs and remove private details. Cancel for practice. For a real bug, review and submit on GitHub.",
           "target": "evolve.step",
           "complete": "continue",
           "tag": "Report broken on a help card can fill in the control for you."

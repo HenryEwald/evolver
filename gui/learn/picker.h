@@ -36,6 +36,9 @@ public:
     struct Host {
         QWidget *window = nullptr;
         Help::HelpFilter *help = nullptr;
+        // Public reports pick only catalog entries. Leave their floating
+        // controls interactive and allow tab and scroll navigation directly.
+        QWidget *reportBar = nullptr;
         std::function<Ide::FeEditor *()> editor;   // the document the Editor shows
         // The Design shape at a screen position: its name and its outline on screen.
         std::function<bool(const QPoint &global, QString *name, QRect *outline)> shapeAt;

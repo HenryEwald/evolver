@@ -229,6 +229,24 @@ void threads_choose(void)
 #endif
 } /* end threads_choose() */
 
+#ifdef THREADS
+/*****************************************************************
+*
+*  function: threads_for_text()
+*
+*  purpose:  How many threads shall write the text of so many elements.
+*/
+
+int threads_for_text(int elements)
+{ int limit = (thread_limit < 0) ? 4500 : thread_limit;
+
+  if ( !worker_threads || run_now || (GET_THREAD_DATA != &default_thread_data)
+         || (elements < limit) )
+    return 1;
+  return nprocs;
+} /* end threads_for_text() */
+#endif
+
 static struct {
   int *owner;         /* band of each vertex, by ordinal, from 1 */
   int owner_alloc;

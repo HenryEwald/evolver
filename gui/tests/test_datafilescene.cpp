@@ -1,6 +1,42 @@
 // gui/tests/test_datafilescene.cpp
 #include "unit.h"
 #include "fluid/datafilescene.h"
+#include "fluid/datafiledoc.h"
+#include "fluid/vanefield.h"
+UNIT_SUITE(vaneFieldHandoff)
+{
+    using namespace Fluid;
+    auto d=FluidDesign::empty();
+    d.userText="// vanetank-zero-thickness.fe -- Phase A CLI hand reference\n"
+        "parameter BO = 0\nparameter AX = 0\nparameter AY = 1\nparameter AZ = 0\n"
+        "quantity accel energy method facet_vector_integral global\nvector_integrand:\n"
+        "q1: -BO*(AX*x+AY*y+AZ*z)^2/2*AX\nq2: -BO*(AX*x+AY*y+AZ*z)^2/2*AY\n"
+        "q3: -BO*(AX*x+AY*y+AZ*z)^2/2*AZ\nvertices\n1 0 0 0\nread\n";
+    importVaneField(d);
+    QStringList errors;
+    u.check(d.gravity.direction.y=="-1"&&composeDatafile(d,{},&errors)==d.userText,
+            "untouched hand reference keeps the original bytes");
+    d.gravity.bond="0.25";d.gravity.direction={"1","0","0"};
+    const auto first=composeDatafile(d,{},&errors);
+    u.check(errors.isEmpty()&&first.contains("BO := 0.25; AX := -1;")&&!first.contains("ggbond_gas"),
+            "uniform editing updates the gas load with opposite sign");
+    auto decoded=readDesignFile(first);
+    u.check(decoded.userText==d.userText&&decoded.design&&decoded.design->gravity.bond=="0.25","round trip keeps hand source and settings");
+    d.acceleration.model="gradient";d.gravity.enabled=false;d.acceleration.omega="0.5";
+    const auto gradient=composeDatafile(d,{},&errors);
+    u.check(errors.isEmpty()&&gradient.contains("BO := 0;")&&gradient.contains("ggbond_gas = -0.25"),
+            "gradient-only removes uniform load");
+    d.userText.replace("quantity accel","quantity other");
+    composeDatafile(d,{},&errors);
+    u.check(!errors.isEmpty(),"unrecognised equations cannot silently ignore field changes");
+    auto plain=FluidDesign::empty();plain.userText="vertices\n1 0 0 0\nread\n";
+    errors.clear();
+    u.check(composeDatafile(plain,{},&errors)==plain.userText,"plain file gains no metadata without edits");
+    plain.mesh.targetLength="0.123";plain.study.iterations=35;
+    const auto settings=readDesignFile(composeDatafile(plain,{},&errors));
+    u.check(settings.design&&settings.design->mesh.targetLength=="0.123"&&settings.design->study.iterations==35&&
+            settings.userText==plain.userText&&errors.isEmpty(),"source-only mesh and study settings survive as metadata");
+}
 UNIT_SUITE(datafileScene)
 {
     const QByteArray text =

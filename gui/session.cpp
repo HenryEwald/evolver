@@ -10,6 +10,14 @@
 #include "learn/recordstage.h"
 #include "theme.h"
 #include "shell.h"
+#include "saveprompt.h"
+#include "fluid/datafilepanel.h"
+#include "commandhistory.h"
+#include "historypolicy.h"
+#include <QMessageBox>
+#include <QRegularExpression>
+#include <QScopedValueRollback>
+#include <QJsonArray>
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
 #include "actions.h"
@@ -79,9 +87,134 @@ QPushButton *manualButton(QWidget *parent,const QString &name)
 
 // ---- unsaved documents and Exit ----------------------------------------------
 
+namespace {
+
+QMessageBox::StandardButton saveChoice(Shell &shell,const QString &question,bool surface=false)
+{
+    if(shell.confirmDiscard) return shell.confirmDiscard(question)?QMessageBox::Discard:QMessageBox::Cancel;
+    QMessageBox box(QMessageBox::Question,"Unsaved changes",question,
+                    QMessageBox::Save|QMessageBox::Discard|QMessageBox::Cancel,&shell);
+    if(surface) box.setObjectName("saveSurfaceBeforeClose");
+    box.setTextFormat(Qt::PlainText);
+    box.setDefaultButton(QMessageBox::Save);
+    return QMessageBox::StandardButton(box.exec());
+}
+
+// State revisions also advance on reads and on History's private dumps.
+// Find the last potentially mutating command in this live model instead.
+QString surfaceRevision(const Shell &shell)
+{
+    using namespace CommandHistory;
+    const auto *e=shell.engine;
+    if(!e || e->failed || e->finished || !e->stateValues.value("model_present").toBool()) return {};
+    static const QRegularExpression dump(R"re(^dump\s+"([^"\r\n]+)"$)re",QRegularExpression::CaseInsensitiveOption);
+    for(auto it=shell.historyRecords.crbegin();it!=shell.historyRecords.crend();++it) {
+        const auto &r=*it;
+        if(r.disposable) continue;
+        if(r.session!=e->session || r.generation!=e->stateGeneration) break;
+        if(r.hidden || r.kind==Kind::Startup || (shell.exitPending && r.origin=="Exit")) continue;
+        const auto match=dump.match(r.command.trimmed());
+        if(match.hasMatch()) {
+            if(r.origin=="Autosave" || r.origin=="Checkpoint" || r.outcome!="ok" || r.stopRequested) continue;
+            const auto path=match.captured(1);
+            const QFileInfo file(QDir(e->stateValues.value("working_directory").toString()),path);
+            if(file.isFile() && file.size()>0) break;
+            continue;
+        }
+        if(HistoryPolicy::resultsNeutral(r,true)) continue;
+        return "surface:"+e->session+"@"+QString::number(r.id);
+    }
+    return {};
+}
+
+bool saveSurface(Shell &shell)
+{
+    const auto session=shell.engineSession;
+    const auto generation=shell.engine->stateGeneration;
+    const auto path=QFileDialog::getSaveFileName(&shell,"Save surface snapshot","snapshot.dmp",
+        "Evolver datafiles (*.fe *.dmp);;All files (*)");
+    if(path.isEmpty() || !shell.currentEngineSession(session) || generation!=shell.engine->stateGeneration) return false;
+    const int row=shell.historyRecords.size();
+    if(!shell.saveSnapshot(path)) {
+        shell.notify("Snapshot not saved. Wait for the engine to be ready and try again.",8000);
+        return false;
+    }
+    // Dispatch only means accepted. Keep the close pending until that exact
+    // History row settles. Cancelling the wait always leaves the model open.
+    QDialog wait(&shell);
+    wait.setWindowTitle("Saving surface");
+    auto layout=new QVBoxLayout(&wait);
+    layout->addWidget(new QLabel("Waiting for Evolver to write the snapshot...",&wait));
+    auto cancel=new QPushButton("Keep model open",&wait);
+    layout->addWidget(cancel);
+    QObject::connect(cancel,&QPushButton::clicked,&wait,&QDialog::reject);
+    QTimer timer;
+    QObject::connect(&timer,&QTimer::timeout,&wait,[&] {
+        if(!shell.currentEngineSession(session) || shell.engine->failed || shell.engine->finished ||
+           generation!=shell.engine->stateGeneration) return wait.reject();
+        const auto record=shell.historyRecords.value(row);
+        if(record.outcome=="sent") return;
+        if(record.outcome=="ok" && record.origin=="Save snapshot" && QFileInfo(path).size()>0 &&
+           surfaceRevision(shell).isEmpty()) wait.accept();
+        else wait.reject();
+    });
+    timer.start(30);
+    if(wait.exec()==QDialog::Accepted) return true;
+    shell.notify("Snapshot not confirmed. The model was kept open.",8000);
+    return false;
+}
+
+bool confirmExitDocuments(Shell &shell,bool late)
+{
+    if(shell.exitAsking) return false;
+    QScopedValueRollback<bool> asking(shell.exitAsking,true);
+    if(shell.datafilePanel) shell.datafilePanel->flushPendingEdit();
+    const auto before=shell.unsavedRevisions();
+    if(before.isEmpty()) return true;
+    if(shell.confirmDiscard) {
+        const auto names=shell.unsavedDocuments().join(", ");
+        if(!shell.confirmDiscard("Exit closes the window, and "+names+
+            (late?" changed after you agreed to discard changes.":" has unsaved changes."))) return false;
+    } else {
+        if(!shell.designUndo.isClean() && !SavePrompt::design(shell)) return false;
+        if(shell.editorWorkspace && !shell.editorWorkspace->confirmCloseAll()) return false;
+        if(auto maker=shell.makerDock; maker && maker->unsaved()) {
+            const auto choice=saveChoice(shell,"Save changes to the tutorial "+maker->name()+"?");
+            if(choice!=QMessageBox::Discard && (choice!=QMessageBox::Save || !maker->save())) return false;
+        }
+        if(!SavePrompt::surface(shell)) return false;
+    }
+    for(const auto &key:shell.unsavedRevisions()) if(!before.contains(key)) return false;
+    return true;
+}
+
+} // namespace
+
+bool SavePrompt::design(Shell &shell)
+{
+    const auto choice=saveChoice(shell,"Save changes to the Design document "+shell.design.name+"?");
+    return choice==QMessageBox::Discard ||
+           (choice==QMessageBox::Save && shell.runDesignAction("design.save") && shell.designUndo.isClean());
+}
+
+bool SavePrompt::surface(Shell &shell)
+{
+    const auto key=surfaceRevision(shell);
+    if(key.isEmpty()) return true;
+    // A modal question processes queued events. Keep private History and
+    // autosave dumps from taking the ready prompt while the user decides.
+    QScopedValueRollback<bool> asking(shell.exitAsking,true);
+    const auto choice=saveChoice(shell,"Save the current Evolve surface as a snapshot before closing the model?",true);
+    const bool accepted=key==surfaceRevision(shell) &&
+        (choice==QMessageBox::Discard || (choice==QMessageBox::Save && saveSurface(shell)));
+    QTimer::singleShot(0,&shell,[&shell] { if(!shell.exitPending) shell.updateWorkflow(); });
+    return accepted;
+}
+
 QStringList Shell::unsavedDocuments() const
 {
     QStringList list;
+    if(!surfaceRevision(*this).isEmpty()) list<<"the Evolve surface";
     if(!designUndo.isClean()) list<<"the Design document";
     if(editorWorkspace)
         for(const auto &name:editorWorkspace->unsavedNames()) list<<"the Editor document "+name;
@@ -95,9 +228,11 @@ QStringList Shell::unsavedDocuments() const
 QStringList Shell::unsavedRevisions() const
 {
     QStringList keys;
+    const auto surface=surfaceRevision(*this);
+    if(!surface.isEmpty()) keys<<surface;
     if(!designUndo.isClean())
-        keys<<"design@"+QString::number(designUndo.index())+"/"+QString::number(designUndo.count())+"/"+
-              QString::number(quintptr(designUndo.command(designUndo.index()-1)),16);
+        keys<<"design@"+QString::fromLatin1(QCryptographicHash::hash(
+            design.serialize()+'\0'+design.userText,QCryptographicHash::Sha256).toHex());
     if(editorWorkspace)
         for(int i=0;i<editorWorkspace->documentCount();++i) {
             auto *editor=editorWorkspace->editorAt(i);
@@ -116,12 +251,7 @@ bool Shell::exitConsentHolds()
     for(const auto &key:unsavedRevisions()) if(!exitConsent.contains(key)) fresh<<key;
     if(fresh.isEmpty()) return true;
     if(exitAsking) return false;
-    exitAsking=true;
-    const auto unsaved=unsavedDocuments();
-    const bool discard=askDiscard("Exit is closing the window, and "+unsaved.join(", ")+
-        (unsaved.size()>1?" were":" was")+" changed after you agreed to discard changes.");
-    exitAsking=false;
-    if(discard) { exitConsent=unsavedRevisions(); return true; }
+    if(confirmExitDocuments(*this,true)) { exitConsent=unsavedRevisions(); return true; }
     cancelExit("the documents changed during Exit were kept");
     return false;
 }
@@ -146,11 +276,9 @@ void Shell::requestExit()
     if(recordStage) recordStage->stop();   // its steps are unsaved work too
     if(!exitConfirmed) {
         // V13: a window close never discards unsaved documents silently.
-        const auto unsaved=unsavedDocuments();
-        if(!unsaved.isEmpty() &&
-           !askDiscard("Exit closes the window, and "+unsaved.join(", ")+
-                       (unsaved.size()>1?" have":" has")+" changes that are not saved.")) {
+        if(!confirmExitDocuments(*this,false)) {
             transcript->appendPlainText("[Exit cancelled: the unsaved documents were kept]");
+            updateWorkflow();
             return;
         }
         exitConfirmed=true;

@@ -24,6 +24,7 @@
 #include <QToolButton>
 #include <QPushButton>
 #include <QMouseEvent>
+#include <QMessageBox>
 #include <QWindow>
 #include <QJsonDocument>
 #include <QtTest/QTest>
@@ -412,6 +413,18 @@ int verifyDesignWorkspace(Shell &shell,Engine &engine,const QString &directory)
     check(asked&&!engine.finished,"close asks about unsaved Design and refusal preserves session");shell.designUndo.undo();
     mode->setCurrentIndex(0);check(!v.camera.differsFrom(engineCamera,0),"return to Explore restores engine camera");
     check(shell.historyRecords.size()==history&&v.commits==commits,"History unchanged: no Design engine command");
+    const auto designFile=shell.designPath;
+    auto changed=shell.design;
+    changed.name="Saved before New";
+    shell.applyDesignEdit(changed,"Rename before New");
+    QTimer::singleShot(0,&shell,[] {
+        if(auto box=qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+            box->button(QMessageBox::Save)->click();
+    });
+    const bool replaced=shell.runDesignAction("design.new");
+    QFile savedDesign(designFile);
+    check(replaced && savedDesign.open(QIODevice::ReadOnly) && savedDesign.readAll().contains("Saved before New") &&
+          shell.design.name!=changed.name,"Save writes the edited Design before New replaces it");
     log<<"Undo count "<<n<<"; mesh edges "<<v.designScene().meshLines.size()<<"; contact edges "<<v.designScene().contactLines.size()<<'\n';
     return passed?0:1;
 }

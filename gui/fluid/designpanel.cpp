@@ -29,6 +29,10 @@
 #include "constraintrole.h"
 #include "datafiledoc.h"
 #include "datafilepanel.h"
+#include "saveprompt.h"
+#include "vanefield.h"
+#include <QApplication>
+namespace { void finishDesignInput(Shell &); }
 #include "browseroverlay.h"
 #include "evaluator.h"
 #include "designscene.h"
@@ -880,7 +884,8 @@ bool Shell::runDesignAction(const QString &id)
     if (operation == "show_results")
         return showDesignPanel("Results");
     if(operation=="new") {
-        if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
+        finishDesignInput(*this);
+        if(!designUndo.isClean()&&!SavePrompt::design(*this))return false;
         auto next = Fluid::FluidDesign::created();
         next.userText.clear();
         replaceDesignDocument(next, {});
@@ -922,6 +927,7 @@ bool Shell::runDesignAction(const QString &id)
         designSelection=parameter.id;applyDesignEdit(after,"Add parameter");return true;
     }
     if(operation=="open"||operation=="save"||operation=="save_as") {
+        if(operation!="open")finishDesignInput(*this);
         QString filter;
         auto path=operation=="open"?QFileDialog::getOpenFileName(this,"Open design",designPath,"Evolver datafiles and designs (*.fe *.evfd);;Shared tutorials (*.evtutorial);;All files (*)"):
             operation=="save"&&!designPath.isEmpty()?designPath:QFileDialog::getSaveFileName(this,"Save design",designPath.isEmpty()?"Untitled.fe":designPath,"Evolver datafile (*.fe);;Fluid design (*.evfd)",&filter);
@@ -1024,6 +1030,24 @@ bool writeDesignBytes(const QString &path,const QByteArray &bytes,QString *why)
     if(!AtomicWrite::replace(path,bytes,&problem))
         return fail(AtomicWrite::reason(path,problem)+".","Close any application using the file, check write permissions and disk space, or use Save As with another name or folder.");
     return true;
+}
+}
+
+namespace {
+// The ribbon and shortcuts can leave focus in a line edit. Let its normal
+// editingFinished handler commit through Design Undo before taking the snapshot.
+void finishDesignInput(Shell &shell)
+{
+    if(!shell.designMode)return;
+    auto input=qobject_cast<QLineEdit *>(QApplication::focusWidget());
+    if(input && input->isModified() && !input->isReadOnly()) {
+        for(auto dock:{shell.designFluidDock,shell.designMeshDock,shell.designStudyDock,shell.propertiesDock})
+            if(dock && dock->isAncestorOf(input)) {
+                input->clearFocus();
+                break; // the handler may already have replaced the form
+            }
+    }
+    if(shell.datafilePanel)shell.datafilePanel->flushPendingEdit();
 }
 }
 
@@ -1146,7 +1170,7 @@ bool Shell::openDesignFile(const QString &path,QString *why)
         return openDesign(path,why);
     if(datafilePanel) datafilePanel->flushPendingEdit();
     const bool dirty=!designUndo.isClean();
-    if(dirty && !askDiscard("The Design document has unsaved changes.")) return false;
+    if(dirty && !SavePrompt::design(*this)) return false;
     if(!openSharedDatafile(path,"Design Open",why)) return false;
     sharedDesignDiscard=dirty?design.serialize()+'\0'+design.userText:QByteArray();
     return true;
@@ -1183,13 +1207,19 @@ bool Shell::openDesign(const QString &path,QString *why,bool discard)
             parsed->name=QFileInfo(path).completeBaseName();
         }
         parsed->userText=read.userText;
+        if(!read.design)Fluid::importVaneField(*parsed);
         if(!read.problems.isEmpty())
             notify(read.problems.join("; "));
     } else {
         parsed=Fluid::FluidDesign::fromJson(QJsonDocument::fromJson(bytes).object(),why);
     }
     if(!parsed)return false;
-    if(!discard && !designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
+    if(!discard && !designUndo.isClean()) {
+        file.close();
+        if(!SavePrompt::design(*this)) return false;
+        // Saving onto the file being opened invalidates the bytes read above.
+        if(designUndo.isClean() && QFileInfo(path)==QFileInfo(designPath)) return true;
+    }
     replaceDesignDocument(*parsed, QFileInfo(path).absoluteFilePath());
     designDiskPath=designPath;designDiskSha256=bytesDigest(bytes);
     renderDesign();refreshDesignGhosts();if(designMode) viewport->fit();renderFiles();return true;
@@ -1198,7 +1228,8 @@ bool Shell::openDesign(const QString &path,QString *why,bool discard)
 bool Shell::newDesignFromTemplate(const QString &resource,QString *why)
 {
     auto loaded=Fluid::loadTemplate(resource,why);if(!loaded)return false;
-    if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
+    finishDesignInput(*this);
+    if(!designUndo.isClean()&&!SavePrompt::design(*this))return false;
     if(!browser)buildDesignWorkspace();
     selectWorkspace(Workspace::Design,WorkspaceReason::FileOpen);
     // A template is a new, unsaved design: Save As names it before Apply.
@@ -1251,6 +1282,7 @@ bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
     };
     if(studyValidation)
         return refuse("A validation is already running. Wait for it to finish, then try again.");
+    finishDesignInput(*this);
     if(apply) {
         if(designPath.isEmpty())
             return refuse("Use Save or Save As to name the design before applying it.");

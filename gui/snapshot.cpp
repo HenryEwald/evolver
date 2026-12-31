@@ -185,6 +185,19 @@ Snapshot Snapshot::decode(const QByteArray &bytes, const QJsonObject &manifest)
     }
 
     result.truncated = manifest.value("truncated").toBool();
+    const auto simplified = manifest.value("simplified").toObject();
+    if (!simplified.isEmpty()) {
+        result.simplified = true;
+        result.regionExact = simplified.value("region_exact").toBool();
+        result.sourceFacets = simplified.value("source_facet_count").toString().toULongLong();
+        result.sourceEdges = simplified.value("source_edge_count").toString().toULongLong();
+        for (const auto &row : simplified.value("region").toArray()) {
+            const auto entries = row.toArray();
+            std::array<double,4> plane{};
+            for (int k = 0; k < 4; ++k) plane[k] = entries.at(k).toString().toDouble();
+            result.detailRegion.append(plane);
+        }
+    }
     result.valid = true;
     return result;
 }

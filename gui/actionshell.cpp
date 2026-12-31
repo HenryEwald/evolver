@@ -395,7 +395,7 @@ bool Shell::carryOutAction(const ActionSpec &action,const QMap<QString,QString> 
         // In the Design workspace the file also becomes the Design document;
         // otherwise Open model would change only the engine and Design would
         // look as if the file never opened.
-        if(designMode&&QFileInfo(path).isFile()) {
+        if(sent&&designMode&&QFileInfo(path).isFile()) {
             const auto suffix=QFileInfo(path).suffix().toLower();
             if(suffix=="fe"||suffix=="evfd") {
                 QString why;

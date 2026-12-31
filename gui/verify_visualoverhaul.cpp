@@ -160,6 +160,21 @@ int verifyVisualOverhaul(Shell &shell,Engine &engine,const QString &directory)
                   left(agent)<left(search),"workspace, menus, Agent and Search share one ordered row"+suffix);
             check(iconPaints(agent) && iconPaints(search),"Agent and Search paint native glyphs"+suffix);
             if(mode==0) {
+                auto bar=shell.menuBar();
+                auto analysis=menus.value(menuNames.indexOf("Analysis"));
+                const auto menuRect=bar->actionGeometry(analysis);
+                check(std::abs(bar->mapTo(&shell,menuRect.center()).y()-centreY(search))<=2 &&
+                      menuRect.height()>=bar->fontMetrics().height()+4 &&
+                      bar->rect().contains(menuRect),"menu hit area centred with room for text"+suffix);
+                if(analysis && analysis->menu()) {
+                    QTest::mouseClick(bar,Qt::LeftButton,{},menuRect.center());
+                    QTest::qWait(100);
+                    check(bar->activeAction()==analysis && analysis->menu()->isVisible() &&
+                          bar->grab().save(out.filePath("menu-active"+suffix+".png")),
+                          "Analysis opens from its centre and paints the active label"+suffix);
+                    analysis->menu()->close();
+                    bar->setActiveAction(nullptr);
+                }
                 chrome->openPanel(shell.inspectorDock);
                 chrome->openDrawer(shell.consoleDock);
                 QTest::qWait(120);

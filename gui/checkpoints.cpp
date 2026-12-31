@@ -24,6 +24,7 @@
 #include "theme.h"
 #include "commandhistory.h"
 #include "shell.h"
+#include "saveprompt.h"
 #include "refreshprobe.h"
 #include "workspacechrome.h"
 #include "responsive.h"
@@ -33,6 +34,7 @@
 #include "ide/feeditor.h"
 #include "testwritepolicy.h"
 #include "atomicwrite.h"
+#include "filehash.h"
 #include <QAction>
 #include <QCheckBox>
 #include <QCryptographicHash>
@@ -62,6 +64,7 @@
 #include <QUuid>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
@@ -74,19 +77,13 @@ namespace {
 const char *checkpointKind="evolver-gui-checkpoint";
 const char *recoveryKind="evolver-gui-recovery";
 const int checkpointVersion=1;
-// A dump of a large surface is still a text datafile; this is a sanity bound
-// for hashing it, not a policy limit on model size.
-const qint64 hashLimit=512LL*1024*1024;
 
-QString sha256Of(const QString &path,qint64 *bytes)
+// Changes when a file is written again.
+QString fileStamp(const QString &path)
 {
-    QFile file(path);
-    if(!file.open(QIODevice::ReadOnly)) return QString();
-    if(file.size()>hashLimit) return QString();
-    QCryptographicHash hash(QCryptographicHash::Sha256);
-    if(!hash.addData(&file)) return QString();
-    if(bytes) *bytes=file.size();
-    return QString::fromLatin1(hash.result().toHex());
+    const QFileInfo info(path);
+    return info.exists()?QString::number(info.size())+"@"+
+        QString::number(info.lastModified().toMSecsSinceEpoch()):QStringLiteral("absent");
 }
 
 QString slugOf(const QString &label)
@@ -176,7 +173,7 @@ QString Shell::checkpointOriginModel() const
 // Reading and listing.
 // ---------------------------------------------------------------------------
 
-Shell::Checkpoint Shell::readCheckpoint(const QString &manifestPath)
+Shell::Checkpoint Shell::readCheckpoint(const QString &manifestPath,const QString &knownSha256)
 {
     Checkpoint checkpoint;
     checkpoint.manifestPath=QFileInfo(manifestPath).absoluteFilePath();
@@ -238,8 +235,7 @@ Shell::Checkpoint Shell::readCheckpoint(const QString &manifestPath)
             ": it is truncated or was replaced";
         return checkpoint;
     }
-    qint64 bytes=0;
-    const auto hash=sha256Of(checkpoint.dumpPath,&bytes);
+    const auto hash=knownSha256.isEmpty()?fileSha256(checkpoint.dumpPath):knownSha256;
     if(hash.isEmpty()) {
         checkpoint.problem="the dump could not be read to check its hash";
         return checkpoint;
@@ -269,23 +265,18 @@ QList<Shell::Checkpoint> Shell::listCheckpoints() const
     // manifest and dump have the same size and modification time as at the
     // last read is reused for presentation. Removal and restore still read
     // the files themselves (removePair, beginRestore).
-    auto stamp=[](const QString &path) {
-        const QFileInfo info(path);
-        return info.exists()?QString::number(info.size())+"@"+
-            QString::number(info.lastModified().toMSecsSinceEpoch()):QStringLiteral("absent");
-    };
     QHash<QString,CachedCheckpoint> kept;
     for(const auto &name : names) {
         const auto path=directory.absoluteFilePath(name);
-        const auto manifestStamp=stamp(path);
+        const auto manifestStamp=fileStamp(path);
         const auto cached=checkpointCache.constFind(path);
         if(cached!=checkpointCache.cend() && cached->manifestStamp==manifestStamp &&
-           cached->dumpStamp==stamp(cached->entry.dumpPath)) {
+           cached->dumpStamp==fileStamp(cached->entry.dumpPath)) {
             found.append(cached->entry); kept.insert(path,*cached); continue;
         }
         ++checkpointReads;
         auto entry=readCheckpoint(path);
-        kept.insert(path,{manifestStamp,entry.dumpPath.isEmpty()?QString():stamp(entry.dumpPath),entry});
+        kept.insert(path,{manifestStamp,entry.dumpPath.isEmpty()?QString():fileStamp(entry.dumpPath),entry});
         found.append(entry);
     }
     checkpointCache=kept;
@@ -457,7 +448,8 @@ bool Shell::beginCheckpoint(const QString &label,bool automatic,QString *problem
     pending.createdUtc=stamp.toString(Qt::ISODateWithMs);
     pending.dumpPath=dumpPath;
     pending.manifestPath=manifestPath;
-    pending.deadline=QDateTime::currentMSecsSinceEpoch()+180000;
+    pending.started=QDateTime::currentMSecsSinceEpoch();
+    pending.deadline=pending.started+engineIdleLimit;
     Receipt receipt;
     if(!dispatch(command,automatic?QString("Autosave"):QString("Checkpoint"),&receipt) ||
        receipt.row<0)
@@ -492,8 +484,9 @@ void Shell::pumpCheckpoint()
     const auto label=pendingCheckpoint.label;
     const bool automatic=pendingCheckpoint.automatic;
     const auto done=pendingCheckpoint.done;
-    auto abandon=[&](const QString &why) {
+    const std::function<void(const QString &)> abandon=[&](const QString &why) {
         checkpointPending=false; pendingCheckpoint=CheckpointRequest();
+        if(automatic) { ++autosave.failures; autosave.last=QDateTime::currentDateTimeUtc(); }
         // An incomplete pair does not establish ownership for cleanup: a
         // partial dump is named, never deleted.
         checkpointNote="Checkpoint \""+label+"\" was not written: "+why;
@@ -504,23 +497,28 @@ void Shell::pumpCheckpoint()
         renderCheckpoints();
         if(done) done(false,why);
     };
+    if(pendingCheckpoint.reading.valid()) { publishCheckpoint(abandon); return; }
     if(pendingCheckpoint.session!=engineSession) {
         abandon("the engine was replaced before the dump finished"); return;
     }
     if(!engine || engine->failed || engine->finished) {
         abandon("the engine stopped before the dump finished"); return;
     }
-    if(QDateTime::currentMSecsSinceEpoch()>pendingCheckpoint.deadline) {
-        abandon("the engine did not finish the dump in time"); return;
-    }
+    const auto now=QDateTime::currentMSecsSinceEpoch();
     if(pendingCheckpoint.row<0 || pendingCheckpoint.row>=historyRecords.size()) {
         abandon("the dump command has no history record"); return;
     }
     // Publication follows the dump's own terminal record, never a guess from
     // the engine being idle again.
     const auto row=historyRecords.at(pendingCheckpoint.row);
-    if(row.outcome.isEmpty() || row.outcome=="sent") return;
-    if(!engine->ready || engine->busy() || !engine->inputContext().isEmpty()) return;
+    if(row.outcome.isEmpty() || row.outcome=="sent" ||
+       !engine->ready || engine->busy() || !engine->inputContext().isEmpty()) {
+        // A dump of a large surface may take any time, and a finished one is
+        // never late; only an idle engine that never answers is given up.
+        if(engine->busy()) pendingCheckpoint.deadline=now+engineIdleLimit;
+        else if(now>pendingCheckpoint.deadline) abandon("the engine did not finish the dump in time");
+        return;
+    }
     if(row.outcome!="ok") {
         abandon("the dump command ended "+row.outcome+
                 (row.error.isEmpty()?QString():": "+row.error)); return;
@@ -540,11 +538,9 @@ void Shell::pumpCheckpoint()
         abandon("what the engine wrote is "+fileKindName(fileKind(dumpPath))+
                 ", not an engine dump"); return;
     }
-    qint64 bytes=0;
-    const auto hash=sha256Of(dumpPath,&bytes);
-    if(hash.isEmpty() || bytes<=0) {
-        abandon("the dump could not be read back to hash it"); return;
-    }
+    pendingCheckpoint.cost=now-pendingCheckpoint.started;
+    pendingCheckpoint.revision=engine->stateRevision;
+    QStringList files{dumpPath};
 
     QJsonObject document;
     document.insert("kind",QString::fromLatin1(checkpointKind));
@@ -556,8 +552,6 @@ void Shell::pumpCheckpoint()
     document.insert("engine_id",checkpointEngineId);
     QJsonObject dump;
     dump.insert("file",QFileInfo(dumpPath).fileName());
-    dump.insert("bytes",QString::number(bytes));
-    dump.insert("sha256",hash);
     dump.insert("written_by","the engine's own `dump` command");
     document.insert("dump",dump);
     // What the surface was worth at the instant of the dump, exactly as the
@@ -578,12 +572,9 @@ void Shell::pumpCheckpoint()
         QJsonObject entry;
         entry.insert("path",path);
         entry.insert("role",role);
-        qint64 size=0;
-        const auto digest=sha256Of(path,&size);
         entry.insert("present",QFileInfo(path).isFile());
-        entry.insert("sha256",digest);
-        entry.insert("bytes",QString::number(size));
         dependencies.append(entry);
+        files.append(path);
     };
     dependency(checkpointOriginModel(),"origin datafile");
     if(loadedModelPath!=checkpointOriginModel())
@@ -611,32 +602,79 @@ void Shell::pumpCheckpoint()
         "last digits. Measured by scripts/dump-check.py.");
     document.insert("not_restored",QJsonArray::fromStringList(notRestoredNotes()));
 
+    pendingCheckpoint.document=document;
+    pendingCheckpoint.files=files;
+    pendingCheckpoint.reading=std::async(std::launch::async,[files] {
+        QList<CheckpointRequest::FileRead> read;
+        for(const auto &path : files) {
+            CheckpointRequest::FileRead one;
+            one.stamp=fileStamp(path);
+            one.sha256=fileSha256(path,&one.bytes);
+            read.append(one);
+        }
+        return read;
+    }).share();
+    // A small dump is ready at once, and needs no second visit.
+    pendingCheckpoint.reading.wait_for(std::chrono::milliseconds(20));
+    publishCheckpoint(abandon);
+}
+
+// The dump is complete and the engine is free. Once its hash is known, the
+// manifest makes it a checkpoint, whatever the engine has done since.
+void Shell::publishCheckpoint(const std::function<void(const QString &)> &abandon)
+{
+    if(pendingCheckpoint.reading.wait_for(std::chrono::seconds(0))!=std::future_status::ready) return;
+    const auto request=pendingCheckpoint;
+    const auto &manifestPath=request.manifestPath;
+    const auto read=request.reading.get();
+    const auto &dumpRead=read.first();
+    if(dumpRead.sha256.isEmpty() || dumpRead.bytes<=0) {
+        abandon("the dump could not be read back to hash it"); return;
+    }
+    if(fileStamp(request.dumpPath)!=dumpRead.stamp) {
+        abandon("the dump changed while it was being checked"); return;
+    }
+    auto document=request.document;
+    auto dump=document.value("dump").toObject();
+    dump.insert("bytes",QString::number(dumpRead.bytes));
+    dump.insert("sha256",dumpRead.sha256);
+    document.insert("dump",dump);
+    auto dependencies=document.value("dependencies").toArray();
+    for(int i=0;i<dependencies.size();++i) {
+        auto entry=dependencies.at(i).toObject();
+        entry.insert("sha256",read.at(i+1).sha256);
+        entry.insert("bytes",QString::number(read.at(i+1).bytes));
+        dependencies.replace(i,entry);
+    }
+    document.insert("dependencies",dependencies);
+
     QString problem;
     if(!AtomicWrite::replace(manifestPath,QJsonDocument(document).toJson(),&problem)) {
         abandon(problem); return;
     }
-    // Read it straight back through exactly the path a restore uses. A
-    // checkpoint this window cannot validate is not offered as one.
-    const auto written=readCheckpoint(manifestPath);
+    // Read it straight back through the path a restore uses. A checkpoint
+    // this window cannot validate is not offered as one. The hash is the one
+    // just calculated from the file.
+    const auto written=readCheckpoint(manifestPath,dumpRead.sha256);
     if(!written.valid) {
         abandon("the manifest it just wrote does not validate: "+written.problem);
         return;
     }
     checkpointPending=false; pendingCheckpoint=CheckpointRequest();
+    checkpointCache.insert(manifestPath,{fileStamp(manifestPath),dumpRead.stamp,written});
     lastCheckpointManifest=manifestPath;
-    if(automatic) {
-        autosave={checkpointEngineId,engine->stateGeneration,engine->stateRevision,
-                  QDateTime::currentDateTimeUtc()};
-    }
-    checkpointNote="Checkpoint \""+label+"\" written and validated: energy "+
+    if(request.automatic && autosave.engineId==request.engineId && autosave.generation==request.generation)
+        autosave={request.engineId,request.generation,request.revision,
+                  QDateTime::currentDateTimeUtc(),request.cost,0};
+    checkpointNote="Checkpoint \""+request.label+"\" written and validated: energy "+
         written.energy+", "+QDir::toNativeSeparators(written.dumpPath)+".";
     transcript->appendPlainText("["+checkpointNote+
         " It restores the surface, not the session: the Checkpoints panel lists "
         "what it does not put back.]");
-    if(automatic && recoveryLock) rotateAutosaves();
+    if(request.automatic && recoveryLock) rotateAutosaves();
     writeRecoveryRecord(false);
     renderCheckpoints();
-    if(done) done(true,manifestPath);
+    if(request.done) request.done(true,manifestPath);
 }
 
 // ---------------------------------------------------------------------------
@@ -691,6 +729,7 @@ bool Shell::beginRestore(const QString &manifestPath,QString *problem)
     if(const auto why=capabilityProblem(recorded,
            engine->stateValues.value("capabilities").toObject()); !why.isEmpty())
         return refuse(why);
+    if(!SavePrompt::surface(*this)) return refuse("Restore cancelled. The current surface was kept.");
     restoreReport=RestoreReport();
     restoreReport.attempted=true;
     restoreReport.label=checkpoint.label;
@@ -710,7 +749,7 @@ bool Shell::beginRestore(const QString &manifestPath,QString *problem)
     pending.generationBefore=engine->stateGeneration;
     pending.stage=(engine->failed||engine->finished)?
         RestoreRequest::Stage::AwaitEngine:RestoreRequest::Stage::Load;
-    pending.deadline=QDateTime::currentMSecsSinceEpoch()+180000;
+    pending.deadline=QDateTime::currentMSecsSinceEpoch()+engineIdleLimit;
     pendingRestore=pending;
     restorePending=true;
     transcript->appendPlainText("[Restoring checkpoint \""+checkpoint.label+
@@ -733,27 +772,32 @@ void Shell::pumpRestore()
         renderCheckpoints();
         if(done) done(restoreReport.loaded && restoreReport.withinFidelity,note);
     };
-    if(QDateTime::currentMSecsSinceEpoch()>pendingRestore.deadline) {
-        finish("Restore gave up: the engine did not reach a usable boundary in time.");
-        return;
-    }
+    // Called where the restore still has to wait. As for a dump, only an idle
+    // engine that never answers is given up.
+    auto keepWaiting=[&] {
+        const auto now=QDateTime::currentMSecsSinceEpoch();
+        if(engine && !engine->failed && !engine->finished && engine->busy())
+            pendingRestore.deadline=now+engineIdleLimit;
+        else if(now>pendingRestore.deadline)
+            finish("Restore gave up: the engine did not reach a usable boundary in time.");
+    };
     if(!engine || engine->failed || engine->finished) {
         // A crash-recovery restore waits for the fresh engine rather than
         // failing; an ordinary one has nothing left to load into.
-        if(pendingRestore.stage==Stage::AwaitEngine) return;
+        if(pendingRestore.stage==Stage::AwaitEngine) { keepWaiting(); return; }
         finish("Restore stopped: the engine is gone."); return;
     }
     if(pendingRestore.stage==Stage::AwaitEngine) {
-        if(!engine->ready && engine->inputContext()!="file_name") return;
+        if(!engine->ready && engine->inputContext()!="file_name") { keepWaiting(); return; }
         pendingRestore.stage=Stage::Load;
         pendingRestore.generationBefore=engine->stateGeneration;
         pumpRestore(); return;
     }
     if(pendingRestore.stage==Stage::Load) {
-        if(engine->busy()) return;
+        if(engine->busy()) { keepWaiting(); return; }
         const auto context=engine->inputContext();
-        if(!engine->ready && context!="file_name") return;
-        if(!context.isEmpty() && context!="file_name") return;
+        if(!engine->ready && context!="file_name") { keepWaiting(); return; }
+        if(!context.isEmpty() && context!="file_name") { keepWaiting(); return; }
         // FIX-080: revalidate immediately before the load, against the pair
         // validated at begin and against the engine that will take it.
         if(const auto why=checkpointPinProblem(pendingRestore,
@@ -788,16 +832,16 @@ void Shell::pumpRestore()
         finish("Restore failed: the checkpoint's load has no history record."); return;
     }
     const auto load=historyRecords.at(pendingRestore.loadRow);
-    if(load.outcome.isEmpty() || load.outcome=="sent") return;
-    if(engine->busy() || !engine->ready || !engine->inputContext().isEmpty()) return;
+    if(load.outcome.isEmpty() || load.outcome=="sent") { keepWaiting(); return; }
+    if(engine->busy() || !engine->ready || !engine->inputContext().isEmpty()) { keepWaiting(); return; }
     if(load.outcome!="ok") {
         restoreReport.loaded=false;
         finish("Restore failed: the checkpoint's load ended "+load.outcome+
                (load.error.isEmpty()?QString():": "+load.error)+".");
         return;
     }
-    if(!engine->haveState) return;
-    if(engine->stateGeneration==pendingRestore.generationBefore) return;
+    if(!engine->haveState) { keepWaiting(); return; }
+    if(engine->stateGeneration==pendingRestore.generationBefore) { keepWaiting(); return; }
     if(!engine->stateValues.value("model_present").toBool()) {
         restoreReport.loaded=false;
         finish("Restore failed: the engine loaded no model from the checkpoint's dump.");
@@ -857,6 +901,17 @@ void Shell::pumpRestore()
 // Bounded autosave.
 // ---------------------------------------------------------------------------
 
+// A save that holds the engine for a second or more is spaced so that saving
+// takes at most about a twentieth of the time. Failures double the wait.
+qint64 Shell::autosaveWait(int intervalSeconds,qint64 cost,int failures)
+{
+    const qint64 hour=3600000,interval=qint64(qMax(1,intervalSeconds))*1000;
+    qint64 wait=interval;
+    if(cost>=1000) wait=qMax(wait,qMin(hour,20*cost));
+    if(failures>0) wait=qMax(wait,qMin(hour,wait<<qMin(failures,6)));
+    return wait;
+}
+
 // Negative means there is no deadline. Zero also schedules the initial
 // boundary, even when the first published revision is zero.
 qint64 Shell::autosaveDelay() const
@@ -873,23 +928,23 @@ qint64 Shell::autosaveDelay() const
     if(autosave.engineId!=checkpointEngineId ||
        autosave.generation!=engine->stateGeneration || !autosave.last.isValid()) return 0;
     if(!autosaveEnabled || engine->stateRevision<=autosave.revision) return -1;
-    return qMax<qint64>(0,qint64(qMax(1,autosaveIntervalSeconds))*1000-
+    return qMax<qint64>(0,autosaveWait(autosaveIntervalSeconds,autosave.cost,autosave.failures)-
                         autosave.last.msecsTo(QDateTime::currentDateTimeUtc()));
 }
 
 void Shell::pumpAutosave()
 {
-    if(autosaveDelay()!=0) return;
+    if(exitAsking || autosaveDelay()!=0) return;
     const auto now=QDateTime::currentDateTimeUtc();
     if(autosave.engineId!=checkpointEngineId ||
        autosave.generation!=engine->stateGeneration || !autosave.last.isValid()) {
-        autosave={checkpointEngineId,engine->stateGeneration,engine->stateRevision,now};
+        autosave={checkpointEngineId,engine->stateGeneration,engine->stateRevision,now,0,0};
         writeRecoveryRecord(false);
         return;
     }
     autosave.last=now; // throttle failed attempts without acknowledging the revision
     QString problem;
-    beginCheckpoint(QString(),true,&problem);
+    if(!beginCheckpoint(QString(),true,&problem)) ++autosave.failures;
 }
 
 // ---------------------------------------------------------------------------
@@ -1257,7 +1312,8 @@ void Shell::buildCheckpointsPanel()
     interval->setSuffix(" s");
     interval->setValue(autosaveIntervalSeconds);
     interval->setToolTip("At most one autosave per this many seconds, and only "
-                         "when the engine's state revision has moved.");
+                         "when the engine's state revision has moved. The wait is "
+                         "longer when a save holds the engine for a second or more.");
     connect(interval,&QSpinBox::valueChanged,this,[this](int value) {
         autosaveIntervalSeconds=value; scheduleWorkflowWake(); renderCheckpoints();
     });

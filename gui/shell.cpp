@@ -4,9 +4,12 @@
 #include "workspacebar.h"
 #include <QHeaderView>
 #include <QStyle>
+#include "fluid/accelerationpanel.h"
 #include "shell.h"
+#include "saveprompt.h"
 #include "historypolicy.h"
 #include "modelhistory.h"
+#include "detailregion.h"
 #include <QUuid>
 #include "about.h"
 #include "github.h"
@@ -1136,6 +1139,29 @@ void Shell::renderGeometry()
     reviewPicture();
 }
 
+// D-301: a mesh over the snapshot ceiling arrives simplified. Once the camera
+// rests, ask for the real facets where it looks. The engine answers with the
+// same surface, so nothing is computed and nothing reaches the console.
+void Shell::requestDetail()
+{
+    if(!engine || engine->failed || engine->finished || viewport->liveFrame ||
+        viewport->cameraMode==CameraMode::Local || (modelHistory && modelHistory->holdingFrame())) return;
+    const auto &scene=viewport->snapshot();
+    if(!scene.simplified) return;
+    if(!engine->ready || engine->busy() || engine->readPending() || viewport->previewing) {
+        detailTimer->start(); return;
+    }
+    const auto view=viewport->projectionMatrix()*viewport->camera.modelView();
+    const auto source=scene.sourceFacets+scene.sourceEdges;
+    if(view==detailView && detailGeneration==viewport->shownGeneration() && detailSource==source) return;
+    const auto planes=DetailRegion::wanted(scene,view);
+    // Only a view that asked is served. A view that needed nothing may still
+    // receive the picture an earlier view asked for, and must then ask.
+    if(!planes) return;
+    if(!engine->queryDetail(*planes)) {detailTimer->start(); return;}
+    detailView=view; detailGeneration=viewport->shownGeneration(); detailSource=source;
+}
+
 // The GUI is a display device, so it asks the engine to publish a display once
 // a model exists. This is an ordinary toggle command at a ready boundary, not
 // a poll, and it is echoed so the user sees exactly what was sent.
@@ -1205,6 +1231,11 @@ Engine *Shell::replaceEngine(const QStringList &options,const QString &model,
 
 void Shell::attachEngine(Engine *controller)
 {
+    // Verify routes compare exact pixels of the model alone; main.cpp turns
+    // the default off for them.
+    controller->constraintsByDefault=settingsStore->value("viewport/constraintSurfaces").toBool()
+                                     && !property("constraintDefaultOff").toBool();
+    controller->geometryMiB=EVG_GEOMETRY_MIB_MAX;
     checkpointEngineId=QUuid::createUuid().toString(QUuid::WithoutBraces);
     energyTrace->clear();
     automation.reset();
@@ -1270,9 +1301,14 @@ void Shell::attachEngine(Engine *controller)
     // Viewport::commitCamera); dispatchInput syncs the engine's view_matrix
     // only in front of a command that reads it.
     viewport->navigationStatus=[this](const QString &text) {statusLine(text);};
+    if(!detailTimer) {
+        detailTimer=new QTimer(this); detailTimer->setSingleShot(true); detailTimer->setInterval(250);
+        connect(detailTimer,&QTimer::timeout,this,&Shell::requestDetail);
+    }
     viewport->cameraChanged=[this] {
         if(viewport->cameraMode==CameraMode::Local)
             statusLine("Design view: the camera stays in Design",3000);
+        else if(viewport->snapshot().simplified && !viewport->liveFrame) detailTimer->start();
     };
     if(transcript->toPlainText().contains("Desktop feasibility shell.")) transcript->clear();
     transcript->setAccessibleName("Engine console transcript");
@@ -1582,6 +1618,11 @@ void Shell::attachEngine(Engine *controller)
             if(auto constraints=registryActions.value("display.constraints"))
                 view->addAction(constraints);
             view->addAction(findChild<QAction *>("actionSectionPlane"));
+            auto acceleration=view->addAction("Acceleration field...",QKeySequence("Ctrl+Shift+G"),this,
+                [this]{ Fluid::showField(*this); });
+            acceleration->setObjectName("actionAccelerationField");
+            acceleration->setIconText("Acceleration");
+            findChild<QToolBar *>("workflow")->addAction(acceleration);
             view->addMenu(findChild<QToolButton *>("sectionHudButton")->menu());
             auto fit=view->addAction("&Fit model",QKeySequence("Ctrl+F"),this,[this] {
                 if(!viewport->fit()&&viewport->cameraMode==CameraMode::Engine) transcript->appendPlainText(
@@ -1664,6 +1705,7 @@ void Shell::attachEngine(Engine *controller)
             if(!engine->failed && !engine->finished && QMessageBox::question(this,"Restart engine",
                    "The engine is running. Restart it? The current surface and any unsaved engine state are lost.",
                    QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
+            if(!SavePrompt::surface(*this)) return;
             // Restart reloads the model open before it.
             if(relaunchRequested) {
                 transcript->appendPlainText("[Restarting the engine with "+
@@ -1806,6 +1848,7 @@ void Shell::attachEngine(Engine *controller)
             // empty square read as a checkbox.
             {"stopAction",{"square","command",true}},{"forceTerminateAction",{"octagon-x","caution",true}},
             {"refineAction",{"ev-mesh","command",true}},
+            {"actionAccelerationField",{"ev-gravity","help",true}},
             {"actionSearchAction",{"search","help",false}},
             {"focusConsoleAction",{"terminal","help",false}},{"resetLayoutAction",{"panels-right-bottom","help",false}},
             {"refreshStateAction",{"refresh-cw","help",false}},{"startupOptionsAction",{"server-cog","help",false}},

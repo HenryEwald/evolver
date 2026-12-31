@@ -2,12 +2,16 @@
 
 ## GitHub releases and reports
 
-The Help menu offers daily automatic downloads, a manual update check and a
+The desktop checks for updates at every startup and daily while open.
+The Help menu offers a manual check, an automatic download toggle and a
 bug report form. See the [user guide](user-guide.html#github). The
 `--verify-github` route uses fixture data and stops before opening a browser.
 Verification and unattended test sessions skip scheduled network access.
 
-The feature selector uses the built-in control help catalog and its input names.
+**Pick from window** uses the tutorial picker with the control help catalog.
+Workspace buttons, tabs and scrolling stay available. Picking adds each control
+once by workspace, title and ID. **Done** or Esc restores the draft. Manual
+feature search and input names remain available.
 The diagnostics tab starts empty. The in-memory session log stores the last
 30 events. In the application-local data directory, `diagnostics/engine.log`
 holds the last unexpected engine exit and `diagnostics/desktop.log` holds
@@ -115,6 +119,14 @@ name sits in Evolve's action row, elided in the middle with the full path in
 its tooltip and accessible description. A switch sends no model command. Opening a `.fe` from any workspace loads one engine model and
 selects its source in Editor and Design. Existing Editor buffers keep their
 edits. Unsaved Design work stays open until saved or explicitly discarded.
+
+Closing an edited tab, replacing a Design or closing a changed Evolve model
+offers Save, Discard and Cancel. Exit checks each document, including tutorial
+drafts. Save writes the corresponding document or asks for a surface snapshot
+and waits for the engine to finish writing it. History snapshots and automatic
+checkpoints do not dismiss the Evolve prompt. Cancelling a save or a failed
+write keeps the work open.
+
 In Evolve the right-hand docks are chosen from a labelled panel
 rail (`gui/workspacechrome.*`): Inspector, Evolution, Mesh and Selection,
 then Model, Display, Advanced Analysis, Files and Checkpoints in their own
@@ -1163,7 +1175,10 @@ the list of what a restore does not put back.
   ready boundary sets a baseline. After changes the window keeps up to the
   configured count of its own verified autosaves. Rotation also keeps the
   newest ten autosaves and ten recovery records across inactive owners (or the configured count if
-  higher). Labelled checkpoints and other live windows are excluded.
+  higher). Labelled checkpoints and other live windows are excluded. The
+  dump holds the engine; its hash is calculated in another thread afterwards.
+  The interval counts from the end of a save and grows with its cost and with
+  failures (`Shell::autosaveWait`).
 - **Crash restart** requires an explicit choice. Each window locks a private
   recovery record in the shared store and removes it on clean shutdown.
   Suggestions match the engine, generation and model in the interrupted
@@ -1267,6 +1282,14 @@ which is part of the `qtbase` archive. **Licence:** QScintilla is GPL-3.0, so
 `evolver-gui.exe`, which links it statically, is distributed as a combined
 work under the GNU General Public License version 3
 (`packaging/windows/NOTICES.txt`, `QScintilla-LICENSE.txt`).
+
+## Workspace transitions (D-252)
+
+In Full motion, each painted frame of the workspace fade drives the
+highlight in the bar. The overlay blends two snapshots for 200 ms.
+A second click continues from the visible blend. Run `--verify-motion DIR`
+to check the highlight against painted frames in all six directions,
+rapid clicks and the OpenGL viewport capture.
 
 ## Button roles (D-253)
 
@@ -2036,7 +2059,9 @@ frame are reconfirmed by the engine as usual. The gate is
 ## VP3 visual styles and mesh display
 
 Display > Local presentation controls affect this window only. Studio uses
-per-pixel hemisphere, key and fill lighting with a vertical background gradient;
+per-pixel hemisphere, key and fill lighting with a vertical background gradient,
+and fades edges of facets only a few pixels wide (D-300). Meshes over about
+559,000 facets are simplified to fit, with real facets where the view rests (D-301);
 Legacy keeps the phase-17 headlight and flat background. Engine fills visible
 facets and follows the published edge rules. Shaded hides regular edges, Shaded with edges and
 Wireframe show all non-CLEAR edges, and Hidden line uses unlit background fills to
@@ -2051,7 +2076,7 @@ use published identities and transform indices. Shrink (0?0.3) moves tessellated
 triangles toward their shared source facet centre. Orientation tint shows front
 and back winding; turning it off restores engine colours. X-ray draws fills at
 alpha 0.3, sorting at rest and after a drag. Ground grid is available for space
-dimension 3 and reports its display spacing. These settings neither change the
+dimension 3. The Display panel shows its spacing. These settings neither change the
 model nor enter History; engine display commands still use the shared dispatcher.
 
 ## VP4 Section plane
@@ -2306,17 +2331,23 @@ circular Tube. See the [Place fluid guide](user-guide.html#place-fluid).
 ## Constraint surfaces
 
 For `fe/vanetank.fe`, use **View > Constraint surfaces...** or the **Constraint
-surfaces** layers button in the bottom 3D viewport tray, enable
-**Show constraint surfaces**, then **Fit surface and constraints**. The
-engine samples the tank wall and both vanes; the default clipping constraint
-is the tank's one-sided constraint 1. The initial cube is the bubble seed.
+surfaces** layers button in the bottom 3D viewport tray. A model shows its
+constraints when it loads (D-299); **Preferences > Viewport > Show constraint
+surfaces** turns that off from the next engine start, and **Show constraint
+surfaces** in the panel hides them for this model. The
+engine samples the tank wall and both vanes. **Automatic** clipping cuts the
+surfaces at every one-sided constraint that the whole mesh satisfies; choose
+one constraint or None instead if that hides a part you want. The initial cube is the bubble seed.
 Run the model's `gomesh` preparation in the console to evolve that seed.
 
 Each constraint has independent visibility. Opacity, translucent fill,
 wireframe, the sampling box and constraint-contact highlighting help inspect
 the bubble inside the tank. These appearance controls are local. Use the
 existing Section controls to cut the picture. Refresh after changing formulas
-or selecting different surfaces/clipping. Scalar parameter edits invalidate
+or changing the resolution or the sampling box; a new clip choice or a newly
+ticked constraint samples by itself. Constraints that share one surface are
+drawn once and marked "same surface as". A constraint whose formula reads mesh
+elements has no surface and is marked "cannot be drawn". Scalar parameter edits invalidate
 the cache; evolution reuses samples. Use manual bounds if automatic bounds
 miss a wall. Oversized previews retry at a lower resolution to keep every
 surface complete. If the minimum resolution still exceeds the limit, no
@@ -2328,9 +2359,7 @@ strips and dome caps are clipped to the tank. Quadrant locks and opening
 limits remain available individually but start unchecked. Their independent
 zero sets describe auxiliary planes, not the finite vanes. The purple tank
 outline is ordinary model geometry and remains visible with preview off.
-The selected tank surface is the guard itself: clipping its duplicate
-`tankout` against that same guard would amplify root-rounding noise into
-holes. Constraint fills also omit the model fill's depth bias. Reload
+Constraint fills also omit the model fill's depth bias. Reload
 synchronizes Show with the new model.
 The optional `gui_constraint_patches real[N][7]` array (N from 1 to 1024,
 D-222) gives each patch's constraint number plus one and six bounds;
@@ -3023,7 +3052,28 @@ private route settings and a native off-desktop window with the real engine.
 FLUID > Acceleration (Task42) groups uniform/orbital field models, SI orbit,
 orientation, vehicle CM, coefficient and tidal controls. Readouts are advisory
 radial references; energy declarations come from the generated cache. Field
-arrows are a display-only direction schematic. --verify-acceleration-ui DIR
+arrows are display-only. View > Acceleration field (Ctrl+Shift+G) opens
+the same nonmodal section inspector in Design and Evolve. The map samples
+the active geometry bounds, including space outside the tank. The model
+wireframe shows intersections with the selected plane. Dense intersections
+are sampled. Design reads the current document, while Evolve refreshes on
+published engine state and geometry changes. Generated loads are the signed
+uniform and orbital contributions for the selected fluid in engine coordinates.
+The built-in gravity view uses the published gravity flag and constant.
+Spin and arbitrary user-defined potentials are outside these three modes.
+The Evolve toolbar shares the View action and uses the gravity icon.
+Save, Preview and Apply commit the focused Design line edit through its
+existing handler and flush pending Datafile text before taking the snapshot.
+The V25 hand reference in fe/vanetank-zero-thickness.fe maps settling
+direction to negative AX/AY/AZ (D-186). Original lines stay user-owned.
+The managed read block sets BO and direction, while the managed header
+adds the orbital energy for a closed gas surface. With SI inputs the
+reference load scale is (rho_liquid - rho_gas) L² / sigma, with L one
+selected length unit in meters. The gas gradient multiplier is minus
+that scale times L omega². Dimensionless mode uses direct BO and a
+unit reference load scale. Evolve reads the published coefficients.
+Source-only files retain other nondefault form settings as metadata.
+--verify-acceleration-ui DIR
 sets every model through controls and applies each in the real engine.
 
 Steady spin (SE-FIT D3) is in gui/fluid/spin.{h,cpp} and spinpanel.{h,cpp}. Units:

@@ -128,6 +128,9 @@ QList<Spec> build()
     s=window("viewport/shrink",Type::Real,0.0,"Element shrink",
              "Shrink each facet toward its centre to see the mesh.","box","explode");
     s.minimum=0;s.maximum=0.3;s.step=0.05;s.hoverPreview=false;list<<s;
+    list<<app("viewport/constraintSurfaces","viewport",Type::Bool,true,"Show constraint surfaces",
+              "Draw a model's constraints, such as tank walls, when it loads. A change applies when the engine next starts.",
+              "ev-wall",{QStringLiteral("Display panel › Constraint surfaces")},"constraints walls tank vanes surfaces default");
     list<<app("viewport/remember","viewport",Type::Bool,true,"Remember view style",
               "New windows start with the last visual style, lighting and flags.","pin",
               {display});

@@ -1,0 +1,1 @@
+viewport 69, selection 101, display 83, camera-commands 180, visual-styles 235 passed twice. Grid screenshot confirmed. Both comparisons rejected (inputs changed during validation). Runs b40d790171cb42db9e9e5cf69c80a30d and 6e35eeca0dac4b4d83de8806ae8016cd.

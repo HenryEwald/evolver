@@ -1,7 +1,11 @@
 #include "github.h"
 #include "help/controlhelp.h"
 #include "reportlog.h"
+#include "learn/picker.h"
+#include "shell.h"
 
+#include <QCheckBox>
+#include <QListWidget>
 #include <QApplication>
 #include <QClipboard>
 #include <QComboBox>
@@ -20,8 +24,99 @@
 #include <QVBoxLayout>
 
 namespace GitHub {
+namespace {
+QString controlName(const Help::Entry &entry)
+{
+    return entry.workspace+" / "+entry.title+" ("+entry.id+")";
+}
+
+// Keep the draft intact while its window modality is suspended. Only catalog
+// metadata may enter the public draft, never a widget's text or current value.
+class FieldPicker final : public QDialog
+{
+public:
+    FieldPicker(Shell *shell,QListWidget *fields)
+        : QDialog(shell,Qt::Tool), fields(fields)
+    {
+        setObjectName("reportPicker");
+        Learn::Picker::Host host;
+        host.window=shell;
+        host.help=shell->controlHelp;
+        host.reportBar=this;
+        picker=new Learn::Picker(host,this);
+        setWindowTitle("Pick fields for report");
+        auto layout=new QVBoxLayout(this);
+        auto row=new QHBoxLayout;
+        picking=new QCheckBox("Pick fields");
+        picking->setChecked(true);
+        picking->setObjectName("pickingFields");
+        row->addWidget(picking);
+        row->addStretch();
+        auto done=new QPushButton("Done");
+        done->setObjectName("finishPicking");
+        row->addWidget(done);
+        layout->addLayout(row);
+        status=new QLabel;
+        status->setTextFormat(Qt::PlainText);
+        status->setWordWrap(true);
+        status->setMinimumWidth(300);
+        layout->addWidget(status);
+        connect(done,&QPushButton::clicked,this,&QDialog::accept);
+        connect(picking,&QCheckBox::toggled,this,[this](bool enabled) {
+            if(enabled) {
+                instructions();
+                start();
+            }
+            else {
+                picker->cancel();
+                status->setText("Navigate normally. Check Pick fields to resume.");
+            }
+        });
+        connect(this,&QDialog::finished,this,[this] { picker->cancel(); });
+        instructions();
+    }
+
+    void start()
+    {
+        picker->start([this](const Learn::Picked &pick) {
+            if(!isVisible() || !picking->isChecked()) return;
+            if(pick.target.isEmpty()) {
+                accept();
+                return;
+            }
+            if(const auto entry=Help::find(pick.target)) {
+                const auto name=controlName(*entry);
+                const auto matches=fields->findItems(name,Qt::MatchExactly);
+                if(matches.isEmpty()) fields->addItem(name);
+                fields->setCurrentRow(matches.isEmpty()?fields->count()-1:fields->row(matches.first()));
+                status->setText(QString("%1 selected. %2 %3").arg(fields->count())
+                    .arg(matches.isEmpty()?"Added":"Already selected",entry->title));
+            }
+            start();
+        });
+    }
+
+private:
+    void instructions()
+    {
+        status->setText("Click highlighted controls to add them. Switch tabs or scroll to find more. "
+                        "Uncheck Pick fields to use other controls. Esc returns to the draft.");
+    }
+
+    Learn::Picker *picker;
+    QListWidget *fields;
+    QCheckBox *picking;
+    QLabel *status;
+};
+}
+
 void report(QWidget *window,const QString &summary,const QString &description,const QString &target)
 {
+    if(auto picker=window->findChild<QDialog *>("reportPicker");picker && picker->isVisible() && target.isEmpty()) {
+        picker->raise();
+        picker->activateWindow();
+        return;
+    }
     auto dialog=new QDialog(window);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setObjectName("githubReport");
@@ -50,7 +145,7 @@ void report(QWidget *window,const QString &summary,const QString &description,co
     feature->lineEdit()->setPlaceholderText("Search by name, workspace or control ID");
     feature->addItem("");
     for(const auto &entry:Help::catalog())
-        feature->addItem(entry.workspace+" / "+entry.title+" ("+entry.id+")",entry.id);
+        feature->addItem(controlName(entry),entry.id);
     feature->completer()->setFilterMode(Qt::MatchContains);
     feature->completer()->setCaseSensitivity(Qt::CaseInsensitive);
     form->addRow("Feature",feature);
@@ -59,7 +154,45 @@ void report(QWidget *window,const QString &summary,const QString &description,co
     field->setEditable(true);
     field->setInsertPolicy(QComboBox::NoInsert);
     field->lineEdit()->setPlaceholderText("Select an input or type the field name");
-    form->addRow("Field",field);
+    auto fieldRow=new QHBoxLayout;
+    fieldRow->addWidget(field,1);
+    auto pick=new QPushButton("Pick from window...");
+    pick->setObjectName("pickReportFields");
+    pick->setAutoDefault(false);
+    fieldRow->addWidget(pick);
+    form->addRow("Field",fieldRow);
+    auto selected=new QWidget;
+    auto selectedRow=new QHBoxLayout(selected);
+    selectedRow->setContentsMargins(0,0,0,0);
+    auto fields=new QListWidget;
+    fields->setObjectName("pickedFields");
+    fields->setMaximumHeight(fields->fontMetrics().height()*5);
+    selectedRow->addWidget(fields);
+    auto remove=new QPushButton("Remove");
+    remove->setObjectName("removeReportField");
+    remove->setAutoDefault(false);
+    selectedRow->addWidget(remove);
+    form->addRow("Picked fields",selected);
+    form->setRowVisible(selected,false);
+    QObject::connect(remove,&QPushButton::clicked,dialog,[=] {
+        delete fields->takeItem(fields->currentRow());
+    });
+    auto shell=dynamic_cast<Shell *>(window);
+    pick->setEnabled(shell && shell->controlHelp);
+    QObject::connect(pick,&QPushButton::clicked,dialog,[=] {
+        auto picker=new FieldPicker(shell,fields);
+        QObject::connect(picker,&QDialog::finished,dialog,[=] {
+            picker->deleteLater();
+            dialog->open();
+            dialog->raise();
+            dialog->activateWindow();
+        });
+        dialog->hide();
+        picker->adjustSize();
+        picker->move(shell->mapToGlobal(QPoint(shell->width()-picker->width()-32,64)));
+        picker->show();
+        picker->start();
+    });
     QObject::connect(feature,&QComboBox::currentTextChanged,dialog,[=](const QString &name) {
         field->clear();
         field->addItem("");
@@ -119,6 +252,7 @@ void report(QWidget *window,const QString &summary,const QString &description,co
         QStringList lines;
         if(!feature->currentText().trimmed().isEmpty()) lines<<"Feature: "+feature->currentText().trimmed();
         if(!field->currentText().trimmed().isEmpty()) lines<<"Field: "+field->currentText().trimmed();
+        for(int i=0;i<fields->count();++i) lines<<"Field: "+fields->item(i)->text();
         if(frequency->currentIndex()) lines<<"Frequency: "+frequency->currentText();
         lines<<details->toPlainText().trimmed();
         const auto log=extra->toPlainText().trimmed();
@@ -135,6 +269,12 @@ void report(QWidget *window,const QString &summary,const QString &description,co
                  "Your summary, report and desktop version will appear in the browser URL.");
         send->setEnabled(!tooLong && !title->text().trimmed().isEmpty() && !details->toPlainText().trimmed().isEmpty());
     };
+    auto updateFields=[=] {
+        form->setRowVisible(selected,fields->count()>0);
+        validate();
+    };
+    QObject::connect(fields->model(),&QAbstractItemModel::rowsInserted,dialog,updateFields);
+    QObject::connect(fields->model(),&QAbstractItemModel::rowsRemoved,dialog,updateFields);
     QObject::connect(title,&QLineEdit::textChanged,dialog,validate);
     for(auto edit:{details,extra}) QObject::connect(edit,&QPlainTextEdit::textChanged,dialog,validate);
     for(auto box:{feature,field,frequency}) QObject::connect(box,&QComboBox::currentTextChanged,dialog,validate);
@@ -154,7 +294,7 @@ void report(QWidget *window,const QString &summary,const QString &description,co
         else dialog->accept();
     });
     validate();
-    dialog->resize(560,490);
+    dialog->resize(600,560);
     dialog->open();
 }
 }

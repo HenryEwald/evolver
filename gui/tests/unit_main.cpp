@@ -3,6 +3,10 @@
 #include <QApplication>
 #include <QFile>
 #include <QThread>
+#ifdef Q_OS_WIN
+#define NOMINMAX
+#include <windows.h>
+#endif
 
 std::vector<std::pair<QString, UnitSuite>> &unitSuites()
 {
@@ -12,6 +16,11 @@ std::vector<std::pair<QString, UnitSuite>> &unitSuites()
 
 int main(int argc, char **argv)
 {
+#ifdef Q_OS_WIN
+    // mcpPoolLaunchFailure starts a file that is no program. Under ctest,
+    // Windows would show a dialog for it and stop the run until it is closed.
+    SetErrorMode(GetErrorMode() | SEM_FAILCRITICALERRORS);
+#endif
     // D-259 Task 12: a stand-in for evolver-cadimport (exit code, delay and
     // stderr from the environment) for the ImportJob helper tests.
     if (argc > 1 && QByteArray(argv[1]) == "--stub-cadimport") {

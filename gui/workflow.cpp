@@ -10,6 +10,7 @@
 #include "learn/recordstage.h"
 #include "learn/share.h"
 #include "shell.h"
+#include "saveprompt.h"
 #include "commandhistory.h"
 #include "modelhistory.h"
 #include "console/transcriptview.h"
@@ -607,6 +608,19 @@ bool Shell::dispatchInput(const QString &command,const QString &origin,CommandHi
     if(modelHistory && modelHistory->locked() && engine->inputContext().isEmpty()) {
         notify("Wait for model history to finish or press Stop.",4000);
         return false;
+    }
+    if(main && !exitPending && !restorePending && pendingWorkspace.isEmpty() && origin!="Restore state") {
+        static const QRegularExpression replaces(R"(^(?:(?:quit|exit|bye|q|x)\s*;?|load\s+.+)$)",
+                                                QRegularExpression::CaseInsensitiveOption);
+        const auto text=command.trimmed();
+        if(replaces.match(text).hasMatch() &&
+           !(text.size()==1 && engine->stateValues.value("redefined_letters").toArray().contains(text))) {
+            const auto generation=engine->stateGeneration;
+            const bool attached=origin.startsWith("Agent (") && agentCommandFinished;
+            if(!SavePrompt::surface(*this) || (attached && !agentCommandFinished) || !currentEngineSession(live.session) ||
+               generation!=engine->stateGeneration || !engine->ready || !engine->inputContext().isEmpty())
+                return false;
+        }
     }
     if(agentDraining) {
         transcript->appendPlainText("["+origin+" not sent: waiting for the agent command's output drain]");

@@ -83,6 +83,7 @@ public:
     bool saveAs(int index,const QString &path,QString *why=nullptr);
     bool saveAll(QString *why=nullptr);
     bool closeDocument(int index);              // asks about unsaved changes
+    bool confirmClose(int index);
     bool confirmCloseAll();                     // false: the user cancelled
     QStringList unsavedNames() const;
     int documentCount() const { return int(docs.size()); }

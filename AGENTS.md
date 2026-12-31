@@ -122,7 +122,8 @@ cmake -P scripts/smoke.cmake
 - For changes to `dump.c` or number printing, run
   `py -3 scripts/dump-check.py <evolver> --objects <evolver.dir> --cc <gcc>`.
   `evolver.dir` is that build's CMake object folder; it enables the failed
-  write, flush, close and rename checks.
+  write, flush, close and rename checks. Then compare the text with an older
+  build: `py -3 scripts/dump-compare.py <old evolver> <new evolver>`.
 - For changes to settings, toggles or `reset_web()`, run
   `py -3 scripts/settings-check.py <evolver>` (dump, reload and next model, seconds).
 - For changes to `exprint.c` or operator precedence in `command.yac`, run

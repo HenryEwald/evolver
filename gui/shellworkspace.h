@@ -53,6 +53,6 @@ private:
     bool running=false,querying=false,numericalQuery=false,registered=false,loading=false,cancelPending=false;
     std::function<void(Mcp::CommandOutcome)> commandDone;
     std::function<void(QJsonObject,QString)> queryDone;
-    void finished(const QString &);
+    void finished(const QString &outcome,const QString &why={});
     void finishQuery(QJsonObject,const QString &);
 };

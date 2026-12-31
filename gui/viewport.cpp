@@ -1,3 +1,4 @@
+#include "fluid/accelerationpanel.h"
 #include "viewport.h"
 #include "fluid/limitsearchpanel.h"
 #include "appsettings.h"
@@ -179,7 +180,18 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
     }
     notice = camerastate;
     if (scene.facets.isEmpty() && scene.edges.isEmpty() && !emptyModelNote.isEmpty()) notice += "\n" + emptyModelNote;
-    if (scene.truncated) notice += " (snapshot truncated at the protocol ceiling)";
+    if (scene.truncated)
+        notice += QString("\nIncomplete picture: the mesh is over the display limit, so only %L1 facets are drawn. "
+                          "The engine still holds the whole surface.").arg(scene.facets.size());
+    else if (scene.simplified) {
+        const bool lines=scene.facets.isEmpty();
+        const QString many=lines?"edges":"facets";
+        notice += scene.regionExact
+            ? QString("\nEvery %1 is drawn where you are looking. The rest is simplified.").arg(lines?"edge":"facet")
+            : QString("\nSimplified picture: %L1 %3 stand for %L2. Zoom in to see the real %3.")
+                .arg(lines?scene.edges.size():scene.facets.size())
+                .arg(lines?scene.sourceEdges:scene.sourceFacets).arg(many);
+    }
     if (scene.dropped) notice += QString(" (%1 primitive(s) dropped as non-finite)").arg(scene.dropped);
     notice = notice.trimmed();
     updateSketchScale();
@@ -337,6 +349,7 @@ void Viewport::paintGL()
         ++frames;
     }
     QPainter painter(this);
+    Fluid::paintField(this,painter);
     if(cameraMode==CameraMode::Local&&exportPreview.triangles.isEmpty()){paintDesignOrigin(painter);paintDesignSketches(painter);if(designOverlay)designOverlay(painter);paintDesignGizmo(painter);paintSketch(painter);paintCommandHandles(painter);}
     else if(!exportPreview.triangles.isEmpty())paintExportPreviewChip(painter);
     else if(sectionEnabled)paintSection(painter);
@@ -382,9 +395,6 @@ void Viewport::paintGL()
         if(presentation.edgeClasses)for(auto i=sceneRenderer.classCounts.cbegin();i!=sceneRenderer.classCounts.cend();++i)
             legend(RenderRules::edgeClassColor(i.key(),tokens),RenderRules::edgeClassName(i.key()));
         if(presentation.orientationTint) {legend(tokens.frontTint,"front orientation");legend(tokens.backTint,"back orientation");}
-        if(sceneRenderer.gridStep>0 && presentation.grid && cameraMode==CameraMode::Engine) {
-            painter.setPen(tokens.text);painter.drawText(16,80,QString("Grid spacing: %1 (display only)").arg(sceneRenderer.gridStep,0,'g',12));
-        }
         if(presentation.perspective) {
             painter.setPen(tokens.text);painter.drawText(rect().adjusted(16,16,-16,-16),Qt::AlignBottom|Qt::AlignRight,"Perspective - display only");
         }

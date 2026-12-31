@@ -201,6 +201,7 @@ bool Picker::tail(QEvent *event)
 bool Picker::eventFilter(QObject *object, QEvent *event)
 {
     if (forwarding_ || !object->isWidgetType()) return false;
+    if (host_.reportBar && static_cast<QWidget *>(object)->window() == host_.reportBar) return false;
     if (!active_) return tail(event);
     auto w = static_cast<QWidget *>(object);
     switch (event->type()) {
@@ -250,7 +251,7 @@ bool Picker::eventFilter(QObject *object, QEvent *event)
     case QEvent::Wheel: {
         auto wheel = static_cast<QWheelEvent *>(event);
         event->accept();   // or each parent would get it as well
-        if (wheel->modifiers() & Qt::ControlModifier) {
+        if (host_.reportBar || (wheel->modifiers() & Qt::ControlModifier)) {
             scroll(wheel);
             return true;
         }
@@ -299,7 +300,7 @@ bool Picker::passes(QWidget *receiver, const QPoint &global, bool ctrl) const
         auto action = bar->actionAt(bar->mapFromGlobal(global));
         return action && action->menu();
     }
-    if (ctrl)
+    if (ctrl || host_.reportBar)
         for (QWidget *p = hit_; p; p = p->isWindow() ? nullptr : p->parentWidget())
             if (qobject_cast<QTabBar *>(p) || qobject_cast<QScrollBar *>(p) || p->objectName() == "workspaceBar") return true;
     return false;
@@ -378,6 +379,16 @@ void Picker::add(const QString &target, const QString &name, QWidget *window, co
 void Picker::collect(QWidget *hit, const QPoint &global)
 {
     if (auto menu = qobject_cast<QMenu *>(hit)) return collectMenu(menu, menu->actionAt(menu->mapFromGlobal(global)));
+    if (host_.reportBar) {
+        // Navigation clicks pass through, so do not promise a selection.
+        if (passes(hit, global, false)) return;
+        for (QWidget *w = whole(hit); w; w = w->isWindow() ? nullptr : w->parentWidget()) {
+            if (auto entry = host_.help->entryFor(w, false))
+                add(entry->id, entry->title, w->window(), onScreen(w));
+            else if (chain_.isEmpty() && isControl(w)) unnamed_ = true;
+        }
+        return;
+    }
     addOwnPlace(hit, global);
     for (QWidget *w = whole(hit); w; w = w->parentWidget()) {
         if (const QString target = targetOf(w); !target.isEmpty()) add(target, controlLabel(target), w->window(), onScreen(w));
@@ -402,14 +413,21 @@ void Picker::collectMenu(QMenu *menu, QAction *action)
 {
     for (int depth = 0; menu && depth < 10; ++depth) {
         if (action && !action->isSeparator()) {
-            const QString target = targetOf(action);
             const QRect r = menu->actionGeometry(action);
+            if (host_.reportBar) {
+                if (auto entry = host_.help->entryForAction(action))
+                    add(entry->id, entry->title, menu, QRect(menu->mapToGlobal(r.topLeft()), r.size()));
+                else unnamed_ = true;
+                return;
+            }
+            const QString target = targetOf(action);
             if (!target.isEmpty()) add(target, controlLabel(target), menu, QRect(menu->mapToGlobal(r.topLeft()), r.size()));
             else if (depth == 0) unnamed_ = true;
         }
         action = menu->menuAction();
         menu = parentMenu(menu);
     }
+    if (host_.reportBar) return;
     for (QWidget *w = opener_; w; w = w->isWindow() ? nullptr : w->parentWidget())
         if (const QString target = targetOf(w); !target.isEmpty()) add(target, controlLabel(target), w->window(), onScreen(w));
 }
@@ -541,7 +559,8 @@ void Picker::show()
     label->setText(text);
     label->adjustSize();
     auto screen = QGuiApplication::screenAt(at_);
-    const QRect area = screen ? screen->availableGeometry() : host_.window->screen()->availableGeometry();
+    const QRect area = screen ? screen->availableGeometry() : host_.reportBar ? host_.window->frameGeometry()
+                                                                                 : host_.window->screen()->availableGeometry();
     QPoint pos = at_ + QPoint(16, 20);
     if (pos.x() + label->width() > area.right()) pos.setX(at_.x() - 16 - label->width());
     if (pos.y() + label->height() > area.bottom()) pos.setY(at_.y() - 12 - label->height());

@@ -972,6 +972,18 @@ void dump (void );
 void do_dump (char *);
 void dump_unwind (void);
 char *exact_real (REAL);
+
+/* in dumptext.c */
+void dumptext_init (void);
+void dumptext_room (struct dumptext *,size_t);
+void dumptext_line_ends (struct dumptext *);
+void put_text (struct dumptext *,char *);
+void put (struct dumptext *,char *,...);
+void put_id (struct dumptext *,element_id,int,int);
+void put_real (struct dumptext *,REAL,int);
+void put_short_real (struct dumptext *,double);
+int real_text (char *,REAL);
+
 REAL eval (struct expnode *,REAL *,element_id,struct eval_frame*);
 
 /* in meshcache.c */
@@ -1058,6 +1070,8 @@ void thread_add_gradients(void);
 #ifdef THREADS
 void force_bands_ready(void);
 void thread_vertex_loop(void);
+void thread_dump_text(void);
+int threads_for_text(int);
 void thread_band_loop(void);
 void products_ready(void);
 void save_product(struct thread_data *,int,int,REAL);

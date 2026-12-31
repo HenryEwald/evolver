@@ -7,6 +7,7 @@ unfamiliar subsystem. The main routes are:
 | --- | --- |
 | Startup, CLI, command loop | `tmain.c`, `command.c` |
 | Datafile loading and saving | `lexinit.c`, `lexinit2.c`, `dump.c` |
+| Fast number text and threaded pieces for `dump` | `dumptext.c` |
 | Language syntax and keywords | `command.yac`, `datafile.lex`, `yexparse.c` |
 | Expression execution and derivatives | `evaltree.c`, `evalmore.c`, `eval_all.c`, `eval_sec.c`, `exprint.c` |
 | Compiled formulas | `evalfast.c`, `evalfast.h` |
@@ -35,6 +36,8 @@ Environment variables, read by the CLI and the engine. Use them to find which la
 | `EVOLVER_HESS_REUSE` | `off`, `on`, `check` | Reuse of Hessian blocks, pattern and elimination order |
 | `EVOLVER_THREAD_LIMIT` | `0` | Threads on any surface, however small |
 | `EVOLVER_LEGACY_ORDER` | `1` | Order of sums of one thread as before the runs |
+| `EVOLVER_CONSTRAINT_PREVIEW` | `auto` | Engine build only: constraint surfaces show until the user or the file hides them (D-299); the GUI sets it for its own engine |
+| `EVOLVER_GEOMETRY_MIB` | `17` to `128` | Engine build only: snapshot ceiling in MiB instead of 16 (D-300), over which `geomsnap.c` merges vertices (D-301); the GUI sets 128 for its own engine |
 | `EVOLVER_PERF` | a file | Appends the time per engine phase at exit; leave unset when timing with `bench.ps1` |
 
 `check` modes are slow and report a difference as an error. The CMake option `EVOLVER_LTO` is under Invariants.

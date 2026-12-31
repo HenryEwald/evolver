@@ -309,6 +309,12 @@ collect this state.
 
 ### Working directory, added in card 21ae (D-103)
 
+For loaded models, optional v1 fields `values.gravity_enabled` (boolean,
+`web.gravflag`) and `values.gravity_constant` (decimal string,
+`web.grav_const`) describe built-in gravity. A disabled constant can be
+nonzero. Absence means unknown. Generated fluid potentials continue to
+publish their own parameters separately.
+
 `values.working_directory` is the engine's own current directory: where a
 relative name in `read`, `load`, `dump` and the other file commands resolves
 before EVOLVERPATH is searched, and what `chdir` changes. No engine command
@@ -570,13 +576,39 @@ Binary kind-2 payload begins with **32 bytes**: u64 sequence, u64 generation,
 u64 snapshot ID, u32 zero-based chunk index, u32 chunk count, all big-endian,
 then **1..65,536 bytes** of opaque snapshot data. The session is the authenticated
 connection; revisions/encoding are pinned by `geometry_begin`. At most **256
-chunks / 16 MiB** in one snapshot. Count, total bytes, generation, IDs, order and
+chunks / 16 MiB** in one snapshot, unless the client raised the ceiling (D-300, below). Count, total bytes, generation, IDs, order and
 begin/end revisions must match. Reject duplicate/missing/out-of-order/overflow
 chunks. Allow diagnostics and control events between chunks. Publish only on
 valid end after exact total bytes and chunk count. Invalidation, recovery,
 timeout and disconnect discard pending snapshots and stale editable selections.
 One pending snapshot plus one visible snapshot is allowed; account for the
 16 MiB join copy (maximum 48 MiB geometry storage in the Python fixture).
+
+**Larger snapshots (D-300).** A client that starts the engine with
+`EVOLVER_GEOMETRY_MIB=n`, n from 17 to 128, accepts snapshots of up to n MiB in
+16 n chunks. Chunk size, ordering, deadlines and every other rule are unchanged.
+Without the variable, or with any other value, the 16 MiB ceiling holds.
+
+**Simplified snapshots (D-301, additive v1).** With a raised ceiling, a surface
+that does not fit is sent whole from fewer vertices instead of being cut short.
+`manifest.simplified` is present only then, with header flag `0x20`:
+
+- `source_facet_count`, `source_edge_count` (count strings): what the engine
+  drew before merging.
+- `region`: up to six rows `[a,b,c,d]` of REAL strings, the half spaces
+  `a.x <= d` in model display space that got the detail; empty is the whole model.
+- `region_exact` (boolean): no vertex inside the region was merged.
+
+A merged facet carries the ID, colour and normal of one source facet and the
+positions and IDs of real vertices. Edges carry source edge IDs, but their ends
+may be other vertices.
+
+`query_state` accepts `geometry_region: {"planes": [[a,b,c,d], ...]}` in the same
+form; no rows means the whole model. The engine answers with the state snapshot,
+then a new geometry transaction with the same `state_revision` and the next
+`geometry_revision`. The region holds for later snapshots until it is replaced
+or a new model loads. A malformed region is refused non-fatally with
+`query_state_geometry_region_unsupported`.
 
 `opaque-v1` is **fixture-only**, never a renderer geometry capability. The named
 primitive encoding is `evolver-primitives-v2`, revised in phase 17 from the
@@ -623,7 +655,7 @@ Every number the GUI displays or edits comes from the phase-07 state route
 (D-025) instead, where REALs are round-trippable decimal strings. A primitive
 with a non-finite coordinate is dropped and counted in
 `manifest.dropped_nonfinite`, so a published coordinate is always finite.
-`manifest.truncated` is set if the snapshot stopped at the 16 MiB ceiling.
+`manifest.truncated` is set if the snapshot stopped at the ceiling (16 MiB, or the D-300 value).
 
 **Identity.** Every primitive carries the packed, oriented source element ID it
 came from, the packed vertex ID of each corner, and the zero-based index of the
@@ -658,7 +690,7 @@ facet record, 216 bytes
 ```
 
 Header `flags` are `0x1` truncated, `0x2` transform copies expanded, `0x4`
-torus wrapping or clipping applied, `0x8` clip view, `0x10` slice view; they
+torus wrapping or clipping applied, `0x8` clip view, `0x10` slice view, `0x20` simplified (D-301); they
 repeat what the manifest says so a reader holding only the bytes still knows.
 `space_dimension` is the model's `SDIM` and `coordinates_emitted` is
 `min(SDIM,3)`: a point record always holds three coordinates, the rest
@@ -741,6 +773,24 @@ matching row retains its whole sampled zero set. Patch values participate
 in cache invalidation. They are explicit authored display geometry, never
 inferred from numerical memberships or evaluated in the GUI. State queries
 do not sample or evaluate these domains. No new encoding or record layout.
+
+D-299 adds optional fields to `constraint_preview` and one clip value.
+Clip `-1` means automatic: every one-sided constraint that the whole mesh
+satisfies cuts the other surfaces. Each catalog entry has boolean `drawable`,
+false when the formula reads mesh elements and so has no surface. With the
+preview enabled, `automatic` says that the engine's default chose it,
+`requested_resolution` is the resolution before a fallback to fit the limits,
+`clipped_by` lists the constraints that cut the others, and `coincident`
+lists `{number, drawn_as}` for a constraint whose surface equals that of an
+earlier one; it is drawn once, tagged `drawn_as`. `selection` and `clip`
+then describe what was sampled even without configuration arrays.
+An engine started with `EVOLVER_CONSTRAINT_PREVIEW=auto` shows the preview
+when the arrays are absent, or present with enabled 0 and refresh serial 0
+(a layout that a file prepared). Enabled 0 with another serial hides it.
+Without the variable the preview stays off until asked for, as before.
+A formula error at a sample point counts as nonfinite there. The automatic
+box keeps closed surfaces whole and cuts open ones a little beyond the mesh;
+it is sampled again only when the mesh passes such a cut.
 
 ### Camera contract, frozen in phase 09
 

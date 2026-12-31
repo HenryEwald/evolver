@@ -9016,3 +9016,207 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-30 (Learn Task 70)
 - Triage: earlier full runs were cut off in this group, so it is not known when it began. The engine speed work of 2026-12-27 was not tested as a cause.
 - Status: Reproduced
+
+### FIX-632: A linear edge interpolates vertex attributes from the opposite end
+
+- Date: 2026-12-30
+- Build: main at 3badb752 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace `edge_scalar_integral` with `scalar_integrand: x*tracer` on a linear edge from (0,0,0) to (1,0,0). Assign the real vertex attribute `tracer` values 0 and 1 respectively. Use `INTEGRAL_ORDER_1D 3`.
+- Observed: At quadrature abscissa t the coordinate weights are (1-t,t). The order-one Lagrange table stores (t,1-t), which `interp_edge_attribute()` applies to the same tail and head in storage order. The formula therefore integrates `t*(1-t)` and gives `1/6`.
+- Expected: Interpolate coordinates and attributes at the same physical point. Here `tracer` should equal x, giving `1/3`. A constant tracer of 1 should still give `1/2`. Keep the separate quadratic ordering intact.
+- Evidence: src/method1.c:517-532, src/quantity.c:3200-3205,3314-3320,3720-3732, src/evaltree.c:2593-2597, src/storage.c:1681-1701, src/inline.h:192-208, src/model.c:993-1006,1853-1869,1937-1946,2040-2069
+- Workaround: For this coordinate-defined tracer use `x^2` directly.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-633: Negative edge orientation reverses the length gradient in `edge_general_integral`
+
+- Date: 2026-12-30
+- Build: main at 3badb752 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Trace the manual's `sqrt(x4^2 + x5^2 + x6^2)` on a linear edge from (0,0,0) to (1,0,0) with `orientation -1`. Isolate this method's contribution.
+- Observed: The integrand sees the negated tangent, so length stays 1 and the derivative with respect to the supplied tangent is (-1,0,0). The gradient assembly omits the orientation factor when differentiating that tangent. It gives tail and head x derivatives (+1,-1). Both Hessian implementations also omit the factor on mixed position and tangent terms.
+- Expected: The endpoint derivatives of length are (-1,+1) in either orientation. Apply the sign once per tangent derivative, including in the Lagrange callbacks. Check mixed terms with `x1*x4`, whose head x second derivative is -1 for this orientation.
+- Evidence: doc/quants.htm:532-550, src/lexinit.c:2703-2711, src/model.c:1002-1006, src/stringl.c:557-573,589-605,624-648,689-706,725-749
+- Workaround: Use `edge_length` for ordinary arclength.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-634: The `facet_general_hi_d_integral` Hessian callback returns a gradient for only the first control point
+
+- Date: 2026-12-30
+- Build: main at 3badb752 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Take a positive linear triangle O=(0,0,0,0), A=(1,0,0,0), B=(0,1,0,0) in that order. Compare the gradient and Hessian callbacks with `scalar_integrand: x5` (the 12 component).
+- Observed: The Hessian loop reuses the enclosing gradient loop's counter `n`. At each quadrature point it advances `n` to `ctrl_num` during the first gradient iteration. The remaining gradient rows stay zero after `zerohess()`. The dispatcher uses these rows for the Newton right-hand side and fixed quantity constraints.
+- Expected: Both callbacks should return the gradient of signed projected area. The derivatives with respect to A's first coordinate and B's second coordinate should each be `1/2`. All three gradients should sum to zero. Finish the gradient loop before assembling the Hessian.
+- Evidence: src/quantity.c:118-120,2550-2552,2623-2646,3791-3795, src/model.c:1055-1064, src/method3.c:1874-1894,1922-1942,1949-1953,1985-1989
+- Workaround: For this projection use `facet_2form_integral` with first component 1 and all others zero.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-635: The `facet_general_hi_d_integral` Hessian keeps the positive sign on a negatively oriented facet
+
+- Date: 2026-12-30
+- Build: main at 3badb752 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Use a linear 4D triangle with vertices O, a times the first unit vector and b times the second unit vector. Take `scalar_integrand: x5` and compare `orientation -1` with positive orientation at a=b=1.
+- Observed: The signed 12 component makes the negative-orientation value `-a*b/2`. The last two Hessian terms differentiate the unsigned component, yielding `+1/2` for the mixed a,b entry. The position and component cross terms also omit the sign. This affects matrix entries independently of the skipped gradient rows in FIX-634.
+- Expected: The mixed entry should be `-1/2` for negative orientation and `+1/2` for positive orientation. Include the sign on derivatives of one signed component. Terms differentiating two such factors retain their positive product.
+- Evidence: src/lexinit.c:3305-3312, src/model.c:1061-1064, src/method3.c:1832-1848,1914-1930,1945-1947,1956-1985
+- Workaround: Use `facet_2form_integral` for integrands linear in the oriented components.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-636: A 4D facet integral uses a component of the oriented area as a quadrature point index
+
+- Date: 2026-12-30
+- Build: main at 3badb752 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Take a linear 4D triangle (origin, first unit vector, second unit vector), `INTEGRAL_ORDER_2D 2` and vertex attribute `tracer` values (1,0,0). Trace `facet_general_hi_d_integral` with `scalar_integrand: tracer*x5`.
+- Observed: The method puts the point number in `z[10]` after four coordinates and six components. All three tree evaluators read `params[8]`, the 24 component, which is zero here. All points therefore use the first row's tracer value `2/3`, giving `1/3` after the triangle factor. A component outside the row range can also select an invalid row.
+- Expected: Pass the actual point number separately or agree on its offset without overwriting a component. The tracer samples should be `2/3, 1/6, 1/6`, giving `1/6`. A constant tracer of 1 should give `1/2`.
+- Evidence: src/method3.c:1837-1845,1874-1881,1922-1929, src/evaltree.c:2600-2603, src/eval_all.c:1341-1345, src/eval_sec.c:1406-1410, src/storage.c:1713-1750, src/model.c:1997-2004,2040-2069, src/variable.c:865-868
+- Workaround: On this triangle express the tracer as `1-x1-x2`.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-637: `facet_general_integral` accepts a fourth coordinate but drops its force
+
+- Date: 2026-12-30
+- Build: main at 3badb752 (source only)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Static inspection only. Take the positive linear triangle (origin, first unit vector, second unit vector) in 4D. Use `scalar_integrand: x4*x7`, where `x7` is the third component written by the cross product. Translate every vertex by h in coordinate four.
+- Observed: The initializer checks only the surface dimension. The scalar value changes by `h/2`, but the linear and quadratic gradient loops visit only coordinates 1 through 3. The fourth force stays zero. The normal also has only three initialized components despite the parser admitting four.
+- Expected: Each fourth-coordinate partial should be `1/6` if the formula is supported. Otherwise restrict this cross-product method to 3D at initialization and correct the manual's ambient dimension claim. Keep the documented 3D area example working.
+- Evidence: doc/quants.htm:1196-1214, src/quantity.c:115-117, src/lexinit2.c:1032-1035, src/matrix.c:592-597, src/method3.c:1434-1442,1452-1474,1495-1519,1553-1575, src/quantity.c:2245-2250
+- Workaround: For this projected integral use `facet_2form_integral` with first component `x4` and all others zero.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-638: A 5D facet gradient exceeds the derivative array before the evaluator checks its size
+
+- Date: 2026-12-30
+- Build: main at 3badb752 (source only)
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: Static inspection only. Trace a linear triangle with `SPACE_DIMENSION 5`, `facet_general_hi_d_integral` and `scalar_integrand: x6` through the tree gradient evaluator. Compare the request size in 4D.
+- Observed: The method asks for all five position and ten area-component partials even for this one-component expression. With default `MAXCOORD=6`, the tree evaluator clears 15 slots in a 12-slot derivative array before checking the count for error 7009. The second derivative evaluator checks the same bound before initialization. The 4D request fits with ten slots.
+- Expected: Validate the count before any derivative access. Either support the full component count or reject unsupported dimensions when the method is initialized. Preserve the valid 4D case.
+- Evidence: src/model.h:30-34,45-48, src/lexinit.c:705-724, src/lexinit2.c:1036-1039, src/method3.c:1807-1818,1874-1881,1922-1929, src/eval_all.c:180-206,1701-1714, src/eval_sec.c:66-77, src/evalfast.c:146,1076-1078
+- Workaround: For this linear projection use `facet_2form_integral` with ten components, only the first equal to 1.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-639: The volume example for `facet_vector_integral` names a nonexistent method
+
+- Date: 2026-12-30
+- Build: main at 3badb752 (source only)
+- Kind: wrong-doc
+- Class: documentation
+- Origin: existing
+- Tried: Static inspection only. Follow the `fvint` declaration in the HTML manual and text help through the method lookup in a fresh 3D model.
+- Observed: Both examples specify `method facet_vector_integrand`. Lookup compares the name with registered methods and reaches error 1559, `No method 'facet_vector_integrand' exists.` The entry also lists any ambient dimension although initialization requires 3D.
+- Expected: Use `facet_vector_integral` as the method name and retain `vector_integrand` as the component keyword. State the 3D restriction. Applied globally to an outward-oriented unit cube, the given field (0,0,z) should integrate to 1.
+- Evidence: doc/quants.htm:1122-1142, doc/evhelp.txt:4537-4550, src/lexinit2.c:1292-1302, src/quantity.c:104-108,587-596, src/method2.c:889-900
+- Workaround: Use `quantity fvint energy method facet_vector_integral global` with the listed components for the whole closed surface.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-640: `facet_2form_sq_integral` squares the facet integral after cancellation, contrary to the manual
+
+- Date: 2026-12-30
+- Build: main at 3badb752 (source only)
+- Kind: wrong-doc
+- Class: documentation
+- Origin: existing
+- Tried: Static inspection only. Compare the manual and text help with the value and gradient callbacks on the unit right triangle in the first two coordinates of 4D. Set `q1: x1-x2`, other components zero, and use degree-two quadrature.
+- Observed: Both descriptions place the square inside the integral. Both callbacks sum signed contributions over all points first and square the result once per facet. Symmetry cancels the example to zero before squaring. Integrating `(x1-x2)^2` over the same triangle gives `1/12`.
+- Expected: Specify the order of operations explicitly. To describe the current implementation, document a sum of squared facet integrals and show that a sign-changing field can cancel within a facet. Keep the gradient consistent with the chosen definition.
+- Evidence: doc/quants.htm:1168-1178, doc/evhelp.txt:4348-4354, src/method3.c:451-468,487-504,517-522, src/variable.c:865-868
+- Workaround: For the pointwise square on this planar example use `facet_scalar_integral` with `scalar_integrand: (x1-x2)^2`.
+- Session: Codex static review, 2026-12-30
+- Triage: unconfirmed
+- Status: Reported
+
+### FIX-641: evolve.constraintClip: a surface clipped by a constraint with the same formula breaks into slivers
+
+- Date: 2026-12-30
+- Build: main at 5d3f62a7
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Load fe/channel-ellipse.fe, tick constraints 1 and 2, set Clip other surfaces inside to Constraint 2 and sample.
+- Observed: The tube wall is drawn as ragged slivers. At resolution 32 constraint 1 has 252.8 of cut edge length.
+- Expected: A whole tube wall. Its two clean rims measure 12.56 in total.
+- Evidence: src/constraintvis.c; both constraints are the same ellipse, so rounding decided which cells passed the clip.
+- Workaround: Set the clip to None.
+- Session: Constraint surfaces, 2026-12-30
+- Status: fixed (D-299, validation/constraint-default/checks.txt)
+
+### FIX-642: viewport: a finely refined surface loses faces and turns black
+
+- Date: 2026-12-30
+- Build: main at 5d3f62a7
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Load fe/cube.fe and refine six times (98,304 facets) or seven times (393,216).
+- Observed: Facets after the first 69,905 were missing, and one-pixel edges covered the rest in black.
+- Expected: The whole surface, readable at any density.
+- Evidence: the snapshot stopped at 16 MiB with 240 bytes per facet; every edge was drawn opaque.
+- Workaround: Refine less, or hide edges in the Display panel.
+- Session: Dense mesh, 2026-12-30
+- Status: fixed (D-300, validation/dense-mesh/checks.txt)
+
+### FIX-643: dump: flushes the file after every token, so large dumps and autosaves lock the engine
+
+- Date: 2026-12-30
+- Build: main at 5d3f62a7
+- Kind: broken
+- Class: performance
+- Origin: existing
+- Tried: Autosave fe/mound.fe at 1,310,724 facets. Then time `dump` in scratch CLI builds with and without the flush.
+- Observed: The autosave dump took 91 s, and 13.5 min at 5,242,884 facets. At 81,924 facets `dump` took 18.8 s as is and 2.0 s without the flush, with the same bytes below the title line. Without the flush 5,242,884 facets took 31 s. History saved states use the same command.
+- Expected: Flush only console output; buffer the dump file.
+- Evidence: src/userio.c outstring(); src/dump.c vertex_dump, edge_dump, facet_dump
+- Workaround: Turn Autosave off in the Checkpoints panel on large meshes.
+- Session: Autosave speed, 2026-12-30
+- Status: fixed (D-302, validation/autosave-speed/checks.txt)
+
+### FIX-644: checkpoints: a large checkpoint can never complete, and autosave keeps retrying it
+
+- Date: 2026-12-30
+- Build: main at 5d3f62a7
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Read gui/checkpoints.cpp and compare the store after autosaves at 5,242,884 facets.
+- Observed: sha256Of refuses files over 512 MiB, and a dump that takes over 180 s passes its deadline. Two 830 MB dumps have no manifest, so neither can be restored and rotation never removes them. The interval counts from the start of a save, so a save longer than 120 s is followed at once by another. The hash runs on the GUI thread.
+- Expected: Large checkpoints validate, a failed autosave backs off, the interval counts from the end and scales with the save time, and hashing leaves the window responsive.
+- Evidence: gui/checkpoints.cpp hashLimit, beginCheckpoint deadline, pumpCheckpoint, pumpAutosave
+- Workaround: Turn Autosave off and run `dump` by hand.
+- Session: Autosave speed, 2026-12-30
+- Status: fixed (D-302, validation/autosave-speed/checks.txt)

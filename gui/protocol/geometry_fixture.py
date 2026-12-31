@@ -55,6 +55,7 @@ F_COPIES = 0x2
 F_TORUS = 0x4
 F_CLIP = 0x8
 F_SLICE = 0x10
+F_SIMPLIFIED = 0x20
 
 _HEADER = struct.Struct('!8s12IQ')
 _EDGE = struct.Struct('!3dQ3dQQIIIi')

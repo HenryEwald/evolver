@@ -1,5 +1,56 @@
 # Integrated GUI implementation status
 
+Fast autosaves (2026-12-31, D-302). A dump of 1,310,724 facets takes about
+0.5 s instead of 91 s. Checkpoints have no size limit, their hash leaves the
+window free, and slow or failed autosaves are spaced further apart. FIX-643 and
+FIX-644 fixed. [Checks](validation/autosave-speed/checks.txt).
+
+Design Apply and field edits (2026-12-31). The last focused form edit
+is committed before the snapshot. The V25 hand vane tank now applies
+uniform and orbital fields with SI or dimensionless units. Evolve has
+a shared toolbar and menu action. [Checks](validation/field-handoff/checks.txt).
+
+Save before closing (2026-12-31). Editor, Design, tutorial drafts and the
+live Evolve surface offer Save, Discard and Cancel on exit. Closing an edited
+tab or replacing a design or live model checks the affected item. Evolve
+uses the command journal and waits for the requested dump to complete.
+Workspace switches leave work open. See the session and design-workspace
+[checks](validation/save-before-close/checks.txt) (D-303).
+
+Acceleration inspection (2026-12-30). View > Acceleration field opens
+the same section map, 3D vectors and probe comparison in Design and
+Evolve. Evolve reads the published parameters or optional built-in gravity
+fields. The inspector never submits loads. The acceleration-ui route now
+checks both workspaces and the approved sphere.
+[Checks](validation/acceleration-field/checks.txt).
+
+Desktop updates (2026-12-30, D-298). Every interactive launch checks GitHub
+after five seconds when automatic updates are on. The daily interval applies
+only while open. [Checks](validation/update-startup/checks.txt).
+
+Constraint surfaces (2026-12-30, D-299). Models show their constraints when they
+load, constraints with one surface are drawn once and the clip has an automatic
+choice. FIX-641 fixed. [Checks](validation/constraint-default/checks.txt).
+
+Dense meshes (2026-12-30, D-300). The viewport takes snapshots of up to 128 MiB
+(about 559,000 facets) and Studio fades edges closer than a few pixels. FIX-642
+fixed. Larger meshes (D-301) show a simplified whole surface, and the real facets
+where the user zooms in. [Checks](validation/dense-mesh/checks.txt).
+
+Ground grid (2026-12-30). Grid spacing now appears only in the Display panel.
+
+Button blink on short runs (2026-12-30, D-252). Controls still lock at once,
+but keep their look for 300 ms and then fade, so short commands no longer
+make them blink. [Checks](validation/button-hold/checks.txt).
+
+Workspace transitions (2026-12-30, D-252). In Full motion the workspace
+highlight follows the painted page frames in all six directions.
+[Checks and package hashes](validation/workspace-motion/checks.txt).
+
+Report fields (2026-12-30, D-298). **Pick from window** uses the existing
+control picker to add multiple catalog entries to one draft. Picks exclude
+input values. [Checks and package hashes](validation/report-fields/checks.txt).
+
 GitHub desktop integration (2026-12-30, D-298). Beta 3 at d3d69de7 adds automatic
 installer downloads, feature and field selection, editable diagnostics and a
 10-step first-run lesson. [Checks and package hashes](validation/github/checks.txt).

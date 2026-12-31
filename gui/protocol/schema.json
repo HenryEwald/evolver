@@ -1791,6 +1791,16 @@
                     "catalog_truncated": { "type": "boolean" },
                       "selection": { "type": "array", "maxItems": 16, "items": { "type": "string" } },
                       "clip": { "type": "string" },
+                    "automatic": { "type": "boolean" },
+                    "clipped_by": { "type": "array", "maxItems": 16, "items": { "type": "string" } },
+                    "coincident": {
+                      "type": "array", "maxItems": 16,
+                      "items": {
+                        "type": "object",
+                        "properties": { "number": { "type": "string" }, "drawn_as": { "type": "string" } },
+                        "additionalProperties": true
+                      }
+                    },
                     "catalog": {
                       "type": "array", "maxItems": 32,
                       "items": {
@@ -1798,13 +1808,15 @@
                         "properties": {
                           "number": { "type": "string" },
                           "name": { "type": "string" },
-                          "sense": { "enum": ["equality", "nonnegative", "nonpositive"] }
+                          "sense": { "enum": ["equality", "nonnegative", "nonpositive"] },
+                          "drawable": { "type": "boolean" }
                         },
                         "additionalProperties": true
                       }
                     },
                     "bounds": { "type": "array", "minItems": 6, "maxItems": 6, "items": { "type": "string" } },
                     "resolution": { "type": "string" },
+                    "requested_resolution": { "type": "string" },
                     "builds": { "type": "string" },
                     "triangle_count": { "type": "string" },
                     "dropped_nonfinite": { "type": "string" },
@@ -1901,6 +1913,21 @@
                 },
                 "truncated": {
                   "type": "boolean"
+                },
+                "simplified": {
+                  "$comment": "D-301. Optional and additive: present only when a client raised the ceiling and the engine merged vertices to fit under it. region holds rows [a,b,c,d] of a.x <= d; empty is the whole model.",
+                  "type": "object",
+                  "required": ["source_facet_count", "source_edge_count", "region_exact", "region"],
+                  "properties": {
+                    "source_facet_count": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$"},
+                    "source_edge_count": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$"},
+                    "region_exact": {"type": "boolean"},
+                    "region": {
+                      "type": "array",
+                      "maxItems": 6,
+                      "items": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "string"}}
+                    }
+                  }
                 },
                 "transforms_applied": {
                   "type": "array",
@@ -2077,6 +2104,10 @@
             "detail_profile": {
               "$comment": "D-234: optional read-only numerical detail selection, advertised by capabilities.state_numerical_details. Cannot be combined with elements. Unsupported profiles are refused recoverably.",
               "const": "numerical"
+            },
+            "geometry_region": {
+              "$comment": "D-301. Optional and additive: rows [a,b,c,d] of a.x <= d, in model display space, that a simplified snapshot should keep in full detail; no rows means the whole model. The engine answers with the state snapshot and then the same surface again. A refused region is non-fatal, code query_state_geometry_region_unsupported.",
+              "type": "object"
             },
             "elements": {
               "$comment": "Phase 12, D-042. Optional and additive: ask the same safe-boundary query for one bounded element page (`offset`, `limit` at most 200) or one bounded list of packed IDs (`ids`, 1 to 64). A request the engine will not serve is refused non-fatally with code query_state_element_request_unsupported; a request without this field gets exactly the phase-07 answer.",

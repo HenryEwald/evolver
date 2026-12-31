@@ -54,8 +54,9 @@ Beta 3 includes **67 tutorials** covering 42 tools, 17 problem types and
 
 ### Send feedback
 
-Choose **Help > Report a Bug**. Search for a feature, pick a field and describe
-what went wrong. **Optional logs** lets you add, review and edit recent activity,
+Open **Help > Report a Bug**. Choose **Pick from window**, click one or more
+controls, then choose **Done**. Describe what went wrong. **Optional logs**
+lets you add, review and edit recent activity,
 the latest recorded crash or system details. Remove private information first.
 Choose **Review on GitHub**. For a long report, choose **Copy and open GitHub**
 and paste the body with **Ctrl+V**. Sign in and submit the public issue in
@@ -68,8 +69,8 @@ numerical result, include the commands and a small model you can share.
 
 ### Desktop updates
 
-Starting with Beta 3, the desktop checks GitHub Releases daily
-and downloads newer Windows installers automatically. You decide whether to
+Starting with Beta 3, the desktop checks GitHub Releases at every startup
+and daily while open. It downloads newer Windows installers automatically. You decide whether to
 run setup on exit. Turn off **Help > Download Updates Automatically** to use
 **Help > Check for Updates** only. Beta 2 and earlier need a manual upgrade.
 

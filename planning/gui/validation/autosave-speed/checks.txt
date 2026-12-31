@@ -1,0 +1,34 @@
+2026-12-31 D-302, FIX-643, FIX-644, working tree based on 5d3f62a7
+Engine TDM-GCC 10.3; GUI Qt 6.8.3 MinGW 13.1.0 Release, real Windows GUI off desktop.
+Dump of fe/mound.fe, CLI:
+  1,310,724 facets, 199 MB: 1.12 s at -p1, 0.50 s at -p8. A real autosave took about 91 s before.
+  5,242,884 facets, 830 MB: 4.43 s at -p1, 2.10 s at -p8. A real autosave took 13.5 min before.
+Checkpoint in the GUI (dense-mesh route):
+  1,572,864 facets, 245 MB: engine held 2.2 s, complete after 2.6 s, longest window pause 0.28 s.
+  about 6.3 million facets, 1012 MB, over the old 512 MiB limit: engine held 3.3 s, complete after
+  3.9 s, longest window pause 0.10 s, valid. Run once; not part of the route.
+Text: scripts/dump-compare.py, 34 models, old -p1 against new -p1 and -p8, 0 differ.
+Faults: scripts/dump-check.py, 90 checks, 0 failed. settings-check.py, 224 checks, 0 failed.
+gate.ps1 quick, identical, against the previous bin/evolver.exe: 3 of 3 parts PASS.
+determinism.ps1 -Quick -Threads 1,2,8 PASS. test_real_engine.py PASS. CLI smoke PASS.
+checkpoints PASS 185/185. Two checks let the deadline pass while the engine works. They failed
+before the deadline was limited to unfinished waits: the dump or restore was given up as it completed.
+Unit suites: 508 suites, 18637 checks, 0 failed. ctest no longer stops at the Windows dialog for
+mcpPoolLaunchFailure (error mode set in tests/unit_main.cpp).
+Affected routes 51 of 51 PASS, parallel 8, no retries:
+checkpoints dense-mesh session session-files files model-history evolve-history bridge state
+geometry workflow workspace-navigation workspace-visual usability actions evolution console
+agent-drive automation ide-editor ide-session fluid-core fluid-results design-workspace
+design-save-follow constraint-surfaces acceleration-ui selection display settings control-help
+learn learn-own learn-agent tutorial tutorial-coach learn-walk-current numeric-settings
+startup-failure startup evolve-start shell viewport camera-commands visual-overhaul motion github
+agent-attach mcp-capture output-settings ide-port-file-commands.
+WSL PTHREADS build: smoke and threaded Hessian PASS; dumps equal at -p1 and -p8.
+The routes ran on the engine linked before a type name in proto.h was changed for Linux (DOUBLE to
+double, the same type); the smoke, protocol and dump checks were repeated on the final one.
+Not run: gate.ps1 -Level phase. The installer was not rebuilt; recorded
+package hashes predate this change.
+engine sha256 deccad981cabb7ec4389acc966032b3438ed0e6c9c5bb51e0fed9f5a908e0e3a
+cli sha256 e5c29df4e4ccd26631342be599a5ac3cb54e1af95f26450d97c76b4de548af1e
+gui sha256 30b2e80831800b5be0b4520c392686a14f679e2097c7190749658d51f06e78aa
+mcp sha256 bea3e8470c2a551d147bd01a8583b41a090f0e17d835d8eefcf1a52c827952f8

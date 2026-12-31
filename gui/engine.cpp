@@ -117,6 +117,10 @@ void Engine::launch(const QString &executable,const QString &model,const QString
     // and manual, so nothing depends on the caller's own EVOLVERPATH.
     searchPathValue=Install::evolverPath(directory);
     env.insert("EVOLVERPATH",searchPathValue);
+    if(constraintsByDefault) env.insert("EVOLVER_CONSTRAINT_PREVIEW","auto");
+    else env.remove("EVOLVER_CONSTRAINT_PREVIEW");
+    if(geometryMiB>16) env.insert("EVOLVER_GEOMETRY_MIB",QString::number(geometryMiB));
+    else env.remove("EVOLVER_GEOMETRY_MIB");
     process.setProcessEnvironment(env); process.setWorkingDirectory(this->directory);
     QStringList args{"--bridge",QString::number(server.serverPort()),session};
     args<<options;
@@ -212,6 +216,22 @@ bool Engine::queryState()
     ++request; beginRead();
     send("query_state",{},{{"request_id",QString::number(request)},
         {"model_generation",QString::number(generation)}});
+    return true;
+}
+bool Engine::queryDetail(const QVector<std::array<double,4>> &planes)
+{
+    if(failed || finished || stopping || active || cancelRequested ||
+        !ready || !context.isEmpty() || readPending()) return false;
+    QJsonArray rows;
+    for(const auto &plane:planes) {
+        QJsonArray row;
+        for(const double value:plane)row.append(QString::number(value,'g',17));
+        rows.append(row);
+    }
+    ++request; beginRead();
+    send("query_state",{{"geometry_region",QJsonObject{{"planes",rows}}}},
+        {{"request_id",QString::number(request)},
+         {"model_generation",QString::number(generation)}});
     return true;
 }
 bool Engine::queryElements(const QJsonObject &elements,bool retainReply)
@@ -666,8 +686,9 @@ bool Engine::event(const cJSON *j)
                 .object().value("payload").toObject().value("progress");
             if(progress.isObject()) { liveProgress=progress.toObject(); ++liveProgressFrames; }
         }
-        if(!chunks || chunks>EVG_CHUNKS_MAX || size<chunks ||
-            size>EVG_GEOMETRY_MAX || size>chunks*EVG_CHUNK_MAX) return false;
+        const quint64 chunkLimit=quint64(geometryMiB)*EVG_CHUNKS_PER_MIB;
+        if(!chunks || chunks>chunkLimit || size<chunks ||
+            size>chunkLimit*EVG_CHUNK_MAX || size>chunks*EVG_CHUNK_MAX) return false;
         tx.open=true; tx.snapshot=snapshot; tx.chunks=chunks;
         tx.size=size; tx.index=0; tx.received=0; tx.generation=g;
         tx.state=revision; tx.revision=view; tx.started=clock();

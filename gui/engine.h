@@ -9,6 +9,8 @@
 #include <QElapsedTimer>
 #include <QStringDecoder>
 #include <QJsonObject>
+#include <QVector>
+#include <array>
 #include <QList>
 #include <QSet>
 #include <QThread>
@@ -52,6 +54,12 @@ public:
     quint64 executionId() const { return execution; }
     quint64 promptId() const { return prompt; }
     QString launchModel;
+    // D-299: ask the engine to show constraint surfaces until the user or the
+    // model's file says otherwise. Read at launch; only the shell sets it.
+    bool constraintsByDefault=false;
+    // D-300: largest geometry snapshot this client accepts, in MiB. 16 is the
+    // protocol v1 ceiling; a larger value is asked for at launch.
+    unsigned geometryMiB=16;
     bool cancel();
     bool forceTerminate();
     // An owned disposable process has its own five-second lifecycle deadline;
@@ -68,6 +76,10 @@ public:
     // Authoritative state (phase 07). The engine owns runtime truth; these
     // hold the last complete snapshot it published at a safe boundary.
     bool queryState();
+    // D-301: the same query, then the current surface again with its detail
+    // inside `planes` (rows a.x <= b; empty for the whole model). Only for an
+    // engine whose last snapshot was simplified.
+    bool queryDetail(const QVector<std::array<double,4>> &planes);
     bool queryNumericalState();
     // D-234 replies belong to their explicit query, never the GUI state cache.
     std::function<void(QJsonObject,QString)> numericalStateReceived;

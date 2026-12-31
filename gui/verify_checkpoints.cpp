@@ -230,8 +230,11 @@ int verifyCheckpoints(Shell &shell,Engine &started,const QString &directory)
           "the manifest carries the list of what a restore does not put back");
 
     // ---- 3. move the surface away, then restore ---------------------------
-    check(shell.runAction("evolve.go",{{"count","20"}},"Checkpoints gate") && ready(),
-          "the surface is evolved further, away from the checkpoint");
+    // History may be writing a saved state here; a command sent meanwhile is refused.
+    check(ready(),"the engine is free before the surface is evolved further");
+    const bool further=shell.runAction("evolve.go",{{"count","20"}},"Checkpoints gate") && ready();
+    if(!further) note("not evolved: "+shell.transcript->toPlainText().right(400));
+    check(further,"the surface is evolved further, away from the checkpoint");
     const auto movedEnergy=energy();
     note("energy after moving on "+movedEnergy);
     check(movedEnergy!=evolvedEnergy,"the surface really is at a different energy now");
@@ -625,6 +628,41 @@ int verifyCheckpoints(Shell &shell,Engine &started,const QString &directory)
     check(shell.openModel(cube) && ready(),"reload after a high autosave revision");
     verifyNextModel("reload");
     automatic->setChecked(false);
+
+    // FIX-644: slow and failing saves are spaced out, and a dump that is
+    // still running is not given up.
+    check(Shell::autosaveWait(120,900,0)==120000 && Shell::autosaveWait(120,2000,0)==120000,
+          "a save of up to six seconds keeps the two-minute interval");
+    check(Shell::autosaveWait(120,10000,0)==200000 && Shell::autosaveWait(120,800000,0)==3600000,
+          "a slower save waits twenty times as long as it took, an hour at most");
+    check(Shell::autosaveWait(120,0,1)==240000 && Shell::autosaveWait(120,0,50)==3600000 &&
+          Shell::autosaveWait(86400,0,3)==86400000,"failures lengthen the wait, never shorten it");
+    {
+        QString why;
+        const auto prior=shell.lastCheckpointManifest;
+        // Once the engine has the command, the time allowed is below zero:
+        // it has always run out, also when the command finishes.
+        int expired=0;
+        const auto limit=shell.engineIdleLimit;
+        const auto started=engine().executionStarted;
+        engine().executionStarted=[&] {
+            if(started) started();
+            if(shell.checkpointPending || shell.restorePending) { shell.engineIdleLimit=-1000; ++expired; }
+        };
+        const bool began=shell.beginCheckpoint("Past the deadline",false,&why);
+        const bool finished=settled();
+        check(began && finished && expired==1 && shell.lastCheckpointManifest!=prior &&
+              Shell::readCheckpoint(shell.lastCheckpointManifest).valid,
+              "a dump that outlasts the deadline still becomes a checkpoint: "+why+shell.checkpointNote);
+        shell.engineIdleLimit=limit;
+        const bool restoring=shell.beginRestore(shell.lastCheckpointManifest,&why);
+        const bool restored=settled();
+        check(restoring && restored && expired>=2 && shell.restoreReport.loaded &&
+              shell.restoreReport.withinFidelity,
+              "a load that outlasts the deadline still completes the restore: "+why+shell.restoreReport.note);
+        engine().executionStarted=started;
+        shell.engineIdleLimit=limit;
+    }
 
     // ---- 7. the checkpoint is a real datafile to the plain CLI ------------
     const auto cli=QFileInfo(engine().executablePath()).dir().filePath("evolver.exe");

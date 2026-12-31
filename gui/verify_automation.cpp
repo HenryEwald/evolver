@@ -253,7 +253,34 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
         check(wait([&] { return Mcp::jobTerminal(jobs.status(job)->state) && !workspace->busy(); }) && jobs.status(job)->state=="cancelled" && !engine.hasExited(),"Stop job cancels real worker at command boundary and preserves engine");
         dock->grab().save(directory+"/agent-dock.png");
         dock->findChild<QPushButton *>("agentRevoke")->click();
-    } else shell.automation->revoke();
+    } else {
+        // An agent's load or quit asks the user about an unsaved surface.
+        auto settle=[&](const QString &command) {
+            const int row=shell.historyRecords.size();
+            return shell.dispatch(command,"Automation route") &&
+                wait([&] { return shell.historyRecords.value(row).outcome!="sent" && engine.ready && !engine.busy() && !workspace->busy(); }) &&
+                shell.historyRecords.value(row).outcome=="ok";
+        };
+        const auto confirm=shell.confirmDiscard;
+        check(settle("g 1"),"a user command leaves an unsaved surface");
+        const auto kept=engine.stateGeneration;
+        int asked=0; bool answered=false; Mcp::CommandOutcome refused;
+        shell.confirmDiscard=[&](const QString &) { ++asked; return false; };
+        workspace->submit("q",{},[&](Mcp::CommandOutcome r) { answered=true; refused=r; });
+        check(asked==1 && answered && !refused.ok && refused.error.contains("kept the current model") &&
+              engine.stateGeneration==kept && !workspace->busy(),"agent quit asks the user, and Cancel answers the agent and keeps the model");
+        shell.confirmDiscard=[&](const QString &) { ++asked; shell.automation->revoke(); return true; };
+        const int sent=shell.historyRecords.size();
+        QPointer<Mcp::Workspace> closing(workspace);
+        workspace->submit("q",{},[](Mcp::CommandOutcome) {});
+        check(asked==2 && !closing && shell.historyRecords.size()==sent && engine.stateGeneration==kept,
+              "access revoked while the question is open sends nothing");
+        shell.confirmDiscard=confirm;
+        QTest::qWait(100);
+        const int row=shell.historyRecords.size();
+        check(shell.dispatch("g 200","Automation route") && wait([&] { return shell.historyRecords.value(row).outcome!="sent"; }) &&
+              shell.historyRecords.value(row).outcome=="ok","the user's next command is not cancelled by the closed session");
+    }
     check(Mcp::discoverAgents(discovery).isEmpty() && !shell.automation->listening() && !engine.hasExited(),"revoke removes listener/token and keeps user engine");
     QTimer::singleShot(20,&shell,[&] {
         auto *dialog=shell.findChild<QDialog *>("automationPreferences"); if(!dialog) return;

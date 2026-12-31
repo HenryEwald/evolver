@@ -1083,7 +1083,7 @@ void registerAnalysis(QList<ActionSpec> &list)
         "showq show display graphics snapshot","commands.htm","showq","model_loaded","","showq");
     list.last().coverageRow="analysis.quantities";
     {
-        QList<ParamSpec> parameters={countParam("enabled","Show","Show or hide the sampled constraint surfaces.","1",0,1),countParam("resolution","Resolution","Even number of grid cells per axis.","32",16,64),countParam("clip","Clip constraint","Zero for none; otherwise the constraint number plus one.","0",0,1000000),countParam("refresh","Refresh","Explicit preview refresh serial.","0",0,1000000000)};
+        QList<ParamSpec> parameters={countParam("enabled","Show","Show or hide the sampled constraint surfaces.","1",0,1),countParam("resolution","Resolution","Even number of grid cells per axis.","32",16,64),countParam("clip","Clip constraint","-1 for every one-sided constraint that the mesh satisfies, zero for none; otherwise the constraint number plus one.","0",-1,1000000),countParam("refresh","Refresh","Explicit preview refresh serial.","0",0,1000000000)};
         QString command="{\ndefine gui_constraint_view real[10];\ndefine gui_constraint_numbers integer[16];\ngui_constraint_view[1]:={enabled};\ngui_constraint_view[2]:={resolution};\n";
         for(int i=0;i<6;++i) {
             parameters<<numberParam("b"+QString::number(i),"Bound "+QString::number(i+1),"Sampling bounds; all zero selects the automatic box.","0");
@@ -3210,7 +3210,9 @@ QString validate(const ParamSpec &parameter,const QString &value,
     case ParamSpec::Count: {
         static const QRegularExpression digits("^[0-9]+$");
         if(text.isEmpty()) return "Enter a whole number.";
-        if(!digits.match(text).hasMatch())
+        // D-299: the clip count has one named value below zero.
+        const bool negative=parameter.minimum<0&&text.startsWith('-');
+        if(!digits.match(negative?text.mid(1):text).hasMatch())
             return "A count is a whole number with no sign, point or exponent.";
         bool ok=false; const qlonglong n=text.toLongLong(&ok);
         if(!ok) return "That count is too large to send.";

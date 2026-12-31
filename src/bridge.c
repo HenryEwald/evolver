@@ -71,6 +71,8 @@ static struct {
   uint64_t query_request;
   /* Element page requested by the query being answered (phase 12).  -1 means
      the query asked for state only, which is every pre-phase-12 client. */
+  int query_region; /* D-301: planes the query staged, or -1 for none */
+  double query_planes[GEOM_REGION_PLANES][4];
   int query_element_type;
   unsigned query_offset,query_limit,query_id_count;
   element_id query_ids[BRIDGE_QUERY_IDS];
@@ -2042,6 +2044,10 @@ static void snapshot_locked(const char *state,uint64_t query)
   add_platform_settings(values,loaded);
   add_second_order(values,loaded);
   add_mesh_counts(values,loaded);
+  if (loaded) {
+    cJSON_AddBoolToObject(values,"gravity_enabled",web.gravflag != 0);
+    add_real(values,"gravity_constant",web.grav_const);
+  }
   /* Measure the complete fixed snapshot, not a stale estimate of its
      overhead. Reserve the six list containers/counters, truncation flag
      and slack for the page metadata before spending on detail entries. */
@@ -2140,6 +2146,24 @@ static void geometry_manifest(cJSON *p)
   add_count(m,"facet_count",(long)geom_snap.facets);
   add_count(m,"dropped_nonfinite",(long)geom_snap.dropped);
   cJSON_AddBoolToObject(m,"truncated",(geom_snap.flags&GEOM_F_TRUNCATED)?1:0);
+  /* D-301: present only when vertices were merged to fit the ceiling. */
+  if(geom_snap.flags&GEOM_F_SIMPLIFIED) {
+    cJSON *detail=cJSON_AddObjectToObject(m,"simplified"),*planes;
+    int i,k;
+    add_count(detail,"source_facet_count",(long)geom_snap.source_facets);
+    add_count(detail,"source_edge_count",(long)geom_snap.source_edges);
+    cJSON_AddBoolToObject(detail,"region_exact",geom_snap.region_exact);
+    planes=cJSON_AddArrayToObject(detail,"region");
+    for(i=0;i<geom_region_count;i++) {
+      cJSON *row=cJSON_CreateArray();
+      for(k=0;k<4;k++) {
+        char text[64];
+        bridge_real_text((REAL)geom_region[i][k],text,sizeof(text));
+        cJSON_AddItemToArray(row,cJSON_CreateString(text));
+      }
+      cJSON_AddItemToArray(planes,row);
+    }
+  }
   {
     cJSON *preview=cJSON_AddObjectToObject(m,"constraint_preview");
     cJSON *catalog=cJSON_AddArrayToObject(preview,"catalog");
@@ -2153,25 +2177,45 @@ static void geometry_manifest(cJSON *p)
       entry=cJSON_CreateObject();add_count(entry,"number",i);
       if(con->attr&NAMED_THING)cJSON_AddStringToObject(entry,"name",con->name);
       cJSON_AddStringToObject(entry,"sense",con->attr&NONPOSITIVE?"nonpositive":con->attr&NONNEGATIVE?"nonnegative":"equality");
+      cJSON_AddBoolToObject(entry,"drawable",convis_drawable(i));
       cJSON_AddItemToArray(catalog,entry);listed++;
     }
     for(;i<web.maxcon;i++)if(get_constraint(i)->attr&IN_USE)break;
     cJSON_AddBoolToObject(preview,"catalog_truncated",i<web.maxcon);
     {
       int selected[CONVIS_MAX_SURFACES],clip,resolution;
-      if(convis_config(selected,&clip,&resolution)) {
+      int known=convis_config(selected,&clip,&resolution);
+      if(geom_snap.constraint_preview) {
+        memcpy(selected,convis.selected,sizeof(selected));
+        clip=convis.clip_constraint==-2?-1:convis.clip_constraint+1;known=1;
+      }
+      if(known) {
         cJSON *selection=cJSON_AddArrayToObject(preview,"selection");
         for(i=0;i<CONVIS_MAX_SURFACES;i++)if(selected[i]>0) {
           char text[32];snprintf(text,sizeof(text),"%d",selected[i]-1);
           cJSON_AddItemToArray(selection,cJSON_CreateString(text));
         }
-        add_count(preview,"clip",clip);
+        if(clip<0)cJSON_AddStringToObject(preview,"clip","-1");else add_count(preview,"clip",clip);
         if(!geom_snap.constraint_preview)add_count(preview,"resolution",resolution);
       }
     }
     if(geom_snap.constraint_preview) {
       cJSON *bounds=cJSON_AddArrayToObject(preview,"bounds");
+      cJSON *guards=cJSON_AddArrayToObject(preview,"clipped_by");
+      cJSON *same=cJSON_AddArrayToObject(preview,"coincident");
+      cJSON_AddBoolToObject(preview,"automatic",convis.automatic);
+      for(i=0;i<convis.guard_count;i++) {
+        char text[32];snprintf(text,sizeof(text),"%d",convis.guards[i]);
+        cJSON_AddItemToArray(guards,cJSON_CreateString(text));
+      }
+      for(i=0;i<convis.coincident_count;i++) {
+        cJSON *pair=cJSON_CreateObject();
+        add_count(pair,"number",convis.coincident[i][0]);
+        add_count(pair,"drawn_as",convis.coincident[i][1]);
+        cJSON_AddItemToArray(same,pair);
+      }
       add_count(preview,"resolution",convis.resolution);
+      add_count(preview,"requested_resolution",convis.requested);
       add_count(preview,"builds",convis.builds);
       add_count(preview,"triangle_count",geom_snap.constraint_facets);
       add_count(preview,"dropped_nonfinite",convis.dropped);
@@ -2219,12 +2263,12 @@ static void geometry_manifest(cJSON *p)
 static void send_geometry_locked(int provisional)
 {
   cJSON *j,*p; size_t offset; unsigned index,count; uint64_t snapshot;
-  if(!geom_snap.complete || !geom_snap.size || geom_snap.size>EVG_GEOMETRY_MAX) {
+  if(!geom_snap.complete || !geom_snap.size || geom_snap.size>geom_snapshot_limit()) {
     if(!provisional) geom_snapshot_discard();
     return;
   }
   count=(unsigned)((geom_snap.size+EVG_CHUNK_MAX-1)/EVG_CHUNK_MAX);
-  if(!count || count>EVG_CHUNKS_MAX) {
+  if(!count || count>geom_snapshot_limit()/EVG_CHUNK_MAX) {
     if(!provisional) geom_snapshot_discard();
     return;
   }
@@ -2373,6 +2417,32 @@ static int parse_element_query(cJSON *p)
   bridge.query_element_type=type;
   return 1;
 }
+/* Reads the optional `geometry_region` of a query_state (D-301): up to six
+   half spaces a.x <= b as decimal strings, or none for the whole model.
+   Returns 0 when it is there but cannot be served. */
+static int parse_region_query(cJSON *p)
+{
+  cJSON *region,*planes,*row,*item;
+  int i=0,k;
+  bridge.query_region=-1;
+  region=cJSON_GetObjectItemCaseSensitive(p,"geometry_region");
+  if(!region) return 1;
+  planes=cJSON_GetObjectItemCaseSensitive(region,"planes");
+  if(!cJSON_IsArray(planes) || cJSON_GetArraySize(planes)>GEOM_REGION_PLANES)
+    return 0;
+  for(row=planes->child;row;row=row->next,i++) {
+    if(!cJSON_IsArray(row) || cJSON_GetArraySize(row)!=4) return 0;
+    for(k=0,item=row->child;k<4;k++,item=item->next) {
+      char *end; double value;
+      if(!cJSON_IsString(item) || !item->valuestring[0]) return 0;
+      value=strtod(item->valuestring,&end);
+      if(*end || value!=value || value-value!=0) return 0;
+      bridge.query_planes[i][k]=value;
+    }
+  }
+  bridge.query_region=i;
+  return 1;
+}
 static int receive_frame(void *unused,unsigned kind,const unsigned char *bytes,size_t n)
 {
   cJSON *j,*p; const char *type,*text,*context; uint64_t seq,r,g,e,id,index;
@@ -2440,6 +2510,8 @@ static int receive_frame(void *unused,unsigned kind,const unsigned char *bytes,s
         refuse_locked("query_state_detail_profile_unsupported");
       else if(!parse_element_query(p))
         refuse_locked("query_state_element_request_unsupported");
+      else if(!parse_region_query(p))
+        refuse_locked("query_state_geometry_region_unsupported");
       else {
         bridge.request=bridge.query_request=r;
         bridge.query_numerical=cJSON_GetObjectItemCaseSensitive(p,"detail_profile")!=NULL;
@@ -2660,6 +2732,7 @@ void bridge_boundary(const char *boundary)
 void bridge_model_reset(void)
 {
   convis_reset();
+  geom_region_set(0,NULL);
   cJSON *j; LOCK();
   /* main's empty initialization is not a model replacement. Generation stays
      zero until startup first resets storage for a datafile. */
@@ -2757,6 +2830,17 @@ int bridge_input(char *result,int max,const char *context,const char *prompt_tex
     bridge.query_request=0;
     bridge.query_numerical=0;
     bridge.query_element_type=-1; bridge.query_id_count=0;
+    /* D-301: the state answer goes first, then the same surface again with
+       the detail where the client looks.  The capture runs unlocked, as it
+       does for display(); input that arrives meanwhile waits its turn. */
+    if(bridge.query_region>=0) {
+      int old_iterate_flag=iterate_flag;
+      geom_region_set(bridge.query_region,bridge.query_planes);
+      bridge.query_region=-1;
+      UNLOCK(); geom_snapshot_capture(); LOCK();
+      iterate_flag=old_iterate_flag;
+      if(!bridge.failed && !bridge.shutdown) publish_geometry_locked();
+    }
   }
   stop=bridge.failed || bridge.shutdown;
   if(stop) {

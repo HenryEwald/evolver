@@ -1,5 +1,6 @@
 #include "scenerenderer.h"
 #include "selection.h"
+#include "detailregion.h"
 #include <cmath>
 #include <algorithm>
 #include <QHash>
@@ -42,23 +43,30 @@ bool SceneRenderer::initialize(QString *failure)
     const bool studioReady = !(!studioProgram.addShaderFromSourceCode(QOpenGLShader::Vertex,
         "attribute vec3 position; attribute vec3 normal; attribute vec3 color; attribute float shaded;"
         "uniform mat4 projection; uniform mat4 modelview; uniform mat4 normals; uniform float pointSize;"
+        "uniform float edgePixels; uniform float edgeLeast; varying float fade;"
         "varying vec3 rgb; varying vec3 eyeNormal; varying float lit; varying vec3 modelPos;"
         "void main(){vec4 eye=modelview*vec4(position,1.0);vec3 raw=(normals*vec4(normal,0.0)).xyz;"
         "float len=length(raw);eyeNormal=len>0.0?raw/len:vec3(0.0,0.0,1.0);"
-        "rgb=color;lit=shaded;modelPos=position;gl_PointSize=pointSize;gl_Position=projection*eye;}") ||
+        "rgb=color;lit=shaded;modelPos=position;gl_PointSize=pointSize;gl_Position=projection*eye;"
+        // D-300: an edge of a soap film carries twice its facet's area vector
+        // as its normal. seen and whole are the facet's size in pixels as
+        // projected and face on; whole keeps a coarse film seen edge on.
+        "fade=1.0;if(edgePixels>0.0 && len>0.0){float px=edgePixels/gl_Position.w;"
+        "float seen=px*sqrt(abs(raw.z));float whole=px*sqrt(len);"
+        "fade=max(edgeLeast,max(smoothstep(3.0,9.0,seen),smoothstep(20.0,40.0,whole)));}}") ||
         !studioProgram.addShaderFromSourceCode(QOpenGLShader::Fragment,
-        "varying vec3 rgb; varying vec3 eyeNormal; varying float lit; varying vec3 modelPos;"
+        "varying vec3 rgb; varying vec3 eyeNormal; varying float lit; varying vec3 modelPos; varying float fade;"
         "uniform vec3 skyColor; uniform vec3 groundColor; uniform vec3 keyDirection; uniform vec3 fillDirection;"
         "uniform float opacity; uniform vec4 clipPlane; uniform float clipping;"
         "uniform float tint; uniform vec3 frontTint; uniform vec3 backTint;"
-        "void main(){if(clipping>0.5 && dot(clipPlane.xyz,modelPos)>clipPlane.w)discard;"
+        "void main(){if(clipping>0.5 && dot(clipPlane.xyz,modelPos)>clipPlane.w)discard;if(fade<0.01)discard;"
         "vec3 base=tint>0.5?(gl_FrontFacing?frontTint:backTint):rgb;"
         "vec3 n=normalize(eyeNormal)*(gl_FrontFacing?1.0:-1.0);float up=0.5-0.5*n.y;"
         "vec3 ambient=mix(groundColor,skyColor,up);float key=max(dot(n,keyDirection),0.0);"
         "float fill=max(dot(n,fillDirection),0.0);vec3 h=normalize(keyDirection+vec3(0.0,0.0,1.0));"
         "float spec=pow(max(dot(n,h),0.0),32.0)*0.15;"
         "vec3 shadedColor=base*(0.35*ambient+0.65*key+0.195*fill)+vec3(spec);"
-        "gl_FragColor=vec4(mix(base,shadedColor,lit),opacity);}") || !studioProgram.link());
+        "gl_FragColor=vec4(mix(base,shadedColor,lit),opacity*fade);}") || !studioProgram.link());
     if(!legacyReady && !studioReady) {
         *failure="Both lighting programs failed: "+legacyLog+"; "+studioProgram.log();return false;
     }
@@ -174,13 +182,16 @@ void SceneRenderer::rebuild()
                 if (f.normal[i][k] != 0.0) { havePublished = true; break; }
         // glutgraph uses the published per-vertex normals only while
         // interp_normals is on; otherwise every corner takes the facet normal.
-        const bool perVertex = havePublished && settings.interpNormals;
+        // A merged facet (D-301) carries the normal of the facet it stands for.
+        const bool perVertex = havePublished && (settings.interpNormals || scene.simplified);
         for (int i = 0; i < 3; ++i) {
             const int a = (i + 1) % 3, b = (i + 2) % 3;
             flat[i] = (f.point[1][a] - f.point[0][a]) * (f.point[2][b] - f.point[0][b])
                     - (f.point[1][b] - f.point[0][b]) * (f.point[2][a] - f.point[0][a]);
         }
         const double length = std::sqrt(flat[0]*flat[0] + flat[1]*flat[1] + flat[2]*flat[2]);
+        const double area[3] = {flat[0], flat[1], flat[2]}; // twice the area vector
+        const bool merged = !DetailRegion::real(scene, f);
         if (length > 0) for (int k = 0; k < 3; ++k) flat[k] /= length;
         // Oglz_facet: the interior is painted only while hidden-surface mode
         // is on and the facet is not UNSHOWN; CLEAR is transparent.
@@ -225,8 +236,16 @@ void SceneRenderer::rebuild()
                 for (int k = 0; k < 3; ++k) wire[k] = defaultEdge[k];
             auto range=wireRange(f.edgeType[i],wire);
             if(range) {
-                push(*range,f.point[i],nullptr,wire,0.f);
-                push(*range,f.point[(i+1)%3],nullptr,wire,0.f);
+                // Rims, junctions and boundaries are curves, so they never
+                // crowd the picture; every other edge can fade (D-300).
+                using namespace EvolverDisplay;
+                const bool curve=f.edgeType[i] & (singleEdge|boundaryEdge|bareEdge|tripleEdge);
+                // An edge of a merged facet is not an edge of the mesh, so it
+                // always fades, as if its facet had next to no size (D-301).
+                static constexpr double none[3]={0,0,1e-12};
+                const double *size=curve?nullptr:merged?none:area;
+                push(*range,f.point[i],size,wire,0.f);
+                push(*range,f.point[(i+1)%3],size,wire,0.f);
             }
             if (wantLabels && (f.flags & labelEdge)) {
                 // psgraph.c places an edge label two fifths along it, from the
@@ -415,6 +434,23 @@ void SceneRenderer::draw(int offsetFloats, int count, unsigned mode)
     glDrawArrays(mode, 0, count / kStride);
 }
 
+// D-300: edges one pixel apart paint a fine mesh solid black. Studio fades an
+// edge with the size of its facet on screen, so zooming in brings the mesh
+// back. Legacy lighting keeps every edge, as its picture is frozen (VD-5).
+void SceneRenderer::fadeDenseEdges(const Camera &camera,const QMatrix4x4 &projection,double dpr,float least)
+{
+    if(drawing!=&studioProgram)return;
+    GLint view[4]={0,0,0,0};glGetIntegerv(GL_VIEWPORT,view);
+    const double perEye=projection.row(1).toVector3D().length()*view[3]/2/qMax(.1,dpr);
+    // The normal matrix scales an area vector once; an area grows twice.
+    double scale=std::cbrt(std::abs(camera.modelView().determinant()));
+    // Past the detailed part of a simplified mesh its edges would end in a
+    // rectangle, so none show until the detail covers the view (D-301).
+    if(snapshot_ && !DetailRegion::covers(*snapshot_,projection*camera.modelView()))scale*=1e-12;
+    drawing->setUniformValue("edgePixels",float(perEye*std::sqrt(scale)));drawing->setUniformValue("edgeLeast",least);
+    glEnable(GL_BLEND);blendOver();
+}
+
 void SceneRenderer::destroy()
 {
     hoverBuffer.destroy();hoverFloats=0;hoverDirty=false;hoverPoints.clear();
@@ -448,6 +484,7 @@ void SceneRenderer::begin()
         drawing->setUniformValue("fillDirection",QVector3D(.5f,.3f,.6f).normalized());drawing->setUniformValue("clipping",0.f);
     }
     drawing->setUniformValue("opacity",1.f);drawing->setUniformValue("tint",0.f);drawing->setUniformValue("pointSize",1.f);
+    if(drawing==&studioProgram)drawing->setUniformValue("edgePixels",0.f);
     for(const char *name:{"position","normal","color","shaded"})drawing->enableAttributeArray(name);
 }
 void SceneRenderer::end()
@@ -505,7 +542,11 @@ void SceneRenderer::paint(const Camera &camera,const QMatrix4x4 &projection,cons
         };
         if(!transparent)fills();
         glDisable(GL_CULL_FACE);
+        // Without a lit surface below, the edges are the picture and stay visible.
+        const auto style=RenderRules::rules(p.style,settings.hiddenSurface);
+        fadeDenseEdges(camera,projection,dpr,style.fills && !transparent && !backgroundFill?0.f:.2f);
         draw(facetFloats,edgeFloats,GL_LINES);
+        if(drawing==&studioProgram){drawing->setUniformValue("edgePixels",0.f);glDisable(GL_BLEND);}
         float range[2];glGetFloatv(GL_ALIASED_LINE_WIDTH_RANGE,range);glLineWidth(qBound(range[0],2.f,range[1]));
         draw(facetFloats+edgeFloats,classFloats,GL_LINES);glLineWidth(1.f);
         const int pointOffset=facetFloats+edgeFloats+classFloats;

@@ -142,6 +142,7 @@ public:
     void clearSnapshot(const QString &why);
     bool hasSnapshot() const { return activeScene().valid; }
     const Snapshot &snapshot() const { return activeScene(); }
+    quint64 shownGeneration() const { return modelGeneration; }
 
     // The camera being drawn, the last one the engine published, and the last
     // one this client synced to the engine. Navigation is the viewer's own: it

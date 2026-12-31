@@ -104,6 +104,7 @@ private:
     bool sceneDirty = true;
     void rebuild();
     void draw(int offsetFloats, int count, unsigned mode);
+    void fadeDenseEdges(const Camera &,const QMatrix4x4 &projection,double dpr,float least);
     void begin();
     void end();
 };

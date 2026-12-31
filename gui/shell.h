@@ -18,11 +18,13 @@
 #include <QElapsedTimer>
 #include <QHash>
 #include <QJsonObject>
+#include <QMatrix4x4>
 #include <QMainWindow>
 #include <QMap>
 #include <QPointer>
 #include <QString>
 #include <QTemporaryDir>
+#include <future>
 #include <functional>
 #include <memory>
 namespace Authoring { class EditorDocument; class DisposableValidation; struct FileResolution; }
@@ -151,6 +153,7 @@ public:
     // Decodes the engine's last committed geometry snapshot into the viewport.
     // Snapshots are consumed exactly as published; nothing is re-derived here.
     void renderGeometry();
+    void requestDetail(); // D-301: real facets where a simplified mesh is viewed
     Engine *engine=nullptr;
     std::unique_ptr<AutomationRuntime> automation;
     void configureAutomation();
@@ -194,6 +197,9 @@ public:
     QDockWidget *designDatafileDock = nullptr;
     DatafilePanel *datafilePanel = nullptr;
     QTimer *datafileRegenerate = nullptr;
+    QTimer *detailTimer = nullptr;
+    QMatrix4x4 detailView;         // the view last asked for, with its picture's
+    quint64 detailGeneration=0,detailSource=0; // model and size, so one view asks once
     QThread *datafileWorker = nullptr;
     qint64 datafileGenerationMs = 0;
     QByteArray datafileShownHash;
@@ -1033,7 +1039,8 @@ public:
     // manifest that is not JSON, not this kind, not this version, or whose
     // dump is missing, the wrong size, the wrong hash or not an engine dump
     // at all comes back with `valid` false and `problem` saying which.
-    static Checkpoint readCheckpoint(const QString &manifestPath);
+    // knownSha256: the dump's hash if it was just calculated, so that the file is not read again.
+    static Checkpoint readCheckpoint(const QString &manifestPath,const QString &knownSha256=QString());
     QList<Checkpoint> listCheckpoints() const;
     // E3: what the last listing read, keyed by manifest path, with the size
     // and modification time of the manifest and dump it was read from.
@@ -1052,16 +1059,25 @@ public:
     struct CheckpointRequest {
         QString engineId,label,createdUtc,dumpPath,manifestPath;
         bool automatic=false;
-        quint64 generation=0,session=0,execution=0;
-        qint64 deadline=0;
+        quint64 generation=0,revision=0,session=0,execution=0;
+        qint64 deadline=0;                 // counts only while the engine is idle (FIX-644)
+        qint64 started=0,cost=0;           // when the dump was sent, and how long it held the engine
         int row=-1,errors=0;
         QString firstError;
+        // The manifest without its hashes, taken when the dump finished. The
+        // files are hashed in another thread, and the engine is free meanwhile.
+        QJsonObject document;
+        QStringList files;                 // the dump, then each dependency
+        struct FileRead { QString sha256,stamp; qint64 bytes=0; };
+        std::shared_future<QList<FileRead>> reading;
         // D-297 Task 21: told once how it ended, with the manifest or the reason.
         std::function<void(bool ok,const QString &manifestOrReason)> done;
     };
     CheckpointRequest pendingCheckpoint;
+    qint64 engineIdleLimit=180000;   // ms an idle engine may leave a dump or load unanswered
     void observeCheckpointDiagnostic(const QString &severity,const QString &text,quint64 execution);
     void pumpCheckpoint();
+    void publishCheckpoint(const std::function<void(const QString &)> &abandon);
     // Restore one checkpoint: the manifest is validated first, then the dump
     // is loaded through the ordinary engine model route, then the restored
     // state is compared with what the manifest recorded.
@@ -1105,8 +1121,13 @@ public:
     struct AutosaveState {
         QString engineId;
         quint64 generation=0,revision=0;
-        QDateTime last;
+        QDateTime last;                    // end of the last attempt
+        qint64 cost=0;                     // ms the last save held the engine
+        int failures=0;                    // attempts in a row that wrote nothing
     } autosave;
+    // ms from the end of one autosave to the next: the interval, or longer if
+    // saves are slow or fail.
+    static qint64 autosaveWait(int intervalSeconds,qint64 cost,int failures);
     QString checkpointEngineId;
     qint64 autosaveDelay() const;
     QSharedPointer<QLockFile> recoveryLock,recoveryClaim;
@@ -1251,6 +1272,7 @@ int verifyShell(Shell &shell, const QString &directory);
 int verifyBridge(Shell &,Engine &,const QString &);
 int verifyTankReference(Shell &,Engine &,const QString &);
 int verifyLiveGeometry(Shell &,Engine &,const QString &);
+int verifyDenseMesh(Shell &,Engine &,const QString &);
 int verifyState(Shell &,Engine &,const QString &);
 int verifyGeometry(Shell &,Engine &,const QString &);
 int verifyViewport(Shell &,Engine &,const QString &);

@@ -1,0 +1,75 @@
+PASS cube.fe ready in the real engine
+PASS exposed Windows window and OpenGL viewport
+Qt 6.8.3 DPR 1.5 renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2
+PASS Windows interface uses Segoe UI
+PASS initial trace and Inspector carry the exact published baseline 6
+PASS existing read-only query returns state
+PASS duplicate and older revisions add no trace point or history entry
+PASS Editor and Design initialize menus without dispatching
+PASS menu bar follows the Windows order (File, Edit, View, Model, Evolve, Mesh, Design, Analysis, Scripts, History, Window, Help)
+PASS search and safe Stop retain shortcuts and Force terminate remains distinct
+PASS workspace selection sends zero commands Evolve
+PASS workspace, menus, Agent and Search share one ordered row-dark
+PASS Agent and Search paint native glyphs-dark
+PASS menu hit area centred with room for text-dark
+PASS Analysis opens from its centre and paints the active label-dark
+PASS Inspector shows the energy at display precision, exact in the tooltip-dark
+PASS Run, Model collapse and selected Console paint icons-dark
+PASS disabled Stop controls keep their glyphs-dark
+PASS native capture evolve-before-run-dark
+PASS workspace selection sends zero commands Editor
+PASS workspace, menus, Agent and Search share one ordered row-dark
+PASS Agent and Search paint native glyphs-dark
+PASS native capture editor-dark
+PASS workspace selection sends zero commands Design
+PASS workspace, menus, Agent and Search share one ordered row-dark
+PASS Agent and Search paint native glyphs-dark
+PASS native capture design-dark
+PASS workspace selection sends zero commands Evolve
+PASS workspace, menus, Agent and Search share one ordered row-light
+PASS Agent and Search paint native glyphs-light
+PASS menu hit area centred with room for text-light
+PASS Analysis opens from its centre and paints the active label-light
+PASS Inspector shows the energy at display precision, exact in the tooltip-light
+PASS Run, Model collapse and selected Console paint icons-light
+PASS disabled Stop controls keep their glyphs-light
+PASS native capture evolve-before-run-light
+PASS workspace selection sends zero commands Editor
+PASS workspace, menus, Agent and Search share one ordered row-light
+PASS Agent and Search paint native glyphs-light
+PASS native capture editor-light
+PASS workspace selection sends zero commands Design
+PASS workspace, menus, Agent and Search share one ordered row-light
+PASS Agent and Search paint native glyphs-light
+PASS native capture design-light
+PASS Run produces exactly one successful dispatcher record
+PASS completed Run adds exact energy 5.1124931277273991 to the same model trace
+PASS Run card shows published energy and retains the real output (folded 1, scroll 19/19, summary 10 iterations · Area 5.112493128 · Energy 5.112493128 · Scale 0)
+PASS the card's chevron reveals and folds the original output
+PASS the folded Run card stays in view at the transcript's end
+PASS native capture evolve-after-run-dark
+PASS History opens with the selectors in its title-dark
+PASS native capture history-dark
+PASS local controls collapse the panel, Model tree and drawer-dark
+PASS native capture collapsed-dark
+PASS local controls restore the Model tree, Inspector and Console-dark
+PASS native capture evolve-after-run-light
+PASS History opens with the selectors in its title-light
+PASS native capture history-light
+PASS local controls collapse the panel, Model tree and drawer-light
+PASS native capture collapsed-light
+PASS local controls restore the Model tree, Inspector and Console-light
+PASS narrow header keeps tabs, Agent, compact Search and menu overflow
+PASS overflow exposes original menus in a native popup (History, Window, Help)
+PASS native capture narrow
+PASS named Qt dock and toolbar layout restores
+PASS Ctrl+L focuses command input after restoring layout
+PASS numeric action form right-aligns a literal
+PASS autodisplay off completes
+PASS refine with autodisplay off samples the boundary and starts a new segment (facets 24->96 rev 6 samples 5->6 current 1 geometry 2->2 segment 1)
+PASS reload starts a fresh generation with the original energy
+PASS failed execution keeps the published energy authoritative
+PASS long run enables safe Stop
+PASS cancelled run keeps an authoritative energy sample (outcome cancelled, trace 5.1124931277273991, energy 5.1124931277273991)
+PASS fresh CLI replay matches the Run energy at 17 digits
+ROUTE-EXIT 0

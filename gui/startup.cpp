@@ -9,6 +9,7 @@
 #include "actions.h"
 #include "engine.h"
 #include "shell.h"
+#include "saveprompt.h"
 #include "settings/settingsstore.h"
 #include "settings/settingswindow.h"
 #include "settings/settingspec.h"
@@ -443,6 +444,7 @@ bool StartupDialog::restart()
     const auto options=composed(&why);
     if(!why.isEmpty()) { status->setText(why); return false; }
     if(!shell->relaunchRequested) { status->setText("This window cannot start an engine."); return false; }
+    if(!SavePrompt::surface(*shell)) return false;
     shell->transcript->appendPlainText("[Restarting the engine with startup options: "+
         (options.isEmpty()?QString("(none)"):options.join(' '))+"]");
     const auto previous=shell->engine;

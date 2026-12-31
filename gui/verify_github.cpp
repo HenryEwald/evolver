@@ -1,4 +1,8 @@
 #include "github.h"
+#include "commandhistory.h"
+#include "help/controllocator.h"
+#include <QListWidget>
+#include <QSpinBox>
 #include "appsettings.h"
 #include "assist/reportdialog.h"
 #include "shell.h"
@@ -16,6 +20,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLineEdit>
+#include <QMenu>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTextStream>
@@ -38,6 +43,9 @@ int verifyGithub(Shell &shell,Engine &,const QString &directory)
     auto automatic=shell.findChild<QAction *>("githubAutomatic");
     auto manual=shell.findChild<QAction *>("githubCheck");
     auto report=shell.findChild<QAction *>("githubReportAction");
+    auto help=manual?qobject_cast<QMenu *>(manual->parent()):nullptr;
+    check(help && help->title().remove('&')=="Help" && help->actions().contains(manual)
+          && manual->isVisible() && manual->text()=="Check for Updates...","manual check appears under Help");
     check(automatic && automatic->isChecked() && manual && manual->isEnabled() && report &&
           !qApp->property("interactiveStartup").toBool(),"Help actions available without automatic network access in verification");
     if(automatic) {
@@ -111,6 +119,54 @@ int verifyGithub(Shell &shell,Engine &,const QString &directory)
     if(field) field->setCurrentIndex(1);
     if(feature) feature->setCurrentIndex(feature->findData("evolve.step"));
     check(field && field->currentText().isEmpty() && field->findText("operand")==-1,"changing features clears stale input");
+    auto pick=dialog->findChild<QPushButton *>("pickReportFields");
+    auto fields=dialog->findChild<QListWidget *>("pickedFields");
+    auto remove=dialog->findChild<QPushButton *>("removeReportField");
+    check(pick && fields && remove && title && details,"draft has a field picker and removal");
+    if(pick && fields && remove && title && details) {
+        details->setPlainText("Keep this draft");
+        QTest::mouseClick(pick,Qt::LeftButton);
+        auto bar=shell.findChild<QDialog *>("reportPicker");
+        auto done=bar?bar->findChild<QPushButton *>("finishPicking"):nullptr;
+        check(done && bar->isVisible() && !dialog->isVisible() && !QApplication::activeModalWidget(),
+              "picking releases the draft's window modality");
+        auto click=[&](QWidget *widget) {
+            if(widget && widget->isVisible()) QTest::mouseClick(widget,Qt::LeftButton);
+        };
+        click(shell.findChild<QWidget *>("workspaceEditor"));
+        check(shell.workspace()==Shell::Workspace::Editor,"workspace navigation works while picking");
+        click(shell.findChild<QWidget *>("workspaceEvolve"));
+        QTest::qWait(250);
+        auto count=shell.findChild<QSpinBox *>("runCount");
+        auto refine=Help::locate(&shell,"evolve","evolve.refine").widget.data();
+        const auto before=shell.historyRecords.size();
+        auto picking=bar?bar->findChild<QCheckBox *>("pickingFields"):nullptr;
+        if(picking) picking->click();
+        if(count) count->setValue(9173);
+        click(count);
+        check(picking && !picking->isChecked() && !fields->count(),"paused picker leaves clicks alone");
+        if(picking) picking->click();
+        click(count);
+        click(count);
+        click(refine);
+        click(done);
+        check(fields->count()==2 && fields->item(0)->text().contains("evolve.runCount") &&
+              !fields->item(0)->text().contains("9173") && fields->item(1)->text().contains("evolve.refine") &&
+              shell.historyRecords.size()==before,"two distinct picks without values, duplicates or command execution");
+        check(dialog->isVisible() && fields->isVisible() && details->toPlainText()=="Keep this draft",
+              "Done restores the draft and its picked fields");
+        if(fields->count()==2) {
+            fields->setCurrentRow(0);
+            click(remove);
+            check(fields->count()==1 && fields->item(0)->text().contains("evolve.refine"),
+                  "removing one field keeps the other");
+        }
+        QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+        click(pick);
+        QTest::keyClick(&shell,Qt::Key_Escape);
+        check(dialog->isVisible() && fields->count()==1,"Escape returns to draft with previous picks");
+        details->clear();
+    }
     auto extra=dialog->findChild<QPlainTextEdit *>("reportLogs");
     check(extra && extra->toPlainText().isEmpty(),"diagnostics are opt-in");
     for(auto name:{"addSession","addCrash","addSystem"})
@@ -127,6 +183,11 @@ int verifyGithub(Shell &shell,Engine &,const QString &directory)
         title->setText("C++ & #1");
         details->setPlainText(QString(2001,'x'));
         check(review->isEnabled() && review->text().contains("Copy"),"long reports offer a clipboard handoff");
+        if(feature) feature->setCurrentIndex(0);
+        details->setPlainText(QString(63999,'x'));
+        check(!review->isEnabled(),"picked field is counted in the submitted body");
+        if(remove) remove->click();
+        check(review->isEnabled(),"removing the last pick updates the body limit");
         details->setPlainText(QString(64001,'x'));
         check(!review->isEnabled(),"oversized issue body is blocked");
         details->setPlainText("a+b\n&labels=oops %23 "+QString(QChar(0x03c0)));

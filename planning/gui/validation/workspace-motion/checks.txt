@@ -1,0 +1,43 @@
+2026-12-30 D-252, working tree based on 5d3f62a7
+Qt 6.8.3 MinGW 13.1.0 Release, real Windows GUI off desktop, 150% display.
+Before, --verify-motion at 1400x900 measured the workspace pill ending
+at 233 ms and the page at 393 ms after click handling. The fade started
+at 147 ms, so the first paint consumed most of the pill's 200 ms.
+First implementation failed the new timing assertion at 250 vs 404 ms.
+Mode entry refreshed the bar inside swap(). Registered the fade before swap().
+Preview 1400x900 after correction measured both ending at 414 ms.
+This synchronizes the animation and preserves the page preparation cost.
+First build with motion off for these routes
+workspace-navigation PASS 181/181
+workspace-visual PASS 231/231 including 100%, 125%, 150%, 200%
+usability PASS 70/70
+Earlier build after correcting registration order
+motion PASS 48/48. At 1600x960 the fade began at 138 ms and ran 228 ms.
+Both finished at 366 ms. Longest measured event-loop gap during fade 33 ms.
+Staged package PASS 26/26 with only Windows directories on PATH.
+stage.ps1 -GuiBuild build-gui -EngineBuild build-native -NoCad
+Qt warned about translation catalogs, DX compiler DLLs and runtime lookup on PATH.
+selftest.ps1 BLOCKED by existing per-user installation. Nothing installed or removed.
+installer sha256 ada16b4dcdf93a8c4d8d14c25b0e3a6f5deddb8a6111fdf4190e94c0fa48de14
+gui sha256 8729c507c0bd61b3df9a3c3bbba2989d3df507209fc0a854ce39a85c005388ae
+engine sha256 5a270d70e0e68baf90ff23625ba17e1dc61d63c96cc029f05c7ef3ab1e373a1d
+cli sha256 1e9635ed00827b3528020b370701826c9cb7eaeda8ba272e35ea0120785ea63f
+
+Follow-up, 2026-12-30. The user saw early motion with the earlier fix in
+bin/evolver-gui.exe (e5c94c76). Matching end times did not test the start.
+The bar now follows the page's painted progress with no separate pill timer.
+Rebuilt build-gui, copied the executable to bin and verified matching hashes.
+Direct bin/evolver-gui.exe --verify-motion PASS 58/58 at 1400x900, 150%.
+Each of six directions sampled 12 blended frames with the expected position.
+Evolve to Editor began at 61 ms, ended at 272 ms for both, longest running
+event-loop gap 12 ms. These times exclude synchronous click handling (23 ms).
+workspace-navigation PASS 181/181, usability PASS 70/70.
+workspace-visual FAIL 229/231 with motion Off. Ctrl+L focus failed in
+150% Dark 1600x960 Evolve and Design. All child scales passed.
+Staged package without CAD PASS 26/26. Qt deployment warnings as above.
+selftest.ps1 BLOCKED by the existing installation. No install or removal.
+installer sha256 140ff02cfd80da571eb1b78d98926907c9c37a5cd452a01a9e6f110dd53f41ee
+gui sha256 9481ea2a2a4799deca10f2fb63fd62dd5e254bbdaa8b60176a9b706b2de29d7e
+engine sha256 5a270d70e0e68baf90ff23625ba17e1dc61d63c96cc029f05c7ef3ab1e373a1d
+cli sha256 1e9635ed00827b3528020b370701826c9cb7eaeda8ba272e35ea0120785ea63f
+FLAKY workspace-visual. Isolated 150% rerun with EVOLVER_VISUAL_NO_SCALES=1 passed 60/60 including both Ctrl+L checks. Cause unknown.

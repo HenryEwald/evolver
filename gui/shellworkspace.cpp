@@ -215,16 +215,23 @@ void ShellWorkspace::submit(const QString &command,const QString &,std::function
     commandActive=std::make_shared<bool>(true); shell->agentCommandActive=commandActive;
     const auto origin="Agent ("+client+")";
     const auto target=shell->currentPrompt();
-    if(!(loading && target.context=="file_name"?shell->dispatchAnswer(command,origin,target):
-         shell->dispatch(command,origin))) finished("error");
+    // A load or quit can ask the user to save first. Revocation or a tool
+    // deadline can delete this workspace while that dialog is open.
+    QPointer<ShellWorkspace> guard(this);
+    const auto token=commandActive;
+    if(loading && target.context=="file_name"?shell->dispatchAnswer(command,origin,target):
+       shell->dispatch(command,origin)) return;
+    *token=false;   // nothing was sent, so there is nothing left to cancel
+    if(guard && token==commandActive)
+        finished("error","Command not sent: the window refused it or the user kept the current model");
 }
-void ShellWorkspace::finished(const QString &outcome)
+void ShellWorkspace::finished(const QString &outcome,const QString &why)
 {
     if(!running) return;
-    Mcp::CommandOutcome r; r.ok=outcome=="ok"; r.outcome=outcome; r.revision=completedRevision<0?revision():completedRevision;
+    Mcp::CommandOutcome r; r.ok=outcome=="ok"; r.outcome=outcome; r.revision=completedRevision<0?revision():completedRevision; r.error=why;
     if(commandActive) *commandActive=false;
     if(shell) shell->agentDraining=false;
-    if(loading && !r.ok) { loadError="Model load failed: "+outcome; failedGeneration=generation(); }
+    if(loading && !r.ok) { loadError="Model load failed: "+(why.isEmpty()?outcome:why); failedGeneration=generation(); }
     loading=false;
     r.collect(*capture); capture.reset();
     running=false; cancelPending=false; auto done=std::move(commandDone); commandDone=nullptr;
@@ -282,7 +289,10 @@ bool ShellWorkspace::loadModel(const QString &file,QString *error)
         Actions::preview(*Actions::find("startup.load"),{{"path",file}},&why);
     if(command.isEmpty()) { *error=why; return false; }
     loadError.clear(); failedGeneration=-1; loading=true;
+    QPointer<ShellWorkspace> guard(this);
     submit(command,{},[](Mcp::CommandOutcome) {});
+    if(!guard) { *error="Session closed"; return false; }
+    if(!running) *error=loadError.isEmpty()?QString("Model load failed"):loadError;
     if(running) shell->noteModelLoaded(file,shell->lastAppliedRow);
     return running;
 }

@@ -1,5 +1,8 @@
 // gui/fluid/datafilescene.cpp
 #include "datafilescene.h"
+#include "vanefield.h"
+#include "orbit.h"
+#include "evaluator.h"
 #include "units.h"
 #include "vecmath.h"
 #include "../authoring/editordocument.h"
@@ -228,12 +231,146 @@ GeneratedText generatedTextFor(const FluidDesign &design)
     return result;
 }
 
+// Hand-authored V25 owns BO and AX/AY/AZ. Preserve its declarations and
+// procedures byte for byte. Design contributes removable header/read blocks.
+bool handVaneField(const QByteArray &source)
+{
+    if(!source.contains("vanetank-zero-thickness.fe -- Phase A CLI hand reference")||
+        source.contains("parameter vf_scale = "))return false; // already unlinked into ordinary source
+    auto text=source;
+    text.replace("\r\n","\n");
+    return text.contains("\nquantity accel energy method facet_vector_integral global\nvector_integrand:\n"
+        "q1: -BO*(AX*x+AY*y+AZ*z)^2/2*AX\nq2: -BO*(AX*x+AY*y+AZ*z)^2/2*AY\n"
+        "q3: -BO*(AX*x+AY*y+AZ*z)^2/2*AZ\n");
+}
+
+void importVaneField(FluidDesign &d)
+{
+    if(!handVaneField(d.userText))return;
+    auto literal=[&](QByteArray name){
+        const auto key="\nparameter "+name+" = ";
+        const auto at=d.userText.indexOf(key);
+        if(at<0)return QString();
+        auto line=d.userText.mid(at+key.size()).split('\n').first().trimmed();
+        bool ok=false;
+        const double value=line.toDouble(&ok);
+        return ok&&std::isfinite(value)?QString::fromLatin1(line):QString();
+    };
+    d.gravity.bond=literal("BO");
+    auto opposite=[&](QByteArray name){
+        const auto value=literal(name);
+        return value.isEmpty()?QString():QString::number(-value.toDouble(),'g',17);
+    };
+    // D-186: liquid settling is opposite to the hand file's gas acceleration.
+    d.gravity.direction={opposite("AX"),opposite("AY"),opposite("AZ")};
+}
+
+namespace {
+QByteArray vaneLoads(const FluidDesign &d,QStringList &errors)
+{
+    Evaluator e(d);
+    auto value=[&](const QString &s){
+        QString why;
+        const double v=e.value(s,&why).value_or(NAN);
+        if(!std::isfinite(v))errors<<"Invalid vane field input "+s+" "+why;
+        return v;
+    };
+    auto vector=[&](Vec3Expr v){return Vec3{value(v.x),value(v.y),value(v.z)};};
+    auto direction=[&](Vec3Expr v){
+        auto a=vector(v);
+        if(!(norm(a)>0)||!std::isfinite(norm(a)))errors<<"Vane field directions must be finite and nonzero";
+        return unit(a);
+    };
+    const auto &a=d.acceleration;
+    const bool si=d.units.system=="si";
+    const bool gradient=a.model=="gradient"||a.model=="both";
+    const bool uniform=d.gravity.enabled&&(a.model.isEmpty()||a.model=="uniform"||a.model=="both");
+    const auto g=uniform?direction(d.gravity.direction):Vec3{0,0,-1};
+    const double length=si?toSI(Quantity::Length,d.units.length,1):value(d.units.lengthScale);
+    if(!(length>0)||!std::isfinite(length))errors<<"Vane field needs a positive length scale";
+    // The reference is a gas bubble, unit nondimensional tension, RD=1.
+    // One model coordinate equals one selected length unit in SI mode.
+    double scale=1;
+    if(si){
+        const FluidSpec *liquid=nullptr;
+        for(const auto &f:d.fluids)if(!f.ambient){liquid=&f;break;}
+        if(!liquid||!d.ambient())errors<<"Vane field needs liquid and gas properties";
+        else {
+            const double rho=toSI(Quantity::Density,d.units.density,value(liquid->density));
+            const double gas=toSI(Quantity::Density,d.units.density,value(d.ambient()->density));
+            const double sigma=toSI(Quantity::Tension,d.units.tension,value(liquid->tension));
+            scale=(rho-gas)*length*length/sigma;
+            if(!(rho>gas&&gas>=0&&sigma>0&&scale>0&&std::isfinite(scale)))
+                errors<<"Vane field requires a denser liquid, nonnegative gas density and positive surface tension";
+        }
+    }
+    const double bond=uniform?value(si?d.gravity.magnitude:d.gravity.bond)*scale:0;
+    if(si&&bond<0)errors<<"Gravity magnitude cannot be negative";
+    if(a.spin.enabled)errors<<"The hand vane model does not implement steady spin";
+    auto num=[&](double x){
+        if(!std::isfinite(x))errors<<"Nonfinite vane load";
+        return QByteArray::number(x,'g',17);
+    };
+    QByteArray header;
+    auto param=[&](QByteArray key,double x){header+="parameter "+key+" = "+num(x)+"\n";};
+    param("vf_si",si);param("vf_scale",scale);param("vf_length",length);
+    if(gradient){
+        const auto axis=direction(a.axis),normal=direction(a.normal),cm=vector(a.cm);
+        double mu=NAN,radius=NAN;
+        for(const auto &b:orbitBodies())if(a.body==b.name){mu=b.mu;radius=b.radius;}
+        if(!a.mu.isEmpty())mu=value(a.mu);
+        if(!a.bodyRadius.isEmpty())radius=value(a.bodyRadius);
+        const double w=a.omega.isEmpty()?orbitOmega(mu,radius,value(a.altitude)):value(a.omega);
+        if(!(w>=0))errors<<"Invalid orbital rate";
+        param("gg_ax",axis.x);param("gg_ay",axis.y);param("gg_az",axis.z);
+        param("gg_nx",normal.x);param("gg_ny",normal.y);param("gg_nz",normal.z);
+        param("gg_cx",cm.x);param("gg_cy",cm.y);param("gg_cz",cm.z);
+        param("gg_k",a.coefficient=="published"?1:.5);param("gg_t",a.tidal=="full");
+        // Negative gas density contrast, as in zerovanegen.cpp.
+        param("ggbond_gas",-scale*length*w*w);
+        header+="quantity ggrad_gas energy method facet_vector_integral global\nvector_integrand:\n";
+        const QByteArray s="(gg_ax*(x-gg_cx)+gg_ay*(y-gg_cy)+gg_az*(z-gg_cz))";
+        const QByteArray m="(gg_nx*(x-gg_cx)+gg_ny*(y-gg_cy)+gg_nz*(z-gg_cz))";
+        for(int k=0;k<3;k++){
+            const char coord="xyz"[k];
+            header+="q"+QByteArray::number(k+1)+": ggbond_gas*(-gg_k*"+s+"^3*gg_a"+coord+"+gg_t*"+m+"^3*gg_n"+coord+"/6)\n";
+        }
+    }
+    // Keep the reference's kick, ramp and report procedures on their native variables.
+    return header+"read\n{ BO := "+num(bond)+"; AX := "+num(-g.x)+"; AY := "+num(-g.y)+"; AZ := "+num(-g.z)+"; recalc; }\n";
+}
+}
+
 QByteArray composeDatafile(const FluidDesign &design,const GeneratedText &generated,QStringList *problems)
 {
     // D-259: a design holding only imported references still has a design
     // block; without it Save wrote an empty file and lost the import.
     if(problems)
         *problems<<generated.errors;
+    if(!design.hasGeometry()&&!design.userText.isEmpty()){
+        auto original=FluidDesign::empty();
+        // Imported documents and their default materials get fresh IDs.
+        // Ignore identity when deciding if a plain file needs metadata.
+        original.id=design.id;original.name=design.name;
+        for(int i=0;i<original.fluids.size()&&i<design.fluids.size();i++)
+            original.fluids[i].id=design.fluids[i].id;
+        original.userText=design.userText;
+        importVaneField(original);
+        const auto current=design.toJson(),base=original.toJson();
+        const bool changed=current["gravity"]!=base["gravity"]||current["acceleration"]!=base["acceleration"]||
+            current["units"]!=base["units"];
+        if(changed&&handVaneField(design.userText)){
+            QStringList errors;
+            const auto loads=vaneLoads(design,errors);
+            if(problems)*problems<<errors;
+            return writeDesignFile(design.userText,errors.isEmpty()?loads:QByteArray(),&design,problems);
+        }
+        if(changed&&problems)
+            *problems<<"This source-only datafile has no supported field mapping. Edit its loads in the datafile or add Design geometry.";
+        // Study, mesh, material and other form edits still belong to Design.
+        // Retain them on reopen even when the user owns the mesh and equations.
+        if(current!=base)return writeDesignFile(design.userText,{},&design,problems);
+    }
     return writeDesignFile(design.userText,generated.text,design.hasGeometry()?&design:nullptr,problems);
 }
 }

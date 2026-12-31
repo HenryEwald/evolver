@@ -1,0 +1,17 @@
+2026-12-30 D-252, working tree based on 5d3f62a7
+Qt 6.8.3 MinGW 13.1.0 Release, real Windows GUI off desktop.
+Run, Refine, Stop and the run count are rendered during five short commands
+and compared with their look at rest, pixel for pixel.
+The check first failed on the Run icon: the role icon was restored one event-loop
+pass after Qt copied the action's icon. theme.cpp now restores it at once.
+motion PASS 52/52. Short commands took up to 25 ms with no visible change;
+in g 1000 the locked look was complete at 430 ms.
+workspace-navigation PASS 181/181
+workspace-visual PASS 231/231
+usability PASS 70/70
+An earlier build, before the icon fix, failed one check each in
+workspace-navigation (Editor live-model row) and workspace-visual (Space menu
+focus). The PC slept during that run. Both passed on the final build; the cause
+was not established.
+Installer not rebuilt; recorded package hashes predate this change.
+gui sha256 e5c94c7621014f7f5c91ea0f183884cf7e3da0e51565c6245fc5f75ba0a3b4a4

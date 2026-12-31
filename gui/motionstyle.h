@@ -14,12 +14,16 @@
 //   message stays in the form's problem line. There is no shake.
 // - Hover-intent tooltips: 500 ms for the first, then immediate while the
 //   pointer moves across neighbours for 1 s.
+// - A control the engine locks or unlocks while it runs changes at once, but
+//   keeps its previous look for EnableHold, then fades (Fast). A shorter run
+//   never shows the change, so the buttons do not blink.
 // - Double-clicking a splitter handle restores the sizes it first had.
 // - Lists, History and the Console scroll per pixel, with a short eased wheel
 //   step, except in Off.
 #include <QHash>
 #include <QPointer>
 #include <QProxyStyle>
+#include <functional>
 
 class QAbstractScrollArea;
 class QLabel;
@@ -31,6 +35,10 @@ public:
     void unpolish(QWidget *widget) override;
     using QProxyStyle::polish;
     using QProxyStyle::unpolish;
+    QSize sizeFromContents(ContentsType type, const QStyleOption *option, const QSize &size,
+                           const QWidget *widget = nullptr) const override;
+    void drawControl(ControlElement element, const QStyleOption *option, QPainter *painter,
+                     const QWidget *widget = nullptr) const override;
     int styleHint(StyleHint hint, const QStyleOption *option = nullptr, const QWidget *widget = nullptr,
                   QStyleHintReturn *returnData = nullptr) const override;
     // Applies a mode change to widgets already polished (scroll modes).
@@ -41,10 +49,20 @@ public:
     static double hoverLevel(const QWidget *widget);
     // Marks a field invalid with a message, or clears it with an empty one.
     static void setInvalid(QWidget *field, const QString &message);
+    // Says whether the engine is running a command; the shell sets it. Only
+    // enabled changes made while it returns true are held.
+    static void setEngineProbe(std::function<bool()> running);
+    // Whether this widget still shows its previous enabled look.
+    static bool holdsLook(const QWidget *widget);
+    // The delay of BusyLine, so both appear for the same runs.
+    static constexpr int EnableHold = 300;
     static constexpr int TooltipWake = 500, TooltipAsleep = 1000;
 protected:
     bool eventFilter(QObject *object, QEvent *event) override;
 private:
     void paintFill(QWidget *widget);
+    void enabledChanged(QWidget *widget);
+    void fadeLook(QWidget *widget, bool from, double level);
+    bool paintLook(QWidget *widget, QEvent *event);
     bool wheel(QAbstractScrollArea *area, class QWheelEvent *event);
 };

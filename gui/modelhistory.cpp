@@ -1,6 +1,7 @@
 #include "historypolicy.h"
 #include "commandhistory.h"
 #include "modelhistory.h"
+#include "filehash.h"
 #include "actions.h"
 #include "shell.h"
 #include "engine.h"
@@ -8,7 +9,6 @@
 #include "testwritepolicy.h"
 #include "theme.h"
 #include <QAbstractButton>
-#include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -68,16 +68,6 @@ QJsonObject modelStateSignature(const Engine &engine)
 }
 
 namespace {
-QString sha256(const QString &path,qint64 *size)
-{
-    QFile file(path);
-    if(!file.open(QIODevice::ReadOnly)) return {};
-    QCryptographicHash hash(QCryptographicHash::Sha256);
-    if(!hash.addData(&file)) return {};
-    *size=file.size();
-    return QString::fromLatin1(hash.result().toHex());
-}
-
 QString tempRoot()
 {
     return QDir(QDir::tempPath()).filePath("evolver-history");
@@ -154,7 +144,7 @@ bool ModelHistory::prepareRestart(const QString &path)
 {
     if(!privateInput(path)) return true;
     qint64 size=0;
-    if(QFileInfo(path).isSymLink() || sha256(path,&size)!=inputs.value(path).hash) return false;
+    if(QFileInfo(path).isSymLink() || fileSha256(path,&size)!=inputs.value(path).hash) return false;
     activeInput=path;
     return true;
 }
@@ -401,7 +391,7 @@ QString ModelHistory::ensureFolder(QString *why)
 
 void ModelHistory::startDump()
 {
-    if(!anchorPending || dumpRecord>=0 || !idle()) return;
+    if(shell.exitAsking || !anchorPending || dumpRecord>=0 || !idle()) return;
     // A dump is real interpreter input. During user logging it would put
     // a temporary path into the transcript and both replay logs. Keep the
     // anchor pending and let the next unlogged boundary save it (D-269).
@@ -434,7 +424,7 @@ void ModelHistory::dumped(bool ok)
     if(!anchorPending) { QFile::remove(path); return; }
     qint64 size=0;
     const auto hash=ok && e->ready && generation==e->stateGeneration &&
-        Shell::fileKind(path)==Shell::FileKind::Snapshot ? sha256(path,&size) : QString();
+        Shell::fileKind(path)==Shell::FileKind::Snapshot ? fileSha256(path,&size) : QString();
     if(hash.isEmpty() || size<=0 || signature(*e)!=states.last().values) {
         QFile::remove(path);
         abandonAnchor("The engine did not write a usable dump.");
@@ -574,7 +564,7 @@ void ModelHistory::restore(int position,bool confirmed)
     } else {
         qint64 size=0;
         const auto &state=states.at(from);
-        if(sha256(state.dump,&size)!=state.sha256 || size!=state.bytes) {
+        if(fileSha256(state.dump,&size)!=state.sha256 || size!=state.bytes) {
             shell.notify("History paused. The saved state for "+state.label+" has changed or is unavailable.",8000);
             return;
         }

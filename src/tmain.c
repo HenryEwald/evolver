@@ -1042,6 +1042,7 @@ PROF_START(task_caller)
              thread_calc_facet_energy(); break;
       case TH_BAND_LOOP: thread_band_loop(); break;
       case TH_VERTEX_LOOP: thread_vertex_loop(); break;
+      case TH_DUMP_TEXT: thread_dump_text(); break;
       case TH_MULTI_CALC_QUANT: multi_calc_quants(m_type); break;
       case TH_MULTI_QUANT_GRADS: m_calc_quant_grads(m_type); break;
       case TH_FIX_GRADS: thread_add_gradients(); break;
@@ -1243,7 +1244,8 @@ static void report_worker_error(void)
 
 void thread_launch(int task, int element_type)
 { int runs = (task != TH_BAND_LOOP) && (task != TH_FIX_GRADS) &&
-             (task != TH_MATCH_BLOCKS) && (task != TH_ADD_BLOCKS);
+             (task != TH_MATCH_BLOCKS) && (task != TH_ADD_BLOCKS) &&
+             (task != TH_DUMP_TEXT);
 
   PERF_BEGIN(PERF_THREAD_LAUNCH);
   PERF_COUNT(PERF_THREAD_LAUNCHES,1);

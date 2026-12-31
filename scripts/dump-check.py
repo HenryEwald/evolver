@@ -215,7 +215,7 @@ def faults():
     objects = Path(arg.objects).resolve()
     program = work/('faulty.exe' if os.name == 'nt' else 'faulty')
     libs = ['-lpsapi'] if os.name == 'nt' else ['-lm', '-lpthread']
-    wraps = ['fputs', 'fflush', 'fclose'] + (['__imp__commit', '__imp_MoveFileExW'] if os.name == 'nt' else ['fsync', 'rename'])
+    wraps = ['fputs', 'fwrite', 'fflush', 'fclose'] + (['__imp__commit', '__imp_MoveFileExW'] if os.name == 'nt' else ['fsync', 'rename'])
     suffix = '*.obj' if os.name == 'nt' else '*.o'
     listing = work/'objects.rsp'
     listing.write_text('\n'.join('"%s"' % f.as_posix() for f in objects.glob(suffix)))
@@ -242,7 +242,8 @@ def faults():
         # the fault happens once: a retry in the same session succeeds
         code, out = run(root/'fe'/'cube.fe', 'dump "t.dmp"\ndump "t.dmp"', d, str(program), DUMP_FAULT=kind)
         check(old.exists() and 'bodies' in old.read_text(), 'fault %s: a second dump succeeds' % kind, out[-300:])
-    list(pool2.map(one, ['write:1', 'write:3', 'write:60', 'flush', 'sync', 'close', 'rename']))
+    list(pool2.map(one, ['write:1', 'write:3', 'write:20', 'block:1', 'block:3', 'block:4', 'flush:1', 'flush:5',
+                         *(['flush:9'] if os.name == 'nt' else []), 'sync', 'close', 'rename']))
 
 
 try:

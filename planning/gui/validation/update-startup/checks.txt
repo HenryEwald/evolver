@@ -1,0 +1,20 @@
+2026-12-30 D-298. Qt 6.8.3 MinGW 13.1.0 build-convis-gui with build-convis.
+PASS compile-time checks for a recent startup, recent hourly tick and 24-hour tick.
+PASS isolated Qt probe with temporary INI settings and a loopback HTTP proxy.
+Recent lastCheck still produced one CONNECT to api.github.com:443 at startup.
+Turning automatic checks off before the timer fired suppressed the second window's
+request. Manual check still sent a request and reported the simulated failure.
+No external request, download or setup. Initial probe compile needed quoted include paths.
+Real-window run 20261230-204754-07cd158a
+PASS github 32/32 including visible Help action, opt-out and release selection.
+PASS shell 25/25
+PASS stage.ps1 -NoCad. Qt deployment warned about translation catalogs, DX compiler
+DLLs and runtime lookup via PATH.
+installer sha256 2abd45301b421d1c404441e8605a7d33b1f316bf33816d473bef047df4220aa6
+gui sha256 7ed12314190ef07470cdd0a74917f7837457345b8501959877f4d4382a56ec3b
+engine sha256 09627a438445a05b952fe289debb0a9b35fd630635c77af158a6b649ea10de69
+cli sha256 43728e6994ae6b97045e8b5ea0a3cb1984efcf16ffc67e7c84811a1232805fb3
+PASS staged --verify-package 26/26 and CLI cube.fe g 10, r, g 10, exit 0.
+BLOCKED selftest.ps1 first saw a locked installer while Inno Setup was writing.
+After packaging finished, the existing per-user installation blocked the self-test.
+Nothing installed or removed.

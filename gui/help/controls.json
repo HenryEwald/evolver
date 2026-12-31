@@ -4724,7 +4724,7 @@
       "workspace": "evolve",
       "title": "Autosave interval",
       "short": "Minimum seconds between autosaves.",
-      "what": "At most one autosave is written per this many seconds, and only while the model changes.",
+      "what": "At most one autosave is written per this many seconds, and only while the model changes. The wait is longer after a save that held the engine for a second or more, and after a failed one.",
       "sources": [
         "gui/checkpoints.cpp:checkpointAutosaveInterval"
       ],
@@ -5286,13 +5286,13 @@
       "object": "constraintClip",
       "workspace": "evolve",
       "title": "Clip other surfaces inside",
-      "short": "Constraint whose inside clips the other surfaces.",
-      "what": "Chooses a constraint whose inside is used to clip the other sampled surfaces, or None.",
+      "short": "Constraints whose inside clips the other surfaces.",
+      "what": "Chooses what cuts the sampled surfaces. Automatic uses every one-sided constraint that the whole mesh satisfies. You can also choose one constraint, or None.",
       "sources": [
         "gui/constraintview.cpp:constraintClip"
       ],
       "act": "select",
-      "how": "Sent with the next sampling request.",
+      "how": "Samples the surfaces again at once if they are shown.",
       "related": [
         "evolve.constraintShow"
       ],
@@ -5455,7 +5455,7 @@
       "workspace": "evolve",
       "title": "Show constraint surfaces",
       "short": "Draw the constraint surfaces the engine samples.",
-      "what": "Draws the level-set constraint surfaces, such as tank walls and vanes, around the film.",
+      "what": "Draws the level-set constraint surfaces, such as tank walls and vanes, around the film. A model shows them when it loads unless Preferences > Viewport turns that off.",
       "sources": [
         "gui/constraintview.cpp:constraintShow",
         "gui/actions.cpp:display.constraints",

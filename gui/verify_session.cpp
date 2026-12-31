@@ -17,6 +17,8 @@
 #include "verify_historyoutput.h"
 
 #include <QAction>
+#include <QFileDialog>
+#include <QMessageBox>
 #include <QApplication>
 #include <QComboBox>
 #include <QDialog>
@@ -189,6 +191,47 @@ int verifySession(Shell &shell,Engine &,const QString &executable,const QString 
               "), prompt and published state ("+QString::number(b.values.size())+" fields, "
               "working_directory "+b.values.value("working_directory").toString()+")");
     }
+    auto answer=[&](QMessageBox::StandardButton choice) {
+        QTimer::singleShot(0,&shell,[choice] {
+            if(auto box=qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+                box->button(choice)->click();
+        });
+    };
+    check(reopen() && shell.dispatch("go 2","Console") && settled() &&
+          shell.unsavedDocuments().contains("the Evolve surface"),"evolution dirties the live model");
+    answer(QMessageBox::Cancel);
+    closeModel->trigger();
+    check(idle() && engine().stateValues.value("model_present").toBool(),"Cancel keeps the evolved model");
+    const auto firstDump=QDir(evidence).filePath("first.dmp");
+    check(shell.saveSnapshot(firstDump) && settled() && !shell.unsavedDocuments().contains("the Evolve surface"),
+          "a completed snapshot covers the current engine state");
+    check(shell.dispatch("go 1","Console") && settled() && shell.unsavedDocuments().contains("the Evolve surface"),
+          "evolution after a snapshot needs a new save");
+    bool cancelPicker=true;
+    const auto savedSurface=QDir(evidence).filePath("before-close.dmp");
+    QTimer picker;
+    QObject::connect(&picker,&QTimer::timeout,&shell,[&] {
+        if(auto dialog=qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+            picker.stop();
+            if(cancelPicker) { dialog->reject(); return; }
+            dialog->setDirectory(evidence);
+            if(auto field=dialog->findChild<QLineEdit *>("fileNameEdit"))
+                field->setText(QFileInfo(savedSurface).fileName());
+            static_cast<QDialog *>(dialog)->accept();
+        }
+    });
+    picker.start(50);
+    answer(QMessageBox::Save);
+    closeModel->trigger();
+    picker.stop();
+    check(idle() && shell.unsavedDocuments().contains("the Evolve surface"),"Cancel in Save As keeps the model unsaved");
+    cancelPicker=false;
+    picker.start(50);
+    answer(QMessageBox::Save);
+    closeModel->trigger();
+    picker.stop();
+    check(atNoModel() && QFileInfo(savedSurface).size()>0,"Save writes a dump before Close model");
+    shell.confirmDiscard=[](const QString &) { return true; };
     // A redefined letter q runs its definition; Close model still closes.
     check(reopen(),"Open reloads fe/cube.fe for the redefinition check");
     printed([&] { return shell.dispatch("q :::= { print 7717 }","Console"); });
@@ -506,6 +549,13 @@ int verifySession(Shell &shell,Engine &,const QString &executable,const QString 
     shell.buildEditorWorkspace();                           // D-238: the Editor owns source documents
     shell.editorWorkspace->openFile(unsavedPath);
     if(auto edit=shell.editorWorkspace->currentEditor()) edit->append("print 2\n");
+    const int tab=shell.editorWorkspace->currentIndex();
+    answer(QMessageBox::Cancel);
+    check(!shell.editorWorkspace->closeDocument(tab),"Editor Cancel preserves the tab");
+    answer(QMessageBox::Save);
+    check(shell.editorWorkspace->closeDocument(tab) && shell.editorWorkspace->openFile(unsavedPath) &&
+          shell.editorWorkspace->currentEditor()->text().contains("print 2"),"Editor Save persists changes before close");
+    if(auto edit=shell.editorWorkspace->currentEditor()) edit->append("print 4\n");
     check(shell.unsavedDocuments().join(',').contains("unsaved.cmd"),
           "an edited source tab is an unsaved document");
     exitAction->trigger();

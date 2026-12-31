@@ -1,4 +1,5 @@
 #include "accelerationpanel.h"
+#include "vanefield.h"
 #include "../shell.h"
 #include "../theme.h"
 #include "orbit.h"
@@ -29,6 +30,12 @@ void buildAccelerationPanel(Shell &shell,QFormLayout *outer)
         QObject::connect(input,&QComboBox::activated,&shell,[&shell,input,set,label] { auto after=shell.design; set(after,input->currentText()); shell.applyDesignEdit(after,"Set "+label); }); return input;
     };
     title("Acceleration field");
+    if(!d.hasGeometry()&&!d.userText.isEmpty()){
+        auto hint=new QLabel(handVaneField(d.userText)?
+            "Vane tank · Liquid settling is opposite the gas direction AX, AY, AZ. Zero Bond gives no uniform load. In SI, one model length uses the selected length unit. The first liquid and ambient gas set the density contrast.":
+            "This source file has no generated Design geometry. Edit its loads in the datafile. Fluid settings alone cannot change its equations.");
+        hint->setWordWrap(true);form->addRow(hint);
+    }
     const auto model=a.model.isEmpty()?(d.gravity.enabled?QString("uniform"):QString("off")):a.model;
     const QStringList ids{"off","uniform","gradient","both"},labels{"Off","Uniform","Orbital gravity gradient","Uniform + gradient"};
     auto group=new QButtonGroup(form->parentWidget());
@@ -36,6 +43,13 @@ void buildAccelerationPanel(Shell &shell,QFormLayout *outer)
         auto button=new QRadioButton(labels[i]); button->setObjectName("accelerationModel_"+ids[i]); button->setChecked(model==ids[i]); group->addButton(button); form->addRow(button);
         QObject::connect(button,&QRadioButton::clicked,&shell,[&shell,key=ids[i]] { auto after=shell.design; after.acceleration.model=key; after.gravity.enabled=key=="uniform" || key=="both"; shell.applyDesignEdit(after,"Set acceleration model"); });
     }
+    auto arrows=new QCheckBox("Show acceleration field"); arrows->setObjectName("accelerationArrows"); arrows->setChecked(shell.property("accelerationArrows").toBool()); form->addRow(arrows);
+    QObject::connect(arrows,&QCheckBox::toggled,&shell,[&shell](bool on){
+        shell.setProperty("accelerationArrows",on);
+        if(on)showField(shell);
+        else if(auto w=shell.findChild<QWidget *>("fieldInspector"))w->close();
+        shell.layoutDesignOverlays();
+    });
     buildSpinSection(shell,form);
     title("Uniform settings");
     auto enabled=new QCheckBox("Uniform gravity enabled"); enabled->setObjectName("designGravity"); enabled->setChecked(d.gravity.enabled); form->addRow(enabled);
@@ -82,8 +96,6 @@ void buildAccelerationPanel(Shell &shell,QFormLayout *outer)
     auto readout=new QLabel; readout->setObjectName("accelerationReadouts"); readout->setWordWrap(true);readout->setTextFormat(Qt::PlainText);
     readout->setText(reference.error.isEmpty()?QString("Advisory hydrostatic radial reference\nOmega: %1 rad/s\nTank radial extent (sampled): %2 m\na_gg: %3 m/s^2\nBo_gg: %4 (%5)").arg(reference.omega,0,'g',10).arg(reference.extremity,0,'g',10).arg(reference.acceleration,0,'g',10).arg(reference.bond,0,'g',10).arg(reference.regime):QString("Omega: %1 rad/s\nAdvisory reference: ").arg(reference.omega,0,'g',10)+reference.error);
     readout->setProperty("omega",reference.omega); readout->setProperty("acceleration",reference.acceleration); readout->setProperty("bond",reference.bond); form->addRow(readout);
-    auto arrows=new QCheckBox("Show field arrows (display only)"); arrows->setObjectName("accelerationArrows"); arrows->setChecked(shell.property("accelerationArrows").toBool()); form->addRow(arrows);
-    QObject::connect(arrows,&QCheckBox::toggled,&shell,[&shell](bool on){shell.setProperty("accelerationArrows",on);shell.layoutDesignOverlays();});
     auto preview=new QPlainTextEdit; preview->setObjectName("accelerationEnergy"); preview->setReadOnly(true); preview->setMaximumHeight(140); form->addRow("Generated energy",preview);
     auto update=[&shell,preview] { QStringList lines; const auto *generated=shell.generatedCache.find(shell.design.sha256Hex());
         if(generated) for(const auto &line:QString::fromUtf8(generated->text).split('\n')) if(line.contains("gg_")||line.contains("gravity_")||line.contains("bond_")) lines.append(line);

@@ -1360,10 +1360,11 @@ void Shell::unlinkDesign()
         problems.isEmpty() ? QMessageBox::Yes : QMessageBox::No);
     if (answer != QMessageBox::Yes)
         return;
-    auto after = design;
+    // Discard the form settings too. Otherwise saving the unlinked source
+    // would immediately reattach its design metadata and generated loads.
+    auto after = Fluid::FluidDesign::empty();
+    after.name=design.name;after.id=design.id;
     after.userText = Fluid::unlinkedText(fileText);
-    after.features.clear();
-    after.sketches.clear();
     designSelection.clear();
     applyDesignEdit(after, "Unlink design");
 }

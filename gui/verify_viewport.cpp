@@ -484,7 +484,7 @@ int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
         for (int y=qRound(16*dpr);y<qRound(36*dpr);++y)
             for (int x=qRound(16*dpr);x<qRound(160*dpr);++x)
                 if (qGray(frame.pixel(x,y))>220) ++bright;
-        check(warning.contains("snapshot truncated") && bright>20 &&
+        check(warning.contains("over the display limit") && bright>20 &&
               qGray(frame.pixel(QPoint(13,22)*dpr))<80,
               "bright warning text with dark padding over colour "+QString::number(colour));
     }

@@ -3,6 +3,7 @@
 #include <QJsonObject>
 #include <QString>
 #include <QVector>
+#include <array>
 
 // One decoded v2/v3 primitive snapshot (protocol v1, D-026/D-029,
 // D-056/D-197). V3 separates display-only constraint surfaces from model IDs.
@@ -44,6 +45,12 @@ struct Snapshot
     QVector<Facet> constraintFacets;
     quint32 spaceDimension = 0, coordinatesEmitted = 0, flags = 0, dropped = 0;
     bool truncated = false;
+    // D-301: the engine merged vertices to fit the ceiling. `sourceFacets`
+    // is what the drawn facets stand for; detailRegion (a.x <= b, empty for
+    // the whole model) is where detail went, whole when regionExact.
+    bool simplified = false, regionExact = false;
+    quint64 sourceFacets = 0, sourceEdges = 0;
+    QVector<std::array<double,4>> detailRegion;
 
     // The engine's interactive camera at capture time, row major, exactly as
     // the manifest published it. Empty when the engine had no view matrix.
@@ -81,6 +88,7 @@ constexpr qint32 labelHead = 0x200;     // LABEL_HEAD
 constexpr qint32 labelTail = 0x400;     // LABEL_TAIL
 constexpr qint32 labelFacet = 0x800;    // LABEL_FACET
 constexpr qint32 labelReversed = 0x1000;// LABEL_REVERSED
+constexpr qint32 tripleEdge = 0x2;      // TRIPLE_EDGE (valence 3 or more)
 constexpr qint32 singleEdge = 0x4;      // SINGLE_EDGE (valence 1)
 constexpr qint32 boundaryEdge = 0x8;    // BOUNDARY_EDGE
 constexpr qint32 fixedEdge = 0x10;      // FIXED_EDGE

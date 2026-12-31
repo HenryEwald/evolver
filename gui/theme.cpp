@@ -789,7 +789,7 @@ void Theme::setRole(QAbstractButton *button, const QString &role, const QString 
         if (!tool->property("roleActionIcon").toBool()) {
             tool->setProperty("roleActionIcon", true);
             QObject::connect(tool->defaultAction(), &QAction::changed, tool,
-                             [tool] { QTimer::singleShot(0, tool, [tool] { padActionIcon(tool); }); });
+                             [tool] { padActionIcon(tool); });
         }
     }
     if (!iconName.isEmpty()) themed(button, iconName);
@@ -863,11 +863,12 @@ void Theme::setToolbarRole(QToolButton *tool, const QString &role, const QString
         bar->setIconSize(QSize(16 + labelPad(tool), 16));
     // QToolButton copies its default action's icon back on every change of the
     // action (enabled while the engine is busy, a theme switch); the role icon
-    // is put back after Qt has done so.
+    // is put back after Qt has done so. Qt updates its buttons before it emits
+    // changed(), so no frame shows the action's own icon.
     if (tool->defaultAction() && !tool->property("toolbarRoleHooked").toBool()) {
         tool->setProperty("toolbarRoleHooked", true);
         QObject::connect(tool->defaultAction(), &QAction::changed, tool,
-                         [tool] { QTimer::singleShot(0, tool, [tool] { refreshRoleIcon(tool); }); });
+                         [tool] { refreshRoleIcon(tool); });
     }
     repolish(tool);
 }

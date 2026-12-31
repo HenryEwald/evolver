@@ -74,7 +74,14 @@ int verifyConstraintSurfaces(Shell &shell,Engine &engine,const QString &director
     auto box=shell.findChild<QCheckBox *>("constraintBox");auto fit=shell.findChild<QPushButton *>("constraintFit");
     check(show&&show->isEnabled()&&list&&list->count()==3&&refresh&&opacity&&wire&&box&&fit&&clip,"production constraint controls and all three constraints available");
     if(!show||!list||!refresh||!opacity||!wire||!box||!fit||!clip)return 1;
-    check(clip->currentData().toInt()==2,"other surfaces default to clipping inside tank constraint1");
+    check(show->isChecked()&&preview().value("automatic").toBool()&&engine.geometryEncoding=="evolver-primitives-v3",
+          "a model shows its constraints when it loads");
+    check(clip->currentData().toInt()==-1&&preview().value("clipped_by").toArray()==QJsonArray{"1","2","3"},
+          "automatic clipping uses every one-sided constraint that the mesh satisfies");
+    show->setChecked(false);check(settle()&&!preview().value("enabled").toBool()&&shell.viewport->snapshot().constraintFacets.isEmpty(),
+          "Hide wins over the default");
+    check(shell.dispatch("showq","Constraint view gate")&&settle()&&!show->isChecked(),"hidden constraints stay hidden at the next display");
+    clip->setCurrentIndex(clip->findData(2));check(clip->currentData().toInt()==2,"clipping by tank constraint 1 alone can be chosen");
     const auto before=energy();show->setChecked(true);check(settle(),"Show samples constraints through shared dispatcher");
     check(energy()==before,"enabling preview leaves energy unchanged");
     check(engine.geometryEncoding=="evolver-primitives-v3","optional v3 display encoding received");
@@ -145,7 +152,7 @@ int verifyConstraintSurfaces(Shell &shell,Engine &engine,const QString &director
     check(engine.geometryEncoding=="evolver-primitives-v2"&&shell.viewport->snapshot().constraintFacets.isEmpty(),"v2 compatibility retained when preview is disabled");
     const auto zeroModel=QFileInfo("fe/vanetank-zero-thickness.fe").absoluteFilePath();
     check(shell.runAction("startup.load",{{"path",zeroModel}},"Constraint view gate")&&settle(),"zero-thickness reference loads");
-    check(!show->isChecked()&&show->isEnabled(),"reload clears the old Show state before the next user gesture");
+    check(show->isChecked()&&show->isEnabled()&&preview().value("automatic").toBool(),"another model shows its own constraints although the last one had them hidden");
     // FIX-052: the vane planes are the named constraints xzero and yzero; read their numbers
     // from the engine catalog (2.70a numbers them 7 and 8), as the fixture does by name.
     auto named=[&](const QString &name){for(const auto &v:preview().value("catalog").toArray())if(v.toObject().value("name").toString()==name)return v.toObject().value("number").toString().toInt();return -1;};
@@ -156,6 +163,7 @@ int verifyConstraintSurfaces(Shell &shell,Engine &engine,const QString &director
     for(int i=0;i<list->count();++i)if(list->item(i)->checkState()==Qt::Checked)selected.insert(list->item(i)->data(Qt::UserRole).toInt());
     check(selected==QSet<int>{1,xzero,yzero}&&clip->currentData().toInt()==2,"file defaults select the tank guard itself and both bounded vane planes, with tank clipping");
     const auto zeroEnergy=energy();const auto zeroCounts=engine.stateValues.value("counts");
+    show->setChecked(false);check(settle(),"zero-thickness walls can be hidden");
     show->setChecked(true);check(settle(),"Show samples zero-thickness wall patches through production controls");
     numbers.clear();double areas[2][3]={{0,0,0},{0,0,0}};bool bounded=true;
     for(const auto &f:shell.viewport->snapshot().constraintFacets) {
@@ -221,6 +229,31 @@ int verifyConstraintSurfaces(Shell &shell,Engine &engine,const QString &director
         rimmed.save(out.filePath("zero-thickness-outlines.png"));
     }else check(false,"outline control exists");
     log<<"zero-thickness triangles "<<preview().value("triangle_count").toString()<<'\n';
+    // D-299, FIX-641: constraint 2 repeats constraint 1, so clipping one by
+    // the other left ragged strips of the tube wall.
+    const auto tube=QFileInfo("fe/channel-ellipse.fe").absoluteFilePath();
+    check(shell.runAction("startup.load",{{"path",tube}},"Constraint view gate")&&settle(),"elliptic tube loads");
+    auto wall=[&](QSet<int> &seen){double sum=0;for(const auto &f:shell.viewport->snapshot().constraintFacets) {
+        seen.insert(f.constraintNumber);double cross[3];
+        for(int k=0;k<3;++k){const int a=(k+1)%3,b=(k+2)%3;cross[k]=(f.point[1][a]-f.point[0][a])*(f.point[2][b]-f.point[0][b])-(f.point[1][b]-f.point[0][b])*(f.point[2][a]-f.point[0][a]);}
+        sum+=.5*std::sqrt(cross[0]*cross[0]+cross[1]*cross[1]+cross[2]*cross[2]);}return sum;};
+    QSet<int> seen;const double automaticArea=wall(seen);
+    check(show->isChecked()&&seen==QSet<int>{1}&&list->count()==2&&list->item(1)->text().contains("same surface as 1"),"two constraints on one wall draw it once and say so");
+    const double perimeter=automaticArea/(preview().value("bounds").toArray().at(5).toString().toDouble()-preview().value("bounds").toArray().at(4).toString().toDouble());
+    log<<"tube wall area "<<automaticArea<<" perimeter "<<perimeter<<'\n';
+    check(perimeter>6.2&&perimeter<6.3,"the tube wall is whole between its two rims");
+    for(int choice:{3,0,-1}) {
+        clip->setCurrentIndex(clip->findData(choice));Q_EMIT clip->activated(clip->currentIndex());check(settle(),"clip choice settles");
+        seen.clear();const double area=wall(seen);
+        check(preview().value("clip").toString().toInt()==choice&&std::abs(area-automaticArea)<1e-6*automaticArea,QString("clip choice %1 leaves the tube wall whole").arg(choice));
+    }
+    list->item(0)->setCheckState(Qt::Unchecked);QTest::qWait(50);
+    check(shell.viewport->property("constraintVisible").toList().contains(1),"the shared wall stays while one of its constraints is ticked");
+    list->item(1)->setCheckState(Qt::Unchecked);QTest::qWait(50);
+    check(shell.viewport->property("constraintVisible").toList().isEmpty(),"unticking both hides the wall");
+    list->item(0)->setCheckState(Qt::Checked);list->item(1)->setCheckState(Qt::Checked);check(settle(),"both ticked again");
+    fit->click();check(settle(),"tube Fit settles");shell.viewport->standardView(zeroDirection);QTest::qWait(650);check(settle(),"tube view settles");
+    shell.grab().save(out.filePath("tube-window.png"));shell.viewport->grabFramebuffer().save(out.filePath("tube.png"));
     check(shell.runAction("startup.load",{{"path",model}},"Constraint view gate")&&settle(),"reload clears preview configuration and cached geometry");
     show->setChecked(true);check(settle(),"reference preview can be enabled after reload");
     check(shell.dispatch("gomesh","Constraint view gate")&&settle(),"documented preparation evolves with tank visible");

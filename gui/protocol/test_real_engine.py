@@ -12,12 +12,14 @@ import threading
 import time
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from client_fixture import Decoder, SESSION, frame, message
+import client_fixture
+import collections
 import geometry_fixture
 
 engine=str(Path(sys.argv[1]).resolve())
 root=Path(__file__).resolve().parents[2]
 class Peer:
-    def __init__(self,model=True,source='fe/cube.fe',sandbox=False,data_only=False):
+    def __init__(self,model=True,source='fe/cube.fe',sandbox=False,data_only=False,mib=None):
         self.listener=socket.socket(); self.listener.bind(('127.0.0.1',0)); self.listener.listen(1)
         self.listener.settimeout(5)
         args=[engine,'--bridge',str(self.listener.getsockname()[1]),SESSION,'-p1']
@@ -26,6 +28,8 @@ class Peer:
         if model: args.append(str(root/source))
         if len(sys.argv)>2: args=[sys.argv[2],'-batch','-ex','run','-ex','bt','--args']+args
         env=os.environ.copy(); env['EVOLVERPATH']=str(root/'fe')+os.pathsep+str(root/'doc')
+        env.pop('EVOLVER_GEOMETRY_MIB',None)
+        if mib: env['EVOLVER_GEOMETRY_MIB']=str(mib)
         self.p=subprocess.Popen(args,cwd=root,env=env,stdin=subprocess.DEVNULL,
                                 stdout=subprocess.PIPE,stderr=subprocess.PIPE)
         self.output=[bytearray(),bytearray()]; self.threads=[]
@@ -76,6 +80,17 @@ class Peer:
         while True:
             e=self.event(); self.seen.append(e)
             if e['message_type'] in ('state_snapshot','protocol_error'): return e
+    def region(self,planes):
+        """D-301: query_state with a detail region. Returns the manifest of
+        the recaptured surface, or the recoverable refusal."""
+        self.request+=1
+        self.send('query_state',{'geometry_region':{'planes':planes}},
+                  request_id=str(self.request),model_generation=str(self.generation))
+        self.seen=[]
+        while True:
+            e=self.event(); self.seen.append(e)
+            if e['message_type']=='protocol_error': return e
+            if e['message_type']=='geometry_end': return self.began()[-1]['payload']['manifest']
     def page(self,**elements):
         e=self.ask(elements)
         assert e['message_type']=='state_snapshot',e
@@ -262,7 +277,7 @@ try:
     with tempfile.TemporaryDirectory() as td:
         path=Path(td)/'planes.fe'
         source=(root/'fe/cube.fe').read_text().replace('vertices\n',
-            'constraint 1\nformula: x = 0\nconstraint 2 nonnegative\nformula: z = 0\n\nvertices\n',1)
+            'constraint 1\nformula: x = 0\nconstraint 2 nonnegative\nformula: z = 0\nconstraint 3\nformula: y = 0\nconstraint 4\nformula: x = 0.5\n\nvertices\n',1)
         path.write_text(source)
         p=Peer(source=str(path));initial=p.values();baseline=p.display()
         sampled=p.display(constraint_config(clip=3))
@@ -290,7 +305,7 @@ try:
         large=p.display('clip_view off; gui_constraint_view[1]:=0; r 5; refine edge where id imod 8 == 0; showq')
         model_count=len(large.facets)
         assert 32768<model_count<65536
-        p.display(constraint_config(numbers=(1,2,1,2),resolution=64))
+        p.display(constraint_config(numbers=(1,2,3,4),resolution=64))
         preview=p.began()[-1]['payload']['manifest']['constraint_preview']
         print('transport budget: retained',model_count,'model facets; omitted partial wall layer')
         assert preview['truncated'] and not p.geometry().constraint_facets
@@ -301,6 +316,48 @@ try:
         assert not p.geometry().constraint_facets
         p.shutdown()
     print('PASS constraint planes, one-sided/view clipping, finite nonselectable identities, inert queries, cache, invalid-config recovery and v2/reload compatibility')
+    # D-299, FIX-641: two constraints on one wall. Clipping either by the
+    # other must leave the tube whole, with only its two rims open.
+    def open_rim(facets):
+        tolerance=1e-6*max(abs(v) for f in facets for pt in f.points for v in pt);uses={}
+        for f in facets:
+            corner=[tuple(round(v/tolerance) for v in pt) for pt in f.points]
+            if len(set(corner))<3:continue
+            for i in range(3):
+                edge=tuple(sorted((corner[i],corner[(i+1)%3])))
+                uses.setdefault(edge,[]).append(sum((f.points[i][k]-f.points[(i+1)%3][k])**2 for k in range(3))**.5)
+        return sum(v[0] for v in uses.values() if len(v)==1)
+    def preview_of(peer):return peer.began()[-1]['payload']['manifest']['constraint_preview']
+    zero=' '.join('gui_constraint_view[%d]:=0;'%i for i in range(3,9))+' showq'
+    p=Peer(source='fe/channel-ellipse.fe');p.display('showq')
+    assert not preview_of(p)['enabled'], 'clients that do not ask for the default keep the old behaviour'
+    for clip in (3,0,-1):
+        p.display(constraint_config((1,2),clip=clip,resolution=32).replace(' showq',' ')+zero)
+        preview=preview_of(p);rim=open_rim(p.geometry().constraint_facets)
+        assert preview['clip']==str(clip) and preview['coincident']==[{'number':'2','drawn_as':'1'}]
+        assert {f.constraint_number for f in p.geometry().constraint_facets}=={1}
+        assert 12.5<rim<12.6,('ragged tube wall',clip,rim)
+    p.shutdown()
+    os.environ['EVOLVER_CONSTRAINT_PREVIEW']='auto'
+    try:
+        p=Peer(source='fe/channel-ellipse.fe');baseline=p.values();p.display('showq');preview=preview_of(p)
+        assert preview['enabled'] and preview['automatic'] and preview['selection']==['1','2'] and preview['clip']=='-1'
+        assert preview['clipped_by']==['2'] and p.values()['total_energy']==baseline['total_energy']
+        p.display(constraint_config((1,2)).replace('gui_constraint_view[1]:=1','gui_constraint_view[1]:=0').replace('gui_constraint_view[10]:=0','gui_constraint_view[10]:=1'))
+        assert not preview_of(p)['enabled'], 'a decision to hide wins over the default'
+        p.shutdown()
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'formulas.fe';cube=(root/'fe/cube.fe').read_text()
+            path.write_text(cube.replace('vertices\n','define vertex attribute rr real\nparameter zz=0\nconstraint 1\nformula: x - rr = 0\n'
+                'constraint 2\nformula: z = -1\nconstraint 3\nformula: x/zz = 0\nconstraint 4\nformula: log(x)+y = 0\n\nvertices\n',1))
+            p=Peer(source=str(path));p.display('showq');preview=preview_of(p)
+            assert [c['drawable'] for c in preview['catalog']]==[False,True,True,True]
+            assert preview['enabled'] and {f.constraint_number for f in p.geometry().constraint_facets}=={2,4}
+            p.geometry().check_finite()
+            assert p.submit('g 3')['payload']['outcome']=='ok', 'formula errors at sample points must not spoil the session'
+            p.shutdown()
+    finally:del os.environ['EVOLVER_CONSTRAINT_PREVIEW']
+    print('PASS coincident constraints, automatic clipping, default preview, hiding and formulas that cannot be sampled')
     p=Peer(source='fe/vanetank.fe');baseline=p.values()
     p.display(constraint_config((1,2,3),clip=2,resolution=32))
     assert {f.constraint_number for f in p.geometry().constraint_facets}=={1,2,3}
@@ -1769,6 +1826,54 @@ try:
     assert p.submit('reorder_storage')['payload']['outcome']=='ok'
     p.shutdown()
     print('PASS D-257 Hessian, hessian_diff, special normal and reorder_storage preconditions')
+
+    # D-301: over a raised ceiling the surface arrives whole from fewer
+    # vertices, and with every facet inside the region the client asks for.
+    client_fixture.GEOMETRY_MAX=17*1024*1024
+    try:
+        p=Peer(mib=17); p.c.settimeout(30)
+        def odd(scene):
+            uses=collections.Counter()
+            for f in scene.facets:
+                ids=[pt_id for pt_id in f.vertex_ids]
+                for i in range(3): uses[frozenset((ids[i],ids[(i+1)%3]))]+=1
+            return sum(n%2 for n in uses.values())
+        whole=p.display('r 4; showq')
+        assert 'simplified' not in p.began()[-1]['payload']['manifest'] and len(whole.facets)==6144
+        merged=p.display('r 2; showq')
+        manifest=p.began()[-1]['payload']['manifest'];simple=manifest['simplified']
+        assert simple['source_facet_count']=='98304' and not manifest['truncated'],simple
+        assert simple['region_exact'] is False and simple['region']==[],simple
+        assert len(p.d.visible)<=17*1024*1024 and merged.flags&geometry_fixture.F_SIMPLIFIED
+        assert 30000<len(merged.facets)<98304 and odd(merged)==0,(len(merged.facets),odd(merged))
+        values=p.values()
+        corner=p.region([['1','0','0','0.1']]);simple=corner['simplified'];scene=p.geometry()
+        assert simple['region_exact'] is True and len(simple['region'])==1,simple
+        assert odd(scene)==0,'the seam between detail and the rest has holes'
+        ids={f.facet_id for f in scene.facets if all(pt[0]<=0.1 for pt in f.points)}
+        assert len(ids)>3000,len(ids)
+        assert p.values()['total_energy']==values['total_energy'] and p.values()['counts']==values['counts']
+        for bad in ([['1','0','0']],[['1','0','0','x']],[['1','0','0','1']]*7,'all'):
+            assert p.region(bad)['payload']['code']=='query_state_geometry_region_unsupported',bad
+        assert p.region([])['simplified']['region']==[]
+        p.region([['1','0','0','0.1']])
+        p.submit('load "fe/cube.fe"')
+        p.display('r 6; showq')
+        assert p.began()[-1]['payload']['manifest']['simplified']['region']==[],'a new model keeps no region'
+        p.shutdown()
+        p=Peer(source='fe/100grain.fe',mib=17); p.c.settimeout(30)
+        grains=p.display('r 10; showq')
+        manifest=p.began()[-1]['payload']['manifest']
+        assert not manifest['truncated'] and not grains.facets and grains.edges,manifest
+        assert int(manifest['simplified']['source_edge_count'])>202000>len(grains.edges),manifest
+        p.shutdown()
+    finally: client_fixture.GEOMETRY_MAX=16*1024*1024
+    p=Peer(); p.c.settimeout(30)
+    p.display('r 6; showq')
+    manifest=p.began()[-1]['payload']['manifest']
+    assert manifest['truncated'] is True and 'simplified' not in manifest,'the default ceiling is unchanged'
+    p.shutdown()
+    print('PASS D-301 simplified snapshots, detail region and the unchanged default ceiling')
 
     p=Peer();p.c.close();assert p.p.wait(timeout=5)==3;p.close()
     print('PASS disconnect releases waiting owner and invalidates session')

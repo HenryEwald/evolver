@@ -2,6 +2,8 @@
 #include "shell.h"
 #include "appsettings.h"
 #include "verificationroutes.h"
+#include <QMessageBox>
+#include <QAbstractButton>
 #include "verifycapture.h"
 #include "about.h"
 #include "constraintview.h"
@@ -100,11 +102,17 @@ static int dumpHelpSeed(const QString &path)
 class VerificationWindows : public QObject
 {
 public:
+    bool discardTestSurface=false;
     explicit VerificationWindows(QWidget &root,bool preserveForeground,bool offDesktop)
         : root(root),preserveForeground(preserveForeground),offDesktop(offDesktop) {}
 protected:
     bool eventFilter(QObject *object, QEvent *event) override
     {
+        // Existing routes replace their throwaway models repeatedly. The session
+        // route drives all three choices itself.
+        if(discardTestSurface && event->type()==QEvent::Show && object->objectName()=="saveSurfaceBeforeClose")
+            if(auto *box=qobject_cast<QMessageBox *>(object))
+                QTimer::singleShot(0,box->button(QMessageBox::Discard),&QAbstractButton::click);
         if (preserveForeground && event->type()==QEvent::Polish)
             if (auto *window=qobject_cast<QWidget *>(object); window && window->isWindow())
                 window->setAttribute(Qt::WA_ShowWithoutActivating);
@@ -397,6 +405,7 @@ int main(int argc, char **argv)
     });
     const bool preserveForeground=!testProfile.isEmpty() || qEnvironmentVariableIsSet("EVOLVER_VERIFY_NO_FOCUS");
     VerificationWindows verificationWindows(shell,preserveForeground,verifying || testWindowGeometry);
+    verificationWindows.discardTestSurface=verifying && !app.arguments().contains("--verify-session");
     if (verifying || testUnattended) app.installEventFilter(&verificationWindows);
     VerifyInput::ForegroundGuard foregroundGuard;
     if (verifying && preserveForeground) foregroundGuard.install();
@@ -794,6 +803,8 @@ int main(int argc, char **argv)
                 return 2;
             }
         }
+        // D-299: only this route tests the walls that a load shows by itself.
+        if(!verifying.isEmpty() && verifyConstraintSurfacesDir.isEmpty()) shell.setProperty("constraintDefaultOff",true);
         auto engine=new Engine(&shell); shell.attachEngine(engine);
         engine->options=TestWritePolicy::engineOptions(engine->options);
         if(!model.isEmpty()) shell.noteModelLoaded(model,-1,true);

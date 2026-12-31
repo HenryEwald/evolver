@@ -1,5 +1,6 @@
 #include "unit.h"
 #include "fluid/orbit.h"
+#include "fluid/accelerationfield.h"
 #include "fluid/fluiddesign.h"
 #include <QJsonDocument>
 #include <QJsonArray>
@@ -13,6 +14,18 @@ UNIT_SUITE(orbit)
     u.near(orbitOmega(b[2].mu,3390e3,125e3),9.93066e-4,9.93066e-10,"Mars125km thesis radius relative1e-6");
     u.near(gradientBond(1141,4.5,0.0132,earth),7.86,7.86e-2,"LOX Bond relative1e-2");
     u.near(gradientAcceleration(2,3),36,0,"radial gradient acceleration");
+    {
+    AccelerationField field;
+    field.axis={1,0,0};field.normal={0,0,1};field.uniform={0,0,-1.5};
+    field.radial=3;field.tidal=1;
+    const Vec3 a{.65,0,.35},b{-.7,0,-.25};
+    u.near(norm(field.at(a,1)),std::hypot(1.95,.35),1e-14,"proposal A gradient magnitude");
+    u.near(norm(field.at(a,2)),std::hypot(1.95,1.85),1e-14,"proposal A combined magnitude");
+    u.near(norm(field.at(b,2)-field.at(a,2)),std::hypot(4.05,.60),1e-14,"uniform cancels in difference");
+    field.cm=b;field.axis={0,1,0};field.tidal=0;
+    u.near(norm(field.at(b,1)),0,0,"zero at translated CM");
+    u.near(field.at(b+Vec3{0,-2,1},1).y,-6,1e-14,"radial only on Y");
+    }
     u.check(!std::isfinite(orbitOmega(0,1,1)) && !std::isfinite(orbitOmega(1,1,-1)) && !std::isfinite(gradientBond(1,1,0,1)),"invalid physical inputs unavailable");
 }
 UNIT_SUITE(fluidDesignAcceleration)

@@ -1,6 +1,7 @@
 // gui/motionstyle.cpp
 // D-252 phase 4 (motionstyle.h).
 #include "motionstyle.h"
+#include "feedback.h"
 #include "motion.h"
 #include "motionwidgets.h"
 #include "theme.h"
@@ -12,6 +13,11 @@
 #include <QDialog>
 #include <QEvent>
 #include <QLabel>
+#include <QMenuBar>
+#include <QLineEdit>
+#include <QAbstractSpinBox>
+#include <QPixmap>
+#include <QStyleOptionMenuItem>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -68,6 +74,65 @@ void pointTo(QWidget *w)
     w->setCursor(w->isEnabled() ? Qt::PointingHandCursor : Qt::ArrowCursor);
 }
 
+// The previous enabled look of a control the engine locked or unlocked.
+struct Look {
+    bool enabled = true;    // the look still shown
+    double level = 1;       // its opacity over the real one
+    bool fading = false;    // false while it is held
+    QPixmap old;            // that look, once fading
+    QPointer<QTimer> timer; // ends the hold
+};
+// Set once a run has shown the changed look, so the way back fades too.
+const char *const LookKey = "motionLookShown";
+const char *const LookChannel = "enabledLook";
+static_assert(MotionStyle::EnableHold == BusyLine::ShowDelay);
+
+QHash<const QWidget *, Look> &looks()
+{
+    static QHash<const QWidget *, Look> map;
+    return map;
+}
+
+std::function<bool()> &engineProbe()
+{
+    static std::function<bool()> probe;
+    return probe;
+}
+
+bool showsEnabled(const QWidget *w)
+{
+    return clickable(w) || qobject_cast<const QComboBox *>(w) || qobject_cast<const QLineEdit *>(w)
+        || qobject_cast<const QAbstractSpinBox *>(w) || qobject_cast<const QLabel *>(w);
+}
+
+// Paints as if the control were enabled or not. Only the attribute bit that
+// style options and palettes read is changed: no event is sent and input stays
+// blocked, because it is put back before control returns to the event loop.
+class PaintAs {
+public:
+    PaintAs(QWidget *w, bool enabled) : widget(w), was(w->testAttribute(Qt::WA_Disabled)) { w->setAttribute(Qt::WA_Disabled, !enabled); }
+    ~PaintAs() { widget->setAttribute(Qt::WA_Disabled, was); }
+private:
+    QWidget *widget;
+    bool was;
+};
+
+bool capturing = false;
+
+QPixmap captureLook(QWidget *w, bool enabled)
+{
+    const double ratio = w->devicePixelRatioF();
+    QPixmap image((QSizeF(w->size()) * ratio).toSize());
+    image.setDevicePixelRatio(ratio);
+    image.fill(Qt::transparent);
+    if (image.isNull()) return image;
+    const PaintAs as(w, enabled);
+    capturing = true;
+    w->render(&image, QPoint(), QRegion(), QWidget::RenderFlags());
+    capturing = false;
+    return image;
+}
+
 // Fields marked invalid inside a parent, drawn as a 3 px ring around each.
 QPointer<MotionStyle> &instance()
 {
@@ -110,6 +175,7 @@ void MotionStyle::polish(QWidget *w)
         pointTo(w);
         w->installEventFilter(this);
     }
+    if (showsEnabled(w)) w->installEventFilter(this);
     if (scrolls(w)) {
         auto area = static_cast<QAbstractScrollArea *>(w);
         area->viewport()->installEventFilter(this);
@@ -136,6 +202,35 @@ void MotionStyle::modeChanged()
             view->setVerticalScrollMode(perPixel ? QAbstractItemView::ScrollPerPixel : QAbstractItemView::ScrollPerItem);
             view->setHorizontalScrollMode(perPixel ? QAbstractItemView::ScrollPerPixel : QAbstractItemView::ScrollPerItem);
         }
+}
+
+QSize MotionStyle::sizeFromContents(ContentsType type, const QStyleOption *option,
+                                    const QSize &size, const QWidget *widget) const
+{
+    QSize result = QProxyStyle::sizeFromContents(type, option, size, widget);
+    // Give Qt the full row height before it computes hit targets and repaint clips.
+    if (type == CT_MenuBarItem) {
+        if (auto bar = qobject_cast<const QMenuBar *>(widget)) {
+            for (auto corner : {Qt::TopLeftCorner, Qt::TopRightCorner})
+                if (auto controls = bar->cornerWidget(corner))
+                    result.setHeight(qMax(result.height(), controls->sizeHint().height()));
+        }
+    }
+    return result;
+}
+
+void MotionStyle::drawControl(ControlElement element, const QStyleOption *option, QPainter *painter,
+                              const QWidget *widget) const
+{
+    if (element == CE_MenuBarItem && widget) {
+        if (auto menu = qstyleoption_cast<const QStyleOptionMenuItem *>(option)) {
+            // Keep Alt shortcuts on the actions.
+            QStyleOptionMenuItem item(*menu);
+            item.text.remove('&');
+            return QProxyStyle::drawControl(element, &item, painter, widget);
+        }
+    }
+    QProxyStyle::drawControl(element, option, painter, widget);
 }
 
 int MotionStyle::styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget, QStyleHintReturn *returnData) const
@@ -169,6 +264,99 @@ void MotionStyle::paintFill(QWidget *w)
         p.setBrush(c);
         p.drawRoundedRect(QRectF(w->rect()), radius, radius);
     }
+}
+
+void MotionStyle::setEngineProbe(std::function<bool()> running) { engineProbe() = std::move(running); }
+bool MotionStyle::holdsLook(const QWidget *w) { return looks().contains(w); }
+
+void MotionStyle::enabledChanged(QWidget *w)
+{
+    const bool now = w->isEnabled();
+    auto it = looks().find(w);
+    if (it != looks().end()) {
+        if (!it->fading) {
+            // The run ended within the hold: nothing was shown.
+            if (now == it->enabled) { delete it->timer; looks().erase(it); }
+            return;
+        }
+        if (w->property(LookKey).toBool()) {
+            // The run ended during the fade: turn round from the mix on screen.
+            w->setProperty(LookKey, QVariant());
+            fadeLook(w, !now, 1 - it->level);
+            return;
+        }
+        // A new run during the way back: finish that, then hold as usual.
+        Motion::finish(w, LookChannel);
+    }
+    // Verification routes keep the overlays off and see every change at once.
+    if (!showsEnabled(w) || !w->isVisible() || !Feedback::overlaysEnabled()) {
+        w->setProperty(LookKey, QVariant());
+        return;
+    }
+    if (w->property(LookKey).toBool()) {
+        w->setProperty(LookKey, QVariant());
+        fadeLook(w, !now, 1);
+        return;
+    }
+    if (!engineProbe() || !engineProbe()()) return;
+    Look look;
+    look.enabled = !now;
+    look.timer = new QTimer(w);
+    look.timer->setSingleShot(true);
+    // The map is keyed by address, so an entry must not outlive its widget.
+    if (!w->property("motionLookTracked").toBool()) {
+        w->setProperty("motionLookTracked", true);
+        connect(w, &QObject::destroyed, this, [w] { looks().remove(w); });
+    }
+    connect(look.timer, &QTimer::timeout, w, [this, w, timer = look.timer.data()] {
+        const auto held = looks().constFind(w);
+        if (held == looks().constEnd()) return;
+        const bool from = held->enabled;
+        looks().remove(w);
+        timer->deleteLater();
+        w->setProperty(LookKey, true);
+        fadeLook(w, from, 1);
+        pointTo(w);
+    });
+    look.timer->start(EnableHold);
+    looks().insert(w, look);
+}
+
+void MotionStyle::fadeLook(QWidget *w, bool from, double start)
+{
+    if (const auto held = looks().constFind(w); held != looks().constEnd()) delete held->timer;
+    // The two looks swap places, so a running fade ends instead of retargeting.
+    Motion::finish(w, LookChannel);
+    Look look;
+    look.enabled = from;
+    look.level = start;
+    look.fading = true;
+    look.old = captureLook(w, from);
+    looks().insert(w, look);
+    Motion::animate(w, LookChannel, start, 0.0, Motion::duration(Motion::Fast), Motion::out(),
+        [w](const QVariant &v) {
+            if (auto at = looks().find(w); at != looks().end()) at->level = v.toDouble();
+            w->update();
+        },
+        [w] { looks().remove(w); w->update(); });
+}
+
+bool MotionStyle::paintLook(QWidget *w, QEvent *event)
+{
+    const auto it = looks().constFind(w);
+    if (capturing || it == looks().constEnd()) return false;
+    const Look look = *it;
+    {
+        const PaintAs as(w, look.fading ? w->isEnabled() : look.enabled);
+        if (fills(w)) paintFill(w);
+        static_cast<QObject *>(w)->event(event);
+    }
+    if (look.fading && !look.old.isNull()) {
+        QPainter p(w);
+        p.setOpacity(look.level);
+        p.drawPixmap(0, 0, look.old);
+    }
+    return true;
 }
 
 void MotionStyle::setInvalid(QWidget *field, const QString &message)
@@ -220,9 +408,12 @@ bool MotionStyle::eventFilter(QObject *object, QEvent *event)
     if (!w) return QProxyStyle::eventFilter(object, event);
     switch (event->type()) {
     case QEvent::EnabledChange:
-        pointTo(w);
+        enabledChanged(w);
+        // The pointer shape waits with the look.
+        if (const auto it = looks().constFind(w); it == looks().constEnd() || it->fading) pointTo(w);
         break;
     case QEvent::Paint:
+        if (paintLook(w, event)) return true;
         if (fills(w)) paintFill(w);
         // A parent paints the ring of its invalid children around them.
         for (const auto &f : invalidFields())

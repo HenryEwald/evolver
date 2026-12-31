@@ -87,6 +87,7 @@ fluid-core
 navigation
 design-workspace
 visual-styles
+dense-mesh
 fluid-physics
 section
 fluid-multiphase

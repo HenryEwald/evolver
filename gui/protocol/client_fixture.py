@@ -245,7 +245,7 @@ class Decoder:
                 if self.pending:
                     raise ProtocolError('overlapping geometry')
                 count, size = uint(p['chunk_count']), uint(p['byte_count'])
-                if not 1 <= count <= 256 or not count <= size <= min(GEOMETRY_MAX, count * CHUNK_MAX):
+                if not 1 <= count <= GEOMETRY_MAX // CHUNK_MAX or not count <= size <= min(GEOMETRY_MAX, count * CHUNK_MAX):
                     raise ProtocolError('snapshot limit')
                 self.pending = dict(id=uint(event['snapshot_id']), count=count, bytes=size,
                                     chunks=[], size=0, deadline=self.now() + 10,

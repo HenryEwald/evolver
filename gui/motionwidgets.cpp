@@ -10,6 +10,7 @@
 #include <QTimer>
 #include <QVariantAnimation>
 #include <QWindow>
+#include <utility>
 
 void Motion::repolish(QWidget *widget)
 {
@@ -20,6 +21,8 @@ void Motion::repolish(QWidget *widget)
 }
 
 namespace {
+bool followPage(QWidget *window, std::function<void(double)> advance);
+
 bool onScreen(QWidget *w)
 {
     if (!w || !w->isVisible()) return false;
@@ -97,9 +100,23 @@ bool SelectionIndicator::travelTo(const QRect &from, const QRect &target, QWidge
     const int move = Motion::duration(Motion::Standard, true);
     if (move > 0) {
         alpha = 1;
-        Motion::animate(this, "rect", at, QRectF(end), move, Motion::inOut(),
-            [self](const QVariant &v) { if (self) { self->at = v.toRectF(); self->update(); } },
-            [self] { if (self) self->arrive(); });
+        // The page owns the clock. Only a painted blend can advance the
+        // highlight, even if the event loop skips frames during a switch.
+        if (shape == Shape::Pill && followPage(window(), [self, first = at](double t) {
+            if (!self || !self->transit) return;
+            const QRectF last(self->end);
+            const double f = Motion::easeInOutCubic(t);
+            self->at = QRectF(first.topLeft() + (last.topLeft() - first.topLeft()) * f,
+                              first.size() + (last.size() - first.size()) * f);
+            if (t >= 1) self->arrive();
+            else self->update();
+        })) {
+            if (auto previous = Motion::running(this, "rect")) previous->stop();
+        } else {
+            Motion::animate(this, "rect", at, QRectF(end), move, Motion::inOut(),
+                [self](const QVariant &v) { if (self) { self->at = v.toRectF(); self->update(); } },
+                [self] { if (self) self->arrive(); });
+        }
     } else {
         // Reduced: no travel; the mark appears at the target with a short fade.
         at = end;
@@ -133,44 +150,64 @@ void SelectionIndicator::paintEvent(QPaintEvent *)
 }
 
 namespace {
-struct Fade { QPointer<QWidget> area; QPointer<QLabel> overlay; };
-QList<Fade> &fades()
-{
-    static QList<Fade> list;
-    return list;
-}
-}
-
-namespace {
 // The grabbed picture, painted at the fade's opacity. A painter opacity
 // costs one blended blit per frame; a QGraphicsOpacityEffect would first
 // render the whole label offscreen every frame.
 class CrossfadeOverlay : public QLabel {
 public:
     using QLabel::QLabel;
-    double opacity = 1;
-    // Starts the fade. It runs once, after the first frame that shows the
-    // overlay over the new content: that frame carries the new page's first
-    // paint, which can block for 100 ms. A fade clocked from before it lost
-    // half its frames to that stall and appeared to jump.
+    double progress = 0, opacity = 1;
+    QPixmap incoming;
+    std::function<void(double)> advancePill;
+    // Start after the first paint, which can block for 100 ms. For workspace
+    // switches the opaque overlay defers that page paint to the grab below.
     std::function<void()> begin;
     void startFade()
     {
         if (!begin) return;
         const auto run = std::move(begin);
         begin = nullptr;
+        if (advancePill) {
+            // Capture the destination once. An opaque blend avoids repainting
+            // every editor, dock and viewport underneath on each timer tick.
+            hide();
+            incoming = parentWidget()->grab(geometry());
+            setAttribute(Qt::WA_OpaquePaintEvent, !incoming.isNull());
+            show();
+            raise();
+        }
         run();
     }
 protected:
-    void paintEvent(QPaintEvent *event) override
+    void paintEvent(QPaintEvent *) override
     {
         QPainter p(this);
+        if (!incoming.isNull()) p.drawPixmap(0, 0, incoming);
         p.setOpacity(opacity);
-        p.drawPixmap(event->rect(), pixmap(), QRectF(QPointF(event->rect().topLeft()) * pixmap().devicePixelRatio(),
-                                                     QSizeF(event->rect().size()) * pixmap().devicePixelRatio()));
+        p.drawPixmap(0, 0, pixmap());
+        if (advancePill && progress > 0 && progress < 1) {
+            if (Motion::verificationLocked()) setProperty("pagePainted", progress);
+            advancePill(progress);
+        }
         if (begin) QMetaObject::invokeMethod(this, [this] { startFade(); }, Qt::QueuedConnection);
     }
 };
+
+struct Fade { QPointer<QWidget> area; QPointer<CrossfadeOverlay> overlay; };
+QList<Fade> &fades()
+{
+    static QList<Fade> list;
+    return list;
+}
+
+bool followPage(QWidget *window, std::function<void(double)> advance)
+{
+    auto fade = dynamic_cast<CrossfadeOverlay *>(Motion::crossfadeOverlay(window));
+    if (!fade || !fade->begin) return false;
+    fade->advancePill = std::move(advance);
+    fade->setAttribute(Qt::WA_OpaquePaintEvent);
+    return true;
+}
 } // namespace
 
 QWidget *Motion::crossfadeOverlay(QWidget *area)
@@ -190,12 +227,18 @@ QWidget *Motion::crossfade(QWidget *area, const std::function<void()> &swap, Tok
     }
     if (region.isNull()) region = area->rect();
     QWidget *host = area->window();
-    // A second change mid-fade replaces the first overlay; the new grab shows
-    // the content the first swap produced, so nothing flickers back.
-    for (auto &f : fades())
-        if (f.area == area && f.overlay) { f.overlay->deleteLater(); f.overlay = nullptr; }
-    fades().erase(std::remove_if(fades().begin(), fades().end(), [](const Fade &f) { return !f.overlay || !f.area; }), fades().end());
+    // Capture the visible blend before retiring the previous overlay.
     const QPixmap picture = area->grab(region);
+    std::function<void(double)> interrupted;
+    for (auto &f : fades())
+        if (f.area == area && f.overlay) {
+            f.overlay->begin = nullptr;
+            interrupted = std::exchange(f.overlay->advancePill, {});
+            f.overlay->hide();
+            f.overlay->deleteLater();
+            f.overlay = nullptr;
+        }
+    fades().erase(std::remove_if(fades().begin(), fades().end(), [](const Fade &f) { return !f.overlay || !f.area; }), fades().end());
     auto overlay = new CrossfadeOverlay(host);
     overlay->setObjectName("motionCrossfade");
     overlay->setAttribute(Qt::WA_TransparentForMouseEvents);
@@ -206,23 +249,32 @@ QWidget *Motion::crossfade(QWidget *area, const std::function<void()> &swap, Tok
     overlay->show();
     overlay->raise();
     fades().append({area, overlay});
-    if (swap) swap();
-    overlay->raise();
     QPointer<CrossfadeOverlay> label(overlay);
     const QPoint travel = mode() == Mode::Full ? slideBy : QPoint();
     overlay->begin = [label, origin, travel, ms] {
         if (!label) return;
         label->setProperty("crossfadeStarted", true);
-        animate(label, "crossfade", 0.0, 1.0, ms, out(),
+        animate(label, "crossfade", 0.0, 1.0, ms, label->advancePill ? QEasingCurve(QEasingCurve::Linear) : out(),
             [label, origin, travel](const QVariant &v) {
                 if (!label) return;
                 const double t = v.toDouble();
-                label->opacity = 1 - t;
+                label->progress = t;
+                label->opacity = 1 - (label->advancePill ? easeOutCubic(t) : t);
                 if (!travel.isNull()) label->move(origin + QPoint(int(travel.x() * t), int(travel.y() * t)));
                 label->update();
             },
-            [label] { if (label) { label->hide(); label->deleteLater(); } });
+            [label] {
+                if (!label) return;
+                label->hide();
+                if (label->advancePill) std::exchange(label->advancePill, {})(1);
+                label->deleteLater();
+            });
     };
+    // Mode entry can refresh the workspace bar inside swap().
+    if (swap) swap();
+    // A theme change can replace the page overlay without a new pill target.
+    if (interrupted && !overlay->advancePill) interrupted(1);
+    overlay->raise();
     overlay->update();
     // A window that never paints (covered or off screen) still ends the fade.
     QTimer::singleShot(500, overlay, [label] { if (label) label->startFade(); });

@@ -5,7 +5,7 @@ if (WIN32 AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
                   CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "13.1.0"))
   message(FATAL_ERROR "The phase-03 Windows GUI kit is Qt 6.8.3 / MinGW-w64 GCC 13.1.0")
 endif ()
-add_executable(evolver-gui WIN32 main.cpp verificationroutes.cpp install.cpp shell.cpp viewport.cpp camera.cpp snapshot.cpp
+add_executable(evolver-gui WIN32 main.cpp verificationroutes.cpp install.cpp shell.cpp viewport.cpp camera.cpp snapshot.cpp detailregion.cpp
   workflow.cpp actions.cpp actionform.cpp actionshell.cpp constraintview.cpp
   selection.cpp inspector.cpp evolution.cpp mesh.cpp model.cpp analysis.cpp
   display.cpp files.cpp checkpoints.cpp startup.cpp session.cpp sessionfiles.cpp externalio.cpp
@@ -31,7 +31,8 @@ target_compile_options(evolver-gui PRIVATE
 
 # Pure-logic unit tests (viewport plan VP1). No Shell, no engine, no window.
 set(EVOLVER_GUI_UNIT_SOURCES tests/unit_main.cpp tests/test_camera.cpp camera.cpp)
-list(APPEND EVOLVER_GUI_UNIT_SOURCES tests/test_constraintgeometry.cpp snapshot.cpp)
+list(APPEND EVOLVER_GUI_UNIT_SOURCES tests/test_constraintgeometry.cpp snapshot.cpp
+    tests/test_detailregion.cpp detailregion.cpp)
 add_executable(evolver-gui-unit ${EVOLVER_GUI_UNIT_SOURCES})
 target_compile_features(evolver-gui-unit PRIVATE cxx_std_17)
 target_include_directories(evolver-gui-unit PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -121,6 +122,7 @@ target_sources(evolver-gui PRIVATE renderrules.cpp)
 target_sources(evolver-gui-unit PRIVATE renderrules.cpp)
 
 target_sources(evolver-gui PRIVATE verify_visualstyles.cpp)
+target_sources(evolver-gui PRIVATE verify_densemesh.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_consoletext.cpp)
 
 target_sources(evolver-gui PRIVATE verify_fluidphysics.cpp verify_fluidwalls.cpp verify_fluidgg.cpp)
@@ -542,6 +544,8 @@ target_sources(evolver-gui PRIVATE assist/agentdrive.cpp assist/ghostpointer.cpp
 target_sources(evolver-gui PRIVATE verify_agentdrive.cpp)
 target_sources(evolver-gui PRIVATE verify_testmode.cpp)
 target_sources(evolver-gui PRIVATE crashguard.cpp)
+target_sources(evolver-gui PRIVATE filehash.cpp)
+target_sources(evolver-gui-unit PRIVATE filehash.cpp tests/test_filehash.cpp)
 if(WIN32)
   target_link_libraries(evolver-gui PRIVATE dbghelp)
 endif()
@@ -628,8 +632,8 @@ if (EVOLVER_BUILD_MCP)
 endif ()
 
 if(WIN32)
-  target_link_libraries(evolver-gui PRIVATE advapi32)
-  target_link_libraries(evolver-gui-unit PRIVATE advapi32)
+  target_link_libraries(evolver-gui PRIVATE advapi32 bcrypt)
+  target_link_libraries(evolver-gui-unit PRIVATE advapi32 bcrypt)
   if(TARGET evolver-mcp)
     target_link_libraries(evolver-mcp PRIVATE advapi32)
   endif()

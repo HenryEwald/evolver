@@ -5709,6 +5709,10 @@ renumbered because D-251 is the overlay coach) and its mockup
   1 s hover-intent window; double-clicking a splitter handle or the Evolve
   panel or drawer separator restores the default size; views scroll per pixel
   except in Off.
+- **Locked controls (2026-12-30).** A control enabled or disabled while the
+  engine runs changes state at once; MotionStyle paints its previous look for
+  300 ms (the busy line's delay), then fades (Fast). `isEnabled`, input and
+  accessibility are never delayed. Other enabled changes show at once.
 - **Unchanged.** Protocol v1, ActionSpec, the History record, action IDs and
   `Shell::dispatch`, which is never delayed by a transition. No new dependency.
 
@@ -6906,3 +6910,70 @@ As built (2026-12-30):
   diagnostics the user adds and let them edit those lines. Keep 30 recent events
   in memory and a bounded snapshot per failure type. Exclude command text, input
   values and memory dumps. Long reports use an explicit copy and paste step.
+
+## D-299 - Constraint surfaces shown by default (2026-12-30)
+
+- A model with drawable level-set constraints shows them when it loads. The setting
+  `viewport/constraintSurfaces` (default on) reaches the engine as `EVOLVER_CONSTRAINT_PREVIEW=auto`
+  at engine start. Without that variable the engine keeps the old behavior, so MCP sessions, replays
+  and other clients are unchanged. Hiding the surfaces wins over the default.
+- Constraints whose zero sets coincide are one surface. The engine draws it once and never cuts it
+  with its own twin, because rounding alone decided which part survived.
+- Clip gains the value -1, automatic: every one-sided constraint that the whole mesh satisfies cuts
+  the others. It is the default. A single constraint and None remain available.
+- A constraint that cannot be sampled is listed but disabled. Sampling errors never reach the prompt.
+- The engine still does all sampling (D-003, D-197). Protocol v1 changes are optional and additive.
+
+## D-300 - Dense meshes: larger snapshots and fading edges (2026-12-30)
+
+- The desktop asks its engine for snapshots of up to 128 MiB with `EVOLVER_GEOMETRY_MIB=128` at engine
+  start (about 559,000 facets instead of 69,905). Without that variable the 16 MiB ceiling of protocol v1
+  holds, so MCP sessions, replays and other clients are unchanged. Chunks stay at 65,536 bytes.
+- A mesh over the ceiling was drawn in part. D-301 replaces that with a simplified whole.
+- Studio fades the edges of a facet when the facet covers only a few pixels, and draws them again on zoom.
+  Boundary, triple, bare and class-coloured edges never fade. Wireframe, hidden line and x-ray keep a
+  faint edge, because there the edges are the picture.
+- Legacy lighting still draws every edge (VD-5).
+- Below the ceiling, level of detail is in the drawing only. No facet is merged or left out, so picking,
+  selection and engine values refer to the full mesh. D-301 covers larger meshes.
+
+## D-301 - Meshes over the ceiling: a simplified whole, real facets on zoom (2026-12-30)
+
+- Asked for by the user: every part of the surface must be visible at every zoom, also above 559,000 facets.
+- When a snapshot would pass a ceiling the client raised, the engine merges vertices that share a grid cell
+  and sends the whole surface from fewer facets. Closed surfaces stay closed. Clients on the 16 MiB default
+  still get a truncated snapshot, as before.
+- When the camera rests, the GUI asks for the part in view (`geometry_region`). The engine sends the same
+  surface with that part in detail: every facet when they fit, otherwise a finer merge.
+- The request computes nothing, changes no engine state and writes nothing to the console or History.
+- The notice always says whether the picture is simplified or complete where the user looks. If merging
+  cannot reach the ceiling, the snapshot is truncated and the D-300 notice appears.
+- Merged facets keep the ID and normal of a real facet, so picking names a real element. A selected facet
+  that was merged away has no highlight until the user zooms in.
+- Merged edges are not mesh edges, so Studio never shows them. It shows mesh edges only while every facet in
+  view is real. Wireframe, hidden line and x-ray keep them faint. Legacy lighting draws them all (VD-5).
+
+## D-302 - Fast dumps and autosaves on dense meshes (2026-12-31)
+
+- `dump` no longer flushes the file after every token. The element lists are formatted by the worker
+  threads in pieces (`dumptext.c`) and written in order. The text is the same at every `-p n` and the
+  same as before, and write errors are still caught before the old file is replaced.
+- A save still holds the engine while the file is written. A background save from a memory copy was
+  considered and left out: at 1,310,724 facets the engine is held about 0.5 s, so it would save little
+  and would need a second copy of the surface.
+- A checkpoint has no size limit. Its SHA-256 is computed off the window's thread, and the engine is
+  free as soon as the dump is complete. A dump that is still running does not pass its deadline.
+- The Autosave interval counts from the end of a save. A save of one second or more is followed by a
+  wait of 20 times its length, at most an hour, and every failed autosave doubles the wait.
+
+## D-303 - Save before closing, and hand vane fields in Design (2026-12-31)
+
+- Exit, closing an edited tab, and replacing a design or a live model offer Save, Discard and Cancel. Cancel, a
+  failed save or an unconfirmed dump leaves the work open. Workspace switches do not ask.
+- The Evolve surface counts as unsaved after a command that can change it, until a user dump completes.
+  Autosaves and checkpoints do not count as a save.
+- The user also answers for an agent that sends `load` or `q`. Cancel returns an error to the agent. If the agent
+  session ends while the question is open, nothing is sent.
+- Save, Preview, Apply and New in Design first commit the field that is being edited.
+- A datafile with the hand vane tank's own field (V25) is edited in place: Design writes its uniform and orbital
+  loads and units into that field instead of adding a second one.

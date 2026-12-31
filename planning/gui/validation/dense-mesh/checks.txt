@@ -1,0 +1,55 @@
+2026-12-30 D-300, FIX-642, working tree based on 5d3f62a7
+Engine TDM-GCC 10.3; GUI Qt 6.8.3 MinGW 13.1.0 Release, real Windows GUI off desktop.
+cube.fe refined, Studio, shaded with edges, share of dark pixels mid-model:
+  before, 98,304 facets: 16,777,024 bytes, truncated, dark 0.283
+  after,  98,304 facets: 23,593,024 bytes, whole, dark 0.0003
+  after, 393,216 facets: 94,371,904 bytes, whole, dark 0; command settled in 1.5 s
+  zoomed in 5 times: edges back, dark 0.070. Legacy unchanged in design, dark 0.334.
+  orbit frame with readback at 98,304 facets: 8.4 ms
+"before" is the new GUI on the old engine: old edges were not measured in Studio.
+Engine to a bare socket client: 94.4 MB in 0.14 s.
+dense-mesh PASS 13/13. An earlier run failed the 393,216 case because the route
+waited with QTest::qWait, whose sleeps held the socket past the 10 s transaction
+deadline; the route now runs a real event loop.
+Affected routes PASS: bridge geometry viewport selection visual-styles section
+cad-section constraint-surfaces live-geometry visual-fixes motion viewport-image
+evolve-history model-history visual-overhaul sequence camera-commands
+workspace-visual learn. viewport first failed 2 checks that quoted the old
+truncation notice; the checks now quote the new one.
+505 unit suites PASS, run in parallel; meniscus takes 104 s.
+test_real_engine.py, test_protocol.py and the CLI smoke check PASS.
+Meshes over 128 MiB: see D-301 below. The installer was not rebuilt; recorded package hashes
+predate this change.
+engine sha256 34b98dea2cb67b94b607653ae734f5121105a531d74f3d5e7c3893e554dec755
+gui sha256 b4aa0c8457a88defa8fd06d6753944986954fc9fc1d7fc11579348e87ce40df4
+gui-unit sha256 cf0b9d5293c27487a88d4055773f05ddd394f0d431dd5c8b7291e99ea3cd1750
+mcp sha256 8832bdfe66d58bbc8038e83f8596b84cdf25464dff705d699d0f279f2dc71767
+
+2026-12-30 D-301, same base, cube.fe refined eight times (1,572,864 facets), 128 MiB ceiling
+  whole model: 377,394 facets drawn, 90.6 MB, no holes (every edge used an even number of times)
+  zoomed in 12 times: every facet in view, no holes at the seam, 1.6 s after the zoom ends
+  zoomed out: whole model again after 1.5 s. The refinement settled in 2.8 s.
+  Closed-surface check at first capture: area 4.945 (mesh 4.936), volume 1.002 (mesh 1.000).
+dense-mesh PASS 27/27, run on the installed executables.
+The first pictures showed black dashes: facets merged flat to a line did not fade.
+Those edges are now left out, as the neighbouring facets draw them.
+test_real_engine.py PASS with a new D-301 case at 17 MiB: closed surface, region, refusals,
+reset on load, 100grain.fe with 307,200 edges, and the unchanged 16 MiB default.
+Affected routes PASS: the D-300 list above, and acceleration-ui. visual-styles and one unit
+suite first failed only because the private build copy lacked planning files.
+506 unit suites (before the acceleration field work was merged in), test_protocol.py and the CLI smoke check PASS.
+Not run: a real mesh over 1.6 million facets; time per request grows with the mesh.
+engine sha256 41aaf2bee6e7508e08921d984545a69b3ba0727187b3b4b2b3f8f0af2bdb8b5b
+gui sha256 1ac353dbd890e00724b69a40c3f6a7f4a3a57aad70ab327e55b653524ebc03bf
+gui-unit sha256 6f2f79b403ba0e1615eb909b4ed62d9c9e723624b373d7731bf81e126098762c
+mcp sha256 4089376327d6f24f55663d6fd37c72e1612abfe13909873895274962d7c128ba
+
+2026-12-30 D-301 follow-up, user report: a rectangle without edges after zooming in and out,
+and an irregular mesh on a cube whose mesh is regular
+  Zooming out before the detail arrived left the old detail in the wider view for good.
+  Merged facets also showed their edges. Both reproduced from the code; the route now covers them.
+  After: late detail is replaced, merged edges never show in Studio, no patch while waiting.
+dense-mesh PASS 31/31, detailRegion 13/13. Routes PASS: viewport geometry selection visual-styles
+section live-geometry model-history acceleration-ui viewport-image camera-commands constraint-surfaces.
+gui sha256 27c8dc175e42dd9c0a862fc2eb18a0c1f38a6997f030879bdddb3e1e5ed5f3d1
+gui-unit sha256 be8d222d2c5eaee2f3e8d57bc8ef8fb83953a6cfdd636c7f39c3bcc5306ba802

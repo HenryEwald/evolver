@@ -18,6 +18,7 @@
 #include <QJsonArray>
 #include <QLabel>
 #include <QListWidget>
+#include <QMap>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSignalBlocker>
@@ -120,13 +121,19 @@ public:
     QPushButton *refresh;
     QDoubleSpinBox *bounds[6];
     QString catalogKey;
-    int refreshRevision=0;
+    QString defaultKey;      // the layout shown by default that the panel last took over
+    // Serial 0 means "prepared by a file, never switched", which the engine's
+    // default still shows, so everything sent from here starts at 1.
+    int refreshRevision=1;
+    QMap<int,int> drawnAs;   // constraints whose surface is drawn under another number
+    QList<int> sampled;      // what the engine holds now
     explicit ConstraintView(Shell &owner):QGroupBox("Constraint surfaces"),shell(owner) {
         setObjectName("constraintView");auto layout=new QVBoxLayout(this);
         enabled=new QCheckBox("Show constraint surfaces");enabled->setObjectName("constraintShow");layout->addWidget(enabled);
         list=new QListWidget;list->setObjectName("constraintList");list->setMaximumHeight(150);layout->addWidget(list);
         auto form=new QFormLayout;layout->addLayout(form);
-        clip=new QComboBox;clip->setObjectName("constraintClip");clip->addItem("None",0);form->addRow("Clip other surfaces inside",clip);
+        clip=new QComboBox;clip->setObjectName("constraintClip");clip->addItem("Automatic",-1);clip->addItem("None",0);form->addRow("Clip other surfaces inside",clip);
+        clip->setToolTip("Automatic cuts the surfaces at every one-sided constraint that the whole mesh satisfies.");
         resolution=new QSpinBox;resolution->setObjectName("constraintResolution");resolution->setRange(16,64);resolution->setSingleStep(2);resolution->setValue(32);form->addRow("Sampling resolution",resolution);
         automatic=new QCheckBox("Automatic sampling box");automatic->setObjectName("constraintAutoBounds");automatic->setChecked(true);form->addRow(automatic);
         for(int i=0;i<6;++i) {
@@ -151,13 +158,27 @@ public:
             shell.viewport->setProperty("constraintFill",fill->isChecked());shell.viewport->setProperty("constraintWire",wire->isChecked());
             shell.viewport->setProperty("constraintOutline",outlines->isChecked());
             shell.viewport->setProperty("constraintBox",box->isChecked());shell.viewport->setProperty("constraintOpacity",opacity->value());
-            QVariantList visible;for(int i=0;i<list->count();++i)if(list->item(i)->checkState()==Qt::Checked)visible<<list->item(i)->data(Qt::UserRole);
-            shell.viewport->setProperty("constraintVisible",visible);shell.viewport->update();
+            publishVisible();shell.viewport->update();
         };
         connect(fill,&QCheckBox::toggled,this,local);connect(outlines,&QCheckBox::toggled,this,local);connect(wire,&QCheckBox::toggled,this,local);connect(box,&QCheckBox::toggled,this,local);
         connect(opacity,&QSpinBox::valueChanged,this,local);connect(list,&QListWidget::itemChanged,this,local);
+        connect(list,&QListWidget::itemChanged,this,[this](QListWidgetItem *item){
+            // Hiding is local. A constraint that was never sampled needs the engine.
+            if(enabled->isChecked()&&item->checkState()==Qt::Checked&&!sampled.contains(item->data(Qt::UserRole).toInt()))sample(false);
+        });
+        connect(clip,&QComboBox::activated,this,[this]{if(enabled->isChecked())sample(false);});
         connect(contacts,&QCheckBox::toggled,this,[this](bool on){shell.settingsStore->setValue("viewport/edgeClasses",on,"page");});
         connect(fit,&QPushButton::clicked,this,[this]{shell.viewport->fit();});local();
+    }
+    // Constraints with one surface are drawn under the first of them, so it
+    // stays while any of them is ticked.
+    void publishVisible() {
+        QVariantList visible;
+        for(int i=0;i<list->count();++i)if(list->item(i)->checkState()==Qt::Checked) {
+            const int number=list->item(i)->data(Qt::UserRole).toInt();
+            for(int shown:{number,drawnAs.value(number,number)})if(!visible.contains(shown))visible<<shown;
+        }
+        shell.viewport->setProperty("constraintVisible",visible);
     }
     void sample(bool force) {
         if(!shell.engine || !shell.engine->ready)return;
@@ -182,25 +203,52 @@ public:
         const auto catalog=preview.value("catalog").toArray();
         QString key=QString::number(shell.engine->stateGeneration);
         for(const auto &v:catalog){const auto c=v.toObject();key+="/"+c.value("number").toString()+"/"+c.value("name").toString();}
-        if(catalogKey!=key) {
-            QSignalBlocker blocked(list),blockedClip(clip);list->clear();clip->clear();clip->addItem("None",0);
+        // A file sets its own layout after the engine has already shown all
+        // constraints, so follow the engine until this panel has sent something.
+        QString layout;
+        if(preview.value("enabled").toBool()&&preview.value("automatic").toBool()) {
+            for(const auto &v:preview.value("selection").toArray())layout+=v.toString()+",";
+            layout+="/"+preview.value("clip").toString()+"/"+preview.value("requested_resolution").toString();
+        }
+        if(catalogKey!=key||(!layout.isEmpty()&&layout!=defaultKey)) {
+            QSignalBlocker blocked(list),blockedClip(clip);list->clear();clip->clear();clip->addItem("Automatic",-1);clip->addItem("None",0);
             const bool configured=preview.contains("selection");
-            const auto selection=preview.value("selection").toArray();
+            const auto selection=preview.value("selection").toArray();int chosen=0;
             for(const auto &v:catalog) {
                 const auto c=v.toObject();const int number=c.value("number").toString().toInt();
+                const bool drawable=c.value("drawable").toBool(true);
                 const QString text=QString("Constraint %1%2 (%3)").arg(number).arg(c.value("name").toString().isEmpty()?"":" — "+c.value("name").toString()).arg(c.value("sense").toString());
-                auto item=new QListWidgetItem(text,list);item->setData(Qt::UserRole,number);item->setForeground(color(number));
-                item->setCheckState((configured?selection.contains(QString::number(number)):list->count()<=16)?Qt::Checked:Qt::Unchecked);
-                if(c.value("sense").toString()!="equality")clip->addItem("Constraint "+QString::number(number),number+1);
+                auto item=new QListWidgetItem(text,list);item->setData(Qt::UserRole,number);item->setData(Qt::UserRole+1,text);item->setForeground(color(number));
+                item->setCheckState(drawable&&(configured?selection.contains(QString::number(number)):chosen<16)?Qt::Checked:Qt::Unchecked);
+                chosen+=item->checkState()==Qt::Checked;
+                if(!drawable) {
+                    item->setFlags(item->flags()&~(Qt::ItemIsEnabled|Qt::ItemIsUserCheckable));
+                    item->setText(text+", cannot be drawn");
+                    item->setToolTip("The formula uses values of mesh elements, so it has no surface of its own.");
+                }
+                if(drawable&&c.value("sense").toString()!="equality")clip->addItem("Constraint "+QString::number(number),number+1);
             }
-            if(configured)clip->setCurrentIndex(qMax(0,clip->findData(preview.value("clip").toString().toInt())));
-            else if(clip->count()>1)clip->setCurrentIndex(1);
-            if(configured)resolution->setValue(preview.value("resolution").toString().toInt());
+            clip->setCurrentIndex(qMax(0,clip->findData(configured?preview.value("clip").toString().toInt():-1)));
+            if(configured)resolution->setValue(preview.value("requested_resolution").toString(preview.value("resolution").toString()).toInt());
             list->setMaximumHeight(qBound(60,24*list->count()+8,150));
-            catalogKey=key;
-            QVariantList visible;for(int i=0;i<list->count();++i)if(list->item(i)->checkState()==Qt::Checked)visible<<list->item(i)->data(Qt::UserRole);
-            shell.viewport->setProperty("constraintVisible",visible);
+            catalogKey=key;defaultKey=layout;
         }
+        drawnAs.clear();sampled.clear();
+        if(preview.value("enabled").toBool()) {
+            for(const auto &v:preview.value("coincident").toArray())
+                drawnAs.insert(v.toObject().value("number").toString().toInt(),v.toObject().value("drawn_as").toString().toInt());
+            for(const auto &v:preview.value("selection").toArray())sampled<<v.toString().toInt();
+        }
+        {
+            QSignalBlocker blocked(list);
+            for(int i=0;i<list->count();++i) {
+                auto item=list->item(i);const int number=item->data(Qt::UserRole).toInt();
+                if(!(item->flags()&Qt::ItemIsEnabled))continue;
+                const auto text=item->data(Qt::UserRole+1).toString()+(drawnAs.contains(number)?QString(", same surface as %1").arg(drawnAs.value(number)):QString());
+                if(item->text()!=text)item->setText(text);
+            }
+        }
+        publishVisible();
         const bool supported=shell.engine->stateValues.value("capabilities").toObject().value("constraint_surfaces").toBool();
         const bool ready=supported&&shell.engine->ready&&!shell.engine->failed&&!catalog.isEmpty();
         enabled->setEnabled(ready);
@@ -213,11 +261,13 @@ public:
         if(!supported)note->setText(shell.engine->stateValues.value("capabilities").toObject().value("constraint_surfaces_reason").toString());
         else if(catalog.isEmpty())note->setText("The current model has no declared constraints.");
         else if(preview.value("enabled").toBool()) {
-            note->setText(QString("%1 display triangles · %2 cells per axis. %3Refresh after editing constraint formulas. These are approximate display surfaces.")
+            QStringList guards;for(const auto &v:preview.value("clipped_by").toArray())guards<<v.toString();
+            note->setText(QString("%1 display triangles · %2 cells per axis. %3%4Refresh after editing constraint formulas. These are approximate display surfaces.")
                 .arg(preview.value("triangle_count").toString()).arg(preview.value("resolution").toString())
                 .arg(preview.value("truncated").toBool()?"Preview exceeds display limits; lower resolution or select fewer constraints. ":
-                     preview.value("resolution").toString().toInt()<resolution->value()?"Resolution reduced to fit complete surfaces. ":""));
-        }else note->setText("Select constraints and turn on Show. Scalar parameter changes refresh the preview; mesh motion uses the cached surfaces.");
+                     preview.value("resolution").toString().toInt()<resolution->value()?"Resolution reduced to fit complete surfaces. ":"")
+                .arg(guards.isEmpty()?QString():QString("Cut at constraint%1 %2. ").arg(guards.size()>1?"s":"",guards.join(", "))));
+        }else note->setText("Select constraints and turn on Show. Preferences > Viewport sets whether a model shows them when it loads. Scalar parameter changes refresh the preview; mesh motion uses the cached surfaces.");
     }
 };
 }

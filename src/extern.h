@@ -837,6 +837,15 @@ extern struct expnode mobility_tensor[MAXCOORD][MAXCOORD];
 extern int mobility_tensor_flag; /* whether tensor mobility in effect */
 extern int check_pinning_flag;  /* for vertices changing constraints */
 extern int nprocs;     /* number of parallel processors */
+extern FILE *dumpfd;   /* dump being written, or NULL */
+
+/* Text of elements for a dump; see dumptext.c */
+struct dumptext
+{ char *s;           /* NULL before the first text */
+  size_t length;     /* without the final zero */
+  size_t alloc;
+  int areas_known;   /* the facets have their present areas */
+};
 extern int *v_procnum; /* processors for vertex, index by ord */
 extern int procs_requested; /* number of processes desired */
 extern REAL proc_real_ret[MAXPROCS]; /* for individual processes to return a real value */
@@ -2306,6 +2315,7 @@ extern int element_unlocks;
 #define TH_MATCH_BLOCKS    26
 #define TH_ADD_BLOCKS      27
 #define TH_VERTEX_LOOP     28
+#define TH_DUMP_TEXT       29
 
 #ifdef PTHREAD_LOG
 struct thread_event { /* for tracking thread events */

@@ -9,6 +9,10 @@
 #define EVG_CHUNK_MAX 65536u
 #define EVG_GEOMETRY_MAX (16u*1024u*1024u)
 #define EVG_CHUNKS_MAX 256u
+/* D-300: a client may start the engine with EVOLVER_GEOMETRY_MIB up to this
+   many MiB (16 chunks each). Without it the v1 ceiling above applies. */
+#define EVG_GEOMETRY_MIB_MAX 128u
+#define EVG_CHUNKS_PER_MIB 16u
 #define EVG_INPUT_MAX (1024u*1024u)
 #define EVG_TEXT_MAX 16384u
 #define EVG_INPUT_CHUNKS 64u

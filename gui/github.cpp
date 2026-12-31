@@ -97,6 +97,12 @@ QUrl issueUrl(const QString &title,const QString &details)
 }
 
 namespace {
+constexpr bool checkDue(bool startup,qint64 elapsed)
+{
+    return startup || elapsed<0 || elapsed>=86400;
+}
+static_assert(checkDue(true,60) && !checkDue(false,60) && checkDue(false,86400));
+
 class Updates : public QObject {
     QWidget *window;
     QAction *manual;
@@ -204,13 +210,13 @@ public:
             appSettings().setValue("updates/automatic",on);
         });
         if(qApp->property("interactiveStartup").toBool()) {
-            auto due=[this,automatic] {
+            auto scheduledCheck=[this,automatic](bool startup) {
                 const auto elapsed=QDateTime::currentSecsSinceEpoch()-appSettings().value("updates/lastCheck").toLongLong();
-                if(automatic->isChecked() && (elapsed<0 || elapsed>=86400)) check(true);
+                if(automatic->isChecked() && checkDue(startup,elapsed)) check(true);
             };
-            QTimer::singleShot(5000,this,due);
+            QTimer::singleShot(5000,this,[scheduledCheck] { scheduledCheck(true); });
             auto daily=new QTimer(this);
-            connect(daily,&QTimer::timeout,this,due);
+            connect(daily,&QTimer::timeout,this,[scheduledCheck] { scheduledCheck(false); });
             daily->start(60*60*1000);
         }
     }
