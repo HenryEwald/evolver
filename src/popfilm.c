@@ -179,6 +179,23 @@ int facet_degfree(facet_id f_id)
 
 /********************************************************************
 *
+*  Function: wide_wedge()
+*
+*  Purpose:  See if a facet and the next one around their edge are more
+*            than 90 degrees apart.
+*/
+
+static int wide_wedge(facetedge_id fe)
+{ REAL normal[MAXCOORD];
+  REAL normala[MAXCOORD];
+
+  get_facet_normal(get_fe_facet(fe),normal);
+  get_facet_normal(get_fe_facet(get_next_facet(fe)),normala);
+  return SDIM_dot(normal,normala) < 0;
+} // end wide_wedge()
+
+/********************************************************************
+*
 *  Function: pop_one_edge()
 *
 *  Purpose:  Try popping one edge.  Tests for more than 3 facets.
@@ -205,6 +222,7 @@ int pop_one_edge(edge_id e_id)
   REAL midnormal[MAXCOORD];
   int popped = 0;
   int degfree;  /* degrees of freedom of edge */
+  int wire;  /* whether edge to pop next cannot move */
   int fdegfree,next_fdegfree;
   int popattr = -1;  /* in case of kraynikpop */
   int kraynikwedge; /* whether current wedge has kraynik preference */
@@ -408,7 +426,8 @@ int pop_one_edge(edge_id e_id)
 
   /* try propagating split forward */
   new_key = key_fe;
-  while ( try_prop(&new_key,key_fe,this_septum_flag) ) 
+  wire = (degfree == 0);
+  while ( try_prop(&new_key,key_fe,this_septum_flag,&wire) ) 
   { didsplit = 1;
     if ( verbose_flag )
     { sprintf(msg," Propagating pop to edge %s\n",ELNAME(get_fe_edge(new_key)));
@@ -419,7 +438,8 @@ int pop_one_edge(edge_id e_id)
 
   /* try propagating split backward */
   new_key = inverse_id(get_prev_facet(key_fe));
-  while ( try_prop(&new_key,inverse_id(get_prev_facet(key_fe)),this_septum_flag) ) 
+  wire = (degfree == 0);
+  while ( try_prop(&new_key,inverse_id(get_prev_facet(key_fe)),this_septum_flag,&wire) ) 
   { didsplit = 1;
     if ( verbose_flag )
     { sprintf(msg," Propagating pop to edge %s\n",ELNAME(get_fe_edge(key_fe)));
@@ -431,6 +451,9 @@ int pop_one_edge(edge_id e_id)
   /* if can't split forward or backward, divide edge and split */
   if ( !didsplit )
   {
+    /* Two facets can part at a new middle vertex only by the wall split. */
+    if ( (facet_count == 2) && !((degfree == 2) && wide_wedge(key_fe)) )
+      return popped;
     edge_refine(e_id);
     popped += pop_one_edge(e_id);  /* try again */
   }
@@ -447,7 +470,8 @@ int pop_one_edge(edge_id e_id)
 *                If it can, it does.  If split can be propagated
 *                further, it returns the next edge to try in *pass_key.
 *                If the vertex was split, it returns 1, else 0.
-*                Does not split FIXED vertices. Or BOUNDARY vertices.
+*                Does not split vertices that are fixed or pinned by
+*                constraints, except to pull a wedge off a wire.
 *                Wedge to be split off consists of *pass_key facet and
 *                previous facet.
 */
@@ -455,7 +479,8 @@ int pop_one_edge(edge_id e_id)
 int try_prop(
   facetedge_id *pass_key,
   facetedge_id  start_key, /* to check for complete loop */
-  int this_septum_flag /* whether to put septum between popped edges */
+  int this_septum_flag, /* whether to put septum between popped edges */
+  int *wire  /* whether edge of *pass_key could not move before the pop */
 )
 {
   int splitflag=0;
@@ -466,10 +491,14 @@ int try_prop(
   facetedge_id key_fe = *pass_key;
   edge_id e_id = get_fe_edge(key_fe);
   edge_id next_e=0;
+  int next_wire = 0;
 
   if ( !valid_id(*pass_key) ) return 0;
 
-  /* if ( get_vattr(get_fe_headv(key_fe)) & FIXED ) return 0; */
+  /* A vertex that cannot move keeps its films.  An edge that cannot move
+     either is a wire: there the wedge comes off and the wire stays. */
+  if ( (vertex_degfree(get_fe_headv(key_fe)) == 0) && !*wire )
+    return 0;
 
   /* don't even try if valence is already <= 3 */
   /*if ( get_edge_valence(e_id) <= 3 ) return 0; */
@@ -568,10 +597,13 @@ int try_prop(
       propflag = 0;
     }
   } 
-  if ( splitflag ) versplit(key_fe,new_key,this_septum_flag);
+  if ( valid_id(new_key) )  /* versplit() releases the edge */
+    next_wire = (edge_degfree(get_fe_edge(new_key)) == 0);
+  if ( splitflag ) versplit(key_fe,new_key,this_septum_flag,*wire);
 
   if ( !propflag ) new_key = NULLFACETEDGE;
   *pass_key = new_key;
+  *wire = next_wire;
 
   return splitflag;
 } /* end try_prop */
@@ -592,7 +624,8 @@ int try_prop(
 void versplit(
   facetedge_id fe_a,  // split vertex at head; wedge with prev facet
   facetedge_id fe_b,  // split vertex at tail; wedge with prev facet
-  int this_septum_flag
+  int this_septum_flag,
+  int wire  // edge of fe_a comes off a wire, which stays at the old vertex
 )
 {
   vertex_id old_v = get_fe_headv(fe_a);
@@ -617,6 +650,7 @@ void versplit(
   x = get_coord(new_v);
   for ( i = 0 ; i < SDIM ; i++ )
      x[i] += 0.01*new_displacement[i];
+  if ( wire ) unset_attr(new_v,FIXED);
   
   if ( this_septum_flag )
   { /* create new edge between vertices */
@@ -1054,13 +1088,8 @@ int two_split(
    */
   for ( i = 0 ; i < splitcount ; i++ )
   { facetedge_id fe = headsplitlist[i];
-    facetedge_id fe_a = get_next_facet(fe);
-    REAL normal[MAXCOORD];
-    REAL normala[MAXCOORD];
-    get_facet_normal(get_fe_facet(fe),normal);
-    get_facet_normal(get_fe_facet(fe_a),normala);
-    if ( SDIM_dot(normal,normala) < 0 )
-      break;  /* too wide */
+    if ( wide_wedge(fe) )
+      break;
   }
   if ( i == splitcount ) return 0;
   
