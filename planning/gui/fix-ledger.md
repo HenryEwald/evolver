@@ -6311,8 +6311,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: not traced; a gradient of zero for the compound quantity would explain the error.
 - Workaround: name the methods in the quantity instead of a function, where the function is linear.
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 16)
-- Triage: reproduced in both builds; the cause is not known.
-- Status: open
+- Triage: not a defect: the instance is neither global nor applied to an element, so it has value 0 and no gradient; with global the quantity reaches its target on both builds. The manual examples left out global and are corrected
+- Status: Invalid | [checks](validation/open-issues/residuals/checks.txt)
 
 ### FIX-468: hessian leaves out second derivatives of constraint energy integrands
 
@@ -7216,8 +7216,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/calcforc.c:718-728,820-831, src/skeleton.h:412-415, src/inline.h:316-317, src/iterate.c:770-781,816-823
 - Workaround: Check each body's actual volume error against its own scale.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline; a body of 10 times the size counted 1000 times the error; now each body has its own scale, in one function shared with solve
+- Status: Verified | (44fcd673, [checks](validation/open-issues/residuals/checks.txt))
 
 ### FIX-519: An exactly satisfied zero quantity can stop projection of another constraint
 
@@ -7232,8 +7232,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:140-147, src/quantity.c:1647-1664, src/calcforc.c:834-842, src/iterate.c:816-823
 - Workaround: Inspect individual residuals before accepting a projected state.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline; the sum was nan and the projection stopped at 3.64 with target 3; an absolute total of 0 now counts as 1
+- Status: Verified | (44fcd673, [checks](validation/open-issues/residuals/checks.txt))
 
 ### FIX-520: Method modulus is missing from the scalar constraint error scale
 
@@ -7248,8 +7248,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:1585-1586,1634-1635,1661-1662,1701-1702,2343-2344,2368-2369,2927-2928,2952-2953, src/calcforc.c:837-841
 - Workaround: For one method with no offset, put the factor on the quantity.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline; the same factor on the method counted 50, on the quantity 5; now 5 for both
+- Status: Verified | (44fcd673, [checks](validation/open-issues/residuals/checks.txt))
 
 ### FIX-521: A quantity with `volconst` changes value between scalar and derivative passes
 
@@ -7264,8 +7264,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:1643-1664,1695-1704,2350-2370,2933-2954, src/evalmore.c:767-773
 - Workaround: Keep the quantity modulus at 1 and express the terms and offset in final units.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline; 11 after a Hessian pass, 16 after a value pass; now modulus*(volconst + sum) in every pass, as the manual says
+- Status: Verified | (44fcd673, [checks](validation/open-issues/residuals/checks.txt))
 
 ### FIX-522: Fixed torus quantities round negative period offsets toward the wrong cell
 
@@ -9432,5 +9432,21 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/check.c:425; [checks](validation/open-issues/lagrange/checks.txt)
 - Workaround: ignore the lines for vertices with `mid_facet`
 - Session: Claude Code, 2026-12-31 (open issues relay, task 11)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-715: An energy quantity loses its force when a function quantity uses the same method instance
+
+- Date: 2026-12-31
+- Build: 44fcd673, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: one global `edge_length` instance `part` on an edge of length 2 without tension, `quantity plain energy method part` and `quantity func energy function part.value^2`, then `m 0; g` and `__force`
+- Observed: the energy is 6, the force 4: only the function counts.
+- Expected: 1 + 2*2 = 5.
+- Evidence: src/quantity.c, `calc_quant_grads()` adds forces only for an instance without `Q_COMPOUND`; `quant_hess_element()` has a similar test (read, not run); [checks](validation/open-issues/residuals/checks.txt)
+- Workaround: declare a second instance of the same method for the plain quantity.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 13)
 - Triage: reproduced on both builds
 - Status: Reported
