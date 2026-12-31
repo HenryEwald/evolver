@@ -919,7 +919,7 @@ int cone_analyze (struct verfacet *,int,struct cone_info *);
 vertex_id dup_vertex (vertex_id);
 edge_id dup_edge (edge_id);
 void versplit (facetedge_id ,facetedge_id,int,int);
-int try_prop (facetedge_id *, facetedge_id,int,int *);
+int try_prop (facetedge_id *, facetedge_id,int,int *,int);
 int edgepop_film(void);
 char * print_express (struct expnode *,int);
 void exprint_recur (struct treenode *,int);

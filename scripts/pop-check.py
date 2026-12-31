@@ -30,6 +30,7 @@ LIST = r'''
 printf "@area %.15g\n",total_area
 foreach vertex vv do printf "@v %d %.15g %.15g %.15g %d\n",vv.id,vv.x,vv.y,vv.z,vv.fixed
 foreach edge ee do printf "@e %d %d %d %d %d\n",ee.id,ee.vertex[1].id,ee.vertex[2].id,ee.valence,ee.fixed
+foreach facet ff do printf "@b %d %d %d\n",ff.id,ff.frontbody,ff.backbody
 foreach facet ff do printf "@f %d %d %d %d\n",ff.id,ff.edge[1].oid,ff.edge[2].oid,ff.edge[3].oid
 '''
 
@@ -40,6 +41,7 @@ class Mesh:
         self.area = float(next(r[1] for r in rows if r[0] == 'area'))
         self.v = {int(r[1]): (tuple(map(float, r[2:5])), r[5] == '1') for r in rows if r[0] == 'v'}
         self.e = {int(r[1]): (int(r[2]), int(r[3]), int(r[4]), r[5] == '1') for r in rows if r[0] == 'e'}
+        self.b = {int(r[1]): {int(r[2]), int(r[3])} for r in rows if r[0] == 'b'}
         self.f = {int(r[1]): tuple(map(int, r[2:5])) for r in rows if r[0] == 'f'}
 
     def ends(self, e):
@@ -195,6 +197,31 @@ def attached(*edges):
     return want
 
 
+def septa(n, *bodies):
+    """n facets part these two bodies, where none did"""
+    def want(before, after, text):
+        got = [sum(b == set(bodies) for b in m.b.values()) for m in (before, after)]
+        return [(got == [0, n], f'{got[1]} facets are between bodies {bodies}, not {n}')]
+    return want
+
+
+def on_four(*edges):
+    """these edges are on constraint 4 after the pop, and no others"""
+    def want(before, after, text):
+        got = sorted(int(e) for e in re.findall(r'^@c e (\d+)', text, re.M))
+        return [(got == sorted(edges), f'edges {got} are on constraint 4, not {sorted(edges)}'),
+                ('@c v' not in text, 'a vertex is on constraint 4')]
+    return want
+
+
+def says(*lines):
+    """verbose output names these edges as the next ones, in this order"""
+    def want(before, after, text):
+        got = re.findall(r'Propagating pop to edge (\S+)', text)
+        return [(got == list(lines), f'the pop goes on to edges {got}, not {list(lines)}')]
+    return want
+
+
 FOUR = (0, 40, 180, 220)           # one narrow wedge between facets 1 and 2, one between 3 and 4
 NARROW = (0, 40, 150, 260)         # one narrow wedge
 WALLS = '''constraint 1
@@ -213,6 +240,47 @@ ON = 'constraint 1'
 PIN = 'constraints 1 2 3'
 PINHEAD = 'constraints 1 3 5'
 TWO = 'bodies\n1 1 -2 3 -4\n'   # opposite wedges are one body
+CON4 = """foreach edge ee where on_constraint 4 do printf "@c e %d\\n",ee.id
+foreach vertex vv where on_constraint 4 do printf "@c v %d\\n",vv.id
+"""
+
+
+def strip(n, angles=WIDE, *, closed=False, edge=None, ends=('', '')):
+    """Two films along n edges of the wall z = 0, or around a square with four. Wall vertices are 1 to m, the outer rims
+    of the two films follow. Wall edge i runs from vertex i to i + 1."""
+    m = n if closed else n + 1
+    ring = [(1, 1), (-1, 1), (-1, -1), (1, -1)]
+    where = [(*[3*q for q in ring[i]], 0) if closed else (i, 0, 0) for i in range(m)]
+    rows = [list(where)]
+    for k, a in enumerate(angles):
+        c, h = cos(radians(a)), sin(radians(a))
+        rows.append([((3 + c)*ring[i][0], (3 + c)*ring[i][1], h) if closed else (i, c, h) for i in range(m)])
+    out = [WALLS, 'vertices']
+    for k, row in enumerate(rows):
+        for i, x in enumerate(row):
+            pin = ends[0] if i == 0 else ends[1] if i == m - 1 else ''
+            out.append(f'{k*m + i + 1} {x[0]:.15g} {x[1]:.15g} {x[2]:.15g} ' + (f'{edge or ON} {pin}' if k == 0 else ''))
+    edges, faces, seen = [], [], {}
+
+    def oid(a, b, more=''):
+        if (b, a) in seen:
+            return -seen[b, a]
+        if (a, b) not in seen:
+            seen[a, b] = len(edges) + 1
+            edges.append(f'{len(edges) + 1} {a} {b} {more}')
+        return seen[a, b]
+    for i in range(n):
+        oid(i + 1, (i + 1) % m + 1, edge or ON)
+    for k in (1, 2):
+        for i in range(n):
+            a, b = i + 1, (i + 1) % m + 1
+            c, d = k*m + b, k*m + a
+            faces.append((oid(a, b), oid(b, c), oid(c, a)))
+            faces.append((oid(a, c), oid(c, d), oid(d, a)))
+    out += ['edges', *edges, 'faces', *(f'{i + 1} {a} {b} {c}' for i, (a, b, c) in enumerate(faces))]
+    return '\n'.join(out + [''])
+
+
 cases = []
 
 
@@ -260,6 +328,51 @@ for end, key, pin in (('tail', 1, PIN), ('head', 2, PINHEAD)):
                 both(attached(wing), split(3 - key)))
 add('FIX-620 both ends pinned', film(WIDE, head=PINHEAD, tail=PIN, edge=ON, top=WALLS), both(whole(1, 2), single(1, 2)))
 add('FIX-624 both ends fixed', film(WIDE, head=ON + ' fixed', tail=ON + ' fixed', edge=ON, top=WALLS), both(whole(1, 2), single(1, 2)))
+# FIX-617: the last split has no next edge
+add('FIX-617 free ends', film(NARROW), both(split(1, 2), says()), setup='verbose on')
+add('FIX-617 one free end', film(NARROW, head='fixed'), both(split(1), says()), setup='verbose on')
+add('FIX-617 next edge', film(NARROW, head='fixed', tail='fixed'), both(split(), says('10')), setup='verbose on; refine edges[1]')
+# FIX-618: only the facets are on a constraint, and no edge has a list yet. Edge 1 is released, 13 is inside the septum.
+ALL4 = {i: 'constraint 4' for i in (1, 2, 3, 4)}
+add('FIX-618 constrained facets', film(NARROW, facets=ALL4, top=WALLS), both(split(1, 2), on_four(1, 13)),
+    pop='pop edges[1]\n' + CON4)
+add('FIX-618 pop twice', film(NARROW, facets=ALL4, top=WALLS), on_four(1, 13), pop='pop edges[1]\npop edges\n' + CON4)
+add('FIX-618 five constraints', film(NARROW, facets={i: 'constraints 4 6 7 8 9' for i in ALL4}, wings={8: 'constraint 4'},
+    top=WALLS + ''.join(f'constraint {i} nonwall\nformula: z = {i}\n' for i in (6, 7, 8, 9))), split(1, 2))
+# FIX-621: two films less than 90 degrees apart come off the wall as a Y
+ACUTE = (60, 100)
+REGIONS = 'bodies\n1 -1 2\n2 1\n3 -2\n'
+for angles, regions in ((ACUTE, REGIONS), (ACUTE[::-1], 'bodies\n1 1 -2\n2 2\n3 -1\n')):
+    first = f', first film at {angles[0]}'
+    add('FIX-621 free ends' + first, film(angles, head=ON, tail=ON, edge=ON, top=WALLS, bodies=regions),
+        both(split(1, 2), counts(2, 4, 2), septa(2, 2, 3)))
+    add('FIX-621 fixed head' + first, film(angles, head=ON + ' fixed', tail=ON, edge=ON, top=WALLS, bodies=regions),
+        both(split(1), whole(2), single(2), counts(1, 2, 1), septa(1, 2, 3)))
+    add('FIX-621 fixed ends' + first, film(angles, head=ON + ' fixed', tail=ON + ' fixed', edge=ON, top=WALLS, bodies=regions),
+        both(split(), whole(1, 2), single(1, 2), septa(2, 2, 3)))
+add('FIX-621 three films', film((50, 90, 150), head=ON, tail=ON, edge=ON, top=WALLS,
+    bodies='bodies\n1 -1 2\n2 1\n3 -2 3\n4 -3\n'), both(split(1, 2), septa(2, 2, 3)))
+add('FIX-621 three films, wedge first', film((30, 90, 130), head=ON, tail=ON, edge=ON, top=WALLS,
+    bodies='bodies\n1 -1 2\n2 1\n3 -2 3\n4 -3\n'), both(split(1, 2), septa(2, 1, 4)))
+add('FIX-621 wire', film(ACUTE, head='fixed', tail='fixed', edge='fixed'), both(split(1, 2), counts(2, 4, 2)))
+add('FIX-621 wire, wide', film(WIDE, head='fixed', tail='fixed', edge='fixed'), same)
+add('FIX-621 line on two walls', film(ACUTE, head='constraints 1 3', tail='constraints 1 3', edge='constraints 1 3', top=WALLS),
+    both(split(1, 2), counts(2, 4, 2)))
+for n in (2, 3, 5):
+    for e in {1, (n + 1)//2, n}:
+        add(f'FIX-621 {n} wall edges, from edge {e}', strip(n, ACUTE), counts(n + 1, 3*n + 1, 2*n), pop=f'pop edges[{e}]')
+add('FIX-621 closed line', strip(4, ACUTE, closed=True), counts(4, 12, 8), pop='pop edges[2]')
+add('FIX-621 wire of three edges', strip(3, ACUTE, edge='fixed'), counts(4, 10, 6), pop='pop edges[2]')
+# FIX-622: the wall split goes along all edges, wherever it starts
+for n in (2, 3, 4, 7, 24):
+    for e in {1, 2, (n + 1)//2, n - 1, n}:
+        for angles in (WIDE, WIDE[::-1]):
+            add(f'FIX-622 {n} wall edges, from edge {e}, first film at {angles[0]}', strip(n, angles), counts(n + 1, n, 0),
+                pop=f'pop edges[{e}]')
+add('FIX-622 fixed ends', strip(5, ends=('fixed', 'fixed')), both(single(1, 6), counts(4, 5, 0)), pop='pop edges[3]')
+add('FIX-622 fixed start', strip(5, ends=('fixed', '')), both(single(1), counts(5, 5, 0)), pop='pop edges[4]')
+for e in (1, 3):
+    add(f'FIX-622 closed line, from edge {e}', strip(4, closed=True), counts(4, 4, 0), pop=f'pop edges[{e}]')
 try:
     with ThreadPoolExecutor(8) as pool:
         for j in [pool.submit(case, *a, **k) for a, k in cases]:
