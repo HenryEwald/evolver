@@ -41,3 +41,18 @@ also has 4 vertices on the constraint after the pop.
 FIX-709, the same films on a two-parameter boundary: no pop; with NONWALL "Edges popped: 2". Same on the baseline.
 
 GUI routes were not run: no GUI source changed. They belong to the close of the group (task 8).
+
+Task 8: FIX-617, 618, 621, 622. Engine sources at 1820924c, 2026-12-31.
+
+py -3 scripts/pop-check.py <evolver>
+build-native/bin: 101 checks, 0 failed
+build-baseline: 101 checks, 90 failed; of the new cases these pass: "FIX-618 five constraints" and "FIX-622 2 wall edges, from edge 1" (2)
+AddressSanitizer build (WSL): 101 checks, 0 failed; reports only path_open (FIX-700)
+
+FIX-618 in gdb, four facets on constraint 4 (NONWALL) and nothing else constrained, pop edges[1], value of nullcon at exit:
+baseline {1, 4}, new build {0, 0}
+
+Other checks on the new build: meshcache-check, smoke, threaded-hessian, test_real_engine pass.
+Same output as the baseline, with pops: cube, octa, 100grain, popstr, mound, twointor, phase.
+
+GUI routes at 1820924c, close of the group: mesh 101/101, merge-rebody 185/185, element-orientation 306/306.

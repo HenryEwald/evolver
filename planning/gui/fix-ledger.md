@@ -8807,8 +8807,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:409-428,461-472,488-495,525-537,555-576, src/inline.h:41-54, src/storage.c:45, src/storage.h:149-155,224
 - Workaround: Ignore any final propagation target printed after a terminal split. Disabling verbose output avoids only the diagnostic lookup.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: `try_prop()` tests the key before it reads an edge from it, and both verbose messages name an edge only when there is a next one. The backward message named the starting edge; it names the next edge now. On the baseline a pop with free ends printed "Propagating pop to edge 1" twice.
+- Status: Verified | (1820924c, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-618: A film split can put a facet constraint into the shared empty constraint list
 
@@ -8823,8 +8824,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:155-177,290-310,381-393,621-651,653-671, src/storage.c:1113-1122, src/skeleton.h:518-528, src/skeleton.c:1568,1972-1997
 - Workaround: Avoid film edge pops with facet-only constraints until the map transfer is corrected.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: Confirmed on the baseline in a debugger: after the pop `nullcon` holds {1, 4}; now it stays {0, 0}. `release_edge()` makes room for the list before it copies the facet constraints, also when the facets have more constraints than edges have room for. The other writers of constraint lists (`set_*_constraint_map()`, `drop_*_constraint()`, the hit status functions, `restore_surface()` in solve.c) allocate first or return when there is no storage, and `clear_v_conmap()` writes only zeros.
+- Status: Verified | (1820924c, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-619: Pulling a film edge off a wall can leave the wall's energy method on the released edge
 
@@ -8872,8 +8874,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:403-412,488-495,525-537,571,600-604,632-638,714-740,783-804,1050-1063, src/skeleton.c:730-752, src/inline.h:171-178, src/storage.h:149-154
 - Workaround: Exclude two-facet wall edges with acute wedges from edge popping.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The new edge on the wall is made whenever a septum is, and two films less than 90 degrees apart come off a wall, a wire or a line as a Y, along all such edges in the run. The baseline did not end or gave a broken mesh. Wider pairs part along the wall as before, and stay on a wire. The bodies of the septum come from the wedge facets, so they are also right beside a wall with three films; the baseline took a body from across the wall. The new vertices keep the wall constraint (FIX-708).
+- Status: Verified | (1820924c, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-622: The wall split chain merge places the starting edge at the wrong end
 
@@ -8888,8 +8891,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:927-936,983-993,1038-1073,1090-1126
 - Workaround: Avoid automatic splitting across a run of consecutive two-facet wall edges.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The two lists are joined in order along the wall, all edges part before the vertices do, and the lists grow as needed (they held 10 edges). A closed contact line, which overran the list on the baseline, parts all round.
+- Status: Verified | (1820924c, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-623: A single collapsed segment gives nonfinite string curvature at ordinary power two
 
@@ -9319,7 +9323,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c, versplit() (dup_vertex() copies the constraints; only the edges are changed); [checks](validation/open-issues/popping/checks.txt)
 - Workaround: `unset` the constraint on the new vertices after the pop
 - Session: Claude Code, 2026-12-31 (open issues relay, task 7)
-- Triage: reproduced on both builds
+- Triage: reproduced on both builds. Since FIX-621 two films less than 90 degrees apart come off as a Y and show it too: after `g 5` the new edge and film lie in the wall plane.
 - Status: Reported
 
 ### FIX-709: Edge popping treats a boundary as a wall only when it is marked `NONWALL`
