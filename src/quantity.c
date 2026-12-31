@@ -1474,6 +1474,33 @@ static void clear_zero_instance(struct method_instance *mi)
 
 /***********************************************************************
 *
+*  function: torus_adjust()
+*
+*  purpose:  Take a fixed volume to the period of the torus nearest its
+*            target.  A period of the quantity, before its own modulus, is the
+*            cell volume times the modulus of the method instance.  With
+*            several instances the smallest modulus is used.
+*
+*  return:   value with the periods added; quantity modulus not included
+*/
+
+static REAL torus_adjust(struct gen_quant *q)
+{ REAL period = 0.0;
+  int k;
+
+  for ( k = 0 ; k < q->method_count ; k++ )
+  { struct method_instance *mi = METH_INSTANCE(q->meth_inst[k]);
+    REAL size = fabs(mi->modulus*web.torusv);
+    if ( (basic_gen_methods[mi->gen_method].flags & TORUS_MODULO_MUNGE)
+         && (size > 0.0) && ((period == 0.0) || (size < period)) )
+      period = size;
+  }
+  if ( period == 0.0 ) return q->value;
+  return q->value + period*floor((q->target/q->modulus - q->value)/period + 0.5);
+} // end torus_adjust()
+
+/***********************************************************************
+*
 *  function: combine_instances()
 *
 *  purpose:  Set instance and quantity values at the end of every pass, for
@@ -1534,8 +1561,7 @@ static void combine_instances(
     { q = GEN_QUANT(k);
       if ( (q->flags & Q_DELETED) || (q->modulus == 0.0) ) continue;
       if ( (q->flags & Q_FIXED) && (q->flags & TORUS_MODULO_MUNGE) ) 
-          q->value -= web.torusv*
-                  (int)(0.5+(q->value - q->target/q->modulus)/web.torusv);
+        q->value = torus_adjust(q);
     }
   }
   if ( values_only && everything_quantities_flag )

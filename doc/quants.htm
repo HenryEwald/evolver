@@ -1097,6 +1097,9 @@ in the torus domain. Not valid for other symmetry groups.
  You may have to set the quantity volconst attribute in the 
  torus model, since the volume calculation is ambiguous up
  to one torus volume.
+ For a fixed quantity, Evolver itself adds
+ whole periods to come nearest the target. A period is the torus volume
+ times the modulus of the method (the smallest one, if several differ).
 Element: facet. 
 Parameters: none.
 Models: linear, quadratic, Lagrange.
@@ -1224,6 +1227,9 @@ for a facet, with corrections for edge wraps.
  You may have to set the quantity volconst attribute in the 
  torus model, since the volume calculation is ambiguous up
  to one torus volume.
+ For a fixed quantity, Evolver itself adds
+ whole periods to come nearest the target. A period is the torus volume
+ times the modulus of the method (the smallest one, if several differ).
 Element: facet.
 Parameters: none.
 Models: linear,quadratic,lagrange.

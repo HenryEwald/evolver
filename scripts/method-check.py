@@ -11,6 +11,7 @@ The tests, each run for every model to which it applies:
   symmetry  translation, rotation and element reversal keep the energy; dilation scales it by the documented power
   reload    a dump gives the same values in a new process and after another model
   threads   -p1, -p2 and -p8 print the same digits
+  passes    the force pass alone gives the values of the value pass
 Differences are taken at two step sizes. The report gives the errors e1 and e2 at the two steps and their ratio:
 a right derivative has a ratio near 4 (the error of the difference), a wrong one a ratio near 1.
 
@@ -29,7 +30,7 @@ import subprocess
 import sys
 import tempfile
 
-ALL = ('value', 'force', 'hessian', 'modulus', 'convert', 'symmetry', 'reload', 'threads')
+ALL = ('value', 'force', 'hessian', 'modulus', 'convert', 'symmetry', 'reload', 'threads', 'passes')
 STEPS = (1e-3, 5e-4)
 TOL_DIFF = 1e-6   # of the largest number compared, after extrapolating the two differences to step 0
 TOL_SAME = 1e-11  # relative, for numbers that must agree
@@ -38,21 +39,24 @@ SHIFT = (0.3, -0.2, 0.5)
 
 
 class Geometry:
-    """Vertices, faces as loops of vertex numbers (from 1), bare edges and bodies as lists of face numbers."""
+    """Vertices, faces as loops of vertex numbers (from 1), bare edges and bodies as lists of face numbers.
+    With corners, the vertices after that number are control points that a start command makes. edge_text is one text, or one for each edge."""
 
-    def __init__(self, vertices, faces=(), edges=(), bodies=(), face_text='tension 0', body_text=''):
+    def __init__(self, vertices, faces=(), edges=(), bodies=(), face_text='tension 0', body_text='', edge_text='', corners=None):
         self.vertices = [tuple(map(float, v)) for v in vertices]
         self.faces, self.edges, self.bodies = [list(f) for f in faces], [tuple(e) for e in edges], [list(b) for b in bodies]
-        self.face_text, self.body_text = face_text, body_text
+        self.face_text, self.body_text, self.edge_text = face_text, body_text, edge_text
+        self.corners = corners
 
     def moved(self, move):
-        g = Geometry([move(v) for v in self.vertices], self.faces, self.edges, self.bodies, self.face_text, self.body_text)
+        g = Geometry([move(v) for v in self.vertices], self.faces, self.edges, self.bodies, self.face_text, self.body_text,
+                     self.edge_text, self.corners)
         return g
 
     def reversed(self):
         g = self.moved(lambda v: v)
         g.faces = [f[::-1] for f in self.faces]
-        g.edges = [(b, a) for a, b in self.edges]
+        g.edges = [e[::-1] for e in self.edges]
         g.bodies = [[-f for f in b] for b in self.bodies]
         return g
 
@@ -70,8 +74,12 @@ class Geometry:
                     edges.append((a, b))
                     loop.append(len(edges))
             loops.append(loop)
-        out = ['vertices'] + [f'{i} ' + ' '.join(repr(x) for x in v) for i, v in enumerate(self.vertices, 1)]
-        out += ['edges'] + [f'{i} {a} {b}' + (' bare' if i <= bare else '') for i, (a, b) in enumerate(edges, 1)]
+        out = ['vertices'] + [f'{i} ' + ' '.join(repr(x) for x in v) for i, v in enumerate(self.vertices[:self.corners], 1)]
+        if isinstance(self.edge_text, str):
+            texts = [self.edge_text + (' bare' if i < bare and len(self.vertices[0]) == 3 else '') for i in range(len(edges))]
+        else:
+            texts = self.edge_text
+        out += ['edges'] + [' '.join(map(str, (i, *e, t))) for i, (e, t) in enumerate(zip(edges, texts), 1)]
         if loops:
             out += ['faces'] + [f'{i} ' + ' '.join(map(str, f)) + ' ' + self.face_text for i, f in enumerate(loops, 1)]
         if self.bodies:
@@ -93,17 +101,24 @@ def turn(axis, angle=0.7):
 
 class Model:
     """shift and axis describe the symmetries (None: not one), reverse is the factor of the energy when all
-    elements are reversed, power the exponent of dilation. exact maps a quantity, instance or 'E' to its value."""
+    elements are reversed, power the exponent of dilation. exact maps a quantity, instance or 'E' to its value. head goes before
+    the declarations. fixed: decl has a fixed quantity, so only its value, conversion, dump and threads are tested.
+    start: commands after every load."""
 
     def __init__(self, name, geometry, decl, group, fix=None, alt=None, exact=None, shift=SHIFT, axis=(1, 2, 3),
-                 reverse=1, power=None, skip=(), fails=None):
+                 reverse=1, power=None, skip=(), fails=None, head='', fixed=False, start=()):
         self.name, self.geometry, self.decl, self.group, self.fix = name, geometry, decl.strip() + '\n', group, fix
         self.alt, self.exact, self.shift, self.axis = alt, exact or {}, shift, axis
         self.reverse, self.power, self.fails = reverse, power, fails
+        self.start, self.head, self.fixed, self.dim = start, head, fixed, len(geometry.vertices[0])
+        if fixed:
+            skip = ('force', 'hessian', 'modulus', 'symmetry', 'passes')
+        elif not re.search(r'(?m)^quantity\s+\w+\s+energy\b', self.decl):
+            skip = (*skip, 'passes')
         self.tests = [t for t in ALL if t not in skip]
 
     def file(self, geometry=None, decl=None):
-        return 'space_dimension 3\n' + (decl or self.decl) + (geometry or self.geometry).text()
+        return f'space_dimension {self.dim}\n' + self.head + (decl or self.decl).rstrip() + '\n' + (geometry or self.geometry).text()
 
     def declared(self):
         """name -> (modulus, instances used if a quantity, energy?) for the quantities and instances of decl."""
@@ -145,6 +160,42 @@ THREE = Geometry([(0, 0, 0), (1, 2, 2)], edges=[(1, 2)])  # an edge of length 3
 
 # Two parallel unit edges with midpoints (0,0,0) and (1,1,0), as in FIX-536.
 PARALLEL = Geometry([(-0.5, 0, 0), (0.5, 0, 0), (0.5, 1, 0), (1.5, 1, 0)], edges=[(1, 2), (3, 4)])
+
+# Skewed cells. A fixed volume is taken to the period nearest its target, after volconst moved it by whole periods.
+CELL = 'torus_filled\nperiods\n1.3 0 0\n0.4 1.1 0\n-0.3 0.2 0.9\n'
+CELL_VOLUME = 1.3*1.1*0.9
+PERIODS2 = ((2, 0), (0.5, 3))
+CELL2 = 'torus\nperiods\n2 0\n0.5 3\n'
+TORUS_TET = Geometry(TET_V, TET_F, edge_text='* * *')
+
+
+def torus_volume(method, periods, quantity=1.0, instance=1.0):
+    value = quantity*instance*tet_volume()
+    volconst = periods*instance*CELL_VOLUME
+    rest = f'fixed = {value!r} modulus {quantity} volconst {volconst!r}'
+    return Model(f'{method}-periods{periods:+}-moduli-{quantity}-{instance}', TORUS_TET,
+                 f'quantity vol {rest} method {method} modulus {instance} global', 10,
+                 fix=523 if (quantity, instance) != (1, 1) else 522, head=CELL, fixed=True, exact={'vol': value},
+                 alt=f'method_instance part method {method} global modulus {instance}\nquantity vol {rest} method part')
+
+
+TORUS_VOLUMES = [torus_volume(method, *case) for method in ('facet_volume', 'facet_torus_volume')
+                 for case in ((-1,), (1,), (-2,), (0,), (1, 2.0), (-1, 2.0), (1, 0.5), (1, 1.0, 2.0), (-1, 1.0, 2.0), (-1, -0.5, 3.0))]
+
+
+def flat(order, wraps):
+    """A triangle of area 0.575 in the plane, with order - 1 control points inside each edge.
+    wraps: how each edge crosses the cell; its end is then in another cell."""
+    corners, points, edges = [(0, 0), (1.1, 0.7), (0.4, 1.3)], [(0, 0), (1.1, 0.7), (0.4, 1.3)], []
+    for i in range(3):
+        turns = [{'*': 0, '+': 1, '-': -1}[w] for w in wraps[i].split()]
+        a = corners[i]
+        b = tuple(x + sum(n*p[k] for n, p in zip(turns, PERIODS2)) for k, x in enumerate(corners[(i + 1) % 3]))
+        inner = [tuple(p + (q - p)*k/order for p, q in zip(a, b)) for k in range(1, order)]
+        edges.append((i + 1, (i + 1) % 3 + 1))
+        points += inner
+    return Geometry(points, edges=edges, edge_text=[w + ' tension 0' for w in wraps], corners=3)
+
 
 MODELS = [
     # Group 1: methods without open entries, which show that this script is right.
@@ -206,6 +257,24 @@ quantity grav info_only method part''', 8, fix=514,
 method_instance part method edge_length global
 quantity len energy modulus 2 volconst 5 function part.value^2''', 9, fix=521, skip=('modulus',),
           exact={'part': 3, 'len': 28, 'E': 28}),
+    *TORUS_VOLUMES,
+    *[Model(f'edge_area-torus-{name}{wrapped}', geometry, 'quantity surf energy method edge_area global', 10, fix=fix,
+            head='string\n' + CELL2, start=start, exact=exact,
+            skip=('symmetry', 'reload') if start else ('symmetry',))  # FIX-713: a Lagrange dump of a plane string crashes
+      for name, count, start, fix in (('linear', 1, (), None), ('quadratic', 2, ('quadratic',), None),
+                                      ('lagrange2', 2, ('lagrange 2',), 524), ('lagrange4', 4, ('lagrange 4',), 524))
+      for wrapped, geometry, exact in (('', flat(count, ['* *']*3), {'surf': 0.575, 'E': 0.575}),
+                                       ('-wrapped', flat(count, ['+ -', '* +', '- *']), {}))],
+    Model('johndust', Geometry([(1, 0, 0), (0.5, 0.75**0.5, 0)]), 'quantity jms energy method johndust global', 10, fix=525,
+          exact={'jms': 5*math.pi/6, 'E': 5*math.pi/6}, skip=('hessian',)),
+    Model('johndust-antipodes', Geometry([(1, 0, 0), (0.5, 0.75**0.5, 0), (-1, 0, 0)]),
+          'quantity jms energy method johndust global', 10, fix=525, exact={'jms': math.pi*(13/12 + 2/27**0.5)},
+          skip=('hessian', 'force', 'symmetry')),  # not smooth at distance 2
+    Model('edge_scalar', PATH, 'quantity es energy method edge_scalar_integral global\nscalar_integrand: x^2 + y*z', 10,
+          shift=None, axis=None, power=3),
+    Model('edge_scalar-zero-length', Geometry([(0, 0, 0), (0, 0, 0)], edges=[(1, 2)]),
+          'quantity es energy method edge_scalar_integral global\nscalar_integrand: x^2', 10, fix=527,
+          exact={'es': 0, 'E': 0}, shift=None, axis=None, power=3, skip=('hessian',)),
     Model('proj_knot_energy', PARALLEL, '''
 parameter knot_power = 2
 quantity knot energy method proj_knot_energy global''', 13, fix=536, fails='force',
@@ -236,24 +305,28 @@ class Runner:
         (self.folder/name).write_text(text, encoding='ascii')
         return name
 
-    def run(self, datafile, commands, threads=1):
-        """Returns [(label, {key: [numbers]})] in the order printed."""
+    def run(self, datafile, commands, threads=1, error=None):
+        """Returns [(label, {key: [numbers]})] in the order printed. error: the number of the one error that must come."""
         env = dict(os.environ, EVOLVER_THREAD_LIMIT='0', EVOLVERPATH=str(Path(__file__).resolve().parents[1]/'doc'))
         try:
-            done = subprocess.run([self.exe, '-x', f'-p{threads}', datafile], input='\n'.join([*commands, 'q', 'q', '']),
+            done = subprocess.run([self.exe, *([] if error else ['-x']), f'-p{threads}', datafile], input='\n'.join([*self.model.start, *commands, 'q', 'q', '']),
                                   text=True, cwd=self.folder, env=env, capture_output=True, timeout=60, errors='replace')
         except subprocess.TimeoutExpired:
             raise Broken(f'{datafile}: more than 60 s') from None
         text = done.stdout + done.stderr
-        error = re.search(r'^.*(ERROR|Cannot open).*$', text, re.M)
-        if error or done.returncode:
-            raise Broken(f'{datafile}: ' + (error[0].strip() if error else f'exit code {done.returncode}'))
+        errors = [m[0].strip() for m in re.finditer(r'^.*(ERROR|Cannot open).*$', text, re.M)]
+        if error and len(errors) == 1 and f'ERROR {error}' in errors[0]:
+            errors = []
+        elif error and not errors:
+            raise Broken(f'{datafile}: no ERROR {error}')
+        if errors or done.returncode:
+            raise Broken(f'{datafile}: ' + (errors[0] if errors else f'exit code {done.returncode}'))
         blocks = [('', {})]
         for label, key, numbers in re.findall(r'@(?:@ (\S+)|(\S+) ([^\n]*))', text):
             if label:
                 blocks.append((label, {}))
             else:
-                blocks[-1][1][key] = [float(x) for x in numbers.split()]
+                blocks[-1][1][key] = [float(x.strip('()')) for x in numbers.split()]
         return blocks
 
     # commands
@@ -262,7 +335,9 @@ class Runner:
             f'printf "@{n} %.17g\\n", {n}.value' for n in self.names]
 
     def forces(self):
-        return ['m 0; g', 'foreach vertex vv do printf "@F%d %.17g %.17g %.17g\\n", id, __force[1], __force[2], __force[3]']
+        n = self.model.dim
+        return ['m 0; g', f'foreach vertex vv do printf "@F%d{" %.17g"*n}\\n", id, '
+                + ', '.join(f'__force[{k + 1}]' for k in range(n))]
 
     # With function_quantity_sparse on, part of the Hessian of a function is kept outside the matrix that is written.
     HESSIAN = ['function_quantity_sparse off', 'hessian_normal off', 'hessian_menu', '1', '8', 'h.txt', '2', 'D', 'd', 'q']
@@ -289,10 +364,11 @@ class Runner:
         rows, count = int(lines[1][0]), int(lines[2][0])
         where = []
         for line in lines[6:6 + rows]:
-            x, direction = [float(c) for c in line[1:4]], [float(c) for c in line[4:7]]
+            n = self.model.dim
+            x, direction = [float(c) for c in line[1:n + 1]], [float(c) for c in line[n + 1:2*n + 1]]
             v = min(range(len(self.model.geometry.vertices)),
                     key=lambda i: math.dist(x, self.model.geometry.vertices[i]))
-            k = max(range(3), key=lambda i: abs(direction[i]))
+            k = max(range(n), key=lambda i: abs(direction[i]))
             if math.dist(x, self.model.geometry.vertices[v]) > 1e-9 or direction[k] != 1:
                 raise Broken(f'unknown Hessian row {line}')
             where.append((v, k))
@@ -335,7 +411,7 @@ def moved(r):
     """Energy and forces with each coordinate moved by +-h: {(vertex, k, h, sign): (E, {(vertex, k): F})}"""
     keys, commands = [], []
     for v, x in enumerate(r.model.geometry.vertices):
-        for k in range(3):
+        for k in range(r.model.dim):
             for h in STEPS:
                 for sign in (1, -1):
                     keys.append((v, k, h, sign))
@@ -347,7 +423,7 @@ def moved(r):
         raise Broken('numbers are missing')
     n = len(r.model.geometry.vertices)
     try:
-        return {key: (b['E'][0], {(v, k): b[f'F{v + 1}'][k] for v in range(n) for k in range(3)})
+        return {key: (b['E'][0], {(v, k): b[f'F{v + 1}'][k] for v in range(n) for k in range(r.model.dim)})
                 for key, b in zip(keys, blocks)}
     except KeyError as missing:
         raise Broken(f'no {missing} printed') from None
@@ -356,8 +432,8 @@ def moved(r):
 def test_value(r):
     commands = [*r.energy('value'), *r.forces(), *r.energy('force')]
     show = ['printf "@E %.17g\\n", total_energy'] + [f'printf "@{n} %.17g\\n", {n}.value' for n in r.names]
-    if 'hessian' in r.model.tests:  # eigenprobe ends with a Hessian pass, so this shows the values of that pass
-        commands += [*r.HESSIAN, *r.energy('hessian'), 'eigenprobe 1', 'printf "@@ eigenprobe\\n"', *show]
+    if 'hessian' in r.model.tests or r.model.fixed:  # eigenprobe ends with a Hessian pass, so this shows the values of that pass
+        commands += [*([] if r.model.fixed else r.HESSIAN), *r.energy('hessian'), 'eigenprobe 1', 'printf "@@ eigenprobe\\n"', *show]
     commands += [*r.forces(), 'printf "@@ print\\n"', *show]
     blocks = dict(r.run(r.base, commands))
     first = blocks.get('value', {})
@@ -377,7 +453,7 @@ def test_force(r):
     at = moved(r)
     pairs = []
     for v in range(len(r.model.geometry.vertices)):
-        for k in range(3):
+        for k in range(r.model.dim):
             d = [(at[v, k, h, 1][0] - at[v, k, h, -1][0])/(2*h) for h in STEPS]
             pairs.append((f'on vertex {v + 1} {"xyz"[k]}', base[f'F{v + 1}'][k], -d[0], -d[1]))
     differences('force', pairs)
@@ -471,6 +547,16 @@ def test_threads(r):
         if results[-1] != results[0]:
             key = next((k for k in state if state[k] != results[0][0].get(k)), 'the Hessian')
             raise Wrong(f'-p{p} differs from -p1 in {key}')
+
+
+def test_passes(r):
+    """The step stops with ERROR 3005 between its force pass and the next value pass, so the values are of the force pass."""
+    dud = 'quantity dud_q fixed = -1 method vertex_scalar_integral global\nscalar_integrand: 1\n'
+    blocks = dict(r.run(r.write('passes.fe', r.model.file(decl=dud + r.model.decl)),
+                        [*r.energy('s'), 'm 0', 'g', 'printf "@@ g\\n"'] +
+                        [f'printf "@{n} %.17g\\n", {n}.value' for n in r.names], error='3005'))
+    for name in r.names:
+        same(f'{name} after the force pass alone', blocks['g'][name][0], blocks['s'][name][0])
 
 
 def check(exe, model, work):

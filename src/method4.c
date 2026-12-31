@@ -16,6 +16,19 @@
 
 /*****************************************************************
 *
+* function: johndust_pair()
+*
+* purpose: Energy of one pair of points at chord distance d.
+*
+*/
+
+static REAL johndust_pair(REAL d)
+{ if ( d >= 2.0 ) return M_PI/4;  /* antipodes */
+  return (M_PI - asin(d/2))/d;
+} // end johndust_pair()
+
+/*****************************************************************
+*
 * function: johndust_energy()
 *
 * purpose: Energy request of John Sullivan, for point pairs on 
@@ -35,8 +48,7 @@ REAL johndust_energy(struct qinfo *v_info)
     if ( v_id <= v_info->id ) continue; /* each pair once */
     for ( i = 0 ; i < SDIM ; i++ ) r[i] = x[i] - y[i];
     d = sqrt(SDIM_dot(r,r));
-    if ( d >= 2.0 ) energy += M_PI/4;  /* antipodes */
-    else  energy += (M_PI - asin(d/2))/d;    
+    energy += johndust_pair(d);
   }
   return energy;
 } // end johndust_energy()
@@ -45,15 +57,17 @@ REAL johndust_energy(struct qinfo *v_info)
 *
 *  function: johndust_gradient()
 *  
-*  purpose: calculates energy of one vertex due to others
+*  purpose: calculates gradient at one vertex due to all others
 *
 *  input: info about vertex is in global qinfo structure.
+*
+*  return: energy, each pair counted once as in johndust_energy()
 *
 */
 
 REAL johndust_gradient(struct qinfo *v_info)
 { REAL *x = get_coord(v_info->id);
-  REAL energy = 0.0;  /* for this vertex */
+  REAL energy = 0.0;
   vertex_id v_id;
   int i;
   REAL r[MAXCOORD]; /* difference vector between vertices */
@@ -66,9 +80,9 @@ REAL johndust_gradient(struct qinfo *v_info)
     if ( equal_id(v_info->id,v_id) ) continue;
     for ( i = 0 ; i < SDIM ; i++ ) r[i] = x[i] - y[i];
     d = sqrt(SDIM_dot(r,r));
+    p = johndust_pair(d);
+    if ( v_id > v_info->id ) energy += p; /* each pair once */
     if ( d >= 2.0 ) continue; /* antipodes have no force */
-    p = (M_PI - asin(d/2))/d;
-    energy += p;
     dp = -p/d - 0.5/d/sqrt(1 - d*d/4);
     for ( i = 0 ; i < SDIM ; i++ ) 
       v_info->grad[0][i] += dp/d*r[i];

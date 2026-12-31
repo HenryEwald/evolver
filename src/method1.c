@@ -553,6 +553,7 @@ REAL edge_scalar_integral_grad(struct qinfo *e_info)
      for ( m = 0 ; m < 2 ; m++ )
         e_info->grad[m][j] = 0.0;
   len = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
+  if ( len == 0.0 ) return 0.0; /* no direction; zero, as in quadratic */
   g.block = -1;
   for ( m = 0 ; m < gauss1D_num ; m++ )
   { gauss_formulas(e_info,&g,1,1,m,gauss1D_num);
@@ -1990,8 +1991,10 @@ REAL q_edge_torus_area_lagrange_hess(struct qinfo *e_info)
      { g[k][0] -= gl->gausswt[m]*y*gl->gpolypart[m][0][k];
         g[k][1] -= gl->gausswt[m]*dx*gl->gpoly[m][k];
         for ( kk = 0 ; kk < ctrl ; kk++ )
-        { h[k][kk][0][1] -= gl->gausswt[m]*gl->gpoly[m][kk]*gl->gpolypart[m][0][k];
-          h[k][kk][1][0] -= gl->gausswt[m]*gl->gpolypart[m][0][kk]*gl->gpoly[m][k];
+        { h[k][kk][0][1] -= web.torusv*
+                     gl->gausswt[m]*gl->gpoly[m][kk]*gl->gpolypart[m][0][k];
+          h[k][kk][1][0] -= web.torusv*
+                     gl->gausswt[m]*gl->gpolypart[m][0][kk]*gl->gpoly[m][k];
         }
      }
   }
