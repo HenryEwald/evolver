@@ -214,6 +214,33 @@ static facetedge_id wedge_side(facetedge_id fe)
 
 /********************************************************************
 *
+*  Function: same_walls()
+*
+*  Purpose:  See if two facets have the same boundary and constraints, so
+*            that they can come off their edge as a wedge.
+*/
+
+static int same_walls(facet_id f1,facet_id f2)
+{
+  if ( get_facet_boundary(f1) != get_facet_boundary(f2) )
+    return 0;
+  if ( (get_fattr(f1) & CONSTRAINT) || (get_fattr(f2) & CONSTRAINT) )
+  { conmap_t *map1 = get_f_constraint_map(f1);
+    conmap_t *map2 = get_f_constraint_map(f2);
+    conmap_t ii,jj,found;
+    found = 0;
+    for ( ii = 1 ; ii <= map1[0] ; ii++ )
+    { for ( jj = 1; jj <= map2[0] ; jj++ )
+        if ( map1[ii] == map2[jj] ) found++;
+    }
+    if ( (found != map1[0]) || ( found != map2[0]) )
+      return 0;
+  }
+  return 1;
+} // end same_walls()
+
+/********************************************************************
+*
 *  Function: pop_one_edge()
 *
 *  Purpose:  Try popping one edge.  Tests for more than 3 facets.
@@ -221,12 +248,18 @@ static facetedge_id wedge_side(facetedge_id fe)
 *                common edge on boundary or constraint.
 */
 
-REAL new_displacement[MAXCOORD]; /* one normal of splittin wedge */
+/* direction in which the wedge of the present pop leaves its edge; zero for
+   a disjoin, whose new vertices start at the old ones */
+REAL new_displacement[MAXCOORD];
+
+/* a wedge must be better than the ones before it by more than roundoff, so
+   that equal wedges are taken in ring order in every coordinate frame */
+#define WEDGE_TOLERANCE 1e-10
 
 int pop_one_edge(edge_id e_id)
 {
   int facet_count = 0;
-  facetedge_id fe_id,fe,key_fe=NULLID,new_key;
+  facetedge_id fe_id,fe,next_fe,key_fe=NULLID,new_key;
   REAL side[MAXCOORD],sideA[MAXCOORD],sideB[MAXCOORD];
   REAL normA,normB,normalA[MAXCOORD],normalB[MAXCOORD];
   REAL maxcos,newcos;
@@ -235,7 +268,6 @@ int pop_one_edge(edge_id e_id)
   facetedge_id first_fe;
   ATTR eattr = get_eattr(e_id);
   facet_id f1,f2;
-  ATTR attr1,attr2;
   int i,k;
   REAL midnormal[MAXCOORD];
   int popped = 0;
@@ -305,57 +337,53 @@ int pop_one_edge(edge_id e_id)
     }
   }
 
-  if ( !foundwedge )
+  if ( foundwedge )
+  { for ( k = 0 ; k < SDIM ; k++ )
+      new_displacement[k] = 0.0;
+  }
+  else
   {
     /* find narrowest wedge to pull out */
     get_edge_side(e_id,side);
-    maxcos = -2.0;    /* for finding minimum angle between facets */
+    maxcos = -1e30;    /* for finding minimum angle between facets */
 
     /* find first facet normal */
-    fe = get_edge_fe(e_id);
+    fe = next_fe = get_edge_fe(e_id);
     get_fe_side(get_next_edge(fe),sideA);
     cross_prod(side,sideA,normalA);
     normA = sqrt(SDIM_dot(normalA,normalA));
     next_fdegfree = fdegfree = facet_degfree(get_fe_facet(fe));
     for ( i = 0 ; i < facet_count ; i++ )
-    { facetedge_id next_fe;
-
+    {
+      if ( i > 0 )
+      { /* go on to the next wedge, also from one that did not fit */
+        normA = normB;
+        memcpy((char *)normalA,(char *)normalB,sizeof(normalA));
+        fe = next_fe;
+      }
       next_fe = get_next_facet(fe);
       fdegfree = next_fdegfree;
       next_fdegfree = facet_degfree(get_fe_facet(next_fe));
+
+      /* get normal */
+      get_fe_side(get_next_edge(next_fe),sideB);
+      cross_prod(side,sideB,normalB);
+      normB = sqrt(SDIM_dot(normalB,normalB));
 
       /* test wedge for compatibility */
       if ( fdegfree < 3 ) continue;
       if ( next_fdegfree < 3 ) continue;
       f1 = get_fe_facet(fe);
       f2 = get_fe_facet(next_fe);
-      attr1 = get_fattr(f1);
-      attr2 = get_fattr(f2);
-      if ( get_facet_boundary(f1) != get_facet_boundary(f2) )
-        continue;
-      if ( (attr1 & CONSTRAINT) || (attr2 & CONSTRAINT) )
-      { conmap_t *map1 = get_f_constraint_map(f1);
-        conmap_t *map2 = get_f_constraint_map(f2);
-        conmap_t ii,jj,found;
-        found = 0;
-        for ( ii = 1 ; ii <= map1[0] ; ii++ )
-        { for ( jj = 1; jj <= map2[0] ; jj++ )
-            if ( map1[ii] == map2[jj] ) found++;
-        }
-        if ( (found != map1[0]) || ( found != map2[0]) )
-          continue;
-      }
+      if ( !same_walls(f1,f2) ) continue;
       if ( (facet_count <= 3) &&
          ((fdegfree <= degfree)||(next_fdegfree <= degfree) ) )
         continue;  /* fake wall */
 
-      /* get normal */
-      get_fe_side(get_next_edge(next_fe),sideB);
-      cross_prod(side,sideB,normalB);
-      normB = sqrt(SDIM_dot(normalB,normalB));
       newcos = SDIM_dot(normalA,normalB)/normA/normB;
 
-      /* If phases in effect, can estimate force */
+      /* If phases in effect, can estimate force: the pull of the two
+         facets on their edge, less that of the proposed interface */
       if ( phase_flag )
       { REAL tensionA = get_facet_density(f1);
         REAL tensionB = get_facet_density(f2);
@@ -367,8 +395,8 @@ int pop_one_edge(edge_id e_id)
         tensionC = phase_data[ii][jj];
         for ( k = 0, sum = 0.0 ; k < SDIM ; k++ )
         { REAL term = 
-             (tensionA*normalA[0]/normA + tensionB*normalB[0]/normB);
-          sum += term;
+             (tensionA*normalA[k]/normA + tensionB*normalB[k]/normB);
+          sum += term*term;
         }
         force1 = sqrt(sum);
         newcos = force1 - tensionC;
@@ -380,7 +408,7 @@ int pop_one_edge(edge_id e_id)
       }
       else kraynikwedge = 0;
 
-      if ( ((newcos > maxcos) && (kraynikwedge >= foundkraynik))
+      if ( ((newcos > maxcos + WEDGE_TOLERANCE) && (kraynikwedge >= foundkraynik))
                || (kraynikwedge > foundkraynik) )
       { key_fe = next_fe;
         maxcos = newcos;
@@ -389,14 +417,9 @@ int pop_one_edge(edge_id e_id)
         cross_prod(midnormal,side,new_displacement);
       }
       if ( kraynikwedge ) foundkraynik = 1;
-
-      /* set up for next angle */
-      normA = normB;
-      memcpy((char *)normalA,(char *)normalB,sizeof(normalA));
-      fe = next_fe;
     }
     /* now a little check just to make sure things happened as planned */
-    if ( (facet_count >= 4) && (maxcos < 0.0) && !foundkraynik )
+    if ( (facet_count >= 4) && (maxcos < -WEDGE_TOLERANCE) && !foundkraynik )
     { sprintf(errmsg,
       "Can't find poppable pair of facets on poppable edge %s.\n",
           ELNAME(e_id));
@@ -409,25 +432,10 @@ int pop_one_edge(edge_id e_id)
   /* test to see if we really want to do this pop */
   f1 = get_fe_facet(key_fe);
   f2 = get_fe_facet(get_prev_facet(key_fe));  /* other side of the wedge */
-  attr1 = get_fattr(f1);
-  attr2 = get_fattr(f2);
-  if ( (attr1 & FIXED) || (attr2 & FIXED) )
+  if ( (get_fattr(f1) & FIXED) || (get_fattr(f2) & FIXED) )
      return 0; 
-  if ( get_facet_boundary(f1) != get_facet_boundary(f2) ) 
+  if ( !same_walls(f1,f2) )
      return 0;
-  if ( (attr1 & CONSTRAINT) || (attr2 & CONSTRAINT) )
-  { conmap_t *map1 = get_f_constraint_map(f1);
-    conmap_t *map2 = get_f_constraint_map(f2);
-    conmap_t ii,jj,found;
-    found = 0;
-    for ( ii = 1 ; ii <= map1[0] ; ii++ )
-    { 
-      for ( jj = 1; jj <= map2[0] ; jj++ )
-        if ( map1[ii] == map2[jj] ) found++;
-    }
-    if ( (found != map1[0]) || ( found != map2[0]) )
-      return 0;
-  }
 
   /* Two films part along a wall, or come off a wall or wire as a Y if they
      are less than 90 degrees apart. */

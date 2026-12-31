@@ -6,7 +6,7 @@ Every case pops with a time limit and then checks: the engine's own consistency 
 directions, element lists, bodies), three different edges in a closed loop on each facet, valid vertex and edge
 numbers, facets counted at each edge, fixed and pinned vertices at their place, no second fixed vertex, fixed edges
 where they were, constraints of the edges, and an area that grew by no more
-than the first small displacement of a new vertex. The topology cache is compared with the
+than the first small displacement of a new vertex. Cases in turned frames must pop as in the first one. The topology cache is compared with the
 links after each command (EVOLVER_MESHCACHE=check).
 """
 from concurrent.futures import ThreadPoolExecutor
@@ -71,13 +71,18 @@ def film(angles, *, head='', tail='', edge='', wings=None, facets=None, top='', 
     return '\n'.join(out + [bodies, ''])
 
 
-def problems(before, after, text):
-    """Everything that is wrong with the mesh after the pop."""
+def problems(before, after, text, error=None):
+    """Everything that is wrong with the mesh after the pop. The pop must end with this error number, if any."""
     bad = []
     found = [t.strip() for t in text[text.rindex('@f '):].partition('Checks completed')[0].splitlines()[1:] if t.strip()]
     if 'Checks completed' not in text or found:
         bad.append('engine check: ' + '; '.join(found[:4]))
-    bad += re.findall(r'^.*ERROR.*$', text, re.M)
+    errors = re.findall(r'^.*ERROR.*$', text, re.M)
+    if error and any(f'ERROR {error}:' in line for line in errors):
+        errors = [line for line in errors if f'ERROR {error}:' not in line]
+    elif error:
+        errors.append(f'no error {error}')
+    bad += errors
     count = dict.fromkeys(after.e, 0)
     for e, (a, b, *_) in after.e.items():
         if a not in after.v or b not in after.v or a == b:
@@ -117,13 +122,17 @@ def on_wire(mesh, x):
     return False
 
 
-def run(name, model, setup, pop):
+def run(name, model, setup, pop, table='', earlier=''):
     folder = work/re.sub(r'\W+', '-', name)
     folder.mkdir()
     (folder/'m.fe').write_text(model)
+    (folder/'t.phase').write_text(table)
+    (folder/'earlier.fe').write_text(earlier)
+    if earlier:
+        setup = 'pop edges[1]\nload "m.fe"\n' + setup
     text = f'{setup}\n{LIST}\nprintf "@@pop\\n"\n{pop}\nprintf "@@done\\n"\n{LIST}C\nq\nq\n'
     try:
-        p = subprocess.run([exe, '-p1', 'm.fe'], input=text, text=True, stdout=subprocess.PIPE,
+        p = subprocess.run([exe, '-p1', 'earlier.fe' if earlier else 'm.fe'], input=text, text=True, stdout=subprocess.PIPE,
                            stderr=subprocess.STDOUT, cwd=folder, env=env, timeout=10, errors='replace')
     except subprocess.TimeoutExpired:
         return None, None, 'no result in 10 s'
@@ -134,16 +143,53 @@ def run(name, model, setup, pop):
     return Mesh(first), Mesh(rest.split('@@done', 1)[1]), rest
 
 
-def case(name, model, want, pop='pop edges[1]', setup=''):
+def case(name, model, want, pop='pop edges[1]', setup='', table='', earlier='', error=None, frame=None):
+    """earlier: a model that pops its edge 1 in the same process first. frame: axes in which the model is popped too, with
+    the same mesh as the result."""
     if only not in name:
         return
-    before, after, text = run(name, model, setup, pop)
+    before, after, text = run(name, model, setup, pop, table, earlier)
     if before is None:
         bad = [text]
     else:
-        bad = problems(before, after, text) + [why for ok, why in want(before, after, text) if not ok]
+        bad = problems(before, after, text, error) + [why for ok, why in want(before, after, text) if not ok]
+        if frame:
+            start, other, text = run(name + ' turned', turned(model, frame), setup, pop, table, earlier)
+            bad += [text] if start is None else problems(start, other, text, error) + unlike(after, other, frame)
     results.append(not bad)
     print(('ok   ' if not bad else 'FAIL ') + name + ''.join('\n       ' + b.strip()[:300] for b in bad[:6]), flush=True)
+
+
+def turn(frame, x):
+    return [sum(a*b for a, b in zip(axis, x)) for axis in frame]
+
+
+def turned(model, frame):
+    """the model with its vertices turned"""
+    head, rest = model.split('vertices\n', 1)
+    rows, rest = rest.split('edges\n', 1)
+    out = []
+    for row in rows.splitlines():
+        n, x, y, z, *more = row.split()
+        out.append(' '.join([n, *('%.16g' % q for q in turn(frame, (float(x), float(y), float(z)))), *more]))
+    return head + 'vertices\n' + '\n'.join(out) + '\nedges\n' + rest
+
+
+def unlike(one, other, frame):
+    """differences between the results in the first frame and in the turned one"""
+    if (one.e, one.f, one.b, set(one.v)) != (other.e, other.f, other.b, set(other.v)):
+        return ['another pop in the turned frame']
+    return [f'vertex {v} is at {other.v[v][0]} in the turned frame' for v, (x, _) in one.v.items()
+            if max(abs(p - q) for p, q in zip(turn(frame, x), other.v[v][0])) > 1e-9]
+
+
+def rotation(axis, angle):
+    n = sum(a*a for a in axis)**.5
+    x, y, z = (a/n for a in axis)
+    c, s = cos(radians(angle)), sin(radians(angle))
+    return [[c + x*x*(1 - c), x*y*(1 - c) - z*s, x*z*(1 - c) + y*s],
+            [x*y*(1 - c) + z*s, c + y*y*(1 - c), y*z*(1 - c) - x*s],
+            [x*z*(1 - c) - y*s, y*z*(1 - c) + x*s, c + z*z*(1 - c)]]
 
 
 def same(before, after, text=''):
@@ -202,6 +248,22 @@ def septa(n, *bodies):
     def want(before, after, text):
         got = [sum(b == set(bodies) for b in m.b.values()) for m in (before, after)]
         return [(got == [0, n], f'{got[1]} facets are between bodies {bodies}, not {n}')]
+    return want
+
+
+def pulled(*facets):
+    """edge 1 went with these facets of the old ones"""
+    def want(before, after, text):
+        got = sorted(f for f in before.f if 1 in map(abs, after.f[f]))
+        return [(got == sorted(facets), f'facets {got} came off the edge, not {sorted(facets)}')]
+    return want
+
+
+def on_old(*vertices):
+    """every new vertex is at one of these old ones, and each of these has one"""
+    def want(before, after, text):
+        got = sorted(x for v, (x, _) in after.v.items() if v not in before.v)
+        return [(got == sorted(before.v[v][0] for v in vertices), f'new vertices are at {got}')]
     return want
 
 
@@ -373,6 +435,53 @@ add('FIX-622 fixed ends', strip(5, ends=('fixed', 'fixed')), both(single(1, 6), 
 add('FIX-622 fixed start', strip(5, ends=('fixed', '')), both(single(1), counts(5, 5, 0)), pop='pop edges[4]')
 for e in (1, 3):
     add(f'FIX-622 closed line, from edge {e}', strip(4, closed=True), counts(4, 4, 0), pop=f'pop edges[{e}]')
+# FIX-610: the wedge does not depend on the axes. Body i is between facets i and i + 1; a wedge that comes off leaves two
+# septa between the bodies on its sides.
+FRAMES = {'half turn': [[-1, 0, 0], [0, -1, 0], [0, 0, 1]], 'axes exchanged': [[0, 1, 0], [0, 0, 1], [1, 0, 0]],
+          'quarter turn': [[0, -1, 0], [1, 0, 0], [0, 0, 1]], 'oblique': rotation((1, 2, 3), 77),
+          'oblique 2': rotation((-3, 1, 1), 200)}
+SECTORS, PHASES = ('bodies\n' + ''.join(f'{i} {i} -{i % 4 + 1} {phase.format(i)}\n' for i in (1, 2, 3, 4))
+                   for phase in ('', 'phase {}'))
+
+
+def tensions(**more):
+    """1 between all phases, but for these"""
+    return '4\n' + ''.join(f'{i} {j} {more.get(f"t{i}{j}", 1)}\n' for i in range(5) for j in range(i + 1, 5))
+
+
+CROSS = (0, 90, 180, 270)
+KRAYNIK = 'define facet attribute edge_pop_attribute integer'
+for turn_name, frame in FRAMES.items():
+    for name, model, want, more in (
+            ('narrow wedge', film(NARROW, bodies=SECTORS), septa(2, 2, 4), {}),
+            ('two equal wedges', film(FOUR, bodies=SECTORS), septa(2, 2, 4), {}),
+            ('right angles', film(CROSS, bodies=SECTORS), split(1, 2), {}),
+            ('phases', film(NARROW, bodies=PHASES, top='phasefile "t.phase"'), septa(2, 2, 4), {'table': tensions()}),
+            ('phases, right angles', film(CROSS, bodies=PHASES, top='phasefile "t.phase"'), septa(2, 2, 4),
+             {'table': tensions(t13=1.2)}),
+            ('phases, costly septum', film(NARROW, bodies=PHASES, top='phasefile "t.phase"'), septa(2, 1, 3),
+             {'table': tensions(t24=1.8)}),
+            ('phases, no septum pays', film(NARROW, bodies=PHASES, top='phasefile "t.phase"'), same,
+             {'table': tensions(t24=1.95, t13=1.95), 'error': 1299}),
+            ('kraynikpopedge', film(NARROW, bodies=SECTORS, top=KRAYNIK,
+             facets={i: f'edge_pop_attribute {i // 3}' for i in (1, 2, 3, 4)}), septa(2, 1, 3), {'setup': 'kraynikpopedge on'}),
+            ('disjoin', film(FOUR, bodies=TWO), counts(2, 1, 0), {'setup': 'pop_disjoin on'})):
+        add(f'FIX-610 {name}, {turn_name}', model, want, frame=frame, **more)
+# FIX-611: one facet that cannot come off, at every place in the ring; the narrow wedge is between two free facets
+for kind, more in (('fixed', {}), ('on a wall', {'top': WALLS + 'constraint 6\nformula: x = x\n'})):
+    for k in range(5):
+        ring = [(0, None), (30, None), (100, None), (180, None), (270, 'fixed' if kind == 'fixed' else 'constraint 6')]
+        ring = ring[k:] + ring[:k]
+        near = [i + 1 for i, (a, _) in enumerate(ring) if a in (0, 30)]
+        add(f'FIX-611 facet {5 - k} {kind}', film([a for a, _ in ring], facets={i + 1: w for i, (_, w) in enumerate(ring) if w},
+            **more), both(split(1, 2), pulled(*near)))
+add('FIX-611 no two free facets side by side', film(range(0, 360, 45), facets={i: 'fixed' for i in (2, 4, 6, 8)}), same, error=1299)
+# FIX-612: the new vertices of a disjoin do not depend on an earlier pop
+for name, earlier in (('first pop', ''), ('after a pop', film(NARROW)), ('after another pop', film((90, 130, 200, 300)))):
+    add(f'FIX-612 disjoin, {name}', film(FOUR, bodies=TWO), both(counts(2, 1, 0), on_old(1, 2)), setup='pop_disjoin on',
+        earlier=earlier)
+    add(f'FIX-612 disjoin at one end, {name}', film(FOUR, bodies=TWO, head='fixed'), both(counts(1, 1, 0), on_old(1)),
+        setup='pop_disjoin on', earlier=earlier)
 try:
     with ThreadPoolExecutor(8) as pool:
         for j in [pool.submit(case, *a, **k) for a, k in cases]:
