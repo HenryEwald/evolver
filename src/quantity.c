@@ -1461,6 +1461,19 @@ void multi_calc_quants(int type /* element type */)
 
 /***********************************************************************
 *
+*  function: clear_zero_instance()
+*
+*  purpose:  An instance with modulus zero is left out of a pass, so take
+*            its value from an earlier pass out of the totals.
+*/
+
+static void clear_zero_instance(struct method_instance *mi)
+{ if ( mi->modulus == 0.0 )
+    mi->value = mi->newvalue = mi->abstotal = 0.0;
+} // end clear_zero_instance()
+
+/***********************************************************************
+*
 *  function: calc_quants()
 *
 *  purpose:  calculate all values of quantities.
@@ -1499,6 +1512,7 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
   for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
   { mi = METH_INSTANCE(k); /* since some init may move things */
     if ( mi->flags & Q_DELETED ) continue;
+    clear_zero_instance(mi);
     gm = basic_gen_methods + mi->gen_method;
     mi->flags |= Q_DOTHIS;
     for ( j = 0 ; j < MMAXQUANTS ; j++ )
@@ -2122,6 +2136,7 @@ void calc_quant_grads(
     mi = METH_INSTANCE(k); /* since some init may have moved things */
     if ( mi->flags & Q_DELETED ) continue;
     mi->stamp = 0;  /* so only current methods used in eval_all() */
+    clear_zero_instance(mi);
     gm = basic_gen_methods + mi->gen_method;
     mi->flags |= Q_DOTHIS;
     for ( j = 0 ; j < MMAXQUANTS ; j++ )
@@ -2783,6 +2798,7 @@ void calc_quant_hess(
     { mi = METH_INSTANCE(k);
       if ( mi->flags & Q_DELETED ) continue;
       mi->stamp = 0;  /* so only current methods used in eval_all() */
+      clear_zero_instance(mi);
       gm = basic_gen_methods + mi->gen_method;
       mi->flags |= Q_DOTHIS;
       for ( j = 0 ; j < MMAXQUANTS ; j++ )

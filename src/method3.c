@@ -560,11 +560,33 @@ void full_gravity_init(
   struct method_instance *mi
 )
 {
-  /* method modulus is gravitation constant */
-  mi->flags &= FAKE_IMPLICIT;
-  GEN_QUANT(gravity_quantity_num)->modulus = 
-         web.gravflag ? web.grav_const : 0.0;
+  /* tells facet_gravity_density() to include G */
+  mi->flags |= FAKE_IMPLICIT;
 } // end full_gravity_init()
+
+/**********************************************************************************
+*
+*  function: facet_gravity_density()
+*
+*  purpose: density difference across a facet, times G for full_gravity_method
+*/
+
+static REAL facet_gravity_density(
+  facet_id f_id,
+  struct method_instance *mi
+)
+{ REAL gdensity = 0.0;
+  body_id b_id = get_facet_body(f_id);
+
+  if ( valid_id(b_id) )
+    gdensity += get_body_density(b_id);
+  b_id = get_facet_body(facet_inverse(f_id));
+  if ( valid_id(b_id) )
+    gdensity -= get_body_density(b_id);
+  if ( mi->flags & FAKE_IMPLICIT )
+    gdensity *= web.gravflag ? web.grav_const : 0.0;
+  return gdensity;
+} // end facet_gravity_density()
 
 /**************************************************************
 *
@@ -590,7 +612,6 @@ REAL gravity_all(
   REAL sum = 0.0;  /* quadratic z sum of facet */
   REAL djdx[MAXCOORD],djdy[MAXCOORD],dsdz[MAXCOORD];
   REAL c = 1/24.;  /* coefficient */
-  body_id b_id;
   REAL gdensity;
   struct method_instance *mi = METH_INSTANCE(f_info->method);
 
@@ -598,15 +619,9 @@ REAL gravity_all(
   if ( web.modeltype == LAGRANGE )  
       return gravity_all_lagrange(f_info,mode);
 
-  b_id = get_facet_body(f_info->id);
   if ( mi->flags & (IMPLICIT_INSTANCE|FAKE_IMPLICIT) )
   { /* include density difference */
-     gdensity = 0.0;
-     if ( valid_id(b_id) )
-          gdensity += get_body_density(b_id);
-     b_id = get_facet_body(facet_inverse(f_info->id));
-     if ( valid_id(b_id) )
-          gdensity -= get_body_density(b_id);
+     gdensity = facet_gravity_density(f_info->id,mi);
      if ( gdensity == 0.0 )
         return 0.0;
      c *= gdensity;
@@ -684,7 +699,6 @@ REAL gravity_all_q(
   REAL **x,**tang;
   REAL **g=NULL,****h=NULL;
   REAL value = 0.0;
-  body_id b_id;
   REAL gdensity = 1.0;
   struct method_instance *mi = METH_INSTANCE(f_info->method);
 
@@ -700,13 +714,7 @@ REAL gravity_all_q(
 
   if ( mi->flags & (IMPLICIT_INSTANCE|FAKE_IMPLICIT) )
   { /* include density difference */
-     b_id = get_facet_body(f_info->id);
-     gdensity = 0.0;
-     if ( valid_id(b_id) )
-          gdensity += get_body_density(b_id);
-     b_id = get_facet_body(facet_inverse(f_info->id));
-     if ( valid_id(b_id) )
-          gdensity -= get_body_density(b_id);
+     gdensity = facet_gravity_density(f_info->id,mi);
      if ( gdensity == 0.0 ) return 0.0;
   }
 
@@ -773,7 +781,6 @@ REAL gravity_all_lagrange(
 )
 {
   REAL value = 0.0;
-  body_id b_id;
   REAL gdensity = 1.0;
   int i,m,j,k,jj,ii,kk;
   REAL z;
@@ -787,13 +794,7 @@ REAL gravity_all_lagrange(
 
   if ( mi->flags & (IMPLICIT_INSTANCE|FAKE_IMPLICIT) )
   { /* include density difference */
-     b_id = get_facet_body(f_info->id);
-     gdensity = 0.0;
-     if ( valid_id(b_id) )
-          gdensity += get_body_density(b_id);
-     b_id = get_facet_body(facet_inverse(f_info->id));
-     if ( valid_id(b_id) )
-          gdensity -= get_body_density(b_id);
+     gdensity = facet_gravity_density(f_info->id,mi);
      if ( gdensity == 0.0 ) return 0.0;
   }
 

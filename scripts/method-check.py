@@ -101,7 +101,6 @@ class Model:
         self.alt, self.exact, self.shift, self.axis = alt, exact or {}, shift, axis
         self.reverse, self.power, self.fails = reverse, power, fails
         self.tests = [t for t in ALL if t not in skip]
-        self.zero_instances = 'zero-instance' not in skip  # FIX-517: group 8 removes this skip
 
     def file(self, geometry=None, decl=None):
         return 'space_dimension 3\n' + (decl or self.decl) + (geometry or self.geometry).text()
@@ -153,7 +152,7 @@ MODELS = [
     Model('edge_length-named', PATH, '''
 method_instance part method edge_length global modulus 3
 quantity len energy modulus 0.5 method part
-quantity rep info_only method edge_length global''', 1, skip=('zero-instance',),
+quantity rep info_only method edge_length global''', 1,
           exact={'part': 3*LENGTH, 'len': 1.5*LENGTH, 'rep': LENGTH, 'E': 1.5*LENGTH}, power=1),
     Model('facet_area', TET, 'quantity surf energy method facet_area global', 1,
           alt='method_instance part method facet_area global\nquantity surf energy method part\n',
@@ -182,7 +181,17 @@ quantity more energy modulus 7 method part''', 8, fix=516,
           exact={'part': LENGTH, 'len': LENGTH, 'more': 7*LENGTH, 'E': 8*LENGTH}, power=1),
     Model('instance-modulus-zero', PATH, '''
 method_instance part method edge_length global
-quantity len energy method part''', 8, fix=517, fails='modulus', exact={'part': LENGTH, 'len': LENGTH}, power=1),
+quantity len energy method part''', 8, fix=517, exact={'part': LENGTH, 'len': LENGTH}, power=1),
+    Model('full_gravity', HEAVY_BARE, 'gravity_constant 3\nquantity grav energy method full_gravity_method global', 8, fix=513,
+          alt='gravity_constant 3\nmethod_instance part method full_gravity_method global\n'
+              'quantity grav energy method part\n',
+          exact={'grav': 6*tet_moment(), 'E': 12*tet_moment()}, shift=(0.3, -0.2, 0), axis=(0, 0, 1), power=4),
+    Model('full_gravity-instance', HEAVY_BARE, '''
+gravity_constant 3
+method_instance part method full_gravity_method global modulus 0.5
+quantity grav info_only method part''', 8, fix=514,
+          exact={'part': 3*tet_moment(), 'grav': 3*tet_moment(), 'E': 6*tet_moment()},
+          shift=(0.3, -0.2, 0), axis=(0, 0, 1), power=4),
     Model('named-gravity', HEAVY_BARE, 'gravity_constant 0\nquantity grav energy method gravity_method global', 8,
           fix=515, fails='convert', shift=(0.3, -0.2, 0), axis=(0, 0, 1), power=4,
           alt='gravity_constant 0\nmethod_instance part method gravity_method global\nquantity grav energy method part\n'),
@@ -384,9 +393,7 @@ def test_modulus(r):
     commands = [*r.energy('base')]
     for n, (modulus, *_) in names.items():
         commands += [f'{n}.modulus := {2*modulus!r}', *r.energy(f'2:{n}')]
-        if names[n][1] == 'quantity' or r.model.zero_instances:
-            commands += [f'{n}.modulus := 0', *r.energy(f'0:{n}')]
-        commands += [f'{n}.modulus := {modulus!r}']
+        commands += [f'{n}.modulus := 0', *r.energy(f'0:{n}'), f'{n}.modulus := {modulus!r}']
     blocks = dict(r.run(r.base, commands))
     base = blocks.get('base', {})
     for n, (_, kind, _, energy) in names.items():
@@ -395,8 +402,6 @@ def test_modulus(r):
         else:
             part = base[n][0]*sum(m*used.count(n) for m, k, used, e in names.values() if k == 'quantity' and e)
         for factor, label in ((2, 'twice'), (0, 'zero')):
-            if not factor and kind != 'quantity' and not r.model.zero_instances:
-                continue
             got = blocks.get(f'{factor}:{n}')
             if not got:
                 raise Broken(f'numbers are missing with {label} modulus of {n}')
