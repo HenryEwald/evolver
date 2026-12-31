@@ -2711,7 +2711,7 @@ void write_hessian(struct linsys *S)
 {
   FILE *fd;
   char name[100];
-  int i,j,n,row;
+  int i,j,n,row,entries;
   struct hess_verlist *v;
   vertex_id v_id;
 
@@ -2720,13 +2720,19 @@ void write_hessian(struct linsys *S)
   if ( fd == NULL )
   { perror(name); return; }
 
+  /* In the augmented mode the constraint gradients are in the last columns of A,
+     and in rows that belong to no variable. */
+  for ( row = 0, entries = 0 ; row < S->A_rows ; row++ )
+    for ( j = S->IA[row]-A_OFF ; j < S->IA[row+1]-A_OFF ; j++ )
+      if ( S->JA[j]-A_OFF < S->A_rows ) entries++;
+
   /* size info */
   fprintf(fd,"%d space dimension\n",SDIM);
-  fprintf(fd,"%d rows\n",S->N);
-  fprintf(fd,"%d entries\n",S->IA[S->N]-A_OFF);
+  fprintf(fd,"%d rows\n",S->A_rows);
+  fprintf(fd,"%d entries\n",entries);
   if ( hessian_linear_metric_flag )
-  {  fprintf(fd,"%d metric rows\n",Met.N);
-      fprintf(fd,"%d metric entries\n",Met.IA[S->N]-A_OFF);
+  {  fprintf(fd,"%d metric rows\n",S->A_rows);
+      fprintf(fd,"%d metric entries\n",Met.IA[S->A_rows]-A_OFF);
   }
   else
   {  fprintf(fd,"%d metric rows\n",0);
@@ -2754,36 +2760,39 @@ void write_hessian(struct linsys *S)
   }
 
   /* the Hessian */
-  FOR_ALL_VERTICES(v_id)
-  { 
-    v = get_vertex_vhead(v_id);
-    if ( v->freedom == 0 ) continue;
-    for ( row = v->rownum ; row < v->rownum + v->freedom ; row++ )
-    { int start = S->IA[row]-A_OFF;
-      int end = S->IA[row+1] - A_OFF;
-      for ( j = start ; j < end ; j++ )
+  for ( row = 0 ; row < S->A_rows ; row++ )
+    for ( j = S->IA[row]-A_OFF ; j < S->IA[row+1]-A_OFF ; j++ )
+      if ( S->JA[j]-A_OFF < S->A_rows )
         fprintf(fd,"%d %d %21.15e\n",row,S->JA[j]-A_OFF,(DOUBLE)S->A[j]);
-    }
-  }
-  /* the metric */
-  if (hessian_linear_metric_flag)
-  { FOR_ALL_VERTICES(v_id)
-    { 
-     v = get_vertex_vhead(v_id);
-     if ( v->freedom == 0 ) continue;
-     for ( row = v->rownum ; row < v->rownum + v->freedom ; row++ )
-     { int start = Met.IA[row]-A_OFF;
-        int end = Met.IA[row+1] - A_OFF;
-        for ( j = start ; j < end ; j++ )
-          fprintf(fd,"%d %d %21.15e\n",row,Met.JA[j]-A_OFF,(DOUBLE)Met.A[j]);
-     }
-    }
-  }
 
-  /* constraints */
-  for ( i = 0 ; i < S->CN ; i++ )
-     for ( j = 0 ; j < S->N ; j++ )
-        fprintf(fd,"%d %d %21.15e\n",i,j,(DOUBLE)S->C[i][j]);
+  /* the metric */
+  if ( hessian_linear_metric_flag )
+    for ( row = 0 ; row < S->A_rows ; row++ )
+      for ( j = Met.IA[row]-A_OFF ; j < Met.IA[row+1]-A_OFF ; j++ )
+        fprintf(fd,"%d %d %21.15e\n",row,Met.JA[j]-A_OFF,(DOUBLE)Met.A[j]);
+
+  /* constraints, with the zeros */
+  if ( S->CN > 0 )
+  { REAL *line = (REAL*)temp_calloc(S->A_rows,sizeof(REAL));
+    for ( i = 0 ; i < S->CN ; i++ )
+    { if ( augmented_hessian_mode )
+      { for ( row = 0 ; row < S->A_rows ; row++ )
+        { line[row] = 0.0;
+          for ( j = S->IA[row]-A_OFF ; j < S->IA[row+1]-A_OFF ; j++ )
+            if ( S->JA[j]-A_OFF == S->A_rows + i ) line[row] = S->A[j];
+        }
+      }
+      else if ( S->CIA )
+      { memset((char*)line,0,S->A_rows*sizeof(REAL));
+        for ( j = S->CIA[i] ; j < S->CIA[i+1] ; j++ )
+          line[S->CJA[j]] = S->CA[j];
+      }
+      else memcpy((char*)line,(char*)S->C[i],S->A_rows*sizeof(REAL));
+      for ( j = 0 ; j < S->A_rows ; j++ )
+        fprintf(fd,"%d %d %21.15e\n",i,j,(DOUBLE)line[j]);
+    }
+    temp_free((char*)line);
+  }
   fclose(fd);
 
 } // end write_hessian()
