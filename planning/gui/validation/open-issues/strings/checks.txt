@@ -68,3 +68,7 @@ Other checks on the new build: smoke, threaded-hessian, determinism (1, 2, 3, 4,
 models, hessian-check against the baseline 104 cases, symmetry 1404, metric 89, wulff 335, settings 418, solve, simplex 197, meshcache 24, hess-reuse 51,
 content 591, arc 321, iterate 52, orientation 75: 0 fail. fe/symtest.fe: same output as the baseline. crash-check: fails only as before (FIX-733).
 GUI route ide-port-quantity-methods 20/21; the failure is the old one (gui/authoring/methodcatalog.inc is out of date since T20).
+
+FIX-735 (8cf9731e): at a pole the curvature is positive from either side and reads the vertex attribute h_zero; a collapsed
+side gives 0, as in the other string curvature methods. FIX-736: ERROR 5921 when the star of a film vertex does not
+start with the pair of edges of sqcurve_string. curvature-check.py: 792 of 792 pass (cylinder and star cases are new).

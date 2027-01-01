@@ -9804,7 +9804,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: List the curve from right to left (falling x), and remove sides of length zero.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 31)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (8cf9731e, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-736: `sqcurve_string` takes other edges of a film vertex when a star method is there too
 
@@ -9820,7 +9820,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Use `sqcurve_string_marked`.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 31)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (8cf9731e, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-737: `hessian` with sparse function quantities converges more slowly than with dense ones
 
