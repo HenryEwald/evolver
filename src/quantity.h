@@ -81,7 +81,7 @@ struct gauss_block {
 struct edge_block {
     struct gauss_block g;
     REAL *pt[GAUSS_BLOCK];
-    REAL x[GAUSS_BLOCK][MAXCOORD];
+    REAL x[GAUSS_BLOCK][MAXPARTIALS+1];
     };
 
 /* Many elements for the block functions of methods; see quantblk.c.  Arrays

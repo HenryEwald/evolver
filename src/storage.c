@@ -1694,7 +1694,15 @@ REAL interp_edge_attribute(
   vertex_id *v = get_edge_vertices(eid);
   struct gauss_lag *gl = &gauss_lagrange[EDGE][web.gauss1D_order];
 
-  if ( (web.modeltype == LINEAR) && (web.representation != SIMPLEX) )
+  if ( ptnum < 0 )
+  { /* point -1-ptnum of the rule of the quadratic constraint integrals.
+       The vertices of the edge are tail, head and midpoint. */
+    int m = -1 - ptnum;
+    sum += gcombo[0][m]*get_extra_attrib_value(v[0],ext,inx);
+    sum += gcombo[1][m]*get_extra_attrib_value(v[2],ext,inx);
+    sum += gcombo[2][m]*get_extra_attrib_value(v[1],ext,inx);
+  } 
+  else if ( (web.modeltype == LINEAR) && (web.representation != SIMPLEX) )
   { sum += gauss1poly[0][ptnum]*get_extra_attrib_value(v[0],ext,inx);
     sum += gauss1poly[1][ptnum]*get_extra_attrib_value(v[1],ext,inx);
   } else if ( web.modeltype == QUADRATIC )

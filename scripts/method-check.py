@@ -313,6 +313,24 @@ K_VECTOR += [Model('edge_k_vector_integral-order2', curved(1, 'path'),
                    .replace('order 1', 'order 2'), 12, fix=704, error='5919')]
 
 
+def classic(tag, shape, decl, mode, **more):
+    """A classic constraint integrand that reads a vertex attribute. Conversion must keep the energy."""
+    name, order, start = mode
+    start = (*start, 'set vertex tracer 0.3 + 0.7*id - 0.11*id^2')
+    if order == 2:
+        start = (*start, *(f'vertex[{i}].x[{k}] := {x!r}' for i, v in enumerate(curved(order, shape).vertices[4:], 5)
+                           for k, x in enumerate(v, 1)))
+    geometry = curved(order, shape)
+    if shape == 'path':
+        geometry.edge_text = ['constraint 1']*len(geometry.edges)
+    return Model(f'classic-{tag}-{name}', geometry, decl, 12, fix=721, head=TRACER, start=start, shift=None, axis=None,
+                 reverse=None, skip=('symmetry', 'modulus', 'reload', 'threads', 'passes'), **more)
+
+
+CONSTRAINT = 'constraint 1 nonnegative\nformula: 1\nenergy:\ne1: tracer*y\ne2: tracer^2\ne3: x*tracer'
+CLASSIC = [classic('constraint', 'path', CONSTRAINT, mode=mode) for mode in MODES[:2]]
+
+
 def components(dim): return range(dim + 1, dim*(dim + 1)//2 + 1)
 
 
@@ -430,7 +448,7 @@ quantity len energy modulus 2 volconst 5 function part.value^2''', 9, fix=521, s
     Model('edge_scalar-zero-length', Geometry([(0, 0, 0), (0, 0, 0)], edges=[(1, 2)]),
           'quantity es energy method edge_scalar_integral global\nscalar_integrand: x^2', 10, fix=527,
           exact={'es': 0, 'E': 0}, shift=None, axis=None, power=3, skip=('hessian',)),
-    *INTEGRALS, *K_VECTOR, *SQUARES,
+    *INTEGRALS, *K_VECTOR, *CLASSIC, *SQUARES,
     *EXACT_TRACERS, *HIGH, *HIGH_EXACT,
     Model('2form_sq-cancels', UNIT4, """
 integral_order_2d 2
