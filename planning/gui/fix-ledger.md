@@ -6677,7 +6677,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Codex, 2026-12-29 (Learn Task 59)
 - Evidence: [Task 59](validation/learn/task-59.txt), run 20261229-155417-e0924509 check 73.
 - Triage: open
-- Status: Reported
+- Status: Verified | (78b0629b, [checks](validation/open-issues/help/checks.txt))
 
 ### FIX-501: learn-walk-evolve sometimes misses the refinement after Redo
 
@@ -6726,7 +6726,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 55)
 - Triage: noted by the first Task 55 session; the exact reply was not kept. Repeat it before a fix.
 - Recorded: Class "product"; Origin "writing the tutorial `view`"
-- Status: open
+- Status: Verified | (78b0629b, [checks](validation/open-issues/help/checks.txt))
 
 ### FIX-498: Section plane help says turning it on sends clip_view on, but nothing is cut yet
 
