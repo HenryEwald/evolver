@@ -2,20 +2,18 @@
 
 How to stage and build is in `../../gui/README.md` ("Windows package").
 
-Last package: 2026-12-30, `main` at d3d69de7, for the prerelease
-[v2.70a-beta.3](https://github.com/HenryEwald/evolver/releases/tag/v2.70a-beta.3). Any later change to an executable
-makes these SHA-256 hashes out of date:
+Last package: 2027-01-01, `main` at 56055f3e, for the prerelease
+[v2.70a-beta.5](https://github.com/HenryEwald/evolver/releases/tag/v2.70a-beta.5).
+The SHA-256 hashes apply to this build only.
 
-- installer `7a2d064667c476f9226e1af477dc0767b56efc94a5a0af84d64cba595de32267`
-- GUI `aa878574bccd80f00e25c42364818687d98eaf45df8684976874f0df7125968d`
-- engine `5a270d70e0e68baf90ff23625ba17e1dc61d63c96cc029f05c7ef3ab1e373a1d`
-- CLI `1e9635ed00827b3528020b370701826c9cb7eaeda8ba272e35ea0120785ea63f`
+- installer `1c9035e664049d891401624d2bc2064d8b49ebaf449ec802002b72e1a4304da7`
+- GUI `8a30b2834400053dcbecc93fc609710cbc1add9cb9bfb6cbbca6219b99c0ed32`
+- engine `f5ced7bf1fab3d383c21cfbd82f1061ed6f89579636b92f41368419ce9f8f781`
+- CLI `6bdd78fd3282efc97207a8d75bc9c9bd37d555fbb5dfe924c912150b0675e136`
 
-The staged manifest, CLI smoke and `evolver-gui.exe --verify-package` passed.
-All 13 selected GUI routes passed. One unit check failed when Windows opened an
-error dialog for an invalid executable. Its suite passed with OS error dialogs
-suppressed. See [the checks](../../planning/gui/validation/github/checks.txt).
-The uncommitted planning and ledger files at packaging time are outside the installer.
+The downloaded installer matched the local build. All 214 staged files matched
+the manifest. The CLI smoke test, 295 selected GUI checks and 26 staged package
+checks passed. See [the checks](../../planning/gui/validation/beta-1.5/checks.txt).
 
 Before a stable release:
 

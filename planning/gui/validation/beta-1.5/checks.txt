@@ -1,0 +1,12 @@
+2027-01-01 Windows Beta 1.5, v2.70a-beta.5, commit 56055f3e, D-298
+build-gui-270 and build-native-270, Release, stage.ps1 -NoCad
+Verified GUI label 2.70a-beta.5. CLI smoke PASS 6 -> 4.90465376265612.
+20270101-124254-a184e205: github 32/32, shell 25/25, state 37/37,
+startup 181/181, ide-port-attributes 20/20. All passed.
+Staged package PASS 26/26 with Windows-only PATH and no EVOLVERPATH.
+Manifest PASS 214/214. Clean-machine installation and removal untested.
+First staging attempt stopped when PowerShell treated redirected Qt warnings
+as errors. Normal staging succeeded. Qt warned of missing translation catalog,
+dxcompiler.dll and dxil.dll and took the compiler runtime from PATH.
+GitHub installer 42875926 bytes, draft download and published digest verified.
+SHA-256 1c9035e664049d891401624d2bc2064d8b49ebaf449ec802002b72e1a4304da7
