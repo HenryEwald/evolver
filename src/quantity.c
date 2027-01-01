@@ -1165,6 +1165,9 @@ void setup_q_info()
   // Main thread
   q_info = &(default_thread_data.q_info);
   q_info_init(q_info,METHOD_HESSIAN);
+  if ( default_thread_data.attr_q_info.xx )
+    q_info_free(&default_thread_data.attr_q_info);
+  memset(&default_thread_data.attr_q_info,0,sizeof(struct qinfo));
   
   // Worker threads
   if ( worker_threads )
@@ -1174,12 +1177,18 @@ void setup_q_info()
       if ( q_info->xx )
         q_info_free(q_info);
       q_info_init(q_info,METHOD_HESSIAN);
+      if ( thread_data_ptrs[i]->attr_q_info.xx )
+        q_info_free(&thread_data_ptrs[i]->attr_q_info);
+      memset(&thread_data_ptrs[i]->attr_q_info,0,sizeof(struct qinfo));
     }
   }
    
   // Graphics thread thread, for "show" evaluation
   q_info = &(glutgraph_thread_data.q_info);
   q_info_init(q_info,METHOD_VALUE);
+  if ( glutgraph_thread_data.attr_q_info.xx )
+    q_info_free(&glutgraph_thread_data.attr_q_info);
+  memset(&glutgraph_thread_data.attr_q_info,0,sizeof(struct qinfo));
 
 } // end setup_q_info()
 
@@ -1196,6 +1205,7 @@ void free_all_q_info()
   // Main thread
   q_info = &(default_thread_data.q_info);
   memset(q_info,0,sizeof(struct qinfo));
+  memset(&default_thread_data.attr_q_info,0,sizeof(struct qinfo));
   
   // Worker threads
   if ( worker_threads )
@@ -1203,12 +1213,14 @@ void free_all_q_info()
     for ( i = 0 ; i < nprocs ; i++ )
     { q_info = &(thread_data_ptrs[i]->q_info);
       memset(q_info,0,sizeof(struct qinfo));
+      memset(&thread_data_ptrs[i]->attr_q_info,0,sizeof(struct qinfo));
     }
   }
   
   // Graphics thread
   q_info = &(glutgraph_thread_data.q_info);
   memset(q_info,0,sizeof(struct qinfo));
+  memset(&glutgraph_thread_data.attr_q_info,0,sizeof(struct qinfo));
 
 } // end setup_q_info()
 
@@ -2017,7 +2029,8 @@ REAL instance_attribute(
   struct method_instance *mi=NULL;
   struct gen_quant_method *gm;
   REAL retval = 0.0;
-  struct qinfo *q_info = &(GET_THREAD_DATA->q_info);  /* data passing structure */
+  /* not q_info: a method that is being calculated may ask for a length */
+  struct qinfo *q_info = &(GET_THREAD_DATA->attr_q_info);
   int meth_offset = EXTRAS(type)[web.meth_attr[type]].offset;
   int *methlist = (int*)((char*)elptr(id) + meth_offset);
   int needs = 0;

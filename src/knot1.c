@@ -358,6 +358,24 @@ REAL knot_thickness_id2(vertex_id);
 REAL knot_thickness_p2(struct qinfo *v_info)
 { return knot_thickness_id2(v_info->id); }
 
+/* The sum of l(u)*radp(u,w1,w2) over the vertices u that see vertex w, which
+   is the sum that l(w) multiplies in the total energy. */
+static REAL knot_thickness_seen(vertex_id w_id)
+{ REAL *b, *c;
+  REAL seen = 0.0;
+  vertex_id u_id,w1_id,w2_id;
+  edge_id e_id = get_vertex_edge(w_id);
+
+  w1_id = get_edge_headv(e_id);
+  w2_id = get_edge_headv(get_next_tail_edge(e_id));
+  b = get_coord(w1_id); c = get_coord(w2_id);
+  FOR_ALL_VERTICES(u_id)
+  { if ( u_id == w_id || u_id == w1_id || u_id == w2_id ) continue;
+    seen += radp(get_coord(u_id),b,c) * get_vertex_length_star(u_id);
+  }
+  return seen;
+} // end knot_thickness_seen()
+
 REAL knot_thickness_id2(vertex_id v_id)
 { REAL *a = get_coord(v_id), *b, *c;
   REAL thick = 0.0;  /* for this vertex */
@@ -393,89 +411,53 @@ REAL knot_thickness_id2(vertex_id v_id)
 
 REAL knot_thickness_p2_gradient(struct qinfo *v_info)
 { vertex_id v_id = v_info->id;
-  REAL *a = get_coord(v_id), *b, *c, *d, *bb, *cc;
-  REAL temp[MAXCOORD], e1[MAXCOORD], e2[MAXCOORD];
-  REAL l1, l2, lv1, lv2, lv;
+  REAL *a = get_coord(v_id);
+  REAL side[MAXCOORD];
+  REAL lv = get_vertex_length_star(v_id);
   REAL thick = 0.0;  /* for this vertex */
-  vertex_id v1_id,v2_id, w_id,w1_id,w2_id, v11_id,v22_id;  /* neighbors */
-  edge_id e_id, e1_id, e2_id;  /* temp edges */
+  vertex_id w_id,w1_id,w2_id;
+  edge_id e_id, start_e;
   int i;
 
-  e1_id = get_vertex_edge(v_id);
-  v1_id=get_edge_headv(e1_id); lv1 = get_vertex_length_star(v1_id);
-  get_edge_side(e1_id,e1); l1 = get_edge_length(e1_id);
-  e2_id = get_next_tail_edge(e1_id); /* assuming two edges per vertex */
-  v2_id=get_edge_headv(e2_id); lv2 = get_vertex_length_star(v2_id);
-   /* v1 and v2 are two nbrs of v  and lv1,lv2 are their star lengths */
-  get_edge_side(e2_id,e2); l2 = get_edge_length(e2_id);
-    /* e1, e2 are edge vectors out of v; l1, l2 are their lengths */
-  for ( i = 0 ; i < SDIM ; i++ )
-  {
-    e1[i] /= 2*l1; e2[i] /= 2*l2; /* now they're half unit vectors */
-    temp[i] = 0;
-  }
-  lv = get_vertex_length_star(v_id); /* should be half of l1+l2 */
-
+  /* v sees the other vertices: d radp with v as the first point */
   FOR_ALL_VERTICES(w_id)
-  {
-    if (w_id == v_id) continue;
+  { if (w_id == v_id) continue;
     e_id = get_vertex_edge(w_id);
     if ((w1_id = get_edge_headv(e_id))==v_id) continue;
     e_id = get_next_tail_edge(e_id);  /* assuming two edges per vertex */
     if ((w2_id = get_edge_headv(e_id))==v_id) continue;
-    thick += dradp(a,get_coord(w1_id),get_coord(w2_id),
-                 temp, get_vertex_length_star(w_id));
-  }     /* now temp is sum_w l(w)*d_v(rp(v,w1,w2)) */
-  for ( i = 0 ; i < SDIM ; i++ )
-    v_info->grad[0][i] += (temp[i]*lv - thick*(e1[i]+e2[i]));
-    /* so far we should have the gradient of knot_thickness_p2(v_info) */
-    /* which is: d_v(l(v))*thick + l(v)*temp */
-  thick *= lv;  /* this is the energy at v, to be returned */
-
-    /* Now we must compute derivative due to v of all other terms,
-    first just its effect on length for energy of neighbors, then
-    when v is playing the role of w (affects only length) or w1 or w2 */
-  for ( i = 0 ; i < SDIM ; i++ )
-    v_info->grad[0][i] -= (  knot_thickness_id2(v1_id)*e1[i]/lv1
-               + knot_thickness_id2(v2_id)*e2[i]/lv2 );
-    /* this is effect of v on l(v1) and l(v2) in energy at v1 and v2 */
-
-  b = get_coord(v1_id); c = get_coord(v2_id);  /* will need these nbrs */
-  e_id = get_next_head_edge(e1_id); /* move out beyond v1 */
-  bb = get_coord(v11_id=get_edge_tailv(e_id)); /* coords of next vertex */
-  e_id = get_next_head_edge(e2_id); /* move out beyond v2 */
-  cc = get_coord(v22_id=get_edge_tailv(e_id)); /* coords of next vertex */
-
-  FOR_ALL_VERTICES(w_id)
-  { /* here w is playing the role of v, and v that of w (or w1 or w2) */
-    REAL t,lw;
-    if (w_id == v_id) continue; /* not allowed in any of the three */
-    d = get_coord(w_id); lw = get_vertex_length_star(w_id);
-
-    if (w_id != v1_id && w_id != v2_id)
-    {
-      t = radp(d,b,c) * lw;
-      for ( i = 0 ; i < SDIM ; i++ )
-        v_info->grad[0][i] -= t * (e1[i]+e2[i]); /* v as w affects len only */
-    }
-
-    /* now, when v1=b is w, v=a is w1, and v11=bb is w2 */
-    if (w_id != v1_id && w_id != v11_id)
-    {
-      t = dradp(a,bb,d, v_info->grad[0], lv1*lw) / lv1; /* effect on radp() */
-      for ( i = 0 ; i < SDIM ; i++ )
-        v_info->grad[0][i] -= t*e1[i]; /* finally, effects on l(v1) */
-    }
-
-    /* now, when v2=c is w, v=a is w2, and cc is w1 */
-    if (w_id != v2_id && w_id != v22_id)
-    {
-      t = dradp( a,cc,d, v_info->grad[0], lv2*lw ) / get_vertex_length_star(v2_id);
-      for ( i = 0 ; i < SDIM ; i++ )
-        v_info->grad[0][i] -= t*e2[i];
-    }
+    thick += dradp(a,get_coord(w1_id),get_coord(w2_id),v_info->grad[0],
+                 lv*get_vertex_length_star(w_id)) / lv;
   }
-  return thick * get_vertex_length_star(v_id);
+
+  /* Each edge from v to a neighbor n changes l(v) and l(n), and v is one of
+     the two points of n that other vertices see. */
+  e_id = start_e = get_vertex_edge(v_id);
+  do
+  { vertex_id n_id = get_edge_headv(e_id);
+    vertex_id u_id, o_id;
+    edge_id n_e = get_vertex_edge(n_id);
+    REAL len = get_edge_length(e_id);
+    REAL ln = get_vertex_length_star(n_id);
+    REAL coeff;
+
+    coeff = (thick + knot_thickness_id2(n_id)/ln
+              + knot_thickness_seen(v_id) + knot_thickness_seen(n_id))/len;
+    get_edge_side(e_id,side);
+    for ( i = 0 ; i < SDIM ; i++ )
+      v_info->grad[0][i] -= coeff*side[i];
+
+    o_id = get_edge_headv(n_e);
+    if ( o_id == v_id ) o_id = get_edge_headv(get_next_tail_edge(n_e));
+    FOR_ALL_VERTICES(u_id)
+    { if ( u_id == n_id || u_id == v_id || u_id == o_id ) continue;
+      dradp(a,get_coord(o_id),get_coord(u_id),v_info->grad[0],
+              ln*get_vertex_length_star(u_id));
+    }
+    e_id = get_next_tail_edge(e_id);
+  } while ( !equal_element(e_id,start_e) );
+
+  return thick * lv;
 } // end knot_thickness_p2_gradient()
 
 
@@ -597,6 +579,29 @@ REAL knot_thickness_p_gradient(struct qinfo *v_info)
 *
 */
 
+/* A vertex pairs with the other vertices of the quantity only, and an element
+   modulus is a factor of its charge.  Without either, each pair is taken once. */
+static int knot_weighted(struct method_instance *mi)
+{ return !(mi->flags & GLOBAL_INST) || (mi->flags & ELEMENT_MODULUS_FLAG);
+} // end knot_weighted()
+
+/* The factor of vertex w in a pair: 0 if w is not in the quantity.  The
+   modulus of the home vertex is applied by the caller of the method. */
+static REAL knot_weight(struct method_instance *mi, int inst, vertex_id w_id)
+{ if ( !(mi->flags & GLOBAL_INST) )
+  { struct element *w_ptr = elptr(w_id);
+    int *methlist = (int*)((char*)w_ptr +
+           EXTRAS(VERTEX)[web.meth_attr[VERTEX]].offset);
+    int k;
+    for ( k = 0 ; k < (int)w_ptr->method_count ; k++ )
+      if ( abs(methlist[k]) == inst ) break;
+    if ( k == (int)w_ptr->method_count ) return 0.0;
+  }
+  if ( mi->flags & ELEMENT_MODULUS_FLAG )
+    return *(REAL*)get_extra(w_id,mi->elmodulus);
+  return 1.0;
+} // end knot_weight()
+
 REAL knot_energy(struct qinfo *v_info)
 { REAL *x = get_coord(v_info->id);
   REAL energy = 0.0;  /* for this vertex */
@@ -606,19 +611,26 @@ REAL knot_energy(struct qinfo *v_info)
   REAL rr,p;
   REAL vcharge = charge_attr >= 0 ? 
         *((REAL*)get_extra(v_info->id,charge_attr)) : 1.;
+  struct method_instance *mi = METH_INSTANCE(v_info->method);
+  int weighted = knot_weighted(mi);
 
   FOR_ALL_VERTICES(v_id)
   { REAL *y = get_coord(v_id);
     REAL charges;
-    if ( v_id <= v_info->id ) continue; /* each pair once */
+    if ( weighted ? equal_id(v_info->id,v_id) : (v_id <= v_info->id) )
+      continue; /* without weights each pair once */
     charges = charge_attr >= 0 ? 
                   *((REAL*)get_extra(v_id,charge_attr))*vcharge : 1.;
+    if ( weighted )
+    { charges *= knot_weight(mi,v_info->method,v_id);
+      if ( charges == 0.0 ) continue;
+    }
     for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
     rr = SDIM_dot(d,d);
     ke_pow(rr,p);
     energy += charges/p;  /* inverse power potential */
   }
-  return 2*energy; /* since each pair once */
+  return weighted ? energy : 2*energy; /* since each pair once */
 } // end knot_energy()
 
 
@@ -643,6 +655,8 @@ REAL knot_energy_gradient(struct qinfo *v_info)
   REAL rr,p,fact;
   REAL vcharge = charge_attr >= 0 ? 
         *((REAL*)get_extra(v_info->id,charge_attr)) : 1.;
+  struct method_instance *mi = METH_INSTANCE(v_info->method);
+  int weighted = knot_weighted(mi);
 
   FOR_ALL_VERTICES(v_id)
   { REAL *y = get_coord(v_id);
@@ -650,6 +664,10 @@ REAL knot_energy_gradient(struct qinfo *v_info)
     if ( equal_id(v_info->id,v_id) ) continue;
     charges = charge_attr >= 0 ? 
               *((REAL*)get_extra(v_id,charge_attr))*vcharge : 1.;
+    if ( weighted )
+    { charges *= knot_weight(mi,v_info->method,v_id);
+      if ( charges == 0.0 ) continue;
+    }
     for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
     rr = SDIM_dot(d,d);
     ke_pow(rr,p);
@@ -690,9 +708,14 @@ REAL knot_energy_hessian(struct qinfo *v_info)
   FOR_ALL_VERTICES(w_id)
   { REAL *y = get_coord(w_id);
     REAL charges;
+    struct method_instance *mi = METH_INSTANCE(v_info->method);
     if ( equal_id(v_info->id,w_id) ) continue;
     charges = charge_attr >= 0 ? 
               *((REAL*)get_extra(w_id,charge_attr))*vcharge : 1.;
+    if ( knot_weighted(mi) )
+    { charges *= knot_weight(mi,v_info->method,w_id);
+      if ( charges == 0.0 ) continue;
+    }
     for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
     rr = SDIM_dot(d,d);
     ke_pow(rr,p);
@@ -1753,8 +1776,11 @@ void bi_surface_init(
         if ( vvattr == vattr ) continue; /* only do for different values */
       }
       tj = get_vertex_area_star(vv_id);
+      /* the mean of both orders, each at its own first vertex */
       for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
       val = eval(mi->expr[0],d,v_id,NULL); 
+      for ( i = 0 ; i < SDIM ; i++ ) d[i] = y[i] - x[i];
+      val = (val + eval(mi->expr[0],d,vv_id,NULL))/2;
       bi_sums[ordv] += tj*val;
       bi_sums[ordvv] += ti*val;
     }
@@ -1817,6 +1843,7 @@ struct qinfo *v_info;
   { REAL *y = get_coord(v_id);
     REAL val;
 	REAL partials[MAXCOORD];
+    REAL back[MAXCOORD];  /* derivatives of the other order */
 
     if ( bi_surface_attr >= 0)
     { int vvattr = *(int*)get_extra(v_id,bi_surface_attr);
@@ -1830,8 +1857,10 @@ struct qinfo *v_info;
     tj = get_vertex_area_star(v_id);
     for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
     eval_all(mi->expr[0],d,SDIM,&val,partials,v_info->id);
+    for ( i = 0 ; i < SDIM ; i++ ) d[i] = y[i] - x[i];
+    eval_all(mi->expr[0],d,SDIM,&val,back,v_id);
     for ( i = 0 ; i < SDIM ; i++ ) 
-      sum[i] += tj*partials[i];
+      sum[i] += tj*((partials[i] - back[i])/2);
   }
   for ( i = 0 ; i < SDIM ; i++ )
       v_info->grad[0][i] += 2*ti*sum[i];

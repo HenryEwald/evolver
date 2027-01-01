@@ -1152,6 +1152,14 @@ void stress_integral_init(
   if ( web.modeltype != LINEAR )
      kb_error(1783,"stress_integral method only for LINEAR model.\n",RECOVERABLE);
 
+  /* the integrand is evaluated without a point */
+  { struct treenode *node;
+    for ( node = mi->expr[0]->start ; node && node <= mi->expr[0]->root ; node++ )
+      if ( node->type == PUSHPARAM_NODE )
+        kb_error(5920,
+          "stress_integral: scalar_integrand must be a constant component number.\n",
+          RECOVERABLE);
+  }
 } // end stress_integral_init()
 
 /*********************************************************************

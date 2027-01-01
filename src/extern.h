@@ -2400,6 +2400,8 @@ struct thread_data {  /* per thread data, pointed to by thread_data_key */
          int frame_spot; /* start of topmost frame */
 
          struct qinfo q_info;  /* quantity calculation data */
+         struct qinfo attr_q_info;  /* for instance_attribute(), which a method
+                                      may call for a length or area */
          struct quant_block *q_block;  /* see quantblk.c */
 
 #ifdef PTHREAD_LOG

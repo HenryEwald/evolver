@@ -504,7 +504,7 @@ def pairs(geometry, power, weighted=False):
 def knot(name, geometry, power, method='knot_energy', rest='', factor=1, **more):
     weighted = method == 'uniform_knot_energy'
     x = factor*pairs(geometry, power, weighted)
-    more = {'skip': ('hessian', 'convert') if weighted else (), 'multiplier': not weighted and power > 0,  # convert: FIX-723
+    more = {'skip': ('hessian',) if weighted else (), 'multiplier': not weighted and power > 0,
             'power': 2*weighted - power,
             'exact': {'knot': x, 'E': x}, **more}
     return Model(f'{method}-{name}-{power}', geometry, f'parameter knot_power = {power}\nquantity knot energy {rest}method {method} global', 13, **more)
@@ -534,6 +534,58 @@ quantity knot energy modulus 3 function part.value^2/len.value''', 13, fix=530, 
       for name, g in (('triangle', TRIANGLE), ('square', SQUARE), ('pentagon', PENTAGON), ('loop', LOOP), ('separate', PARALLEL),
                       ('star', STAR)) for p in (1, 2, 3)],
     knot('modulus', LOOP, 2, 'uniform_knot_energy', rest='modulus 3 ', factor=3, fix=532),
+]
+
+
+HEPTAGON = Geometry([(0, 0, 0), (1.1, 0.1, 0.1), (1.8, 0.9, -0.2), (1.5, 1.9, 0.3), (0.6, 2.2, -0.1), (-0.3, 1.6, 0.4),
+                     (-0.6, 0.7, -0.3)], edges=[(i + 1, (i + 1) % 7 + 1) for i in range(7)])
+
+
+def thickness(geometry, power):
+    """knot_thickness_p2: every vertex sees the circle through another vertex and the two neighbors of a third"""
+    v = geometry.vertices
+    near = [[b - 1 if a - 1 == i else a - 1 for a, b in geometry.edges if i in (a - 1, b - 1)] for i in range(len(v))]
+    star = [sum(math.dist(v[i], v[j]) for j in near[i]) for i in range(len(v))]
+    total = 0
+    for w, (j, k) in enumerate(near):
+        for u in range(len(v)):
+            if u not in (w, j, k):
+                a, b, c = math.dist(v[u], v[j]), math.dist(v[j], v[k]), math.dist(v[k], v[u])
+                area2 = (a + b + c)*(b + c - a)*(c + a - b)*(a + b - c)/16
+                total += star[u]*star[w]*(4*math.sqrt(area2)/(a*b*c))**power
+    return total
+
+
+def hooke(geometry):
+    v = geometry.vertices
+    out = 0
+    for i in range(1, len(v) + 1):
+        a, b = (math.dist(v[p - 1], v[q - 1]) for p, q in geometry.edges if i in (p, q))
+        out += ((a - b)/(a + b))**2
+    return out
+
+
+KNOTS += [
+    *[Model(f'knot_thickness_p2-{p}', HEPTAGON, f'parameter knot_power = {p}\nquantity knot energy method knot_thickness_p2 global',
+            13, fix=716, skip=('hessian',), power=2 - p, exact={'knot': thickness(HEPTAGON, p), 'E': thickness(HEPTAGON, p)})
+      for p in (2, 3)],
+    *[Model(f'local_hooke-{name}', Geometry(LOOP.vertices, edges=LOOP.edges, edge_text='tension 0'), 'quantity knot energy method local_hooke_energy global', 13, fix=717, head=head,
+            skip=('hessian',), power=0, exact={'knot': hooke(LOOP), 'E': hooke(LOOP)})
+      for name, head in (('film', ''), ('string', 'string\n'))],
+    # only the vertices 1 and 2, or 2 to 4, of the quantity repel each other
+    *[Model(f'knot_energy-part-{first}', LOOP, 'quantity knot energy method knot_energy', 13, fix=724, skip=('hessian',) if first > 1 else (),
+            start=(f'set vertex quantity knot where id >= {first} and id <= {last}',), power=-2,
+            exact={'knot': x, 'E': x})
+      for first, last in ((1, 2), (2, 4))
+      for x in [sum(1/math.dist(LOOP.vertices[i], LOOP.vertices[j])**2
+                    for i in range(first - 1, last) for j in range(first - 1, last) if i != j)]],
+    Model('knot_energy-charge', LOOP, '''
+define vertex attribute charge real
+method_instance part method knot_energy element_modulus charge global
+quantity knot energy method part''', 13, fix=724, start=('set vertex charge id',), power=-2,
+          exact={'knot': sum(2*(i + 1)*(j + 1)/math.dist(LOOP.vertices[i], LOOP.vertices[j])**2 for j in range(4) for i in range(j))}),
+    Model('stress_integral-coordinate', TET, 'quantity qstr info_only global_method stress_integral scalar_integrand: x', 13,
+          fix=705, error='5920'),
 ]
 MODELS += KNOTS
 
@@ -705,7 +757,7 @@ def spread(d): return d[0]**2 + 2*d[1]**2 + 3*d[2]**2 + 0.5
 
 def film(name, geometry, exponent=4, method='facet_knot_energy', fix=533, factor=1, rest='', **more):
     x = factor*charged(geometry, inverse(exponent), method.endswith('fix'))
-    more = {'exact': {'star': x, 'E': x}, 'power': 4 - exponent, 'skip': ('hessian', 'convert'),  # convert: FIX-723
+    more = {'exact': {'star': x, 'E': x}, 'power': 4 - exponent, 'skip': ('hessian',),
             **({'shift': None, 'axis': None} if len(geometry.vertices[0]) != 3 else {}), **more}
     return Model(f'{method}-{name}-{exponent}', geometry, f'parameter surface_knot_power = {exponent}\nquantity star energy {rest}method {method} global', 14, fix=fix, **more)
 
@@ -713,7 +765,7 @@ def film(name, geometry, exponent=4, method='facet_knot_energy', fix=533, factor
 def double(name, geometry, parts, fix, apart=None, **more):
     """bi_surface energies. parts: (name, modulus, integrand, the same as a function)"""
     exact = {n: m*charged(geometry, f, apart=apart) for n, m, _, f in parts}
-    more = {'skip': ('hessian', 'convert'), 'shift': None, 'axis': None, 'exact': {**exact, 'E': sum(exact.values())}, **more}
+    more = {'skip': ('hessian',), 'shift': None, 'axis': None, 'exact': {**exact, 'E': sum(exact.values())}, **more}
     return Model(f'bi_surface-{name}', geometry, ''.join(f'quantity {n} energy modulus {m} method bi_surface global\nscalar_integrand: {text}\n'
                                                        for n, m, text, _ in parts), 14, fix=fix, **more)
 
@@ -730,6 +782,8 @@ CHARGES = [
     *[double(f'one-{name}', g, [ONE], 534, power=4) for name, g in FILMS],
     *[double(f'wide-{name}', g, [WIDE], 534) for name, g in FILMS],
     *[double('-'.join(p[0] for p in order), TET, order, 540) for n in (2, 3) for order in itertools.permutations((ONE, TWICE, WIDE), n)],
+    double('odd', TET, [('first', 1, 'x1', lambda d: d[0])], 725),
+    double('uneven', TET, [('skew', 1, 'x1^2 + x2', lambda d: d[0]**2 + d[1])], 725),
     double('4d-last', TET4, [LAST], 541, power=6),
     double('4d-one-last', TET4, [ONE, LAST], 541),
     double('4d-3d', TET, [('last', 1, 'x3^2', lambda d: d[2]**2)], 534, power=6),
@@ -738,13 +792,13 @@ CHARGES = [
     Model('facet_knot_energy-corrected', TET, '''
 parameter surface_knot_power = 4
 quantity far energy method facet_knot_energy global method facet_knot_energy_fix modulus -1 global''', 14, fix=544, power=0,
-          exact={'far': 0, 'E': 0}, skip=('hessian', 'convert')),  # all pairs of a tetrahedron are neighbors
+          exact={'far': 0, 'E': 0}, skip=('hessian',)),  # all pairs of a tetrahedron are neighbors
     Model('bi_surface-function', TET, f'''
 method_instance one method bi_surface global
 scalar_integrand: 1
 method_instance wide method bi_surface modulus 0.5 global
 scalar_integrand: {SPREAD}
-quantity ratio energy function wide.value^2/one.value''', 14, fix=534, shift=None, axis=None, skip=('hessian', 'convert', 'modulus'),
+quantity ratio energy function wide.value^2/one.value''', 14, fix=534, shift=None, axis=None, skip=('hessian', 'modulus'),
           exact={'E': charged(TET, spread)**2/4/charged(TET, lambda d: 1)}),
 ]
 MODELS += CHARGES

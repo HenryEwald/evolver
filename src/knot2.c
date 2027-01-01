@@ -199,6 +199,12 @@ void local_hooke_init(
   local_hooke_flag = (int)globals(flag_var)->value.real;
 }  // end local_hooke_init()
 
+/* An edge out of the vertex; a loop of bare edges has no facetedge. */
+static edge_id local_hooke_first(vertex_id v_id)
+{ facetedge_id fe = get_vertex_fe(v_id);
+  return valid_id(fe) ? get_fe_edge(fe) : get_vertex_edge(v_id);
+} // end local_hooke_first()
+
 /**************************************************************
 *
 *  function: local_hooke()
@@ -217,8 +223,7 @@ REAL local_hooke(struct qinfo *v_info)
   if ((!local_hooke_flag) && (get_vertex_evalence(v0) != 2))
      return 0.;    /* for now calculation is wrong if flag is set */
 
-  /* e1 = get_vertex_edge(v0); */
-  e1 = get_fe_edge(get_vertex_fe(v0));
+  e1 = local_hooke_first(v0);
   e2 = get_next_tail_edge(e1);
 
   l1 = get_edge_length(e1); l2 = get_edge_length(e2);
@@ -251,7 +256,7 @@ REAL local_hooke_gradient(struct qinfo *v_info)
   if (!local_hooke_flag && (get_vertex_evalence(v0) != 2))
      return 0.;    /* for now calculation is wrong if flag is set */
 
-  e1 = get_fe_edge(get_vertex_fe(v0));
+  e1 = local_hooke_first(v0);
   e2 = get_next_tail_edge(e1);
 
   l1 = get_edge_length(e1); l2 = get_edge_length(e2);
