@@ -72,3 +72,8 @@ new: 104 cases, 0 differ.
 hess-reuse, solve, gap 81/81, method 47 models, formula 13257, content 591, smoke, threaded-hessian, test_real_engine: pass.
 solve-cases --only known runs without errors.
 GUI routes: ide-math 62/62, second-order 344/344.
+
+FIX-720 (aa752e78): route ide-port-integrands expects the energy -6.7778363462978426 after g 5 on ep.fe.
+  The energy has no lower bound, so the value shows only the path. Since 44fcd673 (one residual scale) the
+  first step has scale 0.789648, which equals the fixed step of that size and is lower than the old first step.
+  Route ide-port-integrands, GUI of aa752e78: 26/26 PASS.

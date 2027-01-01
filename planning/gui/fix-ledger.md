@@ -9243,7 +9243,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none needed so far
 - Session: Claude Code, 2026-12-31 (open issues relay, task 4)
 - Triage: reproduced with AddressSanitizer; no wrong result seen
-- Status: Reported
+- Status: Verified | (40f2e26e, [checks](validation/open-issues/residuals/checks.txt))
 
 ### FIX-701: the residual of solve leaves out the metric of area_normalization
 
@@ -9563,7 +9563,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none needed; the engine is not affected.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 16)
 - Triage: reproduced
-- Status: Reported
+- Status: Verified | (aa752e78, [checks](validation/open-issues/functions/checks.txt))
 
 ### FIX-721: Constraint integrands and metrics read a vertex attribute at one point of the edge or facet only
 
@@ -9820,4 +9820,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Use `sqcurve_string_marked`.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 31)
 - Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-737: `hessian` with sparse function quantities converges more slowly than with dense ones
+
+- Date: 2026-12-31
+- Build: 3835a205
+- Kind: broken
+- Class: numerical
+- Origin: unknown
+- Tried: a string with a fixed quantity that has `function part.value^2`; `hessian_normal off; m 0; g`, then `hessian` repeatedly, with `function_quantity_sparse` on and off.
+- Observed: Both reach the same energy 3.07860732941220. Near the minimum, off goes from an error of 1.3e-7 to 9e-13 in one step (quadratic); on needs three steps (3.7e-8, 7e-11, 9e-13).
+- Expected: both settings give the same Newton steps. Not established whether earlier builds differ.
+- Evidence: src/bk.c, sp_CHinvC(), is a possible cause (the low rank correction of the sparse function); not verified.
+- Workaround: `function_quantity_sparse off`.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 34)
+- Triage: reproduced
 - Status: Reported

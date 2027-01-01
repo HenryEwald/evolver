@@ -47,3 +47,7 @@ New entry, on both builds: FIX-715, build-native/t13/shared.fe: E = L + L^2 at L
 
 - calc_quant_grads() and quant_hess_element() leave out only the function quantities themselves, not every quantity on an instance that a function uses.
 - Check: `scripts/iterate-check.py`, "an instance shared by a function and a plain quantity": force, two g steps and two hessian steps agree with two separate instances within 1e-12; 55 checks, 0 failed.
+
+FIX-700 (40f2e26e): path_open() tests the bounds before it reads the name.
+  AddressSanitizer build (WSL, Debug, headless), fe/cube.fe loaded by a name without a folder, one g:
+  0 AddressSanitizer reports (earlier builds of this kind reported path_open once in each run).
