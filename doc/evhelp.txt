@@ -15193,12 +15193,23 @@ are "hemisphere" for a Wulff shape that is an upper unit hemisphere, and
 "lens" for two unit spherical caps of thickness 1/2 glued together on a
 horizontal plane. These two don't need separate files.
 
+The lens is the same above and below its plane, so the orientation of a
+facet does not matter. With the hemisphere, a horizontal facet has its area
+as energy with an upward normal and energy 0 with a downward one.
+
+Crystalline integrands are only for the soapfilm model in three dimensions
+(error 1385) and the linear model. A change to the quadratic or Lagrange
+model is refused (error 2859). Edge tensions still multiply the length of an
+edge, and total_area is the geometric area, not the crystalline energy.
+
 <-------------------- wulff_energy ---------------------------->
 
 Named method. Description: Method version of wulff energy. If Wulff
 filename is not given in top section of datafile, then the user will be
-prompted for it. Element: facet. Parameters: none. Models: linear. Ambient
-dimension: 3. Hessian: no. Example datafile declaration:
+prompted for it. Multiplies by the facet density. A change to the quadratic
+or Lagrange model is refused (error 2859). Element: facet. Parameters: none.
+Models: linear. Ambient dimension: 3. Hessian: no. Example datafile
+declaration:
 
    wulff "crystal.wlf"
    quantity wolf energy method wulff_energy global
