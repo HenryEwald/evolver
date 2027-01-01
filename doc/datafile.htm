@@ -1005,6 +1005,14 @@ The double-quoted filename (with path) refers to a file
                           thickness 1/2 glued together on a horizontal
                           plane.  These two don't need separate files.
 <p>
+Only these exact names, and "hemi" for "hemisphere", are special; a longer name
+such as "lens-test.wlf" is a file. A file has from 1 to 100 vectors. Text from
+<code>//</code> to the end of a line is a comment, and a line with only a comment
+is not a blank line. Anything after the first blank line is ignored. A line that
+does not have exactly three numbers, a file without vectors and a file
+with too many are errors (5910). The energy uses only the vectors of the file;
+add the vector <code>0 0 0</code> if no facet should have negative energy.
+<p>
 The lens is the same above and below its plane, so a facet and its mirror
 image have the same energy, and the orientation of a facet does not matter.
 The hemisphere is not: a horizontal facet has its area as energy with an upward

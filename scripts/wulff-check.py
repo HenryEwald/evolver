@@ -1,4 +1,4 @@
-"""Check crystalline integrands (WULFF "lens", WULFF "hemisphere").
+"""Check crystalline integrands (WULFF "lens", WULFF "hemisphere", WULFF with a file).
 
 py -3 scripts/wulff-check.py <evolver>
 
@@ -8,6 +8,10 @@ py -3 scripts/wulff-check.py <evolver>
   area       total_area is the geometric area, the energy is that of the shape; edge tensions act on the length
   order      a change to another model is refused and leaves the surface as it was
   load       datafiles that join WULFF with another model are refused
+  vectors    files of Wulff vectors: blank line, comments, line ends, 100 vectors, names that start with a special name
+  sequence   a model loaded after one with more vectors has the energy of its own file
+  refused    files with a wrong line, without vectors or with too many, and missing files, give an error
+  prompted   the same for a name that the method wulff_energy asks for
 Exit code 0: all pass. A few seconds.
 """
 import argparse
@@ -22,6 +26,7 @@ import sys
 import tempfile
 
 TRIANGLE = [(0, 0, 0), (1, 0, 0), (0, 1, 0)]
+SPECIAL = ('lens-test.wlf', 'lens2', 'lens.wlf', 'hemisphere.wlf', 'hemispheres', 'hemi.wlf')   # files, not built-in shapes
 FORMS = ('classic', 'converted', 'named')
 
 
@@ -203,6 +208,83 @@ def load(e, text, error):
         raise Failure(f'errors {found}, not {error}')
 
 
+def crystal(e, data, name=None):
+    """Write a vector file; the name is new for each case unless given (then in a folder of its own)."""
+    number = next(e.count)
+    if name:
+        (e.folder/f'd{number}').mkdir()
+        name = f'd{number}/{name}'
+    else:
+        name = f'v{number}.wlf'
+    (e.folder/name).write_bytes(data)
+    return name
+
+
+def vectors(e, data, want, form, name=None):
+    """want: energies of the unit right triangle with normal up and down"""
+    shape = crystal(e, data, name)
+    for face, energy in zip([(1, 2, 3), (3, 2, 1)], want):
+        same('energy', e.run(film(shape, TRIANGLE, [face], form), [*start(form), SHOW])[0][0], energy, scale=1.0)
+
+
+def sequence(e, form, first, second, want):
+    """Load both in one process, then the first again"""
+    texts = [film(crystal(e, d) if isinstance(d, bytes) else d, TRIANGLE, [(1, 2, 3)], form) for d in (first, second)]
+    names = []
+    for text in texts:
+        names.append(f's{next(e.count)}.fe')
+        (e.folder/names[-1]).write_text(text, encoding='ascii')
+    got = e.run(texts[0], [*start(form), SHOW, f'load "{names[1]}"', *start(form), SHOW, f'load "{names[0]}"', *start(form), SHOW])
+    for x, energy in zip([line[0] for line in got], (want[0], want[1], want[0]), strict=True):
+        same('energy', x, energy)
+
+
+def refused(e, data, error, line):
+    shape = crystal(e, data) if data is not None else line
+    f = e.folder/f'r{next(e.count)}.fe'
+    f.write_text(film(shape, TRIANGLE, [(1, 2, 3)]), encoding='ascii')
+    done = subprocess.run([e.exe, f.name], input='q\nq\n', text=True, cwd=e.folder, capture_output=True, timeout=60, errors='replace')
+    out = done.stdout + done.stderr
+    if set(re.findall(r'(?i)ERROR:? *(\d+)', out)) != {error, '1325'} or (data is not None and f'line {line}:' not in out):
+        raise Failure(f'not only error {error}, line {line}: {out[-400:]!r}')
+
+
+def prompted(e, data, want, errors):
+    """The datafile has the method and no WULFF, so the program asks for the name."""
+    shape = crystal(e, data) if data is not None else 'lens-missing.wlf'
+    text = 'quantity wq info_only method wulff_energy global\n' + film('lens', TRIANGLE, [(1, 2, 3)]).split('\n', 1)[1]
+    got = e.run(text, [shape] if errors else [shape, 'recalc; printf "@ %.17g\\n", wq.value'], errors)
+    if not errors:
+        same('value', got[0][0], want)
+
+
+def file_cases():
+    up, both = (0.5, -0.5), (0.5, 0.5)
+    good = [(b'0 0 1\n', up), (b'0 0 1', up), (b'0 0 1\r\n', up), (b'0 0 1\n\n0 0 7\n', up), (b'0 0 1\r\n\r\n0 0 7\r\n', up),
+            (b'0 0 1\n \t \n0 0 7\n', up), (b'0 0 1\n0 0 -1\n', both), (b'0 0 1\r\n0 0 -1', both), (b'\t0  0\t1  \n0 0 -1e0\n', both),
+            (b'// crystal\n0 0 1 // top\n//\n  // next\n0 0 -1// bottom\n', both), (b'0 0 1\n\nany text 1 2\n', up),
+            (b'0 0 0\n0 0 1\n', (0.5, 0.0)), (b'0 0 -3\n', (-1.5, 1.5)),
+            (b'0 0 -1\n'*99 + b'0 0 5\n', (2.5, 0.5)), (b'0 0 -1\n'*99 + b'0 0 5\n\n0 0 9\n', (2.5, 0.5))]
+    cases = [(vectors, (data, want, form)) for data, want in good for form in FORMS]
+    cases += [(vectors, (b'0 0 2\n', (1.0, -1.0), form, name)) for form in FORMS for name in ('lens', 'plain.wlf')]
+    cases += [(named_file, (form, name)) for form in FORMS for name in SPECIAL]
+    long = b'0 0 -1\n0 0 5\n'
+    cases += [(sequence, (form, *c)) for form in FORMS for c in ((long, b'0 0 1\n', (2.5, 0.5)), (long, b'0 0 1', (2.5, 0.5)), (b'0 0 5\n'*100, b'0 0 1\n', (2.5, 0.5)),
+                                                                (long, 'lens', (2.5, 0.25)), ('lens', long, (0.25, 2.5)))]
+    cases += [(refused, c) for c in ((b'0 0 1\n0 1\n0 0 7\n', '5910', 2), (b'0 0\n1\n', '5910', 1), (b'0 0 1 0 0 -1\n', '5910', 1), (b'0, 0, 1\n', '5910', 1),
+                                     (b'0 0 1\n0 0 1x\n', '5910', 2), (b'0 0 1 / top\n', '5910', 1), (b'0 0 nan\n', '5910', 1), (b'0 0 1e999\n', '5910', 1),
+                                     (b'', '5910', 0), (b'\n0 0 1\n', '5910', 1), (b'// nothing\n', '5910', 1), (b'0 0 1\n'*101, '5910', 101),
+                                     (b'0 0 1' + b' '*2000 + b'\n', '5910', 1), (None, '1386', 'lens-missing.wlf'), (None, '1386', 'hemisphere2'))]
+    cases += [(prompted, c) for c in ((b'0 0 3\n', 1.5, ()), (b'0 0\n', None, ('5910', '2857')), (None, None, ('1386', '2857')))]
+    return cases
+
+
+def named_file(e, form, name):
+    """The file is in the folder of the datafile, so its name starts with the special name."""
+    for face, energy in (((1, 2, 3), 1.0), ((3, 2, 1), -1.0)):
+        same('energy', e.run(film(name, TRIANGLE, [face], form), [*start(form), SHOW])[0][0], energy)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('evolver')
@@ -223,8 +305,11 @@ def main():
                       'edges\n1 1 2 4\n2 2 3 5\n3 3 1 6\nfaces\n1 1 2 3\n', '2859')),
               (load, ('wulff "lens"\nstring\nvertices\n1 0 0 0\n2 1 0 0\nedges\n1 1 2\n', '1385')),
               (load, ('wulff "lens"\nsimplex_representation\nvertices\n1 0 0 0\n2 1 0 0\n3 0 1 0\nfaces\n1 1 2 3\n', '1385'))]
+    cases += file_cases()
     with tempfile.TemporaryDirectory(prefix='evwulff') as folder:
         e = Engine(str(Path(o.evolver).resolve(strict=True)), Path(folder))
+        for name in SPECIAL:
+            (e.folder/name).write_bytes(b'0 0 2\n')
 
         def one(case):
             try:
