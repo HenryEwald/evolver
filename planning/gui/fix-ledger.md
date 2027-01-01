@@ -6895,11 +6895,11 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Observed: the ring holds its vertices on the circle but not in place along it. After about 800 iterations rim edges shrink to 1e-8 and below, facets collapse, and `eigenprobe 0` counts 52 negative eigenvalues, one for each rim vertex. Later loads hardly move the drop. Classify point gives "Not a critical point".
 - Expected: a pinned contact line stays in place, so the drop settles and is a minimum.
 - Error text: WARNING 1825: Hessian not positive definite. Index: 52
-- Workaround: before the solve, `fix vertex where on_boundary 1; fix edge where on_boundary 1`. Then no eigenvalue is negative (lowest 2.82) and the shape agrees with the integrated Young-Laplace equation. The tutorial `pendant` teaches this line; take its step `rim` out when this is fixed.
+- Workaround: before the solve, `fix vertex where on_boundary 1; fix edge where on_boundary 1`. Then no eigenvalue is negative (lowest 2.82) and the shape agrees with the integrated Young-Laplace equation. The tutorial `pendant` teaches this line; its step `rim` was taken out with the fix.
 - Session: Claude Code, 2026-12-29 (Learn Task 35)
 - Triage: template 03 (inclined drop) does not show it: no negative eigenvalue after `fluid_solve`. Other designs with a ring were not tried.
 - Recorded: Class "product"; Origin "Design generator, Pinned edge ring (`boundary 1`)"
-- Status: open
+- Status: Verified | (89f2c1a5, [checks](validation/open-issues/design/checks.txt))
 
 ### FIX-487: No fix guide is offered for an engine warning
 

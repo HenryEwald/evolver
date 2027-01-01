@@ -1,0 +1,28 @@
+Group 20, designs and generated models. Task 35: FIX-488. Code at 89f2c1a5, 2027-01-01.
+
+FIX-488 pinned edges. Cause: the generator put pinned vertices and edges on a boundary but fixed only the corners
+of a line loop, so the others could slide along the curve. Now all of them are fixed, and refinement passes
+this on through the fixed edges (fixing the vertices alone leaves 18 negative eigenvalues).
+
+CLI, datafiles from evolver-mcp design_generate, -p1. "solve" is fluid_solve, "+800" is g 800 after it.
+                         negative eigenvalues    shortest rim edge        energy
+                         before   after          before     after         before          after
+hanging.evfd solve       37       0              5.2e-07    0.1208        4.55822169511   4.56636719512
+hanging.evfd +800        34       0              4.0e-15    0.1208        4.55822160671   4.56631772250
+08-solder-column solve   216      0              0.01187    0.01201       0.387811507854  0.387811804011
+08-solder-column +800    207      0              9.8e-10    0.01201       0.387703897891  0.387810882756
+03-inclined-drop solve   0        0              0.02227    0.02229       1.33569200043   1.33569201886
+pinned line loops *      11       0              0.01334    0.02291       0.489235076     0.4893119626
+* pinned-lines.fe of route fluid-physics: 80 steps with one refinement, then g 1000. "Before" frees the 120 marks.
+
+Agreement before the collapse, hanging.evfd with one refinement: after 80 steps 4.571329021 and 4.571343995
+(3e-6 relative), after 180 steps 4.569029421 and 4.569034860. The mesh error is larger: at equilibrium one more
+refinement changes the energy from 4.566544868 to 4.566677449 (3e-5) and the length from 1.1441 to 1.1387
+(exact 1.1364).
+
+Template hashes: 03-inclined-drop and 08-solder-column changed, only by the added mark on 62 and 108 lines
+(7 bytes each). The other 15 templates are unchanged (generatorGradient, fluidSiEmissionCompatibility).
+Permanent check: unit fluidCurvedGenerator (circles and line loops: everything on them is fixed, nothing else).
+Tutorial pendant: step rim removed. Routes on their own desktop: learn-walk-first (pendant) 76/76,
+learn-walk-problems (inclined, solder) 125/125, fluid-physics 170/170, fluid-templates 332/332.
+Full unit run: 505 suites, 18603 passed, 0 failed. ledger.py check 488 --run smoke solve gap: OK.
