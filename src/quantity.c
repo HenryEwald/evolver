@@ -3335,84 +3335,75 @@ void q_edge_setup(
          e_info->sides[0][i-1][j] = e_info->x[i][j] - e_info->x[0][j];
     }
   }
-  if ( needs & NEED_MARKED_WINGS )
-  { int found;
-    edge_id ee_id;
+  /* Neighbors along a string.  All points are in the image of the tail, so the
+     wrap of a neighbor at the head comes after the wrap of this edge. */
+  if ( needs & NEED_STRING_STAR )
+  { edge_id e_id1,e_id3;
+    int k;
 
-    ee_id = get_next_tail_edge(e_info->id);
-    found = 0;
-    while ( !equal_id(ee_id,e_info->id) )
-    { 
-      if ( (sqtor_marked_edge_attr>0) && *EINT(ee_id,sqtor_marked_edge_attr) )
-      { int i = e_info->vcount;            
-        e_info->v[i] = get_edge_headv(ee_id);
-        e_info->marked[i] = *EINT(ee_id,sqtor_marked_edge_attr);
-        e_info->x[i] = get_coord(e_info->v[i]);
-        if ( web.symmetry_flag )
-        { e_info->wraps[i] = get_edge_wrap(ee_id);
-          (*sym_wrap)(e_info->x[i],e_info->xx[i],e_info->wraps[i]);
-          e_info->x[i] = e_info->xx[i];
-        }
-        for ( j = 0 ; j < SDIM ; j++ )
-           e_info->sides[0][i][j] = e_info->x[i][j] - e_info->x[0][j];
-        e_info->vcount++;
-        found++;
-        if ( e_info->vcount >= MAXVCOUNT ) break;
+    e_info->star = (needs & NEED_WINGS) ? 2 : 0;  /* after the wing vertices */
+    k = 2 + e_info->star;
+    e_id1 = get_next_tail_edge(e_info->id);
+    e_id3 = inverse_id(get_next_head_edge(e_info->id));
+    e_info->v[k] = get_edge_headv(e_id1);
+    e_info->v[k+1] = get_edge_headv(e_id3);
+    e_info->x[k] = get_coord(e_info->v[k]);
+    e_info->x[k+1] = get_coord(e_info->v[k+1]);
+    if ( web.symmetry_flag )
+    { e_info->wraps[k] = get_edge_wrap(e_id1);
+      e_info->wraps[k+1] = (*sym_compose)(e_info->wraps[1],get_edge_wrap(e_id3));
+      for ( i = k ; i <= k+1 ; i++ )
+      { (*sym_wrap)(e_info->x[i],e_info->xx[i],e_info->wraps[i]);
+        e_info->x[i] = e_info->xx[i];
       }
-      ee_id = get_next_tail_edge(ee_id);
-    };
-    if ( found != 1 )
-    { sprintf(errmsg,"sq_torsion method: Must be exactly two marked edges at vertex %s\n",
-        ELNAME(get_edge_tailv(e_info->id)));
-      kb_error(6589,errmsg,RECOVERABLE);
     }
+    for ( j = 0 ; j < SDIM ; j++ )
+    { e_info->sides[0][0][j] = e_info->x[1][j] - e_info->x[0][j];
+      e_info->sides[0][k-1][j] = e_info->x[0][j] - e_info->x[k][j];
+      e_info->sides[0][k][j] = e_info->x[k+1][j] - e_info->x[1][j];
+    }
+    e_info->vcount = k+2;
+  }
 
-    ee_id = get_next_head_edge(e_info->id);
-    found = 0;
-    while ( !equal_id(ee_id,e_info->id) )
-    { 
-      if ( (sqtor_marked_edge_attr>0) && *EINT(ee_id,sqtor_marked_edge_attr) )
-      { int i = e_info->vcount;           
-        e_info->v[i] = get_edge_tailv(ee_id);
-        e_info->marked[i] = *EINT(ee_id,sqtor_marked_edge_attr);      
-        e_info->x[i] = get_coord(e_info->v[i]);
-        if ( web.symmetry_flag )
-        { e_info->wraps[i] = get_edge_wrap(inverse_id(ee_id));
-          (*sym_wrap)(e_info->x[i],e_info->xx[i],e_info->wraps[i]);
-          e_info->x[i] = e_info->xx[i];
+  /* All marked edges at both ends, for sq_torsion, after the vertices for
+     other methods.  Each instance chooses among them with its own mask. */
+  if ( needs & NEED_MARKED_WINGS )
+  { int end;
+
+    e_info->marked[0] = (sqtor_marked_edge_attr >= 0) ? *EINT(e_info->id,sqtor_marked_edge_attr) : 0;
+    e_info->beside[0] = e_info->vcount;
+    for ( end = 0 ; end <= 1 ; end++ )
+    { edge_id start = end ? inverse_id(e_info->id) : e_info->id;
+      edge_id ee_id = start;
+
+      if ( sqtor_marked_edge_attr >= 0 )
+        while ( ee_id = get_next_tail_edge(ee_id), !equal_id(ee_id,start) )
+        { int mark = *EINT(ee_id,sqtor_marked_edge_attr);
+          if ( mark == 0 ) continue;
+          i = e_info->vcount;
+          if ( i >= MAXVCOUNT )
+          { sprintf(errmsg,"sq_torsion method: More than %d vertices around edge %s.\n",
+              MAXVCOUNT,ELNAME(e_info->id));
+            kb_error(5917,errmsg,RECOVERABLE);
+          }
+          e_info->v[i] = get_edge_headv(ee_id);
+          e_info->marked[i] = mark;
+          e_info->x[i] = get_coord(e_info->v[i]);
+          if ( web.symmetry_flag )
+          { e_info->wraps[i] = get_edge_wrap(ee_id);
+            if ( end )
+              e_info->wraps[i] = (*sym_compose)(e_info->wraps[1],e_info->wraps[i]);
+            (*sym_wrap)(e_info->x[i],e_info->xx[i],e_info->wraps[i]);
+            e_info->x[i] = e_info->xx[i];
+          }
+          for ( j = 0 ; j < SDIM ; j++ )  /* away from this edge */
+            e_info->sides[0][i][j] = e_info->x[i][j] - e_info->x[end][j];
+          e_info->vcount++;
         }
-        for ( j = 0 ; j < SDIM ; j++ )
-           e_info->sides[0][i][j] = e_info->x[i][j] - e_info->x[1][j];
-        e_info->vcount++;
-        found++;
-        if ( e_info->vcount >= MAXVCOUNT ) break;
-      }
-      ee_id = get_next_head_edge(ee_id);
-    };
-    if ( found != 1 )
-    { sprintf(errmsg,"sq_torsion method: Must be exactly two marked edges at vertex %s\n",
-        ELNAME(get_edge_tailv(e_info->id)));
-      kb_error(6590,errmsg,RECOVERABLE);
+      e_info->beside[end+1] = e_info->vcount;
     }
   } // end NEED_MARKED_WINGS
 
-  if ( needs & NEED_STRING_STAR )
-  { edge_id e_id1,e_id2 = e_info->id,e_id3;
-     /* careful of weird packaging */
-     e_info->vcount = 4;  /* need vertices of adjacent edges also */
-     e_id1 = inverse_id(get_next_tail_edge(e_id2));
-     e_id3 = inverse_id(get_next_head_edge(e_id2));
-     /* have to leave first two vertices in place for other methods */
-     e_info->v[2] = get_edge_tailv(e_id1);                                     
-     e_info->v[3] = get_edge_headv(e_id3);
-     for ( j = 0 ; j < 4  ; j++ ) e_info->x[j] = get_coord(e_info->v[j]);
-     for ( j = 0 ; j < SDIM ; j++ ) 
-     { 
-        e_info->sides[0][0][j] = e_info->x[1][j] - e_info->x[0][j];
-        e_info->sides[0][1][j] = e_info->x[0][j] - e_info->x[2][j];
-        e_info->sides[0][2][j] = e_info->x[3][j] - e_info->x[1][j];
-     }
-  }
   if ( needs & NEED_GAUSS )
   { int m;
     for ( m = 0 ; m < gauss1D_num ; m++ )

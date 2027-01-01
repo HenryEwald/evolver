@@ -54,6 +54,8 @@ struct qinfo {
     int marked[MAXVCOUNT]; /* for marked string curvature */
     int wings;   /* vertices: how many of the ordinary pair of neighbors exist */
     int opposed; /* vertices: whether the edges of this pair both start or both end here */
+    int star;     /* edges: NEED_STRING_STAR has the places 2+star and 3+star of v, 1+star and 2+star of sides */
+    int beside[3]; /* edges: marked neighbors at the tail have the places beside[0] to beside[1]-1, at the head beside[1] to beside[2]-1 */
     int reading; /* whether only this element is wanted, and not a sum */
     };
 

@@ -386,6 +386,8 @@ KINDS = {   # name: (film, datafile lines, loop edge, whether there is a Hessian
     'marked': (False, 'define edge attribute sqcurve_string_mark integer\nquantity qq energy method sqcurve_string_marked global', False, False),
     'curvatures': (False, 'define edge attribute sqcurve_string_mark integer\nquantity qq energy method sqcurve_string_marked global\n'
                    'quantity q3 energy method sqcurve3_string global\nquantity q1 energy method sqcurve_string global parameter_1 1.5', False, False),
+    'chains': (False, 'define edge attribute sq_torsion_mark integer\nquantity qq energy method sq_torsion global\n'
+               'quantity q3 energy method ddd_gamma_sq global modulus 1e-3\nquantity q1 energy method edge_length global', False, False),
     'area': (True, '', False, True),
     'film-integral': (True, 'quantity qq energy method facet_scalar_integral scalar_integrand x^2*y+sin(x+2*y)', False, True),
     'film-function': (True, 'method_instance mm method facet_area\nquantity qq energy function mm.value^2+sin(mm.value)', False, True),
@@ -411,6 +413,8 @@ def wrapped_model(e, g, kind, r):
     code = lambda: r.choice(g.codes[1:]) if g.code is None else g.code(r)
     uses = '' if 'global' in declaration or not declaration else ' tension 0 ' + ('mm' if 'function' in kind else 'qq')
     uses += ' sqcurve_string_mark 1' if kind in ('marked', 'curvatures') else ''
+    plain = kind == 'chains' and g.name == 'genus2'     # the code of a product of two of its elements may not exist
+    uses += ' sq_torsion_mark 1' if kind == 'chains' else ''
     codes = [w for w in (code() for _ in range(40)) if w]
     back = {}
     if film:
@@ -424,7 +428,7 @@ def wrapped_model(e, g, kind, r):
         points = [g.point(r) for _ in range(4 if film else 3)]
         pairs = [(0, 1), (1, 2), (2, 0), (0, 3), (1, 3), (2, 3)] if film else [(0, 1), (1, 2), (2, 0)]
         w = r.choice(codes)
-        wraps = [w, 0, back[w], 0, back[w], back[w]] if film else [w, code(), code()]
+        wraps = [w, 0, back[w], 0, back[w], back[w]] if film else [w, 0, 0] if plain else [w, code(), code()]
         if loop and far(g, points[0], w, points[0]):
             pairs, wraps = pairs + [(0, 0)], wraps + [w]
         corners = [g.image(w, p) if i in (1, 2) else p for i, p in enumerate(points)] if film and g.image else []
@@ -511,7 +515,7 @@ def force_cases():
         for kind, (film, _, _, _) in KINDS.items():
             if film and g.dim != 3 or kind in ('curvature', 'marked', 'curvatures') and g.dim > 3:
                 continue
-            modes = ['linear'] + ([] if kind in ('curvature', 'marked', 'curvatures', 'hinge') else ['quadratic', 'lagrange 3'])
+            modes = ['linear'] + ([] if kind in ('curvature', 'marked', 'curvatures', 'chains', 'hinge') else ['quadratic', 'lagrange 3'])
             for mode in modes:
                 for seed in range(3 if mode == 'linear' else 1):
                     yield forces, (g, kind, mode, seed)

@@ -4,6 +4,7 @@ py -3 scripts/curvature-check.py <evolver CLI>
 
 The surface is a small closed octahedron, alone and with a flat patch whose middle vertex comes first.
 Strings: every order and direction of the edges of an open, a closed and a periodic string, and straight and collapsed corners.
+Torsion and third derivative: an edge with its two neighbors, in every image of a torus, with masks and bad marks, and a helix.
 """
 from concurrent.futures import ThreadPoolExecutor
 import itertools
@@ -416,6 +417,179 @@ for dim in (1, 3, 4):
             f'dimension {dim} {len(options)}', bent(0, 1, 1, MARK + 'quantity sq energy method sqcurve2_string global', dim) if dim < 4 else
             bent(0, 1, 1, MARK + 'quantity sq energy method sqcurve2_string global', 3).replace('space_dimension 3', 'space_dimension 4'),
             [], ['ERROR 5915'], options)
+
+# Methods for an edge and its two neighbors (FIX-598 to 602, 605). The middle edge has all quantities. Every vertex is moved by 0 or 1
+# period in each direction, with the wraps that keep the curve. Energies and forces come from the unwrapped points.
+def thirds(*p):
+    """36 |third divided difference of the position over arc length|^2 times the middle length"""
+    at = [0.0]
+    for a, b in zip(p, p[1:]):
+        at.append(at[-1] + math.dist(a, b))
+    total = 0.0
+    for x in zip(*p):
+        row = list(x)
+        for n in (1, 2, 3):
+            row = [(row[i + 1] - row[i])/(at[i + n] - at[i]) for i in range(len(row) - 1)]
+        total += (6*row[0])**2
+    return total*math.dist(p[1], p[2])
+
+
+def twisted(*p):
+    a, b, c = ([y - x for x, y in zip(u, v)] for u, v in zip(p, p[1:]))
+    cross = lambda u, v: [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]]
+    m, n, long = cross(a, b), cross(b, c), math.hypot(*b)
+    return math.atan2(abs(sum(x*y for x, y in zip(a, n)))*long, abs(sum(x*y for x, y in zip(m, n))))**2/long
+
+
+TMARK = 'define edge attribute sq_torsion_mark integer\n'
+AROUND = {'tors': ('sq_torsion', (0, 1, 2, 3), twisted), 'one': ('sq_torsion parameter_2 1', (0, 1, 2, 3), twisted),
+          'two': ('sq_torsion parameter_2 2', (4, 1, 2, 5), twisted), 'ddd': ('ddd_gamma_sq', (0, 1, 2, 3), thirds),
+          'len': ('edge_length', (1, 2), math.dist)}
+CURVE = [(.3, .2, .1), (1.2, .5, .3), (1.6, 1.4, .2), (1.3, 1.9, 1.1), (1.1, -.4, -.2), (2.5, 1.5, .9)]
+JOINED = [(0, 1, 1), (1, 2, 3), (2, 3, 1), (4, 1, 2), (2, 5, 2)]   # the marks; the second curve is 5 2 3 6
+
+
+def around(name, points, moves, flips, quantities, near=1e-8, edges=JOINED):
+    def check():
+        text = f'torus\nstring\nperiods\n{PERIOD} 0 0\n0 {PERIOD} 0\n0 0 {PERIOD}\n' + TMARK
+        text += ''.join(f'quantity {q} energy method {AROUND[q][0]}\n' for q in quantities) + 'vertices\n'
+        text += ''.join(f"{i} {' '.join(repr(x - PERIOD*n) for x, n in zip(p, m))}\n" for i, (p, m) in enumerate(zip(points, moves), 1)) + 'edges\n'
+        for i, (a, b, mark) in enumerate(edges):
+            if flips[i]:
+                a, b = b, a
+            wrap = ' '.join('*+-'[n - m] for m, n in zip(moves[a], moves[b]))
+            text += f"{i + 1} {a + 1} {b + 1} {wrap} tension 0 sq_torsion_mark {mark} {' '.join(quantities) if i == 1 else ''}\n"
+        commands, wanted = [], []
+        for q in (None, *quantities):
+            if q:
+                commands += [f'{p}.modulus := {int(p == q)}' for p in quantities]
+            commands += ['recalc', 'printf "@v=%.15g\\n",total_energy', 'm 0; g',
+                         'foreach vertex vv do printf "@v=%.15g @v=%.15g @v=%.15g\\n",__force[1],__force[2],__force[3]']
+        def energy(p, used):
+            return sum(AROUND[q][2](*(p[i] for i in AROUND[q][1])) for q in used)
+        for used in (quantities, *([q] for q in quantities)):
+            wanted.append(energy(points, used))
+            for v, p in enumerate(points):
+                for k in range(3):
+                    at = [energy([*points[:v], tuple(x + n*1e-3*(i == k) for i, x in enumerate(p)), *points[v + 1:]], used) for n in (-2, -1, 1, 2)]
+                    wanted.append(-(at[0] - 8*at[1] + 8*at[2] - at[3])/12e-3)
+        code, out = run(name, text, commands)
+        v = values(out)
+        if code or 'ERROR' in out or len(v) != len(wanted):
+            return False, out[-700:]
+        bad = [(i, a, b) for i, (a, b) in enumerate(zip(v, wanted)) if not abs(a - b) <= near*max(1, *map(abs, wanted))]
+        return not bad, bad[:4]
+    return check
+
+
+SIMPLE = JOINED[:3]
+still = [(0, 0, 0)]*6
+for n, moves in enumerate([still, *([(i >> v & 1, j >> v & 1, k >> v & 1) for v in range(6)]
+                                    for i, j, k in ((2, 0, 0), (4, 0, 0), (6, 0, 0), (8, 0, 0), (1, 0, 0), (12, 2, 5), (37, 22, 49), (10, 53, 6), (3, 60, 41)))]):
+    for flips in itertools.product((0, 1), repeat=3):
+        label = f"edge {n} {''.join(map(str, flips))}"
+        cases[label + ' chain'] = around(label + ' chain', CURVE[:4], moves, flips, ['tors', 'one', 'ddd', 'len'], edges=SIMPLE)
+        cases[label + ' two curves'] = around(label + ' two', CURVE, moves, (*flips, *flips[:2]), ['one', 'two', 'len'])
+LEDGER = [(.7, .1, .1), (.9, .1, .1), (1.1, .1, .1), (1.3, .1, .1)]
+cases['edge straight, periodic'] = around('edge straight', LEDGER, [(0, 0, 0), (0, 0, 0), (1, 0, 0), (1, 0, 0)], (0, 0, 0), ['ddd', 'len'], edges=SIMPLE)
+
+
+def single(name, points, wanted, more='', marks=(1, 1, 1), head=TMARK, parameter=''):
+    """wanted(numbers): the value and the force of each vertex"""
+    def check():
+        text = 'string\nspace_dimension 3\n' + head + f'quantity qq energy method sq_torsion{parameter}\nvertices\n'
+        text += ''.join(f"{i} {' '.join(map(repr, p))}\n" for i, p in enumerate(points, 1)) + 'edges\n'
+        text += ''.join(f"{i} {i} {i + 1} tension 0 {f'sq_torsion_mark {m}' if 'edge' in head else ''} {'qq' if i == 2 else ''}\n" for i, m in enumerate(marks, 1)) + more
+        code, out = run(name, text, ['recalc', 'printf "@v=%.15g\\n",qq.value', 'm 0; g',
+                                     'foreach vertex vv do printf "@v=%.15g @v=%.15g @v=%.15g\\n",__force[1],__force[2],__force[3]'])
+        if isinstance(wanted, int):
+            return f'ERROR {wanted}' in out and 'Unrecoverable' not in out, out[-400:]
+        v = values(out)
+        return code == 0 and 'ERROR' not in out and len(v) == 13 and all(map(math.isfinite, v)) and wanted(v), (v, out[-300:] if not v else '')
+    return check
+
+
+SQUARE = [(0., 0., 0.), (1., 0., 0.), (1., 1., 0.), (1., 1., 1.)]    # FIX-601: a twist of a right angle
+right = math.pi**2/4
+# The end vertex 4 is pushed toward the plane of the first two edges, as for a twist just below a right angle.
+cases['torsion right angle'] = single('right', SQUARE, lambda v: abs(v[0] - right) < 1e-14 and abs(abs(v[10]) - math.pi) < 1e-12 and v[10] > 0
+                                      and all(abs(sum(v[1 + k::3])) < 1e-13 for k in range(3)))
+for t in (1e-3, 1e-7, -1e-7, -1e-3):
+    end = (1 - math.sin(t), 1., math.cos(t))
+    cases[f'torsion right angle {t}'] = single(f'right {t < 0} {abs(t)}', [*SQUARE[:3], end], lambda v, t=t: abs(v[0] - (math.pi/2 - abs(t))**2) < 1e-12
+                                               and abs(math.hypot(*v[10:]) - math.pi + 2*abs(t)) < 1e-10)
+for what, p in (('plane arc', [(0., 0., 0.), (1., 0., 0.), (2., 1., 0.), (2., 2., 0.)]), ('plane zigzag', [(0., 0., 0.), (1., 1., 0.), (2., 0., 0.), (3., 1., 0.)]),
+                ('straight', [(0., 0., 0.), (.1, .3, .7), (.2, .6, 1.4), (.3, .9, 2.1)]), ('half straight', [(0., 0., 0.), (.1, .3, .7), (.2, .6, 1.4), (1., 0., 0.)]),
+                ('no length', [(0., 0., 0.), (1., 0., 0.), (1., 0., 0.), (1., 1., 1.)])):
+    cases[f'torsion {what}'] = single(what, p, lambda v: all(abs(x) < 1e-13 for x in v))
+value = twisted(*CURVE[:4])
+equal = lambda v: abs(v[0] - value) < 1e-13
+zero = lambda v: not any(v)
+VMARK = 'define vertex attribute sq_torsion_mark integer\n'
+cases['torsion mark of vertices'] = single('mark vertex', CURVE[:4], 2184, head=VMARK)
+cases['torsion mark of facets'] = single('mark facet', CURVE[:4], 2184, head=VMARK.replace('vertex', 'facet'))
+cases['torsion mark missing'] = single('mark missing', CURVE[:4], 2184, head='')
+cases['torsion mark real'] = single('mark real', CURVE[:4], 5916, head=TMARK.replace('integer', 'real'))
+cases['torsion mark array'] = single('mark array', CURVE[:4], 5916, head=TMARK.replace('integer', 'integer[2]'), marks=('{1,1}',)*3)
+cases['torsion mask 2 of marks 3'] = single('mask 2', CURVE[:4], equal, marks=(3, 2, 6), parameter=' parameter_2 2')
+cases['torsion mask 0'] = single('mask 0', CURVE[:4], equal, marks=(4, 2, 1), parameter=' parameter_2 0')
+cases['torsion other mark'] = single('other mark', CURVE[:4], zero, marks=(1, 2, 1), parameter=' parameter_2 1')
+cases['torsion no mark'] = single('no mark', CURVE[:4], zero, marks=(1, 0, 1))
+cases['torsion neighbor without mark'] = single('bare tail', CURVE[:4], 6589, marks=(2, 1, 1), parameter=' parameter_2 1')
+cases['torsion second neighbor without mark'] = single('bare head', CURVE[:4], 6590, marks=(1, 1, 0))
+
+
+def helix(rise):
+    """The sum over the edges of an inscribed polygon tends to torsion^2 times length, with an error of second order."""
+    def check():
+        errors, exact = [], (rise/(1 + rise*rise))**2
+        for n in (40, 80, 160):
+            h = 2*math.pi/n
+            text = 'string\nspace_dimension 3\n' + TMARK + 'quantity qq energy method sq_torsion\nvertices\n'
+            text += ''.join(f'{i} {math.cos(i*h)!r} {math.sin(i*h)!r} {rise*i*h!r}\n' for i in range(1, n + 4)) + 'edges\n'
+            text += ''.join(f"{i} {i} {i + 1} tension 0 sq_torsion_mark 1 {'qq' if 1 < i < n + 2 else ''}\n" for i in range(1, n + 3))
+            code, out = run(f'helix {rise} {n}', text, ['printf "@v=%.15g\\n",qq.value'])
+            errors.append((values(out) or [9e9])[0]/(exact*2*math.pi*math.sqrt(1 + rise*rise)) - 1)
+        return abs(errors[2]) < 2e-3 and all(3.9 < a/b < 4.1 for a, b in zip(errors, errors[1:])), errors
+    return check
+
+
+for rise in (.3, 1, -2):
+    cases[f'torsion helix {rise}'] = helix(rise)
+cases['example of sq_torsion'] = text_case('loads sq_torsion', bent(1, 1, 2, MARK + manual_example('sq_torsion'), dim=3), ['recalc', 'print "end"'], ['end'])
+cases['example of ddd_gamma_sq'] = text_case('loads ddd', bent(1, 1, 2, MARK + manual_example('ddd_gamma_sq'), dim=3), ['recalc', 'print "end"'], ['end'])
+
+
+def shared_gravity():
+    """string_gravity of an edge is the same with and without a method that adds neighbors (FIX-598)"""
+    out = []
+    for extra in ('', 'ddd'):
+        text = 'string\nspace_dimension 2\ngravity_constant 1\nquantity gg info_only method string_gravity\nquantity ddd info_only method ddd_gamma_sq\nvertices\n'
+        text += '1 0 1\n2 1 2\n3 2 1.5\n4 3 3\nedges\n' + ''.join(f"{i} {i} {i % 4 + 1} tension 0 {'gg ' + extra if i == 2 else ''}\n" for i in (1, 2, 3, 4))
+        text += 'faces\n1 1 2 3 4\nbodies\n1 1 density 1\n'
+        out.append(run('gravity ' + extra, text, ['recalc', 'printf "@v=%.15g\\n",gg.value']))
+    a, b = (values(o) for _, o in out)
+    return len(a) == 1 and a == b and a[0] != 0, out
+cases['string_gravity with ddd_gamma_sq'] = shared_gravity
+
+
+def shared_film():
+    """Edges of a film: methods for the wings, the string and the length have their values alone and together"""
+    names, out = ('dihedral_hooke', 'ddd_gamma_sq', 'edge_length'), []
+    for used in (*((n,) for n in names), names):
+        text = model(''.join(f'quantity q{names.index(n)} energy method {n} global\n' for n in used))
+        commands = ['set facet tension 0', 'recalc', *(f'printf "@v=%.15g\\n",q{names.index(n)}.value' for n in used), 'm 0; g',
+                    'foreach vertex vv do printf "@v=%.15g @v=%.15g @v=%.15g\\n",__force[1],__force[2],__force[3]']
+        out.append(values(run('film ' + ' '.join(used), text, commands)[1]))
+    alone, both = out[:3], out[3]
+    if [len(v) for v in out] != [19]*3 + [21] or not all(any(v[1:]) for v in alone):
+        return False, [len(v) for v in out]
+    wanted = [v[0] for v in alone] + [sum(x) for x in zip(*(v[1:] for v in alone))]
+    worst = max(abs(a - b) for a, b in zip(both, wanted))
+    return worst < 1e-11*max(map(abs, wanted)), worst
+
+
+cases['film edges, three methods'] = shared_film
 
 with ThreadPoolExecutor(12) as pool:
     results = {n: pool.submit(c) for n, c in cases.items()}

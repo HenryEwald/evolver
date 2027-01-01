@@ -399,25 +399,25 @@ sq_torsion method
 
 Integral of squared torsion for curves.
 
+The torsion is approximated by looking at triples of adjacent edges.  If
+A,B,C are the edge vectors, the osculating plane twists about B, from the
+plane of A and B to the plane of B and C.  The angle T between these planes
+is from 0 to a right angle, so a plane curve has T = 0 also where its
+curvature changes sign.  The torsion is T/|B|, and the integral of its
+square is
+   T^2/|B|
 
-The torsion is approximated by looking at triples of adjacent
-edges; if A,B,C are the edge vectors, then the sin of the angle the
-osculating plane twists by (from AxB to BxC) is
-       [A,B,C] |B|
-  S =  -----------
-       |AxB| |BxC|
-(This is analogous to t = [T,T',T'']/k^2.)  Then the torsion is
+With P and Q the unit vectors along the parts of A and C normal to B,
+   T = atan2(|Q - (P.Q)P|, |P.Q|)
+which is good for small angles, near a right angle, and in any dimension.
+At a right angle T has a maximum with a corner.  There the gradient is that
+of the side with P.Q > 0, so the force makes the twist smaller.
 
-   T = arcsin(S)/|B|
-   
-and the integral of the square of the torsion is
-   T^2 |B| = arcsin(S)^2/|B|
-
-This function assumes the edges in each component are consistently oriented.
+An edge in line with B has no plane with it, and T is then 0.
 
 Since this method is meant to be used on boundary wires of surfaces, it
 uses a "sq_torsion_mark" attribute on edges to tell which edges are to be
-included.
+included.  Other edges have the value 0.
 
 */
 
@@ -433,125 +433,112 @@ void sq_torsion_init(
   int mode,
   struct method_instance *mi
 )
-{ int eltype;
+{ struct extra *ex;
 
   if ( web.modeltype != LINEAR )
     kb_error(2865,"Method sq_torsion only for LINEAR model.\n",
        RECOVERABLE);
 
-  sqtor_marked_edge_attr = find_extra("sq_torsion_mark",&eltype);
-
-  if ( sqtor_marked_edge_attr <= 0 )
+  sqtor_marked_edge_attr = find_attribute(EDGE,"sq_torsion_mark");
+  if ( sqtor_marked_edge_attr < 0 )
       kb_error(2184,"The sq_torsion_mark edge attribute is missing; needed for the sq_torsion method.\n",
         RECOVERABLE);
+  ex = EXTRAS(EDGE) + sqtor_marked_edge_attr;
+  if ( (ex->type != INTEGER_TYPE) || (ex->array_spec.dim > 0) )
+  { sqtor_marked_edge_attr = -1;
+    kb_error(5916,"The edge attribute sq_torsion_mark must be one integer.\n",
+        RECOVERABLE);
+  }
 
 } // end sq_torsion_init()
 
+/************************************************************************
+*
+*  function: torsion_neighbor()
+*
+*  purpose: The place of the one marked neighbor of an edge at one end
+*           (0 for the tail, 1 for the head) that the mask takes.
+*/
+static int torsion_neighbor(
+  struct qinfo *e_info,
+  int end,
+  int mask
+)
+{ int k,found = 0,count = 0;
+
+  for ( k = e_info->beside[end] ; k < e_info->beside[end+1] ; k++ )
+    if ( e_info->marked[k] & mask )
+    { found = k; count++; }
+  if ( count != 1 )
+  { sprintf(errmsg,"sq_torsion method: Must be exactly two marked edges at vertex %s\n",
+      ELNAME(e_info->v[end]));
+    kb_error(end ? 6590 : 6589,errmsg,RECOVERABLE);
+  }
+  return found;
+} // end torsion_neighbor()
+
 REAL sq_torsion_all(
       struct qinfo *e_info,
-      int mode /* METHOD_VALUE, METHOD_GRADIENT, or METHOD_HESSIAN */
+      int mode /* METHOD_VALUE or METHOD_GRADIENT */
       )
 {
-  REAL *a = NULL,*b = NULL,*c = NULL;
-  REAL AxB[MAXCOORD], BxC[MAXCOORD], AxC[MAXCOORD],ABC,bb,ab,bc;
-  REAL dbb[4][3],dab_da[3],dab_db[3],dbc_db[3],dbc_dc[3],dABC[4][3],dab[4][3],dbc[4][3];
-  REAL dangle[4][3],denergy[4][3];
-  REAL angle,energy;
   struct method_instance *mi = METH_INSTANCE(e_info->method);
-  int i,j,k,k1=0,k2=0;
-  
-  // find the marked edges
-  b = e_info->sides[0][0];
-  for ( k = 1 ; k < e_info->vcount ; k++ )
-  { if ( e_info->marked[k] )
-    { if ( a == NULL ) 
-      { a = e_info->sides[0][k]; k1 = k; }  // note: negative orientation
-	  else if ( c == NULL )
-	  { c = e_info->sides[0][k]; k2 = k; }
-	  else 
-	  { 
-	    sprintf(errmsg,"More than 2 marked edges at vertex %s\n",ELNAME(e_info->id));
-		kb_error(2666,errmsg,RECOVERABLE);
-	  }
-    }
+  int mask = (int)(mi->parameter_2);
+  REAL *b = e_info->sides[0][0];
+  REAL normal[2][MAXCOORD]; /* unit vectors P and Q, normal to the edge */
+  REAL size[2];             /* lengths before */
+  REAL along[2];            /* parts of the neighbors along b, as multiples of b */
+  REAL w[MAXCOORD];         /* Q - (P.Q)P */
+  REAL bb,length,c,s,angle,energy,ratio,sign;
+  int place[2];
+  int i,k;
+
+  if ( mask == 0 ) mask = ~0;
+  if ( !(e_info->marked[0] & mask) ) return 0.0;
+  place[0] = torsion_neighbor(e_info,0,mask);
+  place[1] = torsion_neighbor(e_info,1,mask);
+
+  bb = SDIM_dot(b,b);
+  if ( bb == 0.0 ) return 0.0;
+  length = sqrt(bb);
+  for ( k = 0 ; k < 2 ; k++ )
+  { REAL *side = e_info->sides[0][place[k]];
+    REAL ss = SDIM_dot(side,side);
+
+    along[k] = SDIM_dot(side,b)/bb;
+    for ( i = 0 ; i < SDIM ; i++ )
+      normal[k][i] = side[i] - along[k]*b[i];
+    size[k] = sqrt(SDIM_dot(normal[k],normal[k]));
+    if ( size[k] <= 1e-14*sqrt(ss) ) return 0.0;  /* in line, but for rounding */
+    /* the side at the tail points backward */
+    for ( i = 0 ; i < SDIM ; i++ )
+      normal[k][i] /= k ? size[k] : -size[k];
   }
 
-  if ( k2 == 0 ) return 0.0;
-
-  AxB[0] = -(a[1]*b[2] - a[2]*b[1]);
-  AxB[1] = -(a[2]*b[0] - a[0]*b[2]);
-  AxB[2] = -(a[0]*b[1] - a[1]*b[0]);
-
-  BxC[0] = b[1]*c[2] - b[2]*c[1];
-  BxC[1] = b[2]*c[0] - b[0]*c[2];
-  BxC[2] = b[0]*c[1] - b[1]*c[0];
-
-  AxC[0] = -(a[1]*c[2] - a[2]*c[1]);
-  AxC[1] = -(a[2]*c[0] - a[0]*c[2]);
-  AxC[2] = -(a[0]*c[1] - a[1]*c[0]);
-
-  ABC = AxB[0]*c[0] + AxB[1]*c[1] + AxB[2]*c[2];
-
-  bb = b[0]*b[0]+b[1]*b[1]+b[2]*b[2];
-  ab = AxB[0]*AxB[0]+AxB[1]*AxB[1]+AxB[2]*AxB[2];
-  bc = BxC[0]*BxC[0]+BxC[1]*BxC[1]+BxC[2]*BxC[2];
-  angle = asin(ABC*sqrt(bb)/sqrt(ab)/sqrt(bc));
-  energy = angle*angle/sqrt(bb);
-
+  c = SDIM_dot(normal[0],normal[1]);
+  for ( i = 0 ; i < SDIM ; i++ )
+    w[i] = normal[1][i] - c*normal[0][i];
+  s = sqrt(SDIM_dot(w,w));
+  angle = atan2(s,fabs(c));
+  energy = angle*angle/length;
   if ( mode == METHOD_VALUE ) 
-      return energy;
+    return energy;
 
-    
-  // Now the gradient
- 
-  dab_da[0] = -(2*b[1]*(-a[1]*b[0]+a[0]*b[1])-2*b[2]*(a[2]*b[0]-a[0]*b[2]));
-  dab_da[1] = -(-2*b[0]*(-a[1]*b[0]+a[0]*b[1])+2*b[2]*(-a[2]*b[1]+a[1]*b[2]));
-  dab_da[2] = -(2*b[0]*(a[2]*b[0]-a[0]*b[2])-2*b[1]*(-a[2]*b[1]+a[1]*b[2]));
-  dab_db[0] = -2*a[1]*(-a[1]*b[0]+a[0]*b[1])+2*a[2]*(a[2]*b[0]-a[0]*b[2]);
-  dab_db[1] = 2*a[0]*(-a[1]*b[0]+a[0]*b[1])-2*a[2]*(-a[2]*b[1]+a[1]*b[2]);
-  dab_db[2] = -2*a[0]*(a[2]*b[0]-a[0]*b[2])+2*a[1]*(-a[2]*b[1]+a[1]*b[2]);
-  dbc_db[0] = 2*c[1]*(-b[1]*c[0]+b[0]*c[1])-2*c[2]*(b[2]*c[0]-b[0]*c[2]);
-  dbc_db[1] = -2*c[0]*(-b[1]*c[0]+b[0]*c[1])+2*c[2]*(-b[2]*c[1]+b[1]*c[2]);
-  dbc_db[2] = 2*c[0]*(b[2]*c[0]-b[0]*c[2])-2*c[1]*(-b[2]*c[1]+b[1]*c[2]);
-  dbc_dc[0] = -2*b[1]*(-b[1]*c[0]+b[0]*c[1])+2*b[2]*(b[2]*c[0]-b[0]*c[2]);
-  dbc_dc[1] = 2*b[0]*(-b[1]*c[0]+b[0]*c[1])-2*b[2]*(-b[2]*c[1]+b[1]*c[2]);
-  dbc_dc[2] = -2*b[0]*(b[2]*c[0]-b[0]*c[2])+2*b[1]*(-b[2]*c[1]+b[1]*c[2]);
-
+  /* Now the gradient.  The angle from P to Q grows when P moves along -w
+     and Q moves along c*w - s*s*P. */
+  ratio = (s > 0.0) ? angle/s : 0.0;
+  sign = (c < 0.0) ? -1.0 : 1.0;
   for ( i = 0 ; i < SDIM ; i++ )
-  { dbb[0][i] = -2*b[i];
-    dbb[1][i] =  2*b[i];
-    dbb[2][i] = 0;
-    dbb[3][i] = 0;
-    dab[0][i] = dab_da[i] - dab_db[i];
-    dab[1][i] = dab_db[i];
-    dab[2][i] = -dab_da[i];
-    dab[3][i] = 0.0;
-    dbc[0][i] = -dbc_db[i];
-    dbc[1][i] = dbc_db[i] - dbc_dc[i];
-    dbc[2][i] = 0.0;
-    dbc[3][i] = dbc_dc[i];
+  { REAL tail,head,mid;
+
+    tail = 2*sign*ratio*w[i]/size[0]/length;  /* for the side as stored, backward */
+    head = 2*sign*ratio*(c*w[i] - s*s*normal[0][i])/size[1]/length;
+    mid = -along[0]*tail - along[1]*head - energy*b[i]/bb;
+    e_info->grad[place[0]][i] += tail;
+    e_info->grad[0][i] -= tail + mid;
+    e_info->grad[1][i] += mid - head;
+    e_info->grad[place[1]][i] += head;
   }
-
-
-  for ( i = 0 ; i < SDIM ; i++ )
-  { dABC[0][i] = AxC[i]+BxC[i];
-    dABC[1][i] = -AxC[i]-AxB[i];
-    dABC[2][i] = -BxC[i];
-    dABC[3][i] = AxB[i];
-  }
-
-  for ( j = 0 ; j < 4 ; j++ )
-   for ( i = 0 ; i < SDIM ; i++ )
-    dangle[j][i] = 1/sqrt(1.0 - ABC*ABC*bb/ab/bc)*(dABC[j][i]*sqrt(bb)/sqrt(ab)/sqrt(bc)
-       + ABC*0.5/sqrt(bb)*dbb[j][i]/sqrt(ab)/sqrt(bc)
-       + ABC*sqrt(bb)*(-0.5)/ab/sqrt(ab)*dab[j][i]/sqrt(bc)
-       + ABC*sqrt(bb)/sqrt(ab)*(-0.5)/bc/sqrt(bc)*dbc[j][i]);
-
-  for ( j = 0 ; j < 4 ; j++ )
-   for ( i = 0 ; i < SDIM ; i++ )
-   { denergy[j][i] = 2*angle*dangle[j][i]/sqrt(bb) - 0.5*angle*angle/bb/sqrt(bb)*dbb[j][i];
-     e_info->grad[j][i] += denergy[j][i];
-   }
 
   return energy;
 } // end sq_torsion_all()

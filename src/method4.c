@@ -184,7 +184,7 @@ REAL string_gravity_all(
   c *= gdensity;
 
   jac = -e_info->sides[0][0][0];
-  for ( i = 0 ; i < e_info->vcount ; i++ )
+  for ( i = 0 ; i < 2 ; i++ )  /* vcount includes neighbors for other methods */
     for ( j = 0 ; j <= i ; j++ )
       sum += e_info->x[i][1]*e_info->x[j][1];
   if ( mode == METHOD_VALUE ) return jac*sum*c;
@@ -466,9 +466,9 @@ REAL ddd_gamma_sq_energy(struct qinfo *e_info)
   REAL dddgamma[MAXCOORD];
   int i;
 
-  side1 = e_info->sides[0][1];
+  side1 = e_info->sides[0][1+e_info->star];
   side2 = e_info->sides[0][0];
-  side3 = e_info->sides[0][2];
+  side3 = e_info->sides[0][2+e_info->star];
   s1 = sqrt(SDIM_dot(side1,side1));
   s2 = sqrt(SDIM_dot(side2,side2));
   s3 = sqrt(SDIM_dot(side3,side3));
@@ -487,9 +487,9 @@ REAL ddd_gamma_sq_gradient(struct qinfo *e_info)
   REAL energy;
   int i,j,k;
 
-  side1 = e_info->sides[0][1];
+  side1 = e_info->sides[0][1+e_info->star];
   side2 = e_info->sides[0][0];
-  side3 = e_info->sides[0][2];
+  side3 = e_info->sides[0][2+e_info->star];
   s1 = sqrt(SDIM_dot(side1,side1));
   s2 = sqrt(SDIM_dot(side2,side2));
   s3 = sqrt(SDIM_dot(side3,side3));
@@ -544,7 +544,7 @@ REAL ddd_gamma_sq_gradient(struct qinfo *e_info)
      { REAL g;
         for ( i = 0, g = 0.0 ; i < SDIM ; i++ )
           g += 2*dddgamma[i]*Ddddgamma[k][i][j];
-        e_info->grad[k][j] = 36*g*s2;
+        e_info->grad[k < 2 ? k : k+e_info->star][j] = 36*g*s2;
      }
   }
   for ( j = 0 ; j < SDIM ; j++ )

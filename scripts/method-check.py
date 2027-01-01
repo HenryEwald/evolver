@@ -945,14 +945,14 @@ MODELS += [metric(*case, mode) for mode in MODES for case in (
 
 # A model that sets much of the state, loaded before a dump of another model.
 # Group 19: string curvature. Every method of a vertex gets the same list of neighbors. The last model has four edges at one vertex.
-MARK = 'define edge attribute sqcurve_string_mark integer\n'
+MARK = 'define edge attribute sqcurve_string_mark integer\ndefine edge attribute sq_torsion_mark integer\n'
 CHAINS = {'path': (TET_V, [(1, 2), (2, 3), (3, 4)]), 'path-back': (TET_V, [(4, 3), (3, 2), (2, 1)]), 'path-mixed': (TET_V, [(2, 3), (4, 3), (1, 2)]),
           'loop': (TET_V, [(3, 4), (1, 2), (4, 1), (2, 3)]), 'cross': ([*TET_V, (-0.8, 0.1, 0.5)], [(1, 2), (3, 1), (1, 4), (1, 5)])}
 
 
 def chain(name, shape, decl, fix, marks='1111', dim=3, tags='', **more):
     points, edges = CHAINS[shape]
-    return Model(f'string-{name}-{shape}', Geometry([p[:dim] for p in points], edges=edges, edge_text=[f'tension 0 sqcurve_string_mark {m}{tags}' for m in marks[:len(edges)]]),
+    return Model(f'string-{name}-{shape}', Geometry([p[:dim] for p in points], edges=edges, edge_text=[f'tension 0 sqcurve_string_mark {m} sq_torsion_mark {m}{tags}' for m in marks[:len(edges)]]),
                  decl, 19, fix=fix, head='string\n' + MARK, **more)
 
 
@@ -967,6 +967,14 @@ MODELS += [m for shape in CHAINS for m in (
           'quantity fq energy function ai.value*mi.value + sin(mi.value)', 592, marks='1221' if shape == 'cross' else '1111', skip=('modulus',)))]  # a modulus does not act as a factor here
 MODELS += [chain('plane', shape, 'quantity sq energy method sqcurve2_string global\nquantity aq energy method sqcurve_string global', 590, dim=2,
                  skip=('hessian',), power=-1, axis=None) for shape in ('path', 'path-back', 'path-mixed', 'loop')]
+
+# An edge with its two neighbors. The loop is closed, so that every edge has both.
+MODELS += [chain(name, 'loop', decl, fix, marks='3333', skip=('hessian', *skip), **more) for name, decl, fix, skip, more in (
+    ('torsion', 'quantity tq energy method sq_torsion global', 601, (), {'power': -1}),
+    ('torsion-mask', 'quantity tq energy method sq_torsion global parameter_2 1\nquantity uq energy method sq_torsion global parameter_2 2', 605, (), {'power': -1}),
+    ('third', 'quantity dq energy method ddd_gamma_sq global', 598, (), {'power': -3}),
+    ('chains', 'quantity tq energy method sq_torsion global\nquantity dq energy method ddd_gamma_sq global\nquantity aq energy method sqcurve_string global', 598, (), {}),
+    ('chains-function', 'method_instance ti method sq_torsion global\nmethod_instance di method ddd_gamma_sq global\nquantity fq energy function ti.value*di.value + sin(ti.value)', 598, ('modulus',), {}))]
 
 
 OTHER = ('space_dimension 3\ngravity_constant 5\nparameter knot_power = 3\n'

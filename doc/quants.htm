@@ -385,6 +385,7 @@ somewhat by nature.
 <li><a href="#sin_knot_energy">sin_knot_energy</a>
 <li><a href="#curvature_binormal">curvature_binormal</a>
 <li><a href="#ddd_gamma_sq">ddd_gamma_sq</a>
+<li><a href="#sq_torsion">sq_torsion</a>
 <li><a href="#edge_min_knot_energy">edge_min_knot_energy</a>
 <li><a href="#true_average_crossings">true_average_crossings</a>
 <li><a href="#true_writhe">true_writhe</a>
@@ -2342,16 +2343,59 @@ quantity curbi energy method curvature_binormal global
 
 <hr><h3> <a name="ddd_gamma_sq">ddd_gamma_sq</a></h3>
 <a href="#quantity top">Named method.</a>
-Description:  Third derivative of curve position as 
-function of arclength, squared.
-Element: vertex.
+Description:  Integral of the squared third derivative of curve position as
+function of arclength.  The value for an edge uses four points: its two
+vertices and the other vertices of the two adjacent edges.  With
+s the arclength along these three edges and D the third divided difference
+of the positions over s, the third derivative is 6*D, and
+value = 36*|D|<sup>2</sup>*(length of the middle edge).
+Apply it to edges that have one neighbor at each end.  <tt>global</tt> is for
+closed curves; on an open curve, apply it to the interior edges only.
+In a torus or other symmetry group the edges may have wraps.
+Element: edge.
 Parameters: none.
 Models: string, linear.
-Ambient dimension: 3. 
+Ambient dimension: any. 
 Hessian: no.
 Example datafile declaration:
 <pre>
-quantity ddd energy method ddd_gamma_sq global
+quantity ddd energy method ddd_gamma_sq
+</pre>
+Then put <tt>ddd</tt> on the line of each interior edge:
+<pre>
+edges
+1  1 2
+2  2 3  ddd
+3  3 4
+</pre>
+
+
+<hr><h3> <a name="sq_torsion">sq_torsion</a></h3>
+<a name="sq_torsion_mark"></a>
+<a href="#quantity top">Named method.</a>
+Description:  Integral of squared torsion of a curve, which may be part of
+a surface.  The curve is marked by an integer edge attribute named
+<tt>sq_torsion_mark</tt> with a nonzero value on its edges.  The value for a
+marked edge of length L uses the marked edges next to it: if T is the angle
+between the plane of the edge with the one before and the plane
+with the one after, then value = T<sup>2</sup>/L.  T is from 0 to a right
+angle, so a plane curve has value 0, also where it bends the other way.
+T is 0 if an adjacent edge is in line with the middle one.  At exactly a right
+angle, the force is that for a slightly smaller twist.
+There must be exactly one other marked edge at each end of the edge,
+so leave out the end edges of an open curve.  Edges without the mark have value 0.
+If parameter_2 is present and not 0, it is a bit mask: only edges whose mark has one
+of its bits are used.  So two curves with the marks 1 and 2 may
+meet, and an edge with mark 3 is in both.
+Element: edge.
+Parameters: parameter_2.
+Models: linear.
+Ambient dimension: any. 
+Hessian: no.
+Example datafile declaration:
+<pre>
+define edge attribute sq_torsion_mark integer
+quantity sqtor energy method sq_torsion parameter_2 1
 </pre>
 
 

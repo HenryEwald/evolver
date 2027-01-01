@@ -139,6 +139,26 @@ def sample(name):
 
 # ---- method instances and quantities -----------------------------------------
 # Every field that read_instance_attr() and read_named_quantity() accept.
+TORSION = '''string
+space_dimension 3
+define edge attribute sq_torsion_mark integer
+method_instance inst method sq_torsion parameter_2 2 modulus 2
+quantity named info_only method inst
+quantity inline info_only method sq_torsion parameter_2 1
+vertices
+1 0.3 0.2 0.1
+2 1.2 0.5 0.3
+3 1.6 1.4 0.2
+4 1.3 1.9 1.1
+5 1.1 -0.4 -0.2
+6 2.5 1.5 0.9
+edges
+1 1 2 sq_torsion_mark 1
+2 2 3 sq_torsion_mark 3 named inline
+3 3 4 sq_torsion_mark 1
+4 5 2 sq_torsion_mark 2
+5 3 6 sq_torsion_mark 2
+'''
 MARKED = '''string
 space_dimension 3
 define edge attribute sqcurve_string_mark integer
@@ -272,6 +292,8 @@ METHODS = [
       'QUANTITY inline INFO_ONLY method sqcurve_string_marked ignore_constraints ignore_fixed parameter_2 1 ',
       'QUANTITY plain INFO_ONLY method sqcurve_string_marked QUANTITY zero',
       'QUANTITY zero INFO_ONLY method sqcurve_string_marked parameter_2 0 ']),
+    ('FIX-605 torsion mask', TORSION, 'named inline',
+     ['METHOD_INSTANCE inst METHOD sq_torsion modulus 2 parameter_2 2 ', 'QUANTITY inline INFO_ONLY method sq_torsion parameter_2 1 '], [('named', 'inline')]),
     ('FIX-604 calculate_in_3d', STAR4, 'in3 named in4 en',
      ['QUANTITY in3 INFO_ONLY method star_sq_mean_curvature calculate_in_3d ',
       'METHOD_INSTANCE inst METHOD star_sq_mean_curvature calculate_in_3d modulus 3 ',
