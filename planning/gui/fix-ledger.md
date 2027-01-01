@@ -10018,3 +10018,19 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2027-01-01 (open issues relay, task 48)
 - Triage: cause not known. The checks with the YACC trace on stderr come just before; the route does not log which setting differs.
 - Status: Reported
+
+### FIX-749: route `early-fixes` fails 14 checks on the Browser check boxes and icons
+
+- Date: 2027-01-01
+- Build: the final build of the open issues relay and build-baseline (ae5874ac)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: route `early-fixes`, alone, on a separate Windows desktop (`on-desktop.ps1`), new and baseline build.
+- Observed: 53 of 67 pass on both. In dark and light theme a checked and an unchecked Browser box do not differ from the panel as expected, and the Tank and Gas icons have contrast 1.0.
+- Expected: 67 of 67.
+- Evidence: gui/verify_earlyfixes.cpp; [summary](validation/open-issues/summary.md)
+- Workaround: none needed for use that was checked.
+- Session: Claude Code, 2027-01-01 (open issues relay, task 48)
+- Triage: not looked at; it may be a defect of the drawing or of the check
+- Status: Reported
