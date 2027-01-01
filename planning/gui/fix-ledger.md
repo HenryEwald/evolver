@@ -6429,7 +6429,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Expected: E* within 1e-9 of `validation/tutorial-coach/p5-reference.txt`, or a reference regenerated for the current solver (cause not examined)
 - Workaround: none
 - Seen again: 2026-12-30, Learn Task 70, same check.
-- Status: open
+- Status: Verified | (c4f1a4e1, [checks](validation/open-issues/design/checks.txt))
 
 ### FIX-476: tutorial-se-fit: the limit study family brackets all four rows
 
@@ -9083,7 +9083,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none
 - Session: Claude Code, 2026-12-30 (Learn Task 70)
 - Triage: earlier full runs were cut off in this group, so it is not known when it began. The engine speed work of 2026-12-27 was not tested as a cause.
-- Status: Reproduced
+- Status: Verified | (c4f1a4e1, [checks](validation/open-issues/design/checks.txt))
 
 ### FIX-632: A linear edge interpolates vertex attributes from the opposite end
 

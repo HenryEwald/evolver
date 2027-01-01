@@ -71,3 +71,51 @@ Not covered: a contact line that meets a corner only during the solve (FIX-741).
 FIX-740: '{ m } 4' on fe/cube.fe: exit 139 with this build, exit 0 with the baseline. Also with other commands in the braces.
 FIX-741: drop at volume 0.04, p 5.5466 (sphere on one wall 5.530); 0.15: 2.435, two edges cut across the corner; 0.3: 1.407, then
 -0.669, -0.731, 0.0009 after more rounds (drop in the corner 1.527). solve_status 2 from 0.15 on.
+
+Task 37: FIX-475 and FIX-631. Code at c4f1a4e1 (only routes), 2027-01-01. Neither is caused by the engine.
+
+Engines, CLI, -p1: old = d6a13771, before the speed work (git archive, own build); base = a7969dc5; new = dc6b1c49.
+
+FIX-475 tutorial-p5. The reference is where fluid_solve stops, and that place depends on rounding.
+  E* after fluid_solve: old 0.2935424849, base and new 0.2935425047, reference 0.2935424927 (an earlier build).
+  The old engine misses the limit of 1e-9 too. Old and base first differ in the 15th digit, in the second step of the ramp.
+  V* changed by 1e-14 to 5e-14 (exact effect below 1e-13): old 0.2935425063 to 0.2935425271 (3 runs), new
+  0.2935425041 to 0.2935425331 (5 runs). So the scatter is 3e-8, 30 times the old limit.
+  The certificate loop ends after 1 step; its tolerance is 1e-8 per step, not a distance to the minimum.
+  Minimum on the final mesh, solve repeated 12 times (status 0 each time):
+    from the end of new  0.2935394970 0.2935385595 0.2935383138 0.2935383137 ... 0.2935383131
+    from the end of old  0.2935392847 0.2935384876 0.2935383606 0.2935383507 ... 0.2935383481
+  The last steps change 1e-10 (the slides of vertices along the film). Minimum 0.2935383, 4.2e-6 below the reference.
+  Neither the solver nor the reference is wrong; the limit of 1e-9 was. The reference stays. The route now compares
+  to 1e-7 and checks that E* is above the minimum by at most 1e-5. p5-reference.txt says so.
+  Route tutorial-p5 on its own desktop: 61/61.
+
+FIX-631 circle-20-add1. Cause: the mesh of the gradient schedule, in every engine.
+  Exact energy -0.7840319976. The contact vertices start 0.0654 apart. Nothing holds them along the contact line, and
+  the conjugate gradient stages drive them together. Shortest edge after each stage of 300 steps:
+  6e-5, 9e-6, 2e-5, 4e-5, 2e-5 (longest contact edge 0.05 to 0.11). After weeding it is 1.5e-4, and 701 of 75117 facets
+  are slivers (base). These hold the step scale near 0.002, so the smooth modes of the film hardly move:
+  100 steps move the vertices 6.6e-4 along the normals and 2.1e-4 along the film.
+  Control: the same film with the evenly refined mesh of the Newton schedule (shortest edge 1.3e-3) takes the same
+  gradient steps at scale 0.030.
+    gradient schedule (datafile of the baseline route)   energy before the loop   at the end of the loop
+      old    -0.7836730176   1.9e-9 per step after 300 steps (stopped, 5 times slower). Its mesh in the new engine:
+             -0.7836763295 after 3165 steps, change below 1e-10
+      base   -0.7836659211   -0.7836712441 after 4000 steps, still 4.6e-10 per step: the reported failure
+      new    -0.7836705013   -0.7836739257 after 3171 steps, change below 1e-10
+    All end about 1.5e-4 above the result of the Newton schedule.
+    The tolerance (1e-10 per step) is met by chance or not at all, and it does not show that the minimum is near:
+    solve on the same mesh goes on to -0.7837195 (new), with 143 steps.
+    Newton schedule (solve at each level), same model    -0.7838421599, solve_status 0, 1.2 min with 4 threads
+    the route's run                                      -0.7838244960, solve_status 0, no edge below 1.2e-3
+  Fix: the circular cases of the route use the Newton schedule, as new designs do (D-284), and must end with
+  solve_status 0 instead of a step count below 4000. The limit and the energy tolerances are unchanged.
+  Designs that keep the gradient schedule still have the slow mesh; the schedule itself was not changed.
+
+channel-physics by group (EVOLVER_CC_GROUP), all with a CLI replay equal to 1e-12:
+  relative distance to the exact energy (limit 1e-3)
+  circle-20-add1 2.6e-4   circle-20-add2 4.4e-5   circle-40-add1 5.0e-5   circle-40-add2 6.1e-4
+  circle-60-add1 7.9e-6   circle-60-add2 2.6e-5   circle-80-add1 7.4e-7   circle-80-add2 7.4e-6
+  20-add1, 20-add2, 40-add1 and 60-add1 had no result in 45 min at the baseline; now each takes 2 to 4 min.
+  drop-flat-60 (gradient schedule, unchanged) passes. The other groups were not run; their code path is unchanged.
+ledger.py check --run smoke solve iterate: all pass.
