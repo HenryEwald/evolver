@@ -225,6 +225,11 @@ Vec3 prismPoint(const PrismProfile &p,double fraction,double w){
     else {double distance=fraction*prismPerimeter(p);for(int i=0;i<p.segments.size();++i){const double l=segmentLength(p.segments[i]);if(distance<=l||i==p.segments.size()-1){q=profilePoint(p.segments[i],l>0?distance/l:0);break;}distance-=l;}}
     return p.c+p.eu*q.x()+p.ev*q.y()+p.a*w;
 }
+Vec3 prismCorner(const PrismProfile &p,int segment){const auto q=p.segments[segment].a;return p.c+p.eu*q.x()+p.ev*q.y();}
+bool prismFlatWalls(const PrismProfile &p){return std::all_of(p.segments.cbegin(),p.segments.cend(),[](const ProfileSegment &s){return s.kind==EntityKind::Line;});}
+int prismCornerAt(const PrismProfile &p,const Vec3 &x,double tolerance){
+    for(int i:p.sharpCorners){const auto y=x-prismCorner(p,i);if(std::hypot(dot(y,p.eu),dot(y,p.ev))<=tolerance)return i;}return -1;
+}
 double prismArea(const PrismProfile &p){switch(p.shape){case PrismProfile::Shape::Circle:return M_PI*p.r*p.r;case PrismProfile::Shape::Slot:return M_PI*p.r*p.r+4*p.halfLength*p.r;case PrismProfile::Shape::Ellipse:return M_PI*p.A*p.B;case PrismProfile::Shape::RoundedRect:return 4*p.A*p.B-(4-M_PI)*p.r*p.r;case PrismProfile::Shape::Sectors:return signedArea(p.segments);}return NAN;}
 double prismPerimeter(const PrismProfile &p){double result=0;for(const auto &s:p.segments)result+=segmentLength(s);return result;}
 double prismCurvature(const PrismProfile &p,double fraction){

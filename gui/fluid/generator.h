@@ -31,6 +31,7 @@ struct GeneratedStudy {
     struct BondLoad { QString parameter; double ratio = 0, requested = 0; };
     struct Wall { QString label, guard, body, name, area, length, tension, theta, offset, heightMoment, bond; QStringList boundaries; Face face; Vec3 offsetDirection; QVector<QString> normal; bool planar=true;
         double fixedArea = 0; Vec3 fixedMoment{}; // FIX-048: wetted region bounded by fixed curves, model units (L0^2, L0^3)
+        QStringList corners; // FIX-509: one constraint label per sharp corner; the contact vertices there are not on label
     };
     QVector<Wall> reportWalls;
     // Model coordinates, unique by emitted formula, retaining first feature order.

@@ -37,4 +37,8 @@ Vec3 prismPoint(const PrismProfile &, double sFraction, double w);
 double prismArea(const PrismProfile &);
 double prismPerimeter(const PrismProfile &);
 double prismCurvature(const PrismProfile &, double sFraction); // inverse SI length
+Vec3 prismCorner(const PrismProfile &, int segment); // start of a segment; on a sharp corner for the members of sharpCorners
+bool prismFlatWalls(const PrismProfile &); // straight segments only
+// The sharp corner (a segment index) whose line passes within the tolerance, or -1.
+int prismCornerAt(const PrismProfile &, const Vec3 &x, double tolerance);
 }

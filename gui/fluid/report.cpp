@@ -27,7 +27,8 @@ QString reportProcedureText(const GeneratedStudy &s) {
         text+="    cosine := (ff.frontbody == "+b+" ? 1 : -1)*(ff.x*("+normal.value(0)+") + ff.y*("+normal.value(1)+") + ff.z*("+normal.value(2)+"))/nn;\n";
         text+="    if cosine > 1 then cosine := 1; if cosine < -1 then cosine := -1;\n    ang := acos(cosine)*180/pi;\n    weighted += ang*ee.length; contacttotal += ee.length; sinsum += sin(ang*pi/180)*ee.length;\n    if ang < amin then amin := ang; if ang > amax then amax := ang;\n   };\n  };\n };\n";
         text+=" if contacttotal > 0 then printf \"fluid_report wall "+k+" body "+b+" mean %.17g min %.17g max %.17g length %.17g sinlength %.17g\\n\", weighted/contacttotal, amin, amax, contacttotal, sinsum;\n";
-        text+=" foreach vertex vv where "+selector+" do printf \"fluid_report vertex "+k+" body "+b+" %.17g %.17g %.17g\\n\",vv.x,vv.y,vv.z;\n";
+        QString points=selector;for(const auto &corner:w.corners)points+=" or on_constraint "+corner;
+        text+=" foreach vertex vv where "+points+" do printf \"fluid_report vertex "+k+" body "+b+" %.17g %.17g %.17g\\n\",vv.x,vv.y,vv.z;\n";
         if (!w.guard.isEmpty())
             text+=" printf \"fluid_report guard "+k+" count %d\\n\",count(vertex where hit_constraint "+w.guard+",1);\n";
         // info_only values stay stale during ordinary iteration. Reading the

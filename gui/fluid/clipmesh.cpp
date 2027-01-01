@@ -83,6 +83,7 @@ bool collapseSmall(const ClipInput &in,SurfaceMesh &m,const QVector<QVector<int>
         for(int k=0;k<3;++k){auto e=edge(t.v[k],t.v[(k+1)%3]);candidates<<qMakePair(norm(m.vertices[e.first].p-m.vertices[e.second].p),e);}std::sort(candidates.begin(),candidates.end());
         bool collapsed=false;
         for(const auto &candidate:candidates){int keep=candidate.second.first,drop=candidate.second.second;if(contact.contains(drop)&&!contact.contains(keep))std::swap(keep,drop);
+            if(in.keep&&in.keep(m.vertices[drop].p)){if(in.keep(m.vertices[keep].p))continue;std::swap(keep,drop);}
             QSet<int> nk,nd,opposite;for(const auto &face:m.triangles){bool hasK=false,hasD=false;for(int v:face.v){hasK|=v==keep;hasD|=v==drop;}
                 for(int v:face.v){if(v==keep||v==drop)continue;if(hasK)nk.insert(v);if(hasD)nd.insert(v);if(hasK&&hasD)opposite.insert(v);}}
             if((nk&nd)!=opposite||opposite.isEmpty())continue;

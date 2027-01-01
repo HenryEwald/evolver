@@ -173,6 +173,7 @@ struct Contact {
     Face wallFace;
     Id constraint, guard;
     QVector<Id> boundaries, instances;
+    QMap<int,QVector<Id>> corners;   // FIX-509: sharp corner of the prism -> its two planes
     QString theta, offset;
     Vec3 offsetDirection;
     PlaneFrame frame;
@@ -531,12 +532,17 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 if(!std::isfinite(report)||!std::isfinite(evolve)||report<0||evolve<0) {
                     out.errors.append("gap constants must be finite and nonnegative on "+wallFeature->name);continue;
                 }
-                // GAP_CONSTANT is global in the engine, including multi-host designs.
-                if(gapConstant&&(*gapConstant!=report||*gapEvolve!=evolve)) {
-                    out.errors.append("prism contacts must share gap_constant and gap_evolve");continue;
+                // FIX-509: an edge leaves no gap to a flat wall, and at a sharp corner the gap energy takes
+                // the slope of one wall for the edges on both, which pulls the corner vertex away.
+                contact.convex=false;
+                if(!prismFlatWalls(*c.prism)) {
+                    // GAP_CONSTANT is global in the engine, including multi-host designs.
+                    if(gapConstant&&(*gapConstant!=report||*gapEvolve!=evolve)) {
+                        out.errors.append("prism contacts must share gap_constant and gap_evolve");continue;
+                    }
+                    gapConstant=report;gapEvolve=evolve;contact.convex=report!=0;
+                    if(report!=0)out.model.settings.physicalSettings["gap_constant"]=num(evolve);
                 }
-                gapConstant=report;gapEvolve=evolve;contact.convex=report!=0;
-                if(report!=0)out.model.settings.physicalSettings["gap_constant"]=num(evolve);
             } else if(curved && !profiled) {
                 const auto &r=c.revolution;const Poly x=Poly::var(3,0)-Poly::constant(3,r.c0.x),y=Poly::var(3,1)-Poly::constant(3,r.c0.y),z=Poly::var(3,2)-Poly::constant(3,r.c0.z);
                 auto lhs=x*x+y*y+z*z;
@@ -1022,6 +1028,19 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             Vec3 radial=centroid-pinHost->c;radial=radial-pinHost->a*dot(radial,pinHost->a);candidate("turn",cross(pinHost->a,norm(radial)>1e-9*pinHost->r?radial*(1/norm(radial)):pinHost->eu));}
     }
     for(auto &c:contacts)if(bool(c.prism)&&!options.closeWettedFaces)c.instances+=pinEdges;
+    // FIX-509: the prism is one constraint, and its formula has a kink at a sharp corner. A contact vertex
+    // there would slide off, and the edge beside it would cut across the corner, where its integrals belong
+    // to neither wall. Two planes through the corner keep the vertex on it, free to move along the tube.
+    for(auto &c:contacts)if(c.prism&&!c.prism->sharpCorners.isEmpty())for(const auto &vertex:mesh.vertices)if(vertex.faces.contains(c.face)) {
+        const int corner=prismCornerAt(*c.prism,vertex.p,tolerance);if(corner<0||c.corners.contains(corner))continue;
+        const auto at=prismCorner(*c.prism,corner)*(1/out.scales.L0);
+        for(const auto &n:{c.prism->eu,c.prism->ev}) {
+            Authoring::Constraint plane;plane.authorId=Authoring::newAuthorId();int label=0;
+            for(const auto &old:out.model.constraints)label=std::max(label,old.sourceLabel.toInt());
+            plane.sourceLabel=QString::number(label+1);plane.formula=num(n.x)+"*x+"+num(n.y)+"*y+"+num(n.z)+"*z="+num(dot(n,at));
+            c.corners[corner].append(plane.authorId);out.model.constraints.append(plane);
+        }
+    }
     for(auto &c:contacts)if(!options.closeWettedFaces&&!c.user) {
         const QString suffix=fluidName+"_"+name(c.wall->name)+"_"+QString::number(c.wallFace.index);
         const auto wet = c.wet;
@@ -1047,6 +1066,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             w.boundaries.append(out.model.boundary(boundary)->sourceLabel);
         w.body="1";w.name=c.wall->name;w.face=c.wallFace;w.planar=!c.curved;w.theta=c.theta;w.tension=tension;
         w.offset=c.offset;w.offsetDirection=c.offsetDirection;
+        for(const auto &planes:c.corners)w.corners.append(out.model.constraint(planes.first())->sourceLabel);
         w.bond=bondName;if(!c.curved)w.heightMoment="pressure_height_"+suffix;
         w.area="wetted_area_"+suffix;w.length="contact_length_"+suffix;
         // FIX-048: a moving wall moves its fixed corners, so the constants hold only for a fixed wall.
@@ -1094,6 +1114,11 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 v.coordinates = {num(closestProfileParameter(*c.profile, s, norm(y - c.revolution.a * s))), num(phi)};
                 out.boundaryVertexPositions[v.authorId] = mesh.vertices[i].p;
                 break;
+            }
+            const int corner = c.corners.isEmpty() || !on(i, c) ? -1 : prismCornerAt(*c.prism, mesh.vertices[i].p, tolerance);
+            if (corner >= 0) {
+                v.properties.constraints += c.corners.value(corner);
+                continue;
             }
             const Id constraint = on(i, c) ? c.constraint : c.guard;
             if (!constraint.isEmpty())
@@ -1281,7 +1306,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         QVector<Authoring::Statement> out2;
         if(shapeSeed&&!nested)for(const auto &c:contacts)if(c.boundaries.isEmpty()){
             const auto k=out.model.constraint(c.constraint)->sourceLabel;
-            out2.append(action("mesh.refine_selected",{{"selector","edge ee where not on_constraint "+k+" and ee.vertex[1].on_constraint "+k+" and ee.vertex[2].on_constraint "+k}}));
+            auto end=[&](const QString &vertex){QStringList on{"ee.vertex["+vertex+"].on_constraint "+k};
+                for(const auto &planes:c.corners)on<<"ee.vertex["+vertex+"].on_constraint "+out.model.constraint(planes.first())->sourceLabel;
+                return on.size()==1?on[0]:"("+on.join(" or ")+")";};
+            out2.append(action("mesh.refine_selected",{{"selector","edge ee where not on_constraint "+k+" and "+end("1")+" and "+end("2")}}));
         }
         return out2;
     };
@@ -1526,7 +1554,11 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
         for (auto w : s.reportWalls) {
             const auto label = w.label;
             const auto guard = w.guard;
+            const auto corners = w.corners;
             for (const auto &c : s.model.constraints) {
+                for (int i = 0; i < corners.size(); ++i)
+                    if (corners[i] == c.sourceLabel)
+                        w.corners[i] = out.model.constraint(declarations[c.authorId])->sourceLabel;
                 if (w.boundaries.isEmpty() && c.sourceLabel == label)
                     w.label = out.model.constraint(declarations[c.authorId])->sourceLabel;
                 if (c.sourceLabel == guard)

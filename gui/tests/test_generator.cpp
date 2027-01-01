@@ -540,6 +540,33 @@ UNIT_SUITE(fluidShapeVolumes){
     for(int k=0;k<4;++k){SketchEntity e;e.id=k;e.kind=EntityKind::Line;e.a=k;e.b=(k+1)%4;exact.sketches[0].entities<<e;}
     const auto polygon=generate(exact);u.check(polygon.errors.isEmpty(),"straight polygon plug generates: "+polygon.errors.join(';'));
     if(polygon.errors.isEmpty()){const auto bytes=emitDatafile(polygon);u.near(polygon.model.bodies[0].targetVolume->toDouble(),2,2e-9,"polygon seed already equals target");u.check(!bytes.contains("kk/10"),"exact polygon plug emits no ramp");}
+    // FIX-509: each contact line has one vertex on every sharp corner, held by the two planes of that corner
+    // instead of the wall. Flat walls get no gap energy. The rest of the contact line stays on the wall.
+    {
+        auto cornered=[&](const GeneratedStudy &s,int corners,int lines,bool flat,const QString &what){
+            u.check(s.errors.isEmpty()&&s.reportWalls.size()==1,what+" generates: "+s.errors.join(';'));if(!s.errors.isEmpty()||s.reportWalls.size()!=1)return;
+            const auto &wall=s.reportWalls[0];const Authoring::Constraint *contact=nullptr;QSet<Id> first;
+            for(const auto &c:s.model.constraints){if(c.sourceLabel==wall.label)contact=&c;if(wall.corners.contains(c.sourceLabel))first.insert(c.authorId);}
+            u.check(wall.corners.size()==corners&&first.size()==corners&&contact,what+" has one pair of planes per corner");if(!contact)return;
+            u.check(contact->convex!=flat&&s.model.settings.physicalSettings.contains("gap_constant")!=flat,what+" gap energy");
+            QMap<Id,int> uses;for(const auto &f:s.model.facets)for(const auto &r:f.boundary)++uses[r.target];
+            QMap<Id,const Authoring::Vertex *> at;for(const auto &v:s.model.vertices)at[v.authorId]=&v;
+            QSet<Id> held;bool whole=true;
+            for(const auto &e:s.model.edges)if(uses.value(e.authorId)==1){whole&=e.properties.constraints.contains(contact->authorId);
+                for(const auto &id:{e.tail,e.head}){const auto &on=at[id]->properties.constraints;const bool corner=std::any_of(on.cbegin(),on.cend(),[&](const Id &c){return first.contains(c);});
+                    if(corner)held.insert(id);whole&=on.contains(contact->authorId)!=corner&&on.size()==(corner?2:1);}}
+            u.check(whole&&held.size()==corners*lines,what+QString(" contact vertices: %1 on corners").arg(held.size()));
+            const auto text=QString::fromUtf8(emitDatafile(s));QString points="on_constraint "+wall.label;for(const auto &c:wall.corners)points+=" or on_constraint "+c;
+            u.check(text.contains("foreach vertex vv where "+points+" do"),what+" report covers the corner vertices");
+        };
+        cornered(polygon,4,2,true,"square plug");
+        auto half=prismPlugDesign();half.sketches[0].points={{0,-1,0},{1,1,0},{2,0,0}};half.sketches[0].entities.clear();
+        SketchEntity line,arc;line.id=0;line.kind=EntityKind::Line;line.a=0;line.b=1;arc.id=1;arc.kind=EntityKind::Arc;arc.a=1;arc.b=0;arc.centre=2;arc.radius=1;half.sketches[0].entities={line,arc};
+        cornered(generate(half),2,2,false,"half disc plug");
+        auto drop=exact;drop.features[1].dims["shape"]="drop";drop.features[1].dims["volume"]="0.05";drop.features[1].dims["anchor_s"]="0.01";drop.mesh.targetLength="0.1";
+        cornered(generate(drop),1,2,true,"drop across a corner");
+        const auto round=generate(prismPlugDesign());u.check(round.errors.isEmpty()&&round.reportWalls.size()==1&&round.reportWalls[0].corners.isEmpty()&&round.model.constraints.size()==2,"a round tube has no corner planes");
+    }
     auto multiple=prismPlugDesign(true);auto other=multiple.features[1];other.id=Authoring::newAuthorId();other.name="Other";multiple.features<<other;
     u.check(generate(multiple).errors.contains("Only one starting shape can solve at a time"),"overlapping active plugs refused");
     multiple.features[2].suppressed=true;u.check(generate(multiple).errors.isEmpty(),"suppressed overlap does not generate");

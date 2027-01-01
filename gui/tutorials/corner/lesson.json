@@ -83,7 +83,7 @@
       "hints": [
         "Apply and open Evolve is at the right end of the Design ribbon."
       ],
-      "success": "Both ends of the plug are flat. The practice file keeps one point of each contact line on every corner, so that the liquid can follow it."
+      "success": "Both ends of the plug are flat. Each contact line has one point on every corner, which can move along the tube, so the liquid can follow the corner."
     },
     "hold": {
       "workspace": "Evolve",
