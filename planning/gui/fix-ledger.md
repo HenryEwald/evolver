@@ -6917,7 +6917,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 31)
 - Triage: from the source, not from a run. `offer_on` has no source for warnings.
 - Recorded: Class "product"; Origin "Evolve error banner and Learn"
-- Status: open
+- Status: Verified | (6bc56c47, [checks](validation/open-issues/evolve/checks.txt))
 
 ### FIX-486: Optimize with bound does nothing when only the scale mode would change
 
@@ -6934,7 +6934,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 31)
 - Triage: `valueRow` in `gui/evolution.cpp` compares only the published `scale_limit`, not `scale_mode`.
 - Recorded: Class "product"; Origin "Evolution panel, Scale"
-- Status: open
+- Status: Verified | (6bc56c47, [checks](validation/open-issues/evolve/checks.txt))
 
 ### FIX-485: The volume of a body without a target is old after a run, and shown as current
 
@@ -6987,7 +6987,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 30)
 - Triage: not examined; perturbCommand probably restores coordinates only, while restoreCommand also restores the colours.
 - Recorded: Class "product"; Origin "Stability panel"
-- Status: open
+- Status: Verified | (6bc56c47, [checks](validation/open-issues/evolve/checks.txt))
 
 ### FIX-482: The coach card cuts off "Reveal answer" on a step after a short help label
 
