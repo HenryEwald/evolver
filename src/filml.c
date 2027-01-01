@@ -76,8 +76,9 @@ void facet_energy_l(
   if ( web.metric_flag )
   { if ( klein_metric_flag )
       energy = klein_area(x);
-    else energy = simplex_energy_metric(v_id,x);
+    else energy = simplex_energy_metric(x);
     set_facet_area(f_id,energy);
+    if ( mode == AREA_ONLY ) return;
     goto skip_from_metric;
   }
 
@@ -190,13 +191,9 @@ void facet_force_l(facet_id f_id)
         for ( i = 0 ; i < FACET_VERTS ; i++ )
           for ( j = 0 ; j < SDIM ; j++ )
               forceptr[i][j] *= density;
-         area = klein_area(x);
     }
-    else
-      { simplex_force_metric(v_id,x,density,forceptr);
-        area = simplex_energy_metric(v_id,x);
-      }
-    goto end_euclidean;
+    else simplex_force_metric(x,density,forceptr);
+    goto gravity;
   }
 
   if ( VERTEX_CURV ) 
@@ -262,6 +259,7 @@ void facet_force_l(facet_id f_id)
      }
   }
   
+gravity:  /* in every metric */
   /* gravity forces, negative of gravity energy gradient */
   if ( web.gravflag && !(get_fattr(f_id) & NONCONTENT) )
   {  REAL zz;     /* average z*z          */
@@ -286,7 +284,6 @@ void facet_force_l(facet_id f_id)
      }
   }
 
-end_euclidean:
   /* add to totals, unwrapping if necessary */
   for ( i = 0 ; i < FACET_VERTS ; i++ )  /* vertex loop */
   { REAL *force; 

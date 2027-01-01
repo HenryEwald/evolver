@@ -298,6 +298,7 @@ int gap_quantity_num;  /* number of quantity for default gap energy */
 int default_area_quant_num; /* number of quantity for default area */
 char length_method_name[100];  /* for replacing default */
 int  length_method_number;  /* for replacing default */
+int  area_method_number;  /* the same for facets; -1 for strings */
 char area_method_name[100];  /* for replacing default */
 char volume_method_name[100];  /* for replacing default */
 int dirichlet_flag;  /* to do area hessian with Dirichlet hessian */
@@ -1504,9 +1505,6 @@ REAL **gpoly;    /* interpolation polynomial value at integration point k
                          for polynomial of control point j */
 REAL ***gpolypartial; /* partials of interpolation polynomials */
 
-REAL **metric;  /* metric values at a point */
-REAL ***metric_partial; /* partial derivatives of metric */
-REAL **det_array;    /* tangent vector dot products */
 int klein_metric_flag;
 int metric_convert_flag; /* whether to do form-to-vector conversion */
 

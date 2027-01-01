@@ -285,8 +285,10 @@ static REAL klein_edge_factor(struct qinfo *e_info)
 * hyperbolic space.
 */
 REAL klein_length_method(struct qinfo *e_info)
-{
-  return klein_edge_factor(e_info)*klein_length(e_info->x[1],e_info->x[0]);
+{ REAL length = klein_length(e_info->x[1],e_info->x[0]);
+
+  publish_measure(e_info,length);
+  return klein_edge_factor(e_info)*length;
 } // end klein_length_method()
 
 /**********************************************************************
@@ -306,30 +308,9 @@ REAL klein_length_method_grad(struct qinfo *e_info)
 *     AREA = PI - angle1 - angle2 - angle3
 */
 REAL klein_area_method(struct qinfo *f_info)
-{
-  REAL area;         /* returned area */
-  int i;             /* loop iterator */
-  int     v;          /* loop iterator */
-  int     s;         /* side opposite vertex */
-  REAL **triangle = f_info->x;
+{ REAL area = klein_area(f_info->x);
 
-  REAL coshs[MAXCOORD],          /* the coshs of the sides */
-       sinhs[MAXCOORD],          /* the sinhs of the sides */
-       coss[MAXCOORD];        /* cosines of vertices */
-
-  for ( s = 0 ; s < 3 ; s++ )
-  { coshs[s] = coshKleinLength(triangle[(s+1)%3], triangle[(s+2)%3]);
-    sinhs[s] = sqrt(coshs[s]*coshs[s] - 1);
-    if ( sinhs[s] == 0.0  ) return 0.0;
-  }
-  for(v=0;v<3;v++) 
-      coss[v] = (coshs[(v+1)%3]*coshs[(v+2)%3] - coshs[v]) /
-             sinhs[(v+1)%3]/sinhs[(v+2)%3];
-
-  area = M_PI;
-  for(i=0;i<3;i++)
-     area -= acos(coss[i]);
-
+  publish_measure(f_info,area);
   if ( everything_quantities_flag  && 
       (METH_INSTANCE(f_info->method)->quants[0] == default_area_quant_num) )
      area *= get_facet_density(f_info->id);

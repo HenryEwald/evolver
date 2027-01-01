@@ -968,7 +968,7 @@ void information()
     outstring(msg);
     if ( web.conformal_flag )
       { sprintf(msg,"Euclidean measure: %17.15f\n",
-         (DOUBLE)euclidean_area);
+         (DOUBLE)euclidean_measure());
          outstring(msg);
       }
     if ( web.modeltype == LAGRANGE )

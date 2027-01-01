@@ -1911,6 +1911,7 @@ static vertex_id convert_vertex(vertex_id v_id)
          }
          else
          { /* if here, have general metric */
+           MAT2D(metric,MAXCOORD,MAXCOORD);
            for (  i = 0 ; i < SDIM ; i++ )
              for ( j = 0 ; j < SDIM ; j++ )
                 metric[i][j] = eval(&web.metric[i][j],x,NULLID,NULL);

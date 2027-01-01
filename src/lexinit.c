@@ -850,9 +850,6 @@ define_exit:
                kb_error(1071,errmsg,DATAFILE_ERROR);
              }
              sprintf(web.metric[0][0].name,"conformal metric"); 
-             metric = dmatrix(0,SDIM-1,0,SDIM-1);
-             metric_partial = dmatrix3(SDIM,SDIM,SDIM);
-             det_array = dmatrix(0,web.dimension-1,0,web.dimension-1);
              tok = yylex();
              break;
              
@@ -879,9 +876,6 @@ define_exit:
                   sprintf(web.metric[i][j].name,"metric component [%d][%d]",
                       i+1,j+1);
                 }
-             metric = dmatrix(0,SDIM-1,0,SDIM-1);
-             metric_partial = dmatrix3(SDIM,SDIM,SDIM);
-             det_array = dmatrix(0,web.dimension-1,0,web.dimension-1);
              lists_flag = LISTS_OFF;
              tok = yylex();
              break;

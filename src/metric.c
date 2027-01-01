@@ -14,7 +14,89 @@
 
 #include "include.h"
 
-REAL euclidean_area;    /* euclidean area for conformal metrics */
+/************************************************************************
+*
+*  function: metric_at()
+*
+*  purpose:  Values of the metric at a point, and its first and second
+*            derivatives if there is room given for them.  A conformal metric
+*            has only the component [0][0].  The room belongs to the caller,
+*            since several threads may do this at the same time.
+*/
+
+static void metric_at(
+  REAL *x,
+  element_id id,
+  REAL **g,
+  REAL ***dg,   /* or NULL */
+  REAL ****ddg  /* or NULL */
+)
+{ int i,j,mu,nu;
+  int comps = web.conformal_flag ? 1 : SDIM;
+
+  for ( i = 0 ; i < comps ; i++ )
+    for ( j = 0 ; j <= i ; j++ )  /* symmetric */
+    { if ( ddg )
+        eval_second(&web.metric[i][j],x,SDIM,&g[i][j],dg[i][j],ddg[i][j],id);
+      else if ( dg ) eval_all(&web.metric[i][j],x,SDIM,&g[i][j],dg[i][j],id);
+      else g[i][j] = eval(&web.metric[i][j],x,id,NULL);
+      if ( i == j ) continue;
+      g[j][i] = g[i][j];
+      if ( dg )
+        for ( mu = 0 ; mu < SDIM ; mu++ ) dg[j][i][mu] = dg[i][j][mu];
+      if ( ddg )
+        for ( mu = 0 ; mu < SDIM ; mu++ )
+          for ( nu = 0 ; nu < SDIM ; nu++ )
+            ddg[j][i][mu][nu] = ddg[i][j][mu][nu];
+    }
+} // end metric_at()
+
+/************************************************************************
+*
+*  function: metric_products()
+*
+*  purpose:  Products of tangent vectors in the metric.  Every calculation
+*            with CONFORMAL_METRIC or METRIC has to take them from here, so
+*            that all refuse the same metrics: a length, an area of two
+*            tangents or a determinant that is negative by more than rounding
+*            is an error.
+*
+*  return:   Their determinant, or 0 for a degenerate element.  A has the
+*            adjoint of the matrix of products.
+*/
+
+static REAL metric_products(
+  REAL **tang,
+  REAL **g,     /* from metric_at() */
+  int dim,      /* number of tangents */
+  REAL **A
+)
+{ int i,j,mu,nu;
+  REAL size[MAXCOORD];   /* of the terms, for rounding */
+  REAL all = 1.0,det;
+  int bad = 0;
+
+  for ( i = 0 ; i < dim ; i++ )
+  { for ( j = 0 ; j <= i ; j++ )
+      A[i][j] = A[j][i] = web.conformal_flag ?
+          g[0][0]*SDIM_dot(tang[i],tang[j]) :
+          quadratic_form(tang[i],g,tang[j],SDIM);
+    if ( web.conformal_flag ) size[i] = fabs(A[i][i]);
+    else
+      for ( mu = 0, size[i] = 0.0 ; mu < SDIM ; mu++ )
+        for ( nu = 0 ; nu < SDIM ; nu++ )
+          size[i] += fabs(tang[i][mu]*g[mu][nu]*tang[i][nu]);
+    all *= size[i];
+    if ( A[i][i] < -1e-12*size[i] ) bad = 1;
+    for ( j = 0 ; j < i ; j++ )
+      if ( A[i][i]*A[j][j] - A[i][j]*A[i][j] < -1e-10*size[i]*size[j] )
+        bad = 1;
+  }
+  det = det_adjoint(A,dim);
+  if ( bad || (det < -1e-10*all) )
+    kb_error(2170,"Metric not positive definite.\n",RECOVERABLE);
+  return (det < 0.0) ? 0.0 : det;
+} // end metric_products()
 
 /************************************************************************
 *
@@ -102,7 +184,6 @@ void edge_energy_l_metric(edge_id e_id)
   { REAL gg = eval(&web.metric[0][0],midx,e_id,NULL);
     euclidean = SDIM_dot(v,v);
     energy = gg*euclidean;
-    euclidean_area += sqrt(euclidean);
   }
   else
     for ( energy = 0.0, i = 0 ; i < SDIM ; i++ )
@@ -157,7 +238,6 @@ void edge_energy_q_metric(edge_id e_id)
     if ( web.conformal_flag )
     { euclidean = eval(&web.metric[0][0],gpt,e_id,NULL);
       len = euclidean*SDIM_dot(tang,tang);
-      euclidean_area += gauss2wt[i]*sqrt(euclidean);
     }
     else
       for ( len = 0.0, k = 0 ; k < SDIM ; k++ )
@@ -274,16 +354,15 @@ void edge_force_q_metric(edge_id e_id)
 **********************************************************************/
 
 REAL simplex_energy_metric(
-  vertex_id *v, /* list of vertices */
   REAL **pt  /* pointer to list of vertex coords for simplex */
                     /* order must agree with that used to set up gauss arrays */
 )
-{ int i,j,k;
+{ int k;
   REAL gpt[MAXCOORD];
   REAL area = 0.0;  /* total */
-  REAL new_area;
   MAT2D(tang,MAXCOORD,MAXCOORD);
-  REAL det;
+  MAT2D(g,MAXCOORD,MAXCOORD);
+  MAT2D(prods,MAXCOORD,MAXCOORD);
 
   /* calculate integrands at integration points and accumulate */
   for ( k = 0 ; k < gauss2D_num ; k++ )
@@ -293,37 +372,11 @@ REAL simplex_energy_metric(
     /* get tangents */
     mat_mult(gpolypartial[k],pt,tang,web.dimension,ctrl_num, SDIM);
 
-    /* evaluate metric and fill in determinant */
-    if ( web.conformal_flag )
-    { metric[0][0] = eval(&web.metric[0][0],gpt,NULLID,NULL);
-      for (  i = 0 ; i < web.dimension ; i++ )
-        for ( j = 0 ; j <= i ; j++ )
-          det_array[i][j] = det_array[j][i] =
-                 metric[0][0]*SDIM_dot(tang[i],tang[j]);
-    }
-    else
-    { for (  i = 0 ; i < SDIM ; i++ )
-        for ( j = 0 ; j < SDIM ; j++ )
-          metric[i][j] = eval(&web.metric[i][j],gpt,NULLID,NULL);
-        for (  i = 0 ; i < web.dimension ; i++ )
-          for ( j = 0 ; j <= i ; j++ )
-            det_array[i][j] = det_array[j][i] =
-                    quadratic_form(tang[i],metric,tang[j],SDIM);
-    }
-    /* evaluate determinant and add to total */
-    det = determinant(det_array,web.dimension);
-    if ( det < 0.0 )
-      kb_error(2170,"Metric not positive definite.\n",RECOVERABLE);
-    new_area = gauss2Dwt[k]*sqrt(det);
-    area += new_area;
-    if ( web.conformal_flag )
-      euclidean_area += new_area/pow(metric[0][0],web.dimension/2.0)
-                                /web.simplex_factorial;
+    metric_at(gpt,NULLID,g,NULL,NULL);
+    area += gauss2Dwt[k]*sqrt(metric_products(tang,g,web.dimension,prods));
   }
 
-  area /= web.simplex_factorial;
-
-  return area;
+  return area/web.simplex_factorial;
 } // end simplex_energy_metric()
 
 
@@ -345,22 +398,12 @@ REAL simplex_energy_metric(
 *
 **********************************************************************/
 
-#ifdef ANSI_DEF
 void simplex_force_metric(
-vertex_id *v,  /* pointer to list of vertex ID's for simplex */
-                    /* order must agree with that used to set up gauss arrays */
-REAL **pt,      /* coords to used (unwrapped ) */
-REAL density,  /* surface tension of facet */
-REAL **forces)
-#else
-void simplex_force_metric(
-  vertex_id *v,   /* pointer to list of vertex ID's for simplex */
-                  /* order must agree with that used to set up gauss arrays */
   REAL **pt,      /* coords to used (unwrapped ) */
+                  /* order must agree with that used to set up gauss arrays */
   REAL density,   /* surface tension of facet */
   REAL **forces
 )
-#endif
 { int i,j,k,mu,nu,m,n;
   REAL gpt[MAXCOORD];
   REAL area = 0.0;  /* total */
@@ -368,6 +411,9 @@ void simplex_force_metric(
   REAL qsum[MAXCOORD];
   REAL vv[MAXCOORD][MAXCOORD];
   MAT2D(tang,MAXCOORD,MAXCOORD);
+  MAT2D(g,MAXCOORD,MAXCOORD);
+  MAT3D(dg,MAXCOORD,MAXCOORD,MAXCOORD);
+  MAT2D(prods,MAXCOORD,MAXCOORD);  /* adjoint of the products */
 
   /* calculate integrands at integration points and accumulate */
   for ( k = 0 ; k < gauss2D_num ; k++ )
@@ -377,29 +423,12 @@ void simplex_force_metric(
     /* get tangents */
     mat_mult(gpolypartial[k],pt,tang,web.dimension,ctrl_num,SDIM);
 
-    /* evaluate metric and fill in determinant */
+    metric_at(gpt,NULLID,g,dg,NULL);
     if ( web.conformal_flag )
-    { eval_all(&web.metric[0][0],gpt,SDIM,&metric[0][0], 
-             metric_partial[0][0],NULLID); 
       for (  i = 0 ; i < web.dimension ; i++ )
         for ( j = 0 ; j <= i ; j++ )
-        { vv[i][j] = vv[j][i] = SDIM_dot(tang[i],tang[j]);
-          det_array[i][j] = det_array[j][i] = metric[0][0]*vv[i][j];
-        }
-    }
-    else
-    { for (  i = 0 ; i < SDIM ; i++ )
-        for ( j = 0 ; j < SDIM ; j++ )
-          eval_all(&web.metric[i][j],gpt,SDIM,&metric[i][j],
-                metric_partial[i][j],NULLID);
-        for (  i = 0 ; i < web.dimension ; i++ )
-          for ( j = 0 ; j <= i ; j++ )
-            det_array[i][j] = det_array[j][i] =
-                quadratic_form(tang[i],metric,tang[j],SDIM);
-    }
-
-    area = det_adjoint(det_array,web.dimension);
-    /* det_array now has adjoint transpose */
+          vv[i][j] = vv[j][i] = SDIM_dot(tang[i],tang[j]);
+    area = metric_products(tang,g,web.dimension,prods);
     if ( area <= 0.0 )
     { kb_error(1581,"Zero area facet.\n",WARNING);
       for ( m = 0 ; m < ctrl_num ; m++ )
@@ -412,23 +441,23 @@ void simplex_force_metric(
     for (  i = 0 ; i < web.dimension ; i++ )
       for ( j = 0 ; j < web.dimension ; j++ )
       { REAL factor = 
-          gauss2Dwt[k]*density*det_array[j][i]/2/area/web.simplex_factorial;
+          gauss2Dwt[k]*density*prods[j][i]/2/area/web.simplex_factorial;
 
         if ( web.conformal_flag )
         { for ( m = 0 ; m < SDIM ; m++ )
-          { tempvec1[m] = metric[0][0]*tang[i][m];
-            tempvec2[m] = metric[0][0]*tang[j][m];
+          { tempvec1[m] = g[0][0]*tang[i][m];
+            tempvec2[m] = g[0][0]*tang[j][m];
           }
           for ( n = 0 ; n < SDIM ; n++ )
-            qsum[n] = metric_partial[0][0][n]*vv[i][j];
+            qsum[n] = dg[0][0][n]*vv[i][j];
         }
         else
-        { matvec_mul(metric,tang[i],tempvec1,SDIM,SDIM);
-          matvec_mul(metric,tang[j],tempvec2,SDIM,SDIM);
+        { matvec_mul(g,tang[i],tempvec1,SDIM,SDIM);
+          matvec_mul(g,tang[j],tempvec2,SDIM,SDIM);
           for ( n = 0 ; n < SDIM ; n++ )
             for ( qsum[n] = 0.0,mu = 0 ; mu < SDIM ; mu++ )
               for ( nu = 0 ; nu < SDIM ; nu++ )
-                 qsum[n] += tang[i][mu]*metric_partial[mu][nu][n]*tang[j][nu];
+                 qsum[n] += tang[i][mu]*dg[mu][nu][n]*tang[j][nu];
         }
 
         for ( m = 0 ; m < ctrl_num ; m++ )
@@ -459,6 +488,7 @@ void  metric_form_to_vector(
 { int i,j;
   REAL temp[MAXCOORD];
   REAL rr,rf;
+  MAT2D(g,MAXCOORD,MAXCOORD);
 
   if ( klein_metric_flag )
   { /* M^-1 = (I - rxr)*(1-r^2) */
@@ -481,9 +511,9 @@ void  metric_form_to_vector(
   /* if here, have general metric */
   for (  i = 0 ; i < SDIM ; i++ )
      for ( j = 0 ; j < SDIM ; j++ )
-         metric[i][j] = eval(&web.metric[i][j],x,NULLID,NULL);
-  mat_inv(metric,SDIM);
-  matvec_mul(metric,f,temp,SDIM,SDIM);
+         g[i][j] = eval(&web.metric[i][j],x,NULLID,NULL);
+  mat_inv(g,SDIM);
+  matvec_mul(g,f,temp,SDIM,SDIM);
   memcpy((char*)f,(char*)temp,SDIM*sizeof(REAL));
 
 } // end metric_form_to_vector()
@@ -497,6 +527,140 @@ void  metric_form_to_vector(
 
 REAL metric_area_all (struct qinfo*,int);
 
+/* Integration over an edge or facet, for every model. */
+struct measure_rule {
+  int dim;              /* of the element */
+  int ctrl;             /* number of control points */
+  int points;           /* number of integration points */
+  REAL factorial;       /* the weights add to 1, not to the simplex */
+  struct gauss_lag *gl; /* of the Lagrange model */
+  int edge;
+  /* at the present point, from measure_rule_point(): */
+  REAL *poly;           /* basis functions */
+  REAL **part;          /* their derivatives, by parameter */
+  REAL edge_poly[EDGE_CTRL];
+  REAL edge_part[EDGE_CTRL];
+  REAL *edge_row[1];
+};
+
+static void measure_rule_start(struct measure_rule *r, int type)
+{ r->edge = (type == EDGE);
+  r->dim = r->edge ? 1 : web.dimension;
+  r->factorial = r->edge ? 1.0 : web.simplex_factorial;
+  r->gl = NULL;
+  if ( web.modeltype == LAGRANGE )
+  { r->gl = &gauss_lagrange[r->dim]
+                   [r->edge ? web.gauss1D_order : web.gauss2D_order];
+    r->ctrl = r->gl->lagpts;
+    r->points = r->gl->gnumpts;
+  }
+  else
+  { r->ctrl = r->edge ? edge_ctrl : ctrl_num;
+    r->points = r->edge ? gauss1D_num : gauss2D_num;
+  }
+} // end measure_rule_start()
+
+/* Returns the weight of the point. */
+static REAL measure_rule_point(struct measure_rule *r, int k)
+{ int m;
+
+  if ( r->gl )
+  { r->poly = r->gl->gpoly[k];
+    r->part = r->gl->gpolypart[k];
+    return r->gl->gausswt[k];
+  }
+  if ( r->edge )
+  { for ( m = 0 ; m < r->ctrl ; m++ )
+    { r->edge_poly[m] = gauss1poly[m][k];
+      r->edge_part[m] = gauss1polyd[m][k];
+    }
+    r->poly = r->edge_poly;
+    r->edge_row[0] = r->edge_part;
+    r->part = r->edge_row;
+    return gauss1Dwt[k];
+  }
+  r->poly = gpoly[k];
+  r->part = gpolypartial[k];
+  return gauss2Dwt[k];
+} // end measure_rule_point()
+
+/**********************************************************************
+*
+*  function: element_measure()
+*
+*  purpose:  Length of an edge or area of a facet in the metric of the
+*            model, without its density.  With euclid nonzero, or without a
+*            metric, the Euclidean one.  Does not depend on any quantity, and
+*            does not change the stored length or area.
+*/
+
+REAL element_measure(element_id id, int euclid)
+{ struct measure_rule rule;
+  int type = id_type(id);
+  int metric_here = web.metric_flag && !klein_metric_flag && !euclid;
+  int i,j,k;
+  REAL gpt[MAXCOORD];
+  REAL sum = 0.0;
+  MAT2D(x,MAXVCOUNT,MAXCOORD);
+  MAT2D(tang,MAXCOORD,MAXCOORD);
+  MAT2D(g,MAXCOORD,MAXCOORD);
+  MAT2D(prods,MAXCOORD,MAXCOORD);
+
+  if ( type == EDGE )
+  { if ( web.modeltype == LINEAR )
+    { REAL *tail = get_coord(get_edge_tailv(id));
+      get_edge_side(id,x[1]);  /* works in the simplex model, too */
+      for ( j = 0 ; j < SDIM ; j++ )
+      { x[0][j] = tail[j];
+        x[1][j] += tail[j];
+      }
+    }
+    else get_edge_verts(id,x,NULL);
+  }
+  else if ( web.representation == SIMPLEX )
+  { vertex_id *v = get_facet_vertices(id);
+    for ( i = 0 ; i <= web.dimension ; i++ )
+      for ( j = 0 ; j < SDIM ; j++ ) x[i][j] = get_coord(v[i])[j];
+  }
+  else get_facet_verts(id,x,NULL);
+
+  if ( klein_metric_flag && !euclid )
+    return (type == EDGE) ? klein_length(x[1],x[0]) : klein_area(x);
+
+  measure_rule_start(&rule,type);
+  for ( k = 0 ; k < rule.points ; k++ )
+  { REAL wt = measure_rule_point(&rule,k);
+    REAL det;
+    mat_mult(rule.part,x,tang,rule.dim,rule.ctrl,SDIM);
+    if ( metric_here )
+    { vec_mat_mul(rule.poly,x,gpt,rule.ctrl,SDIM);
+      metric_at(gpt,id,g,NULL,NULL);
+      det = metric_products(tang,g,rule.dim,prods);
+    }
+    else
+    { for ( i = 0 ; i < rule.dim ; i++ )
+        for ( j = 0 ; j <= i ; j++ )
+          prods[i][j] = prods[j][i] = SDIM_dot(tang[i],tang[j]);
+      det = det_adjoint(prods,rule.dim);
+      if ( det < 0.0 ) det = 0.0;
+      if ( web.modeltype == LINEAR )  /* the same at all points */
+        return sqrt(det)/rule.factorial;
+    }
+    sum += wt*sqrt(det);
+  }
+  return sum/rule.factorial;
+} // end element_measure()
+
+/* Sum over the elements of the dimension of the model. */
+REAL euclidean_measure(void)
+{ element_id id;
+  REAL sum = 0.0;
+
+  FOR_ALL_ELEMENTS((web.representation == STRING) ? EDGE : FACET,id)
+    sum += element_measure(id,1);
+  return sum;
+} // end euclidean_measure()
+
 /**********************************************************************
 *
 *  function: metric_area_init()
@@ -509,6 +673,10 @@ void metric_area_init(
 )
 { if ( web.conformal_flag || !web.metric_flag )
      kb_error(1583,"Cannot use metric_facet_area or metric_edge_length method without a general metric.\n",
+      RECOVERABLE);
+  if ( (basic_gen_methods[mi->gen_method].type == EDGE) &&
+       (web.representation == SIMPLEX) && (web.dimension != 2) )
+     kb_error(5909,"metric_edge_length needs edges of dimension 1, but those of this simplex model have another one.\n",
       RECOVERABLE);
 } // end metric_area_init()
 
@@ -541,13 +709,11 @@ REAL metric_area_all(
   REAL *gpt;
   REAL area = 0.0;  /* total */
   REAL value = 0.0;
-  struct gauss_lag *gl = (web.modeltype == LAGRANGE) ? 
-       &gauss_lagrange[web.dimension][web.gauss2D_order] : NULL;
-  int cpts = (web.modeltype == LAGRANGE) ? gl->lagpts : ctrl_num;
-  int gpts = (web.modeltype == LAGRANGE) ? gl->gnumpts : gauss2D_num;
-  REAL **gp = (web.modeltype == LAGRANGE) ? gl->gpoly : gpoly;
-  REAL ***gpp = (web.modeltype == LAGRANGE) ? gl->gpolypart : gpolypartial;
+  struct measure_rule rule;  /* of this type of element */
+  int dim,cpts;
 
+  MAT2D(metric,MAXCOORD,MAXCOORD);
+  MAT3D(metric_partial,MAXCOORD,MAXCOORD,MAXCOORD);
   MAT4D(metric_second,MAXCOORD,MAXCOORD,MAXCOORD,MAXCOORD);
   REAL det;
   MAT2D(adjA,MAXCOORD,MAXCOORD); /* adjoint of TGT */
@@ -575,56 +741,26 @@ REAL metric_area_all(
        RECOVERABLE);
   }
 
+  measure_rule_start(&rule,id_type(q_info->id));
+  dim = rule.dim;
+  cpts = rule.ctrl;
+
   DdetA = dmatrix(0,cpts-1,0,MAXCOORD-1); /* derivs of det */
   adjAdA = dmatrix4(cpts,cpts,MAXCOORD,MAXCOORD); /* adjoint of TGT times dA */
 
   /* calculate integrands at integration points and accumulate */
-  for ( k = 0 ; k < gpts ; k++ )
+  for ( k = 0 ; k < rule.points ; k++ )
   { REAL **tang = q_info->sides[k];
-    REAL wt = (web.modeltype == LAGRANGE) ? gl->gausswt[k] : gauss2Dwt[k];
+    REAL wt = measure_rule_point(&rule,k);
+    REAL *gp = rule.poly;    /* basis functions here */
+    REAL **gpp = rule.part;  /* and their derivatives */
     gpt = q_info->gauss_pt[k];
 
-    /* evaluate metric (using symmmetry) and fill in determinant */
-    for (  i = 0 ; i < SDIM ; i++ )
-      for ( j = 0 ; j <= i ; j++ )
-      {  switch ( mode )
-         { case METHOD_VALUE:
-                    metric[i][j] = eval(&web.metric[i][j],gpt,q_info->id,NULL);
-                    metric[j][i] = metric[i][j];
-                    break;
-
-           case METHOD_GRADIENT:
-                    eval_all(&web.metric[i][j],gpt,SDIM,&metric[i][j],
-                         metric_partial[i][j],q_info->id);
-                    if ( i != j )
-                    { metric[j][i] = metric[i][j];
-                      for ( mu = 0 ; mu < SDIM ; mu++ )
-                         metric_partial[j][i][mu] = metric_partial[i][j][mu];
-                    }
-                    break;
-
-           case METHOD_HESSIAN:
-                    eval_second(&web.metric[i][j],gpt,SDIM,&metric[i][j],
-                        metric_partial[i][j],metric_second[i][j],q_info->id);
-                    if ( i != j )
-                    { metric[j][i] = metric[i][j];
-                      for ( mu = 0 ; mu < SDIM ; mu++ )
-                      { metric_partial[j][i][mu] = metric_partial[i][j][mu];
-                         for ( nu = 0 ; nu < SDIM ; nu++ )
-                            metric_second[j][i][mu][nu] = metric_second[i][j][mu][nu];
-                      }
-                    }
-                    break;
-         }
-       }
-
-      for (  i = 0 ; i < web.dimension ; i++ )
-        for ( j = 0 ; j <= i ; j++ )
-           adjA[i][j] = adjA[j][i] =
-                    quadratic_form(tang[i],metric,tang[j],SDIM);
-
-      det = det_adjoint(adjA,web.dimension);
-      if ( det <= 0.0 ) continue;
+    metric_at(gpt,q_info->id,metric,
+       (mode == METHOD_VALUE) ? NULL : metric_partial,
+       (mode == METHOD_HESSIAN) ? metric_second : NULL);
+    det = metric_products(tang,metric,dim,adjA);
+    if ( det == 0.0 ) continue;  /* degenerate element */
       area = sqrt(det);
       value += wt*area;
       if ( mode == METHOD_VALUE ) continue;
@@ -633,33 +769,33 @@ REAL metric_area_all(
 
       /* get some useful products */
       for ( i = 0 ; i < SDIM ; i++ )
-        for ( a = 0 ; a < web.dimension ; a++ )
+        for ( a = 0 ; a < dim ; a++ )
            GT[i][a] = SDIM_dot(metric[i],tang[a]);
       for ( i = 0 ; i < SDIM ; i++ )
         for ( j = 0 ; j < SDIM ; j++ )
-          for ( a = 0 ; a < web.dimension ; a++ )
+          for ( a = 0 ; a < dim ; a++ )
           { for ( n = 0, sum = 0.0 ; n < SDIM ; n++ )
                 sum += metric_partial[i][n][j]*tang[a][n];
              DGT[i][j][a] = sum;
           }
 
-      factor = wt*density/2/area/web.simplex_factorial;
+      factor = wt*density/2/area/rule.factorial;
       /* get determinant gradients with respect to control pt coords */
       for ( m = 0 ; m < cpts ; m++ )
         for ( i = 0 ; i < SDIM ; i++ )
-        {  for ( a = 0 ; a < web.dimension ; a++ )
+        {  for ( a = 0 ; a < dim ; a++ )
              for ( b = 0 ; b <= a ; b++ )
              { sum = 0.0;
                for ( mu = 0 ; mu < SDIM ; mu++ )
                   sum += tang[a][mu]*DGT[mu][i][b];
-               dA[a][b] = dA[b][a] = sum*gp[k][m]
-                     + gpp[k][a][m]*GT[i][b]
-                     + gpp[k][b][m]*GT[i][a];
+               dA[a][b] = dA[b][a] = sum*gp[m]
+                     + gpp[a][m]*GT[i][b]
+                     + gpp[b][m]*GT[i][a];
              }
-             mat_mult(adjA,dA,adjAdA[m][i],web.dimension,web.dimension,
-                 web.dimension);
+             mat_mult(adjA,dA,adjAdA[m][i],dim,dim,
+                 dim);
              /* gradient is trace */
-             for ( a = 0, sum = 0.0 ; a < web.dimension ; a++ )
+             for ( a = 0, sum = 0.0 ; a < dim ; a++ )
                 sum += adjAdA[m][i][a][a];
              DdetA[m][i] = sum;
              grad[m][i] += factor*sum;
@@ -670,30 +806,30 @@ REAL metric_area_all(
       /* now, second derivatives and Hessians */    
         for ( i = 0 ; i < SDIM ; i++ )
          for ( j = 0 ; j < SDIM ; j++ )
-          for ( a = 0 ; a < web.dimension ; a++ )
-            for ( b = 0 ; b < web.dimension ; b++ )
+          for ( a = 0 ; a < dim ; a++ )
+            for ( b = 0 ; b < dim ; b++ )
              { sum = 0.0;
                for ( mu = 0 ; mu < SDIM ; mu++ )
                  for ( nu = 0 ; nu < SDIM ; nu++ )
                     sum += tang[a][mu]*metric_second[mu][nu][i][j]*tang[b][nu];
                TDDGT[a][i][j][b] = sum;
              }
-        factor = wt*density/4/area/det/web.simplex_factorial;
+        factor = wt*density/4/area/det/rule.factorial;
         for ( m = 0 ; m < cpts ; m++ )
          for ( i = 0 ; i < SDIM ; i++ )
           for ( n = 0 ; n <= m ; n++ )
             for ( j = 0 ; j < SDIM ; j++ )
             { tr1 = 0.0;
               tr2 = 0.0;
-              for ( a = 0 ; a < web.dimension ; a++ )
-                for ( b = 0 ; b < web.dimension ; b++ )
-                { dda  = gpp[k][a][m]*gp[k][n]*DGT[i][j][b];
-                  dda += gpp[k][a][n]*gp[k][m]*DGT[j][i][b];
-                  dda += gpp[k][b][n]*gp[k][m]*DGT[j][i][a];
-                  dda += gpp[k][b][m]*gp[k][n]*DGT[i][j][a];
-                  dda += gpp[k][a][m]*gpp[k][b][n]*metric[i][j];
-                  dda += gpp[k][a][n]*gpp[k][b][m]*metric[j][i];
-                  dda += gp[k][m]*gp[k][n]*TDDGT[a][i][j][b];
+              for ( a = 0 ; a < dim ; a++ )
+                for ( b = 0 ; b < dim ; b++ )
+                { dda  = gpp[a][m]*gp[n]*DGT[i][j][b];
+                  dda += gpp[a][n]*gp[m]*DGT[j][i][b];
+                  dda += gpp[b][n]*gp[m]*DGT[j][i][a];
+                  dda += gpp[b][m]*gp[n]*DGT[i][j][a];
+                  dda += gpp[a][m]*gpp[b][n]*metric[i][j];
+                  dda += gpp[a][n]*gpp[b][m]*metric[j][i];
+                  dda += gp[m]*gp[n]*TDDGT[a][i][j][b];
                   tr2 += adjA[a][b]*dda;
                   tr1 += adjAdA[m][i][a][b]*adjAdA[n][j][b][a];
                 }
@@ -710,13 +846,8 @@ REAL metric_area_all(
           for ( j = 0 ; j < SDIM ; j++ )
             q_info->hess[m][n][i][j] = q_info->hess[n][m][j][i];
 
-  area = value/web.simplex_factorial;
-  if ( quantities_only_flag )
-  { if ( web.representation == STRING )
-      set_edge_length(q_info->id,area);
-     else set_facet_area(q_info->id,area);
-     add_total_area(area);
-  }
+  area = value/rule.factorial;
+  if ( mode == METHOD_VALUE ) publish_measure(q_info,area);
 
   free_matrix4(adjAdA);
   free_matrix(DdetA);

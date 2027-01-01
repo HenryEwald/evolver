@@ -33,6 +33,11 @@ void thread_calc_edge_energy()
 { FOR_ALL_EDGE_RUNS(film_edge_energy(*idptr))
 } // end thread_calc_edge_energy()
 
+/* Total length or area, if no quantity gives it; see publish_measure() */
+void thread_measure()
+{ FOR_ALL_RUNS(add_total_area(element_measure(*idptr,0)))
+} // end thread_measure()
+
 #ifdef THREADS
 /* What add_plain_energy() saved in the threads */
 static void plain_energy(int row, int col, REAL energy)
@@ -162,7 +167,6 @@ void local_calc_energy()
     web.total_energy_addends[i] = 0.0;
   }
   web.spring_energy = 0.0;
-  euclidean_area = 0.0;
 
   if ( web.modeltype == LAGRANGE && !quantities_only_flag )
   { if ( auto_convert_flag ) convert_to_quantities();
@@ -321,6 +325,16 @@ quantities_only:
   }
   else if ( gen_quant_count )
      web.total_energy += calc_quants(Q_ENERGY);
+
+  if ( quantities_only_flag && !pass_publishes_measure() )
+  { int type = (web.representation == STRING) ? EDGE : FACET;
+    if ( threadflag ) thread_launch(TH_MEASURE,type);
+    else
+    { runs_begin(type);
+      thread_measure();
+      runs_finish();
+    }
+  }
 
   /* finalize web.total_area */
   for ( i = 0 ; i < MAXADDENDS ; i++ )

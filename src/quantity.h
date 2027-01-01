@@ -52,6 +52,7 @@ struct qinfo {
     struct linsys *S;  /* linear system associated with hessian */
     REAL hess_coeff; /* factor of what a DIRECT_HESSIAN method adds to S */
     int marked[MAXVCOUNT]; /* for marked string curvature */
+    int reading; /* whether only this element is wanted, and not a sum */
     };
 
 /* Formulas of a method instance at the Gauss points of an element, which

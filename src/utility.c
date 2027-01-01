@@ -1304,47 +1304,19 @@ void calc_edge(edge_id e_id)
 {
   REAL len=0.0;
   REAL s[MAXCOORD];
-  REAL midx[MAXCOORD];
-  int i,j,k;
-  vertex_id tv = get_edge_tailv(e_id);
-  REAL *xt=get_coord(tv);
-  REAL euclidean;
+  int j,k;
 
-  if ( everything_quantities_flag ) 
+  if ( everything_quantities_flag && publishes_measure(length_method_number) )
   { instance_attribute(e_id,length_method_number);
-       /* legitimate methods set edge length */
     return;
   }
 
-  get_edge_side(e_id,s);
-  euclidean = SDIM_dot(s,s);
-  if ( klein_metric_flag )
-  { for ( i = 0 ; i < SDIM ; i++ ) midx[i] = xt[i] + s[i];/*unwrap head*/
-    len = klein_length(xt,midx);
-  }
-  else if ( web.metric_flag )
-  {
-     /* energy due to linear tension, metric evaluated at midpoint */
-     for ( k = 0, len = 0.0 ; k < gauss1D_num ; k++ )
-     { REAL sum;
-       for ( i = 0 ; i < SDIM ; i++ )
-          midx[i] = gauss1Dpt[k]*s[i] + xt[i];
-       if ( web.conformal_flag )
-       { REAL gg = eval(&web.metric[0][0],midx,NULLID,NULL);
-         len += gauss1Dwt[k]*sqrt(gg*euclidean);
-       }
-       else
-       { for ( sum = 0.0, i = 0 ; i < SDIM ; i++ )
-         for ( j = 0 ; j < SDIM ; j++ )
-          sum += s[i]*s[j]*eval(&web.metric[i][j],midx,NULLID,NULL);
-         len += gauss1Dwt[k]*sqrt(sum);
-       }
-     }
-  }
+  if ( web.metric_flag ) len = element_measure(e_id,0);
   else
   {
+    get_edge_side(e_id,s);
     switch (web.modeltype)
-    { case LINEAR: len = sqrt(euclidean); break;
+    { case LINEAR: len = sqrt(SDIM_dot(s,s)); break;
       case QUADRATIC:
       { MAT2D(x,3,MAXCOORD);
         REAL tang[MAXCOORD];

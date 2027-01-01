@@ -2318,6 +2318,7 @@ void convert_to_quantities()
     METH_INSTANCE(meth)->flags |= DEFAULT_INSTANCE;
   }
   length_method_number = meth;
+  area_method_number = -1;  /* strings have none */
   if ( meth >= 0 )
   {
     METH_INSTANCE(meth)->flags |= IMPLICIT_INSTANCE;
@@ -2375,6 +2376,7 @@ void convert_to_quantities()
      { meth = new_method_instance("density_facet_area","default_area_inst");
        METH_INSTANCE(meth)->flags |= DEFAULT_INSTANCE;
      }
+     area_method_number = meth;
      METH_INSTANCE(meth)->flags |= IMPLICIT_INSTANCE;
      METH_INSTANCE(meth)->flags |= USE_DENSITY;
      attach_method_num(q,meth);

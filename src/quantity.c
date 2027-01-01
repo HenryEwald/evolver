@@ -120,7 +120,7 @@ struct gen_quant_method basic_gen_methods[] =
       facet_general_hi_d_grad, facet_general_hi_d_hess,NULL},
   {"metric_facet_area",FACET,NEED_GAUSS|NEED_SIDE,NOSPEC, metric_area_init, 
       metric_area_value, metric_area_grad, metric_area_hess,NULL},
-  {"metric_edge_length",EDGE,NEED_GAUSS,NOSPEC, metric_area_init, metric_area_value, 
+  {"metric_edge_length",EDGE,NEED_GAUSS|NEED_SIDE,NOSPEC, metric_area_init, metric_area_value, 
       metric_area_grad, metric_area_hess,NULL},
   {"spherical_area",FACET,NEED_SIDE,NOSPEC, 
       NULL, spherical_area_value,spherical_area_grad,NULL,NULL},
@@ -1383,6 +1383,7 @@ static void calc_quant_runs(int type /* element type */)
   int global_needs;
   struct quant_block *block;
 
+  q_info->reading = 0;  /* also after an error */
   global_needs = global_meth_needs(type);
   block = quant_block_start(type,0);
 
@@ -1844,6 +1845,79 @@ void quant_stamp(int mode)
 
 /********************************************************************
 *
+* functions: publish_measure(), publishes_measure(), pass_publishes_measure()
+*
+* purpose: The one rule for the stored length of edges, the stored area of
+*          facets and the total length or area, once a model uses quantities:
+*          only the default instance (length_method_number for edges,
+*          area_method_number for facets) sets them, in its value function,
+*          with the measure before density and modulus.  It adds to the total
+*          only for elements of the dimension of the model, and not while a
+*          formula or command reads a single element.
+*          If the default instance is of a kind that has no measure, or is not
+*          evaluated, then element_measure() takes its place: in calc_edge()
+*          and recalc_facet_area() for one element, and in
+*          local_calc_energy() for the total.
+*/
+
+void publish_measure(
+  struct qinfo *q_info,
+  REAL measure
+)
+{ int type = id_type(q_info->id);
+
+  if ( !everything_quantities_flag ) return;
+  if ( type == EDGE )
+  { if ( q_info->method != length_method_number ) return;
+    set_edge_length(q_info->id,measure);
+  }
+  else
+  { if ( q_info->method != area_method_number ) return;
+    set_facet_area(q_info->id,measure);
+  }
+  if ( quantities_only_flag && !q_info->reading &&
+       (type == ((web.representation == STRING) ? EDGE : FACET)) )
+    add_total_area(measure);
+} // end publish_measure()
+
+/* Whether the value function of an instance calls publish_measure() */
+int publishes_measure(int inst)
+{ REAL (*value)(struct qinfo *);
+
+  if ( inst < LOW_INST || inst >= meth_inst_count ) return 0;
+  if ( METH_INSTANCE(inst)->flags & Q_DELETED ) return 0;
+  value = basic_gen_methods[METH_INSTANCE(inst)->gen_method].value;
+  return (value == q_edge_tension_value) ||
+         (value == circular_arc_length_value) ||
+         (value == spherical_arc_length_value) ||
+         (value == q_facet_tension_value) ||
+         (value == q_facet_tension_u_value) ||
+         (value == klein_length_method) ||
+         (value == klein_area_method) ||
+         (value == metric_area_value);
+} // end publishes_measure()
+
+/* Whether calc_quants(Q_ENERGY) gives the total length or area */
+int pass_publishes_measure(void)
+{ int inst = (web.representation == STRING) ? length_method_number
+                                            : area_method_number;
+  struct method_instance *mi;
+  int j;
+
+  if ( !everything_quantities_flag || !publishes_measure(inst) ) return 0;
+  mi = METH_INSTANCE(inst);
+  if ( mi->modulus == 0.0 ) return 0;
+  for ( j = 0 ; j < MMAXQUANTS ; j++ )
+    if ( mi->quants[j] >= 0 )
+    { struct gen_quant *q = GEN_QUANT(mi->quants[j]);
+      if ( !(q->flags & Q_DELETED) && (q->flags & Q_ENERGY) &&
+           (q->modulus != 0.0) ) return 1;
+    }
+  return 0;
+} // end pass_publishes_measure()
+
+/********************************************************************
+*
 * function: quantity_attribute()
 *
 * purpose: calculate quantity for one element
@@ -1867,10 +1941,13 @@ REAL quantity_attribute(
   int meth_offset = EXTRAS(type)[web.meth_attr[type]].offset;
   int *methlist = (int*)((char*)elptr(id) + meth_offset);
   int needs = 0;
+  int reading;
     
   if ( q_info->xx == NULL )
     q_info_init(q_info,METHOD_VALUE);
 
+  reading = q_info->reading;
+  q_info->reading = 1;
   q_info->id = id;
   e_ptr = elptr(q_info->id);
   (*q_setup[type])(NULL,q_info,needs);
@@ -1915,6 +1992,7 @@ REAL quantity_attribute(
     else  retval += value;
   }
 
+  q_info->reading = reading;
   return retval;
 } // end quantity_attribute()
 
@@ -1943,10 +2021,13 @@ REAL instance_attribute(
   int meth_offset = EXTRAS(type)[web.meth_attr[type]].offset;
   int *methlist = (int*)((char*)elptr(id) + meth_offset);
   int needs = 0;
+  int reading;
 
   if ( q_info->xx == NULL )
     q_info_init(q_info,METHOD_VALUE);
 
+  reading = q_info->reading;
+  q_info->reading = 1;
   q_info->id = id;
   e_ptr = elptr(q_info->id);
   (*q_setup[type])(NULL,q_info,needs);
@@ -1978,6 +2059,7 @@ REAL instance_attribute(
   if ( mi && (mi->flags & ELEMENT_MODULUS_FLAG) )
        retval *= *(REAL*)get_extra(id,METH_INSTANCE(qnum)->elmodulus);
 
+  q_info->reading = reading;
   return retval;
 } // end instance_attribute()
 

@@ -78,10 +78,7 @@ REAL q_facet_tension_value(struct qinfo *f_info)
   if ( area > 0.0 )
      area = sqrt(area)/web.simplex_factorial;
   else area = 0.0;
-  if ( mi->flags & DEFAULT_INSTANCE )
-  { set_facet_area(f_info->id,area);
-     add_total_area(area);
-  }
+  publish_measure(f_info,area);
   if ( mi->flags & USE_DENSITY )
       area *= get_facet_density(f_info->id);
   return area;

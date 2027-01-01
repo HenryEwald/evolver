@@ -651,6 +651,7 @@ extern char volume_method_name[100];  /* for replacing default */
 extern char area_method_name[100];  /* for replacing default */
 extern char length_method_name[100];  /* for replacing default */
 extern int  length_method_number;  /* for replacing default */
+extern int  area_method_number;  /* the same for facets; -1 for strings */
 extern int dirichlet_flag;  /* to do area hessian with Dirichlet hessian */
 extern int sobolev_flag;  /* to do area hessian with Sobolev hessian */
 extern REAL **vproj_base; /* vertex projection matrix row pointers */
@@ -2001,11 +2002,7 @@ extern REAL **bezier2invert[MAXLAGRANGE];
 extern REAL **bezier2revert[MAXLAGRANGE];
 extern REAL **bezier_refine_2d[MAXLAGRANGE];
 
-extern REAL **metric;  /* metric values at a point */
-extern REAL ***metric_partial; /* partial derivatives of metric */
-extern REAL **det_array;    /* tangent vector dot products */
 /*extern REAL **tang; */    /* tangents to surface at point */
-extern REAL euclidean_area;    /* euclidean area for conformal metrics */
 extern int klein_metric_flag;
 extern int metric_convert_flag; /* whether to do form-to-vector conversion */
 
@@ -2305,6 +2302,7 @@ extern int element_unlocks;
 #define TH_MATCH_BLOCKS    26
 #define TH_ADD_BLOCKS      27
 #define TH_VERTEX_LOOP     28
+#define TH_MEASURE         29
 
 #ifdef PTHREAD_LOG
 struct thread_event { /* for tracking thread events */

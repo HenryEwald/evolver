@@ -264,11 +264,7 @@ REAL q_edge_tension_value(struct qinfo *e_info)
       return lagrange_edge_tension_value(e_info);
   energy = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
 
-  if ( mi->flags & DEFAULT_INSTANCE )
-  { 
-     add_total_area(energy);
-     set_edge_length(e_info->id,energy);
-  }
+  publish_measure(e_info,energy);
   
   if ( mi->flags & USE_DENSITY )
     energy *= get_edge_density(e_info->id);
@@ -399,11 +395,7 @@ REAL edge_length_q_value(struct qinfo *e_info)
     }
     value += gauss1Dwt[m]*sqrt(SDIM_dot(tang,tang));
   }
-  if ( mi->flags & DEFAULT_INSTANCE )
-  {
-     add_total_area(value);
-     set_edge_length(e_info->id,value); 
-  }
+  publish_measure(e_info,value);
   if ( mi->flags & USE_DENSITY )
       value *= get_edge_density(e_info->id);
   return value;
@@ -2816,10 +2808,7 @@ REAL circular_arc_length_value(struct qinfo *e_info)
 
   value = circular_arc_length_all(e_info,METHOD_VALUE);
 
-  if ( mi->flags & DEFAULT_INSTANCE )
-  { add_total_area(value);
-    set_edge_length(e_info->id,value); 
-  }
+  publish_measure(e_info,value);
 
   if ( mi->flags & USE_DENSITY )
     value *= get_edge_density(e_info->id);
@@ -3463,11 +3452,7 @@ int mode;
   d = sqrt(d);
   value = 2*radius*atan2(sqrt(c),d);
 
-  if ( mode == METHOD_VALUE )
-    if ( mi->flags & DEFAULT_INSTANCE )
-    { add_total_area(value);
-      set_edge_length(e_info->id,value); 
-    }
+  if ( mode == METHOD_VALUE ) publish_measure(e_info,value);
 
   value *= density;
   if ( mode == METHOD_VALUE ) return value;
