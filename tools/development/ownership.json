@@ -140,7 +140,7 @@
  {"ids":"625 627 628 711 712 713 714","owner":"Open issues group 7 (Lagrange control points)","routes":"ide-port-simplex model-order"},
  {"ids":"467 715 720 722 729 733 737","owner":"Open issues group 9 (constraint residuals)","routes":"state evolution"},
  {"ids":"545 546 468 718 719","owner":"Open issues group 11 (functions and constraint Hessian)","routes":"ide-math second-order"},
- {"ids":"632 633 634 635 636 637 638 639 640 721 726 727","owner":"Open issues group 12 (general integrals)","routes":"quantity-tools second-order ide-port-integrands"},
+ {"ids":"632 633 634 635 636 637 638 639 640 721 726 727 738","owner":"Open issues group 12 (general integrals)","routes":"quantity-tools second-order ide-port-integrands"},
  {"ids":"716 717 723 724","owner":"Open issues group 13 (knot edges and vertices)","routes":"quantity-tools second-order"},
  {"ids":"725","owner":"Open issues group 14 (knot facets and pairs)","routes":"quantity-tools second-order"},
  {"ids":"560 561 562 563 564 565 566 567 576 577 578 579 728","owner":"Open issues group 16 (Klein and metric models)","routes":"flow-models second-order"},

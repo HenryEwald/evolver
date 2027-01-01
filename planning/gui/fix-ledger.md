@@ -9275,7 +9275,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none needed so far
 - Session: Claude Code, 2026-12-31 (open issues relay, task 4)
 - Triage: reproduced on the baseline
-- Status: Reported
+- Status: Verified | (9a788513, [checks](validation/open-issues/functions/checks.txt))
 
 ### FIX-703: a method instance name of 40 characters or more is cut, and the dump writes stray bytes
 
@@ -9355,7 +9355,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: keep one element number and one value on every line
 - Session: Claude Code, 2026-12-31 (open issues relay, task 6)
 - Triage: reproduced on a FLOAT128 build; the double branch by inspection only
-- Status: Reported
+- Status: Verified | (9a788513, [checks](validation/open-issues/dump/checks.txt))
 
 ### FIX-708: A vertex pulled off a wall by an edge pop keeps the wall constraint
 
@@ -9531,7 +9531,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: for a large positive argument z, write `log(z) + log(2)`; that is `asinh(z)` to all digits.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 16)
 - Triage: reproduced on both builds; the case ACOSH_NODE and EF_ACOSH_DX show the fix
-- Status: Reported
+- Status: Verified | (9a788513, [checks](validation/open-issues/functions/checks.txt))
 
 ### FIX-719: `printf` shows (NaN) for finite numbers above 1e300
 
@@ -9547,7 +9547,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: use `print`, or divide by a power of ten.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 16)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (9a788513, [checks](validation/open-issues/functions/checks.txt))
 
 ### FIX-720: Route `ide-port-integrands` expects the old digits of the unbounded probe `ep.fe`
 
@@ -9836,4 +9836,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: `function_quantity_sparse off`.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 34)
 - Triage: reproduced
+- Status: Reported
+
+### FIX-738: Named methods and constraint projection do not see the values of a `parameter_file` variable
+
+- Date: 2026-12-31
+- Build: 9a788513, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: fe/cube.fe with `parameter pp parameter_file "p.par"` (line `1 2.5`), with `method vertex_scalar_integral` of integrand `pp`, and with a constraint `formula: z = pp` on vertex 1
+- Observed: the quantity is 0 and vertex 1 stays at z = 0. Constraint energy integrals and the classic facet energies do use the values.
+- Expected: the value of the element being evaluated.
+- Evidence: `SET_FILE_ELEMENT` is called only in src/cnstrnt.c (forces), filml.c, hessian3.c and stringl.c. By inspection, an element numbered 1000 or more also reads past the array of 1000 values.
+- Workaround: use a user-defined element attribute.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 34)
+- Triage: reproduced on both builds
 - Status: Reported

@@ -77,3 +77,11 @@ FIX-720 (aa752e78): route ide-port-integrands expects the energy -6.777836346297
   The energy has no lower bound, so the value shows only the path. Since 44fcd673 (one residual scale) the
   first step has scale 0.789648, which equals the fixed step of that size and is lower than the old first step.
   Route ide-port-integrands, GUI of aa752e78: 26/26 PASS.
+
+FIX-718 and FIX-719 (task 34, part B):
+- asinh: eval_second() multiplies the slope into each derivative, and the compiled formula uses the acosh rule.
+  scripts/inverse-check.py has asinh at scales up to 1e300 (2767 checks, 0 failed), and prints sinh and cosh near 1e308.
+- printf prints every finite number; (NaN) only for an infinite value or no number. scripts/input-check.py.
+
+FIX-702:
+- print of a bare attribute now runs its function first (src/evalmore.c). scripts/input-check.py; the baseline prints 0.

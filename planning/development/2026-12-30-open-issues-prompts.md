@@ -83,7 +83,7 @@ Close documentation entries with the code of their group, so the manual describe
 | 9 | Constraint residuals and current values | 518 519 520 521 485 506 467 700 701 715 720 722 729 733 737 | `calcforc.c` `quantity.c` `iterate.c` `bridge.c` | `iterate-check`, `content-check`, published state against `print` |
 | 10 | Torus, pair and scalar methods | 522 523 524 525 527 | `quantity.c` `method1.c` `method4.c` | `method-check` in a skewed cell |
 | 11 | Functions and constraint Hessian | 528 545 546 468 718 719 | `eval_all.c` `eval_sec.c` `evaltree.c` `evalfast.c` `hessian3.c` | `formula-check`, `inverse-check`, `hessian-check` |
-| 12 | General integrals and attributes | 632 633 634 635 636 637 638 639 640 702 704 707 721 726 727 | `method1.c` `method3.c` `stringl.c` `quantity.c` `eval_all.c` `eval_sec.c` | `method-check` in 3D, 4D and 5D, both orientations |
+| 12 | General integrals and attributes | 632 633 634 635 636 637 638 639 640 702 704 707 721 726 727 738 | `method1.c` `method3.c` `stringl.c` `quantity.c` `eval_all.c` `eval_sec.c` | `method-check` in 3D, 4D and 5D, both orientations |
 | 13 | Knot energies: edges and vertices | 529 530 531 532 535 536 537 538 539 542 543 716 717 723 724 | `knot1.c` `knot2.c` `knot3.c` `quantity.c` | `method-check` with dilation |
 | 14 | Knot energies: facets and pairs | 533 534 540 541 544 725 | `knot1.c` | `method-check` with dilation |
 | 15 | Elastic methods | 547 548 549 550 551 552 553 554 555 556 557 558 559 705 | `method3.c` `method4.c` `method5.c` `modify.c` | `method-check`, `orientation-check` |
