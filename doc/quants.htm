@@ -900,12 +900,13 @@ quantity sqcyl energy method sq_mean_curv_cyl global
 
 <hr><h3> <a name="metric_edge_length">metric_edge_length</a></h3>
 <a href="#quantity top">Named method.</a>
-Description: In the string model with a 
+Description: With a 
 <a href="model.htm#metric">Riemannian metric</a>, this is the
-length of an edge.
+length of an edge, in the string and soapfilm models. In the simplex model
+it needs surface dimension 2, so that edges have dimension 1.
 Element: edge.
 Parameters: none.
-Models: linear,quadratic,simplex.
+Models: linear,quadratic,Lagrange,simplex.
 Ambient dimension: any. 
 Hessian: yes.
 Example datafile declaration:
@@ -1338,9 +1339,9 @@ quantity gappy energy method gap_energy global
 Description: For a 
 <a href="model.htm#metric">Riemannian metric</a>, this is the
 area of a facet.
-Element: edge.
+Element: facet.
 Parameters: none.
-Models: linear,quadratic,simplex.
+Models: linear,quadratic,Lagrange,simplex.
 Ambient dimension: any. 
 Hessian: yes.
 Example datafile declaration:

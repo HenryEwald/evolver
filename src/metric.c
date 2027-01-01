@@ -746,7 +746,7 @@ REAL metric_area_all(
   cpts = rule.ctrl;
 
   DdetA = dmatrix(0,cpts-1,0,MAXCOORD-1); /* derivs of det */
-  adjAdA = dmatrix4(cpts,cpts,MAXCOORD,MAXCOORD); /* adjoint of TGT times dA */
+  adjAdA = dmatrix4(cpts,MAXCOORD,MAXCOORD,MAXCOORD); /* adjoint of TGT times dA */
 
   /* calculate integrands at integration points and accumulate */
   for ( k = 0 ; k < rule.points ; k++ )

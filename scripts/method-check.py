@@ -930,6 +930,19 @@ MODELS += [
       for start in ('quadratic', 'lagrange 2') for decl, head in (('', 'klein_metric\n'), ('quantity area_q info_only method klein_area global', ''))],
 ]
 
+# A metric that depends on the position: the methods for edges and facets, in every model.
+METRIC = 'metric\n1+x^2 0.2*x*y 0\n0.2*x*y 1+y^2/2 0.1*z\n0 0.1*z 1.5+0.3*x\n'
+
+
+def metric(method, shape, fix, mode, **more):
+    m = integral(method, shape, '', f'metric-{shape}', fix, mode, 1, reverse=1, **more)
+    m.head, m.group = METRIC + m.head, 16
+    return m
+
+
+MODELS += [metric(*case, mode) for mode in MODES for case in (
+    ('metric_edge_length', 'path', 578), ('metric_edge_length', 'faces', 579), ('metric_facet_area', 'faces', 566))]
+
 # A model that sets much of the state, loaded before a dump of another model.
 OTHER = ('space_dimension 3\ngravity_constant 5\nparameter knot_power = 3\n'
          'method_instance part method facet_area global modulus 4\nquantity len energy modulus 9 method part\n'

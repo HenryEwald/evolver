@@ -124,6 +124,7 @@ cmake -P scripts/smoke.cmake
   `evolver.dir` is that build's CMake object folder; it enables the failed
   write, flush, close and rename checks.
 - For changes to energy methods, named quantities, method instances or their Hessians, run
+  `py -3 scripts/metric-check.py <evolver>` (metrics: lengths, areas, totals, gravity, threads; seconds) and
   `py -3 scripts/method-check.py <evolver>` (force against energy, Hessian against force, moduli, conversion,
   symmetry, reload and threads on small models, seconds). Add a model for each new method or fixed entry.
   `--only GROUP|FIX` selects models; `--expect-fail FIX` checks that the model of an open entry still fails.
