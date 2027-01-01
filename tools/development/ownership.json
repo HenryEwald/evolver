@@ -138,14 +138,14 @@
  {"ids":"613 614 617 618 620 621 622 624","owner":"Open issues group 5 (popping topology)","routes":"mesh merge-rebody element-orientation"},
  {"ids":"610 611 612 615 616 619 626 708 709 710","owner":"Open issues group 6 (popping choice and energy)","routes":"mesh merge-rebody analysis"},
  {"ids":"625 627 628 711 712 713 714","owner":"Open issues group 7 (Lagrange control points)","routes":"ide-port-simplex model-order"},
- {"ids":"467 715 720 722 729","owner":"Open issues group 9 (constraint residuals)","routes":"state evolution"},
+ {"ids":"467 715 720 722 729 733","owner":"Open issues group 9 (constraint residuals)","routes":"state evolution"},
  {"ids":"545 546 468 718 719","owner":"Open issues group 11 (functions and constraint Hessian)","routes":"ide-math second-order"},
  {"ids":"632 633 634 635 636 637 638 639 640 721 726 727","owner":"Open issues group 12 (general integrals)","routes":"quantity-tools second-order ide-port-integrands"},
  {"ids":"716 717 723 724","owner":"Open issues group 13 (knot edges and vertices)","routes":"quantity-tools second-order"},
  {"ids":"725","owner":"Open issues group 14 (knot facets and pairs)","routes":"quantity-tools second-order"},
  {"ids":"560 561 562 563 564 565 566 567 576 577 578 579 728","owner":"Open issues group 16 (Klein and metric models)","routes":"flow-models second-order"},
  {"ids":"569 570 571 572 573 574 575 730 731","owner":"Open issues group 17 (Wulff and lens)","routes":"quantity-tools second-order"},
- {"ids":"580 581 582 583 584 585 586 587 588 589","owner":"Open issues group 18 (symmetry groups)","routes":"quantity-tools model-order"},
+ {"ids":"580 581 582 583 584 585 586 587 588 589 732","owner":"Open issues group 18 (symmetry groups)","routes":"quantity-tools model-order"},
  {"ids":"590 591 592 593 594 595 596 597 598 599 600 601 602 605 623","owner":"Open issues group 19 (string curvature)","routes":"curvature-settings quantity-tools"},
  {"ids":"474","owner":"Open issues group 25 (test tools)","routes":"agent-drive learn-maker"}
 ]

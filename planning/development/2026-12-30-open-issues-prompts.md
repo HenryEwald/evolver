@@ -80,7 +80,7 @@ Close documentation entries with the code of their group, so the manual describe
 | 6 | Film popping: choice, counts and energy | 610 611 612 615 616 619 626 708 709 710 | `popfilm.c` `verpopst.c` `command.c` `evalmore.c` | Rotated copies of one film, counters against the mesh |
 | 7 | Lagrange control points | 625 627 628 711 712 713 714 | `model.c` `storage.c` `popfilm.c` | `simplex-check`, order changes with fixed corners and constraints |
 | 8 | Gravity quantities and moduli | 513 514 515 516 517 703 706 | `quantity.c` `method3.c` `lexinit2.c` `evalmore.c` | `method-check` |
-| 9 | Constraint residuals and current values | 518 519 520 521 485 506 467 700 701 715 720 722 729 | `calcforc.c` `quantity.c` `iterate.c` `bridge.c` | `iterate-check`, `content-check`, published state against `print` |
+| 9 | Constraint residuals and current values | 518 519 520 521 485 506 467 700 701 715 720 722 729 733 | `calcforc.c` `quantity.c` `iterate.c` `bridge.c` | `iterate-check`, `content-check`, published state against `print` |
 | 10 | Torus, pair and scalar methods | 522 523 524 525 527 | `quantity.c` `method1.c` `method4.c` | `method-check` in a skewed cell |
 | 11 | Functions and constraint Hessian | 528 545 546 468 718 719 | `eval_all.c` `eval_sec.c` `evaltree.c` `evalfast.c` `hessian3.c` | `formula-check`, `inverse-check`, `hessian-check` |
 | 12 | General integrals and attributes | 632 633 634 635 636 637 638 639 640 702 704 707 721 726 727 | `method1.c` `method3.c` `stringl.c` `quantity.c` `eval_all.c` `eval_sec.c` | `method-check` in 3D, 4D and 5D, both orientations |
@@ -89,7 +89,7 @@ Close documentation entries with the code of their group, so the manual describe
 | 15 | Elastic methods | 547 548 549 550 551 552 553 554 555 556 557 558 559 705 | `method3.c` `method4.c` `method5.c` `modify.c` | `method-check`, `orientation-check` |
 | 16 | Klein and metric models | 560 561 562 563 564 565 566 567 576 577 578 579 728 | `klein.c` `metric.c` `filml.c` `lexinit2.c` | Exact hyperbolic lengths and areas, thread determinism |
 | 17 | Wulff shapes and lens | 569 570 571 572 573 574 575 730 731 | `wulff.c` `filml.c` | Two files loaded in sequence, exact cap energies |
-| 18 | Symmetry groups and wraps | 580 581 582 583 584 585 586 587 588 589 | `quotient.c` `dodecGroup.c` `khyp.c` `quantity.c` `registry.c` | Group identities, `method-check` across a wrap |
+| 18 | Symmetry groups and wraps | 580 581 582 583 584 585 586 587 588 589 732 | `quotient.c` `dodecGroup.c` `khyp.c` `quantity.c` `registry.c` | Group identities, `method-check` across a wrap |
 | 19 | String curvature and torsion | 590 591 592 593 594 595 596 597 598 599 600 601 602 605 623 | `sqcurve.c` `sqcurve2.c` `knot2.c` `quantity.c` | `curvature-check`, `method-check` on open, closed and periodic strings |
 
 ### Physics, application and tests

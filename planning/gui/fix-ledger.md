@@ -8219,8 +8219,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/model.htm:722-736, src/extern.h:2110-2115, src/evaltree.c:1797-1806, src/quotient.c:718-730,765-790,794-825, src/check.c:1225-1242
 - Workaround: Check composed wraps by tracking signed vertical translations separately. Avoid relying on automatic closure for these cases.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The translation takes the whole signed exponent of the second wrap, the rotation its residue.
+- Status: Verified | (0ded9c4d, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-581: `quarter_turn` force transformation writes into the input and leaves its result unset
 
@@ -8251,8 +8252,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quotient.c:21-30,300-303,324-340,390-403,527-537, src/registry.c:137-140, doc/model.htm:653-664
 - Workaround: For this pair use the explicit combined code 12. Avoid mixed reflection and permutation paths that require further automatic composition.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The signs of the first wrap go back through the permutation of the second one.
+- Status: Verified | (0ded9c4d, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-583: `dodecahedron` leaves a generator followed by its inverse encoded as a nonzero wrap
 
@@ -8267,8 +8269,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/dodecGroup.c:19-27,217-267,271-284,327-347, src/check.c:1219-1243, doc/syntax.htm:464-474
 - Workaround: Cancel adjacent inverse pairs when preparing group words. Inspect the actual word before interpreting a closure warning.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: Composition removes generators next to their inverses. More than five generators give WARNING 5912 and the wrap 0.
+- Status: Verified | (0ded9c4d, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-584: Hyperbolic quantity gradients evaluate the wrap Jacobian at the transformed vertex
 
@@ -8315,8 +8318,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/model.htm:607-627,629-636, src/quotient.c:54-57,87-113,141-147,174-180,245-249
 - Workaround: Specify a positive integer order and an even order for `flip_rotate`.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: An order that is not a whole number from 1 on gives ERROR 5913 at loading and at a change; after a change the order in use stays. This applies only to `rotate` and `flip_rotate`.
+- Status: Verified | (0ded9c4d, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-587: `wrap_vertex` assumes every vertex has an incident edge
 
@@ -8331,8 +8335,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/commands.htm:3118-3125, src/evalmore.c:2869-2877, src/utility.c:4452-4482, src/skeleton.c:475-490, src/inline.h:156-169,289-294, src/skeleton.h:535
 - Workaround: Limit `wrap_vertex` to vertices with incident edges until the empty case is handled.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The point moves, and the walk over the edges is left out if there are none.
+- Status: Verified | (0ded9c4d, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-588: The `xyz` manual gives the wrong group and wrap encoding
 
@@ -8347,8 +8352,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/model.htm:652-669, src/registry.c:133-138, src/quotient.c:324-340,572-601
 - Workaround: Use `cubocta` when the model needs signed permutations.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed by reading and by the check
+- Resolution: The manual describes the group of order 3 with its own codes and points to `cubocta` for signed permutations. The editor text is corrected too.
+- Status: Verified | (0ded9c4d, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-589: The screw symmetry manual understates the default translation by a factor of four
 
@@ -8363,8 +8369,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/model.htm:709-720, src/quotient.c:638-669, gui/authoring/symmetrycatalog.cpp:32-35
 - Workaround: Set `screw_height` explicitly in the datafile.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed by reading and by the check
+- Resolution: The manual gives the default 4. The code keeps it, because another default would change existing models.
+- Status: Verified | (0ded9c4d, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-590: String curvature can use the outgoing neighbor twice when the outgoing edge is listed first
 
@@ -9713,5 +9720,37 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/userio.c, `prompt_part()` reads from `commandfd` while the datafile is open; `wulff_method_init()` (src/wulff.c) does not check the end-of-file result. [checks](validation/open-issues/wulff/checks.txt)
 - Workaround: Put `WULFF "name"` in the top section.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 28)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-732: A torus symmetry group before `space_dimension` crashes the engine
+
+- Date: 2026-12-31
+- Build: 0ded9c4d, and older builds
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: A string datafile with the lines `symmetry_group "torus"`, `space_dimension 4`, `string`, then four periods with four components, two vertices and one edge.
+- Observed: The process ends with an access violation (exit code 139) while loading, on both builds. With `space_dimension` first the same model works.
+- Expected: The order of the lines in the top section does not matter, or a clear error.
+- Evidence: `torus_period_init()` (src/lexinit2.c:27) allocates the period matrices with the dimension known at that line and returns early later; src/lexinit.c:707-715 changes the dimension after that. [checks](validation/open-issues/symmetry/checks.txt)
+- Workaround: Put `space_dimension` before `symmetry_group`.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 29)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-733: `crash-check.py` fails: `approx_curv` steps with one-sided constraints miss their energy estimate
+
+- Date: 2026-12-31
+- Build: 0ded9c4d, and older builds
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: `py -3 scripts/crash-check.py <evolver>` with the builds of 1d81241e, b8b244e3 and 0ded9c4d.
+- Observed: Group `approx`, model `one-sided`: the energy changes by 0.350366474695 of the estimate for a step of 1e-6, allowed is 1 within 0.002. All three builds give the same digits, so the cause is 1d81241e or earlier. The script was not among the checks of tasks 27 and 28.
+- Expected: The script passes: either the step or the estimate with one-sided constraints is wrong, or the test expects too much of vertices that reach the constraint.
+- Evidence: scripts/crash-check.py:262-275 (`rate`, `ceiling()`); src/kusner.c, `constraint_excess()` and the estimate in src/iterate.c. [checks](validation/open-issues/symmetry/checks.txt)
+- Workaround: None for the check. Use `approx_curv off` with one-sided constraints.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 29)
 - Triage: reproduced on both builds
 - Status: Reported
