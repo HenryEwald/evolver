@@ -96,7 +96,7 @@ Close documentation entries with the code of their group, so the manual describe
 
 | # | Group | Entries (FIX-) | Start in | Check |
 |---|---|---|---|---|
-| 20 | Fluid solves | 488 509 631 475 | `gui/fluid/generator.cpp`, the inclined drop, corner and circle cases | `fluid-physics`, `channel-physics` by group, `tutorial-p5` |
+| 20 | Fluid solves | 488 509 631 475 740 741 | `gui/fluid/generator.cpp`, the inclined drop, corner and circle cases | `fluid-physics`, `channel-physics` by group, `tutorial-p5` |
 | 21 | Design workspace and export | 481 503 507 508 510 480 | `gui/fluid/`, `datafiledoc.cpp`, `sweeppanel.cpp` | `design-workspace`, `fluid-walls`, `fluid-sweep`, `stl-export` |
 | 22 | Evolve panels, settings and sketch | 479 483 484 486 487 630 | `evolution.cpp`, `learnwindow.cpp`, Stability panel | `critical-point`, `evolution`, `settings`, `learn`, `sketch-tools` |
 | 23 | Tutorials: coach and maker | 478 482 491 492 500 | `gui/tutorial/` | `tutorial-coach`, `tutorial-practice`, `learn-maker` |

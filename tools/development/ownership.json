@@ -93,7 +93,7 @@
  {"ids":"503","owner":"Fluid modeler","routes":"fluid-sweep learn-walk-study"},
  {"ids":"483 484","owner":"Stability","routes":"critical-point"},
  {"ids":"485 486","owner":"Evolve panels","routes":"evolution state optimization"},
- {"ids":"488 509","owner":"Fluid physics","routes":"fluid-physics channel-physics learn-walk-first"},
+ {"ids":"488 509 740 741","owner":"Fluid physics","routes":"fluid-physics channel-physics learn-walk-first"},
  {"ids":"506","owner":"Engine quantities","routes":"quantity-tools state"},
  {"ids":"512","owner":"Engine iteration","routes":"evolution second-order"},
  {"ids":"444","owner":"Regression tooling","routes":"startup-failure state"},

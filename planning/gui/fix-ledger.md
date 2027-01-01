@@ -6611,7 +6611,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 63)
 - Triage: the profile is one constraint, so vertices slide off the corner and an edge can then cut across it, where its wall integrals belong to neither wall. The generator could put the corner vertices on both walls.
 - Recorded: Class "product"; Origin "D-297 Task 63"
-- Status: Reproduced
+- Status: Verified | (b808ed45, [checks](validation/open-issues/design/checks.txt))
 
 ### FIX-505: Suite learnPackage fails on the sample paths in the lessons export and console
 
@@ -9870,3 +9870,36 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: reproduced
 - Status: Blocked
 - Decision needed: choose between refusing a quantity that does not cover whole curves and defining a partial energy. I recommend refusing it with an error, since no force by the vertex can be right for a part of a curve.
+
+### FIX-740: a single-letter command that lacks its number crashes the engine inside braces
+
+- Date: 2027-01-01
+- Build: 89f2c1a5 (native dc6b1c49)
+- Kind: broken
+- Class: application
+- Origin: correction
+- Tried: `printf '{ m } 4\nq\nq\n' | evolver -p1 fe/cube.fe`
+- Observed: segmentation fault in `read_const()`, called from `letter_command()`, after "Enter scale factor (0.1): syntax error".
+- Expected: the syntax error, and the next prompt. The baseline (`build-baseline/evolver.exe`, ae5874ac) asks for the scale and continues.
+- Evidence: [checks](validation/open-issues/design/checks.txt) has the session; the backtrace is read_const, letter_command, eval_nodes, command, exec_commands.
+- Workaround: give the number, as in `m 1`.
+- Session: Claude Code, 2027-01-01 (open issues relay, task 36)
+- Triage: reproduced; a change of this branch, not yet bisected
+- Status: Reproduced
+
+### FIX-741: a contact line that reaches a sharp corner during the solve has no vertex on it
+
+- Date: 2027-01-01
+- Build: b808ed45
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: a Drop in a square Tube (side 2) at 65 degrees, 0.4 from a corner, generated with volume 0.04; then `volume_Liquid := 0.3; fluid_solve; solve`
+- Observed: the drop grows across the corner and does not settle; the pressure is 1.41 and then between -0.73 and 0.0009. A drop in the corner has 1.527.
+- Expected: the liquid settles in the corner.
+- Evidence: FIX-509 puts a vertex on each corner that the starting shape meets. A shape that starts beside a corner has none there; [checks](validation/open-issues/design/checks.txt)
+- Workaround: start the shape across the corner, or use a Plug.
+- Session: Claude Code, 2027-01-01 (open issues relay, task 36)
+- Triage: reproduced
+- Status: Blocked
+- Decision needed: choose how the design handles it. (1) Checks warns about a Drop, Blob or Bridge that starts beside a sharp corner and says to start it across the corner. (2) A new choice on the starting shape puts it in a given corner. (3) The generated solve stops when a contact edge crosses a corner. I recommend (1), and its text should replace "A contact line may pin at corner N", which is now wrong for a Plug.
