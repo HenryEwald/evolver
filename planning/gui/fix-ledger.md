@@ -9852,7 +9852,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: use a user-defined element attribute.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 34)
 - Triage: reproduced on both builds
-- Status: Verified | (e865235a, [checks](validation/open-issues/general-integrals/checks.txt))
+- Status: Verified | (e865235a, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-739: `uniform_knot_energy` on a part of the vertices depends on their numbers
 
