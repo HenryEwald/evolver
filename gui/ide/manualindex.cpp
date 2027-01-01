@@ -43,6 +43,15 @@ QString plainText(const QString &html)
     return t.trimmed();
 }
 
+// Where the text of an anchor starts: an id is inside the tag of its element.
+int textStart(const QString &html,const QRegularExpressionMatch &m)
+{
+    const int end=int(m.capturedEnd());
+    if(!m.captured(1).isEmpty()) return end;
+    const int close=int(html.indexOf(u'>',end));
+    return close<0?end:close+1;
+}
+
 QString readHtml(const QString &path)
 {
     QFile f(path);
@@ -70,6 +79,35 @@ ManualIndex ManualIndex::begin(const QString &docDir)
     return ix;
 }
 
+ManualIndex ManualIndex::loadWithGuide(const QString &docDir)
+{
+    ManualIndex ix=begin(docDir);
+    // The installer places the guide beside the executable and doc/.
+    for(const auto &path:{QString::fromLatin1(GuideFile),QStringLiteral("../user-guide.html")})
+        if(ix.guide.isEmpty() && QFile::exists(QDir(docDir).filePath(path))) ix.guide=path;
+    if(!ix.guide.isEmpty()) ix.pending.append(QString::fromLatin1(GuideFile));
+    while(!ix.loadNext()) {}
+    return ix;
+}
+
+QString ManualIndex::pathOf(const QString &file) const
+{
+    return QDir(dir).filePath(!guide.isEmpty() && file==QLatin1String(GuideFile)?guide:file);
+}
+
+const Topic *ManualIndex::lookup(const QString &query) const
+{
+    const QString q=query.trimmed();
+    QString file=q.section(u'#',0,0);
+    if(file.endsWith(QStringLiteral("user-guide.html"),Qt::CaseInsensitive)) file=QString::fromLatin1(GuideFile);
+    else if(file.startsWith(QStringLiteral("doc/"))) file=file.mid(4);
+    if(q.contains(u'#')) return topic(file,q.section(u'#',1));
+    for(const auto &t:topics) if(t.file.compare(file,Qt::CaseInsensitive)==0) return &t;
+    if(const Topic *t=find(q)) return t;
+    if(const Topic *t=find(QString(q).replace(u' ',u'-'))) return t;
+    return search(q).value(0);
+}
+
 bool ManualIndex::loadNext()
 {
     if(complete()) return true;
@@ -80,13 +118,13 @@ bool ManualIndex::loadNext()
     static const QRegularExpression anchorClose(QStringLiteral("</a>"),QRegularExpression::CaseInsensitiveOption);
     const QString file=pending.at(next++);
     {
-        const QString html=readHtml(QDir(dir).filePath(file));
+        const QString html=readHtml(pathOf(file));
         struct Mark { int at; int end; QString name; };
         QVector<Mark> marks;
         for(auto it=anchor.globalMatch(html);it.hasNext();) {
             const auto m=it.next();
             const QString name=m.captured(1).isEmpty()?m.captured(2):m.captured(1);
-            marks.append({int(m.capturedStart()),int(m.capturedEnd()),name.trimmed()});
+            marks.append({int(m.capturedStart()),textStart(html,m),name.trimmed()});
         }
         QVector<int> headings;
         for(auto it=heading.globalMatch(html);it.hasNext();) headings.append(int(it.next().capturedStart()));
@@ -114,7 +152,12 @@ bool ManualIndex::loadNext()
             Topic t; t.file=file; t.anchor=marks[i].name;
             // The title is the anchor's own text when it has any.
             const auto close=anchorClose.match(html,start);
-            if(close.hasMatch() && close.capturedStart()-start<200) t.title=plainText(html.mid(start,close.capturedStart()-start));
+            if(html.mid(marks[i].at,2).startsWith(u'i',Qt::CaseInsensitive)) {      // an id: the heading that has it
+                const int tag=int(html.lastIndexOf(u'<',marks[i].at));
+                const int end=int(html.indexOf(QStringLiteral("</h"),start,Qt::CaseInsensitive));
+                if(tag>=0 && html.mid(tag,2).compare(QStringLiteral("<h"),Qt::CaseInsensitive)==0 && end>=0) t.title=plainText(html.mid(start,end-start));
+            }
+            else if(close.hasMatch() && close.capturedStart()-start<200) t.title=plainText(html.mid(start,close.capturedStart()-start));
             if(t.title.isEmpty()) t.title=t.anchor;
             t.text=plainText(html.mid(start,stop-start));
             if(t.text.size()>600) t.text=t.text.left(599)+QChar(0x2026);
@@ -131,7 +174,7 @@ bool ManualIndex::loadNext()
 QString ManualIndex::section(const Topic &t,int limit,bool *truncated) const
 {
     if(truncated) *truncated=false;
-    const QString html=readHtml(QDir(dir).filePath(t.file));
+    const QString html=readHtml(pathOf(t.file));
     static const QRegularExpression anchor(QStringLiteral("<a\\s+[^>]*name\\s*=\\s*\"?([^\">]+)\"?[^>]*>|\\bid\\s*=\\s*\"([^\"]+)\""),
                                          QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression heading(QStringLiteral("<h[1-4][\\s>]"),QRegularExpression::CaseInsensitiveOption);
@@ -139,7 +182,7 @@ QString ManualIndex::section(const Topic &t,int limit,bool *truncated) const
     for(auto it=anchor.globalMatch(html);it.hasNext();) {
         const auto m=it.next();
         const QString name=(m.captured(1).isEmpty()?m.captured(2):m.captured(1)).trimmed();
-        if(name.compare(t.anchor,Qt::CaseInsensitive)==0) { start=int(m.capturedEnd()); break; }
+        if(name.compare(t.anchor,Qt::CaseInsensitive)==0) { start=textStart(html,m); break; }
     }
     if(start<0) return t.text;
     int stop=int(html.size());
@@ -167,7 +210,7 @@ const Topic *ManualIndex::find(const QString &keyword) const
     static const Context all[]={Context::Header,Context::VertexAttr,Context::EdgeAttr,Context::FaceAttr,Context::BodyAttr,
                                 Context::ConstraintBlock,Context::BoundaryBlock,Context::QuantityDecl,
                                 Context::MethodInstanceDecl,Context::Read};
-    for(Context c:all) if(const auto k=lookup(word,c); k && !k->manualAnchor.isEmpty()) {
+    for(Context c:all) if(const auto k=Ide::lookup(word,c); k && !k->manualAnchor.isEmpty()) {
         const QString ref=QString(k->manualAnchor).remove(QStringLiteral("doc/"));
         if(const Topic *t=topic(ref.section(u'#',0,0),ref.section(u'#',1))) return t;
     }

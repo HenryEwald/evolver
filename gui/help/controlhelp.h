@@ -37,6 +37,10 @@ const Entry *findByObject(const QString &objectOrActionId);
 // dynamic property. The help filter and the agent overlay honour it after the
 // object name.
 constexpr const char *HelpObjectProperty = "helpObject";
+// FIX-477: `how` of a control in a dialog or form starts with the way to open
+// it: "Press F2 on a name in the Editor to open the Rename preview dialog."
+// Returns the name after "to open the" in that sentence, or an empty string.
+QString opens(const Entry &);
 // The JSON form of an entry, with the schema's field names (ui_describe).
 QJsonObject toJson(const Entry &);
 

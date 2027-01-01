@@ -36,8 +36,9 @@ finish with `final: true`. Links:
   `editor.range:FROM-TO` and `design.feature:NAME`.
 - `ui_clear` removes rings, callouts and Editor marks, now or after
   `after_ms`.
-- `manual_lookup` returns the local manual section for a keyword, command or
-  `page.htm#anchor`.
+- `manual_lookup` returns the section of the local manual or the desktop user
+  guide for a keyword, a command, `page.htm#anchor` or the `manual` link that
+  `ui_describe` gives. A section of the user guide has no `uri`.
 
 The overlay never changes the model and never moves the operating system
 cursor.

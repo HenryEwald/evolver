@@ -90,6 +90,11 @@ UNIT_SUITE(learnQuickGuide)
     e.how = "Open Mesh in Design.";
     u.check(quickGuide(e, index).steps == QStringList({"Open Mesh in Design.", "Enter a value in \"Gap\"."}),
             "opening the panel is followed by the action");
+    e.how = "Press F2 on a name in the Editor to open the Rename preview dialog. The list shows every change.";
+    g = quickGuide(e, index);
+    u.check(g.place == "Design > Rename preview dialog" && g.steps.size() == 3 && g.steps[0].startsWith("Press F2")
+                && g.steps[1] == "Enter a value in \"Gap\".",
+            "the way to open a dialog comes first, then the action; the place names the dialog");
 
     // Tutorials and related controls.
     int taught = 0;

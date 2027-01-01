@@ -13,7 +13,9 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QDirIterator>
 #include <QHash>
+#include <QRegularExpression>
 #include <QSet>
 
 namespace {
@@ -56,6 +58,59 @@ QStringList completeWorkspaces()
         if (!w.isEmpty()) out << w;
     }
     return out;
+}
+
+// FIX-477, FIX-504: the forms that are not always on screen, with the source
+// file that builds each one and the name after "to open the" in `how`.
+const QHash<QString, QString> &forms()
+{
+    static const QHash<QString, QString> list{
+        {"gui/ide/renamepreview.cpp", "Rename preview dialog"},
+        {"gui/fluid/savereview.cpp", "Review before saving dialog"},
+        {"gui/learn/learnwindow.cpp", "Learn window"},
+        {"gui/export/stlexportpanel.cpp", "Export STL tab"},
+        {"gui/fluid/sweepdialog.cpp", "Sweep dialog"},
+        {"gui/fluid/regimepanel.cpp", "Regime map form"}};
+    return list;
+}
+
+// Dialogs whose controls have no help entries yet (FIX-744), and files whose
+// entries are for controls outside the dialog that they also make. A new file
+// with a dialog belongs in forms().
+const QSet<QString> &formsWithoutHelp()
+{
+    static const QSet<QString> list{
+        "gui/about.cpp", "gui/actionform.cpp", "gui/appearancedialog.cpp", "gui/assist/agentdrive.cpp",
+        "gui/assist/assisthostimpl.cpp", "gui/assist/reportdialog.cpp", "gui/cad/cadshell.cpp", "gui/cad/facespanel.cpp",
+        "gui/cad/importdialog.cpp", "gui/connectdialog.cpp", "gui/consentdialog.cpp", "gui/fluid/designpanel.cpp",
+        "gui/fluid/designworkspace.cpp", "gui/help/coveragedialog.cpp", "gui/learn/share.cpp", "gui/researchpanel.cpp",
+        "gui/session.cpp", "gui/settings/profilemenu.cpp", "gui/settings/settingswindow.cpp", "gui/startup.cpp",
+        "gui/tutorial/catalogview.cpp"};
+    return list;
+}
+
+// The names that a form's source gives to its inputs: setObjectName() after
+// `x=new QLineEdit`, or the name that a helper `text("Title","name",...)` gets.
+// An input with a generated name ("family_"+id) counts with its helpObject.
+QStringList inputNames(const QString &text)
+{
+    static const QRegularExpression made("\\b(\\w+)\\s*=\\s*new Q(?:LineEdit|ComboBox|SpinBox|DoubleSpinBox|CheckBox|RadioButton|PlainTextEdit|Slider|ListWidget)\\b");
+    static const QRegularExpression helper("\\btext\\(\"[^\"]*\"(?:\\+\\w+\\+\"[^\"]*\")?,\\s*\"(\\w+)\"");
+    QStringList names;
+    for (auto it = made.globalMatch(text); it.hasNext();) {
+        const auto m = it.next();
+        const QString after = text.mid(m.capturedEnd(), 600), variable = m.captured(1);
+        const QRegularExpression named("\\b" + variable + "->setObjectName\\((?:\"(\\w+)\"(\\+?)|(\\w+)\\))");
+        const auto n = named.match(after);
+        if (!n.captured(3).isEmpty()) continue;   // the helper itself; its calls give the names
+        if (n.captured(2).isEmpty()) { names << (n.hasMatch() ? n.captured(1) : "unnamed " + variable); continue; }
+        const QRegularExpression shared("\\b" + variable + "->setProperty\\(Help::HelpObjectProperty,\\s*\"(\\w+)\"");
+        const auto s = shared.match(after);
+        names << (s.hasMatch() ? s.captured(1) : "no helpObject for " + n.captured(1));
+    }
+    for (auto it = helper.globalMatch(text); it.hasNext();) names << it.next().captured(1);
+    names.removeDuplicates();
+    return names;
 }
 
 } // namespace
@@ -101,6 +156,51 @@ UNIT_SUITE(controlHelpLint)
         for (const QString &s : e.sources)
             if (s != "TODO" && !QFileInfo::exists(root + "/" + sourcePath(s))) bad << e.id + ":" + s;
     u.check(bad.isEmpty(), "sources paths exist" + offenders(bad));
+
+    // FIX-477: how to reach a control that is in a dialog or form.
+    bad.clear();
+    int inForms = 0;
+    for (const Help::Entry &e : catalog)
+        for (const QString &s : e.sources) {
+            if (!s.contains(':') || !forms().contains(sourcePath(s))) continue;
+            ++inForms;
+            if (Help::opens(e) != forms().value(sourcePath(s))) bad << e.id;
+        }
+    u.check(inForms >= 48 && bad.isEmpty(), QString("how of each of %1 controls in a dialog or form starts with the way to open it").arg(inForms)
+                + offenders(bad));
+    // FIX-504: every input of these forms has an entry.
+    bad.clear();
+    for (auto it = forms().cbegin(); it != forms().cend(); ++it) {
+        const QStringList names = inputNames(readText(root + "/" + it.key()));
+        if (names.isEmpty() && it.key() != "gui/learn/learnwindow.cpp") bad << it.key() + " has no input";
+        for (const QString &name : names)
+            if (!Help::findByObject(name)) bad << name;
+        if (it.key().endsWith("sweepdialog.cpp")) u.check(names.size() == 11, "the Sweep dialog has 11 inputs: " + names.join(", "));
+        if (it.key().endsWith("regimepanel.cpp")) u.check(names.size() == 14, "the regime map has 14 kinds of input: " + names.join(", "));
+    }
+    u.check(bad.isEmpty(), "every input of these forms has an entry" + offenders(bad));
+    u.check(inputNames("auto a=new QLineEdit;a->setObjectName(\"one\"); auto b=new QCheckBox(t); b->setObjectName(\"two_\"+id);")
+                == QStringList({"one", "no helpObject for two_"}), "an input with a generated name needs a helpObject");
+    bad.clear();
+    QDirIterator files(root + "/gui", {"*.cpp"}, QDir::Files, QDirIterator::Subdirectories);
+    static const QRegularExpression dialog("\\bnew QDialog\\b|\\bQDialog \\w+\\(|: QDialog\\(");
+    while (files.hasNext()) {
+        const QString path = files.next().mid(root.size() + 1);
+        if (path.contains("third_party") || path.contains("/tests/") || path.contains("verify")) continue;
+        if (readText(root + "/" + path).contains(dialog) && !forms().contains(path) && !formsWithoutHelp().contains(path)) bad << path;
+    }
+    u.check(bad.isEmpty(), "every file that makes a dialog is known here" + offenders(bad));
+
+    // FIX-497: moving the camera sends nothing, and the catalog repeats the
+    // command templates of the actions.
+    bad.clear();
+    for (const Help::Entry &e : catalog)
+        if (e.id != "display.view_matrix" && (e.how + e.command).contains("view_matrix")) bad << e.id;
+    u.check(bad.isEmpty(), "no camera control says that it sends view_matrix" + offenders(bad));
+    bad.clear();
+    for (const ActionSpec &a : Actions::all())
+        if (const auto *e = Help::find(a.id); e && !a.commandTemplate.isEmpty() && e->command != a.commandTemplate) bad << a.id;
+    u.check(bad.isEmpty(), "the catalog has the command of each action" + offenders(bad));
 
     const QStringList complete = completeWorkspaces();
     const QSet<QString> valid{"evolve", "design", "editor", "research", "global"};

@@ -22,6 +22,7 @@
 #include "help/controlhelp.h"
 #include "help/helpcard.h"
 #include "help/helpfilter.h"
+#include "verifyhistory.h"
 #include "motion.h"
 #include "verifycapture.h"
 #include "verifyclipboard.h"
@@ -43,6 +44,7 @@
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPlainTextEdit>
@@ -50,6 +52,7 @@
 #include <QPushButton>
 #include <QTextStream>
 #include <QTimer>
+#include <QToolBar>
 #include <QToolButton>
 #include <QToolTip>
 #include <QUrl>
@@ -156,9 +159,26 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
     // FIX-016: the toolbar Step, Run and Refine buttons carry the commands they send.
     for (const auto &want : {std::pair<QString, QString>{"stepAction", "go 1"}, {"runAction", "go {count}"}, {"refineAction", "'r'"}}) {
         const Help::Entry *e = nullptr;
-        for (auto *b : shell.findChildren<QToolButton *>())
-            if (b->isVisible() && b->window() == &shell && b->defaultAction() && b->defaultAction()->objectName() == want.first)
-                if ((e = filter->entryFor(b, false))) break;
+        auto shown = [&] {
+            for (auto *b : shell.findChildren<QToolButton *>())
+                if (b->isVisible() && b->window() == &shell && b->defaultAction() && b->defaultAction()->objectName() == want.first)
+                    if ((e = filter->entryFor(b, false))) break;
+            return e != nullptr;
+        };
+        // FIX-349: a small window at a high scale keeps the last buttons
+        // behind the arrow of the toolbar; open it as a user does.
+        QToolButton *more = nullptr;
+        if (!shown())
+            for (auto *bar : shell.findChildren<QToolBar *>())
+                for (auto *a : bar->actions())
+                    if (a->objectName() == want.first && !more) more = bar->findChild<QToolButton *>("qt_toolbar_ext_button");
+        if (more && more->isVisible()) {
+            more->click();
+            wait(shown, 2000);
+            note(want.first + " is behind the toolbar's arrow");
+            more->click();
+            QTest::qWait(300);
+        }
         check(e && e->command == want.second, "the toolbar " + want.first + " card shows " + want.second + ": "
                                                    + (e ? e->id + " " + e->command : QString("no visible button")));
     }
@@ -330,6 +350,52 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
         check(filter->addHelpItem(&viewportMenu, shell.findChild<QWidget *>("modelViewport")) != nullptr,
               "the viewport menu helper adds Help on this control");
     }
+    // FIX-497, FIX-498: what the camera and the section plane send, compared
+    // with History and with their entries. Before the switch to Design, which
+    // leaves Section plane disabled until the next engine state (FIX-745).
+    {
+        auto sent = [&](int start) {
+            QStringList out;
+            for (const auto &r : Verify::commandsSince(shell.historyRecords, start)) out << r.command;
+            return out;
+        };
+        auto settle = [&] { return wait([&] { return engine.ready && !engine.busy() && !shell.viewport->navigation.animating(); }); };
+        QStringList wrong;
+        int moved = 0;
+        for (const char *id : {"viewport.front", "viewport.isometric", "viewport.roll_left", "viewport.home"}) {
+            const Help::Entry *e = Help::find(id);
+            QAction *a = nullptr;
+            for (auto *x : shell.findChildren<QAction *>())
+                if (x->objectName() == id || x->property("navigationId").toString() == id) { a = x; break; }
+            const int start = shell.historyRecords.size();
+            if (a) a->trigger();
+            settle();
+            moved += a != nullptr;
+            if (!a || !e || !sent(start).isEmpty() || !e->how.contains("Nothing is sent") || !e->command.startsWith("//")
+                || e->effects != QStringList{"none"}) wrong << id + QString(": ") + sent(start).join("; ");
+        }
+        check(moved == 4 && wrong.isEmpty(), "camera controls send nothing and their help says so " + wrong.join(", "));
+        const Help::Entry *e = Help::find("evolve.actionSectionPlane");
+        QAction *plane = shell.findChild<QAction *>("actionSectionPlane"), *x = shell.findChild<QAction *>("sectionChoice0");
+        note("section plane: " + (shell.viewport->sectionRefusal().isEmpty() ? QString("available") : shell.viewport->sectionRefusal()));
+        int start = shell.historyRecords.size();
+        if (plane) plane->trigger();
+        settle();
+        check(plane && plane->isChecked() && sent(start).isEmpty() && e && e->how.contains("nothing is sent and nothing is cut yet"),
+              "Section plane on sends nothing yet, as its help says: " + sent(start).join("; "));
+        start = shell.historyRecords.size();
+        if (x) x->trigger();
+        settle();
+        const QString cut = sent(start).join("; ");
+        check(cut.contains("clip_coeff[") && cut.endsWith("clip_view on") && e && e->how.contains("when you choose X, Y or Z"),
+              "the direction starts the cut, as the help says: " + cut);
+        start = shell.historyRecords.size();
+        if (plane) plane->trigger();
+        settle();
+        check(sent(start) == QStringList{"clip_view off"} && e && e->how.contains("Turning it off sends `clip_view off`"),
+              "Section plane off sends " + sent(start).join("; "));
+    }
+
     QWidget *viewport = shell.findChild<QWidget *>("modelViewport");
     const Help::Entry *evolveView = filter->entryFor(viewport, false);
     shell.selectWorkspace(Shell::Workspace::Design);
@@ -422,6 +488,38 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
     card->dismiss();
     filter->onReportBroken = reportBefore;
     QTest::qWait(100);
+
+    // FIX-504: the inputs of the Sweep dialog and of the regime map, as built.
+    {
+        auto inputs = [&](QWidget *form, const QString &opens) {
+            QStringList bare;
+            int n = 0;
+            for (auto *w : form ? form->findChildren<QWidget *>() : QList<QWidget *>()) {
+                if (w->objectName().startsWith("qt_") || qobject_cast<QAbstractSpinBox *>(w->parentWidget()) || qobject_cast<QComboBox *>(w->parentWidget())) continue;
+                const bool button = qobject_cast<QAbstractButton *>(w) && !w->objectName().isEmpty();
+                if (!button && !qobject_cast<QLineEdit *>(w) && !qobject_cast<QComboBox *>(w) && !qobject_cast<QAbstractSpinBox *>(w)
+                    && !qobject_cast<QListWidget *>(w)) continue;
+                ++n;
+                const Help::Entry *e = filter->entryFor(w, false);
+                if (!e || Help::opens(*e) != opens) bare << w->objectName();
+            }
+            return std::pair<int, QStringList>{n, bare};
+        };
+        shell.selectWorkspace(Shell::Workspace::Design);
+        QTest::qWait(300);
+        shell.runDesignAction("design.study_sweep");
+        auto *sweep = shell.findChild<QDialog *>("designSweepDialog");
+        const auto a = inputs(sweep, "Sweep dialog");
+        check(a.first == 11 && a.second.isEmpty(), QString("Sweep opens the dialog and each of its %1 inputs has help %2").arg(a.first).arg(a.second.join(", ")));
+        if (sweep) sweep->reject();
+        QTest::qWait(200);
+        shell.runDesignAction("design.regime_map");
+        QTest::qWait(300);
+        const auto b = inputs(shell.findChild<QWidget *>("regimePanel"), "Regime map form");
+        check(b.first >= 17 && b.second.isEmpty(), QString("Regime map opens the form and each of its %1 controls has help %2").arg(b.first).arg(b.second.join(", ")));
+        shell.selectWorkspace(Shell::Workspace::Evolve);
+        QTest::qWait(300);
+    }
 
     // 8. Motion.
     filter->showHelp(control, false);

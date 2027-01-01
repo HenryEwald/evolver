@@ -20,6 +20,14 @@ public:
     // the work over event-loop turns. begin() lists the files; loadNext()
     // indexes the next one and returns true once every file is done.
     static ManualIndex begin(const QString &docDir);
+    // FIX-496: also the desktop user guide, after the manual, so a word that
+    // both know still finds the manual. Its topics have the file name that the
+    // control help uses (GuideFile), wherever the guide is installed.
+    static constexpr const char *GuideFile="../gui/user-guide.html";
+    static ManualIndex loadWithGuide(const QString &docDir);
+    // What manual_lookup finds: page#anchor, a page, a keyword, then any
+    // anchor or title that contains the text.
+    const Topic *lookup(const QString &query) const;
     bool loadNext();
     bool complete() const { return next>=pending.size(); }
     // contexts.csv manual_anchor first, then an anchor of the same name.
@@ -34,7 +42,8 @@ public:
     // characters. `truncated` says whether the section was longer.
     QString section(const Topic &,int limit,bool *truncated=nullptr) const;
 private:
-    QString dir;
+    QString dir, guide;                  // guide: its path from dir, or empty
+    QString pathOf(const QString &file) const;
     QVector<Topic> topics;
     QHash<QString,int> byFileAnchor;     // "file#anchor" (lower case) -> topic
     QHash<QString,int> byAnchor;         // first topic of each anchor name

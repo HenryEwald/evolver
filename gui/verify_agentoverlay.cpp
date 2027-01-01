@@ -358,6 +358,13 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
     const QJsonObject anchored = structured(call("manual_lookup", {{"query", "elements.htm#facet area"}}));
     check(anchored.value("file") == "elements.htm" && anchored.value("anchor").toString().compare("facet area", Qt::CaseInsensitive) == 0,
           "manual_lookup accepts page#anchor");
+    // FIX-496: the manual link of a control can lead to the user guide.
+    const Help::Entry *stl = Help::find("design.stlExport_save");
+    const QJsonObject guide = structured(call("manual_lookup", {{"query", stl ? stl->manual : QString()}}));
+    const QJsonObject word = structured(call("manual_lookup", {{"query", "stl"}}));
+    check(guide.value("anchor") == "stl-export" && guide.value("text").toString().startsWith("Export STL") && !guide.contains("uri")
+              && word.value("anchor") == "stl-export",
+          "manual_lookup finds the user guide section that control help names");
     bool sawTruncated = false;
     for (const QString q : {"quantities", "toggle", "commands", "datafile", "constraints", "named quantities"}) {
         const QJsonObject r = structured(call("manual_lookup", {{"query", q}}));

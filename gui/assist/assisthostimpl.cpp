@@ -394,7 +394,7 @@ public:
     const Ide::ManualIndex *manualIndex() override
     {
         if (!manualLoaded_) {
-            manual_ = Ide::ManualIndex::load(Actions::documentationRoot());
+            manual_ = Ide::ManualIndex::loadWithGuide(Actions::documentationRoot());
             manualLoaded_ = true;
         }
         return &manual_;
@@ -403,10 +403,7 @@ public:
     QJsonObject manual(const QString &query, int limit) override
     {
         manualIndex();
-        const Ide::Topic *t = nullptr;
-        if (query.contains('#')) t = manual_.topic(query.section('#', 0, 0), query.section('#', 1));
-        if (!t) t = manual_.find(query);
-        if (!t) t = manual_.search(query).value(0);
+        const Ide::Topic *t = manual_.lookup(query);
         if (!t) return {};
         bool truncated = false;
         const QString text = manual_.section(*t, limit, &truncated);

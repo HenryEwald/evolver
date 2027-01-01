@@ -18,6 +18,7 @@ QString placeOf(const Help::Entry &e)
         "^(?:This control|(?:Edit|Read) (?:the|this) row|Read it) in the "
         "([A-Z][A-Za-z ]*? (?:panel|menu|form|ribbon)|viewport (?:controls|menu))\\b");
     QString area = named.match(e.how).captured(1);
+    if (area.isEmpty()) area = Help::opens(e);   // FIX-477: a control of a dialog
     if (area.isEmpty() && e.how.startsWith("This ribbon button")) area = "ribbon";
     if (area.startsWith(workspaceTitle(e.workspace) + " ")) area = area.mid(e.workspace.size() + 1);
     if (area.isEmpty()) return workspace;
@@ -47,6 +48,8 @@ QStringList guideSteps(const Help::Entry &e)
     const QString first = steps.value(0).section(' ', 0, 0);
     if (!instructions.contains(first)) steps.prepend(actionStep(e));
     else if (first == "Open" && steps.size() == 1) steps << actionStep(e);
+    // FIX-477: the way to the dialog comes first, then the action in it.
+    else if (!Help::opens(e).isEmpty() && !instructions.contains(steps.value(1).section(' ', 0, 0))) steps.insert(1, actionStep(e));
     return steps;
 }
 

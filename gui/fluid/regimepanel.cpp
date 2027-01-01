@@ -3,6 +3,7 @@
 #include "regimepanel.h"
 #include "regimesetup.h"
 #include "../shell.h"
+#include "../help/controlhelp.h"
 #include "../engine.h"
 #include "../actions.h"
 #include "../responsive.h"
@@ -132,13 +133,13 @@ QWidget *regimePanel(Shell &s)
     auto derived=new QWidget; derived->setObjectName("regimeDerived"); auto derivedRows=new QVBoxLayout(derived); derivedRows->setContentsMargins(0,0,0,0);
     for(const auto *f:Fluid::regimeFamilyShapes(s.design)) {
         const auto id=f->id; const bool on=settings.families.contains(id); const auto shape=f->dims.value("shape","drop");
-        auto check=new QCheckBox(f->name+" ("+shape+")"); check->setObjectName("regimeFamily_"+id); check->setChecked(on);
-        auto seeds=new QLineEdit(settings.seedVolumes.value(id)); seeds->setObjectName("regimeSeeds_"+id); seeds->setEnabled(on); seeds->setPlaceholderText("seed volumes ["+unit+"]"); seeds->setToolTip("Seed volumes tried in order ["+unit+"]");
+        auto check=new QCheckBox(f->name+" ("+shape+")"); check->setObjectName("regimeFamily_"+id); check->setProperty(Help::HelpObjectProperty,"regimeFamily"); check->setChecked(on);
+        auto seeds=new QLineEdit(settings.seedVolumes.value(id)); seeds->setObjectName("regimeSeeds_"+id); seeds->setProperty(Help::HelpObjectProperty,"regimeSeeds"); seeds->setEnabled(on); seeds->setPlaceholderText("seed volumes ["+unit+"]"); seeds->setToolTip("Seed volumes tried in order ["+unit+"]");
         familyForm->addRow(check,seeds);
         QObject::connect(check,&QCheckBox::toggled,panel,[edit,id](bool x){edit("family:"+id,x?"1":"0");});
         QObject::connect(seeds,&QLineEdit::editingFinished,panel,[edit,id,seeds]{edit("seeds:"+id,seeds->text());});
         if(shape=="drop") {
-            auto split=new QCheckBox("Split sleeve from "+f->name); split->setObjectName("regimeDerived_"+id); split->setChecked(settings.derived.contains(Fluid::regimeDerivedName(id))); split->setEnabled(on);
+            auto split=new QCheckBox("Split sleeve from "+f->name); split->setObjectName("regimeDerived_"+id); split->setProperty(Help::HelpObjectProperty,"regimeDerived"); split->setChecked(settings.derived.contains(Fluid::regimeDerivedName(id))); split->setEnabled(on);
             derivedRows->addWidget(split); QObject::connect(split,&QCheckBox::toggled,panel,[edit,id](bool x){edit("derived:"+id,x?"1":"0");});
         }
     }
@@ -161,7 +162,7 @@ QWidget *regimePanel(Shell &s)
     text("Geometry values","regimeGeometryValues","geometry_values",settings.geometryValues)->setEnabled(!settings.geometryParameter.isEmpty());
     text("Tie tolerance [relative]","regimeTie","tie",settings.tie);
     auto events=new QWidget; auto eventRow=new FlowLayout(events); eventRow->setContentsMargins(0,0,0,0);
-    for(const auto &name:Fluid::regimeEventNames()) { auto box=new QCheckBox(name); box->setObjectName("regimeEvent_"+name); box->setChecked(settings.events.value(name,true)); eventRow->addWidget(box); QObject::connect(box,&QCheckBox::toggled,panel,[edit,name](bool x){edit("event:"+name,x?"1":"0");}); }
+    for(const auto &name:Fluid::regimeEventNames()) { auto box=new QCheckBox(name); box->setObjectName("regimeEvent_"+name); box->setProperty(Help::HelpObjectProperty,"regimeEvent"); box->setChecked(settings.events.value(name,true)); eventRow->addWidget(box); QObject::connect(box,&QCheckBox::toggled,panel,[edit,name](bool x){edit("event:"+name,x?"1":"0");}); }
     form->addRow("Events",events);
     // Engines are a run setting, not part of the document (MR-7 budget default).
     auto engines=new QLineEdit(QString::number(c->engines)); engines->setObjectName("regimeEngines"); engines->setToolTip(QString("Concurrent -p1 engines; the budget allows %1").arg(c->policy.budget.engines)); form->addRow("Engines",engines);

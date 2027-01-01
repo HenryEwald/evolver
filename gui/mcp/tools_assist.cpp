@@ -238,19 +238,20 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
 
     ToolSpec manual;
     manual.name = "manual_lookup";
-    manual.description = "The local Surface Evolver manual section for a keyword, command or file.htm#anchor, as plain text "
-                         "of at most 4000 characters.";
+    manual.description = "The section of the local manual or the desktop user guide for a keyword, a command or the manual link of a "
+                         "control (ui_describe), as plain text of at most 4000 characters.";
     manual.readOnly = manual.idempotent = true;
-    manual.inputSchema = objectSchema({{"query", prop("string", "Keyword, command, or page#anchor such as elements.htm#facet area")}}, {"query"});
+    manual.inputSchema = objectSchema({{"query", prop("string", "Keyword, command, or page#anchor such as elements.htm#facet area or ../gui/user-guide.html#stl-export")}}, {"query"});
     manual.outputSchema = objectSchema({{"file", prop("string", {})}, {"anchor", prop("string", {})}, {"title", prop("string", {})},
                                         {"text", prop("string", {})}, {"truncated", prop("boolean", {})}, {"uri", prop("string", {})}},
-                                       {"file", "anchor", "title", "text", "truncated", "uri"});
+                                       {"file", "anchor", "title", "text", "truncated"});
     add(tools, manual, host, [host](const QJsonObject &a, ToolContext, ToolReply reply) {
         const QString query = a.value("query").toString().trimmed();
         if (query.isEmpty() || query.size() > 200) { reply(failure("query must be 1 to 200 characters")); return; }
         QJsonObject r = host->manual(query, ManualLimit);
         if (r.value("file").toString().isEmpty()) { reply(failure("no manual section for \"" + query + "\"")); return; }
-        r["uri"] = "evolver://manual/" + r.value("file").toString();
+        // The user guide is outside doc/ and has no resource address.
+        if (!r.value("file").toString().contains('/')) r["uri"] = "evolver://manual/" + r.value("file").toString();
         reply({r, QString("%1#%2: %3 characters%4").arg(r.value("file").toString(), r.value("anchor").toString())
                       .arg(r.value("text").toString().size()).arg(r.value("truncated").toBool() ? " (truncated)" : ""), {}, false});
     });
