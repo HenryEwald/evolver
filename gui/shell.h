@@ -26,7 +26,7 @@
 #include <functional>
 #include <memory>
 namespace Authoring { class EditorDocument; class DisposableValidation; struct FileResolution; }
-namespace Fluid { class SeedSweepRunner; }
+namespace Fluid { class SeedSweepRunner; struct DesignPreparation; struct PreparedDesign; }
 namespace Ide { class EditorWorkspace; }
 namespace Tutorial { class Player; }
 namespace Learn { struct AdviceApp; class Index; class LearnWindow; class MakerDock; class RecordStage; }
@@ -195,13 +195,21 @@ public:
     QDockWidget *designDatafileDock = nullptr;
     DatafilePanel *datafilePanel = nullptr;
     QTimer *datafileRegenerate = nullptr;
-    QThread *datafileWorker = nullptr;
-    qint64 datafileGenerationMs = 0;
+    // FIX-508: the generator and the datafile drawing run in the background.
+    mutable std::shared_ptr<Fluid::DesignPreparation> designPreparation;
+    int designWaitMs = 15;                                      // a small design shows at once; verification routes wait longer
+    Fluid::DesignPreparation &preparation() const;
+    std::shared_ptr<const Fluid::PreparedDesign> preparedDesign() const;
+    std::shared_ptr<const Fluid::PreparedDesign> waitForDesign() const;
+    void designPrepared();
+    void showPreparing();                                       // the busy text in the status line, on or off
+    void adoptStudy(const Fluid::PreparedDesign &);
+    void refreshMeshPreview();
     QByteArray datafileShownHash;
     void buildDatafileDock();
     bool showDatafileDock();
     void scheduleDatafileRegeneration();
-    void regenerateDatafile(bool now = false);                  // now: synchronous, even with a worker running
+    void regenerateDatafile(bool now = false);                  // now: shows the text before it returns
     void showGeneratedDatafile(const QByteArray &fileText, const QByteArray &hash, const QStringList &problems);
     void editDatafileUserText(const QByteArray &userText);
     void compareDatafile();
@@ -346,6 +354,7 @@ public:
     // an idle engine: a GUI thread that stops reading for 2 s while the engine
     // streams a load ends the engine (protocol write deadline, exit 3).
     bool ghostGeneratePending=false;
+    bool ghostStudyPending=false;                               // designPrepared() draws the ghost
     QString ghostCandidatePath;
     QPointer<Authoring::DisposableValidation> studyValidation;
     bool generateDesignStudy();
@@ -1326,3 +1335,4 @@ int verifySequence(Shell &,Engine &,const QString &);   // SE-FIT-EXPORT E3
 int verifyViewer(Shell &,Engine &,const QString &);   // SE-FIT E4
 int verifyEarlyFixes(Shell &,Engine &,const QString &);
 int verifyDesignDatafile(Shell &, Engine &, const QString &);
+int verifyDesignPreparation(Shell &, Engine &, const QString &);

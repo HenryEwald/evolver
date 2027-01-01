@@ -275,7 +275,13 @@ disposable Preview, Apply of the saved `.fe` document after disposable validatio
 Solve through `Ide::ProgramRunner`, Stop, and Detach to the Editor. Edits and
 Save do not reload the simulation. `--verify-design-datafile DIR` checks open,
 edit, locks, composed Apply, independent engine counts, fresh CLI energy agreement
-and independently checked Unlink preservation (66 checks). Matching design
+and independently checked Unlink preservation (66 checks). The generator and the
+drawing of the datafile run in the background (`fluid/latestjob.h`,
+`fluid/designpreparation.cpp`, FIX-508): the newest design wins, and the status
+line says when a design is prepared. `--verify-design-preparation DIR` opens,
+changes, generates and saves a design of 7374 facets, logs the longest block of
+the event loop per step and compares the results with the work done at once.
+Matching design
 provenance enables translucent, unpickable wall ghosts in the simulation;
 a reload or a design edit clears a mismatching overlay. Results, Sketch and
 the template library are described in their sections below.

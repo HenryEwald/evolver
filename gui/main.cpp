@@ -385,6 +385,8 @@ int main(int argc, char **argv)
     // switches to Full inside its own route.
     if (verifying) Motion::lockForVerification(); else Motion::applyPreference();
     Shell shell;
+    // FIX-508: routes read a design right after an action; only design-preparation tests the short wait.
+    if (verifying) shell.designWaitMs = 30000;
     // FIX-182, FIX-183: the Design scene, its icons and the Editor hold theme
     // colours, so a system theme change redraws them as the Theme setting does.
     QObject::connect(app.styleHints(),&QStyleHints::colorSchemeChanged,&shell,[&app,&shell]{

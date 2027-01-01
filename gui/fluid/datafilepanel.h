@@ -40,6 +40,12 @@ private:
     int highlightLast = -1;
     QString accepted;                                           // the last text whose blocks were intact
     void replaceText(const QString &plain);
+    QTimer *fill = nullptr;                                     // runs while a long text goes in piece by piece
+    qsizetype filled = 0;
+    int keptLine = 0, keptColumn = 0, keptScroll = 0;
+    bool filling() const;
+    void addPiece();
+    void finishText();
     void refuse();
     void refreshSelections();
 };

@@ -16,10 +16,13 @@ struct DatafileScene {
     QVector<QString> lineOwner;                     // per scene line
     QVector<QString> lineOwners;                    // per text line: its owner, or empty
     QStringList problems;
+    QStringList declared;                           // the owners the Browser lists, in the order of the text
+    QStringList treeSignature;                      // what the Browser shows of it: the summary and the sorted owners
     qint64 ownerSteps = 0;                          // work done to find the line owners (FIX-508)
     QStringList summary;                            // "8 vertices", "12 edges", ...
 };
 DatafileScene datafileScene(const QByteArray &fileText, const Theme::Tokens &);
+void listOwners(DatafileScene &);                   // fills declared and treeSignature from ownerLines
 QString ownerAtLine(const DatafileScene &, int line);
 // Metres per design length unit; 1 when the unit is unknown.
 double datafileUnitScale(const QString &lengthUnit);
@@ -47,6 +50,8 @@ private:
     bool has = false;
     int count = 0;
 };
+struct GeneratedStudy;
+GeneratedText generatedTextOf(const GeneratedStudy &);
 GeneratedText generatedTextFor(const FluidDesign &);                        // runs the generator
 QByteArray composeDatafile(const FluidDesign &, const GeneratedText &, QStringList *problems);
 }

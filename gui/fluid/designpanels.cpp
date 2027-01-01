@@ -245,73 +245,7 @@ void Shell::renderDesignPanels()
     }
     setProperty("fluidPanelRenderTimings",renderTimings.join("; "));
     if (!draftLog.isEmpty()) setProperty("designPanelDraftLog", draftLog.join("; "));
-    if(designMeshPreview && designMode) {
-        const auto hash=design.sha256Hex();
-        const auto colour=Theme::tokens(Theme::current()).accent.name(QColor::HexArgb);
-        auto scene=viewport->designScene();
-        if(generatedStudy && generatedDesignHash==hash && generatedStudy->errors.isEmpty() && !scene.meshLines.isEmpty() &&
-           viewport->property("designMeshPreviewHash").toString()==hash && viewport->property("designMeshPreviewColour").toString()==colour) {
-            if(auto label=findChild<QLabel *>("designMeshDiagnostics"))label->setText(generatedStudy->warnings.join('\n'));
-            return;
-        }
-        // Sweep progress changes presentation, not the design. Reuse the study
-        // already generated for this hash instead of re-importing its complete
-        // typed Program on every refresh. Pending edits still get a fresh preview.
-        std::optional<Fluid::GeneratedStudy> preview;
-        if(!generatedStudy || generatedDesignHash!=hash)preview=Fluid::generate(design);
-        const auto &generated=preview?*preview:*generatedStudy;
-        scene.meshLines.clear();
-        scene.contactLines.clear();
-        scene.meshTriangles.clear();
-        QStringList errors=generated.errors+generated.warnings;
-        if(generated.errors.isEmpty()) {
-            QMap<Fluid::Id,Fluid::Vec3> vertices;
-            for(const auto &v:generated.model.vertices) {
-                auto coordinates=generated.model.vertexPosition(v);
-                double values[3];
-                for(int k=0;k<3;++k)values[k]=generated.model.advisoryValue(coordinates.value(k)).value_or(0)*generated.scales.L0;
-                vertices[v.authorId]={values[0],values[1],values[2]};
-            }
-            for(const auto &edge:generated.model.edges) {
-                const auto a=vertices.value(edge.tail),b=vertices.value(edge.head);
-                std::array<float,6> line={float(a.x),float(a.y),float(a.z),float(b.x),float(b.y),float(b.z)};
-                scene.meshLines<<line;
-                // One-sided guard constraints cover the free mesh as well.
-                // Only two-sided contact constraints belong to the contact line.
-                bool contact=false;
-                for(const auto &id:edge.properties.constraints)if(const auto c=generated.model.constraint(id))contact|=!c->nonnegative&&!c->nonpositive;
-                if(contact)scene.contactLines<<line;
-            }
-            QMap<Fluid::Id,Authoring::Edge> edges;
-            for(const auto &edge:generated.model.edges)edges[edge.authorId]=edge;
-            const auto color=Theme::tokens(Theme::current()).accent;
-            for(const auto &facet:generated.model.facets)if(facet.boundary.size()==3) {
-                Fluid::DesignTriangle t{};
-                Fluid::Vec3 points[3];
-                for(int i=0;i<3;++i) {
-                    const auto ref=facet.boundary[i];
-                    const auto edge=edges.value(ref.target);
-                    points[i]=vertices.value(ref.reversed?edge.head:edge.tail);
-                    t.p[i][0]=float(points[i].x);
-                    t.p[i][1]=float(points[i].y);
-                    t.p[i][2]=float(points[i].z);
-                }
-                const auto n=Fluid::unit(Fluid::cross(points[1]-points[0],points[2]-points[0]));
-                t.n[0]=float(n.x);
-                t.n[1]=float(n.y);
-                t.n[2]=float(n.z);
-                t.rgba[0]=float(color.redF());
-                t.rgba[1]=float(color.greenF());
-                t.rgba[2]=float(color.blueF());
-                t.rgba[3]=0.15f;
-                scene.meshTriangles<<t;
-            }
-        }
-        viewport->setDesignScene(scene);
-        viewport->setProperty("designMeshPreviewHash",hash);
-        viewport->setProperty("designMeshPreviewColour",colour);
-        if(auto label=findChild<QLabel *>("designMeshDiagnostics"))label->setText(errors.join('\n'));
-    }
+    refreshMeshPreview();
 }
 
 void Shell::buildFluidSetupForm(QFormLayout *form)

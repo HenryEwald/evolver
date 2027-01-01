@@ -589,6 +589,7 @@ void Shell::refreshEngineChip()
 
 Shell::~Shell()
 {
+    designPreparation.reset();   // joins its threads, which post to this window
     automation.reset();
     if(seedSweepRunner) {
         seedSweepRunner->rowAdded=nullptr;seedSweepRunner->historyCommand=nullptr;seedSweepRunner->finished=nullptr;
