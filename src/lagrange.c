@@ -794,7 +794,8 @@ REAL lagrange_k_vector_integral(struct qinfo *f_info)
   REAL value=0.0;
   MAT2D(mat,MAXCOORD,MAXCOORD);
   int dim = web.dimension;
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
+  REAL sign = ((id_type(f_info->id) == EDGE ? get_eattr(f_info->id)
+                   : get_fattr(f_info->id)) & NEGBOUNDARY) ? -1.0 : 1.0;
   struct gauss_lag *gl = &gauss_lagrange[dim][web.gauss2D_order];
 
   if ( id_type(f_info->id) == EDGE )
@@ -830,7 +831,8 @@ REAL lagrange_k_vector_integral_grad(struct qinfo *f_info)
   REAL val[MAXCOORD];
   REAL derivs[MAXCOORD][MAXCOORD][MAXCOORD];
   MAT2D(mat,MAXCOORD,MAXCOORD);
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
+  REAL sign = ((id_type(f_info->id) == EDGE ? get_eattr(f_info->id)
+                   : get_fattr(f_info->id)) & NEGBOUNDARY) ? -1.0 : 1.0;
   int dim = web.dimension;
   struct gauss_lag *gl = &gauss_lagrange[dim][web.gauss2D_order];
 
@@ -897,7 +899,8 @@ REAL lagrange_k_vector_integral_all(
   REAL derivs[MAXCOORD][MAXCOORD][MAXCOORD];
   MAT4D(seconds,MAXCOORD,MAXCOORD,MAXCOORD,MAXCOORD);
   MAT2D(mat,MAXCOORD,MAXCOORD);
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
+  REAL sign = ((id_type(f_info->id) == EDGE ? get_eattr(f_info->id)
+                   : get_fattr(f_info->id)) & NEGBOUNDARY) ? -1.0 : 1.0;
   int dim = web.dimension;
   struct gauss_lag *gl = &gauss_lagrange[dim][web.gauss2D_order];
   MAT4D(dethess,MAXCOORD,MAXCOORD,MAXCOORD,MAXCOORD);
@@ -950,7 +953,7 @@ REAL lagrange_k_vector_integral_all(
           for ( j = 0 ; j < SDIM ; j++ )
              for ( jj = 0 ; jj < SDIM ; jj++ )
              { REAL h = 0.0;
-                int jjj;
+                int jjj,n;
                 for ( i = 0 ; i < order ; i++ )
                  for ( ii  = 0 ; ii < order ; ii++ )
                  { h += dethess[i][j][ii][jj]
@@ -970,6 +973,13 @@ REAL lagrange_k_vector_integral_all(
                  for ( ii  = order ; ii < SDIM ; ii++ )
                   h += gl->gpoly[m][k]*gl->gpoly[m][kk]*seconds[ii-order][i][j][jj]
                             *mat[i][ii];
+                /* two different rows of the integrand */
+                for ( i = order ; i < SDIM ; i++ )
+                 for ( ii  = order ; ii < SDIM ; ii++ )
+                  for ( jjj = 0 ; jjj < SDIM ; jjj++ )
+                   for ( n = 0 ; n < SDIM ; n++ )
+                    h += gl->gpoly[m][k]*gl->gpoly[m][kk]*dethess[i][jjj][ii][n]
+                           *derivs[i-order][jjj][j]*derivs[ii-order][n][jj];
                 f_info->hess[k][kk][j][jj]  += weight*h;
             }
   }

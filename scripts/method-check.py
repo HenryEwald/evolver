@@ -283,6 +283,36 @@ EXACT_TRACERS = [exact_tracer(*case, value*(sign if turns else 1), mode, sign) f
 
 
 # facet_general_hi_d_integral: the integrand has the position and the components 12, 13, ... of the oriented facet 2-vector.
+K_VECTORS = 'k_vector_order 1\nvector_integrand:\nq1: 1\nq2: x\nq3: z\nq4: y\nq5: 1\nq6: x'
+
+
+def k_vector(mode, sign):
+    """Their cross product G is of degree 2, so 2 Gauss points give the integral of G along a segment exactly."""
+    # the linear model has no Hessian (ERROR 1554)
+    model = integral('edge_k_vector_integral', 'path', K_VECTORS, 'k', 704, mode, sign, reverse=-1,
+                     skip=('hessian', 'threads') if mode[0] == 'linear' else ())
+    if mode[0] == 'linear':
+        g = lambda p: (p[0]*p[0] - p[2], p[2]*p[1] - p[0], 1 - p[0]*p[1])
+        total = 0.0
+        geometry = curved(1, 'path')
+        for tail, head in geometry.edges:
+            a, b = geometry.vertices[tail - 1], geometry.vertices[head - 1]
+            middle = tuple((x + y)/2 for x, y in zip(a, b))
+            total += sum((y - x)*(p + 4*q + r)/6 for x, y, p, q, r in zip(a, b, g(a), g(middle), g(b)))
+        model.exact = {'part': sign*total}
+    return model
+
+
+K_VECTOR = [k_vector(mode, sign) for mode in MODES if mode[0] != 'quadratic' for sign in (1, -1)]
+# Facets in 4D, whose integrand has two rows. Then an edge that cannot span 2 directions.
+K_VECTOR += [integral('simplex_k_vector_integral', 'faces',
+                      'k_vector_order 2\nvector_integrand:\nq1: 1\nq2: x\nq3: x4\nq4: y\nq5: y\nq6: 1\nq7: x\nq8: z', 'k', 704,
+                      MODES[2], sign, dim=4, reverse=-1) for sign in (1, -1)]
+K_VECTOR += [Model('edge_k_vector_integral-order2', curved(1, 'path'),
+                   'quantity part energy method edge_k_vector_integral global\n' + K_VECTORS[:K_VECTORS.index('q4')]
+                   .replace('order 1', 'order 2'), 12, fix=704, error='5919')]
+
+
 def components(dim): return range(dim + 1, dim*(dim + 1)//2 + 1)
 
 
@@ -400,7 +430,7 @@ quantity len energy modulus 2 volconst 5 function part.value^2''', 9, fix=521, s
     Model('edge_scalar-zero-length', Geometry([(0, 0, 0), (0, 0, 0)], edges=[(1, 2)]),
           'quantity es energy method edge_scalar_integral global\nscalar_integrand: x^2', 10, fix=527,
           exact={'es': 0, 'E': 0}, shift=None, axis=None, power=3, skip=('hessian',)),
-    *INTEGRALS, *SQUARES,
+    *INTEGRALS, *K_VECTOR, *SQUARES,
     *EXACT_TRACERS, *HIGH, *HIGH_EXACT,
     Model('2form_sq-cancels', UNIT4, """
 integral_order_2d 2

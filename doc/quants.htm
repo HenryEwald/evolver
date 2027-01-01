@@ -2008,7 +2008,8 @@ first k rows are k vectors spanning the edge, and last (n-k) rows are vectors
 of the integrand.
 Element: edge.
 Parameters: k_vector_order, vector_integrand.
-Models: linear, quadratic, simplex.
+Models: linear, lagrange, simplex.  In the linear model an edge is a segment and
+  needs k_vector_order 1; the linear simplex model allows surfaces of dimension 2.
 Ambient dimension: any. 
 Hessian: yes.
 Orientable: yes.
