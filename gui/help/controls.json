@@ -46052,6 +46052,186 @@
       "since": "D-304 T47"
     },
     {
+      "id": "global.reportGithub",
+      "object": "reportGithub",
+      "workspace": "global",
+      "title": "Prepare a GitHub draft",
+      "short": "Review a public report after recording the issue locally.",
+      "what": "Opens an editable draft. You decide whether to submit it on GitHub.",
+      "sources": [
+        "gui/assist/reportdialog.cpp:reportGithub"
+      ],
+      "act": "toggle",
+      "how": "Press Report broken on a help card to open the Report broken dialog.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-306"
+    },
+    {
+      "id": "global.reportSummary",
+      "object": "reportSummary",
+      "workspace": "global",
+      "title": "Report summary",
+      "short": "Give the problem a short title.",
+      "what": "The summary becomes the public issue title. Use up to 150 characters and omit private information.",
+      "sources": [
+        "gui/bugreport.cpp:reportSummary"
+      ],
+      "act": "set",
+      "how": "Choose Help > Report a Bug to open the Report a Bug dialog.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-306"
+    },
+    {
+      "id": "global.reportFeature",
+      "object": "reportFeature",
+      "workspace": "global",
+      "title": "Affected feature",
+      "short": "Find the feature involved.",
+      "what": "Search by name, workspace or control ID to identify the affected feature.",
+      "sources": [
+        "gui/bugreport.cpp:reportFeature"
+      ],
+      "act": "select",
+      "how": "Choose Help > Report a Bug to open the Report a Bug dialog.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-306"
+    },
+    {
+      "id": "global.reportField",
+      "object": "reportField",
+      "workspace": "global",
+      "title": "Affected field",
+      "short": "Choose a field to include in the report.",
+      "what": "Identifies the control where you saw the problem.",
+      "sources": [
+        "gui/bugreport.cpp:reportField"
+      ],
+      "act": "select",
+      "how": "Choose Help > Report a Bug to open the Report a Bug dialog.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-306"
+    },
+    {
+      "id": "global.pickingFields",
+      "object": "pickingFields",
+      "workspace": "global",
+      "title": "Pick fields",
+      "short": "Select controls directly in the application.",
+      "what": "Turn picking off to use controls normally. Finish picking to return to the draft.",
+      "sources": [
+        "gui/bugreport.cpp:pickingFields"
+      ],
+      "act": "toggle",
+      "how": "Choose Help > Report a Bug to open the Report a Bug dialog. Press Pick fields.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-306"
+    },
+    {
+      "id": "global.pickedFields",
+      "object": "pickedFields",
+      "workspace": "global",
+      "title": "Selected fields",
+      "short": "Review the controls named in the draft.",
+      "what": "Select a field to remove it from the report.",
+      "sources": [
+        "gui/bugreport.cpp:pickedFields"
+      ],
+      "act": "select",
+      "how": "Choose Help > Report a Bug to open the Report a Bug dialog.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-306"
+    },
+    {
+      "id": "global.reportFrequency",
+      "object": "reportFrequency",
+      "workspace": "global",
+      "title": "How often",
+      "short": "Say how often the problem occurs.",
+      "what": "Choose Not sure if you have only tried once and cannot tell whether the problem repeats.",
+      "sources": [
+        "gui/bugreport.cpp:reportFrequency"
+      ],
+      "act": "select",
+      "how": "Choose Help > Report a Bug to open the Report a Bug dialog.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-306"
+    },
+    {
+      "id": "global.reportDetails",
+      "object": "reportDetails",
+      "workspace": "global",
+      "title": "Problem details",
+      "short": "Describe how to reproduce the problem.",
+      "what": "Include what you expected, what happened and any error messages. Remove sensitive information.",
+      "sources": [
+        "gui/bugreport.cpp:reportDetails"
+      ],
+      "act": "set",
+      "how": "Choose Help > Report a Bug to open the Report a Bug dialog.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-306"
+    },
+    {
+      "id": "global.reportLogs",
+      "object": "reportLogs",
+      "workspace": "global",
+      "title": "Report logs",
+      "short": "Review the diagnostic text before sharing it.",
+      "what": "Remove private paths, names and model data before opening the draft on GitHub.",
+      "sources": [
+        "gui/bugreport.cpp:reportLogs"
+      ],
+      "act": "set",
+      "how": "Choose Help > Report a Bug to open the Report a Bug dialog.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-306"
+    },
+    {
+      "id": "design.placeCorner",
+      "object": "placeCorner",
+      "workspace": "design",
+      "title": "Corner placement",
+      "short": "Start the liquid at a sharp corner.",
+      "what": "Pick a wall height first, then choose a corner for a Drop, Blob or Bridge. Click the wall again for free placement.",
+      "sources": [
+        "gui/fluid/placefluidpanel.cpp:placeCorner"
+      ],
+      "act": "select",
+      "how": "Choose Fluid > Place fluid to open the Place fluid panel.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-306"
+    },
+    {
       "id": "global.reportKind",
       "object": "reportKind",
       "workspace": "global",

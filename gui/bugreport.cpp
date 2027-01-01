@@ -207,6 +207,7 @@ void report(QWidget *window,const QString &summary,const QString &description,co
         else feature->setEditText(target);
     }
     auto frequency=new QComboBox;
+    frequency->setObjectName("reportFrequency");
     frequency->addItems({"Not sure","Every time","Sometimes","Once"});
     form->addRow("How often",frequency);
     auto details=new QPlainTextEdit(description);

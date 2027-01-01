@@ -72,6 +72,7 @@ const QHash<QString, QString> &forms()
         {"gui/fluid/sweepdialog.cpp", "Sweep dialog"},
         {"gui/fluid/regimepanel.cpp", "Regime map form"},
         {"gui/appearancedialog.cpp", "Appearance dialog"},
+        {"gui/bugreport.cpp", "Report a Bug dialog"},
         {"gui/assist/reportdialog.cpp", "Report broken dialog"},
         {"gui/cad/importdialog.cpp", "Import dialog"},
         {"gui/connectdialog.cpp", "Connect an agent dialog"},
