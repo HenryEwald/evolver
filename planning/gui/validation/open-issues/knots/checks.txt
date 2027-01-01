@@ -86,3 +86,14 @@ New entry, on both builds: FIX-725, bi_surface with an integrand that is not eve
 - `hessian` steps of `fixed = 1 modulus 3 function part.value` give the positions of `method part` within 1e-12, sparse and dense; before, the function form ended elsewhere (pressure 2.2 against 0.053).
 - With `function part.value^2`, sparse and dense reach the same string. The sparse way converges only linearly there (about a factor 10 per step); likely sp_CHinvC() leaves out the low rank part. To be entered as FIX-737.
 - Check: `scripts/iterate-check.py`, "the matrix of a fixed function quantity".
+
+## FIX-716, 717, 723, 724, 725, 705 (c3c51f51)
+
+- 716: the value was multiplied by the star length twice; the gradient was rewritten. Value against an exact sum and force against differences, powers 2 and 3.
+- 717: local_hooke starts from an edge of the vertex when there is no facetedge. Soapfilm and string models.
+- 723: instance_attribute() has its own q_info (attr_q_info), so a length read inside a vertex method no longer overwrites the method's data. The convert tests of the knot, facet_knot and bi_surface models are no longer skipped.
+- 724: knot_energy pairs only vertices of the quantity; element_modulus is a charge factor. Global quantities without a modulus keep their digits (each pair once).
+- 725: bi_surface takes the mean of both orders, each at its own first vertex. Even integrands keep their digits.
+- 705: stress_integral refuses an integrand with coordinates (ERROR 5920).
+- Check: `py -3 scripts/method-check.py <evolver> --only 13 14` (303 models and the new ones pass).
+- New entry FIX-739: uniform_knot_energy on part of the vertices (20 on corner 1 of a square of side 2, 8 on corner 3).

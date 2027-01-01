@@ -9323,7 +9323,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: use a constant selector
 - Session: Claude Code, 2026-12-31 (open issues relay, task 5)
 - Triage: reproduced on the baseline
-- Status: Reported
+- Status: Verified | (c3c51f51, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-706: a dump drops the lagrange_multiplier of energy and info_only quantities
 
@@ -9499,7 +9499,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: use `knot_thickness_p`, or declare the quantity info_only.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 15)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (c3c51f51, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-717: `local_hooke_energy` crashes on a loop of bare edges in the soapfilm model
 
@@ -9515,7 +9515,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: use the string model.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 15)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (c3c51f51, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-718: The second derivative of `asinh` is zero for arguments above about 1e108
 
@@ -9611,7 +9611,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: do not convert, and do not use commands that convert.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 20)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (c3c51f51, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-724: The value of `knot_energy` on a part of the vertices depends on their numbers
 
@@ -9627,7 +9627,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: use the method with `global`, and `node_charge` for unequal charges.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 20)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (c3c51f51, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-725: The force of `bi_surface` is wrong for an integrand that changes when its vector is reversed
 
@@ -9643,7 +9643,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: use an integrand with the same value for the reversed vector.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 22)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (c3c51f51, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-726: Reversing facets changes the sign of a global `facet_volume` quantity
 
@@ -9853,3 +9853,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-31 (open issues relay, task 34)
 - Triage: reproduced on both builds
 - Status: Reported
+
+### FIX-739: `uniform_knot_energy` on a part of the vertices depends on their numbers
+
+- Date: 2026-12-31
+- Build: c3c51f51, and by the code the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: A square of side 2 of four edges with tension 0, `quantity knot energy method uniform_knot_energy`, applied to one corner
+- Observed: the value is 20 on vertex 1 and 8 on vertex 3.
+- Expected: the same value for both, or an error.
+- Evidence: src/knot1.c, `uniform_knot_energy()` adds each pair at the vertex with the lower number. The force has a second limit: the charge is the length of the edges at a vertex, so a neighbor outside the quantity changes the energy and gets no force; [checks](validation/open-issues/knots/checks.txt)
+- Workaround: use the method with `global`.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 34)
+- Triage: reproduced
+- Status: Blocked
+- Decision needed: choose between refusing a quantity that does not cover whole curves and defining a partial energy. I recommend refusing it with an error, since no force by the vertex can be right for a part of a curve.
