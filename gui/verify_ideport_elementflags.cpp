@@ -214,8 +214,9 @@ int verifyIdePortElementFlags(Shell &shell,Engine &active,const QString &engineE
         {"f_hit_partner","","","","hit_partner",v,false,none,{"2115"},"warning 2115",{},""},
         {"b_fixed","","","","","volume 1 fixed",false,none,{"2119"},"warning 2119",{},"a body takes no flag"},
         {"b_noncontent","","","","","volume 1 noncontent",false,none,{"2119"},"warning 2119",{},""},
-        {"g_symmetric","symmetric_content\n","","","",v,true,with({{"symc","1"},{"volume","0.99999999999999989"}}),
-         {},{},"symmetric_content","read back from the engine's dump; the (x,y,z)/3 form sums to 1 - 1.1e-16"},
+        {"g_symmetric","symmetric_content\n","","","",v,true,with({{"symc","1"},{"volume","1"}}),
+         {},{},"symmetric_content","read back from the engine's dump; the (x,y,z)/3 terms are summed in runs of "
+         "elements (src/runs.c), which gives 1 exactly; the order of 2.30c (EVOLVER_LEGACY_ORDER=1) gives 1 - 1.1e-16"},
         {"g_area_fixed","area_fixed 1\n","","","",v,false,{},{"2101","1325"},"2101",{},"obsolete: invalid datafile"},
         {"g_fixed_area","fixed_area 1\n","","","",v,false,{},{"2101","1325"},"2101",{},"alias of area_fixed"},
         {"all","symmetric_content\n","fixed bare hit_partner","efixed no_refine bare noncontent",

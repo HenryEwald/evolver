@@ -45,6 +45,14 @@ UNIT_SUITE(mcpPoolLaunchFailure)
     closes(tmp.filePath("missing-engine.exe"),"missing engine");
     QFile broken(tmp.filePath("broken-engine.exe")); u.check(broken.open(QIODevice::WriteOnly) && broken.write("not a program")>0,"unstartable engine written"); broken.close();
     closes(broken.fileName(),"unstartable engine");
+    // FIX-474: the timing that failed now and then, forced. The event loop runs
+    // inside the launch, long enough for the workspace's timer.
+    Mcp::HeadlessWorkspace::duringLaunch=[] {
+        QElapsedTimer clock; clock.start();
+        while(clock.elapsed()<100) QCoreApplication::processEvents(QEventLoop::AllEvents,5);
+    };
+    closes(broken.fileName(),"unstartable engine with events during the launch");
+    Mcp::HeadlessWorkspace::duringLaunch=nullptr;
 }
 
 // FIX-407: the slot of a closed session, on the real engine with a budget of one.

@@ -253,7 +253,7 @@ function Start-Route($route,[string]$base){
     if ($harness) {
         $capture=Join-Path $workspacePath "gui/tests/verify_$($route -replace '-','_').ps1"
         $program=(Get-Process -Id $PID).Path
-        $childArgs=@('-NoProfile','-File',$capture,'-Directory',$routePath,'-Gui',[IO.Path]::GetFullPath($gui))
+        $childArgs=@('-NoProfile','-File',$capture,'-Directory',$routePath,'-Gui',[IO.Path]::GetFullPath($gui),'-Engine',[IO.Path]::GetFullPath($engine))
     } else {
         $program=[IO.Path]::GetFullPath($gui)
         $small=$Minimized -and $painted -notcontains $route

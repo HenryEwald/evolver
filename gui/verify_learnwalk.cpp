@@ -17,6 +17,7 @@
 #include "help/controllocator.h"
 #include "verify_learnwalk.h"
 #include "appsettings.h"
+#include "commandhistory.h"
 #include "assist/agentdrive.h"
 #include "assist/chatqueue.h"
 #include "automation.h"
@@ -31,6 +32,7 @@
 #include "learn/index.h"
 #include "mcp/discovery.h"
 #include "mcp/toolregistry.h"
+#include "modelhistory.h"
 #include "researchpanel.h"
 #include "shell.h"
 #include "tutorial/card.h"
@@ -163,7 +165,27 @@ public:
         while (!condition() && t.elapsed() < limit) QTest::qWait(20);
         return condition();
     }
-    bool settled() const { return engine.ready && !engine.busy() && engine.inputContext().isEmpty() && engine.haveState; }
+    // FIX-501, FIX-511: the engine is also ready between two commands that
+    // History sends (the load and the replay of a Redo, the dump after a
+    // command), so History has to be at rest too, and for a while.
+    bool settled() const
+    {
+        const auto *history = shell.modelHistory;
+        return engine.ready && !engine.busy() && engine.inputContext().isEmpty() && engine.haveState
+               && !(history && (history->settling() || history->locked()));
+    }
+    // Settled for 150 ms, with an end for every command sent from `first` on.
+    bool finished(int first, int limit)
+    {
+        QElapsedTimer quiet;
+        return wait([&] {
+            bool still = settled();
+            for (int i = first; still && i < shell.historyRecords.size(); ++i) still = shell.historyRecords[i].outcome != "sent";
+            if (!still) quiet.invalidate();
+            else if (!quiet.isValid()) quiet.start();
+            return still && quiet.elapsed() >= 150;
+        }, limit);
+    }
 
     void play(const QString &id);
     void playTest(const QString &name, const QList<QJsonObject> &steps);
@@ -670,6 +692,7 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         return there;
     }
     eventMark = events.size();
+    const int records = shell.historyRecords.size();   // what this operation sends
     bool ok = false;
     if (op.contains("agent")) {
         ok = actAsAgent(op, why);
@@ -936,6 +959,9 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
             input->clear();
             QTest::keyClicks(input, practicePath(op.value("console").toString()));
             QTest::keyClick(input, Qt::Key_Return);
+            // A line that is not sent stays in the input (FIX-511).
+            ok = input->text().isEmpty();
+            if (!ok) *why = "the console did not send the command";
         } else {
             *why = "the console input is not on screen";
         }
@@ -960,8 +986,14 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
     QTest::qWait(60);
     QElapsedTimer ran;
     ran.start();
-    if (ok && !wait([&] { return settled(); }, EngineLimit)) {
+    if (ok && !finished(records, EngineLimit)) {
         *why = "the engine did not finish";
+        ok = false;
+    }
+    // FIX-511: one line in the console is one command to the lesson. History's
+    // own dump after it must not count as another one.
+    if (const int told = int(events.mid(eventMark).count("engine.commandSucceeded")); ok && op.contains("console") && told > 1) {
+        *why = QString("the lesson counted %1 commands for one line").arg(told);
         ok = false;
     }
     if (ran.elapsed() > 200) note(QString("the engine ran for %1 s after it").arg(ran.elapsed() / 1000.0, 0, 'f', 1));
@@ -1148,6 +1180,7 @@ int walkLessons(Shell &shell, Engine &engine, const QString &directory, const QS
     shell.buildEditorWorkspace();
     if (!shell.tutorial || !shell.tutorial->card() || !shell.editorWorkspace) { log << "FAIL no tutorial player\nRESULT FAIL\n"; return 1; }
     const Tutorial::PresentationScope presentation("coach");
+    shell.setProperty("historyStepDelay", 500);   // FIX-501, FIX-511: slow History
     Walk walk(shell, engine, out, log);
     walk.check(Walk::wait([&] { return walk.settled(); }, EngineLimit), "real engine ready with the start model");
     shell.resize(1600, 960);

@@ -216,7 +216,7 @@ static bool loggingCommands(const Engine &engine)
 void ModelHistory::refresh()
 {
     if(anchorPending && dumpRecord<0 && idle() && !loggingCommands(*shell.engine))
-        QTimer::singleShot(0,this,[this,id=epoch] { if(epoch==id) startDump(); });
+        QTimer::singleShot(stepDelay(),this,[this,id=epoch] { if(epoch==id) startDump(); });
     if(waiting>=0 && !shell.engine->busy() &&
        (shell.engine->ready || shell.engine->failed || shell.engine->finished))
         QTimer::singleShot(0,this,[this] { resumeWaiting(); });
@@ -340,7 +340,7 @@ void ModelHistory::completed(int index,bool single)
             }
         } else {
             ++next;
-            QTimer::singleShot(0,this,[this,id=epoch] { if(epoch==id) advance(); });
+            QTimer::singleShot(stepDelay(),this,[this,id=epoch] { if(epoch==id) advance(); });
         }
         return;
     }
@@ -592,6 +592,10 @@ void ModelHistory::restore(int position,bool confirmed)
     ++epoch;
     advance();
 }
+
+// 0 for users. The lesson walks set it to hold open the moments where the engine
+// is ready between two commands of History (FIX-501, FIX-511).
+int ModelHistory::stepDelay() const { return shell.property("historyStepDelay").toInt(); }
 
 void ModelHistory::advance()
 {

@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Directory, [Parameter(Mandatory)][string]$Gui)
+param([Parameter(Mandatory)][string]$Directory, [Parameter(Mandatory)][string]$Gui, [string]$Engine)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $profile = Join-Path $Directory 'profile'
@@ -12,10 +12,16 @@ function Check([bool]$condition, [string]$description) {
 $python = Get-Command -CommandType Application python -All -ErrorAction SilentlyContinue |
     Where-Object { $_.Source -notmatch '\\WindowsApps\\' } | Select-Object -First 1
 $python = if ($python) { $python.Source } else { Join-Path $root 'build-mcp-gui/mcp-sdk-venv/Scripts/python.exe' }
+# FIX-489: the engine and the MCP relay under test. <checkout>/bin may hold
+# neither, or an older build; then no MCP call is made and nothing crashes.
+if (!$Engine) { $Engine = Join-Path $root 'bin/evolver-engine.exe' }
+$relay = Join-Path (Split-Path $Gui) 'evolver-mcp.exe'
+Check ((Test-Path -LiteralPath $Engine) -and (Test-Path -LiteralPath $relay)) "engine $Engine and MCP relay $relay exist"
+$env:EVOLVER_TEST_MCP = $relay
 $options = @{
     Profile=$profile; Gui=$Gui; Runs=1; Tester=$python; OffDesktop=$true
     TesterArgs=@((Join-Path $PSScriptRoot 'testmode_tester.py'))
-    GuiArgs=@('--verify-crash-capture',$Directory,'--engine',(Join-Path $root 'bin/evolver-engine.exe'),
+    GuiArgs=@('--verify-crash-capture',$Directory,'--engine',$Engine,
               '--model',(Join-Path $root 'fe/cube.fe'))
 }
 & (Join-Path $root 'scripts/testloop.ps1') @options

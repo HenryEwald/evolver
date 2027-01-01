@@ -665,7 +665,8 @@ bool Shell::dispatchInput(const QString &command,const QString &origin,CommandHi
     lastErrorDiagnostic.clear();
     offeredWarnings.clear();
     if(modelHistory) modelHistory->beforeCommand();
-    if(tutorial) tutorial->commandSent(origin,command);
+    // FIX-511: History's own dump is no command of the learner's.
+    if(tutorial && kind!=Kind::SavedState) tutorial->commandSent(origin,command);
     // The maker offers what the author sent, not answers to prompts or the app's own.
     makerCommand=answering || kind==Kind::SavedState ? QString() : command;
     if(recordStage && !answering && kind!=Kind::SavedState) recordStage->commandSent(origin,command);
