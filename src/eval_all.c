@@ -1763,6 +1763,7 @@ void eval_all(
 {
   int entry = EF_HAS_ENTRY(ex,params);
 
+  if ( valid_id(q_id) ) SET_FILE_ELEMENT(q_id);
   if ( entry && ef_eval(ex,params,pcount,1,fval,partials,NULL) ) return;
   eval_all_nodes(ex,params,pcount,fval,partials,q_id);
   if ( entry ) ef_check(ex,params,pcount,1,fval,partials,NULL);

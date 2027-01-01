@@ -6452,6 +6452,7 @@ REAL eval (
 )
 { REAL value;
 
+  if ( valid_id(self_id) ) SET_FILE_ELEMENT(self_id);
   if ( EF_HAS_ENTRY(ex,params) )
   { if ( ef_eval(ex,params,0,0,&value,NULL,NULL) ) return value;
     if ( perf_enabled ) perf_formula_begin(PERF_TREE_WALKS);

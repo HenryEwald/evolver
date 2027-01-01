@@ -1862,6 +1862,7 @@ void eval_second(
 {
   int entry = EF_HAS_ENTRY(ex,params);
 
+  if ( valid_id(q_id) ) SET_FILE_ELEMENT(q_id);
   if ( entry && ef_eval(ex,params,pcount,2,fval,partials,seconds) ) return;
   if ( params && pcount > 2*MAXCOORD && pcount <= MAXPARTIALS )
     eval_second_blocks(ex,params,pcount,fval,partials,seconds,q_id);

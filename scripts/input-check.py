@@ -58,6 +58,14 @@ for name, lines, energy, warns in (
     check(len(got) == 1 and abs(float(got[0]) - energy) < 1e-12 and ('WARNING 1677' in text) == warns
           and 'EXIT CODE' not in text, f'parameter file, {name}', text)
 
+# Named methods and constraint projection use the value of the element being done, also past number 999.
+(work/'p.par').write_text('1 2.5\n2 1\n')
+TOP = ('parameter pp parameter_file "p.par"\nquantity qq energy method vertex_scalar_integral global\n'
+       'scalar_integrand: pp\nconstraint 2 formula: z = pp\n')
+text = run(['printf "~ %.17g\\n", qq.value', 'r; r; r; r; r', 'recalc', 'printf "~ %.17g\\n", qq.value',
+            'set vertex constraint 2 where id == 1', 'printf "~ %.17g\\n", vertex[1].z'], TOP)
+check(seen(text) == ['3.5', '3.5', '2.5'] and 'EXIT CODE' not in text, 'parameter file, method and projection', text)
+
 # The first read of an attribute function runs it.
 DEFINE = 'define edge attribute bbb real function { self.bbb := self.x + self.y + 1 }'
 for read, value in (('print edge[1].bbb', '2'), ('printf "%g\\n", edge[2].bbb', '2'), ('print edge[1].bbb + 0', '2')):

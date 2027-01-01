@@ -902,7 +902,11 @@ extern THREAD_LOCAL int file_element;
 /* Before the evaluation of formulas for an element.  It must not write to
    memory that the threads share, since that takes longer than the element. */
 #define SET_FILE_ELEMENT(id) \
-  { if ( file_values_flag ) file_element = ordinal(get_original(id))+1; }
+  { if ( file_values_flag ) file_element = file_value_index(id); }
+/* Element number of id in a parameter file, 0 to 999; 0 for a number that a
+   file cannot hold. */
+#define file_value_index(id) \
+  ( (ordinal(get_original(id)) < 999) ? ordinal(get_original(id))+1 : 0 )
 extern REAL real_val;
 extern int attr_etype; /* for ATTRIBUTE parse */
 extern int subtype; /* for INDEXED_SUBTYPE parse */
