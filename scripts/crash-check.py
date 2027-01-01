@@ -265,7 +265,8 @@ def approx():
               'drop': DROP % '', 'one-sided': ceiling(), 'string': STRING,
               'bare-edge': octa(**extra), 'boundary': TUBE % '', 'boundary-body': TUBE % 'bodies\n1 1 2 3 4 volume 1.4',
               'converted': octa(top='everything_quantities')}
-    rate = 'approx_curv on; r; m 0; g 8; e0 := total_energy; estimate on; m 1e-6; g 1;' + show(change='total_energy-e0')
+    # A volume error that the start leaves is taken out by the step and is not in the estimate (FIX-733).
+    rate = 'target_tolerance := 1e-10; approx_curv on; r; m 0; g 8; e0 := total_energy; estimate on; m 1e-6; g 1;' + show(change='total_energy-e0')
     for name, model in models.items():
         for mode in ('', 'sparse_constraints off;'):
             text = run('rate-' + name, model, mode + rate)
