@@ -6710,7 +6710,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Codex, 2026-12-29 (Learn Task 56)
 - Evidence: [Task 56](validation/learn/task-56.txt), maker probe and walks
 - Triage: reproduced
-- Status: Reproduced
+- Status: Verified | (df3e0762, [checks](validation/open-issues/tutorials/checks.txt))
 
 ### FIX-499: ui_act cannot trigger an action that is only in a menu
 
@@ -6834,7 +6834,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 47)
 - Triage: open the command's tab before the ring is drawn. `gui/verify_learnrecord.cpp` deletes this recorded step before Test; keep the step once this is fixed.
 - Recorded: Class "product"; Origin "Show target in the tutorial player, for a control on a ribbon tab that is not open"
-- Status: open
+- Status: Verified | (df3e0762, [checks](validation/open-issues/tutorials/checks.txt))
 
 ### FIX-491: A Try step that waits for a run does not count `g 5` typed in the console
 
@@ -7004,7 +7004,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 29)
 - Triage: not examined. `Card::setHelp` changes the text of buttons that are already laid out. Not known whether the label corrects itself after a moment.
 - Recorded: Class "product"; Origin "Tutorial coach card"
-- Status: open
+- Status: Verified | (df3e0762, [checks](validation/open-issues/tutorials/checks.txt))
 
 ### FIX-481: Make it a Tube wall can clear the check and still leave the wall out of the model
 

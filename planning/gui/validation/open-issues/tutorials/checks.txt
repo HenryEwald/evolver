@@ -29,3 +29,38 @@ Not passing:
   hessian-step (learn-walk-first) and hessian-opts (learn-walk-evolve) fail one check each, every time, also with the
   parent's two source files: recorded as FIX-743.
   learn-walk-design 203/205, the STEP import: recorded as FIX-742.
+
+
+Task 43: FIX-482, FIX-492, FIX-500. Code at df3e0762, 2027-01-01.
+
+FIX-482 Cut labels on the coach card. Two causes: the footer was one row, so buttons were pressed below the width of
+their labels when they did not fit; and a label changed after the layout kept the old width until a later event. The
+footer now wraps, the actions stay at the right end, and the layout is renewed with the card.
+  unit tutorialCardFooter (new): 14 footers with the longest labels of each step kind, at card widths 300, 360 and 420.
+  Before the fix 37 of 42 checks failed ("Reveal answer" had 48 px and needs 83); after it 42/42, at display scales
+  1, 1.25, 1.5 and 2.
+  The learn-walk routes now check every footer they show; none cuts a label. Picture converge-02-predict.png looked at:
+  Back, Hint, Reveal answer and Record prediction are whole.
+
+FIX-492 Show target for a command on another ribbon tab. The button was not found by the command it runs, so the card
+opened every panel and gave up. Show target now opens the ribbon tab and rings the button. A command that only a menu
+has is named by its menu ("How to reach it: Design menu > Save design As.").
+  route tutorial-coach 201/201, seven new checks: with the DESIGN tab open the card offers Show target, which opens
+  FLUID and rings Fluid setup; a click on it completes the step; the menu command says its menu. Picture looked at.
+  route learn-maker keeps the recorded Fluid setup step and plays it.
+
+FIX-500 Pattern of a goal's command. New field "Pattern of the command" under the outcome. The line below says whether
+it matches the recorded command, misses it, or has none to compare with. A pattern that is no regular expression or
+matches every command is not stored ("every" is judged on nine unrelated commands).
+  unit learnStepChoices 66/66: a wider dump pattern matches the recorded file and another one; 16 patterns that match
+  everything are refused; 7 patterns like those of the bundled lessons are accepted.
+  route learn-maker 1186/1186: typed, matched, missed, three refused, the step keeps the last usable one. Picture
+  looked at.
+
+Regression: 509 unit suites. Routes learn 1064, learn-own 80, learn-review 36, learn-agent 41, tutorial 62,
+tutorial-practice 70, tutorial-exercise 64, tutorial-author 29, tutorial-tube 61, tutorial-p5 61, control-help 60,
+workspace-navigation 181, workspace-visual 231, usability 70, learn-walk-current 294, -split 471, -study 170,
+-editor 166, -agent 142, -problems 600.
+Not passing: learn-walk-first 1110/1111 and learn-walk-evolve 532/533 (FIX-743), learn-walk-design 203/205 (FIX-742),
+agent-overlay 84/85: its last check compares the cursor position, which has no valid value on the separate desktop the
+route ran on (-433727157 was read); injected and hardware input were both 0. Not run on the parent commit.
