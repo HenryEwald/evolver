@@ -1,5 +1,11 @@
 # Integrated GUI implementation status
 
+Ledger integration (2027-01-01, D-306). Place fluid can start a Drop, Blob
+or Bridge on a sharp corner. The model editor preserves function attributes.
+Named gravity respects explicit density, including zero, and uniform knot
+energy requires whole curves. See [integration checks](validation/open-issues/integration/checks.txt)
+for the merged fixes and changes to existing results.
+
 Fast autosaves (2026-12-31, D-302). A dump of 1,310,724 facets takes about
 0.5 s instead of 91 s. Checkpoints have no size limit, their hash leaves the
 window free, and slow or failed autosaves are spaced further apart. FIX-643 and

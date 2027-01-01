@@ -1,0 +1,77 @@
+2027-01-01 | Open issues integration on Windows
+Base be41eb04 (Beta 1.4), relay 0ce09525, merge 4207c526. C fixes 784e2225.
+Qt 6.8.3 / MinGW 13.1.0 GUI and MCP, TDM-GCC 10.3 CLI and engine.
+The merge keeps TH_DUMP_TEXT at 29 and gives TH_MEASURE 30.
+
+FIX-515 and FIX-739
+scripts/method-check.py --only 8 13: 212 models, zero failures.
+Named vs inline at density 2 before: 0.023129166666666673 vs 0.046258333333333346.
+Now equal. Unspecified density retains the unit factor. Explicit zero remains
+zero after reload. Setting density to 1 on a reversed body changed the sign
+incorrectly before the runtime case was added. All five named cases pass
+value, force, Hessian, modulus, conversion, symmetry, reload, threads and passes.
+A single corner of a side-2 square used to give 20 or 8. Both now give error
+5937. The second complete square selected out of two gives 40 with correct
+forces and no contribution from the first. Global cases still pass.
+
+FIX-741
+Unit designchecks covers corner 2 of a square for all three shapes, two or
+more contact vertices, preserved height, and refusal of an invalid corner.
+channel-authoring places a volume 0.15 drop through the panel and generates
+corner-drop.fe. Previous off-corner start at 0.15 crossed the corner and
+gave solve_status 2 (../design/checks.txt). With the new start, replay twice
+with -p1, body[1].target := volume_Water, g 10, solve 50, r, solve 50.
+Both solves give status 0. Energies agree in both runs to all printed digits
+(24.502211026753336 and 24.492008912292327, tolerance 1e-12 relative).
+Volumes 0.14999999999999997 and 0.15000000000000002. Pressure divided by
+tension 1.4968896154855971 then 1.4962656891926429. For 60 degrees, the unit
+sphere portion x,y >= 0.5 has volume V by integration of circular segments.
+2*(V/0.15)^(1/3) = 1.4960595186861685 (100000 midpoint strips).
+The refined pressure differs by 0.014 percent. This verifies initial placement,
+not automatic correction of later crossings.
+
+FIX-747 through FIX-749
+0ce09525 refused f_function while the CLI read 7. The first incremental build
+exited -1073741819 during attribute probes. Recompiling modeldocument.cpp
+after changing ExtraAttribute resolved this. Single and multiline probes
+return 7 and 8 before and after emission and retain their JSON round trips.
+The original intermittent toggle failure left the dock correct but the peer
+out of sync. An action starting in the old 120 ms wait could skip the peer.
+The baseline also failed five CLI comparisons against a stale bin/evolver.exe.
+The fixed route waits for idle and resolves the sibling CLI. The relay's
+off-desktop Browser capture was entirely white (53/67). The baseline also
+passed on an ordinary desktop. Qt rendering passes all 67 original assertions.
+
+Integration checks
+CLI smoke 6 -> 4.90465376265612. Threaded Hessian matched serial five times
+each for -p1, -p2 and -p4. The value determinism run on the integration build
+before the runtime density-1 follow-up passed at 1,2,3,4,8,16 threads.
+MinGW printed ignored temporary LTO cleanup errors. Both native targets linked.
+dump-check.py with fault injection 145/145. dump-compare.py vs the relay CLI
+reported 4 of 34 models different. channel-ellipse, channel-stadium-sector,
+channel-stadium and tankex explicitly declare zero density. Each dump and
+listing gained exactly "  density 0 " (12 bytes). Removing only that text in
+a separate byte comparison gave identical output. The new 1- and 8-thread
+outputs matched byte for byte. The original comparator was left unchanged.
+Protocol CTest 2/2, test_real_engine.py including D-301 and 164 D-304 state
+cases, MCP test_mcp.py 11/11. V14-coverage.py with the report's R7-final-validation
+final-post63c tally passed (77 authoring, 220 operational). The default V14
+tally predates the importer and rejected implemented rows.
+The full unit run reported 517 suites, 18899 passes and 2 failures, both in
+controlHelpLint for the merged bug report inputs. After 6ffe689a the rebuilt
+controlHelpLint passed 20/20. controlHelp 32/32, designchecks 61/61,
+placefluid 32/32, mcpDrift 1219/1219. Only the affected suites were repeated.
+An initial ten-route GUI run passed all assertions but was marked MIXED
+because the unit executable was rebuilt during that run. It was superseded.
+
+Final builds (6ffe689a)
+regressions.ps1 20270101-123036-7513e2da: 11/12 routes passed in parallel.
+channel-authoring 138/138, control-help 67/67, github 32/32, early-fixes
+67/67, platform-toggles 144/144, ide-port-attributes 20/20, startup 181/181,
+bridge 51/51, state 37/37, quantity-tools 161/161, second-order 344/344.
+design-preparation 32/34: saving immediately after a change blocked for
+250 ms (must be below 250). Isolated 20270101-123332-1bdb06af passed
+34/34 at 166 ms with unchanged limits. Concurrent load remains a timing risk.
+Quick gate against the relay CLI: smoke, threaded Hessian and roundoff
+parity passed. This is targeted integration validation, not a release run.
+No installer or GitHub release was made.

@@ -7170,10 +7170,11 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Declare `gravity_method` inline when using adjacent body densities.
 - Session: Codex static review, 2026-12-29
 - Triage: reproduced on the baseline and the new build (method-check model named-gravity)
-- Decision needed: should a named `gravity_method` instance use the body densities, as the inline form does? doc/quants.htm and doc/news_11.htm say that the method uses them and name no exception, so the present behavior is not documented; but a datafile that declares the instance by name and puts the density in the modulus would change its energy.
+- Original decision request: should a named `gravity_method` instance use the body densities, as the inline form does? doc/quants.htm and doc/news_11.htm say that the method uses them and name no exception, so the present behavior is not documented; but a datafile that declares the instance by name and puts the density in the modulus would change its energy.
   Option A (recommended): use the densities in both forms, as documented. Existing files with a named instance then get the density as an extra factor, and give 0 where no body has a density. No sample in fe/ declares one. Note the change in the manual.
   Option B: keep density 1 for a named instance and write this exception in doc/quants.htm and doc/evhelp.txt. No existing file changes.
-- Status: Blocked | (see Decision needed, [checks](validation/open-issues/gravity/checks.txt))
+- Resolution (2027-01-01): Named gravity uses the body density difference when either side sets density, including zero. With neither set, it uses 1. Dumps preserve explicit zero.
+- Status: Verified | (784e2225, [checks](validation/open-issues/integration/checks.txt))
 
 ### FIX-516: An `info_only` quantity sharing an energy method changes the Newton system
 
@@ -9931,8 +9932,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: use the method with `global`.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 34)
 - Triage: reproduced
-- Status: Blocked
-- Decision needed: choose between refusing a quantity that does not cover whole curves and defining a partial energy. I recommend refusing it with an error, since no force by the vertex can be right for a part of a curve.
+- Resolution (2027-01-01): Reject a partial curve with ERROR 5937. Pair only vertices of selected whole curves.
+- Status: Verified | (784e2225, [checks](validation/open-issues/integration/checks.txt))
+- Original decision request: choose between refusing a quantity that does not cover whole curves and defining a partial energy. I recommend refusing it with an error, since no force by the vertex can be right for a part of a curve.
 
 ### FIX-740: a single-letter command that lacks its number crashes the engine inside braces
 
@@ -9964,8 +9966,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: start the shape across the corner, or use a Plug.
 - Session: Claude Code, 2027-01-01 (open issues relay, task 36)
 - Triage: reproduced
-- Status: Blocked
-- Decision needed: choose how the design handles it. (1) Checks warns about a Drop, Blob or Bridge that starts beside a sharp corner and says to start it across the corner. (2) A new choice on the starting shape puts it in a given corner. (3) The generated solve stops when a contact edge crosses a corner. I recommend (1), and its text should replace "A contact line may pin at corner N", which is now wrong for a Plug.
+- Resolution (2027-01-01): Place fluid offers a numbered corner for Drop, Blob and Bridge. This places contact vertices at the start. It does not repair an existing mesh during a solve.
+- Status: Verified | (825dcebf, [checks](validation/open-issues/integration/checks.txt))
+- Original decision request: choose how the design handles it. (1) Checks warns about a Drop, Blob or Bridge that starts beside a sharp corner and says to start it across the corner. (2) A new choice on the starting shape puts it in a given corner. (3) The generated solve stops when a contact edge crosses a corner. I recommend (1), and its text should replace "A contact line may pin at corner N", which is now wrong for a Plug.
 
 ### FIX-742: the walk of the cad lesson gets no size from a STEP import
 
@@ -10061,7 +10064,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: edit the datafile text and run that.
 - Session: Claude Code, 2027-01-01 (open issues relay, task 48)
 - Triage: reproduced
-- Status: Reported
+- Resolution (2027-01-01): Keep the function clause in the author document and emit it after the type and dimensions.
+- Status: Verified | (8451914f, [checks](validation/open-issues/integration/checks.txt))
 
 ### FIX-748: route `platform-toggles` failed twice after `debug off`, then passed
 
@@ -10077,7 +10081,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: run the route again.
 - Session: Claude Code, 2027-01-01 (open issues relay, task 48)
 - Triage: cause not known. The checks with the YACC trace on stderr come just before; the route does not log which setting differs.
-- Status: Reported
+- Resolution (2027-01-01): Wait for a continuous idle interval in the verification route and replay with the CLI beside the chosen engine. Log both settings on mismatch.
+- Status: Verified | (e49b3bbf, [checks](validation/open-issues/integration/checks.txt))
 
 ### FIX-749: route `early-fixes` fails 14 checks on the Browser check boxes and icons
 
@@ -10093,4 +10098,5 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none needed for use that was checked.
 - Session: Claude Code, 2027-01-01 (open issues relay, task 48)
 - Triage: not looked at; it may be a defect of the drawing or of the check
-- Status: Reported
+- Resolution (2027-01-01): Render the Qt window directly for the Browser checks so an off-desktop screen capture cannot return a blank image.
+- Status: Verified | (e49b3bbf, [checks](validation/open-issues/integration/checks.txt))

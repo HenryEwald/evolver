@@ -7002,3 +7002,20 @@ FIX-746. The window and the engine each gave the handshake 5 seconds, so a busy 
 are now 60 seconds. They only matter for a side that stays silent: a process that ends and a socket that closes are still
 reported at once. The engine accepts a handshake that is complete even when the limit has passed. Messages and fields of
 protocol v1 are unchanged.
+
+## D-306 - Initial placement on sharp corners (2027-01-01)
+
+FIX-741. A moving contact edge can cross a sharp corner without a mesh vertex
+there. Place fluid offers each sharp corner of a Tube wall for a Drop, Blob
+or Bridge. The choice preserves the axial pick and uses the existing profile
+fraction or blob centre. A bridge starts along the line to the profile centre
+because a corner has two wall normals. Smooth profiles keep free placement.
+Placement changes the initial mesh only. The solver does not insert missing
+corner vertices into an existing contact line.
+
+FIX-515 and FIX-739. A named gravity_method uses adjacent body densities if
+specified, including zero. With neither density specified it retains its unit
+factor. A dump must preserve explicit zero for a faithful reload. A local
+uniform_knot_energy selects whole curves because the charge at each vertex
+depends on the lengths of all incident edges. A partial curve gives error
+5937 before evaluation. Disconnected unselected curves contribute nothing.

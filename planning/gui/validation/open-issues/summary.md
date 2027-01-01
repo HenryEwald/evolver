@@ -1,5 +1,9 @@
 # Open issues relay: summary (2027-01-01)
 
+**Integration follow-up.** The counts and decisions below describe the relay
+at handoff. [Integration checks](integration/checks.txt) record the resolutions
+of FIX-515, FIX-739, FIX-741 and FIX-747 through FIX-749 on top of Beta 1.4.
+
 Branch `claude/open-issues`. Not merged and not pushed. Baseline: `build-baseline/` (ae5874ac), record in
 [baseline/checks.txt](baseline/checks.txt).
 
