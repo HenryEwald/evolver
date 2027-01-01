@@ -6473,7 +6473,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (Learn Task 6)
 - Triage: RenamePreview::showPlan sets the name inside a QSignalBlocker, so TargetWatch (gui/tutorial/targetwatch.cpp) keeps the empty name as its base. If the field loses the focus while the dialog closes, "angle" is judged a change. Taking the base again when the field gets the focus unmodified should fix it.
 - Recorded: Class "product"; Origin "Learn Task 4 (target.changed)"
-- Status: open
+- Status: Verified | (ef4213be, [checks](validation/open-issues/tutorials/checks.txt))
 
 ### FIX-479: Settings window category and search icons may keep the old theme's colour
 
@@ -6850,7 +6850,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 44)
 - Triage: let both patterns take a bare `g`, as `classifyCommand` does, then run the tutorial routes and all lesson walks: a step may rely on the difference.
 - Recorded: Class "product"; Origin "`isRunCommand` and `isStepCommand` (gui/tutorial/practice.cpp)"
-- Status: open
+- Status: Verified | (ef4213be, [checks](validation/open-issues/tutorials/checks.txt))
 
 ### FIX-490: The closed tutorial maker comes back when Design or the Editor is left
 
@@ -9906,3 +9906,35 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: reproduced
 - Status: Blocked
 - Decision needed: choose how the design handles it. (1) Checks warns about a Drop, Blob or Bridge that starts beside a sharp corner and says to start it across the corner. (2) A new choice on the starting shape puts it in a given corner. (3) The generated solve stops when a contact edge crosses a corner. I recommend (1), and its text should replace "A contact line may pin at corner N", which is now wrong for a Plug.
+
+### FIX-742: the walk of the cad lesson gets no size from a STEP import
+
+- Date: 2027-01-01
+- Build: ef4213be; also 5bc7a9b2
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: route `learn-walk-design`, lesson cad, step 2 (part): import `drum.step`.
+- Observed: `cadImportSize` is still empty after 20 s and `cadImportOk` cannot be clicked; 203 of 205 checks pass. Route `cad-import` passes.
+- Expected: the size reads 23.9753 x 23.9877 x 36 mm and the import can be accepted.
+- Evidence: [checks](validation/open-issues/tutorials/checks.txt)
+- Workaround: none known
+- Session: Claude Code, 2027-01-01 (open issues relay, task 42; first seen in task 39)
+- Triage: reproduced in the route only; cause not known
+- Status: Reproduced
+
+### FIX-743: the walks of hessian-step and hessian-opts end at a higher energy than the lessons ask for
+
+- Date: 2027-01-01
+- Build: ef4213be; also with the tutorial sources of 74a5958b
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: routes `learn-walk-first` (hessian-step, step settle) and `learn-walk-evolve` (hessian-opts, step pin), each lesson alone, three times.
+- Observed: hessian-step ends at 3.890917535 and has to be below 3.890915409. hessian-opts ends at 3.891013282 after three Hessian steps and has to be 3.891011074 within 1e-8.
+- Expected: both steps pass their check with the work that the walk does.
+- Evidence: [checks](validation/open-issues/tutorials/checks.txt)
+- Workaround: not tried; more Hessian steps may reach the value
+- Session: Claude Code, 2027-01-01 (open issues relay, task 42)
+- Triage: reproduced, cause not known. Typed into the command line program, `g 5; r; g 5; r; g 5` and five Hessian steps on mound.fe give the same digits as the baseline program, so compare the sessions of the lessons next.
+- Status: Reproduced

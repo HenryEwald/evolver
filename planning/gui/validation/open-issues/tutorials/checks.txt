@@ -1,0 +1,31 @@
+Group 23, Tutorials. Task 42: FIX-478, FIX-491. Code at ef4213be, 2027-01-01.
+
+FIX-478 Cancelled Rename preview. The dialog sets its name with the signals blocked, after the step has started, so the
+watch kept the empty name as its base. If the field had the focus when the dialog closed, "angle" was judged a change.
+Whether the field gets the focus depends on the window system, hence the intermittent failure. The watch now takes the
+base again when the field gets the focus, unless the learner has typed there or a value is still being judged.
+  unit tutorialTargetWatch (new; sends the focus events itself): before the fix 7 of 8 checks failed in 3 of 3 runs
+  (an early version of the suite; two of the 7 were faults of the test's own popup case, since removed).
+  After it 8/8 in 3 of 3 runs: Rename preview, Enter, another window, a number field and an editable list filled by
+  code do not count; a typed name and an arrow's change do.
+  route tutorial-coach 194/194 in 4 of 4 runs at the same time.
+
+FIX-491 `g 5` typed in the console. isStepCommand() and isRunCommand() now ask classifyCommand(), so action steps, Try
+steps, predictions, challenges and the recorder agree. The Run button with the count at 1 is still a run.
+`g 0` and `go 0` count as neither: a challenge and a prediction took `g 0` for a step before.
+  unit tutorialChallenge 43/43 (7 failed before): 11 spellings of a step or a run, and 13 commands that are neither
+  (`g 0`, `G 5`, `g := 5`, `gogo`, `gg 5`, `m 5`, `r`, `{ g 5 }` and others).
+  Bundled lessons that wait for a step or a run (read, 15 places in 9 files): each asks for Step, Run or iterations,
+  and only `g`, `g 1` and `g n` are new for them. No unrelated command completes one.
+  route learn-maker 1178/1178, with a new check: `g 5` from the console is noted as a run.
+
+Regression: routes tutorial-practice 70, tutorial-exercise 64, tutorial-p5 61, tutorial-tube 61, tutorial-author 29,
+learn 1064, learn-own 80, learn-agent 41, learn-review 36, learn-walk-current 294, learn-walk-split 471,
+learn-walk-study 170, learn-walk-editor 166 and learn-walk-agent 142 pass. 508 unit suites: one check, in learnRecorder,
+expected the old rule for `g 10`; corrected, 26/26.
+Not passing:
+  learn-walk-problems 528/531 and learn-walk-evolve 486/489 with 11 route groups at the same time. Alone, layers,
+  channel and corner pass 164/164 twice, and select passes twice.
+  hessian-step (learn-walk-first) and hessian-opts (learn-walk-evolve) fail one check each, every time, also with the
+  parent's two source files: recorded as FIX-743.
+  learn-walk-design 203/205, the STEP import: recorded as FIX-742.
