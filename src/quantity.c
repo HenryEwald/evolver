@@ -136,7 +136,7 @@ struct gen_quant_method basic_gen_methods[] =
       q_facet_volume_init, q_facet_volume,q_facet_volume_grad,q_facet_volume_hess,NULL},
   {"facet_torus_volume",FACET,NEED_SIDE|TORUS_MODULO_MUNGE|ORIENTABLE_METHOD,
       NOSPEC, NULL, 
-      q_facet_torus_volume,q_facet_torus_volume_grad,q_facet_torus_volume_hess,NULL},
+      facet_torus_volume_value,facet_torus_volume_grad,facet_torus_volume_hess,NULL},
   {"simplex_vector_integral",FACET,NEED_SIDE|NEED_GAUSS|ORIENTABLE_METHOD,
       SPEC_VECTOR, simplex_vector_integral_init, simplex_vector_integral, 
       simplex_vector_integral_grad, simplex_vector_integral_hess,NULL},

@@ -1270,7 +1270,7 @@ void q_facet_volume_init(
 *  purpose: value of volume integral on facet
 */
 
-REAL q_facet_volume(struct qinfo *f_info)
+static REAL facet_volume_value(struct qinfo *f_info)
 { REAL **x,**s;
   REAL vol;
 
@@ -1284,7 +1284,7 @@ REAL q_facet_volume(struct qinfo *f_info)
   vol =  (x[0][2]+x[1][2]+x[2][2])*(s[0][0]*s[1][1] - s[0][1]*s[1][0])/6;
  
   return vol;
-} // end q_facet_volume()
+} // end facet_volume_value()
 
 /**********************************************************************
 *
@@ -1293,7 +1293,7 @@ REAL q_facet_volume(struct qinfo *f_info)
 *  purpose: gradient and value of volume integral on quadratic facet
 */
 
-REAL q_facet_volume_grad(struct qinfo *f_info)
+static REAL facet_volume_grad(struct qinfo *f_info)
 { REAL **x;
   REAL zsum,ssum;
 
@@ -1316,7 +1316,7 @@ REAL q_facet_volume_grad(struct qinfo *f_info)
    f_info->grad[2][1] = zsum*(x[1][0]-x[0][0]);
    f_info->grad[2][2] = ssum/6;
    return zsum*ssum;
-} // end q_facet_volume_grad()
+} // end facet_volume_grad()
 
 /**********************************************************************
 *
@@ -1325,7 +1325,7 @@ REAL q_facet_volume_grad(struct qinfo *f_info)
 *  purpose: hessian, grad, and value of volume integral on quadratic facet
 */
 
-REAL q_facet_volume_hess(struct qinfo *f_info)
+static REAL facet_volume_hess(struct qinfo *f_info)
 { REAL **x,****h;
   REAL zsum,ssum;
   int i;
@@ -1365,7 +1365,54 @@ REAL q_facet_volume_hess(struct qinfo *f_info)
   }
 
   return zsum*ssum;
-} // end  q_facet_volume_hess()
+} // end  facet_volume_hess()
+
+/**********************************************************************
+*
+*  functions: q_facet_volume(), q_facet_volume_grad(), q_facet_volume_hess()
+*             and the same for facet_torus_volume
+*
+*  purpose: apply facet_method_sign() to the volume integrals above
+*/
+
+static REAL signed_volume(
+  struct qinfo *f_info,
+  REAL value,
+  int order  /* 0 value, 1 gradient, 2 hessian */
+)
+{ int i,j,k,m;
+
+  if ( facet_method_sign(f_info) > 0.0 ) return value;
+  if ( order > 0 )
+    for ( i = 0 ; i < f_info->vcount ; i++ )
+      for ( j = 0 ; j < SDIM ; j++ )
+        f_info->grad[i][j] = -f_info->grad[i][j];
+  if ( order > 1 )
+    for ( i = 0 ; i < f_info->vcount ; i++ )
+      for ( k = 0 ; k < f_info->vcount ; k++ )
+        for ( j = 0 ; j < SDIM ; j++ )
+          for ( m = 0 ; m < SDIM ; m++ )
+            f_info->hess[i][k][j][m] = -f_info->hess[i][k][j][m];
+  return -value;
+} // end signed_volume()
+
+REAL q_facet_volume(struct qinfo *f_info)
+{ return signed_volume(f_info,facet_volume_value(f_info),0); }
+
+REAL q_facet_volume_grad(struct qinfo *f_info)
+{ return signed_volume(f_info,facet_volume_grad(f_info),1); }
+
+REAL q_facet_volume_hess(struct qinfo *f_info)
+{ return signed_volume(f_info,facet_volume_hess(f_info),2); }
+
+REAL facet_torus_volume_value(struct qinfo *f_info)
+{ return signed_volume(f_info,q_facet_torus_volume(f_info),0); }
+
+REAL facet_torus_volume_grad(struct qinfo *f_info)
+{ return signed_volume(f_info,q_facet_torus_volume_grad(f_info),1); }
+
+REAL facet_torus_volume_hess(struct qinfo *f_info)
+{ return signed_volume(f_info,q_facet_torus_volume_hess(f_info),2); }
 
 
 

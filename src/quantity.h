@@ -487,6 +487,10 @@ extern void q_facet_volume_init (QINT,struct method_instance*);
 extern REAL q_facet_volume(QINFO);
 extern REAL q_facet_volume_grad(QINFO);
 extern REAL q_facet_volume_hess(QINFO);
+extern REAL facet_torus_volume_value(QINFO);
+extern REAL facet_torus_volume_grad(QINFO);
+extern REAL facet_torus_volume_hess(QINFO);
+extern REAL facet_method_sign(QINFO);
 
 extern REAL q_facet_volume_q(QINFO);
 extern REAL q_facet_volume_q_grad(QINFO);

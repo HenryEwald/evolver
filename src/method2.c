@@ -877,6 +877,22 @@ Integral of vectorfield over facet.  2D facet in 3D only.
 *********************************************************************/
 /*********************************************************************
 *
+* function: facet_method_sign()
+*
+* purpose:  Sign of a facet integral that depends on the orientation.  A
+*           reversed facet (NEGBOUNDARY) keeps the value of a quantity.  A
+*           body applies its volume method to the side of the facet that it
+*           is on, which already follows a reversal.
+*/
+
+REAL facet_method_sign(struct qinfo *f_info)
+{
+  if ( METH_INSTANCE(f_info->method)->flags & BODY_INSTANCE ) return 1.0;
+  return (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
+} // end facet_method_sign()
+
+/*********************************************************************
+*
 * function: facet_vector_integral_init()
 *
 * purpose:  Check illegalities
@@ -907,7 +923,7 @@ void facet_vector_integral_init(
 REAL facet_vector_integral(struct qinfo *f_info)
 { int m,i,j;
   REAL value=0.0;
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
+  REAL sign = facet_method_sign(f_info);
   struct gauss_block g;
    
   if ( web.modeltype == QUADRATIC ) return facet_vector_integral_q(f_info);
@@ -936,7 +952,7 @@ REAL facet_vector_integral_grad(struct qinfo *f_info)
   REAL value = 0.0;
   REAL sum[3];
   REAL cross0[3],cross1[3];
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
+  REAL sign = facet_method_sign(f_info);
   struct gauss_block g;
 
   if ( web.modeltype == QUADRATIC ) return facet_vector_integral_q_grad(f_info);
@@ -1014,6 +1030,7 @@ int facet_vector_integral_block(
   int n = b->count;
   int m,i,k,nused;
   const int *used;
+  int body = mi->flags & BODY_INSTANCE;  /* see facet_method_sign() */
 
   for ( k = 0 ; k < n ; k++ ) b->value[k] = 0.0;
   for ( m = 0 ; m < gauss2D_num ; m++ )
@@ -1025,7 +1042,7 @@ int facet_vector_integral_block(
       for ( k = 0 ; k < n ; k++ ) b->value[k] += normal[k]*(w*val[k]);
     }
   }
-  for ( k = 0 ; k < n ; k++ ) b->value[k] = g->sign[k]*b->value[k]/2;
+  for ( k = 0 ; k < n ; k++ ) b->value[k] = (body ? 1.0 : g->sign[k])*b->value[k]/2;
   return 1;
 } // end facet_vector_integral_block()
 
@@ -1040,8 +1057,11 @@ int facet_vector_integral_block_grad(
   const int *used;
   REAL total[QBLOCK];
   REAL sum[3][QBLOCK],cross0[3][QBLOCK],cross1[3][QBLOCK];
+  REAL sign[QBLOCK];
 
   for ( k = 0 ; k < n ; k++ ) b->value[k] = 0.0;
+  for ( k = 0 ; k < n ; k++ )  /* see facet_method_sign() */
+    sign[k] = (mi->flags & BODY_INSTANCE) ? 1.0 : g->sign[k];
   for ( i = 0 ; i < FACET_VERTS ; i++ )
     for ( j = 0 ; j < SDIM ; j++ )
       for ( k = 0 ; k < n ; k++ ) b->grad[i][j][k] = 0.0;
@@ -1055,7 +1075,7 @@ int facet_vector_integral_block_grad(
     for ( k = 0 ; k < n ; k++ ) total[k] = 0.0;
     for ( j = 0 ; j < SDIM ; j++ )
       for ( k = 0 ; k < n ; k++ ) total[k] += q->f[j][k]*g->normal[j][k];
-    for ( k = 0 ; k < n ; k++ ) b->value[k] += g->sign[k]*w*total[k];
+    for ( k = 0 ; k < n ; k++ ) b->value[k] += sign[k]*w*total[k];
     for ( i = 0 ; i < nused ; i++ )
     { int jj,jjj;
       REAL *val;
@@ -1076,7 +1096,7 @@ int facet_vector_integral_block_grad(
     }
     for ( c = 0 ; c < 3 ; c++ )
       for ( k = 0 ; k < n ; k++ )
-      { REAL weight = g->sign[k]*w;
+      { REAL weight = sign[k]*w;
         b->grad[0][c][k] += weight*(a0*sum[c][k] + cross1[c][k] - cross0[c][k])/2;
         b->grad[1][c][k] += weight*(a1*sum[c][k] - cross1[c][k])/2;
         b->grad[2][c][k] += weight*(a2*sum[c][k] + cross0[c][k])/2;
@@ -1122,7 +1142,7 @@ REAL facet_vector_integral_hess(struct qinfo *f_info)
   REAL *s2 = f_info->sides[0][1];
   /* sign of the skew matrix of F for two vertices */
   static const int side[3][3] = { {0,1,-1}, {-1,0,1}, {1,-1,0} };
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
+  REAL sign = facet_method_sign(f_info);
   struct gauss_block g;
 
   if ( web.modeltype == QUADRATIC ) return facet_vector_integral_q_hess(f_info);
@@ -1217,7 +1237,7 @@ Integral of vectorfield over facet.  2D facet in 3D only.
 REAL facet_vector_integral_q(struct qinfo *f_info)
 { int m,i;
   REAL value=0.0;
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
+  REAL sign = facet_method_sign(f_info);
   struct gauss_block g;
 
   g.block = -1;
@@ -1250,7 +1270,7 @@ REAL facet_vector_integral_q_grad(struct qinfo *f_info)
   REAL value = 0.0;
   REAL val;
   REAL *derivs;
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
+  REAL sign = facet_method_sign(f_info);
   struct gauss_block g;
 
   for ( k = 0 ; k < FACET_CTRL ; k++ )
@@ -1302,7 +1322,7 @@ REAL facet_vector_integral_q_hess(struct qinfo *f_info)
   REAL value = 0.0;
   REAL val;
   REAL *derivs;
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
+  REAL sign = facet_method_sign(f_info);
   struct gauss_block g;
 
   g.block = -1;

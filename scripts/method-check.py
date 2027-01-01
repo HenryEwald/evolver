@@ -334,6 +334,14 @@ CLASSIC += [classic(tag, 'faces', decl, mode=mode, tracer='0.3 + 0.2*id - 0.01*i
             (('conformal', 'conformal_metric\n1 + tracer'), ('metric', 'metric\n1 + tracer 0 0\n0 2 0\n0 0 1 + x^2'))]
 
 
+# A reversed facet keeps the value of a volume integral; a body already follows the reversal.
+VOLUMES = [Model('facet_volume-global-reversed', TET, 'quantity vo energy method facet_volume global', 12, fix=726,
+                 reorder=True, reverse=-1, shift=None, axis=None)]
+VOLUMES += [Model(f'body-{tag}-reversed', BODY, '', 12, fix=726, reorder=True, reverse=None, shift=None, axis=None,
+                  head=head, start=('convert_to_quantities',), skip=('symmetry', 'modulus', 'reload', 'threads', 'passes', 'convert'))
+            for tag, head in (('volume', ''), ('symmetric-content', 'symmetric_content\n'))]
+
+
 def components(dim): return range(dim + 1, dim*(dim + 1)//2 + 1)
 
 
@@ -451,7 +459,7 @@ quantity len energy modulus 2 volconst 5 function part.value^2''', 9, fix=521, s
     Model('edge_scalar-zero-length', Geometry([(0, 0, 0), (0, 0, 0)], edges=[(1, 2)]),
           'quantity es energy method edge_scalar_integral global\nscalar_integrand: x^2', 10, fix=527,
           exact={'es': 0, 'E': 0}, shift=None, axis=None, power=3, skip=('hessian',)),
-    *INTEGRALS, *K_VECTOR, *CLASSIC, *SQUARES,
+    *INTEGRALS, *K_VECTOR, *CLASSIC, *VOLUMES, *SQUARES,
     *EXACT_TRACERS, *HIGH, *HIGH_EXACT,
     Model('2form_sq-cancels', UNIT4, """
 integral_order_2d 2
