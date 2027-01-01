@@ -180,7 +180,7 @@ def area(e, shape, form, tension):
     at = [(x + 0.2*z*z, y - 0.3*x*z, z) for x, y, z in at]
     normals = [half_normal(*(at[i - 1] for i in f)) for f in faces]
     want, size = tension*sum(support(shape, n) for n in normals), sum(math.hypot(*n) for n in normals)
-    for edge in (0, 2) if form != 'converted' else (0,):   # FIX-729: the conversion drops the tension of film edges
+    for edge in (0, 2):
         text = film(shape, at, faces, form, tension, edge=f'tension {edge}' if edge else '')
         for got in e.run(text, [*start(form), SHOW, 'm 0; g', SHOW, 'facet[1].tension *= 2; facet[1].tension /= 2', SHOW]):
             same('total_area', got[1], size)

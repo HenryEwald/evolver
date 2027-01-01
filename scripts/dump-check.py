@@ -286,7 +286,28 @@ def methods(name, model, quantities, wanted, differ=()):
         check(body('a.dmp') and body(dump) == body('a.dmp'), '%s: the same dump %s' % (name, how), text[dump][-300:])
 
 
+LONG = 'm' * 127   # MNAMESIZE - 1
+SQUARE = '''method_instance %s method edge_length modulus 2
+quantity named info_only global_method %s
+quantity en energy lagrange_multiplier 0.5 global_method edge_length
+quantity info info_only lagrange_multiplier 0.25 global_method edge_length
+vertices
+1 0 0 0
+2 1 0 0
+3 1 1 0
+edges
+1 1 2
+2 2 3
+3 3 1
+faces
+1 1 2 3
+'''
+
+
 METHODS = [
+    ('FIX-703 long names, FIX-706 multipliers', SQUARE % (LONG, LONG), 'named en info',
+     ['METHOD_INSTANCE %s METHOD edge_length global modulus 2 ' % LONG, 'QUANTITY en ENERGY lagrange_multiplier 0.5 ',
+      'QUANTITY info INFO_ONLY lagrange_multiplier 0.25 ']),
     ('FIX-603 parameter_2', MARKED, 'named inline plain zero',
      ['METHOD_INSTANCE inst METHOD sqcurve_string_marked modulus 2 parameter_1 3 parameter_2 1 ',
       'QUANTITY inline INFO_ONLY method sqcurve_string_marked ignore_constraints ignore_fixed parameter_2 1 ',
@@ -310,6 +331,10 @@ METHODS = [
 
 # ---- names ------------------------------------------------------------------
 def names():
+    d = folder('long')
+    (d/'m.fe').write_text(SQUARE % (LONG + 'm', LONG + 'm'))
+    out = run('m.fe', '', d)[1]
+    check('ERROR 2856' in out, 'a method name of 128 characters is refused (FIX-703)', out)
     d = folder('n')
     cube = (root/'fe'/'cube.fe').read_text()
     top = 190 if os.name == 'nt' else 240

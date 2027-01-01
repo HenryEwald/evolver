@@ -4096,6 +4096,11 @@ static REAL eval_nodes (
 
       case UNSET_DENSITY_NODE:
         unset_attr(q_id,DENSITY);
+        if ( everything_quantities_flag && (id_type(q_id) == EDGE) &&
+             (web.representation == SOAPFILM) )
+        { int q = find_quantity("default_edge_tension");
+          if ( q >= 0 ) unapply_method(q_id,GEN_QUANT(q)->meth_inst[0]);
+        }
         /* go back to next element generator */
         node += node->op1.skipsize - 1;  /* back to start of loop */
         break;
@@ -4140,7 +4145,10 @@ static REAL eval_nodes (
       { REAL density = *(stacktop--);
          if ( density != 1.0 ) set_attr(q_id,DENSITY);
          switch ( node->op2.eltype )
-            { case EDGE: set_edge_density(q_id,density); break;
+            { case EDGE: set_edge_density(q_id,density);
+                 if ( everything_quantities_flag )
+                   apply_edge_tension_quantity(q_id);
+                 break;
               case FACET: set_facet_density(q_id,density); break;
               case BODY: set_body_density(q_id,density); break;
             }

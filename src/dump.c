@@ -2665,6 +2665,8 @@ void list_quantity(int k  /* quantity number */)
   switch ( q->flags & (Q_INFO|Q_FIXED|Q_ENERGY|Q_CONSERVED) )
   { case Q_INFO:
       sprintf(msg,"QUANTITY %s INFO_ONLY ",q->name); outstring(msg); 
+      if ( q->pressure != 0.0 )
+      { sprintf(msg," lagrange_multiplier %s ",exact_real(q->pressure)); outstring(msg); }
       break;
     case Q_CONSERVED:
         sprintf(msg,"QUANTITY %s CONSERVED  lagrange_multiplier %s",
@@ -2678,6 +2680,8 @@ void list_quantity(int k  /* quantity number */)
         break;
     case Q_ENERGY:
         sprintf(msg,"QUANTITY %s ENERGY ",q->name); outstring(msg); 
+        if ( q->pressure != 0.0 )
+        { sprintf(msg," lagrange_multiplier %s ",exact_real(q->pressure)); outstring(msg); }
         break;
    }
    if ( q->tolerance >= 0.0 ) 

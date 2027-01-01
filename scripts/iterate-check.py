@@ -325,7 +325,103 @@ vertices""", 1)
     return all(ends) and 'ERROR 3005' in unused, (ends, unused[-300:])
 
 
+KEPT = '''STRING
+space_dimension 2
+method_instance part method edge_scalar_integral global
+scalar_integrand: y
+quantity keep fixed = 1 modulus 3 {0}
+vertices
+1 0 0 fixed
+2 1 0.3
+3 2 0.4
+4 3 0 fixed
+edges
+1 1 2
+2 2 3
+3 3 4
+'''
+
+
+def newton(name, model, before='', rounds=8):
+    code, found, out = run(name, model, before + 'm 0\ng\n' + 'hessian\n'*rounds + state('a') +
+                           '\nprintf "@a.k=%.17g\\n",keep.value\nprintf "@a.p=%.17g\\n",keep.pressure')
+    return found.get('a', {}) if code == 0 and 'ERROR' not in out else {}
+
+
+def close(a, b, tolerance):
+    return bool(a) and a.keys() == b.keys() and all(abs(a[k] - b[k]) < tolerance for k in a if k != 'scale')
+
+
+def function_hessian():
+    """A fixed function has the matrix of the method it stands for, with multiplier and modulus (FIX-722)."""
+    method = newton('kept-method', KEPT.format('method part'), rounds=5)
+    same_way = [close(method, newton(f'kept-function-{i}', KEPT.format('function part.value'), how, rounds=5), 1e-12)
+                for i, how in enumerate(('', 'function_quantity_sparse off\n'))]
+    # A square has second derivatives of its own; both ways must reach the same symmetric string
+    # (the sparse way takes more steps, FIX-737).
+    square = [newton(f'kept-square-{i}', KEPT.format('function part.value^2'), 'hessian_normal off\n' + how, rounds=14)
+              for i, how in enumerate(('', 'function_quantity_sparse off\n'))]
+    ok = all(same_way) and close(*square, 1e-10) and abs(square[0]['y2'] - square[0]['y3']) < 1e-10 \
+        and abs(square[0]['k'] - 1) < 1e-12
+    return ok, (method, same_way, square)
+
+
+def shared_instance():
+    """A plain quantity keeps its force and matrix when a function uses the same instance (FIX-715)."""
+    model = lambda second: f'''STRING
+space_dimension 2
+method_instance part method edge_length global
+{f"method_instance {second} method edge_length global" if second != "part" else ""}
+quantity plain energy method {second}
+quantity func energy function part.value^2
+vertices
+1 0 0 fixed
+2 1 0.3
+3 2 0 fixed
+edges
+1 1 2 tension 0
+2 2 3 tension 0
+'''
+    ends = []
+    for i, second in enumerate(('part', 'other')):
+        code, found, out = run(f'shared-{i}', model(second), 'm 0\ng\nprintf "@a.f=%.17g\\n",vertex[2].__force[2]\n' +
+                               'm .01\ng 2\n' + state('b') + '\nhessian\nhessian\n' + state('c'))
+        ends.append((found.get('a', {}).get('f'), found.get('b', {}), found.get('c', {}), code, 'ERROR' in out))
+    (f1, b1, c1, *bad1), (f2, b2, c2, *bad2) = ends
+    ok = not any(bad1 + bad2) and f1 is not None and abs(f1 - f2) < 1e-12 and close(b1, b2, 1e-12) and close(c1, c2, 1e-12)
+    return ok, ends
+
+
+def film_tension():
+    """Edges of a film with a tension keep their energy when all quantities get names (FIX-729)."""
+    model = '''vertices
+1 0 0 0
+2 1 0 0
+3 0 1 0
+edges
+1 1 2 tension 2
+2 2 3
+3 3 1
+faces
+1 1 2 3
+'''
+    show = 'printf "@{}.e=%.17g\\n",total_energy\n'
+    steps = ['', 'set edge tension 3 where id==2', 'unset edge tension where id==1', 'set edge tension 2 where id==1',
+             'edge[1].density := 1.5', 'r', 'm .01\ng 3', 'hessian', 'refine edge where id==1']
+    ends = []
+    for name, first in (('numbered', ''), ('named', 'convert_to_quantities\n')):
+        code, found, out = run('tension-' + name, model,
+                               first + ''.join(f'{s}\n' + show.replace('{}', f's{i}') for i, s in enumerate(steps)))
+        ends.append([found.get(f's{i}', {}).get('e') for i in range(len(steps))] if code == 0 and 'ERROR' not in out else [])
+    ok = bool(ends[0]) and None not in ends[0] + ends[1] and ends[0][0] == 2.5 \
+        and len(ends[1]) == len(steps) and all(abs(a - b) < 1e-12 for a, b in zip(*ends))
+    return ok, ends
+
+
 CHECKS = {
+    'the matrix of a fixed function quantity (FIX-722)': function_hessian,
+    'an instance shared by a function and a plain quantity (FIX-715)': shared_instance,
+    'edge tension of a film after conversion (FIX-729)': film_tension,
     'each body has its own error scale (FIX-518)': scales('body', [cubes(1), cubes(10)], [1, 1]),
     'the same for two bodies of different size': scales('bodies', [cubes(1), cubes(1, 10), cubes(10, 1)], [1, 2, 2]),
     'a quantity met exactly at 0 does not stop the projection (FIX-519)': met(0),

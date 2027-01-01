@@ -446,6 +446,7 @@ void linear_metric_setup_quadratic ( struct linsys *, struct linsys *);
 void linear_metric_setup_lagrange ( struct linsys *, struct linsys *);
 REAL get_vertex_length_star (vertex_id);
 REAL get_vertex_area_star (vertex_id);
+void apply_edge_tension_quantity ( edge_id );
 void convert_to_quantities(void);
 void convert_body_to_quantity (body_id);
 void convert_new_body_to_quantity (body_id);

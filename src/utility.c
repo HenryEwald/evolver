@@ -3356,9 +3356,9 @@ FILE *path_open(
     found = path + strlen(path) - 1;
     user  = name + strlen(name) - 1;
     while ( user >= name )
-    { while ( (*user != PATHCHAR) && (*user != '\\') && (user >= name) )
+    { while ( (user >= name) && (*user != PATHCHAR) && (*user != '\\') )
          user--;
-      while ( (*found != PATHCHAR) && (*found != '\\') && (found >= path) )
+      while ( (found >= path) && (*found != PATHCHAR) && (*found != '\\') )
          found--;
       if ( user >= name ) user--; else break;
       if ( found >= path ) found--; else break;

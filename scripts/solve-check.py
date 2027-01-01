@@ -152,6 +152,13 @@ def hessian_seek_unchanged():
 
 
 @case
+def area_normalized():
+    # itdebug makes the solver test its residual with the product of matrix and step (FIX-701)
+    out = run((root/'fe'/'mound.fe').read_text(), 'area_normalization on\nitdebug on\nr\nsolve', 'normalized')
+    yield 'the product with the shifted matrix has the metric', 'Solve' in out and 'WARNING 2561' not in out, out
+
+
+@case
 def names_of_words():
     # Each spelling of a call; every one must run the command.
     lines = ['aa := { solve; }', 'aa', 'bb := { solve 7 }', 'bb', 'cc := solve', 'cc', 's :::= solve 4', 's',

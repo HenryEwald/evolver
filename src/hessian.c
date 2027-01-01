@@ -2624,8 +2624,9 @@ void sp_hessian_mult(
 
   if ( S->lambda != 0.0 )
   {
-    if ( hessian_linear_metric_flag )
-    { for ( j = 0 ; j < Met.N ; j++ ) C[j] = 0.0;
+    if ( hessian_linear_metric_flag || web.area_norm_flag )
+    { /* the factored matrix has the shift times the metric */
+      for ( j = 0 ; j < Met.N ; j++ ) C[j] = 0.0;
       for ( i = 0 ; i < Met.N ; i++ )
       { for ( j = Met.IA[i] ; j < Met.IA[i+1] ; j++ )
         { int jj = Met.JA[j-A_OFF] - A_OFF;

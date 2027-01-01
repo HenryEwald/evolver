@@ -2432,7 +2432,7 @@ void calc_quant_grads(
               { if ( mi->quants[j] < 0 )
                   continue;
                 q = GEN_QUANT(mi->quants[j]);
-                if ( !(mi->flags & Q_COMPOUND) )
+                if ( !(q->flags & Q_COMPOUND) ) /* functions come below */
                 { c = sign*mi->modulus*q->modulus;
                   if ( q->flags & Q_ENERGY & mode )
                   { REAL *f = get_force(v);
@@ -2630,6 +2630,7 @@ static void quant_hess_element(
   int needs;
   int meth_offset = get_meth_offset(type);
   REAL coeff; /* net modulus, including pressure if fixed quant */
+  int plain;   /* whether a quantity that is no function uses the method */
 #ifdef PROFILING_ENABLED
   __int32 hess_elapsed_time[2];
 #endif
@@ -2665,11 +2666,14 @@ static void quant_hess_element(
         PROF_FINISH(element_setup);
         
         coeff = 0.0;
+        plain = 0;
         for ( j = 0 ; j < MMAXQUANTS ; j++ )
         { 
           if ( mi->quants[j] < 0 ) 
             continue;
           q = GEN_QUANT(mi->quants[j]);
+          if ( q->flags & Q_COMPOUND ) continue; /* done by the caller */
+          plain = 1;
           if ( q->flags & (Q_FIXED|Q_CONSERVED) )
             coeff += -q->pressure*sign*q->modulus*mi->modulus;
           else if ( q->flags & Q_ENERGY ) /* info_only quantities just report */
@@ -2768,7 +2772,7 @@ static void quant_hess_element(
                 mi->hess[i][j][m][n] = sign*mi->modulus*q_info->hess[i][j][m][n];
           mi->stamp = comp_quant_stamp;
         }
-       else
+       if ( !(mi->flags & Q_COMPOUND) || plain )
        {
          for ( i = 0 ; i < q_info->vcount ; i++ )
          { REAL grad[MAXCOORD];
@@ -2790,7 +2794,8 @@ static void quant_hess_element(
                { if ( mi->quants[j] < 0 )
                    continue;
                  q = GEN_QUANT(mi->quants[j]);
-                 if ( q->flags & (Q_FIXED|Q_CONSERVED) )
+                 if ( (q->flags & (Q_FIXED|Q_CONSERVED)) &&
+                                          !(q->flags & Q_COMPOUND) )
                    fill_constraint_grad(S,va,q_info->grad[i],
                      sign*q->modulus*mi->modulus,
                      S->quanrowstart + mi->quants[j]);
@@ -3022,7 +3027,10 @@ void calc_quant_hess(
         for ( k = compound_quant_list_head ; k >= 0 ; k = q->next_compound )
         { q = GEN_QUANT(k);
           if ( (q->flags & mode) && (q->flags & Q_COMPOUND) && (q->modulus != 0.0) ) 
-          {
+          { /* as for a method: the modulus, times the pressure if fixed */
+            REAL net = q->modulus;
+            if ( q->flags & (Q_FIXED|Q_CONSERVED) ) net *= -q->pressure;
+
             for ( i = 0 ; i < q_info->vcount ; i++ )
             { REAL dummy,partials[MAXCOORD];
               REAL grad[MAXCOORD];
@@ -3031,12 +3039,13 @@ void calc_quant_hess(
               eval_all(&q->expr,NULL,SDIM,&dummy,partials,NULLID);
               va = get_vertex_vhead(q_info->v[i]);
               for ( j = 0 ; j < SDIM ; j++ )
-                   grad[j] = q->modulus*partials[j];
+                   grad[j] = net*partials[j];
               fill_grad(S,va,grad,rhs);
 
               /* fixed quantity gradients for left side */
               if ( (q->flags & (Q_FIXED|Q_CONSERVED)) && hess_mode )
-                fill_constraint_grad(S,va,grad,q->modulus,S->quanrowstart + k);
+                fill_constraint_grad(S,va,partials,q->modulus,
+                                     S->quanrowstart + k);
             }
 
             /* second derivatives */
@@ -3059,7 +3068,7 @@ void calc_quant_hess(
               } /* end second derivatives */
               if ( hess_mode )
                 fill_element_hess(S,q_info->vcount,q_info->v,q_info->hess,
-                    q->modulus);
+                    net);
               compound_hess_flag = 0;
            }
          } /* end compound quantities */
