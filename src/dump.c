@@ -1462,7 +1462,7 @@ static void body_text(
     if ( get_battr(b_id) & PRESSURE )
       { put_text(t,"  pressure "); put_real(t,get_body_pressure(b_id),0); }
     den = get_body_density(b_id);
-    if ( den != 0.0 )
+    if ( den != 0.0 || (get_battr(b_id) & DENSITY) )
          { put_text(t,"  density "); put_real(t,den,0); put_text(t," "); }
     if ( phase_flag && (web.representation == SOAPFILM) )
          { put(t," PHASE %d ",get_b_phase(b_id)); }

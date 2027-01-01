@@ -577,10 +577,18 @@ static REAL facet_gravity_density(
 )
 { REAL gdensity = 0.0;
   body_id b_id = get_facet_body(f_id);
+  body_id back = get_facet_body(facet_inverse(f_id));
 
+  /* Named gravity_method keeps its dimensionless unit factor only when
+     neither side specifies a density. Explicit zero sets DENSITY, while
+     assigning 1 at run time can set only the value. Match body_dump(). */
+  if ( !(mi->flags & (IMPLICIT_INSTANCE|FAKE_IMPLICIT)) &&
+       !(valid_id(b_id) && ((get_battr(b_id) & DENSITY) || get_body_density(b_id) != 0.0)) &&
+       !(valid_id(back) && ((get_battr(back) & DENSITY) || get_body_density(back) != 0.0)) )
+    return 1.0;
   if ( valid_id(b_id) )
     gdensity += get_body_density(b_id);
-  b_id = get_facet_body(facet_inverse(f_id));
+  b_id = back;
   if ( valid_id(b_id) )
     gdensity -= get_body_density(b_id);
   if ( mi->flags & FAKE_IMPLICIT )
@@ -619,13 +627,9 @@ REAL gravity_all(
   if ( web.modeltype == LAGRANGE )  
       return gravity_all_lagrange(f_info,mode);
 
-  if ( mi->flags & (IMPLICIT_INSTANCE|FAKE_IMPLICIT) )
-  { /* include density difference */
-     gdensity = facet_gravity_density(f_info->id,mi);
-     if ( gdensity == 0.0 )
-        return 0.0;
-     c *= gdensity;
-  }
+  gdensity = facet_gravity_density(f_info->id,mi);
+  if ( gdensity == 0.0 ) return 0.0;
+  c *= gdensity;
 
   jac = f_info->sides[0][0][0]*f_info->sides[0][1][1] 
             - f_info->sides[0][1][0]*f_info->sides[0][0][1]; 
@@ -712,11 +716,8 @@ REAL gravity_all_q(
     h = f_info->hess;
   }
 
-  if ( mi->flags & (IMPLICIT_INSTANCE|FAKE_IMPLICIT) )
-  { /* include density difference */
-     gdensity = facet_gravity_density(f_info->id,mi);
-     if ( gdensity == 0.0 ) return 0.0;
-  }
+  gdensity = facet_gravity_density(f_info->id,mi);
+  if ( gdensity == 0.0 ) return 0.0;
 
   for ( m = 0 ; m < gauss2D_num ; m++ )
    { REAL weight = gdensity*gauss2Dwt[m]/2;
@@ -792,11 +793,8 @@ REAL gravity_all_lagrange(
   MAT4D(dethess,MAXCOORD,MAXCOORD,MAXCOORD,MAXCOORD);
   struct method_instance *mi = METH_INSTANCE(f_info->method);
 
-  if ( mi->flags & (IMPLICIT_INSTANCE|FAKE_IMPLICIT) )
-  { /* include density difference */
-     gdensity = facet_gravity_density(f_info->id,mi);
-     if ( gdensity == 0.0 ) return 0.0;
-  }
+  gdensity = facet_gravity_density(f_info->id,mi);
+  if ( gdensity == 0.0 ) return 0.0;
 
   for ( j = 0 ; j < SDIM ; j++ )
         mat[web.dimension][j] = 0.0;

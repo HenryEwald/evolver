@@ -438,8 +438,17 @@ quantity grav info_only method part''', 8, fix=514,
           exact={'part': 3*tet_moment(), 'grav': 3*tet_moment(), 'E': 6*tet_moment()},
           shift=(0.3, -0.2, 0), axis=(0, 0, 1), power=4),
     Model('named-gravity', HEAVY_BARE, 'gravity_constant 0\nquantity grav energy method gravity_method global', 8,
-          fix=515, fails='convert', shift=(0.3, -0.2, 0), axis=(0, 0, 1), power=4,
+          fix=515, shift=(0.3, -0.2, 0), axis=(0, 0, 1), power=4,
           alt='gravity_constant 0\nmethod_instance part method gravity_method global\nquantity grav energy method part\n'),
+    *[Model('named-gravity-'+label, Geometry(TET_V, TET_F, bodies=[[1, 2, 3, 4]], body_text=density),
+            'gravity_constant 0\nmethod_instance part method gravity_method global\nquantity grav energy method part',
+            8, fix=515, exact={'grav': factor*tet_moment()}, shift=(0.3, -0.2, 0), axis=(0, 0, 1),
+            reverse=-1 if not density else 1, power=4)
+      for label, density, factor in [('unit', '', 1), ('zero', 'density 0', 0), ('specified', 'density 2', 2)]],
+    Model('named-gravity-runtime', Geometry(TET_V, TET_F, bodies=[[1, 2, 3, 4]]).reversed(),
+          'gravity_constant 0\nmethod_instance part method gravity_method global\nquantity grav energy method part',
+          8, fix=515, start=('set body density 1', 'recalc'), exact={'grav': tet_moment()},
+          shift=(0.3, -0.2, 0), axis=(0, 0, 1), power=4),
     Model('volconst', THREE, 'quantity len energy modulus 2 volconst 5 method edge_length global', 9, fix=521,
           alt='method_instance part method edge_length global\nquantity len energy modulus 2 volconst 5 method part\n',
           exact={'len': 16, 'E': 16}),
@@ -488,6 +497,26 @@ SQUARE = Geometry([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], edges=[(1, 2), (
 TRIANGLE = Geometry([(0, 0, 0), (1, 0, 0), (0.5, 0.75**0.5, 0)], edges=[(1, 2), (2, 3), (3, 1)])
 PENTAGON = Geometry([(math.cos(0.4*math.pi*i), math.sin(0.4*math.pi*i), 0) for i in range(5)],
                     edges=[(i + 1, (i + 1) % 5 + 1) for i in range(5)])
+class KnotSelection(Geometry):
+    def __init__(self, selected):
+        square = [(0, 0, 0), (2, 0, 0), (2, 2, 0), (0, 2, 0)]
+        edges = [(1, 2), (2, 3), (3, 4), (4, 1)]
+        super().__init__(square + [(x+5, y, z) for x, y, z in square],
+                         edges=edges + [(a+4, b+4) for a, b in edges], edge_text='tension 0')
+        self.selected = selected
+
+    def text(self):
+        lines = super().text().splitlines()
+        for i in self.selected:
+            lines[i] += ' knot'
+        return '\n'.join(lines) + '\n'
+
+
+MODELS += [Model('uniform-selection-'+str(ids[0]), KnotSelection(ids),
+                 'quantity knot energy method uniform_knot_energy', 13, fix=739,
+                 error=5937 if len(ids)==1 else None, exact={'knot': 40}, skip=('hessian', 'symmetry'))
+           for ids in [(1,), (3,), (5, 6, 7, 8)]]
+
 LOOP = Geometry([(0, 0, 0), (1.1, 0.2, 0.1), (1.4, 1.3, -0.2), (0.2, 0.7, 0.8)], edges=[(1, 2), (2, 3), (3, 4), (4, 1)])
 STAR = Geometry(TET_V, edges=[(1, 2), (1, 3), (1, 4)])
 TWO = Geometry([(0, 0, 0), (2, 0, 0)], edges=[(1, 2)])

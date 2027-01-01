@@ -4969,6 +4969,8 @@ method uses the gravitational constant as the modulus if invoked as
 full_gravity_method; a declared modulus multiplies it, and the value is zero
 while gravity is off. As an energy quantity it adds to the built-in
 gravitational energy of the bodies, and does not replace it.
+For a named gravity_method instance, the density factor is 1 when neither
+side has an explicit density. An explicit zero counts as a density.
 Just gravity_method does not automatically use the
 gravitational constant. Element: facet. Parameters: none. Models: linear,
 quadratic, Lagrange. Ambient dimension: 3. Hessian: yes. Orientable: yes.
@@ -14189,7 +14191,9 @@ when flush_counts is done. Also reset by reset_counts.
 <-------------------- uniform_knot_energy ---------------------------->
 
 Named method. Description: A knot energy where vertex charge is
-proportional to neighboring edge length. This simulates an electrostatic
+proportional to neighboring edge length. Apply uniform_knot_energy to whole
+curves. Both ends of each edge must be included or both excluded (error 5937).
+Only selected curves contribute to the energy. This simulates an electrostatic
 charge uniformly distributed along a wire. Inverse power law of potential
 is adjustable via the global parameter `knot_power' (default 2). Element:
 vertex. Parameters: none. Models: linear. Ambient dimension: any. Hessian:

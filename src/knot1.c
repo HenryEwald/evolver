@@ -585,9 +585,8 @@ static int knot_weighted(struct method_instance *mi)
 { return !(mi->flags & GLOBAL_INST) || (mi->flags & ELEMENT_MODULUS_FLAG);
 } // end knot_weighted()
 
-/* The factor of vertex w in a pair: 0 if w is not in the quantity.  The
-   modulus of the home vertex is applied by the caller of the method. */
-static REAL knot_weight(struct method_instance *mi, int inst, vertex_id w_id)
+/* Membership is independent of the modulus of the vertex. */
+static int knot_member(struct method_instance *mi, int inst, vertex_id w_id)
 { if ( !(mi->flags & GLOBAL_INST) )
   { struct element *w_ptr = elptr(w_id);
     int *methlist = (int*)((char*)w_ptr +
@@ -595,8 +594,15 @@ static REAL knot_weight(struct method_instance *mi, int inst, vertex_id w_id)
     int k;
     for ( k = 0 ; k < (int)w_ptr->method_count ; k++ )
       if ( abs(methlist[k]) == inst ) break;
-    if ( k == (int)w_ptr->method_count ) return 0.0;
+    return k < (int)w_ptr->method_count;
   }
+  return 1;
+}
+
+/* The factor of vertex w in a pair: 0 if w is not in the quantity.  The
+   modulus of the home vertex is applied by the caller of the method. */
+static REAL knot_weight(struct method_instance *mi, int inst, vertex_id w_id)
+{ if ( !knot_member(mi,inst,w_id) ) return 0.0;
   if ( mi->flags & ELEMENT_MODULUS_FLAG )
     return *(REAL*)get_extra(w_id,mi->elmodulus);
   return 1.0;
@@ -875,6 +881,13 @@ struct method_instance *mi
   }
   FOR_ALL_EDGES(e_id)
   {
+     /* Length weights depend on both endpoints. The other methods sharing
+        this initializer do not have this restriction. */
+     if ( !(mi->flags & GLOBAL_INST) &&
+          basic_gen_methods[mi->gen_method].value == uniform_knot_energy &&
+          knot_member(mi,mi-meth_inst_list,get_edge_tailv(e_id)) !=
+          knot_member(mi,mi-meth_inst_list,get_edge_headv(e_id)) )
+       kb_error(5937,"uniform_knot_energy requires whole curves. Apply it to both ends of every selected edge or use global.\n",RECOVERABLE);
      calc_edge(e_id);
   } /* the weight of a vertex is the total length of its edges */
 } // end uniform_knot_energy_init()
@@ -904,7 +917,8 @@ REAL uniform_knot_energy(struct qinfo *v_info)
   FOR_ALL_VERTICES(v_id)
   { REAL *y = get_coord(v_id);
     if ( v_id <= v_info->id ) continue; /* each pair once */
-      for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
+    if ( !knot_member(METH_INSTANCE(v_info->method),v_info->method,v_id) ) continue;
+    for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
     rr = SDIM_dot(d,d);
     ke_pow(rr,p);
     energy += ti*get_vertex_length_star(v_id)/p;
@@ -921,7 +935,7 @@ REAL uniform_knot_energy(struct qinfo *v_info)
 *           power of the distance, for uniform_knot_energy_gradient().
 */
 
-static REAL weighted_potential(vertex_id v_id)
+static REAL weighted_potential(vertex_id v_id, int inst)
 { REAL *x = get_coord(v_id);
   REAL sum = 0.0;
   vertex_id w_id;
@@ -931,7 +945,7 @@ static REAL weighted_potential(vertex_id v_id)
   { REAL *y = get_coord(w_id);
     REAL d[MAXCOORD];
     REAL rr,p;
-    if ( equal_id(w_id,v_id) ) continue;
+    if ( equal_id(w_id,v_id) || !knot_member(METH_INSTANCE(inst),inst,w_id) ) continue;
     for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
     rr = SDIM_dot(d,d);
     ke_pow(rr,p);
@@ -970,6 +984,7 @@ REAL uniform_knot_energy_gradient(struct qinfo *v_info)
     REAL fact;
 
     if ( equal_id(v_id,v_info->id) ) continue;
+    if ( !knot_member(METH_INSTANCE(v_info->method),v_info->method,v_id) ) continue;
     tj = get_vertex_length_star(v_id);
     for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
     rr = SDIM_dot(d,d);
@@ -985,7 +1000,7 @@ REAL uniform_knot_energy_gradient(struct qinfo *v_info)
      pair of vertices counts twice. */
   start_e = e_id = get_vertex_edge(v_info->id);
   if ( !valid_id(e_id) ) return energy;
-  sum = weighted_potential(v_info->id);
+  sum = weighted_potential(v_info->id,v_info->method);
   do
   { vertex_id far_v = get_edge_headv(e_id);
     if ( !equal_id(far_v,v_info->id) )
@@ -994,7 +1009,7 @@ REAL uniform_knot_energy_gradient(struct qinfo *v_info)
       for ( i = 0 ; i < SDIM ; i++ ) d[i] = x[i] - y[i];
       mag = sqrt(SDIM_dot(d,d));
       if ( mag > 0.0 )
-      { change = 2*(sum + weighted_potential(far_v))/mag;
+      { change = 2*(sum + weighted_potential(far_v,v_info->method))/mag;
         for ( i = 0 ; i < SDIM ; i++ )
           v_info->grad[0][i] += change*d[i];
       }
