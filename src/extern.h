@@ -739,6 +739,7 @@ extern struct cmdfile {
             int line;                /* for error reporting */
             int datafile_flag;       /* whether datafile    */
             int file_no;
+            int top_datafile;        /* the loaded datafile, not an include */
          } cmdfile_stack[NESTDEPTH],datafile_stack[NESTDEPTH];
 
 extern int datafile_flag;  /* 1 for datafile, 0 for command so expression

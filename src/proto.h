@@ -734,6 +734,7 @@ void kusner_force(void);
 void sqgauss_energy(void);
 void sqgauss_force(void);
 int prompt (char*,char*,int);
+int prompt_user (char*,char*,int);
 char *prompt_line (char*);
 char *get_long_string (void);
 #ifdef USE_READLINE /* CSL */

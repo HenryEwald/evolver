@@ -1,4 +1,4 @@
-"""Check how values come in and go out: parameter files, attribute functions and printf near the end of the range.
+"""Check how values come in and go out: parameter files, attribute functions, printf near the end of the range and the order of top lines.
 
 py -3 scripts/input-check.py <evolver CLI>
 """
@@ -64,6 +64,17 @@ for read, value in (('print edge[1].bbb', '2'), ('printf "%g\\n", edge[2].bbb', 
     text = run([DEFINE, 'print "@"', read, 'print "@"'])
     got = re.findall(r'(?<![\w.])-?\d+(?![\w.])', text.split('@\n')[-2].replace('Enter command:', ''))
     check(got[-1:] == [value], f'first {read}', text[-600:])
+
+# The order of symmetry_group "torus" and space_dimension does not matter.
+for dim in (4, 2):
+    rows = ''.join(' '.join('1' if i == j else '0' for j in range(dim)) + '\n' for i in range(dim))
+    model = (f'symmetry_group "torus"\nspace_dimension {dim}\nstring\nperiods\n{rows}vertices\n1{" 0.1"*dim}\n2{" 0.5"*dim}\n'
+             'edges\n1 1 2 wrap 0\n')
+    (work/'torus.fe').write_text(model)
+    p = subprocess.run([str(exe), '-p1', 'torus.fe'], input='printf "~ %.17g\\n", total_length\nq\nq\n', text=True, cwd=work,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30, errors='replace')
+    got = seen(p.stdout)
+    check(not p.returncode and len(got) == 1 and abs(float(got[0]) - 0.4*dim**0.5) < 1e-12, f'space_dimension {dim} after the torus group', p.stdout)
 
 print(f'{len(results)} checks, {results.count(False)} failed')
 raise SystemExit(not all(results))

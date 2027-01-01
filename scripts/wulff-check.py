@@ -249,10 +249,20 @@ def refused(e, data, error, line):
         raise Failure(f'not only error {error}, line {line}: {out[-400:]!r}')
 
 
-def prompted(e, data, want, errors):
+def dumped(e, form):
+    """A name of more than 60 characters is whole in the dump."""
+    shape = crystal(e, b'0 0 3\n', 'a-long-name-of-a-wulff-vector-file-to-be-kept-whole-in-the-dump.wlf')
+    number = next(e.count)
+    got = e.run(film(shape, TRIANGLE, [(1, 2, 3)], form), [*start(form), f'dump "l{number}.dmp"', f'load "l{number}.dmp"', SHOW])
+    same('energy', got[0][0], 1.5)
+    if shape not in (e.folder/f'l{number}.dmp').read_text():
+        raise Failure('the dump has not the whole name')
+
+
+def prompted(e, data, want, errors, last=' tension 1.0'):
     """The datafile has the method and no WULFF, so the program asks for the name."""
     shape = crystal(e, data) if data is not None else 'lens-missing.wlf'
-    text = 'quantity wq info_only method wulff_energy global\n' + film('lens', TRIANGLE, [(1, 2, 3)]).split('\n', 1)[1]
+    text = 'quantity wq info_only method wulff_energy global\n' + film('lens', TRIANGLE, [(1, 2, 3)]).split('\n', 1)[1].replace(' tension 1.0\n', last + '\n')
     got = e.run(text, [shape] if errors else [shape, 'recalc; printf "@ %.17g\\n", wq.value'], errors)
     if not errors:
         same('value', got[0][0], want)
@@ -275,7 +285,8 @@ def file_cases():
                                      (b'0 0 1\n0 0 1x\n', '5910', 2), (b'0 0 1 / top\n', '5910', 1), (b'0 0 nan\n', '5910', 1), (b'0 0 1e999\n', '5910', 1),
                                      (b'', '5910', 0), (b'\n0 0 1\n', '5910', 1), (b'// nothing\n', '5910', 1), (b'0 0 1\n'*101, '5910', 101),
                                      (b'0 0 1' + b' '*2000 + b'\n', '5910', 1), (None, '1386', 'lens-missing.wlf'), (None, '1386', 'hemisphere2'))]
-    cases += [(prompted, c) for c in ((b'0 0 3\n', 1.5, ()), (b'0 0\n', None, ('5910', '2857')), (None, None, ('1386', '2857')))]
+    cases += [(prompted, c) for c in ((b'0 0 3\n', 1.5, ()), (b'0 0\n', None, ('5910', '2857')), (None, None, ('1386', '2857')), (b'0 0 3\n', 1.5, (), ''))]
+    cases += [(dumped, (form,)) for form in FORMS]
     return cases
 
 

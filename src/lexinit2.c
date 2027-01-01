@@ -26,8 +26,16 @@
 
 void torus_period_init()
 { int i;
+  static int period_dim;  /* dimension of the matrices */
 
-  if ( web.torus_period ) return;
+  if ( web.torus_period )
+  { if ( period_dim == SDIM ) return;
+    /* space_dimension came after symmetry_group "torus" */
+    free_matrix(web.torus_period);
+    free_matrix(web.inverse_periods);
+    free_matrix(web.inverse_periods_tr);
+  }
+  period_dim = SDIM;
 
   web.torus_period = dmatrix(0,SDIM-1,0,SDIM-1);
   web.inverse_periods = dmatrix(0,SDIM-1,0,SDIM-1);

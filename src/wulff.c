@@ -105,7 +105,8 @@ void wulff_initialize(char *wulffname)
   web.wulff_count = 0;
 
   /* save  name */
-  strncpy(web.wulff_name,wulffname,sizeof(web.wulff_name));
+  strncpy(web.wulff_name,wulffname,sizeof(web.wulff_name)-1);
+  web.wulff_name[sizeof(web.wulff_name)-1] = 0;
 
   /* test special names; longer names that start with one are files */
   if ( (strcmp(wulffname,"hemisphere") == 0) || (strcmp(wulffname,"hemi") == 0) )
@@ -299,14 +300,14 @@ void wulff_method_init(
   int mode,
   struct method_instance *mi
 )
-{ char response[200];
+{ char response[PATHSIZE];
 
   if ( web.modeltype != LINEAR )
     kb_error(2859,"Wulff energy can only be done in LINEAR model.\n",
      RECOVERABLE);
 
   if ( web.wulff_flag == 0 ) 
-  { prompt("Enter Wulff name (hemi,lens, or filename): ",response,sizeof(response));
+  { prompt_user("Enter Wulff name (hemi,lens, or filename): ",response,sizeof(response));
      wulff_initialize(response);
      if ( (get_wulff == file_wulff) && (web.wulff_count == 0) )
      { web.wulff_flag = 0;

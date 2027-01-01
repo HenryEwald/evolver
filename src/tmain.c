@@ -964,6 +964,7 @@ if ( heapcheck() < 0 )
 
   datafile_flag = 1;  /* so parser knows */
   datafile_input_flag = 1;  /* so lex input knows */
+  cmdfile_stack[read_depth-1].top_datafile = 1;
   cmdptr = 0;
 
   if ( newfd ) 

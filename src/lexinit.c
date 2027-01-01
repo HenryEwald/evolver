@@ -716,6 +716,7 @@ void initialize()  /* initialize from data file */
              web.sdim = yylval.i;
              if ( web.sdim != DEFAULT_SDIM ) init_view();
              web.skel[BODY].dimension = yylval.i;
+             if ( web.torus_period ) torus_period_init(); /* new size */
              if ( web.sdim != SDIM )
              { sprintf(errmsg,
                   "This Evolver compiled strictly for space dimension %d.\n",
