@@ -89,7 +89,7 @@ Close documentation entries with the code of their group, so the manual describe
 | 15 | Elastic methods | 547 548 549 550 551 552 553 554 555 556 557 558 559 705 | `method3.c` `method4.c` `method5.c` `modify.c` | `method-check`, `orientation-check` |
 | 16 | Klein and metric models | 560 561 562 563 564 565 566 567 576 577 578 579 728 | `klein.c` `metric.c` `filml.c` `lexinit2.c` | Exact hyperbolic lengths and areas, thread determinism |
 | 17 | Wulff shapes and lens | 569 570 571 572 573 574 575 730 731 | `wulff.c` `filml.c` | Two files loaded in sequence, exact cap energies |
-| 18 | Symmetry groups and wraps | 580 581 582 583 584 585 586 587 588 589 732 | `quotient.c` `dodecGroup.c` `khyp.c` `quantity.c` `registry.c` | Group identities, `method-check` across a wrap |
+| 18 | Symmetry groups and wraps | 580 581 582 583 584 585 586 587 588 589 732 734 | `quotient.c` `dodecGroup.c` `khyp.c` `quantity.c` `registry.c` | Group identities, `method-check` across a wrap |
 | 19 | String curvature and torsion | 590 591 592 593 594 595 596 597 598 599 600 601 602 605 623 | `sqcurve.c` `sqcurve2.c` `knot2.c` `quantity.c` | `curvature-check`, `method-check` on open, closed and periodic strings |
 
 ### Physics, application and tests

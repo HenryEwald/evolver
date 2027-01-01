@@ -25,3 +25,23 @@ hess-reuse 51, content 591, curvature 159, arc 321, iterate 52, orientation 75: 
 GUI routes: ide-port-periodic 68/68, quantity-tools 161/161, model-order 329/329.
 crash-check: fails in `approx` with the one-sided model, with the same digits on b8b244e3 and on 1d81241e: recorded as FIX-733.
 Found and recorded: FIX-732 (crash if the torus group comes before space_dimension), on both builds.
+
+Group 18, second part. Task 30: FIX-581, 584 and 585 (forces and Hessians across wraps). Engine sources at 7668f165, 2026-12-31.
+scripts/symmetry-check.py: 1245 cases, 51 s. New: 0 fail. Baseline: 499 fail. 1113 cases are new (`--only forces`).
+Each case compares the forces with differences of the energy and, for methods with a Hessian here, the matrix with differences of the forces
+  (four points; 1e-7 of the largest number, 1e-6 for dodecahedron). Random wraps, every group of src/registry.c, torus in 2, 3 and 4 dimensions.
+Strings: three edges with any wraps, and an edge from a vertex to its own image. Films: a tetrahedron with wraps that close around the facets.
+Linear, quadratic and Lagrange 3 models; edge_length, edge_scalar_integral, facet_area, facet_scalar_integral, a function of an instance, edges
+  and facets together; forces only for sqcurve_string, sqcurve_string_marked and dihedral_hooke. genus2 is two-dimensional: strings only.
+
+FIX-581: on the baseline every quarter_turn case fails.
+FIX-584: on the baseline every genus2 and dodecahedron case fails, in the force already.
+FIX-585: passes for genus2 and dodecahedron with the gradient times the second derivatives of the wrap. Other groups have affine maps.
+Found with the same cases and repaired: functions of instances had forces without the pullback (all groups with rotations); sqcurve_string and other
+  methods with neighbor vertices had no wrap for them; quadratic and Lagrange edges kept wraps of the last facet ("both" cases).
+Checked by reading: every pullback function against the rules in src/extern.h. screw_symmetry, genus2 and dodecahedron no longer need a wrap
+  before the first pullback.
+
+Digits and speed against a build of the parent f680eec1 (tetrahedron across a wrap, r 2, g 5, hessian, 17 digits): the same for rotate, flip_rotate,
+  xyz, cubocta, cubelat, central_symmetry, screw_symmetry and torus. One and four threads give the same digits in all ten groups.
+  r 6, g 30 and three Hessians: rotate 0.62 s before, 0.61 s after; torus 0.62 s before, 0.58 s after.

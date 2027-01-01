@@ -8236,8 +8236,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/registry.c:35-39,147-149, src/quotient.c:725-744,829-854, src/quantity.c:2007-2015,2271-2281,2574-2603
 - Workaround: Use an explicitly expanded patch for force comparisons. Scalar wrap checks alone cannot validate gradients.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: `quarter_turn_form_pullback()` reads `yform` and writes `xform`. The rules for these functions stand beside `SYM_HESS` in `src/extern.h`, and every group of `src/registry.c` was checked against them.
+- Status: Verified | (7668f165, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-582: `cubocta` composition places a reflection on the wrong axis after a permutation
 
@@ -8286,8 +8287,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:3200-3211,2007-2015,2271-2281, src/khyp.c:43-50,62-66,162-175,217-227,318-336, src/dodecGroup.c:376-391, src/registry.c:129-132
 - Workaround: Check the scalar energy at nearby stored coordinates before relying on the analytic gradient.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The quantity code gives the stored point, `get_coord(q_info->v[i])`, to the pullback, for gradients and Hessians. `edge_force_l()` gave the tail instead of the head. Also repaired: functions of method instances used gradients without the pullback in all groups with rotations; vertices found by `NEED_WINGS` and `NEED_MARKED_WINGS` had no wraps; edges of quadratic and Lagrange models kept wraps of the last facet.
+- Status: Verified | (7668f165, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-585: The symmetry Hessian transformation omits second derivatives of nonlinear wraps
 
@@ -8302,8 +8304,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/model.htm:545-551, src/khyp.c:162-175,217-227,318-336, src/quantity.c:47-50,2574-2606,2631-2634, src/hessian.c:252-276
 - Workaround: Avoid Newton and stability results for nonlinear wraps until this contribution is available.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: New optional entry `second` of `struct sym_registry` (`sym_form_hessian`): gradient times the second derivatives of the wrap, for `genus2` and `dodecahedron`. It is NULL for affine groups, which keep their digits and their speed.
+- Status: Verified | (7668f165, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-586: A zero `rotation_order` reaches integer remainder by zero
 
@@ -9753,4 +9756,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: None for the check. Use `approx_curv off` with one-sided constraints.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 29)
 - Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-734: `sq_torsion` is wrong for an edge that crosses a wrap
+
+- Date: 2026-12-31
+- Build: 7668f165, and older builds (the code is the same)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: A chain of three marked edges in a torus with period 3, and the same curve with vertices 3 and 4, or only 3, moved by one period and `+` on the edges that then cross.
+- Observed: `qq.value` is 2.39334828309777 without wraps, and 0.1026894410831 for the same curve when its middle edge has a wrap.
+- Expected: The same value for all three files, and for groups with rotations.
+- Evidence: src/quantity.c, `q_edge_setup()`, second part of `NEED_MARKED_WINGS`: the neighbor at the head gets only the inverse wrap of its own edge, but the head itself was moved by the wrap of the middle edge. Compose both, `(*sym_compose)(wrap of the edge, inverse wrap of ee_id)`, for the coordinates and for `wraps[i]`. Then add the method to `KINDS` in scripts/symmetry-check.py. [checks](validation/open-issues/symmetry/checks.txt)
+- Workaround: Use `wrap_vertex` so that the edges with the method have no wrap.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 30)
+- Triage: reproduced
 - Status: Reported
