@@ -4489,6 +4489,7 @@ void wrap_vertex(
   sym_wrap(x,newx,wrap);
   for ( i = 0 ; i < SDIM ; i++ ) x[i] = newx[i];
   start_e = e_id = get_vertex_edge(v_id);
+  if ( valid_id(e_id) ) /* a vertex may have no edges */
   do
   { set_edge_wrap(e_id,sym_compose(wrap,get_edge_wrap(e_id)));
     if ( (web.modeltype == QUADRATIC) && !inverted(e_id) )

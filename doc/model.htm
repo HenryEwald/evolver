@@ -576,7 +576,7 @@ odd rotation.
 <li> <a href="#cubocta"><tt>cubocta</tt></a>
 - Full point group of a cube.
 <li> <a href="#xyz symmetry group"><tt>xyz</tt></a>
-- The orientation-preserving subgroup of <a href="#cubocta">cubocta</a>.
+- Cyclic permutations of (x,y,z), a subgroup of order 3 of <a href="#cubocta">cubocta</a>.
 <li> <a href="#genus2 symmetry group"><tt>genus2</tt></a>
 - For a 2 dimensional genus 2 hyperbolic quotient space.
 <li> <a href="#dodecahedron symmetry group"><tt>dodecahedron</tt></a>
@@ -616,7 +616,7 @@ This is the cyclic
  of rotations in the x-y plane, where the order
 of the group is given by the internal variable 
 <a href="syntax.htm#rotation_order">rotation_order</a> (default 
-value 4). There is also an internal variable generator_power (default 1)
+value 4), a whole number from 1 on. There is also an internal variable generator_power (default 1)
 such that the angle of rotation is 2*pi*generator_power/rotation_order.
 <b>Note:</b> Since this group has fixed points, some special precautions
 are necessary.  Vertices on the rotation axis must be labelled with
@@ -670,8 +670,13 @@ permutation cycle;
 in quotient.c under name pgcube)
 
 <hr> <a name="xyz symmetry group"></a><h3><tt>XYZ</tt> symmetry group </h3>
-The orientation-preserving subgroup of <a href="#cubocta symmetry group">
-cubocta</a>.  Same representation.
+This is the <a href="#symmetry groups">symmetry group</a> of order 3 of the
+cyclic permutations of (x,y,z), which are the rotations about the line x = y = z.
+It is a subgroup of <a href="#cubocta symmetry group">cubocta</a>, but
+has its own encoding. For sign changes and other permutations use <tt>cubocta</tt>.
+<p><b>Datafile declaration:</b> <tt>symmetry_group "xyz"</tt>
+<p><b>Group element encoding:</b> the power of the generator, modulo 3:
+0 is the identity, 1 takes (x,y,z) to (z,x,y), and 2 (or -1) takes (x,y,z) to (y,z,x).
 
 <hr> <a name="genus2 symmetry group"></a><h3><tt>GENUS2</tt> symmetry group </h3>
 This is a symmetry group on the
@@ -716,7 +721,7 @@ X maps to -X.
 <hr> <a name="screw_symmetry"></a><h3><tt>SCREW_SYMMETRY</tt> symmetry group </h3>
 This is the 
 <a href="#symmetry groups">symmetry group</a> of screw motions along the z axis.
-The global parameter <tt>screw_height</tt> is the translation distance (default 1), and
+The global parameter <tt>screw_height</tt> is the translation distance (default 4), and
 the global parameter <tt>screw_angle</tt> is the rotation angle in degrees (default 0).
 <p><b>Datafile declaration:</b> <pre>
   parameter screw_height = 4.0

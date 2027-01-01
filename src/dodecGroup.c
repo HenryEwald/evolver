@@ -81,7 +81,7 @@ static void matVecMult ( ppmat , pmat , pmat );
 static void convertToHyp ( pmat , pmat );
 static void calcGen ( WRAPTYPE , ppmat );
 static void calcElem ( WRAPTYPE , ppmat );
-static WRAPTYPE check_inverse ( WRAPTYPE , WRAPTYPE );
+static int append_gens ( int * , int , WRAPTYPE );
 void init_gen (void);
 WRAPTYPE dodec_inverse (WRAPTYPE);
 void dodec_wrap ( REAL x[PDIM], REAL y[PDIM],WRAPTYPE);
@@ -214,57 +214,27 @@ static void calcElem(
   }
 } // end calcElem()
 
-static WRAPTYPE check_inverse(
-      WRAPTYPE elem1, 
-      WRAPTYPE elem2
+/* Append the generators of an element to a list of n; a generator next to its
+    inverse goes away with it. Returns the new number. */
+static int append_gens(
+      int *gens,
+      int n,
+      WRAPTYPE element
       )
 {
-  int i;
-  int numgen1, numgen2;
-  WRAPTYPE pres, next;
-  WRAPTYPE endelem;
-  WRAPTYPE *gens;
+  int i, g;
+  int numGens = NUMGEN(element);
 
-  endelem = 0;
-  numgen1=NUMGEN(elem1);
-  elem1 >>= 3;
-  numgen2=NUMGEN(elem2);
-  elem2 >>= 3;
-  gens = (WRAPTYPE*) malloc(sizeof(WRAPTYPE)*(numgen1+numgen2));
-  for(i=0;i<numgen2;i++) {
-     gens[i] = FINDGEN(elem2);
-     elem2 = CHOP(elem2);
+  element >>= 3;
+  for(i=0;i<numGens;i++) {
+     g = FINDGEN(element);
+     element = CHOP(element);
+     if(n>0 && (gens[n-1]^g)==16) n--;
+     else gens[n++] = g;
   }
-  for(i=0;i<numgen1;i++) {
-     gens[i+numgen2] = FINDGEN(elem1);
-     elem1 = CHOP(elem1);
-  }
-  pres = gens[0];
-  for(i=1;i<(numgen1+numgen2);i++) {
-     next = gens[i];
-     if((pres^next)==16) {
-        if(NUMGEN(endelem)==0) {
-          if(i<(numgen1+numgen2-1)) {
-             pres = gens[i+1];
-             i++;
-          } else {
-             free((char*)gens);
-             return(endelem);
-          }
-        } else {
-          pres = FINDGEN(endelem>>(3+5*(NUMGEN(endelem)-1)));
-          endelem = (endelem&(~(pres<<(3+5*(NUMGEN(endelem)-1))))) - 1;
-        }
-     } else {
-        endelem += 1 + (pres<<(3+NUMGEN(endelem)*5));
-        pres = next;
-     }
-  }
-  endelem += 1 + (pres<<(3+NUMGEN(endelem)*5));
-  free((char*)gens);
-  return(endelem);
+  return n;
 
-} // check_inverse()
+} // end append_gens()
      
 /* This function returns the inverse of a group element in its integer
     representation. */
@@ -323,26 +293,28 @@ void dodec_wrap(
 }  // end dodec_wrap()
 
 /* This function composes two elements of the group and returns their integer
-    representation */
+    representation, without generators next to their inverses, so that an
+    element and its inverse give 0. The generators of elem2 act first. */
 WRAPTYPE dodec_compose(
       WRAPTYPE elem1, 
       WRAPTYPE elem2
       )
 {
-  int numGens;
-  WRAPTYPE compp;
-  numGens = NUMGEN(elem1);
-  if((numGens+NUMGEN(elem2)>5))
-     compp = (check_inverse(elem1,elem2));
-  else {
-     elem1 >>= 3;
-     elem1 <<= 3+(NUMGEN(elem2)*5);
-     compp = (elem1 + elem2 + numGens);
-  }
-  if(NUMGEN(compp)>5)
-     printf("too many generators \n");
+  int gens[2*BITS3];
+  int i, n;
+  WRAPTYPE compp = 0;
 
-     return(compp);
+  n = append_gens(gens,0,elem2);
+  n = append_gens(gens,n,elem1);
+  if(n>5) {
+     sprintf(errmsg,
+       "dodecahedron: product of %d generators, but a wrap holds only 5.\n",n);
+     kb_error(5912,errmsg,WARNING);
+     return 0;
+  }
+  for(i=n-1;i>=0;i--)
+     compp = (compp<<5) + gens[i];
+  return (compp<<3) + n;
 
 } // end dodec_compose()
 

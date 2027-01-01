@@ -1784,15 +1784,18 @@ static REAL eval_nodes (
          *stacktop = (stacktop[0] < stacktop[1]) ? stacktop[0] : stacktop[1];
         break;
 
+      /* a wrap is a 32-bit code, and negative for some groups; by way of an
+         unsigned type, -1 would be 4294967295 where long has 64 bits */
+      #define WRAP_CODE(x) ((WRAPTYPE)(int)(long long)(x))
       case WRAP_COMPOSE_NODE:
           stacktop--;
           if ( sym_compose )
-          *stacktop = (REAL)(*sym_compose)((unsigned int)stacktop[0],(unsigned int)stacktop[1]);
+          *stacktop = (REAL)(*sym_compose)(WRAP_CODE(stacktop[0]),WRAP_CODE(stacktop[1]));
           break;
 
       case WRAP_INVERSE_NODE:
           if ( sym_compose )
-          *stacktop = (REAL)(*sym_inverse)((unsigned int)stacktop[0]);
+          *stacktop = (REAL)(*sym_inverse)(WRAP_CODE(stacktop[0]));
            break;
 
       case ATAN2_NODE:

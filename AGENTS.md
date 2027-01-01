@@ -131,6 +131,9 @@ cmake -P scripts/smoke.cmake
   `--only GROUP|FIX` selects models; `--expect-fail FIX` checks that the model of an open entry still fails.
 - For changes to `fixvol.c`, `kusner.c` (`approx_curv`), the metric of `hessian3.c`, `write_hessian()` or attribute
   functions, run `py -3 scripts/crash-check.py <evolver>` (small models of former crashes with their right results, seconds).
+- For changes to symmetry groups (`quotient.c`, `dodecGroup.c`, `khyp.c`, `torus.c`, `registry.c`) or `wrap_vertex`, run
+  `py -3 scripts/symmetry-check.py <evolver>` (composing, inverting and applying wraps in every group, seconds). A new
+  group needs a line in its `groups()`.
 - For changes to film popping (`popfilm.c`), run `py -3 scripts/pop-check.py <evolver>` (small films popped at one edge,
   then links, fixed vertices, constraints and area, seconds) and `scripts/meshcache-check.py`.
 - For changes to settings, toggles or `reset_web()`, run
