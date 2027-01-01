@@ -57,3 +57,6 @@ FIX-721 (3a032317): constraint integrands (linear, quadratic) and metric / confo
 point its number, so vertex attributes are interpolated there, with the same value before and after conversion.
 method-check.py --only 721: 6 models, 0 fail. A quadratic model needs a positive metric at its midpoints, whose large id
 numbers made the first test formula negative (ERROR 2170, correct).
+
+FIX-738 (e865235a): eval(), eval_all() and eval_second() set the element number for parameter_file values from the element they are given; numbers above 998 give 0 instead of reading past the array. Which value is right: the value of the element (quantity of fe/cube.fe with pp 2.5 and 1 on vertices 1 and 2 is 3.5, before 0).
+Check: scripts/input-check.py, 32 checks, 0 failed, with more than 1000 vertices.

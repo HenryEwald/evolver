@@ -9836,7 +9836,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: `function_quantity_sparse off`.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 34)
 - Triage: reproduced
-- Status: Reported
+- Status: Verified | (6eebc4b8, [checks](validation/open-issues/residuals/checks.txt))
 
 ### FIX-738: Named methods and constraint projection do not see the values of a `parameter_file` variable
 
@@ -9852,7 +9852,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: use a user-defined element attribute.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 34)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (e865235a, [checks](validation/open-issues/general-integrals/checks.txt))
 
 ### FIX-739: `uniform_knot_energy` on a part of the vertices depends on their numbers
 
