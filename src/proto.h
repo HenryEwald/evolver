@@ -779,10 +779,12 @@ WRAPTYPE group_compose (WRAPTYPE,WRAPTYPE);
 void group_wrap (REAL *,REAL *,WRAPTYPE);
 void group_form_pullback (REAL *,REAL *,REAL *,WRAPTYPE);
 void print_matrix ( REAL **, int , int );
-REAL simplex_energy_metric (REAL **);
+/* The facet routines of the simplex model have no vertex attributes. */
+#define SIMPLEX_ID(f_id) (web.representation == SIMPLEX ? NULLID : (f_id))
+REAL simplex_energy_metric (element_id, REAL **);
 REAL element_measure (element_id,int);
 REAL euclidean_measure (void);
-void simplex_force_metric (REAL**, REAL,REAL **);
+void simplex_force_metric (element_id, REAL**, REAL,REAL **);
 void gauss_setup(void);
 void simplex_grad_l(void);
 void end_hash_table(void);

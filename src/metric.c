@@ -354,11 +354,12 @@ void edge_force_q_metric(edge_id e_id)
 **********************************************************************/
 
 REAL simplex_energy_metric(
+  element_id id, /* for vertex attributes in the metric, or NULLID */
   REAL **pt  /* pointer to list of vertex coords for simplex */
                     /* order must agree with that used to set up gauss arrays */
 )
 { int k;
-  REAL gpt[MAXCOORD];
+  REAL gpt[MAXPARTIALS+1];
   REAL area = 0.0;  /* total */
   MAT2D(tang,MAXCOORD,MAXCOORD);
   MAT2D(g,MAXCOORD,MAXCOORD);
@@ -372,7 +373,8 @@ REAL simplex_energy_metric(
     /* get tangents */
     mat_mult(gpolypartial[k],pt,tang,web.dimension,ctrl_num, SDIM);
 
-    metric_at(gpt,NULLID,g,NULL,NULL);
+    gpt[POINT_NUMBER] = k;
+    metric_at(gpt,id,g,NULL,NULL);
     area += gauss2Dwt[k]*sqrt(metric_products(tang,g,web.dimension,prods));
   }
 
@@ -399,13 +401,14 @@ REAL simplex_energy_metric(
 **********************************************************************/
 
 void simplex_force_metric(
+  element_id id,  /* for vertex attributes in the metric, or NULLID */
   REAL **pt,      /* coords to used (unwrapped ) */
                   /* order must agree with that used to set up gauss arrays */
   REAL density,   /* surface tension of facet */
   REAL **forces
 )
 { int i,j,k,mu,nu,m,n;
-  REAL gpt[MAXCOORD];
+  REAL gpt[MAXPARTIALS+1];
   REAL area = 0.0;  /* total */
   REAL tempvec1[MAXCOORD],tempvec2[MAXCOORD];
   REAL qsum[MAXCOORD];
@@ -423,7 +426,8 @@ void simplex_force_metric(
     /* get tangents */
     mat_mult(gpolypartial[k],pt,tang,web.dimension,ctrl_num,SDIM);
 
-    metric_at(gpt,NULLID,g,dg,NULL);
+    gpt[POINT_NUMBER] = k;
+    metric_at(gpt,id,g,dg,NULL);
     if ( web.conformal_flag )
       for (  i = 0 ; i < web.dimension ; i++ )
         for ( j = 0 ; j <= i ; j++ )
@@ -599,7 +603,7 @@ REAL element_measure(element_id id, int euclid)
   int type = id_type(id);
   int metric_here = web.metric_flag && !klein_metric_flag && !euclid;
   int i,j,k;
-  REAL gpt[MAXCOORD];
+  REAL gpt[MAXPARTIALS+1];
   REAL sum = 0.0;
   MAT2D(x,MAXVCOUNT,MAXCOORD);
   MAT2D(tang,MAXCOORD,MAXCOORD);
@@ -634,6 +638,7 @@ REAL element_measure(element_id id, int euclid)
     mat_mult(rule.part,x,tang,rule.dim,rule.ctrl,SDIM);
     if ( metric_here )
     { vec_mat_mul(rule.poly,x,gpt,rule.ctrl,SDIM);
+      gpt[POINT_NUMBER] = k;  /* for vertex attributes */
       metric_at(gpt,id,g,NULL,NULL);
       det = metric_products(tang,g,rule.dim,prods);
     }

@@ -47,7 +47,7 @@ void edge_energy_l(edge_id e_id)
   { if ( klein_metric_flag )
        energy = klein_length(x[0],x[1]);
     else
-       energy = simplex_energy_metric(x);
+       energy = simplex_energy_metric(e_id,x);
   }
   else
   { /* calculate length energy */
@@ -124,8 +124,8 @@ void edge_force_l(edge_id e_id)
           forces[i][j] *= density;
     }
     else
-    { len = simplex_energy_metric(x);
-      simplex_force_metric(x,density,forceptr);
+    { len = simplex_energy_metric(e_id,x);
+      simplex_force_metric(e_id,x,density,forceptr);
     }
   }
   else len = sqrt(SDIM_dot(side,side));

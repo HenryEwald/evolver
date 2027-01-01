@@ -76,7 +76,7 @@ void facet_energy_l(
   if ( web.metric_flag )
   { if ( klein_metric_flag )
       energy = klein_area(x);
-    else energy = simplex_energy_metric(x);
+    else energy = simplex_energy_metric(SIMPLEX_ID(f_id),x);
     set_facet_area(f_id,energy);
     if ( mode == AREA_ONLY ) return;
     add_total_area(energy);
@@ -193,7 +193,7 @@ void facet_force_l(facet_id f_id)
           for ( j = 0 ; j < SDIM ; j++ )
               forceptr[i][j] *= density;
     }
-    else simplex_force_metric(x,density,forceptr);
+    else simplex_force_metric(SIMPLEX_ID(f_id),x,density,forceptr);
     goto gravity;
   }
 

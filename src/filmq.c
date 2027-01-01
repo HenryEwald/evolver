@@ -73,7 +73,7 @@ void facet_force_q(facet_id f_id)
   get_facet_verts(f_id,x,wraps);
 
   if ( web.metric_flag )
-  { simplex_force_metric(x,density,forceptr);
+  { simplex_force_metric(SIMPLEX_ID(f_id),x,density,forceptr);
     goto cumforces;  /* assume no gravity */
   }
 
@@ -168,7 +168,7 @@ void facet_energy_q(
   get_facet_verts(f_id,x,wraps);
 
   if ( web.metric_flag )
-  { energy = simplex_energy_metric(x);
+  { energy = simplex_energy_metric(SIMPLEX_ID(f_id),x);
     goto skip_from_metric;
   }
 

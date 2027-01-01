@@ -313,10 +313,10 @@ K_VECTOR += [Model('edge_k_vector_integral-order2', curved(1, 'path'),
                    .replace('order 1', 'order 2'), 12, fix=704, error='5919')]
 
 
-def classic(tag, shape, decl, mode, **more):
+def classic(tag, shape, decl, mode, tracer='0.3 + 0.7*id - 0.11*id^2', **more):
     """A classic constraint integrand that reads a vertex attribute. Conversion must keep the energy."""
     name, order, start = mode
-    start = (*start, 'set vertex tracer 0.3 + 0.7*id - 0.11*id^2')
+    start = (*start, 'set vertex tracer ' + tracer)
     if order == 2:
         start = (*start, *(f'vertex[{i}].x[{k}] := {x!r}' for i, v in enumerate(curved(order, shape).vertices[4:], 5)
                            for k, x in enumerate(v, 1)))
@@ -329,6 +329,9 @@ def classic(tag, shape, decl, mode, **more):
 
 CONSTRAINT = 'constraint 1 nonnegative\nformula: 1\nenergy:\ne1: tracer*y\ne2: tracer^2\ne3: x*tracer'
 CLASSIC = [classic('constraint', 'path', CONSTRAINT, mode=mode) for mode in MODES[:2]]
+# A metric must stay positive: the midpoints of a quadratic model have large id numbers.
+CLASSIC += [classic(tag, 'faces', decl, mode=mode, tracer='0.3 + 0.2*id - 0.01*id^2') for mode in MODES[:2] for tag, decl in
+            (('conformal', 'conformal_metric\n1 + tracer'), ('metric', 'metric\n1 + tracer 0 0\n0 2 0\n0 0 1 + x^2'))]
 
 
 def components(dim): return range(dim + 1, dim*(dim + 1)//2 + 1)
