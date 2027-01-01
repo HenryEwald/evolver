@@ -1,1 +1,38 @@
-FIX-746 (recorded by task 46): open, for task 47. See tools/checks.txt.
+FIX-746 (recorded by task 46): closed below by task 47. See tools/checks.txt.
+
+
+Task 47: FIX-740, 742, 743, 744, 745, 746. Code at ee4f7cfb, 2027-01-01.
+
+FIX-740 Crash after a refused answer. Braces are not needed: `m`, then `q` at the prompt for the scale.
+kb_error() clears const_expr_flag during the parse, so exparse() closed a local scope that it had not opened.
+AddressSanitizer: global-buffer-overflow in end_local_scope() and exit_local_scope(). The code is the same in the
+baseline, where the bad read does no visible harm. exparse() now keeps the decision that it made before the parse.
+  scripts/input-check.py: 9 new checks; 41/41 on the new build.
+FIX-742 CAD walk. Cause: the optional helper evolver-cadimport.exe is not in the build tree, so STEP cannot be read, and
+the dialog says so. The walk now skips the lesson with a SKIP line, as route cad-import does for its STEP file.
+  learn-walk-design, lesson cad: 43/43 with EVOLVER_CADIMPORT set to a helper; 5/5 with the SKIP line without it.
+FIX-743 Hessian lessons. The engine ends at another energy since 44fcd673 (FIX-518 to 521): old 3.8909154084669, new
+3.89091753519153, from builds of 44fcd673^ and 44fcd673. Both are converged, with volume 1. hessian_normal is on, so
+vertices move along their normals only, and the end depends on the path of the steps before. With hessian_normal off
+both builds give 3.88008170374923. The reference values of both lessons are renewed, the same with 1 and 4 threads.
+  learn-walk-first 1166/1166 and learn-walk-evolve 598/598, all lessons.
+FIX-744 Dialog help. 55 new entries cover every input of the listed dialogs. controlHelpLint checks the entry of each
+input and the way to open its dialog (formInputs() for files that also build other controls). 20/20.
+FIX-745 Section plane. setCameraMode() renews the control after the mode changes.
+  control-help: new check "Section plane is off in Design and can be used at once back in Evolve", 67/67.
+FIX-746 Late engine. Two limits of 5 s: Engine::launch() and the handshake in src/bridge.c. Reproduced by stopping the
+engine process of the bridge route for 7 s just after its start, several windows at once:
+  baseline 0 of 3 start; new window limit only, about 3 of 4 ("Engine control connection lost"); both limits 32 of 32.
+  Without the stop, baseline and new both start. Both limits are now 60 s (D-305). Route bridge has the check "an engine
+  that starts 7 s late is used", 51/51. A walk stops when its engine has failed. The load of task 46 was not repeated.
+
+Regression: 509 unit suites, 0 bad (before the change of src/bridge.c). test_real_engine, smoke, threaded Hessian pass.
+Routes workspace-navigation 181, cad-import 78, cad-section 37, cad-convert 51, cad-reimport 45, cad-body 28, settings
+180, tutorial-coach 201, design-workspace 128, navigation 141, presentation 1471, workflow 79 pass.
+agent-drive 41/42: check 42 reads the cursor on a separate desktop, as on the baseline.
+
+Blocked entries, looked at again. All three are decisions of the user, not difficult reproductions:
+  FIX-515: the documented meaning changes the energy of existing files with a named gravity_method.
+  FIX-739: refuse a partial uniform_knot_energy, or define one.
+  FIX-741: how a design handles a drop that grows into a corner.
+No entry of groups 2 to 25 is open otherwise.

@@ -9888,7 +9888,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: give the number, as in `m 1`.
 - Session: Claude Code, 2027-01-01 (open issues relay, task 36)
 - Triage: reproduced; a change of this branch, not yet bisected
-- Status: Reproduced
+- Status: Verified | (ee4f7cfb, [checks](validation/open-issues/late/checks.txt))
 
 ### FIX-741: a contact line that reaches a sharp corner during the solve has no vertex on it
 
@@ -9921,7 +9921,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none known
 - Session: Claude Code, 2027-01-01 (open issues relay, task 42; first seen in task 39)
 - Triage: reproduced in the route only; cause not known
-- Status: Reproduced
+- Status: Verified | (ee4f7cfb, [checks](validation/open-issues/late/checks.txt))
 
 ### FIX-743: the walks of hessian-step and hessian-opts end at a higher energy than the lessons ask for
 
@@ -9937,7 +9937,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: not tried; more Hessian steps may reach the value
 - Session: Claude Code, 2027-01-01 (open issues relay, task 42)
 - Triage: reproduced, cause not known. Typed into the command line program, `g 5; r; g 5; r; g 5` and five Hessian steps on mound.fe give the same digits as the baseline program, so compare the sessions of the lessons next.
-- Status: Reproduced
+- Status: Verified | (ee4f7cfb, [checks](validation/open-issues/late/checks.txt))
 
 ### FIX-744: most dialogs have no control help
 
@@ -9953,7 +9953,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: the labels and tooltips of the dialogs
 - Session: Claude Code, 2027-01-01 (open issues relay, task 44)
 - Triage: move each file from `formsWithoutHelp()` to `forms()` when its entries are written. Files with entries for controls outside their dialog stay in the list.
-- Status: Reproduced
+- Status: Verified | (ee4f7cfb, [checks](validation/open-issues/late/checks.txt))
 
 ### FIX-745: Section plane stays disabled after a switch from Design to Explore / Evolve
 
@@ -9969,7 +9969,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: send a command, or press Refresh state.
 - Session: Claude Code, 2027-01-01 (open issues relay, task 44)
 - Triage: read in the source: `Viewport::setCameraMode()` calls `cancelSection()`, which renews the control, before it changes the mode, and does not renew it after. A call of `notifySection()` at its end should do.
-- Status: Reproduced
+- Status: Verified | (ee4f7cfb, [checks](validation/open-issues/late/checks.txt))
 
 ### FIX-746: the engine can fail while a design is applied on a loaded PC
 
@@ -9985,4 +9985,4 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: run fewer windows.
 - Session: Claude Code, 2027-01-01 (open issues relay, task 46)
 - Triage: cause not proven. `Engine::launch()` gives the engine 5 s to connect (`gui/engine.cpp`, "Engine startup timed out"), which is the probable limit. Log the failure text in the walk to confirm it.
-- Status: Reproduced
+- Status: Verified | (ee4f7cfb, [checks](validation/open-issues/late/checks.txt))
