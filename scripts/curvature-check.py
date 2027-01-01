@@ -3,8 +3,11 @@
 py -3 scripts/curvature-check.py <evolver CLI>
 
 The surface is a small closed octahedron, alone and with a flat patch whose middle vertex comes first.
+Strings: every order and direction of the edges of an open, a closed and a periodic string, and straight and collapsed corners.
 """
 from concurrent.futures import ThreadPoolExecutor
+import itertools
+import math
 import os
 from pathlib import Path
 import re
@@ -211,6 +214,143 @@ for kind, line in (('edge real', 8761), ('facet integer', 8761), ('vertex intege
         cases[f"h_zero on {kind} {' '.join(options)}"] = text_case(
             f'hz-{kind}-{len(options)}', model(f'define {element} attribute h_zero {form}\n' + SQ), ['recalc'],
             [f'ERROR {line}'], options)
+
+# Strings (FIX-590 to 593, 623). The reference sums over corners (one vertex with its two neighbors) in Python.
+def corner(before, x, after, power):
+    """4(1 - cos t)/(s1 + s2), t the exterior angle, with the added square term of the code."""
+    a, b = [p - q for p, q in zip(before, x)], [p - q for p, q in zip(after, x)]
+    s, r = math.hypot(*a), math.hypot(*b)
+    bend = sum((p/s + q/r)**2 for p, q in zip(a, b))/2    # 1 - cos t without cancellation
+    return a, b, s, r, bend, (s + r)/2
+
+
+def plain(power):
+    def energy(*points):
+        *_, bend, mean = corner(*points, power)
+        return mean*((2*bend + bend*bend/3)/mean**2)**(power/2) if bend > 1e-25 else 0.0
+    return energy
+
+
+def signed(h0):
+    def energy(*points):
+        a, b, s, r, _, mean = corner(*points, 2)
+        return mean*((a[0]*b[1] - a[1]*b[0])/s/r/mean - h0)**2
+    return energy
+
+
+def third(*points):
+    _, _, s, r, bend, _ = corner(*points, 2)
+    return (2*bend + bend*bend/3)*(1/s + 1/r)/2
+
+
+def turned(*points):
+    """Surface of revolution about the x axis, h_zero 0."""
+    a, b, s, r, *_ = corner(*points, 2)
+    r0, r1, r2 = (p[1] for p in points)
+    area = s*(r0 + r1)/2 + r*(r1 + r2)/2
+    dx = -a[0]*(r0 + r1)/2/s - b[0]*(r1 + r2)/2/r
+    dr = (r1*r1 - r0*r0)/s/2 + s/2 + (r1*r1 - r2*r2)/r/2 + r/2
+    return math.pi*(dx*dx + dr*dr)/area
+
+
+METHODS = {'pow2': ('sqcurve_string', plain(2)), 'pow15': ('sqcurve_string global parameter_1 1.5', plain(1.5)),
+           'pow3': ('sqcurve_string global parameter_1 3', plain(3)), 'mark2': ('sqcurve_string_marked', plain(2)),
+           'mark15': ('sqcurve_string_marked global parameter_1 1.5 parameter_2 2', plain(1.5)),
+           'sign2': ('sqcurve2_string', signed(0)), 'len3': ('sqcurve3_string', third), 'cyl2': ('sq_mean_curv_cyl', turned)}
+PERIOD = 4.0
+STRINGS = {'open': ([(.1, 1), (1.2, 1.3), (1.5, 2.4), (.7, 2.9)], [(1, 2, 0), (2, 3, 0), (3, 4, 0)]),
+           'closed': ([(.1, 1), (1.2, 1.3), (.7, 2.4)], [(1, 2, 0), (2, 3, 0), (3, 1, 0)]),
+           'periodic': ([(.1, 1), (1.2, 1.7), (2.5, 1.2)], [(1, 2, 0), (2, 3, 0), (3, 1, 1)])}
+
+
+def sums(points, edges, energy, skip=()):
+    """edges: (tail, head, periods crossed in x), along the string. Corners at the vertices in skip count as 0."""
+    total = 0.0
+    for a, v, n in edges:
+        for w, b, m in edges:
+            if v == w and v not in skip:
+                before = (points[a - 1][0] - n*PERIOD, *points[a - 1][1:])
+                after = (points[b - 1][0] + m*PERIOD, *points[b - 1][1:])
+                total += energy(before, points[v - 1], after)
+    return total
+
+
+def forces(points, edges, energy, skip=(), h=1e-3):
+    out = []
+    for v, p in enumerate(points):
+        for k in range(len(p)):
+            at = [sums([*points[:v], tuple(x + n*h*(i == k) for i, x in enumerate(p)), *points[v + 1:]], edges, energy, skip)
+                  for n in (-2, -1, 1, 2)]
+            out.append(-(at[0] - 8*at[1] + 8*at[2] - at[3])/12/h)
+    return out
+
+
+def string(name, points, edges, order, flips, methods, skip=(), h0=0.0, still=False, error=None, near=1e-8):
+    """Each method alone and all together against the reference. still: all numbers are 0, the reference has no derivative."""
+    def check():
+        dim, wrapped = len(points[0]), any(n for *_, n in edges)
+        text = 'string\n' + f'space_dimension {dim}\n' + (f'torus\nperiods\n{PERIOD} 0\n0 {PERIOD}\n' if wrapped else '')
+        text += f'parameter h_zero = {h0}\ndefine edge attribute sqcurve_string_mark integer\n'
+        for q in methods:
+            method, _, rest = METHODS[q][0].partition(' global')
+            text += f'quantity {q} energy method {method} global{rest}\n'
+        text += 'vertices\n' + ''.join(f"{i} {' '.join(map(repr, p))}\n" for i, p in enumerate(points, 1)) + 'edges\n'
+        for n, i in enumerate(order, 1):
+            a, b, wrap = edges[i]
+            if flips[i]:
+                a, b, wrap = b, a, -wrap
+            text += f"{n} {a} {b} {'*+-'[wrap] + ' *' if wrapped else ''} tension 0 sqcurve_string_mark 3\n"
+        row = ', '.join(f'__force[{k + 1}]' for k in range(dim))
+        show = ['recalc', 'printf "@v=%.15g\\n",total_energy', 'm 0; g',
+                f'foreach vertex vv do printf "{"@v=%.15g "*dim}\\n",{row}']
+        commands = [] if error else list(show)
+        for q in () if error else methods:
+            commands += [f'{p}.modulus := {int(p == q)}' for p in methods] + show
+        code, out = run(name, text, commands)
+        if error:
+            return f'ERROR {error}' in out, out[-400:]
+        size = 1 + dim*len(points)
+        v, parts = values(out), []
+        for q in methods:
+            energy = METHODS[q][1] if q != 'sign2' else signed(-h0 if all(flips) else h0)
+            parts.append([0.0]*size if still else [sums(points, edges, energy, skip), *forces(points, edges, energy, skip)])
+        wanted = [*map(sum, zip(*parts)), *(x for p in parts for x in p)]
+        if code or 'ERROR' in out or len(v) != len(wanted):
+            return False, out[-700:]
+        scale = max(1, *map(abs, wanted))
+        bad = [(i//size, i % size, a, b) for i, (a, b) in enumerate(zip(v, wanted)) if not abs(a - b) <= near*scale]
+        return not bad, bad[:4]
+    return check
+
+
+for shape, (points, edges) in STRINGS.items():
+    for order in itertools.permutations(range(3)):
+        for flips in itertools.product((0, 1), repeat=3):
+            label = f"string {shape} {''.join(map(str, order))} {''.join(map(str, flips))}"
+            cases[label] = string(label, points, edges, order, flips, METHODS)
+            same_way = len(set(flips)) == 1
+            cases[label + ' h0'] = string(label + ' h0', points, edges, order, flips, ['sign2'], h0=.4, error=None if same_way else 5914)
+LINE = [(1, 2, 0), (2, 3, 0), (3, 4, 0)]
+METHODS |= {'pow1': ('sqcurve_string global parameter_1 1', plain(1)), 'mark1': ('sqcurve_string_marked global parameter_1 1', plain(1)),
+            'half': ('sqcurve_string global parameter_1 0.5', plain(.5))}
+ANY = [q for q in METHODS if q != 'cyl2']
+for order in ((0, 1, 2), (2, 1, 0), (1, 0, 2)):
+    for flips in ((0, 0, 0), (1, 1, 1), (0, 1, 0)):
+        tag = f"{''.join(map(str, order))} {''.join(map(str, flips))}"
+        for dim in (2, 3):
+            # exactly straight, along an axis and along a diagonal
+            for way, step in (('axis', (1, 0, 0)), ('diagonal', (1, 1, 1))):
+                row = [tuple(float(n*s) for s in step[:dim]) for n in (0, 1, 3, 4)]
+                # Powers 1 and 0.5 take roots of the rounding error of 1 - cos t, which is exactly 0 only along the axis.
+                cases[f'string straight {way} {dim}d {tag}'] = string(f'straight {way} {dim} {tag}', row, LINE, order, flips,
+                                                                      [q for q in ANY if (dim == 2 or q != 'sign2') and (way == 'axis' or q != 'half')], still=True,
+                                                                      near=1e-15 if way == 'axis' else 1e-7)
+            # one collapsed side at two corners; the third corner keeps its energy and force
+            tail = [(0, 0, 0), (0, 0, 0), (1, 0, 0), (1.5, 1, .3)]
+            for way, row, skip in (('first', tail, (2,)), ('middle', [tail[3], tail[0], tail[0], tail[2]], (2, 3)), ('last', tail[::-1], (3,))):
+                row = [tuple(float(x) for x in p[:dim]) for p in row]
+                cases[f'string collapsed {way} {dim}d {tag}'] = string(f'collapsed {way} {dim} {tag}', row, LINE, order, flips,
+                                                                       [q for q in ANY if dim == 2 or q != 'sign2'], skip=skip)
 
 with ThreadPoolExecutor(12) as pool:
     results = {n: pool.submit(c) for n, c in cases.items()}

@@ -1116,18 +1116,19 @@ REAL sqcurve_string_value(struct qinfo *v_info)
   REAL power;
   struct method_instance *mi = METH_INSTANCE(v_info->method);
 
-  if ( v_info->vcount < 3 ) return 0.;
+  if ( v_info->wings < 2 ) return 0.;
 
   if ( mi->flags & METH_PARAMETER_1 )
      power = mi->parameter_1;
   else power = curve_power;
   s1 = sqrt(SDIM_dot(side1,side1));
   s2 = sqrt(SDIM_dot(side2,side2));
+  if ( (s1 == 0.0) || (s2 == 0.0) ) return 0.0; /* no angle there */
   s1s2 = SDIM_dot(side1,side2);
 
   a1 = 1 + s1s2/s1/s2;
   a2 = (s1 + s2)/2;
-  if ( (a1 <= 0.0) || (a2 == 0.0) ) return 0.0;
+  if ( a1 <= 0.0 ) return 0.0;
 
   hh = (2*a1+12*a1*a1/36)/a2/a2;
   energy = a2*pow(hh,power/2);
@@ -1157,7 +1158,7 @@ REAL sqcurve_string_grad(struct qinfo *v_info)
   REAL power;
   struct method_instance *mi = METH_INSTANCE(v_info->method);
 
-  if ( v_info->vcount < 3 ) return 0.0;
+  if ( v_info->wings < 2 ) return 0.0;
 
   if ( mi->flags & METH_PARAMETER_1 )
      power = mi->parameter_1;
@@ -1165,19 +1166,16 @@ REAL sqcurve_string_grad(struct qinfo *v_info)
 
   s1 = sqrt(SDIM_dot(side1,side1));
   s2 = sqrt(SDIM_dot(side2,side2));
+  if ( (s1 == 0.0) || (s2 == 0.0) ) return 0.0; /* no angle there */
   s1s2 = SDIM_dot(side1,side2);
 
   a1 = 2 + 2*s1s2/s1/s2;
   a2 = (s1 + s2)/2;
-  if (a2 == 0.0) return 0.0;
 
   hh = (a1+3*a1*a1/36)/a2/a2;
   if ( hh <= 0.0 )
-  { hh = 0.0;
-    energy = 0.0;
-  }
-  else
-    energy = a2*pow(hh,power/2);
+    return 0.0; /* straight: the force is zero, for power 1 by symmetry */
+  energy = a2*pow(hh,power/2);
 
   side[0] = side1; side[1] = side2; s[0] = s1; s[1] = s2;
   for ( k = 0 ; k < 2 ; k++ )
@@ -1225,7 +1223,7 @@ REAL sqcurve_string_hess(struct qinfo *v_info)
   REAL power;
   struct method_instance *mi = METH_INSTANCE(v_info->method);
 
-  if ( v_info->vcount < 3 ) return 0.0;
+  if ( v_info->wings < 2 ) return 0.0;
 
   if ( mi->flags & METH_PARAMETER_1 )
      power = mi->parameter_1;
@@ -1237,11 +1235,11 @@ REAL sqcurve_string_hess(struct qinfo *v_info)
 
   s1 = sqrt(SDIM_dot(side1,side1));
   s2 = sqrt(SDIM_dot(side2,side2));
+  if ( (s1 == 0.0) || (s2 == 0.0) ) return 0.0; /* no angle there */
   s1s2 = SDIM_dot(side1,side2);
 
   a1 = 1 + s1s2/s1/s2;
   a2 = (s1 + s2)/2;
-  if ( a2 == 0.0 ) return 0.0;
 
   energy = 2*(a1+6*a1*a1/36)/a2;
 
@@ -1376,11 +1374,12 @@ REAL sqcurve_string_marked_value(struct qinfo *v_info)
   else power = curve_power;
   s1 = sqrt(SDIM_dot(side1,side1));
   s2 = sqrt(SDIM_dot(side2,side2));
+  if ( (s1 == 0.0) || (s2 == 0.0) ) return 0.0; /* no angle there */
   s1s2 = SDIM_dot(side1,side2);
 
   a1 = 1 + s1s2/s1/s2;
   a2 = (s1 + s2)/2;
-  if ( (a1 <= 0.0) || (a2 == 0.0) ) return 0.0;
+  if ( a1 <= 0.0 ) return 0.0;
 
   hh = (2*a1+12*a1*a1/36)/a2/a2;
   energy = a2*pow(hh,power/2);
@@ -1434,19 +1433,16 @@ REAL sqcurve_string_marked_grad(struct qinfo *v_info)
 
   s1 = sqrt(SDIM_dot(side1,side1));
   s2 = sqrt(SDIM_dot(side2,side2));
+  if ( (s1 == 0.0) || (s2 == 0.0) ) return 0.0; /* no angle there */
   s1s2 = SDIM_dot(side1,side2);
 
   a1 = 2 + 2*s1s2/s1/s2;
   a2 = (s1 + s2)/2;
-  if (a2 == 0.0) return 0.0;
 
   hh = (a1+3*a1*a1/36)/a2/a2;
   if ( hh <= 0.0 )
-  { hh = 0.0;
-    energy = 0.0;
-  }
-  else
-    energy = a2*pow(hh,power/2);
+    return 0.0; /* straight: the force is zero, for power 1 by symmetry */
+  energy = a2*pow(hh,power/2);
 
   side[0] = side1; side[1] = side2; s[0] = s1; s[1] = s2;
   for ( k = 0 ; k < 2 ; k++ )
@@ -1522,11 +1518,11 @@ REAL sqcurve_string_marked_hess(struct qinfo *v_info)
 
   s1 = sqrt(SDIM_dot(side1,side1));
   s2 = sqrt(SDIM_dot(side2,side2));
+  if ( (s1 == 0.0) || (s2 == 0.0) ) return 0.0; /* no angle there */
   s1s2 = SDIM_dot(side1,side2);
 
   a1 = 1 + s1s2/s1/s2;
   a2 = (s1 + s2)/2;
-  if ( a2 == 0.0 ) return 0.0;
 
   energy = 2*(a1+6*a1*a1/36)/a2;
 
@@ -1624,6 +1620,21 @@ void sqcurve2_string_init(
 
 /************************************************************************
 *
+*  function: sqcurve2_no_sign()
+*
+*  purpose:  Refuse an intrinsic curvature where both edges start or both end.
+*            The sign of the curvature would depend on the order of the edges.
+*/
+static void sqcurve2_no_sign(vertex_id v_id)
+{
+  sprintf(errmsg,
+    "sqcurve2_string with h_zero needs edges that follow each other. Both edges at vertex %s start or end there; use reverse_orientation.\n",
+      ELNAME(v_id));
+  kb_error(5914,errmsg,RECOVERABLE);
+} // end sqcurve2_no_sign()
+
+/************************************************************************
+*
 *  function: sqcurve2_string_value()
 *
 *  purpose:  Calculate square curvature energy for string model
@@ -1638,21 +1649,22 @@ REAL sqcurve2_string_value(struct qinfo *v_info)
   REAL energy;
   REAL h,h0,hh,a1,a2;
 
-  if ( v_info->vcount < 3 ) return 0.;
+  if ( v_info->wings < 2 ) return 0.;
 
   s1 = sqrt(SDIM_dot(side1,side1));
   s2 = sqrt(SDIM_dot(side2,side2));
+  if ( (s1 == 0.0) || (s2 == 0.0) ) return 0.0; /* no angle there */
   s1xs2 = side1[0]*side2[1] - side1[1]*side2[0];
 
   a1 = s1xs2/s1/s2;  /* sin(theta) */
   a2 = (s1 + s2)/2;
-  if ( a2 == 0.0 ) return 0.0;
 
   h = a1/a2;  /* curvature */
   if ( h0_flag == H0_IN_ATTR )
     h0 = *VREAL(v_info->id,h0_attr);
   else
     h0 = h0_value;
+  if ( v_info->opposed && (h0 != 0.0) ) sqcurve2_no_sign(v_info->id);
   hh = (h - h0)*(h - h0);  /* square net curvature */
   energy = a2*hh;
 
@@ -1678,21 +1690,22 @@ REAL sqcurve2_string_grad(struct qinfo *v_info)
   REAL s[2];
   REAL *side[2];
 
-  if ( v_info->vcount < 3 ) return 0.;
+  if ( v_info->wings < 2 ) return 0.;
 
   s1 = sqrt(SDIM_dot(side1,side1));
   s2 = sqrt(SDIM_dot(side2,side2));
+  if ( (s1 == 0.0) || (s2 == 0.0) ) return 0.0; /* no angle there */
   s1xs2 = side1[0]*side2[1] - side1[1]*side2[0];
 
   a1 = s1xs2/s1/s2;  /* sin(theta) */
   a2 = (s1 + s2)/2;
-  if ( a2 == 0.0 ) return 0.0;
 
   h = a1/a2;  /* curvature */
   if ( h0_flag == H0_IN_ATTR )
     h0 = *VREAL(v_info->id,h0_attr);
   else
     h0 = h0_value;
+  if ( v_info->opposed && (h0 != 0.0) ) sqcurve2_no_sign(v_info->id);
   hh = (h - h0)*(h - h0);  /* square net curvature */
   energy = a2*hh;
 
@@ -1762,7 +1775,7 @@ REAL sqcurve3_string_all(
   int i,j,k,kk;
 
 
-  if ( v_info->vcount != 3 ) return 0.;
+  if ( v_info->wings < 2 ) return 0.;
 
   s1 = sqrt(SDIM_dot(side1,side1));
   s2 = sqrt(SDIM_dot(side2,side2));
@@ -1786,7 +1799,7 @@ REAL sqcurve3_string_all(
     da2[2][i] = -1./2/s2/s2/s2*side2[i];
     da2[0][i] = -da2[1][i] - da2[2][i];
   }
-  for ( k = 0 ; k < v_info->vcount ; k++ )
+  for ( k = 0 ; k < 3 ; k++ )
     for ( i = 0 ; i < SDIM ; i++ )
       v_info->grad[k][i] = (2 + 2*a1/3)*da1[k][i]*a2 + (2*a1+a1*a1/3)*da2[k][i];
 
@@ -1830,8 +1843,8 @@ REAL sqcurve3_string_all(
     }
   }
 
-  for ( k = 0 ; k < v_info->vcount ; k++ )
-    for ( kk = 0 ; kk < v_info->vcount ; kk++ )
+  for ( k = 0 ; k < 3 ; k++ )
+    for ( kk = 0 ; kk < 3 ; kk++ )
       for ( i = 0 ; i < SDIM ; i++ )
         for ( j = 0 ; j < SDIM ; j++ )
           v_info->hess[k][kk][i][j] = (2*da1[kk][j]/3)*da1[k][i]*a2
@@ -1932,7 +1945,7 @@ REAL sq_mean_curv_cyl_all(
   int sign; /* of curvature */
 
 
-  if ( (v_info->vcount == 2)  &&
+  if ( (v_info->wings == 1)  &&
           (fabs(v_info->x[0][1]) < 1e-10) )
   { /* assume this is an endpoint on the axis, so we do special
        concentrated squared curvature */
@@ -2081,7 +2094,7 @@ REAL sq_mean_curv_cyl_all(
     return energy;
   } 
 
-  if ( v_info->vcount < 3 ) return 0.;
+  if ( v_info->wings < 2 ) return 0.;
 
   /* now regular case */
 
@@ -2587,8 +2600,8 @@ REAL sq_gauss_curv_cyl_all(
 { REAL energy = 0.0;
 
   /* Notes on incoming data:
-       v_info->vcount is number of vertices in v_info; it will be 3
-           for an interior vertex and 2 for an endpoint.
+       v_info->wings is the number of neighbors: 2 for an interior vertex
+           and 1 for an endpoint.
        v_info->x[0][] is the coordinates of the vertex in question.
        v_info->x[1][] is the coordinates of one neighbor vertex.
        v_info->x[2][] is the coordinates of the other neighbor vertex.

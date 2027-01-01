@@ -384,6 +384,8 @@ KINDS = {   # name: (film, datafile lines, loop edge, whether there is a Hessian
     'function': (False, 'method_instance mm method edge_length\nquantity qq energy function mm.value^2+sin(mm.value)', True, True),
     'curvature': (False, 'quantity qq energy method sqcurve_string global', False, False),
     'marked': (False, 'define edge attribute sqcurve_string_mark integer\nquantity qq energy method sqcurve_string_marked global', False, False),
+    'curvatures': (False, 'define edge attribute sqcurve_string_mark integer\nquantity qq energy method sqcurve_string_marked global\n'
+                   'quantity q3 energy method sqcurve3_string global\nquantity q1 energy method sqcurve_string global parameter_1 1.5', False, False),
     'area': (True, '', False, True),
     'film-integral': (True, 'quantity qq energy method facet_scalar_integral scalar_integrand x^2*y+sin(x+2*y)', False, True),
     'film-function': (True, 'method_instance mm method facet_area\nquantity qq energy function mm.value^2+sin(mm.value)', False, True),
@@ -408,7 +410,7 @@ def wrapped_model(e, g, kind, r):
     film, declaration, loop, _ = KINDS[kind]
     code = lambda: r.choice(g.codes[1:]) if g.code is None else g.code(r)
     uses = '' if 'global' in declaration or not declaration else ' tension 0 ' + ('mm' if 'function' in kind else 'qq')
-    uses += ' sqcurve_string_mark 1' if kind == 'marked' else ''
+    uses += ' sqcurve_string_mark 1' if kind in ('marked', 'curvatures') else ''
     codes = [w for w in (code() for _ in range(40)) if w]
     back = {}
     if film:
@@ -507,9 +509,9 @@ def read_matrix(file, points, dim):
 def force_cases():
     for g in groups():
         for kind, (film, _, _, _) in KINDS.items():
-            if film and g.dim != 3 or kind in ('curvature', 'marked') and g.dim > 3:
+            if film and g.dim != 3 or kind in ('curvature', 'marked', 'curvatures') and g.dim > 3:
                 continue
-            modes = ['linear'] + ([] if kind in ('curvature', 'marked', 'hinge') else ['quadratic', 'lagrange 3'])
+            modes = ['linear'] + ([] if kind in ('curvature', 'marked', 'curvatures', 'hinge') else ['quadratic', 'lagrange 3'])
             for mode in modes:
                 for seed in range(3 if mode == 'linear' else 1):
                     yield forces, (g, kind, mode, seed)

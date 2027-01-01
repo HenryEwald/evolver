@@ -944,6 +944,31 @@ MODELS += [metric(*case, mode) for mode in MODES for case in (
     ('metric_edge_length', 'path', 578), ('metric_edge_length', 'faces', 579), ('metric_facet_area', 'faces', 566))]
 
 # A model that sets much of the state, loaded before a dump of another model.
+# Group 19: string curvature. Every method of a vertex gets the same list of neighbors. The last model has four edges at one vertex.
+MARK = 'define edge attribute sqcurve_string_mark integer\n'
+CHAINS = {'path': (TET_V, [(1, 2), (2, 3), (3, 4)]), 'path-back': (TET_V, [(4, 3), (3, 2), (2, 1)]), 'path-mixed': (TET_V, [(2, 3), (4, 3), (1, 2)]),
+          'loop': (TET_V, [(3, 4), (1, 2), (4, 1), (2, 3)]), 'cross': ([*TET_V, (-0.8, 0.1, 0.5)], [(1, 2), (3, 1), (1, 4), (1, 5)])}
+
+
+def chain(name, shape, decl, fix, marks='1111', dim=3, tags='', **more):
+    points, edges = CHAINS[shape]
+    return Model(f'string-{name}-{shape}', Geometry([p[:dim] for p in points], edges=edges, edge_text=[f'tension 0 sqcurve_string_mark {m}{tags}' for m in marks[:len(edges)]]),
+                 decl, 19, fix=fix, head='string\n' + MARK, **more)
+
+
+BOTH_MARKS = 'quantity aq energy method sqcurve_string global\nquantity mq energy method sqcurve_string_marked global'
+MODELS += [m for shape in CHAINS for m in (
+    chain('pair', shape, 'quantity aq energy method sqcurve_string global\nquantity tq energy method sqcurve3_string global', 590, power=-1),
+    chain('power', shape, 'quantity aq energy method sqcurve_string global parameter_1 1.5', 590, power=-0.5, skip=('hessian',)),
+    chain('marks', shape, 'quantity aq energy method sqcurve_string global\nquantity tq energy method sqcurve3_string global\n'
+          'quantity mq energy method sqcurve_string_marked global parameter_2 1\nquantity nq energy method sqcurve_string_marked global parameter_2 2',
+          592, marks='1221' if shape == 'cross' else '3333', power=-1),
+    chain('function', shape, 'method_instance ai method sqcurve_string global\nmethod_instance mi method sqcurve_string_marked global parameter_2 1\n'
+          'quantity fq energy function ai.value*mi.value + sin(mi.value)', 592, marks='1221' if shape == 'cross' else '1111', skip=('modulus',)))]  # a modulus does not act as a factor here
+MODELS += [chain('plane', shape, 'quantity sq energy method sqcurve2_string global\nquantity aq energy method sqcurve_string global', 590, dim=2,
+                 skip=('hessian',), power=-1, axis=None) for shape in ('path', 'path-back', 'path-mixed', 'loop')]
+
+
 OTHER = ('space_dimension 3\ngravity_constant 5\nparameter knot_power = 3\n'
          'method_instance part method facet_area global modulus 4\nquantity len energy modulus 9 method part\n'
          + HEAVY.text())

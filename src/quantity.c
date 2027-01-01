@@ -3118,75 +3118,66 @@ void q_vertex_setup(
   v_info->v[0] = v_info->id;
   v_info->x[0] = get_coord(v_info->v[0]);
   v_info->wraps[0] = 0;  /* facets and edges use the same array */
-  if ( needs & NEED_WINGS ) /* pair of adjacent vertices */
-  { facetedge_id right_fe;
-    edge_id e_id[3];
-    right_fe = get_vertex_fe(v_info->id);
-    if ( !valid_id(right_fe) ) goto vset_exit;
-    v_info->vcount++; 
-    v_info->v[1] = get_fe_headv(right_fe);
-    e_id[1] = get_fe_edge(right_fe);
-    e_id[2] = get_next_tail_edge(e_id[1]);
-    /* get incoming first, outgoing second, if possible */
-    if ( positive_id(e_id[1]) && !positive_id(e_id[2]) )
-    { edge_id etmp = e_id[1];
-      e_id[1] = e_id[2];
-      e_id[2] = etmp;
+  v_info->wings = 0;
+  v_info->opposed = 0;
+
+  /* Methods for pairs of edges: the ordinary pair has the places 1 and 2.
+     Marked edges outside this pair follow, so that every method on this
+     vertex has the same list.  The ordinary methods use v_info->wings and
+     not v_info->vcount, which also counts the others. */
+  if ( needs & (NEED_WINGS|NEED_MARKED_WINGS) )
+  { edge_id e_id[MAXVCOUNT];
+    if ( needs & NEED_WINGS )
+    { facetedge_id right_fe = get_vertex_fe(v_info->id);
+      if ( valid_id(right_fe) )
+      { e_id[1] = get_fe_edge(right_fe);
+        e_id[2] = get_next_tail_edge(e_id[1]);
+        v_info->wings = equal_id(e_id[1],e_id[2]) ? 1 : 2;
+        v_info->opposed = (v_info->wings == 2) && (inverted(e_id[1]) == inverted(e_id[2]));
+        /* incoming first, outgoing second, if possible */
+        if ( !inverted(e_id[1]) && inverted(e_id[2]) )
+        { edge_id etmp = e_id[1];
+          e_id[1] = e_id[2];
+          e_id[2] = etmp;
+        }
+      }
+      v_info->vcount = 1 + v_info->wings;
     }
-    if ( !equal_id(e_id[1],e_id[2]) ) 
-    { v_info->vcount++; 
-      v_info->v[2] = get_edge_headv(e_id[2]);
+    if ( needs & NEED_MARKED_WINGS )  /* for sqcurve_string_marked */
+    { edge_id starte = get_vertex_edge(v_info->id);
+      edge_id thise = starte;
+      memset(v_info->marked,0,sizeof(v_info->marked));
+      if ( valid_id(starte) && (marked_edge_attr > 0) )
+       do
+       { int mark = *EINT(thise,marked_edge_attr);
+         if ( mark )
+         { for ( i = 1 ; i <= v_info->wings ; i++ )
+             if ( equal_id(e_id[i],thise) ) break;
+           if ( i > v_info->wings )
+           { i = v_info->vcount;
+             if ( i >= MAXVCOUNT ) break;
+             e_id[i] = thise;
+             v_info->vcount++;
+           }
+           v_info->marked[i-1] = mark;
+         }
+         thise = get_next_tail_edge(thise);
+       } while ( valid_id(thise) && !equal_id(thise,starte) );
     }
 
     for ( i = 1 ; i < v_info->vcount ; i++ )
-    {
+    { v_info->v[i] = get_edge_headv(e_id[i]);
       v_info->x[i] = get_coord(v_info->v[i]);
       if ( web.symmetry_flag )
       { v_info->wraps[i] = get_edge_wrap(e_id[i]);
-         (*sym_wrap)(v_info->x[i],v_info->xx[i],v_info->wraps[i]);
-         v_info->x[i] = v_info->xx[i];
+        (*sym_wrap)(v_info->x[i],v_info->xx[i],v_info->wraps[i]);
+        v_info->x[i] = v_info->xx[i];
       }
       for ( j = 0 ; j < SDIM ; j++ )
-         v_info->sides[0][i-1][j] = v_info->x[i][j] - v_info->x[0][j];
+        v_info->sides[0][i-1][j] = v_info->x[i][j] - v_info->x[0][j];
     }
   }
 
-   if ( needs & NEED_MARKED_WINGS ) 
-     { /* pair of marked edge vertices 
-          for sqcurve_string_marked */
-        edge_id thise,starte;
-        edge_id e_id[MAXVCOUNT];
-        memset(v_info->marked,0,sizeof(v_info->marked));
-        starte = get_vertex_edge(v_info->id);
-        i = 1;
-        thise = starte;
-        do
-        {
-          if ( !valid_id(thise) ) goto vset_exit;
-          if ( (marked_edge_attr>0) && *EINT(thise,marked_edge_attr) )
-          {
-            e_id[i] = thise;
-            v_info->vcount++; 
-            v_info->v[i] = get_edge_headv(e_id[i]);
-            v_info->marked[i-1] = *EINT(thise,marked_edge_attr);
-            i++;
-            if ( i >= MAXVCOUNT ) break;
-          }
-          thise = get_next_tail_edge(thise);
-        } while ( !equal_id(thise,starte) );
-
-        for ( i = 1 ; i < v_info->vcount ; i++ )
-        {
-          v_info->x[i] = get_coord(v_info->v[i]);
-          if ( web.symmetry_flag )
-          { v_info->wraps[i] = get_edge_wrap(e_id[i]);
-             (*sym_wrap)(v_info->x[i],v_info->xx[i],v_info->wraps[i]);
-             v_info->x[i] = v_info->xx[i];
-          }
-          for ( j = 0 ; j < SDIM ; j++ )
-             v_info->sides[0][i-1][j] = v_info->x[i][j] - v_info->x[0][j];
-        }
-     }
   if ( needs & (NEED_FULL_STAR|NEED_PART_STAR) )  /* ring of facets */
   { facetedge_id fe,startfe,next_fe;
      edge_id e_id;
@@ -3261,7 +3252,7 @@ void q_vertex_setup(
           if(web.symmetry_flag) v_info->wraps[k+1] = get_edge_wrap(e_id);
           get_edge_side(e_id,v_info->sides[0][k]);
 		  if ( (marked_edge_attr>0) && *EINT(e_id,marked_edge_attr) )
-	        v_info->marked[k] = 1;
+	        v_info->marked[k] = *EINT(e_id,marked_edge_attr);
  
           v_info->vcount++;
           k++;
@@ -3278,9 +3269,9 @@ void q_vertex_setup(
           fe = inverse_id(next_fe);
        } while ( !equal_id(fe,startfe) );
      }
+     v_info->wings = (k < 2) ? k : 2;
 nostar: ;
   }
-vset_exit: ; 
 } // end q_vertex_setup()
 
 /*******************************************************************
