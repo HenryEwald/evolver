@@ -917,7 +917,8 @@ MODELS += [
       for name, y, one, two in (('one', 0.5, 9/16, 0), ('two', 2, 0, 9/8))],
     # FIX-555 and FIX-558. The modulus makes the integrals about 1
     *[Model(f'stress-{name}-{c}', Geometry(at, [(1, 2, 3)], face_text='tension 1'), f'quantity s_q info_only modulus {m} method stress_integral global\nscalar_integrand: {c}',
-            15, fix=fix, exact={'s_q': x}, axis=(1, 2, 3) if c == 40 else None, skip=('force', 'hessian', 'passes'))
+            15, fix=fix, exact={'s_q': x}, axis=(1, 2, 3) if c == 40 else None,
+            skip=('force', 'hessian', 'passes', *(('convert',) if name in ('ledger', 'upright') else ())))  # a force below rounding (FIX-727)
       for name, at, m, fix, values in (
           ('unit', UPRIGHT, 1, 558, {11: 0.5, 12: 0, 33: 0, 40: 1, 10: 0.5, 30: 0, 130: 0.5, 3: 0}),
           ('ledger', [(0, 0, 0), (1, 0, 0), (1, 2.0**-30, 0)], 2**30, 555, {11: 0.5, 22: 0.5, 33: 0, 40: 1}),
