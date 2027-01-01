@@ -212,7 +212,9 @@ with a set of values in a file with the syntax
 <pre>
 PARAMETER name PARAMETER_FILE string
 </pre>
-I forget exactly how it is all supposed to work.
+The variable then has a separate value for each element.  Each line of the
+file holds an element number, from 0 to 999, and the value for that element.
+Lines without these two numbers are skipped.  Elements without a line get 0.
 <hr>
 
 <a name="pressure"></a>

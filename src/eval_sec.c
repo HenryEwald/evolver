@@ -975,8 +975,9 @@ static void eval_second_nodes(
        case ASINH_NODE:
            { int i,j;
              y = 1/hypot(1.0,stacktop->value);
-             x = -stacktop->value*y*y*y;
-             SECOND = x*stacktop->deriv[i]*stacktop->deriv[j]
+             x = -stacktop->value*y;
+             /* y with each derivative, as for acosh */
+             SECOND = x*(y*stacktop->deriv[i])*(y*stacktop->deriv[j])
                          + y*stacktop->second[i][j];
              FIRST *= y;
              stacktop->value = real_asinh(stacktop->value);

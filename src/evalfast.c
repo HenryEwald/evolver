@@ -970,14 +970,10 @@ static void ef_gradient(
     case EF_TANH_DX:
       f = ef_dmul(w,ef_const(w,-2.0),ef_dmul(w,ef_op(w,EF_TANH,a,0,0),i));
       break;
-    case EF_ASINH_DX:
-      /* a first: for a large a the cube alone would underflow */
-      f = ef_op(w,EF_MUL,ef_op(w,EF_MUL,ef_op(w,EF_MUL,a,i,0),i,0),i,0);
-      f = ef_dmul(w,minus,f);
-      break;
     case EF_ACOSH_D:
       f = ef_op(w,EF_ACOSH_DX,a,0,0);
       break;
+    case EF_ASINH_DX:
     case EF_ACOSH_DX:  /* -a*i^3 */
       f = ef_dmul(w,ef_dmul(w,a,i),ef_dmul(w,i,w->v[a].slope));
       f = ef_dmul_checked(w,f,i);

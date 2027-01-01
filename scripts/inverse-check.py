@@ -69,7 +69,7 @@ def arctan(x):
 
 # Functions of t at a common scale s. The derivatives of atan2 do not depend on s.
 SCALED = {'over': 'atan2({s}*({t}),{s})', 'under': 'atan2({s},{s}*({t}))', 'both': 'atan2({s}*({t}),{s}*(1+{t}))',
-          'acosh': 'acosh({s}*({t}))'}
+          'acosh': 'acosh({s}*({t}))', 'asinh': 'asinh({s}*({t}))'}
 
 
 def formula(name, inner):
@@ -82,6 +82,10 @@ def scaled(name, x):
     if kind == 'acosh':
         s = D(float(scale))
         r = ((s*x)**2 - 1).sqrt()
+        return (s*x + r).ln(), s/r, -s**3*x/r**3
+    if kind == 'asinh':
+        s = D(float(scale))
+        r = ((s*x)**2 + 1).sqrt()
         return (s*x + r).ln(), s/r, -s**3*x/r**3
     if kind == 'both':
         q = 2*x*x + 2*x + 1
@@ -182,13 +186,9 @@ cases += [(f, s + x, 'x+y/8', ()) for f in ('sinh', 'cosh') for x in ('300', '70
 cases += [('acosh', x, 'x+2*y', ()) for x in (ABOVE, '1.0000000001', '1.001', '1.5', '2', '20', '1e5', '1e9', '1e19', '1e21', '1e100', '1e160', '1e200', '1e300')]
 cases += [('acosh', '1', 'x+2*y', SLOPES)] + [('acosh', x, 'x+2*y', ALL) for x in (BELOW, '0', '-2')]
 cases += [(f'acosh {s}', x, i, ()) for s in ('2', '1e10', '1e100', '1e160', '1e200', '1e300') for x in ('1', '1.7') for i in INNERS]
+cases += [(f'asinh {s}', x, i, ()) for s in ('2', '1e10', '1e100', '1e160', '1e200', '1e300') for x in ('1', '1.7') for i in INNERS]
 SCALES = ['1', '1e40', '1e60', '1e-40', '1e-60', '1e153', '1e-153', '1e200', '1e-200', '1e300', '1e-300']
 cases += [(f'{f} {s}', x, i, ()) for f in ('over', 'under', 'both') for s in SCALES for x in ('1', '0.3', '7') for i in INNERS]
-
-
-def shrink(f, x):
-    """Divisor for a value near the end of the range, which printf does not print."""
-    return 10**100 if f in ('sinh', 'cosh') and abs(float(x)) > 600 else 1
 
 
 def folded():
@@ -196,7 +196,7 @@ def folded():
     literals = sorted({(f, x) for f, x, i, fails in cases if f in ('asinh', 'atanh', 'tanh', 'sinh', 'cosh', 'acosh') or ' ' in f}
                       | {(f, x) for f in ('asin', 'acos') for x in INSIDE + ['1', '-1']})
     text = run(exe, 'folded', model('x'), [c for i, (f, x) in enumerate(literals)
-               for c in (f'print "@{i}"', f'printf "= %.17g\\n", {formula(f, x)}/{shrink(f, x)}.0')] + ['print "@end"'])
+               for c in (f'print "@{i}"', f'printf "= %.17g\\n", {formula(f, x)}')] + ['print "@end"'])
     parts = dict(re.findall(r'@(\d+)\n(.*?)(?=@)', text, re.S))
     for i, (f, x) in enumerate(literals):
         part = parts.get(str(i), '')
@@ -206,7 +206,7 @@ def folded():
         elif f == 'acosh' and float(x) < 1:
             check('ERROR 1424' in part and not seen, f'literal {f}({x}) is an error', part)
         else:
-            check('ERROR' not in part and near(seen, [float(exact(f, x)[0]/shrink(f, x))]), f'literal {formula(f, x)}', part)
+            check('ERROR' not in part and near(seen, [float(exact(f, x)[0])]), f'literal {formula(f, x)}', part)
 
 
 listing = work/'objects.rsp'

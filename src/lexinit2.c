@@ -200,19 +200,26 @@ void read_parameter()
       p->value.file.value_file = mycalloc(strlen(yytext)+1,1);
       strcpy(p->value.file.value_file,yytext);
       p->value.file.values = (REAL *)mycalloc(1000,sizeof(REAL));
+      /* A line holds an element number and its value; others are skipped. */
       while ( fgets(msg,msgmax,pfd) )
       {
 #ifdef FLOAT128
-        k = atoi(msg);
-        strtok(msg," \t");
-        val = atof(strtok(NULL," \t"));
+        char *num = strtok(msg," \t\r\n");
+        char *text = num ? strtok(NULL," \t\r\n") : NULL;
+        char *end,*vend;
+        if ( text == NULL ) continue;
+        k = (int)strtol(num,&end,10);
+        strtod(text,&vend);
+        if ( *end || vend == text ) continue;
+        val = atof(text);
 #elif defined(LONGDOUBLE)
-        sscanf(msg,"%d %Lf",&k,&val);
+        if ( sscanf(msg,"%d %Lf",&k,&val) != 2 ) continue;
 #else
-        sscanf(msg,"%d %lf",&k,&val);
+        if ( sscanf(msg,"%d %lf",&k,&val) != 2 ) continue;
 #endif
-        if ( k >= 1000 )
-        { kb_error(1677,"Too high element number in parameter file.\n",WARNING);
+        if ( k < 0 || k >= 1000 )
+        { kb_error(1677,"Element number in parameter file not 0 to 999.\n",
+              WARNING);
           break;
         }
         p->value.file.values[k] = val;

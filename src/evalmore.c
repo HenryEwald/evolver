@@ -2381,6 +2381,15 @@ void other_stuff(
          
           ext = EXTRAS(node->op2.eltype) + n;
 
+          if ( ext->code.start )
+          { /* an attribute function fills in the value before it is read */
+            int oldflag = autorecalc_flag;
+            autorecalc_flag = 0;
+            eval(&ext->code,NULL,id,NULL);
+            autorecalc_flag = oldflag;
+            ext = EXTRAS(node->op2.eltype) + n;
+          }
+
           part = (struct array *)temp_calloc(1,sizeof(struct array)+
                   ext->array_spec.dim*sizeof(int));
           part->dim =  ext->array_spec.dim - node->op5.indexcount;
@@ -3974,7 +3983,9 @@ void more_other_stuff(
                  f[0] = f[-1]; f[-1] = 'L'; f[1] = 0;
 #endif
                  ++formatcount;
-                 if ( !is_finite(*(stacktop-n + formatcount)) )
+                 /* is_finite() stops at 1e300; x-x is 0 for every finite x */
+                 if ( !(*(stacktop-n + formatcount) 
+                                     - *(stacktop-n + formatcount) == 0) )
                     strcat(msgspot,"(NaN)");  
                  else
                     sprintf(msgspot,format,(*(stacktop-n + formatcount)));

@@ -123,6 +123,8 @@ cmake -P scripts/smoke.cmake
   `py -3 scripts/dump-check.py <evolver> --objects <evolver.dir> --cc <gcc>`.
   `evolver.dir` is that build's CMake object folder; it enables the failed
   write, flush, close and rename checks.
+- For changes to `parameter_file` reading, attribute functions or the `printf` formats, run
+  `py -3 scripts/input-check.py <evolver>` (seconds).
 - For changes to energy methods, named quantities, method instances or their Hessians, run
   `py -3 scripts/metric-check.py <evolver>` (metrics: lengths, areas, totals, gravity, threads; seconds),
   `py -3 scripts/wulff-check.py <evolver>` (crystalline integrands against exact caps and facets, seconds) and
