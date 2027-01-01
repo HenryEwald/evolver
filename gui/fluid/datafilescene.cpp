@@ -25,6 +25,8 @@ void importProblems(DatafileScene &result, const QString &why, const QList<Autho
 
 void mapLines(DatafileScene &result, const QByteArray &text, const Authoring::EditorDocument &document)
 {
+    QVector<qsizetype> offsets;   // the first visible byte of each line that has one
+    QVector<int> lines;
     qsizetype start = 0;
     int line = 0;
     while (start <= text.size()) {
@@ -34,20 +36,25 @@ void mapLines(DatafileScene &result, const QByteArray &text, const Authoring::Ed
         qsizetype at = start;
         while (at < end && (text[at] == ' ' || text[at] == '\t' || text[at] == '\r'))
             ++at;
-        QString owner;
-        if (at < end)
-            owner = document.ownerAt(at);
-        if (owner == "the header")
-            owner.clear();
-        result.lineOwners << owner;
-        if (!owner.isEmpty()) {
-            if (!result.ownerLines.contains(owner))
-                result.ownerLines[owner] = qMakePair(line, line);
-            else
-                result.ownerLines[owner].second = line;
+        if (at < end) {
+            offsets << at;
+            lines << line;
         }
         start = end + 1;
         ++line;
+    }
+    result.lineOwners.resize(line);
+    const auto owners = document.ownersAt(offsets, &result.ownerSteps);
+    for (int i = 0; i < lines.size(); ++i) {
+        const auto &owner = owners[i];
+        if (owner == "the header")
+            continue;
+        result.lineOwners[lines[i]] = owner;
+        const auto known = result.ownerLines.find(owner);
+        if (known == result.ownerLines.end())
+            result.ownerLines.insert(owner, qMakePair(lines[i], lines[i]));
+        else
+            known->second = lines[i];
     }
 }
 

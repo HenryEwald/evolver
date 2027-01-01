@@ -16,6 +16,7 @@ struct DatafileScene {
     QVector<QString> lineOwner;                     // per scene line
     QVector<QString> lineOwners;                    // per text line: its owner, or empty
     QStringList problems;
+    qint64 ownerSteps = 0;                          // work done to find the line owners (FIX-508)
     QStringList summary;                            // "8 vertices", "12 edges", ...
 };
 DatafileScene datafileScene(const QByteArray &fileText, const Theme::Tokens &);

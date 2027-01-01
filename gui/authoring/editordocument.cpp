@@ -11,6 +11,10 @@
 #include <QSet>
 #include <QtMath>
 #include <algorithm>
+#include <functional>
+#include <numeric>
+#include <queue>
+#include <vector>
 
 namespace Authoring {
 
@@ -1769,31 +1773,53 @@ QVector<EditorDocument::MacroBinding> EditorDocument::macroBindings(const Author
     return result;
 }
 
-QString EditorDocument::ownerAt(qsizetype offset) const
+QStringList EditorDocument::ownersAt(const QVector<qsizetype> &offsets,qint64 *steps) const
 {
-    for(const auto &macro:current.macros)
-        if(offset>=macro.source.byteBegin && offset<macro.source.byteEnd) return "macro "+macro.name;
+    // FIX-508: one pass over the text. Every owned span is listed once in the
+    // order that decides between overlapping owners; the offsets ascend, so
+    // spans are opened by start and closed by end.
+    struct Span { qsizetype begin,end; const char *kind; const QString *name; };
+    QVector<Span> spans;
     const auto &d=current.document;
-    auto inside=[&](const AuthorId &id) {
-        for(const auto &span:current.links.value(id))
-            if(span.role=="primary" && offset>=span.byteBegin && offset<span.byteEnd) return true;
-        return false;
+    for(const auto &macro:current.macros)
+        spans.append({macro.source.byteBegin,macro.source.byteEnd,"macro ",&macro.name});
+    auto add=[&](const AuthorId &id,const char *kind,const QString &name) {
+        const auto found=current.links.constFind(id);
+        if(found==current.links.cend()) return;
+        for(const auto &span:*found)
+            if(span.role=="primary") spans.append({span.byteBegin,span.byteEnd,kind,&name});
     };
-    for(const auto &item:d.parameters) if(inside(item.authorId)) return "parameter "+item.name;
-    for(const auto &item:d.headerArrays) if(inside(item.authorId)) return "header array "+item.name;
-    for(const auto &item:d.constraints) if(inside(item.authorId)) return "constraint "+item.sourceLabel;
-    for(const auto &item:d.boundaries) if(inside(item.authorId)) return "boundary "+item.sourceLabel;
-    for(const auto &item:d.methodInstances) if(inside(item.authorId)) return "method instance "+item.name;
-    for(const auto &item:d.quantities) if(inside(item.authorId)) return "quantity "+item.name;
-    for(const auto &item:d.vertices) if(inside(item.authorId)) return "vertex "+item.sourceLabel;
-    for(const auto &item:d.edges) if(inside(item.authorId)) return "edge "+item.sourceLabel;
-    for(const auto &item:d.facets) if(inside(item.authorId)) return "facet "+item.sourceLabel;
-    for(const auto &item:d.bodies) if(inside(item.authorId)) return "body "+item.sourceLabel;
+    for(const auto &item:d.parameters) add(item.authorId,"parameter ",item.name);
+    for(const auto &item:d.headerArrays) add(item.authorId,"header array ",item.name);
+    for(const auto &item:d.constraints) add(item.authorId,"constraint ",item.sourceLabel);
+    for(const auto &item:d.boundaries) add(item.authorId,"boundary ",item.sourceLabel);
+    for(const auto &item:d.methodInstances) add(item.authorId,"method instance ",item.name);
+    for(const auto &item:d.quantities) add(item.authorId,"quantity ",item.name);
+    for(const auto &item:d.vertices) add(item.authorId,"vertex ",item.sourceLabel);
+    for(const auto &item:d.edges) add(item.authorId,"edge ",item.sourceLabel);
+    for(const auto &item:d.facets) add(item.authorId,"facet ",item.sourceLabel);
+    for(const auto &item:d.bodies) add(item.authorId,"body ",item.sourceLabel);
     // A constraint's integrand lines are source-only continuations of it.
     for(const auto &region:current.opaque)
-        if(offset>=region.source.byteBegin && offset<region.source.byteEnd) return region.label;
-    if(current.read && offset>=current.read->source.byteBegin) return "the read section";
-    return "the header";
+        spans.append({region.source.byteBegin,region.source.byteEnd,"",&region.label});
+    QVector<int> byBegin(spans.size());
+    std::iota(byBegin.begin(),byBegin.end(),0);
+    std::stable_sort(byBegin.begin(),byBegin.end(),[&](int a,int b) { return spans[a].begin<spans[b].begin; });
+    std::priority_queue<int,std::vector<int>,std::greater<int>> open;   // the first in the list wins
+    qsizetype next=0;
+    qint64 work=spans.size();
+    QStringList result;
+    result.reserve(offsets.size());
+    for(const auto offset:offsets) {
+        for(;next<byBegin.size() && spans[byBegin[next]].begin<=offset;++next,++work) open.push(byBegin[next]);
+        for(;!open.empty() && spans[open.top()].end<=offset;++work) open.pop();
+        ++work;
+        if(!open.empty()) result<<QLatin1String(spans[open.top()].kind)+*spans[open.top()].name;
+        else if(current.read && offset>=current.read->source.byteBegin) result<<"the read section";
+        else result<<"the header";
+    }
+    if(steps) *steps=work;
+    return result;
 }
 
 bool EditorDocument::setMacroBody(int index,const QString &body,QString *why)

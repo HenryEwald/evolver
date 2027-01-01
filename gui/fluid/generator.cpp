@@ -24,6 +24,7 @@
 #include "../authoring/programsource.h"
 #include "../authoring/generatedauthorids.h"
 #include "../actions.h"
+#include <QHash>
 #include <QRegularExpression>
 #include <QSet>
 #include <QCryptographicHash>
@@ -1490,7 +1491,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     out.scales=designScales(d,sigma,rho,rhoA,gravity,total,value);
     if(!(sigma>0&&out.scales.L0>0)||!std::isfinite(out.scales.L0)){out.errors.append("invalid multiphase scales");return out;}
     out.model=Authoring::ModelDocument::linearSoapFilm();out.program=Authoring::ProgramDocument::empty();out.provenance="// evolver-fluid-design "+d.id+" sha256 "+d.sha256Hex();
-    InterfaceMeshCache cache;QMap<QString,Id> vertexIds,edgeIds,facetIds;QMap<Id,int> facetOwner;QMap<Id,Id> negated;QVector<Id> bodyGravity;QVector<QVector<Id>> bodyGradient;QVector<Authoring::ProgramDocument> programs;QVector<ShapeTarget> shapeTargets;
+    InterfaceMeshCache cache;QHash<QString,Id> vertexIds,edgeIds,facetIds;QHash<Id,int> facetOwner,vertexAt,edgeAt,facetAt;QMap<Id,Id> negated;QVector<Id> bodyGravity;QVector<QVector<Id>> bodyGradient;QVector<Authoring::ProgramDocument> programs;QVector<ShapeTarget> shapeTargets;
     QVector<bool> supported(fluids.size(),false);QVector<QSet<int>> neighbours(fluids.size());
     QVector<Authoring::Statement> prismGapTail;
     bool prismOrders=false;int integralOrder1D=0;
@@ -1606,7 +1607,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
         out.bodyFeatures[QString::number(bi+1)]=fluids[bi].feature;
         out.bodyFeatureMembers[QString::number(bi+1)]=s.bodyFeatureMembers.value("1");
         auto remap=[&](auto &properties){for(auto &c:properties.constraints)c=declarations.value(c,c);};
-        QMap<Id,Id> vertices,edges,facets;QMap<Id,bool> edgeReverse,facetReverse;
+        QHash<Id,Id> vertices,edges,facets;QHash<Id,bool> edgeReverse,facetReverse;
         for(auto v:s.model.vertices){remap(v.properties);Vec3 p{v.coordinates.value(0).toDouble()*out.scales.L0,v.coordinates.value(1).toDouble()*out.scales.L0,v.coordinates.value(2).toDouble()*out.scales.L0};
             if (s.boundaryVertexPositions.contains(v.authorId))
                 p = s.boundaryVertexPositions.value(v.authorId);
@@ -1620,16 +1621,16 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
             }
             if (parameterWallVertex)
                 out.boundaryVertexPositions[v.authorId] = p;
-            if(!vertexIds.contains(k)){v.sourceLabel=QString::number(out.model.vertices.size()+1);vertexIds[k]=v.authorId;out.model.vertices.append(v);}else for(auto &old:out.model.vertices)if(old.authorId==vertexIds[k])for(auto c:v.properties.constraints)if(!old.properties.constraints.contains(c))old.properties.constraints.append(c);
+            if(!vertexIds.contains(k)){v.sourceLabel=QString::number(out.model.vertices.size()+1);vertexIds[k]=v.authorId;vertexAt[v.authorId]=int(out.model.vertices.size());out.model.vertices.append(v);}else{auto &old=out.model.vertices[vertexAt[vertexIds[k]]];for(auto c:v.properties.constraints)if(!old.properties.constraints.contains(c))old.properties.constraints.append(c);}
             vertices[v.authorId]=vertexIds[k];}
         for(auto e:s.model.edges){const auto original=e.authorId;e.tail=vertices[e.tail];e.head=vertices[e.head];remap(e.properties);QStringList ends{e.tail,e.head};ends.sort();const auto k=ends.join("/");
-            if(!edgeIds.contains(k)){e.sourceLabel=QString::number(out.model.edges.size()+1);edgeIds[k]=e.authorId;out.model.edges.append(e);edgeReverse[original]=false;}
-            else for(auto &old:out.model.edges)if(old.authorId==edgeIds[k]){const bool reverse=e.tail!=old.tail;edgeReverse[original]=reverse;for(auto c:e.properties.constraints)if(!old.properties.constraints.contains(c))old.properties.constraints.append(c);for(auto id:e.properties.quantities){if(reverse)id=twin(id);if(!old.properties.quantities.contains(id))old.properties.quantities.append(id);}}
+            if(!edgeIds.contains(k)){e.sourceLabel=QString::number(out.model.edges.size()+1);edgeIds[k]=e.authorId;edgeAt[e.authorId]=int(out.model.edges.size());out.model.edges.append(e);edgeReverse[original]=false;}
+            else{auto &old=out.model.edges[edgeAt[edgeIds[k]]];const bool reverse=e.tail!=old.tail;edgeReverse[original]=reverse;for(auto c:e.properties.constraints)if(!old.properties.constraints.contains(c))old.properties.constraints.append(c);for(auto id:e.properties.quantities){if(reverse)id=twin(id);if(!old.properties.quantities.contains(id))old.properties.quantities.append(id);}}
             edges[original]=edgeIds[k];}
         for(auto f:s.model.facets){const auto original=f.authorId;remap(f.properties);QStringList boundary;
             for(auto &r:f.boundary){r.reversed^=edgeReverse[r.target];r.target=edges[r.target];boundary.append(r.target);}boundary.sort();const auto k=boundary.join("/");
-            if(!facetIds.contains(k)){f.sourceLabel=QString::number(out.model.facets.size()+1);facetIds[k]=f.authorId;facetOwner[f.authorId]=bi;out.model.facets.append(f);facetReverse[original]=false;}
-            else for(auto &old:out.model.facets)if(old.authorId==facetIds[k]){bool reverse=false;for(auto r:old.boundary)if(r.target==f.boundary[0].target)reverse=r.reversed!=f.boundary[0].reversed;
+            if(!facetIds.contains(k)){f.sourceLabel=QString::number(out.model.facets.size()+1);facetIds[k]=f.authorId;facetOwner[f.authorId]=bi;facetAt[f.authorId]=int(out.model.facets.size());out.model.facets.append(f);facetReverse[original]=false;}
+            else{auto &old=out.model.facets[facetAt[facetIds[k]]];bool reverse=false;for(auto r:old.boundary)if(r.target==f.boundary[0].target)reverse=r.reversed!=f.boundary[0].reversed;
                 if(!reverse)out.errors.append("coincident fluids have the same outward orientation");
                 facetReverse[original]=reverse;
                 for(auto id:f.properties.quantities)if(id==gravityId)old.properties.quantities.append(reverse?twin(id):id);
@@ -1664,7 +1665,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     for(int inner=0;inner<fluids.size();++inner)if(parent[inner]>=0){const int outer=parent[inner];auto &body=out.model.bodies[outer];if(body.targetVolume)body.targetVolume=num(body.targetVolume->toDouble()-fluids[inner].volume/std::pow(out.scales.L0,3));
         neighbours[inner].insert(outer);neighbours[outer].insert(inner);
         body.volconst=num(body.volconst.toDouble()-out.model.bodies[inner].volconst.toDouble());
-        for(auto r:originalBodies[inner].boundary){r.reversed=!r.reversed;body.boundary.append(r);for(auto &f:out.model.facets)if(f.authorId==r.target){f.properties.quantities.append(r.reversed?twin(bodyGravity[outer]):bodyGravity[outer]);for(const auto &id:bodyGradient[outer])f.properties.quantities.append(r.reversed?twin(id):id);setInterface(f,outer,inner);}}
+        for(auto r:originalBodies[inner].boundary){r.reversed=!r.reversed;body.boundary.append(r);if(facetAt.contains(r.target)){auto &f=out.model.facets[facetAt[r.target]];f.properties.quantities.append(r.reversed?twin(bodyGravity[outer]):bodyGravity[outer]);for(const auto &id:bodyGradient[outer])f.properties.quantities.append(r.reversed?twin(id):id);setInterface(f,outer,inner);}}
     }
     out.program=programs[0];
     if(prismOrders)out.model.settings.integralOrder1D=QString::number(integralOrder1D);
