@@ -110,6 +110,42 @@ QString menuPathOf(QAction *action)
     return QString();
 }
 
+QList<QAction *> menuChain(QAction *action)
+{
+    for (auto *o : action ? action->associatedObjects() : QList<QObject *>()) {
+        if (qobject_cast<QMenuBar *>(o)) return {action};
+        auto *menu = qobject_cast<QMenu *>(o);
+        auto above = menu ? menuChain(menu->menuAction()) : QList<QAction *>();
+        if (!above.isEmpty()) return above << action;
+    }
+    return {};
+}
+
+QAction *menuBlock(QAction *action)
+{
+    for (auto *a : menuChain(action))
+        if (!a->isVisible() || !a->isEnabled()) return a;
+    return nullptr;
+}
+
+QAction *menuAction(QWidget *window, const Entry &entry)
+{
+    QList<QPointer<QMenu>> menus;
+    for (auto *a : findActions(window, entry))
+        for (auto *above : menuChain(a))
+            if (auto *menu = above->menu(); menu && !menus.contains(menu)) menus << menu;
+    for (const auto &menu : menus)
+        if (menu && !menu->isVisible()) emit menu->aboutToShow();
+    // A menu may have made its items again.
+    QAction *first = nullptr;
+    for (auto *a : findActions(window, entry)) {
+        if (menuChain(a).isEmpty()) continue;
+        if (!menuBlock(a)) return a;
+        if (!first) first = a;
+    }
+    return first;
+}
+
 QString whereOf(QWidget *window, QWidget *widget, const QString &workspace)
 {
     // Outermost first: the workspace, then each dock and tab the control is in.

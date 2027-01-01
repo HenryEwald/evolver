@@ -18,6 +18,9 @@
 //      Design (FIX-022).
 //   5. Esc in the middle of plan "Add Vane 4" ends and undoes its macro and
 //      the plan's later steps are refused.
+//   6. Menus and radio buttons (FIX-499, FIX-502): a command that only a menu
+//      has runs, and is refused without consent, when disabled (with the
+//      reason) and when its menu is hidden; an acceleration model is selected.
 //   The OS cursor never moves.
 #include "engine.h"
 #include "commandhistory.h"
@@ -33,12 +36,17 @@
 #include "settings/settingswindow.h"
 #include "fluid/fluiddesign.h"
 #include "fluid/templates.h"
+#include "help/controlhelp.h"
+#include "help/controllocator.h"
+#include "actions.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
 #include "mcp/assisthost.h"
 #include "mcp/tools_assist.h"
 #include "verifycapture.h"
 #include "verify_osinput.h"
+#include <QAbstractButton>
+#include <QAction>
 #include <QApplication>
 #include <QCursor>
 #include <QDir>
@@ -48,10 +56,14 @@
 #include <QFileInfo>
 #include <QFrame>
 #include <QJsonArray>
+#include <QJsonDocument>
+#include <QInputDialog>
 #include <QKeyEvent>
 #include <QListWidget>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QTextStream>
+#include <QTimer>
 #include <QUndoStack>
 #include <QWindow>
 #include <QtTest/QTest>
@@ -356,6 +368,100 @@ int verifyAgentDrive(Shell &shell, Engine &engine, const QString &directory)
     const auto refused = call("ui_act", next);
     check(refused.isError && error(refused) == "The user stopped plan " + plan4 + ".", "the plan's next step is refused: " + error(refused));
     Verify::captureWindow(&shell, out, "after-esc");
+
+    // 6. Commands that only a menu has (FIX-499).
+    shell.selectWorkspace(Shell::Workspace::Evolve);
+    QTest::qWait(300);
+    QStringList menuOnly;
+    for (const auto &entry : Help::catalog()) {
+        if ((entry.act != "trigger" && entry.act != "toggle") || Actions::find(entry.object)) continue;
+        const auto at = Help::locate(&shell, QString(), entry.id);
+        if (at.visible && qobject_cast<QAbstractButton *>(at.widget)) continue;
+        if (auto *item = Help::menuAction(&shell, entry))
+            menuOnly << QString("%1 (%2, %3%4)").arg(entry.id, entry.act, Help::menuPathOf(item), Help::menuBlock(item) ? ", not now" : "");
+    }
+    note(QString("%1 commands without a button on screen: %2").arg(menuOnly.size()).arg(menuOnly.join("; ")));
+    const QString animateId = "evolve.animateViewAction";
+    const QJsonObject animateArgs{{"target", animateId}, {"action", "trigger"}};
+    auto *animate = shell.findChild<QAction *>("animateViewAction");
+    if (!check(animate && animate->isEnabled(), "Animate view changes is in the View menu")) return finish();
+    const bool animateBefore = animate->isChecked();
+    const auto askMenu = call("ui_act", animateArgs);
+    shell.setProperty("assistConsent", "explain");
+    const auto explainMenu = call("ui_act", animateArgs);
+    check(askMenu.isError && error(askMenu).contains("Ask before each change") && explainMenu.isError
+              && error(explainMenu).contains("Only explain") && animate->isChecked() == animateBefore,
+          "a menu command is refused at Ask without a plan and at Only explain");
+    shell.setProperty("assistConsent", "edit");
+    const auto menuRun = call("ui_act", animateArgs);
+    note(menuRun.isError ? error(menuRun) : QString::fromUtf8(QJsonDocument(menuRun.structured).toJson(QJsonDocument::Compact)));
+    check(!menuRun.isError && animate->isChecked() != animateBefore
+              && menuRun.structured.value("where") == "View menu > Animate view changes" && menuRun.structured.value("pointer").toBool(),
+          "ui_act runs Animate view changes from the View menu and the pointer shows the menu");
+    call("ui_act", animateArgs);
+    check(animate->isChecked() == animateBefore, "a second step sets it back");
+    animate->setToolTip("The fixture turned it off");
+    animate->setEnabled(false);
+    const auto offMenu = call("ui_act", animateArgs);
+    animate->setEnabled(true);
+    animate->setToolTip(QString());
+    check(offMenu.isError && error(offMenu).contains("cannot be used now: it is disabled: The fixture turned it off") && animate->isChecked() == animateBefore,
+          "a disabled menu command reports why: " + error(offMenu));
+    auto *viewMenu = Help::menuChain(animate).value(0);
+    const bool menuShown = viewMenu && viewMenu->isVisible();
+    if (viewMenu) viewMenu->setVisible(false);
+    const auto hiddenMenu = call("ui_act", animateArgs);
+    if (viewMenu) viewMenu->setVisible(menuShown);
+    check(menuShown && hiddenMenu.isError && error(hiddenMenu).contains("View menu is hidden") && animate->isChecked() == animateBefore,
+          "a command of a hidden menu is refused: " + error(hiddenMenu));
+    bool dialogSeen = false;
+    QTimer closeDialog;
+    QObject::connect(&closeDialog, &QTimer::timeout, &shell, [&] {
+        if (auto *dialog = qobject_cast<QInputDialog *>(QApplication::activeModalWidget())) {
+            dialogSeen = dialog->windowTitle() == "Save view";
+            dialog->reject();
+        }
+    });
+    closeDialog.start(50);
+    const auto saveView = call("ui_act", {{"target", "evolve.saveNamedViewAction"}, {"action", "trigger"}});
+    closeDialog.stop();
+    check(!saveView.isError && dialogSeen, "Save view opens its dialog " + error(saveView));
+    // The same refusal for a command of the action registry.
+    auto *runButton = shell.agentOverlay->resolve("evolve.ribbon.run").widget.data();
+    const auto records = shell.historyRecords.size();
+    if (runButton) runButton->setEnabled(false);
+    const auto offButton = call("ui_act", {{"target", "evolve.ribbon.run"}, {"action", "trigger"}});
+    if (runButton) runButton->setEnabled(true);
+    check(runButton && offButton.isError && error(offButton).contains("cannot be used now: it is disabled") && shell.historyRecords.size() == records,
+          "a disabled toolbar command reports why too: " + error(offButton));
+
+    // FIX-502: the acceleration model is a group of radio buttons.
+    shell.selectWorkspace(Shell::Workspace::Design);
+    shell.runDesignAction("design.gravity");
+    QTest::qWait(300);
+    const QJsonObject gradientArgs{{"target", "design.accelerationModel_gradient"}, {"action", "select"}};
+    auto radio = [&](const QString &model) { return shell.findChild<QRadioButton *>("accelerationModel_" + model); };
+    const int modelUndo = shell.designUndo.index();
+    auto wrongArgs = gradientArgs;
+    wrongArgs["value"] = "Off";
+    const auto wrongName = call("ui_act", wrongArgs);
+    check(wrongName.isError && error(wrongName).contains("not \"Off\"") && shell.designUndo.index() == modelUndo,
+          "a radio button refuses the name of another choice: " + error(wrongName));
+    if (radio("gradient")) radio("gradient")->setEnabled(false);
+    const auto offRadio = call("ui_act", gradientArgs);
+    if (radio("gradient")) radio("gradient")->setEnabled(true);
+    check(offRadio.isError && error(offRadio).contains("it is disabled") && shell.designUndo.index() == modelUndo,
+          "a disabled radio button is refused: " + error(offRadio));
+    const auto gradient = call("ui_act", gradientArgs);
+    QTest::qWait(150);
+    check(!gradient.isError && gradient.structured.value("value") == "Orbital gravity gradient" && shell.design.acceleration.model == "gradient"
+              && radio("gradient") && radio("gradient")->isChecked() && shell.designUndo.index() == modelUndo + 1,
+          "ui_act selects Orbital gravity gradient as one Design Undo step: " + (gradient.isError ? error(gradient) : gradient.summary));
+    auto againArgs = gradientArgs;
+    againArgs["value"] = "orbital gravity gradient";
+    const auto again = call("ui_act", againArgs);
+    check(!again.isError && shell.designUndo.index() == modelUndo + 1, "selecting the chosen model again changes nothing " + error(again));
+    shell.setProperty("assistConsent", "ask");
 
     QString osDetail;
     const bool untouched = osInput.untouched(&osDetail);

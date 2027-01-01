@@ -42,6 +42,16 @@ bool exposed(QWidget *);
 QRect exposedRect(QWidget *);
 // "Design menu > Fluid setup"; empty when no menu of the menu bar has the action.
 QString menuPathOf(QAction *);
+// FIX-499: the menu bar item of an entry, or null. Menus that fill or enable
+// their items when they open are brought up to date first, as for a user. An
+// item that can be chosen now is preferred.
+QAction *menuAction(QWidget *window, const Entry &);
+// From the menu of the menu bar down to the item itself; empty when no menu of
+// the menu bar has the action.
+QList<QAction *> menuChain(QAction *);
+// The first of the chain that is hidden or disabled: why the item cannot be
+// chosen. Null when it can.
+QAction *menuBlock(QAction *);
 // The workspace, then each dock, tab and dialog the control is in.
 QString whereOf(QWidget *window, QWidget *widget, const QString &workspace);
 

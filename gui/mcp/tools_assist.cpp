@@ -569,7 +569,7 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
     // D-258 Task 21: driving (plan section 4.4).
     ToolSpec act;
     act.name = "ui_act";
-    act.description = "Operate a visible control after the agent pointer moves to it: trigger, set, toggle or select as its "
+    act.description = "Operate a visible control, or a command of the menu bar, after the agent pointer moves to it: trigger, set, toggle or select as its "
                       "catalog act says, go_to_workspace, or dismiss (test mode, real input: Escape to the open popup or modal); "
                       "at Ask pass the approved plan_id. A value that reads back wrong is an error: record it with issue_record.";
     act.inputSchema = objectSchema({{"target", prop("string", "A ui_snapshot id; for go_to_workspace evolve, design or editor")},
@@ -577,7 +577,7 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
                                     {"action", enumProp({"trigger", "set", "toggle", "select", "go_to_workspace", "dismiss"}, {})},
                                     {"input", enumProp({"synthetic", "real"}, "Use Qt input events and hit testing (default synthetic)")},
                                     {"value", QJsonObject{{"description", "set: the new value; toggle: true or false (default: flip); "
-                                                                          "select: an item's text; trigger: an object of the action's inputs"}}},
+                                                                          "select: an item's text (none for a radio button); trigger: an object of the action's inputs"}}},
                                     {"plan_id", prop("string", "The approved plan this step belongs to")}},
                                    {"action"});
     act.outputSchema = objectSchema({{"target", prop("string", {})}, {"action", prop("string", {})},

@@ -73,6 +73,9 @@ cancels. An edited plan returns the user's text: read it and propose again.
 `ui_act` operates a visible control after the agent pointer moves to it:
 `trigger`, `set`, `toggle`, `select`, or `go_to_workspace` (target `evolve`,
 `design` or `editor`). It reads the value back; a wrong read-back is an error.
+A command that only a menu has runs from the menu bar. `select` on a radio
+button needs no `value`; each choice has its own id. A disabled control or
+menu command, or one in a hidden menu, is refused with the reason.
 Prefer `ui_act`, `design_edit` or `action_run` over raw `engine_command` so
 the user sees each step and History records it as an agent step.
 Esc stops a running plan.
