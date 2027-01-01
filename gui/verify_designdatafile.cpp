@@ -27,6 +27,7 @@
 #include <QTextStream>
 #include <QTimer>
 #include <QToolButton>
+#include <QTreeWidget>
 #include <QWindow>
 #include <QtTest/QTest>
 #include <cmath>
@@ -407,6 +408,23 @@ int verifyDesignDatafile(Shell &shell, Engine &engine, const QString &directory)
     check(unlinked == editorOracle.expected && decoded.userText == editorOracle.expected, "Datafile editor Unlink text changes only by removing marker and block lines");
     save("unlinked.fe", unlinked);
     save("unlinked-engine.fe", unlinkedEngine);
+    // FIX-510: a design whose own text is only a read section, opened after a datafile with geometry.
+    for (const QString &name : {QString("corner/corner"), QString("inclined/tilted")}) {
+        shell.designUndo.setClean();   // no question about the unlinked design
+        check(shell.openDesign("fe/cube.fe", &why) && shell.datafileDrawn.summary.contains("8 vertices"), "cube drawn before " + name);
+        QFile practice("gui/tutorials/" + name + ".fe");
+        const QString path = out.filePath(QFileInfo(name).fileName() + ".fe");
+        check(practice.open(QIODevice::ReadOnly) && save(QFileInfo(path).fileName(), practice.readAll()) && shell.openDesign(path, &why), "open " + name + ": " + why);
+        auto cubeShown = [&] {
+            const auto tree = shell.findChild<QTreeWidget *>("designTree")->findItems("8 vertices", Qt::MatchExactly | Qt::MatchRecursive);
+            return shell.datafileDrawn.summary.contains("8 vertices") || !tree.isEmpty();
+        };
+        check(!cubeShown(), name + " does not show the cube when it opens");
+        QTest::qWait(3000);
+        check(!cubeShown(), name + " does not show the cube after its text is generated");
+        log << name << " datafile rows: " << shell.datafileDrawn.summary.join(", ") << '\n';
+        check(Verify::captureWindow(&shell, out, "practice-" + QFileInfo(path).baseName()), "capture " + name);
+    }
     save("engine-stdout.txt", engine.stdoutBytes);
     save("engine-stderr.txt", engine.stderrBytes);
     return passed ? 0 : 1;

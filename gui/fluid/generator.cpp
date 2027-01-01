@@ -671,6 +671,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             if (!f || (s.role == Role::Constraint && !constraintApplies(*f, feature->id)) || f->dims.value("symmetry_plane") == "true"
                 || (feature->kind == FeatureKind::FluidShape && feature->dims.value("host") == f->id))
                 continue;
+            if (isTube(*f))
+                continue;   // FIX-481: decided on the mesh, below
             const QString warning = "the liquid " + feature->name + " does not touch " + f->name + ", so " + f->name + " is not in the generated model";
             if (!out.warnings.contains(warning))
                 out.warnings.append(warning);
@@ -1041,6 +1043,26 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             c.corners[corner].append(plane.authorId);out.model.constraints.append(plane);
         }
     }
+    // FIX-481: a Tube wall that the liquid starts inside but does not touch is a one-sided constraint on the
+    // whole surface. It has no wetting energy: the contact angle acts only on a liquid that starts on the wall.
+    QVector<Id> tubeGuards;
+    for(const auto &wall:solids)if(wall.role==Role::Wall&&!wettedWalls.contains(wall.feature)) {
+        const auto tube=d.feature(wall.feature);
+        if(!tube||!isTube(*tube)||(feature->kind==FeatureKind::FluidShape&&feature->dims.value("host")==tube->id))continue;
+        const auto side=std::find_if(wall.faces.cbegin(),wall.faces.cend(),[&](const Face &f){return f.surface.prism&&f.surface.prism->host==wall.feature;});
+        if(side==wall.faces.cend())continue;
+        QVector<Vec3> seed;for(const auto &vertex:mesh.vertices)seed.append(vertex.p);
+        const bool holds=prismHolds(*side->surface.prism,seed);
+        if(holds) {
+            Authoring::Constraint guard;guard.authorId=Authoring::newAuthorId();int label=0;
+            for(const auto &old:out.model.constraints)label=std::max(label,old.sourceLabel.toInt());
+            guard.sourceLabel=QString::number(label+1);guard.formula=prismFormula(*side->surface.prism,1/out.scales.L0)+"=0";guard.nonnegative=true;
+            tubeGuards.append(guard.authorId);out.model.constraints.append(guard);
+        }
+        const QString warning="the liquid "+feature->name+" does not touch "+tube->name+", so "+
+            (holds?tube->name+" only keeps it inside: no contact angle acts on it":tube->name+" is not in the generated model");
+        if((!nested||holds)&&!out.warnings.contains(warning))out.warnings.append(warning);
+    }
     for(auto &c:contacts)if(!options.closeWettedFaces&&!c.user) {
         const QString suffix=fluidName+"_"+name(c.wall->name)+"_"+QString::number(c.wallFace.index);
         const auto wet = c.wet;
@@ -1124,6 +1146,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             if (!constraint.isEmpty())
                 v.properties.constraints.append(constraint);
         }
+        if(v.properties.boundary.isEmpty())v.properties.constraints+=tubeGuards;
         for(const auto &pin:pins)if(onPin(i,pin)){if(!v.properties.boundary.isEmpty()||v.properties.fixed){out.errors.append("contact vertex on multiple pinned curves");return out;}v.properties.constraints.clear();
             // FIX-488: a pinned line stays in place. Free along the curve, its vertices crowd together and facets collapse.
             v.properties.fixed=true;
@@ -1167,6 +1190,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             out.model.settings.integralOrder2D="20";
         }
         for(const auto &c:contacts){if(options.closeWettedFaces&&t.face==c.face&&!c.user){f.properties.density="-"+tension+"*cos("+c.theta+"*pi/180)";f.properties.quantities.removeAll(tensionUpdate);}else if(!c.guard.isEmpty())f.properties.constraints.append(c.guard);}
+        f.properties.constraints+=tubeGuards;
         for(int j=0;j<3;++j){int a=t.v[j],b=t.v[(j+1)%3];const Key key=qMakePair(qMin(a,b),qMax(a,b));
             if(!edges.contains(key)){Authoring::Edge edge;edge.authorId=Authoring::newAuthorId();edge.sourceLabel=QString::number(out.model.edges.size()+1);
                 for(const auto &c:contacts) {
@@ -1185,6 +1209,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                         edge.properties.constraints.clear();
                     }
                 }
+                if(edge.properties.boundary.isEmpty())edge.properties.constraints+=tubeGuards;
                 for(const auto &pin:pins)if(onPin(a,pin)&&onPin(b,pin)) {
                     Id boundary=pin.boundary;if(!pin.points.isEmpty()){for(int j=0;j<pin.points.size();++j){auto start=pin.points[j],v=pin.points[(j+1)%pin.points.size()]-start;auto pa=mesh.vertices[a].p*(1/out.scales.L0),pb=mesh.vertices[b].p*(1/out.scales.L0);if(norm(cross(pa-start,v))/norm(v)<=tolerance/out.scales.L0&&norm(cross(pb-start,v))/norm(v)<=tolerance/out.scales.L0){boundary=pin.segments[j];break;}}if(boundary.isEmpty())continue;}
                     edge.properties.boundary=boundary;edge.properties.constraints.clear();edge.properties.fixed=true;   // FIX-488: refinement gives this to the new vertices

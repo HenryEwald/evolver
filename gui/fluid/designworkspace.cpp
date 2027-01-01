@@ -488,6 +488,11 @@ void Shell::replaceDesignDocument(const Fluid::FluidDesign &next, const QString 
     designSelection.clear();
     designHidden.clear();
     designMeshPreview = false;
+    // FIX-510: the drawn datafile belongs to the earlier document. An edit keeps it until the new text is
+    // ready, but another document may never replace it, for example when its text cannot be drawn.
+    datafileDrawn = Fluid::DatafileScene();
+    datafileSceneKey.clear();
+    datafileOwnerShown.clear();
     ++designDocument;
     designMergeStop = -1;
     designUndo.clear();

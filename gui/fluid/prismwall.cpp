@@ -183,6 +183,15 @@ double prismValue(const PrismProfile &p,const Vec3 &x){const auto q=local(p,x);c
     case PrismProfile::Shape::Sectors:return sectorValue(p,q);
     }return NAN;
 }
+bool prismHolds(const PrismProfile &p,const QVector<Vec3> &points){
+    if(points.isEmpty())return false;
+    double low=INFINITY,high=-INFINITY;
+    for(const auto &x:points){
+        if(!(prismValue(p,x)>=-1e-9*p.inradius))return false;
+        const double w=dot(x-p.c,p.a);low=std::min(low,w);high=std::max(high,w);
+    }
+    return p.infinite||(high>p.w0&&low<p.w1);
+}
 Vec3 prismNormal(const PrismProfile &p,const Vec3 &x){auto q=local(p,x);double P=q.x(),Q=q.y();
     if(p.shape==PrismProfile::Shape::Sectors){const auto n=sectorNormal(p,q);return p.eu*n.x()+p.ev*n.y();}
     if(p.shape==PrismProfile::Shape::Slot)P=clampTo(P,p.halfLength);

@@ -477,6 +477,7 @@ QVector<QPair<Id,Id>> fluidShapeOverlaps(const FluidDesign &d,QStringList *error
     for(auto a=probes.cbegin();a!=probes.cend();++a)for(auto b=std::next(a);b!=probes.cend();++b){QMap<Id,SeedProbe> pair;pair.insert(a.key(),*a);pair.insert(b.key(),*b);
         if(overlappingSeeds(d,pair))result<< (age[a.key()]<age[b.key()]?qMakePair(a.key(),b.key()):qMakePair(b.key(),a.key()));}return result;
 }
+bool isTube(const Feature &f){return f.kind==FeatureKind::Extrude&&f.role==Role::Wall&&f.dims.value("tube")=="inside";}
 std::optional<PrismProfile> fluidShapeHost(const FluidDesign &d,const Feature &f,QString *why){
     const auto host=d.feature(f.dims.value("host"));
     if(!host||host->suppressed||host->kind!=FeatureKind::Extrude||host->role!=Role::Wall||host->dims.value("tube")!="inside"){

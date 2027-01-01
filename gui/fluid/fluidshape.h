@@ -9,6 +9,7 @@ struct ShapeMesh {
     double seedVolume = 0;
     QStringList errors, warnings;
 };
+bool isTube(const Feature &); // an extruded wall with the Tube option: liquid inside
 std::optional<PrismProfile> fluidShapeHost(const FluidDesign &, const Feature &, QString *why);
 std::optional<Solid> fluidShapeSolid(const FluidDesign &, const Feature &, const Evaluator &, QStringList *errors);
 ShapeMesh fluidShapeMesh(const FluidDesign &, const Feature &, const Evaluator &, double h);

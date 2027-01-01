@@ -56,6 +56,27 @@ UNIT_SUITE(designchecks){
     if(elapsed>=20)QTextStream(stdout)<<"WARNING designchecks:50features took "<<elapsed<<"ms (20ms advisory budget)\n";
     u.check(true,QString("50feature timing %1ms (warn only)").arg(elapsed));
 }
+// FIX-481: a Tube wall clears guard_missing only when the generated model holds it.
+UNIT_SUITE(tubeGuard){
+    auto inside=capped();inside.features[1].dims["radius"]="0.7";inside.features[1].origin={"0.2","0","10"};
+    u.check(codes(inside).contains("guard_missing"),"a drop near an exact wall is reported");
+    std::optional<FluidDesign> tube;for(const auto &c:designChecks(inside))if(c.code=="guard_missing"){u.check(c.fix=="make_tube","the fix is offered inside");tube=applyCheckFix(inside,c);}
+    u.check(tube&&!codes(*tube).contains("guard_missing"),"Make it a Tube wall clears the check");if(!tube)return;
+    const auto study=generate(*tube);u.check(study.errors.isEmpty(),"the tube design generates: "+study.errors.join("; "));
+    Id id;for(const auto &c:study.model.constraints)if(c.nonnegative&&!c.global)id=c.authorId;
+    u.check(study.model.constraints.size()==1&&!id.isEmpty(),"one one-sided constraint");
+    auto all=[&](const auto &elements){return !elements.isEmpty()&&std::all_of(elements.cbegin(),elements.cend(),[&](const auto &e){return e.properties.constraints==QVector<Id>{id};});};
+    u.check(all(study.model.vertices)&&all(study.model.edges)&&all(study.model.facets),"every vertex, edge and facet is on it");
+    u.check(study.warnings.join(" ").contains("only keeps it inside"),"the missing contact angle is explained: "+study.warnings.join("; "));
+    const auto text=emitDatafile(study);u.check(text.contains("constraint 1 nonnegative")||text.toLower().contains("nonnegative"),"the datafile declares it");
+    auto two=*tube;auto other=two.features[1];other.id=Authoring::newAuthorId();other.name="Second";other.origin.z="15";two.features<<other;
+    const auto pair=generate(two);u.check(pair.errors.isEmpty()&&pair.model.constraints.size()==1&&std::all_of(pair.model.vertices.cbegin(),pair.model.vertices.cend(),[](const Authoring::Vertex &v){return v.properties.constraints.size()==1;}),"two drops share it: "+pair.errors.join("; "));
+    for(const QString x:{"1.2","1"}){auto d=capped();d.features[1].origin.x=x;
+        for(const auto &c:designChecks(d))if(c.code=="guard_missing")u.check(c.fix.isEmpty(),"no Tube wall is offered at x="+x);
+        d.features[0].dims["tube"]="inside";u.check(codes(d).contains("guard_missing"),"the check stays for a Tube wall at x="+x);
+        const auto g=generate(d);u.check(g.model.constraints.isEmpty()&&g.warnings.join(" ").contains("is not in the generated model"),"the generator leaves the wall out at x="+x);}
+    auto d=*tube;d.features[1].origin.z="40";u.check(!codes(d).contains("guard_missing")&&generate(d).model.constraints.isEmpty(),"a drop beyond the end of the tube is not held");
+}
 UNIT_SUITE(prismCurvatureValues){
     auto d=channel();auto host=fluidShapeHost(d,d.features[1],nullptr);u.check(bool(host),"circle profile exists");if(!host)return;u.near(prismCurvature(*host,0.37),1,1e-12,"circle inverse radius");
     d=channel(true);host=fluidShapeHost(d,d.features[1],nullptr);u.check(bool(host),"ellipse profile exists");if(!host)return;u.near(prismCurvature(*host,0),2,1e-12,"ellipse end curvature");u.near(prismCurvature(*host,0.25),0.25,1e-12,"ellipse side curvature");

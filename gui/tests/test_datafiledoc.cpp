@@ -152,3 +152,25 @@ UNIT_SUITE(datafileDoc)
     const int designMarker = withDesign.indexOf("/* evolver-design 1");
     u.check(!sameGeneratedBlocks(withDesign, QByteArray(withDesign).insert(designMarker, "x")), "text typed before the design block opener changes the blocks");
 }
+
+// FIX-507: the refusal and the renaming use one list, nameCollisions().
+UNIT_SUITE(datafileNames)
+{
+    const QByteArray made = "PARAMETER theta = 60\nvertices\nread\n// ang of the wall\nprocedure fluid_report () {\n local ang, mean;\n"
+                            " ang := 1; mean := 2;\n printf \"ang %g\\n\", ang;\n}\n";
+    QStringList problems;
+    const QByteArray mine = "read\nprocedure tilt () {\n  local ang;\n  ang := 3;\n  print ang;\n}\n";
+    const auto file = writeDesignFile(mine, made, nullptr, &problems);
+    u.check(problems.isEmpty(), "a name local to the generated procedures is no problem: " + problems.join("; "));
+    u.check(file.contains("local ang_d, mean;") && file.contains(" ang_d := 1;") && file.contains("\\n\", ang_d;"), "the generated text uses the new name");
+    u.check(file.contains("printf \"ang %g") && file.contains("// ang of the wall"), "printed text and comments stay");
+    u.check(readDesignFile(file).userText == mine, "the user's text stays");
+    u.check(renameNotes(made, mine).join(' ').contains("ang_d"), "a note names the new name");
+    u.check(nameCollisions(made, "read\nprocedure p () {\n local ang;\n if 1 then { ang := 2; }\n}\n").isEmpty(), "a user's local hides the generated name");
+    for (const QByteArray &own : {QByteArray("PARAMETER Theta = 5\n"), QByteArray("read\ntheta := 5\n"), QByteArray("read\nprocedure fluid_report () { print 1; }\n")}) {
+        problems.clear();
+        writeDesignFile(own, made, nullptr, &problems);
+        u.check(problems.size() == 1 && problems[0].contains("Use another name in your own text") && renameNotes(made, own).isEmpty(),
+                "a name of the model is refused, with the word to change: " + problems.join("; "));
+    }
+}

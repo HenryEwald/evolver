@@ -27,6 +27,9 @@ enum PatchKind { PatchFlat = 0, PatchCap = 1, PatchEnd = 2, PatchSide = 3 };
 std::optional<PrismProfile> prismProfile(const Profile &, const PlaneFrame &, double unitLength, QStringList *errors);
 PrismProfile scaledPrism(const PrismProfile &, double scale);
 double prismValue(const PrismProfile &, const Vec3 &x);
+// Every point is inside the lateral wall, and a finite wall is beside some of them. The generator gives the
+// wall to a liquid that does not touch it on this condition, and Checks reports the wall otherwise.
+bool prismHolds(const PrismProfile &, const QVector<Vec3> &points);
 Vec3 prismNormal(const PrismProfile &, const Vec3 &x);
 QString prismFormula(const PrismProfile &, double scale);
 std::array<QString,3> prismNormalText(const PrismProfile &, double scale);

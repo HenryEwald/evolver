@@ -1360,6 +1360,10 @@ bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
                     // otherwise show only after an explicit Generate.
                     if(const auto *generated=generatedCache.find(QString::fromUtf8(hash));generated&&!generated->warnings.isEmpty())
                         studyStatus+="\n"+generated->warnings.join("\n");
+                    if(const auto *generated=generatedCache.find(QString::fromUtf8(hash))) {
+                        const auto notes=Fluid::renameNotes(generated->text,design.userText);
+                        if(!notes.isEmpty())studyStatus+="\n"+notes.join("\n");
+                    }
                     if(handoffId)
                         handoff.loadSent(handoffId,QCryptographicHash::hash(source,QCryptographicHash::Sha256).toHex(),modelLoadRecord);
                 } else {
@@ -1441,7 +1445,9 @@ Fluid::LifecycleFacts Shell::designFacts() const
                            !engine->ready && engine->inputContext().isEmpty()));
     facts.reportCurrent = fluidResults && fluidResultsSource && fluidResultsSource->designHash == design.sha256Hex();
     facts.engineReady = engine && engine->ready && !engine->busy() && engine->inputContext().isEmpty();
-    facts.sweepConfigured = generatedStudy && !design.sweep.body.isEmpty() && generatedStudy->program.variableNamed("fluid_sweep");
+    // The sweep is part of the design; the study adds only whether its procedure could be generated.
+    const bool studied = generatedStudy && generatedStudy->errors.isEmpty() && generatedDesignHash == design.sha256Hex();
+    facts.sweepConfigured = !design.sweep.body.isEmpty() && (!studied || generatedStudy->program.variableNamed("fluid_sweep"));
     for (const auto &feature : design.features)
         facts.movableWalls |= !feature.variableOffset.isEmpty();
     return facts;
@@ -1476,6 +1482,8 @@ void Shell::refreshDesignGhosts()
     if(!generatedStudy||generatedDesignHash!=loadedDesignHash) {
         if(!engine->ready||engine->busy()){ghostGeneratePending=true;viewport->setGhostScene({});return;}
         if(!Fluid::prepareStudy(design,generatedStudy,generatedDesignHash)) return;
+        // FIX-503: Run sweep and the Results buttons need the study. After Apply without Generate it exists only now.
+        refreshDesignPanels();
         refreshFluidResultsButtons();
     }
     ghostGeneratePending=false;

@@ -1571,7 +1571,11 @@ select its feature. A row may carry one Fix (for example <i>Change shape to
 Plug</i> for <code>seed_too_big</code>, <i>Move anchor onto the wall</i> for
 <code>seed_outside</code>, <i>Use a finer mesh</i> for
 <code>mesh_coarse</code>); a Fix is one Undo entry. Errors block Generate, and
-its tooltip names the first one. Warnings join the study warnings. Checks are
+its tooltip names the first one. <i>Make it a Tube wall</i>, for
+<code>guard_missing</code>, puts the wall into the model as a one-sided
+constraint on a liquid that starts inside it. The contact angle acts only if the
+liquid starts on the wall. A liquid that starts across the wall or just outside it
+is not held, so the warning stays. Warnings join the study warnings. Checks are
 advisory geometry: the engine decides energies and stability. Contact angles of
 90&deg; or more on a Tube wall are reported as unvalidated
 (<code>theta_unvalidated</code>).</p>

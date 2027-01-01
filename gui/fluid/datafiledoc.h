@@ -23,6 +23,15 @@ struct IdOffsets {
 IdOffsets offsetsFor(const QByteArray &userText);
 QByteArray offsetIds(const QByteArray &generatedText, const IdOffsets &);
 // Task 25:
+// The names that both texts declare, and the names that the generated text gets instead. A name that is local
+// to the generated procedures is not used outside them, so the renamed text works. Any other one is a problem:
+// the program reads the model by that name, and the user's own text may mean the generated object.
+struct NameCollision {
+    QString name, renamed;
+    bool local = false;
+};
+QVector<NameCollision> nameCollisions(const QByteArray &generatedText, const QByteArray &userText);
+QStringList renameNotes(const QByteArray &generatedText, const QByteArray &userText);
 QByteArray renameCollisions(const QByteArray &generatedText, const QByteArray &userText, QStringList *problems);
 QByteArray designBlock(const FluidDesign &);
 struct DesignFile {
