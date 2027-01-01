@@ -63,7 +63,8 @@ if ($Level -eq 'quick') {
     }
     $withObjects = 'dump','power','inverse','constant','attribute','elliptic','formula','gap'
     $plain = 'settings','expression','iterate','orientation','simplex','content','curvature','spring',
-        'arc','element','corner','edge-delete','long-line','meshcache','solve'
+        'arc','element','corner','edge-delete','long-line','meshcache','solve',
+        'crash','input','integrand','method','metric','pop','symmetry','wulff'
     $known = @($withObjects + $plain | ForEach-Object {"$_-check.py"}) + 'thread-error-check.py','hess-reuse-check.py','hessian-check.py'
     # A check added to AGENTS.md must be added here too. hessian-check.py needs the engine before the change; run it by hand.
     $named = [regex]::Matches((Get-Content -Raw -LiteralPath (Join-Path $root 'AGENTS.md')),
