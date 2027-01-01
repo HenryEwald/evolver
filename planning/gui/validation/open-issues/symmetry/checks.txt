@@ -45,3 +45,8 @@ Checked by reading: every pullback function against the rules in src/extern.h. s
 Digits and speed against a build of the parent f680eec1 (tetrahedron across a wrap, r 2, g 5, hessian, 17 digits): the same for rotate, flip_rotate,
   xyz, cubocta, cubelat, central_symmetry, screw_symmetry and torus. One and four threads give the same digits in all ten groups.
   r 6, g 30 and three Hessians: rotate 0.62 s before, 0.61 s after; torus 0.62 s before, 0.58 s after.
+
+## FIX-733 (5b2a12ea)
+
+- Bisected (Linux builds) to 44fcd673, the one residual scale of FIX-518. The test, not the engine, was wrong: `m 0; g 8` now stops with a volume error of 5e-7, which the measured step also removes and the estimate does not contain.
+- With `target_tolerance := 1e-10`, change/estimate of the one-sided model is 0.9999998. `scripts/crash-check.py` has that tolerance and no FAIL line.

@@ -44,3 +44,9 @@ The estimate method_instances_predicted counts forward declarations and can grow
 
 Other checks on the new build: crash 5 pass, method 7 models 0 fail, expression 4664, iterate 46, smoke and test_real_engine, all without failures.
 GUI routes: numeric-settings 216/216, second-order 344/344.
+
+## FIX-703, FIX-706 (40f2e26e)
+
+- read_method_instance() keeps up to MNAMESIZE characters; 128 give ERROR 2856, 127 load, dump whole and reload.
+- list_quantity() writes a lagrange_multiplier that is not 0 for energy and info_only quantities too.
+- Check: `scripts/dump-check.py` (128 refused; model with a name of 127 characters and multipliers 0.5 and 0.25); 85 checks, 0 failed.

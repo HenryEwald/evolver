@@ -9259,7 +9259,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none needed so far
 - Session: Claude Code, 2026-12-31 (open issues relay, task 4)
 - Triage: read from the code, not run
-- Status: Reported
+- Status: Verified | (40f2e26e, [checks](validation/open-issues/residuals/checks.txt))
 
 ### FIX-702: the first read of an attribute function gives the old value
 
@@ -9291,7 +9291,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: names of at most 39 characters
 - Session: Claude Code, 2026-12-31 (open issues relay, task 5)
 - Triage: reproduced on the baseline
-- Status: Reported
+- Status: Verified | (40f2e26e, [checks](validation/open-issues/dump/checks.txt))
 
 ### FIX-704: edge_k_vector_integral in the linear film model reads quadrature points of a facet
 
@@ -9339,7 +9339,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none needed for the evolution of the surface
 - Session: Claude Code, 2026-12-31 (open issues relay, task 5)
 - Triage: reproduced on the new build
-- Status: Reported
+- Status: Verified | (40f2e26e, [checks](validation/open-issues/dump/checks.txt))
 
 ### FIX-707: a `FLOAT128` build crashes on a parameter file line without a value
 
@@ -9483,7 +9483,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: declare a second instance of the same method for the plain quantity.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 13)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (40f2e26e, [checks](validation/open-issues/residuals/checks.txt))
 
 ### FIX-716: `knot_thickness_p2` has a wrong force and another value in the force pass
 
@@ -9595,7 +9595,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: use `g` in place of Newton steps, or `method` in place of `function`.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 20)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (40f2e26e, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-723: `uniform_knot_energy` is 0 after `convert_to_quantities`
 
@@ -9707,7 +9707,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Do not convert such a surface.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 27)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (40f2e26e, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-730: A dump names the wrong Wulff file if the name has 60 characters or more
 
@@ -9771,7 +9771,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: None for the check. Use `approx_curv off` with one-sided constraints.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 29)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (5b2a12ea, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-734: `sq_torsion` is wrong for an edge that crosses a wrap
 
