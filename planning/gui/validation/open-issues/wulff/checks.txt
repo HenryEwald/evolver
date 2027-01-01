@@ -1,0 +1,28 @@
+Group 17, first part. Task 27: FIX-569, 570, 574 and 575 (lens and Wulff energies). Engine sources at fac47918, 2026-12-31.
+scripts/wulff-check.py: 233 cases (surfaces with WULFF, the same converted, and the named method). New: 0 fail. Baseline: 179 fail.
+scripts/method-check.py --only 17: 22 models (lens and hemisphere, tensions 1 and 3, facets up, down and near the plane; forces against differences and an
+  80-digit reference, modulus, conversion, symmetry, reload, threads). New: 0 fail.
+
+FIX-569: which value is meant. doc/datafile.htm: "two unit spherical caps of thickness 1/2 glued together on a horizontal plane", and doc/energies.htm:
+  the energy is the largest dot product of the normal with the Wulff vectors. Caps of thickness 1/2 of unit spheres have their centers at z = -1/2
+  and z = +1/2 and a rim of radius sqrt(3)/2, so the Wulff vector is n - (0,0,1/2) above and n + (0,0,1/2) below. The baseline used the
+  first for both: points down to z = -3/2, outside the lens, and a jump at the rim. So 1/4 is right for both unit right triangles.
+  Exact energy of a unit cap of thickness 1/2 under the lens: area pi minus half of its projection 3 pi/4 = 5 pi/8 = 1.963495. Upper and lower
+  cap, each with normals out and in, meshes of 96, 384 and 1536 facets: errors fall by 4 per step, extrapolated value right to 1e-6.
+  Both caps together give 5 pi/4, three times the volume 5 pi/12 of the lens, as it must be for a Wulff shape.
+  Baseline, 96 facets with normals down: 4.2428 instead of 1.9134.
+  Hemisphere (not changed): 2 pi with normals up, pi^2/2 with normals down.
+FIX-570: collinear and coincident vertices, lens and hemisphere: energy, area and forces 0. Baseline: NaN with the lens.
+  Right triangles with legs 2^-300: energy legs^2/4, baseline NaN.
+FIX-574: decided to refuse, as the manual allows only the linear model and the named method has this error already. M 2, quadratic, lagrange 1 and
+  lagrange 3: ERROR 2859, and the surface stays as it was (energy, 3 vertices, refining works). Datafiles with quadratic before or after WULFF:
+  ERROR 2859. WULFF before STRING or SIMPLEX_REPRESENTATION: ERROR 1385.
+FIX-575: unit right triangle: total_area 1/2, energy 1/4. Curved films with tensions 1 and 3, and with edge tension 2: total_area equals the sum of the
+  facet areas and the Euclidean area; the energy is that of the shape plus the edge lengths times 2.
+
+Other checks on the new build: smoke, threaded-hessian, determinism (1, 2, 3, 4, 8 threads), test_real_engine, unit suite manualindex:
+pass. method-check, all groups: 950 models, 0 fail. hessian-check against the baseline 104 cases, 0 differ. metric 89, settings 418, dump 66, solve,
+simplex 197, meshcache 24, hess-reuse 51, content 591, curvature 159, arc 321, iterate 52, orientation 75: 0 fail.
+fe/crystal.fe (octa.wlf), g 3, r, g 3: the same energies as the build of 1d81241e (task 17); area is now geometric (5.24 instead of 4.22 after one step).
+GUI routes (GUI not rebuilt, new engine): quantity-tools 161/161, second-order 344/344, ide-port-legacy-energies 54/54.
+Found and recorded: FIX-729 (converted films lose the energy of edge tensions), on both builds.

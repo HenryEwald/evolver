@@ -8036,8 +8036,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/datafile.htm:998-1004, doc/energies.htm:185-193, src/wulff.c:171-196,242-245, src/filml.c:95-101
 - Workaround: Use an explicit symmetric set of support vectors for a polyhedral approximation.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The lower cap now has its sphere center at +1/2, as the upper one has at -1/2. This is the documented shape ("two unit spherical caps of thickness 1/2 glued together"): both have thickness 1/2 at the pole and height 0 at the rim. Files that use `lens` with downward normals get a lower energy than before.
+- Status: Verified | (fac47918, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-570: A collapsed facet produces a nonfinite `lens` energy
 
@@ -8052,8 +8053,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/energies.htm:185-193, src/wulff.c:145-162,178-195,241-245,267-278, src/filml.c:95-101,214-235
 - Workaround: Remove zero-area facets before evaluating the lens.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: A zero normal gets the Wulff vector 0, so energy and force are 0. The normal is scaled first, so very small facets, whose squared normal is below the range of numbers, have the right energy, too.
+- Status: Verified | (fac47918, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-571: Loading a shorter Wulff file can retain support vectors from the preceding model
 
@@ -8116,8 +8118,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/command.yac:584, src/evalmore.c:4435-4440, src/model.c:692-731,809-820, src/filml.c:95-101, src/filmq.c:167-181,192-212, src/wulff.c:208-221
 - Workaround: Keep the crystalline film linear and use mesh refinement.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: Refused, as the named method does: ERROR 2859 before the mesh changes, for the quadratic and every Lagrange model, also in datafiles. `WULFF` followed by `STRING` or `SIMPLEX_REPRESENTATION` gives ERROR 1385.
+- Status: Verified | (fac47918, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-575: Classic Wulff films report crystalline energy as geometric `total_area`
 
@@ -8132,8 +8135,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/syntax.htm:1480-1487, doc/energies.htm:185-195, src/filml.c:84-113, src/evalmore.c:5450-5452
 - Workaround: Sum geometric facet areas separately in classic linear mode.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: `total_area` adds the geometric area before the shape replaces the energy. An edge with a tension in such a film used the shape for its energy and the length for its force; both use the length now.
+- Status: Verified | (fac47918, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-576: Converted metric and Wulff models can report zero total measure with positive energy
 
@@ -9658,5 +9662,21 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/klein.c, `klein_area()` and `klein_area_method()` take pi minus three angles from the hyperbolic cosines of the sides, so the error is about 1e-16/s^2 per angle; the gradients use the same angles. A formula for tan(area/2) from the vertices has no such loss. [checks](validation/open-issues/metrics/checks.txt)
 - Workaround: keep the sides of facets above about 1e-2.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 25)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-729: `convert_to_quantities` drops the energy of film edges with a tension
+
+- Date: 2026-12-31
+- Build: fac47918, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: A unit right triangle in the soapfilm model with `tension 2` on an edge of length 1; `print total_energy` before and after `convert_to_quantities`.
+- Observed: 2.5 before and 0.5 after, on both builds. `default_length` is then an info quantity.
+- Expected: 2.5 both times.
+- Evidence: src/lexinit2.c, `convert_to_quantities()` makes `default_length` an energy only for strings. [checks](validation/open-issues/wulff/checks.txt)
+- Workaround: Do not convert such a surface.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 27)
 - Triage: reproduced on both builds
 - Status: Reported
