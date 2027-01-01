@@ -2342,7 +2342,8 @@ Emission ModelDocument::emitCanonical() const
         attributeNames.insert(attribute.authorId,attribute.name);
         appendParts(result,attribute.authorId,"declaration",{{"define ",{}},{attribute.element,"element"},
             {" attribute ",{}},{attribute.name,"name"},{" ",{}},{attribute.type,"type"},
-            {attributeSizesText(attribute.sizes),"sizes"},{"  // @author "+attribute.authorId,{}}});
+            {attributeSizesText(attribute.sizes),"sizes"},
+            {attribute.function.isEmpty()?QString():" "+attribute.function,"function"},{"  // @author "+attribute.authorId,{}}});
     }
     if(!attributes.isEmpty()) result.source.append('\n');
 
@@ -2883,8 +2884,10 @@ QJsonObject ModelDocument::toJson() const
         for(const auto &item: attributes) {
             QJsonArray sizes;
             for(const int size: item.sizes) sizes.append(size);
-            attributeArray.append(QJsonObject{{"author_id",item.authorId},{"element",item.element},
-                                              {"name",item.name},{"type",item.type},{"sizes",sizes}});
+            QJsonObject declaration{{"author_id",item.authorId},{"element",item.element},
+                                    {"name",item.name},{"type",item.type},{"sizes",sizes}};
+            if(!item.function.isEmpty()) declaration.insert("function",item.function);
+            attributeArray.append(declaration);
         }
         declarationObject.insert("attributes",attributeArray);
     }
@@ -3197,6 +3200,7 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
         attribute.element=item.value("element").toString();
         attribute.name=item.value("name").toString();
         attribute.type=item.value("type").toString();
+        attribute.function=item.value("function").toString();
         for(const auto &size: item.value("sizes").toArray()) attribute.sizes.append(size.toInt());
         document.attributes.append(attribute);
     }

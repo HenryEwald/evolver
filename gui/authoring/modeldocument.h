@@ -168,6 +168,7 @@ struct ExtraAttribute {
     QString name;
     QString type="real";
     QVector<int> sizes;
+    QString function; // optional function clause, including its command block
     int count() const {   // values per element
         int n=1;
         for(const int size: sizes) n*=qMax(0,size);
@@ -175,7 +176,7 @@ struct ExtraAttribute {
     }
     bool operator==(const ExtraAttribute &other) const {
         return authorId==other.authorId && element==other.element && name==other.name &&
-               type==other.type && sizes==other.sizes;
+               type==other.type && sizes==other.sizes && function==other.function;
     }
 };
 

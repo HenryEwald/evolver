@@ -2429,7 +2429,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             // declaration (src/lexinit.c DEFINE_): any section spelling of
             // the element type, the name as written, the datatype in any case
             // and one `[n]` per dimension (spaces allowed, measured).  The
-            // author document does not hold the `function` form (FIX-747).
+            // engine evaluates the optional function block (FIX-747).
             if(first=="define" && fields.size()>=5 && canonicalKeyword(fields[2].first)=="attribute") {
                 static const QHash<QByteArray,QString> elementWords={{"vertices","vertex"},{"edges","edge"},
                     {"faces","facet"},{"bodies","body"},{"facet_edges","facetedge"}};
@@ -2442,16 +2442,32 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 if(!element.isEmpty() && match.hasMatch()) {
                     const auto name=QString::fromUtf8(fields[3].first);
                     const auto tail=match.captured(3).trimmed();
-                    if(tail.section(QRegularExpression("\\s"),0,0).toLower()=="function") {
-                        issue(result,file,"attribute_function","Extra attribute "+name+" is a function attribute: "
-                              "the engine reads it, but the model editor cannot hold it; edit the datafile "
-                              "text and run that",
-                              fields[4].second.first);
-                        continue;
+                    int last=lineIndex;
+                    QString function;
+                    // Match one command block, ignoring braces in strings and comments.
+                    // Preserve its bytes and the closing line's @author annotation.
+                    static const QRegularExpression start(R"(^function\b)",QRegularExpression::CaseInsensitiveOption);
+                    if(start.match(tail).hasMatch()) {
+                        const auto begin=typeBegin+rest.left(match.capturedStart(3)).toUtf8().size();
+                        int depth=0;
+                        for(int k=tokenAtOrAfter(file.tokens,begin)+1;k<file.tokens.size();++k) {
+                            const auto &token=file.tokens[k];
+                            if(token.kind==SourceToken::Whitespace || token.kind==SourceToken::Comment) continue;
+                            const char ch=file.bytes[token.byteBegin];
+                            if(ch=='{') ++depth;
+                            else if(!depth) break;
+                            else if(ch=='}' && --depth==0) {
+                                while(last+1<sourceLines.size() && sourceLines[last].contentEnd<token.byteEnd) ++last;
+                                if(codeEnd(sourceLines[last])==token.byteEnd)
+                                    function=QString::fromUtf8(file.bytes.mid(begin,token.byteEnd-begin));
+                                break;
+                            }
+                        }
                     }
-                    if(tail.isEmpty()) {
+                    if(tail.isEmpty() || !function.isEmpty()) {
                         ExtraAttribute item;
-                        item.authorId=idFor(line,"attribute",name);
+                        item.function=function;
+                        item.authorId=idFor(sourceLines[last],"attribute",name);
                         item.element=element; item.name=name; item.type=match.captured(1).toLower();
                         bool sizesOk=true;
                         int entries=1;
@@ -2483,7 +2499,8 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                         result.document.attributes.append(item);
                         attributeIndex.insert(name.toLower(),result.document.attributes.size()-1);
                         extraAttributeNames.insert(fields[3].first.toLower());
-                        addLink(result,file,item.authorId,line.begin,line.contentEnd,QStringLiteral("primary"));
+                        lineIndex=last;
+                        addLink(result,file,item.authorId,line.begin,sourceLines[last].contentEnd,QStringLiteral("primary"));
                         addLink(result,file,item.authorId,fields[1].second.first,fields[1].second.second,"element");
                         addLink(result,file,item.authorId,fields[3].second.first,fields[3].second.second,"name");
                         continue;

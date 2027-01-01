@@ -16,10 +16,10 @@ release-audit gates are tracked in [STATUS.md](STATUS.md).
 
 | Class | Rows | Share of denominator |
 | --- | --- | --- |
-| implemented | 219 | 100.0% |
+| implemented | 220 | 100.0% |
 | partial | 0 | 0.0% |
 | not started | 0 | 0.0% |
-| **denominator** | **219** | 100% |
+| **denominator** | **220** | 100% |
 | reviewed exclusions (not counted) | 3 | - |
 | language constructs counted in the authoring inventory (not counted here) | 2 | - |
 
@@ -27,7 +27,7 @@ release-audit gates are tracked in [STATUS.md](STATUS.md).
 
 | Category | Implemented | Partial | Not started | Excluded |
 | --- | --- | --- | --- | --- |
-| analysis | 44 | 0 | 0 | 0 |
+| analysis | 45 | 0 | 0 | 0 |
 | automation | 2 | 0 | 0 | 0 |
 | design | 14 | 0 | 0 | 0 |
 | diagnostics | 2 | 0 | 0 | 0 |
