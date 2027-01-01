@@ -386,6 +386,12 @@ void DatafilePanel::addPiece()
     }
 }
 
+void DatafilePanel::finishFilling()
+{
+    while (filling())
+        addPiece();
+}
+
 bool DatafilePanel::filling() const
 {
     return fill->isActive();
@@ -476,6 +482,8 @@ bool DatafilePanel::eventFilter(QObject *watched, QEvent *event)
     }
     if (event->type() != QEvent::KeyPress)
         return QWidget::eventFilter(watched, event);
+    // Typing starts on the whole text, and no key is lost.
+    finishFilling();
     const auto key = static_cast<QKeyEvent *>(event);
     // Undo and Redo reach Design Undo, after any typing burst is applied.
     if (key->matches(QKeySequence::Undo) || key->matches(QKeySequence::Redo)) {

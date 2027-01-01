@@ -18,6 +18,7 @@ public:
     QByteArray text() const;
     void setDiagnostics(const QList<Authoring::SourceDiagnostic> &);
     void highlightLines(int first, int last);                   // 0-based, inclusive
+    void finishFilling();                                       // puts the rest of a long text in at once
     void flushPendingEdit();                                    // applies a typing burst still in its pause
     std::function<void(const QByteArray &userText)> userTextEdited;
     std::function<void(int line)> caretLine;
