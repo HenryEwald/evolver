@@ -6489,7 +6489,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-28 (Learn Task 12)
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Recorded: Class "product"; Origin "D-275 Task 14"
-- Status: open
+- Resolution: Theme::apply() renews every registered icon; other lists with the same fault are in the checks.
+- Status: Verified | (590875ed, [checks](validation/open-issues/panels/checks.txt))
 
 ### FIX-506: recalc leaves an info_only quantity at its old value in the published state
 
@@ -6968,7 +6969,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 30)
 - Triage: not examined; the Perturb tab holds four buttons in one row, which may set the width of all tabs.
 - Recorded: Class "product"; Origin "Stability panel"
-- Status: open
+- Resolution: rows wrap and the dock keeps the width of its page; Convergence had the same fault.
+- Status: Verified | (590875ed, [checks](validation/open-issues/panels/checks.txt))
 
 ### FIX-483: Mode colours stay on the film after Perturb puts it back
 
@@ -9067,7 +9069,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none.
 - Session: Claude Code, 2026-12-30 (Learn Task 70)
 - Triage: reproduced three times on the Learn build and once on the older one. Cause not examined; at this scale the ribbon may fold the group.
-- Status: Reproduced
+- Resolution: test fault: the ribbon is compact at this scale and the command is in the CONSTRAINTS menu, which now shows its guidance.
+- Status: Verified | (590875ed, [checks](validation/open-issues/panels/checks.txt))
 
 ### FIX-631: channel-physics: circle-20-add1 reaches its step limit before it converges
 
