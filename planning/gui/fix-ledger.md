@@ -9691,7 +9691,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: keep the sides of facets above about 1e-2.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 25)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (f228a11a, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-729: `convert_to_quantities` drops the energy of film edges with a tension
 

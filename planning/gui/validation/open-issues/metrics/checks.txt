@@ -46,3 +46,7 @@ Other checks on the new build: smoke, threaded-hessian, determinism (1, 2, 3, 4,
 baseline 104 cases, 0 differ. settings 418, dump 66, solve, simplex 197, meshcache 24, hess-reuse 51, content 591, curvature 159, arc 321,
 iterate 52: 0 fail.
 GUI routes (GUI not rebuilt, new engine): ide-port-metric-view 39/39, flow-models 269/269, second-order 344/344.
+
+FIX-728 (f228a11a): klein_area_all() (src/klein.c) takes tan(area/2) from the vertices, for value and gradient.
+method-check.py --only 16: 181 models, 0 fail; the klein-area models compare area and force with exact values for
+sides 0.3 to 1e-5 at three places, a large facet, and facets in space dimensions 3 and 4.
