@@ -955,12 +955,12 @@ and Detach. Solver settings follow. Stop is enabled while a command runs.
 Changing the displayed stage sends no engine command and creates no Undo entry.</p>
 <p>Matching provenance enables translucent wall ghosts in Explore / Evolve.
 Ghosts cannot be selected. Loading another model clears them. Pinned rings use
-sliding circle boundaries; the missing disks' volume and gravity are retained
+circle boundaries with fixed vertices and edges; the missing disks' volume and gravity are retained
 as constants. Spherical cap support_radius declares a curved base. Cylinder
 inner_radius and top_shift_x/y declare annular or skewed initial geometry.
 Liquid target_volume uses cubed design length units.</p>
 <p>Pinned straight curves accept a declared convex closed line loop in a sketch.
-Corners stay fixed and interior vertices slide along the lines. The omitted
+Their vertices and edges are fixed. The omitted
 polygon contributes exact volume and gravity constants. The constrained sketch
 solver and interactive sketch editor arrive in the Sketch phase.</p>
 <h2 id="section-plane">Section plane</h2>

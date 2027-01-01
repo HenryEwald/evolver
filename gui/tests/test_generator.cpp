@@ -476,6 +476,12 @@ UNIT_SUITE(fluidCurvedGenerator) {
     auto corner=sessileDesign();corner.features[0].dims["width"]="1";
     u.check(generate(corner).errors.join(" ").contains("contact line on Plate meets the corner with Plate"),"contact reaching another face of the same wall refused");
     auto pinned=generate(bridgeDesign(true));u.check(pinned.errors.isEmpty(),"pinned column: "+pinned.errors.join("; "));u.check(pinned.model.boundaries.size()==2&&pinned.model.constraints.isEmpty(),"two boundaries, no constraints");
+    // FIX-488: no pinned vertex or edge is free to slide, and nothing else is fixed.
+    auto held=[](const GeneratedStudy &s){int n=0;
+        for(const auto &v:s.model.vertices){if(v.properties.fixed==v.properties.boundary.isEmpty())return 0;n+=v.properties.fixed;}
+        for(const auto &e:s.model.edges){if(e.properties.fixed==e.properties.boundary.isEmpty())return 0;n-=e.properties.fixed;}
+        return n==0?1:0;};   // closed loops: as many edges as vertices
+    u.check(held(pinned),"pinned circles: every vertex and edge on them is fixed");
     if(!pinned.model.bodies.isEmpty())u.near(pinned.model.bodies[0].volconst.toDouble(),2.5132741228718345*M_PI*1e-9/3/std::pow(pinned.scales.L0,3),1e-12,"top disk symmetric content constant");
     auto gravityColumn=bridgeDesign(true);gravityColumn.gravity.enabled=true;auto g=generate(gravityColumn);
     const double r=0.001/g.scales.L0,h=0.0025132741228718345/g.scales.L0;
@@ -486,8 +492,8 @@ UNIT_SUITE(fluidCurvedGenerator) {
     u.check(p.errors.isEmpty()&&exclusive,"pinned contact has exclusive boundary membership and no duplicate wall integrals");
     const auto lines=generate(polygonPinDesign());u.check(lines.errors.isEmpty(),"pinned sketch lines generate: "+lines.errors.join("; "));
     u.check(lines.model.boundaries.size()==8&&lines.model.constraints.isEmpty(),"eight straight boundaries, no wall constraints");
-    int fixed=0,sliding=0;for(const auto &v:lines.model.vertices)if(!v.properties.boundary.isEmpty()){if(v.properties.fixed)++fixed;else ++sliding;}
-    u.check(fixed==8&&sliding>0,"polygon corners fixed and line interiors slide");
+    int fixed=0;for(const auto &v:lines.model.vertices)fixed+=v.properties.fixed;
+    u.check(fixed>8&&held(lines),"polygon corners, line interiors and their edges are fixed");
     if(!lines.model.bodies.isEmpty())u.near(lines.model.bodies[0].volconst.toDouble(),1e-9/3/std::pow(lines.scales.L0,3),1e-12,"pinned polygon content constant");
     u.near(lines.gravityConstants.value("bond_Water"),1e-12/2/std::pow(lines.scales.L0,4),1e-12,"pinned polygon gravity constant");
     auto invalid=polygonPinDesign();invalid.sketches[0].constraints={{0,ConstraintKind::Distance,{0,1},"undefined"}};

@@ -1100,8 +1100,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 v.properties.constraints.append(constraint);
         }
         for(const auto &pin:pins)if(onPin(i,pin)){if(!v.properties.boundary.isEmpty()||v.properties.fixed){out.errors.append("contact vertex on multiple pinned curves");return out;}v.properties.constraints.clear();
+            // FIX-488: a pinned line stays in place. Free along the curve, its vertices crowd together and facets collapse.
+            v.properties.fixed=true;
             if(pin.points.isEmpty()){v.properties.boundary=pin.boundary;v.coordinates={num(std::atan2(dot(p-pin.frame.origin,pin.frame.ev),dot(p-pin.frame.origin,pin.frame.eu)))};}
-            else {const int j=segmentAt(i,pin);const auto a=pin.points[j],delta=pin.points[(j+1)%pin.points.size()]-a;const double t=dot(p-a,delta)/dot(delta,delta);v.properties.fixed=t<=1e-9||t>=1-1e-9;v.properties.boundary=pin.segments[j];v.coordinates={num(t)};}
+            else {const int j=segmentAt(i,pin);const auto a=pin.points[j],delta=pin.points[(j+1)%pin.points.size()]-a;const double t=dot(p-a,delta)/dot(delta,delta);v.properties.boundary=pin.segments[j];v.coordinates={num(t)};}
         }
         if (!v.properties.boundary.isEmpty() && !freeFields.constraints.isEmpty()) {
             out.errors.append("film-separated constraints cannot be combined with parameter boundaries: " + feature->name);
@@ -1160,7 +1162,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 }
                 for(const auto &pin:pins)if(onPin(a,pin)&&onPin(b,pin)) {
                     Id boundary=pin.boundary;if(!pin.points.isEmpty()){for(int j=0;j<pin.points.size();++j){auto start=pin.points[j],v=pin.points[(j+1)%pin.points.size()]-start;auto pa=mesh.vertices[a].p*(1/out.scales.L0),pb=mesh.vertices[b].p*(1/out.scales.L0);if(norm(cross(pa-start,v))/norm(v)<=tolerance/out.scales.L0&&norm(cross(pb-start,v))/norm(v)<=tolerance/out.scales.L0){boundary=pin.segments[j];break;}}if(boundary.isEmpty())continue;}
-                    edge.properties.boundary=boundary;edge.properties.constraints.clear();
+                    edge.properties.boundary=boundary;edge.properties.constraints.clear();edge.properties.fixed=true;   // FIX-488: refinement gives this to the new vertices
                     for(const auto &c:contacts)for(const auto &id:c.instances)edge.properties.quantities.removeAll(id);
                 }
                 edge.tail=out.model.vertices[a].authorId;edge.head=out.model.vertices[b].authorId;edges[key]=int(out.model.edges.size());out.model.edges.append(edge);

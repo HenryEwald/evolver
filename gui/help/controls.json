@@ -23550,7 +23550,7 @@
       "workspace": "design",
       "title": "Create Ring",
       "short": "Create a ring that pins a contact line, from its radius.",
-      "what": "Inserts a Ring feature with the Pinned edge role. Pinned rings use sliding circle boundaries; the missing disk's volume and gravity are kept as constants.",
+      "what": "Inserts a Ring feature with the Pinned edge role. Pinned rings use circle boundaries with fixed vertices and edges; the missing disk's volume and gravity are kept as constants.",
       "sources": [
         "gui/user-guide.html#fluid-commands",
         "gui/actions.cpp:design.create_6",

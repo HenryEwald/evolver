@@ -294,12 +294,13 @@ forms its inward spherical base; place the supporting sphere at
 `-sqrt(support_radius^2-base_radius^2)` along local Z. Cylinder inner_radius
 forms an annular primitive; top_shift_x/y define the initial skewed column.
 Liquid target_volume overrides the initial geometric volume, in cubed design
-length units. Pinned rings use sliding parametric boundaries, with the missing
-disks' volume and gravity constants retained separately.
+length units. Pinned rings use parametric boundaries with fixed vertices
+and edges, also those that refinement adds. The missing disks' volume and
+gravity constants are retained separately.
 Pinned line loops can use a PinnedEdge feature's sketch: XY/XZ/YZ plane,
 offset, points with id/x/y, and ordered line entities with a/b point IDs.
 Coordinates are design expressions; the loop must be convex and closed.
-Corners stay fixed and interior vertices slide on straight boundaries.
+Their vertices and edges are fixed on straight boundaries.
 Sketch constraints and the interactive sketch editor arrive in FM5.
 The format-1 Design model also accepts `film` and `boundary_curve` roles
 (RD-13). A film meshes an open Extrude/Revolve profile or a primitive's face
