@@ -1634,7 +1634,14 @@ docks the Place fluid panel for the selected host. On a Tube wall, choose a star
 menisci), <b>Sleeve</b> (an annulus on the wall), <b>Bridge</b> (between two
 opposite flat patches) or <b>Blob</b> (a sphere clipped by the wall). Hover the
 wall to see the anchor, click to set it, then enter the volume (V* when report
-scales exist, else design units) and, for a sleeve, its thickness. The Checks
+scales exist, else design units) and, for a sleeve, its thickness.</p>
+<p>On a tube with sharp corners, choose a numbered corner under <b>Placement</b>
+for a Drop, Blob or Bridge. Click the wall first to set the axial position.
+A bridge from a corner points through the profile centre. Click the wall again
+to return to free placement. If liquid will reach a corner, start it across that
+corner so its contact line has vertices there from the start. A solver step
+that moves an edge across a new corner cannot insert those vertices.</p>
+<p>The Checks
 strip shows the results for the shape being placed; OK is disabled while an
 error shows. OK adds the shape as one Undo entry and suppresses the other shapes
 on the same host, because only one starting shape per host is generated. The

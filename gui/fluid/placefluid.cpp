@@ -41,6 +41,12 @@ std::optional<QPair<double, double>> nearestWallAnchor(const PrismProfile &p, co
 {
     if (p.segments.isEmpty() || !std::isfinite(x.x) || !std::isfinite(x.y) || !std::isfinite(x.z)) return std::nullopt;
     const double w = dot(x - p.c, p.a);
+    const int corner = prismCornerAt(p, x, 1e-12 * p.inradius);
+    if (corner >= 0) {
+        double distance = 0;
+        for (int i = 0; i < corner; ++i) distance += segmentLength(p.segments[i]);
+        return qMakePair(distance / prismPerimeter(p), w);
+    }
     const auto distance = [&](double s) { return norm(prismPoint(p, s, w) - x); };
     const int samples = 256;
     int best = 0; double bestDistance = INFINITY;
@@ -64,7 +70,7 @@ bool anchorFromPoint(const FluidDesign &d, PlaceRequest &r, const Vec3 &x, QStri
     const auto anchor = nearestWallAnchor(*host, x);
     if (!anchor) { if (why) *why = "No wall point under the cursor"; return false; }
     const QString unit = effectiveUnits(d.units).length;
-    r.anchorS = full(anchor->first);
+    r.anchorS = QString::number(anchor->first, 'g', 17);
     r.anchorW = full(fromSI(Quantity::Length, unit, anchor->second));
     if (r.shape == "blob") {
         // The centre sits a quarter radius inside the wall, toward the axis, so
@@ -77,6 +83,18 @@ bool anchorFromPoint(const FluidDesign &d, PlaceRequest &r, const Vec3 &x, QStri
         r.centre = full(fromSI(Quantity::Length, unit, centre.x)) + "," + full(fromSI(Quantity::Length, unit, centre.y)) + "," + full(fromSI(Quantity::Length, unit, centre.z));
     }
     return true;
+}
+bool anchorAtCorner(const FluidDesign &d, PlaceRequest &r, int segment, QString *why)
+{
+    Feature probe; probe.dims["host"] = r.host;
+    const auto host = fluidShapeHost(d, probe, why);
+    if (!host || !host->sharpCorners.contains(segment)) {
+        if (why) *why = "Choose a sharp corner on the current wall";
+        return false;
+    }
+    const auto w = r.anchorW.isEmpty() ? std::optional<double>(host->infinite ? 0 : (host->w0 + host->w1) / 2)
+                                      : Evaluator(d).length(r.anchorW, why);
+    return w && anchorFromPoint(d, r, prismCorner(*host, segment) + host->a * *w, why);
 }
 std::optional<PlaceCandidate> placeCandidate(const FluidDesign &d, const PlaceRequest &r, QString *why)
 {

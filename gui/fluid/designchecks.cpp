@@ -60,7 +60,8 @@ QVector<DesignCheck> designChecks(const FluidDesign &d){
         QString why;const auto host=wallProfile(d,f.id,&why);
         if(!host){invalid.insert(f.id);if(why.contains("star-shaped")||why.contains("too concave"))add(DesignCheck::Error,"profile_not_star","Profile too concave for a level-set wall.",f.id);continue;}hosts.insert(f.id,*host);
         if(host->infinite)add(DesignCheck::Info,"axial_drift","Liquid can slide along the wall; the axial mode is pinned for stability.",f.id);
-        for(int corner:host->sharpCorners)add(DesignCheck::Warning,"sharp_corner",QString("A contact line may pin at corner %1.").arg(corner+1),f.id,"fillet_corners","Fillet corners");
+        if(!host->sharpCorners.isEmpty())
+            add(DesignCheck::Warning,"sharp_corner","If a Drop, Blob or Bridge will reach a sharp corner, start it there with Place fluid > Placement. A contact line growing across a corner can give an incorrect shape.",f.id,"fillet_corners","Fillet corners");
         bool coarse=e.length(d.mesh.targetLength,nullptr).value_or(0)>0.25*host->inradius;
         for(const auto &seed:d.features)if(!seed.suppressed&&seed.kind==FeatureKind::FluidShape&&seed.dims.value("host")==f.id&&!seed.meshLength.isEmpty())coarse|=e.length(seed.meshLength,nullptr).value_or(0)>0.25*host->inradius;
         if(coarse)add(DesignCheck::Warning,"mesh_coarse","Mesh too coarse for this channel.",f.id,"mesh_length","Use a finer mesh");

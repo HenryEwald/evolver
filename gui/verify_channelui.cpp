@@ -11,6 +11,7 @@
 #include "fluid/checksmodel.h"
 #include "fluid/fluidshape.h"
 #include "fluid/gizmo.h"
+#include "fluid/generator.h"
 #include "fluid/placefluid.h"
 #include "fluid/placefluidpanel.h"
 #include "fluid/sketchcontroller.h"
@@ -445,6 +446,46 @@ int verifyChannelAuthoring(Shell &shell, Engine &active, const QString &director
     log << "stability " << shell.fluidResultsStatus << "\n";
     check(shell.fluidResultsStatus.contains("neutral") && shell.fluidResultsStatus.contains("lambda_min"), "Check stability shows negative, neutral and lambda_min");
     capture("results-stability");
+
+    // FIX-741: a sharp profile offers exact corner placement in the same panel.
+    auto square=FluidDesign::empty();
+    square.gravity.enabled=false; square.mesh.targetLength="0.1";
+    Sketch sketch; sketch.id=Authoring::newAuthorId(); sketch.name="Square";
+    sketch.points={{0,-1,-1},{1,1,-1},{2,1,1},{3,-1,1}};
+    for(int i=0;i<4;++i) {
+        SketchEntity line; line.kind=EntityKind::Line; line.id=i; line.a=i; line.b=(i+1)%4;
+        sketch.entities<<line;
+    }
+    square.sketches={sketch};
+    Feature squareWall; squareWall.id=Authoring::newAuthorId(); squareWall.name="Square tube";
+    squareWall.kind=FeatureKind::Extrude; squareWall.role=Role::Wall; squareWall.sketch=sketch.id; squareWall.distance="20";
+    squareWall.dims={{"tube","inside"},{"extent","infinite"}};
+    square.features={squareWall}; square.angles={{square.fluids[1].id,squareWall.id,"60"}};
+    shell.applyDesignEdit(square,"Square tube for corner placement");
+    if(check(shell.showPlaceFluid() && shell.placeFluidPanel,"open Place fluid on a square tube")) {
+        auto panel=shell.placeFluidPanel;
+        button("placeShapeDrop");
+        type("placeVolume","0.15");
+        auto corners=panel->findChild<QComboBox *>("placeCorner");
+        if(check(corners && corners->isVisible() && corners->count()==5,"four corners and free wall picking")) {
+            corners->setCurrentIndex(2);
+            corners->activated(2);
+            auto commit=panel->findChild<QPushButton *>("placeOk");
+            check(wait([&]{return commit && commit->isEnabled();},10000),"corner drop has a valid preview");
+            if(commit && commit->isEnabled()) {
+                button("placeOk");
+                check(shell.design.features.size()==2 &&
+                      shell.design.features.last().dims.value("anchor_s").toDouble()==0.25,
+                      "committed drop starts at the second square corner");
+                const auto study=Fluid::generate(shell.design);
+                QFile file(out.filePath("corner-drop.fe"));
+                const auto data=Fluid::emitDatafile(study);
+                check(study.errors.isEmpty() && !data.isEmpty() && file.open(QIODevice::WriteOnly) &&
+                      file.write(data)==data.size() && file.flush(),
+                      "corner drop generates a CLI datafile "+study.errors.join(", "));
+            }
+        }
+    }
     log << (passed ? "RESULT PASS" : "RESULT FAIL") << '\n';
     return passed ? 0 : 1;
 }

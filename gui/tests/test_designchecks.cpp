@@ -1,5 +1,6 @@
 #include "unit.h"
 #include "fluid/designchecks.h"
+#include "fluid/placefluid.h"
 #include "fluid/fluidshape.h"
 #include "fluid/generator.h"
 #include "fluid/vecmath.h"
@@ -34,6 +35,25 @@ UNIT_SUITE(designchecks){
     d=base;d.features[1].dims["anchor_w"]="0.5";expect(u,d,"open_end");fix(u,d,"open_end");
     d=base;d.features[0].distance="8";d.features[1].dims["shape"]="sleeve";d.features[1].dims["volume"]="3";d.features[1].dims["anchor_w"]="3";expect(u,d,"open_end");
     d=base;polygon(d.sketches[0],{{-1,-1},{1,-1},{1,1},{-1,1}});expect(u,d,"sharp_corner");for(const auto &c:designChecks(d))if(c.code=="sharp_corner")u.check(!applyCheckFix(d,c),"fillet fix is interactive");
+    for(const QString shape:{"drop","blob","bridge"}) {
+        PlaceRequest request; request.host=d.features[0].id; request.shape=shape;
+        request.volume=shape=="bridge"?"0.5":"0.15"; request.radius="0.4"; request.anchorW="10";
+        QString why;
+        u.check(anchorAtCorner(d,request,1,&why) && request.anchorS.toDouble()==0.25 &&
+                request.anchorW.toDouble()==10,shape+" snaps to the chosen corner at the picked height "+why);
+        const auto candidate=placeCandidate(d,request,&why);
+        if(!candidate){u.check(false,shape+" candidate: "+why);continue;}
+        const auto &design=candidate->design;
+        const auto &seed=design.features.last();
+        const Evaluator eval(design);
+        const auto mesh=fluidShapeMesh(design,seed,eval,*eval.length("0.1",nullptr));
+        const auto profile=fluidShapeHost(design,seed,&why);
+        int contacts=0;
+        if(profile)for(const auto &loop:mesh.loops)for(int i:loop)
+            contacts+=prismCornerAt(*profile,mesh.mesh.vertices[i].p,1e-9*profile->inradius)==1;
+        u.check(mesh.errors.isEmpty() && contacts>=2,shape+" has contact vertices on corner 2: "+mesh.errors.join(", "));
+        u.check(!anchorAtCorner(d,request,9,&why),"invalid corner refused");
+    }
     d=base;d.mesh.targetLength="0.3";expect(u,d,"mesh_coarse");fix(u,d,"mesh_coarse");
     d=base;d.features[0].dims["gap_constant"]="0";expect(u,d,"gap_off");fix(u,d,"gap_off");
     d=base;d.angles[0].degrees="90";expect(u,d,"theta_unvalidated");

@@ -113,6 +113,7 @@ PlaceFluidPanel::PlaceFluidPanel(QWidget *viewportCentre, Shell *owner, const Fl
     connect(hostBox, &QComboBox::activated, this, [this](int) {
         controller.request.host = hostBox->currentData().toString();
         controller.request.anchorS.clear(); controller.request.anchorW.clear();
+        controller.request.centre.clear(); cornerBox->clear();
         if (!Fluid::tubeWallHosts(shell->design).contains(controller.request.host))
             findChild<QToolButton *>("placeShapeSolid")->setChecked(true);
         syncFields(); schedule();
@@ -150,7 +151,19 @@ PlaceFluidPanel::PlaceFluidPanel(QWidget *viewportCentre, Shell *owner, const Fl
     radius = new QLineEdit;
     radius->setObjectName("placeRadius");
     form->addRow("Radius", radius);
-    connect(radius, &QLineEdit::textEdited, this, [this](const QString &text) { controller.request.radius = text; schedule(); });
+    connect(radius, &QLineEdit::textEdited, this, [this](const QString &text) { controller.request.radius = text; if (cornerBox->currentIndex() > 0) syncFields(); schedule(); });
+    cornerBox = new QComboBox;
+    cornerBox->setObjectName("placeCorner");
+    cornerBox->setToolTip("Start across a sharp corner. Pick the wall first to set the axial position.");
+    form->addRow("Placement", cornerBox);
+    connect(cornerBox, &QComboBox::activated, this, [this](int index) {
+        if (!index) {
+            controller.request.anchorS.clear();
+            controller.request.centre.clear();
+        }
+        syncFields();
+        schedule();
+    });
     anchor = new QLabel;
     anchor->setObjectName("placeAnchor");
     anchor->setWordWrap(true);
@@ -211,6 +224,21 @@ void PlaceFluidPanel::syncFields()
     setRow(radius, shape == "blob");
     setRow(sourceBox, shape == "solid");
     setRow(anchor, shape != "solid");
+    const int selected = cornerBox->currentIndex() > 0 ? cornerBox->currentData().toInt() : -1;
+    cornerBox->clear();
+    cornerBox->addItem("Pick on wall", -1);
+    if (tube && (shape == "drop" || shape == "blob" || shape == "bridge")) {
+        Fluid::Feature probe; probe.dims["host"] = controller.request.host;
+        QString why;
+        if (const auto host = Fluid::fluidShapeHost(shell->design, probe, &why)) {
+            for (int segment : host->sharpCorners)
+                cornerBox->addItem(QString("Corner %1").arg(segment + 1), segment);
+            if (host->sharpCorners.contains(selected) &&
+                Fluid::anchorAtCorner(shell->design, controller.request, selected, &why))
+                cornerBox->setCurrentIndex(cornerBox->findData(selected));
+        }
+    }
+    setRow(cornerBox, cornerBox->count() > 1);
     const auto &r = controller.request;
     if (shape == "blob")
         anchor->setText(r.centre.isEmpty() ? "Click the wall to set the centre" : "Centre " + [&] { QStringList p; for (const auto &x : r.centre.split(',')) p << QString::number(x.toDouble(), 'g', 4); return p.join(", "); }());
@@ -340,6 +368,7 @@ bool PlaceFluidPanel::picked(const Fluid::Vec3 &point)
         reason->setText(why);
         return false;
     }
+    cornerBox->setCurrentIndex(0);
     syncFields();
     schedule();
     return true;

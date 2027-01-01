@@ -260,7 +260,11 @@ ShapeMesh dropMesh(const PrismProfile &host,Vec3 centre,double volume,double h){
     result.errors<<"drop seed volume did not reach 2% accuracy in twelve steps";return result;
 }
 ShapeMesh bridgeMesh(const PrismProfile &host,Vec3 p,double volume,double h){
-    ShapeMesh result;const auto n=prismNormal(host,p);double bound=0;
+    // A sharp corner has two normals. Aim the bridge through the profile centre.
+    const auto radial=p-host.c;
+    const auto n=prismCornerAt(host,p,1e-10*host.inradius)>=0 ?
+        unit(radial-host.a*dot(radial,host.a)) : prismNormal(host,p);
+    ShapeMesh result;double bound=0;
     for(int k=0;k<64;++k)bound=std::max(bound,norm(prismPoint(host,double(k)/64,0)-host.c));
     const double steps=std::ceil((4*bound+4*h)/(h/2));
     if(!std::isfinite(steps)||steps>1000000){result.errors<<"no opposite wall for a bridge here";return result;}

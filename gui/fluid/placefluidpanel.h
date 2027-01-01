@@ -41,7 +41,7 @@ private:
     Shell *shell;
     Fluid::PlaceFluidController controller;
     QButtonGroup *cards = nullptr;
-    QComboBox *hostBox = nullptr, *mode = nullptr, *sourceBox = nullptr;
+    QComboBox *cornerBox = nullptr, *hostBox = nullptr, *mode = nullptr, *sourceBox = nullptr;
     QLineEdit *volume = nullptr, *thickness = nullptr, *radius = nullptr;
     QLabel *description = nullptr, *anchor = nullptr, *volumes = nullptr, *reason = nullptr;
     QWidget *checksStrip = nullptr;

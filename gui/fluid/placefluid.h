@@ -27,6 +27,8 @@ std::optional<QPair<double, double>> nearestWallAnchor(const PrismProfile &, con
 // The anchor expressions for a click at x on the host, in design units; for a
 // blob the centre half a radius inside the wall. False when the host is no Tube wall.
 bool anchorFromPoint(const FluidDesign &, PlaceRequest &, const Vec3 &x, QString *why);
+// Place on a sharp profile corner, preserving an existing axial pick.
+bool anchorAtCorner(const FluidDesign &, PlaceRequest &, int segment, QString *why);
 struct PlaceCandidate {
     FluidDesign design;
     Id feature;
