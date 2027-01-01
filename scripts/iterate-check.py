@@ -342,6 +342,17 @@ edges
 '''
 
 
+def sparse_function():
+    """Sparse and dense function quantities give the same Newton steps beside fixed vertices (FIX-737)."""
+    steps = []
+    for how in ('on', 'off'):
+        seen = run(f'sparse-{how}', KEPT.format('function part.value^2'),
+                   f'function_quantity_sparse {how}\nm 0; hessian_normal off; g\nhessian\nhessian\n'
+                   'printf "@v.x=%.17g\\n",vertex[2].x\nprintf "@v.y=%.17g\\n",vertex[2].y')[1]
+        steps.append(seen.get('v', {}))
+    return all(len(s) == 2 for s in steps) and all(abs(steps[0][k] - steps[1][k]) < 1e-9 for k in steps[0]), steps
+
+
 def newton(name, model, before='', rounds=8):
     code, found, out = run(name, model, before + 'm 0\ng\n' + 'hessian\n'*rounds + state('a') +
                            '\nprintf "@a.k=%.17g\\n",keep.value\nprintf "@a.p=%.17g\\n",keep.pressure')
@@ -429,6 +440,7 @@ CHECKS = {
     'a weight on the method counts in the error scale (FIX-520)':
         scales('weight', [WEIGHT.format('modulus 10', ''), WEIGHT.format('', 'modulus 10')], [1, 1]),
     'a fixed function of a method instance (FIX-467)': function_quantity,
+    'sparse and dense function quantities agree (FIX-737)': sparse_function,
     'the best step at the limit is kept (FIX-262)': best(1, .5, 1, 1),
     'the same with a limit of 0.25': best(.25, .125, .25, .25),
     'a best step below the limit is found from below': best(.9, .5, 1, .9),

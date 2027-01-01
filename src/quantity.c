@@ -4047,7 +4047,8 @@ void add_vgrads_to_update(
                         += tempvec[j];
        }
        else
-       { for ( j = 0 ; j < SDIM ; j++ )
+       { /* a fixed vertex has no rows and must add nothing */
+         for ( j = 0 ; j < v1->freedom ; j++ )
            S->low_rank_vectors[mi->global_low_rank][v1->rownum+j]
               += vgptr->grad[j];
        }
