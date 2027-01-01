@@ -592,6 +592,20 @@ def released(name, wall):
     report(name, bad)
 
 
+def shortened(name):
+    """autopop lists edges and facets that an earlier deletion of the same pass frees: the mesh stays consistent"""
+    if only not in name:
+        return
+    try:
+        text = session(name, (root/'fe'/'octa.fe').read_text(), 'autopop on\nr\nm 0.02\ng 6\nC\ng 1\nC')
+        bad = re.findall(r'^.*(?:WARNING|ERROR).*$', text, re.M)[:3]
+        if text.count('Checks completed') != 2 or 'Autodeleted' not in text:
+            bad.append('no deletion, or a check did not complete')
+    except (RuntimeError, subprocess.TimeoutExpired) as e:
+        bad = [str(e)[:300]]
+    report(name, bad)
+
+
 def iterations(name, model, command):
     """after iterations with autopop the counters are the sums of what each one printed, and so are the last lines"""
     if only not in name:
@@ -695,6 +709,7 @@ added += [(iterations, ('FIX-615 autopop in iterations, string', PAIRS, 'm 0.001
           (bare, ('FIX-626 vertices of bare edges',))]
 added += [(released, ('FIX-708 constraint walls', 'constraint')), (released, ('FIX-708, 709 boundary', 'boundary')),
           (released, ('FIX-709 NONWALL boundary', 'nonwall'))]
+added.append((shortened, ('FIX-710 autopop deletes the neighbors of listed facets',)))
 # FIX-619: an edge that comes off a wall leaves the energy and the content of the wall behind
 PAID = WALLS.replace('formula: z = 0', 'formula: z = 0\nenergy:\ne1: 3 + x\ne2: 0\ne3: 0\ncontent:\nc1: 0.3*(1 + y) + z\nc2: 0\nc3: 0', 1)
 FAN = (20, 60, 100, 160)
