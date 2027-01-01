@@ -104,7 +104,7 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
     if(auto autosave=shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))autosave->setChecked(false);
     if(auto mode=WorkspaceEvidence::selector(shell))mode->setCurrentIndex(2);
     log<<"Fixed tolerances: G-CC1 polygon energy1e-3 relative; G-CC2 energy/slope1e-3 relative; G-CC7 replay1e-12 relative.\n";
-    log<<"Smooth gap1 energies are recorded, without an acceptance tolerance. Solve schedule:3refinements/300CG approach iterations including final mesh, then plain40/certificate tolerance1e-10, cap4000. Circular oracle |E|<0.25 and ellipse theta30 use mesh0.2; other solved cases use0.3.\n";log.flush();
+    log<<"Smooth gap1 energies are recorded, without an acceptance tolerance. Solve schedule:3refinements/300CG approach iterations including final mesh, then plain40/certificate tolerance1e-10, cap4000; circular cases use the Newton schedule (solve). Circular oracle |E|<0.25 and ellipse theta30 use mesh0.2; other solved cases use0.3.\n";log.flush();
     log<<"Starting shapes: G-CC3 energy1e-3/contact radius1e-2 relative; contact level-set1e-8 absolute model units (L0=1); volume1e-8 relative; replay1e-12. New fixtures CG100/1refinement, flat drops CG100/3refinements; same plain40/1e-10/cap4000. Gap1 throughout.\n";log.flush();
     QString extraRuntime;
     auto run=[&](const QString &name,const FluidDesign &d,bool solve,double expected=NAN,bool shapeGate=false,double finalTarget=NAN,double expectedRadius=NAN)->Result {
@@ -164,11 +164,13 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
         if(solve&&std::isfinite(expected)) {log<<name<<" oracle "<<num(expected)<<" relative "<<num(relative(result.energy,expected))<<'\n';check(relative(result.energy,expected)<=1e-3,name+(shapeGate?" G-CC3 spherical-cap energy":" G-CC2 circular energy"));}
         const auto marker=active.stdoutBytes.size();
         if(solve) {
-            if(!check(shell.dispatch("printf \"CC_SOLVE %.17g %.17g %.17g %.17g %.17g %.17g %.17g\\n\",gui_converge_steps,abs(total_energy-gui_converge_previous),body[1].volume,min(edge,length),max(edge,length),min(facet,area),max(facet,area)","Channel physics"),name+" convergence read dispatched")||!check(settle(),name+" convergence read ready"))return result;
+            const bool newton=d.study.solver=="newton";const QString finish=newton?"fluid_relax_converged,solve_status":"gui_converge_steps,abs(total_energy-gui_converge_previous)";
+            if(!check(shell.dispatch("printf \"CC_SOLVE %.17g %.17g %.17g %.17g %.17g %.17g %.17g\\n\","+finish+",body[1].volume,min(edge,length),max(edge,length),min(facet,area),max(facet,area)","Channel physics"),name+" convergence read dispatched")||!check(settle(),name+" convergence read ready"))return result;
             wait([&]{return active.stdoutBytes.mid(marker).contains("CC_SOLVE");});
             const auto m=QRegularExpression("CC_SOLVE ([-+0-9.eE]+) ([-+0-9.eE]+) ([-+0-9.eE]+) ([-+0-9.eE]+) ([-+0-9.eE]+) ([-+0-9.eE]+) ([-+0-9.eE]+)").match(QString::fromUtf8(active.stdoutBytes.mid(marker)));
             log<<name<<" convergence "<<m.captured(0)<<'\n';
-            check(m.hasMatch()&&m.captured(1).toDouble()>0&&m.captured(1).toDouble()<d.study.convergenceIterations,name+" convergence before cap");
+            if(newton)check(m.hasMatch()&&m.captured(1).toDouble()==1&&m.captured(2).toDouble()==0,name+" solve converged to a stable equilibrium");
+            else check(m.hasMatch()&&m.captured(1).toDouble()>0&&m.captured(1).toDouble()<d.study.convergenceIterations,name+" convergence before cap");
             check(m.hasMatch()&&relative(m.captured(3).toDouble(),target)<=1e-8,name+" target volume1e-8");
             check(m.hasMatch()&&m.captured(4).toDouble()>0&&m.captured(6).toDouble()>0,name+" positive final edge lengths and facet areas");
         }
@@ -329,7 +331,11 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
         if(!check(std::isfinite(expected),"circular plug oracle finite"))return 1;
         // A small total energy needs a finer absolute discretization to
         // satisfy the unchanged relative oracle tolerance (R-34).
-        const auto d=fixture(false,theta,v,std::abs(expected)<0.25?0.2:0.3,1);
+        auto d=fixture(false,theta,v,std::abs(expected)<0.25?0.2:0.3,1);
+        // FIX-631: on the gradient schedule the contact vertices drift together
+        // (shortest edge 1.5e-4). That holds the steps down, and t20-add1
+        // ends 1.5e-4 above the energy that solve reaches. New designs use Newton.
+        d.study.solver="newton";d.study.conjugateGradient=false;
         if(!run(QString("circle-solve-t%1-add%2").arg(theta).arg(added),d,true,expected).ok)return 1;
     }
     for(double theta:{30.,60.}) {

@@ -10,7 +10,7 @@
 //   3. The pin_axis quiz on line 1699; Apply and open Evolve with the checked copy.
 //   4. The solve try: g 10 first gives Not yet with the seed V* named; Retry
 //      from seed reopens a fresh copy; fluid_solve, report, Check passes and
-//      E* equals planning/gui/validation/tutorial-coach/p5-reference.txt.
+//      E* agrees with planning/gui/validation/tutorial-coach/p5-reference.txt.
 //   5. The Lref quiz (0.941, then 0.97007); the hotspot (free surface, then a
 //      contact-line edge found by projecting a published constraint edge).
 //   6. The recap lists every step.
@@ -49,6 +49,10 @@ namespace {
 // planning/gui/validation/tutorial-coach/p5-reference.txt: the CLI replay of
 // the seed with fluid_solve (bin/evolver.exe, 2.70a).
 constexpr double referenceEstar = 0.2935424927;
+// fluid_solve stops before the minimum, and where it stops depends on rounding:
+// a change of 1e-14 in V* moves E* by up to 3e-8 (FIX-475). The minimum on the
+// same mesh, from repeated solve commands, is 0.2935383, 4.2e-6 lower.
+constexpr double referenceScatter = 1e-7, equilibriumEstar = 0.2935383, stoppingGap = 1e-5;
 constexpr double aa = 1.1880891049665099, bb = 0.7920594033107907;
 } // namespace
 
@@ -386,7 +390,8 @@ int verifyTutorialP5(Shell &shell, Engine &engine, const QString &directory)
     const double energy = engine.stateValues.value("total_energy").toString().toDouble();
     const double estar = energy / (aa * bb);
     note(QString("published total_energy %1, E* %2, reference %3").arg(energy, 0, 'g', 17).arg(estar, 0, 'g', 12).arg(referenceEstar, 0, 'g', 10));
-    check(qAbs(estar - referenceEstar) <= 1e-9, "E* equals the CLI reference (p5-reference.txt) to 1e-9");
+    check(qAbs(estar - referenceEstar) <= referenceScatter, "E* equals the CLI reference (p5-reference.txt) to 1e-7, the scatter from rounding");
+    check(estar >= equilibriumEstar && estar - equilibriumEstar <= stoppingGap, "E* is above the converged minimum by at most 1e-5");
     check(next(9), "Next completes the solve try");
 
     // ---- 10. Lref numeric -----------------------------------------------------------

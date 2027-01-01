@@ -37,3 +37,8 @@ Source of 0.2935: research/jaron-2008/reports/problem5.html and the submitted Pr
 Failed first attempt (kept): the plain load was first run with -x -f <script> and no q at the end; at the end
 of the script the CLI kept printing "Enter command:" at EOF of the inherited console input and never exited.
 It was stopped and both runs were redone with the commands on standard input ending in q, q.
+
+Precision of the reference (FIX-475, 2027-01-01; details in ../open-issues/design/checks.txt, Task 37).
+The value above is where fluid_solve stops, not the minimum. A change of 1e-14 in V* moves it by up to 3e-8, in the
+engine before the speed work (d6a13771) as well: 0.2935424849 to 0.2935425331 in 12 runs. Repeated solve commands on the
+same mesh end at 0.2935383, 4.2e-6 lower. Route tutorial-p5 compares to 1e-7 and checks the distance to the minimum.
