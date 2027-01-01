@@ -8389,8 +8389,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/inline.h:210-238,289-302, src/utility.c:3907-3929, src/quantity.c:3015-3044, src/sqcurve2.c:1641-1659
 - Workaround: On an open chain, list the consistently oriented edges in traversal order so the incoming edge is inserted first.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: the described double neighbor does not occur, another fault of the same lines does, reproduced on the baseline. `positive_id()` gives an ID and not a truth value, so the exchange of the two edges never ran. Without `h_zero` all orders give the right value. With `h_zero` the sign of the curvature followed the order of the edge list: a chain of three edges with h_zero 0.4 gave 3.3356, 1.8034, 1.9571 or 0.4250 for the same directions
+- Resolution: `q_vertex_setup()` orders the edges by `inverted()` and takes the vertices after that. With a nonzero `h_zero`, `sqcurve2_string` refuses a vertex where both edges start or both end (ERROR 5914), because the sign is not defined there. The manual says so and gives the sign.
+- Status: Verified | (89b52eff, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-591: Wrapped string curvature gradients miss the transformation back to the stored neighbor
 
@@ -8405,8 +8406,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.h:36, src/quantity.c:1078-1091,2007-2015,3035-3044,3071-3080,3153-3154, src/quotient.c:609-630, src/sqcurve2.c:1451-1469
 - Workaround: Use an explicit reflected copy to check forces before reducing the model by symmetry.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline with `central_symmetry` for the ordinary and the marked method
+- Resolution: The wraps of all neighbors are stored since 7668f165 (task 30). The new common setup keeps this, and the case `curvatures` of scripts/symmetry-check.py tests marked and ordinary methods together in every group.
+- Status: Verified | (89b52eff, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-592: Combining marked and ordinary string curvature builds an inconsistent neighbor list
 
@@ -8421,8 +8423,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:155-158,1217-1228,1381-1411,1948-1967,3012-3045,3047-3081
 - Workaround: Evaluate the two methods separately. Avoid requesting both layouts on the same vertex in one pass.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline: at a right angle the energy of both methods together is NaN, or the program ends with an access violation
+- Resolution: One list for both: the ordinary pair has places 1 and 2, marked edges outside it follow. The ordinary methods use the new count `wings` of `struct qinfo`. Together with a star method, marks keep their bits for `parameter_2`.
+- Status: Verified | (89b52eff, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-593: A straight string can generate a nonfinite curvature force for power 1.5
 
@@ -8437,8 +8440,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:768-775,844-849, src/sqcurve2.c:1121-1135,1170-1198,1439-1468
 - Workaround: Use power 2 if compatible with the model, or exclude exactly straight vertices from this fractional-power evaluation.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline for both methods: energy 0, all forces NaN
+- Resolution: A straight corner returns zero energy and zero force before the power is taken. For power 1, which has no derivative there, zero is the value by symmetry.
+- Status: Verified | (89b52eff, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-594: `sqcurve2_string` accepts a spatial string despite using a planar derivative
 
@@ -8936,8 +8940,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/sqcurve2.c:1119-1135,1166-1197,1238-1253,1377-1388,1435-1456,1641-1659,1681-1705,1765-1770
 - Workaround: Remove zero-length segments before evaluating string curvature.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline for the three methods: energy and forces NaN
+- Resolution: A corner next to a side of length zero has no angle and counts as zero in the value, force and Hessian, as in `sqcurve3_string`. The manual says so.
+- Status: Verified | (89b52eff, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-624: A wall split checks the wing at the opposite endpoint before duplicating a vertex
 
@@ -9772,4 +9777,36 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Use `wrap_vertex` so that the edges with the method have no wrap.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 30)
 - Triage: reproduced
+- Status: Reported
+
+### FIX-735: `sq_mean_curv_cyl` depends on the edge direction at the axis and divides by a zero side
+
+- Date: 2026-12-31
+- Build: 89b52eff, and older builds (the code is the same)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: `sq_mean_curv_cyl` with `h_zero` 0.5 on the chain (0,0), (0.5,0.9), (1.5,0.9), (2,0), once with all edges reversed, and once with vertex 2 on vertex 3.
+- Observed: 7.06014781788 from left to right and 3.91855516429 from right to left. With the collapsed side the value is NaN.
+- Expected: One value for both directions, and a finite value or a clear error for a collapsed side.
+- Evidence: src/sqcurve2.c, `sq_mean_curv_cyl_all()`: at an endpoint on the axis the sign comes from `inverted(e_id)`, and at other vertices from the derivative of the area by the radius, which has no direction. The endpoint also reads `h0_value` when `h_zero` is a vertex attribute. The regular part divides by `s1` and `s2`. [checks](validation/open-issues/strings/checks.txt)
+- Workaround: List the curve from right to left (falling x), and remove sides of length zero.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 31)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-736: `sqcurve_string` takes other edges of a film vertex when a star method is there too
+
+- Date: 2026-12-31
+- Build: 89b52eff, and older builds (the code is the same)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: A film vertex with four edges that has `sqcurve_string`, alone and together with `star_sq_mean_curvature`.
+- Observed: 0.00943837349524 alone, 2.21695688405 together. The method takes the first two edges it finds (doc/quants.htm), and the star has another order. `sqcurve_string_marked` is right in both cases.
+- Expected: The same pair in both cases, or an error for a vertex with more than two edges.
+- Evidence: src/quantity.c, `q_vertex_setup()`: the star replaces the list of neighbors. [checks](validation/open-issues/strings/checks.txt)
+- Workaround: Use `sqcurve_string_marked`.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 31)
+- Triage: reproduced on both builds
 - Status: Reported

@@ -1,0 +1,25 @@
+Group 19, first part. Task 31: FIX-590 to 593 and 623 (neighbors and singular corners of string curvature). Engine sources at 89b52eff, 2026-12-31.
+scripts/curvature-check.py: 537 cases, 15 s. New: 0 fail. Build of 7668f165: 376 fail. 378 cases are new.
+  Open chain, triangle and periodic chain of three edges: all 6 orders x 8 directions, each once with h_zero 0 and once with 0.4. Eight methods,
+  all declared in one model, evaluated alone (the others have modulus 0) and together: sqcurve_string with power 2, 1.5 and 3, sqcurve_string_marked
+  with power 2 and with power 1.5 and parameter_2, sqcurve2_string, sqcurve3_string, sq_mean_curv_cyl. Energy and every force component against
+  a separate Python reference and its five-point differences, 1e-8 of the largest number. Straight and collapsed corners in 2 and 3 dimensions.
+scripts/method-check.py, group 19: 24 models (force, Hessian, dump, threads, conversion, symmetry, reversal), one with four edges at a vertex: 0 fail.
+scripts/symmetry-check.py, new case `curvatures` (marked and ordinary methods together): 78 cases, 0 fail; build of 7668f165: 78 fail (crash).
+
+FIX-590: right angle, sides 1: sqcurve2_string gives 1 in all orders on both builds, so the described fault does not occur. `positive_id()` is never
+  false, so the edges were never exchanged, and the sign for h_zero followed the edge list. Now the open chain with h_zero 0.4 gives 3.33556 in all six
+  orders of edges from start to end, and 0.42498 from end to start. Edges that do not follow each other give ERROR 5914 if h_zero is not 0.
+FIX-591: `--only central` fails on the baseline for curvature and marked (wrong forces), and passes since 7668f165.
+FIX-592: right angle: 2.33333 for each method, NaN for both on the baseline, 4.66667 now with twice the forces. Marks with a star method: the
+  old build crashes, now each has its value alone.
+FIX-593: straight chain, power 1.5: forces NaN on the baseline, 0 now, for both methods. Powers 1 and 0.5 are also finite.
+FIX-623: (0,0), (0,0), (1,0): energy and forces NaN on the baseline for the three methods, 0 now. Other corners keep their energy and force.
+  A side of zero length next to a longer chain is tested at the start, in the middle and at the end.
+
+Other checks on the new build: smoke, threaded-hessian, determinism (1, 2, 3, 4, 8 threads), test_real_engine, unit suite manualindex: pass.
+method-check 974 models, hessian-check against the baseline 104 cases, symmetry 1323, metric 89, wulff 335, settings 418, dump 66, solve, simplex 197,
+meshcache 24, hess-reuse 51, content 591, arc 321, iterate 52, orientation 75: 0 fail. fe/symtest.fe: same output as the baseline.
+GUI routes: curvature-settings 403/403, quantity-tools 161/161. ide-port-quantity-methods 20/21: gui/authoring/methodcatalog.inc is out of date since T20.
+crash-check: fails only in `approx`, one-sided (FIX-733).
+Found and recorded: FIX-735 (sq_mean_curv_cyl at the axis, and with a zero side), FIX-736 (sqcurve_string with a star method on a film vertex).
