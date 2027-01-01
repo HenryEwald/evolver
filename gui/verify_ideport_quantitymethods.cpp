@@ -84,6 +84,11 @@ const char *loopHead="string\nspace_dimension 3\n";
 const char *loopBody=
     "vertices\n1  1 0 0\n2  0 1 0.1\n3  -1 0 0\n4  0 -1 -0.1\n5  0.7 0.7 0.3\n"
     "edges\n1 1 5\n2 5 2\n3 2 3\n4 3 4\n5 4 1\n";
+// The same loop in the plane, for the methods that need two dimensions.
+const char *planeHead="string\nspace_dimension 2\n";
+const char *planeBody=
+    "vertices\n1  1 0\n2  0 1\n3  -1 0\n4  0 -1\n5  0.7 0.7\n"
+    "edges\n1 1 5\n2 5 2\n3 2 3\n4 3 4\n5 4 1\n";
 
 // The extra attributes the elastic and marked-string methods look up.
 const char *familyAttributes=
@@ -341,14 +346,16 @@ int verifyIdePortQuantityMethods(Shell &shell,Engine &active,const QString &engi
         for(const auto &method: familyMethods()) {
             QStringList models={"film","string","quadratic"};
             if(!methodNotes(method).attributes.isEmpty()) models<<"film-bare";
+            if(methodNotes(method).maxSpaceDimension==2) models<<"string-plane";
             for(const auto &model: models) {
-                const bool string=model=="string";
+                const bool plane=model=="string-plane";
+                const bool string=model=="string" || plane;
                 const bool quadratic=model=="quadratic";
                 Job job;
                 job.method=method; job.model=model; job.name=method+"-"+model;
-                job.text=QString(string?loopHead:"")+(model=="film-bare"?QString():QString::fromLatin1(familyAttributes))+
+                job.text=QString(plane?planeHead:string?loopHead:"")+(model=="film-bare"?QString():QString::fromLatin1(familyAttributes))+
                          "quantity qq "+(quadratic?"info_only":"energy")+" method "+method+" global\n"+
-                         (string?QString::fromLatin1(loopBody):cube());
+                         (string?QString::fromLatin1(plane?planeBody:loopBody):cube());
                 job.path=evidence("family/"+job.name+".fe");
                 writePath(job.path,job.text.toUtf8());
                 job.script=quadratic?QStringList{"M 2","printf \"21p converted 1\\n\"","printf \"21p v0 %.17g\\n\", qq.value"}:
