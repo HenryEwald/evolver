@@ -157,8 +157,8 @@ void verifyLearnRecord(Shell &shell, Engine &engine, const QDir &out, const std:
     for (const auto &d : draft.check()) faults << d.text();
     if (!check(faults.isEmpty(), "the steps can be played: " + faults.join("; "))) return;
 
-    // Show target does not change the ribbon tab (FIX-492), so this one is left out of the test.
-    check(draft.removeStep(6), "a recorded step can be deleted");
+    check(draft.removeStep(4), "a recorded step can be deleted");
+    draft.undoStack()->undo();
 
     // Back to how a learner finds it.
     shell.designUndo.undo();
@@ -176,7 +176,7 @@ void verifyLearnRecord(Shell &shell, Engine &engine, const QDir &out, const std:
     const auto typed = [](const QString &target, const QString &text) { return QJsonObject{{"do", QJsonArray{QJsonObject{{"type", target}, {"text", text}}}}}; };
     const auto click = [](const QString &target) { return QJsonObject{{"do", QJsonArray{QJsonObject{{"click", target}}}}}; };
     check(walkTest(shell, engine, out, "recorded", {click("evolve.refine"), typed("evolve.runCount", "4"), click("evolve.run"), click("workspace.editor"),
-                                                    click("control:editor.ideActivity_Outline"), click("workspace.design"), 
+                                                    click("control:editor.ideActivity_Outline"), click("workspace.design"), click("control:design.show_fluid_setup"),
                                                     act("design.spinEnabled", true), typed("control:design.spinSpeed", "2")}),
           "the walk harness plays every step to its end (recorded-walk.txt)");
     check(wait([&] { return maker->isVisible() && !shell.tutorial->testing(); }), "and the maker is back");
@@ -199,7 +199,7 @@ void verifyLearnRecord(Shell &shell, Engine &engine, const QDir &out, const std:
     maker->record();
     QTest::qWait(30);
     maker->findChild<QAbstractButton *>("makerTest")->click();
-    check(wait([&] { return shell.tutorial->testing(); }, 20000) && !stage->recording() && draft.stepCount() == 8, "Test stops a recording");
+    check(wait([&] { return shell.tutorial->testing(); }, 20000) && !stage->recording() && draft.stepCount() == 9, "Test stops a recording");
     maker->record();
     check(!stage->recording(), "and none starts while a tutorial runs");
     shell.tutorial->leave(false);

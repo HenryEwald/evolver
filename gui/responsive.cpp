@@ -409,10 +409,12 @@ int FlowLayout::arrange(const QRect &rect, bool apply) const
     const QRect area = rect.adjusted(m.left(), m.top(), -m.right(), -m.bottom());
     QList<QLayoutItem *> shown;
     QVector<int> widths;
-    for (QLayoutItem *item : items)
-        if (!item->isEmpty()) {
-            shown.append(item);
-            widths.append(qMin(item->sizeHint().width(), qMax(1, area.width())));
+    int firstEnd = -1;
+    for (int i = 0; i < items.size(); ++i)
+        if (!items[i]->isEmpty()) {
+            if (end >= 0 && i >= end && firstEnd < 0) firstEnd = int(shown.size());
+            shown.append(items[i]);
+            widths.append(qMin(items[i]->sizeHint().width(), qMax(1, area.width())));
         }
     const QVector<int> rows = Responsive::flowRows(widths, area.width(), gap);
     int x = area.x(), y = area.y(), row = 0, rowHeight = 0;
@@ -424,8 +426,21 @@ int FlowLayout::arrange(const QRect &rect, bool apply) const
             row = rows[i];
         }
         const int height = shown[i]->sizeHint().height();
-        if (apply)
-            shown[i]->setGeometry(QRect(x, y, widths[i], height));
+        if (firstEnd >= 0 && i >= firstEnd && (i == firstEnd || x == area.x())) {
+            // The rest of this row belongs at its right end.
+            int rest = -gap;
+            for (int k = i; k < shown.size() && rows[k] == row; ++k) rest += widths[k] + gap;
+            x = qMax(x, area.x() + area.width() - rest);
+        }
+        if (apply) {
+            int drop = 0;
+            if (end >= 0) {   // buttons of different heights share a centre line
+                for (int k = 0; k < shown.size(); ++k)
+                    if (rows[k] == row) drop = qMax(drop, shown[k]->sizeHint().height());
+                drop = (drop - height) / 2;
+            }
+            shown[i]->setGeometry(QRect(x, y + drop, widths[i], height));
+        }
         x += widths[i] + gap;
         rowHeight = qMax(rowHeight, height);
     }

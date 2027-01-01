@@ -74,6 +74,15 @@ struct OutcomeChoice {
 QList<OutcomeChoice> outcomeChoices(const QStringList &seen);
 QString outcomePattern(const QString &command);   // finds that command only
 QString outcomeLabel(const QString &event, const QString &pattern);
+QString commandOf(const QString &pattern);          // the command an outcomePattern was made from; else empty
+
+// FIX-500: a pattern the author writes, tried on the command it came from.
+struct PatternTry {
+    bool usable = false;   // valid, and some commands do not match it
+    bool matches = false;  // it finds `recorded`
+    QString text;          // what the form says
+};
+PatternTry tryPattern(const QString &pattern, const QString &recorded);
 
 QString valueLabel(const QString &path);   // "Volume of body 1"; the path itself when it has no name
 

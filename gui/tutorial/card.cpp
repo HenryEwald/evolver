@@ -3,6 +3,7 @@
 #include "tutorial/card.h"
 #include "tutorial/cardstyle.h"
 #include "learn/taborder.h"
+#include "responsive.h"
 #include "theme.h"
 #include "announce.h"
 
@@ -213,9 +214,9 @@ Card::Card(QWidget *window) : QFrame(window)
 
     foot_ = new QWidget;
     foot_->setObjectName("tutorialCardFooter");
-    auto *foot = new QHBoxLayout(foot_);
+    // FIX-482: buttons that do not fit on one row wrap; a label is never cut.
+    auto *foot = new FlowLayout(foot_, 8);
     foot->setContentsMargins(18, 12, 18, 18);
-    foot->setSpacing(8);
     back_ = new QPushButton("Back");
     back_->setObjectName("tutorialCardBack");
     back_->setFlat(true);
@@ -231,7 +232,7 @@ Card::Card(QWidget *window) : QFrame(window)
             if (onHelp) onHelp(i);
         });
     }
-    foot->addStretch(1);
+    foot->alignEnd(foot->count());
     restore_ = new QPushButton("Put my model back");
     restore_->setObjectName("coachRestore");
     restore_->setFlat(true);
@@ -459,11 +460,13 @@ void Card::fitHeight(int limit)
     auto natural = [&](int w) {
         return body_->hasHeightForWidth() ? body_->heightForWidth(w) : body_->sizeHint().height();
     };
-    const int chrome = 2 + progress_->height() + header_->sizeHint().height() + foot_->sizeHint().height();
+    const int chrome = 2 + progress_->height() + header_->sizeHint().height() + foot_->heightForWidth(width);
     int want = natural(width);
     const int room = limit > 0 ? limit - chrome : want;
     if (want > room) want = qMax(qMin(room, natural(width - scroll_->verticalScrollBar()->sizeHint().width())), 80);
     if (scroll_->height() != want || scroll_->minimumHeight() != want) scroll_->setFixedHeight(want);
+    // A new label gets its room now, also when the footer keeps its size.
+    if (auto *l = foot_->layout()) l->activate();
 }
 
 void Card::changeEvent(QEvent *e)

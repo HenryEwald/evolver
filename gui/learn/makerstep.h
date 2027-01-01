@@ -87,6 +87,7 @@ struct GoalSource {
     std::function<std::optional<QString>(const QString &path)> designValue;
     QStringList seen;                           // "event\tcommand"
     bool watching = false;
+    QHash<QString, QString> recorded;           // the command a written pattern came from, by pattern
 };
 
 class StepForm : public QWidget

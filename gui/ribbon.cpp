@@ -260,6 +260,7 @@ QWidget *RibbonBar::buildGroup(const QString &tab, const RibbonGroup &group)
         action->setObjectName(objectName + "Action");
         control->setObjectName(objectName);
         control->setDefaultAction(action);
+        control->setProperty("ribbonAction", id);   // FIX-492: found by the command it runs
         control->setToolTip(spec->title);
         control->setAccessibleName(spec->title);
         control->setAutoRaise(true);

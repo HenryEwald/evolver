@@ -1849,7 +1849,8 @@ void Player::revealControl(const QString &targetId)
     if (e && host_.showControl) host_.showControl(e->object);
     QWidget *c = targetControl(targetId);
     if (!c) {
-        if (e && (e->workspace == "design" || e->workspace == "research")) seekDesignPanel(targetId, 0, session_.token());
+        if (e && Help::locate(host_.window, QString(), e->id).menuOnly) revealFailed_ = targetId;   // no panel has it
+        else if (e && (e->workspace == "design" || e->workspace == "research")) seekDesignPanel(targetId, 0, session_.token());
         else revealFailed_ = targetId;
         return;
     }
@@ -1947,7 +1948,7 @@ QString Player::howToReach(const QString &targetId) const
     const auto *e = Help::find(controlTarget(targetId));
     if (!e || targetShown(targetId)) return QString();
     const auto at = Help::locate(host_.window, QString(), e->id);
-    if (revealFailed_ != targetId) {
+    if (revealFailed_ != targetId && !at.menuOnly) {
         // Show target can still raise a control in the main window or in a
         // panel, and a Design control whose panel is not built yet.
         const QWidget *window = at.widget ? at.widget->window() : nullptr;

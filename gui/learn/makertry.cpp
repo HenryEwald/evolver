@@ -78,6 +78,7 @@ protected:
         if (key == "tolerance") return row.toleranceLine->isHidden() ? row.number : row.tolerance;
         if (key == "text") return row.text;
         if (key == "equals" || key == "below" || key == "above") return row.number;
+        if (key == "command") return row.pattern;
         if (c.contains("event")) return row.outcome;
         // The loader names the whole row when the number is what is missing.
         return key.isEmpty() && !c.value("value").toString().isEmpty() ? static_cast<QWidget *>(row.number) : row.value;
@@ -97,6 +98,9 @@ private:
         QPushButton *now;
         QLabel *said;
         QComboBox *outcome;
+        QWidget *patternPage;      // FIX-500: the pattern of a command, and whether it finds the recorded one
+        QLineEdit *pattern;
+        QLabel *found;
         QLineEdit *name;
         QPlainTextEdit *why;
     };
@@ -175,8 +179,13 @@ private:
         row.outcome->setVisible(event);
         row.title->setText(QString(event ? "Outcome %1" : "Value %1").arg(i + 1));
         const QString relation = relationOf(c), path = c.value("value").toString();
+        const QString command = c.value("command").toString();
+        row.patternPage->setVisible(event && (!command.isEmpty() || c.value("event").toString() == "engine.commandSucceeded"));
         if (event) {
             listOutcomes(i);
+            fill(row.pattern, command);
+            if (command.isEmpty()) row.found->setText("Any command passes.");
+            else row.found->setText(tryPattern(command, recordedFor(c.value("event").toString(), command)).text);
         } else {
             listValues(i);
             row.relation->setCurrentIndex(row.relation->findData(relation));
@@ -190,6 +199,32 @@ private:
         }
         fill(row.name, c.value("label").toString());
         fill(row.why, c.value("wrong").toString(oldWrong().value(c.value("label").toString()).toString()));
+    }
+
+    // The command a pattern came from: the one it was made or changed from, else one seen that it finds.
+    QString recordedFor(const QString &event, const QString &pattern) const
+    {
+        const QString own = commandOf(pattern);
+        if (!own.isEmpty() || !goals_) return own;
+        if (goals_->recorded.contains(pattern)) return goals_->recorded.value(pattern);
+        for (const auto &s : goals_->seen)
+            if (s.section('\t', 0, 0) == event && tryPattern(pattern, s.section('\t', 1)).matches) return s.section('\t', 1);
+        return {};
+    }
+
+    void writePattern(int i, const QString &to)
+    {
+        auto c = criterion(i);
+        const QString recorded = recordedFor(c.value("event").toString(), c.value("command").toString());
+        const auto t = tryPattern(to, recorded);
+        if (!t.usable) {
+            rows_[i].found->setText("Not used. " + t.text);   // the last usable pattern stays in the step
+            return;
+        }
+        if (goals_ && !recorded.isEmpty()) goals_->recorded.insert(to, recorded);
+        rows_[i].found->setText(t.text);
+        c.insert("command", to);
+        if (c != criterion(i)) change(i, c);
     }
 
     void say(int i, const QString &text)
@@ -334,6 +369,19 @@ private:
             if (c != criterion(i)) change(i, c);
         });
         column->addWidget(row.outcome);
+
+        row.patternPage = new QWidget;
+        auto pattern = plainColumn(row.patternPage);
+        row.pattern = new QLineEdit;
+        row.pattern->setObjectName("makerTryPattern");
+        row.pattern->setAccessibleName("Pattern of the command, " + what);
+        row.pattern->setToolTip("A regular expression. Write .* for a part the learner may choose.");
+        connect(row.pattern, &QLineEdit::textEdited, this, [this, i](const QString &t) { writePattern(i, t); });
+        field("Pattern of the command (.* is any text)", row.pattern, pattern);
+        row.found = note({});
+        row.found->setObjectName("makerTryFound");
+        pattern->addWidget(row.found);
+        column->addWidget(row.patternPage);
 
         row.measured = new QWidget;
         auto page = plainColumn(row.measured);

@@ -219,6 +219,15 @@ private:
     bool step(int index, const QJsonObject &entry);
 };
 
+// FIX-482: every button of the card's footer is as wide as its label.
+static QString cutLabels(QWidget *card)
+{
+    QStringList cut;
+    for (auto *b : card->findChildren<QPushButton *>())
+        if (b->isVisible() && b->parentWidget()->objectName() == "tutorialCardFooter" && b->width() < b->sizeHint().width()) cut << b->text();
+    return cut.join(", ");
+}
+
 // The target is on screen, and the card beside it.
 void Walk::present(const QString &name, const QString &target)
 {
@@ -240,6 +249,7 @@ void Walk::present(const QString &name, const QString &target)
     // in its corner and says so. It may hide a small part of it at most.
     const double share = ring.isEmpty() ? 0 : double(covered.width()) * covered.height() / (double(ring.width()) * ring.height());
     const bool clear = covered.isEmpty() || (player->cardPlacement().overlaps && share <= 0.35);
+    if (const QString cut = cutLabels(card); !cut.isEmpty()) check(false, name + ": the card cuts off " + cut);
     check(still && shell.rect().contains(at) && clear,
           QString("%1: the card is in the window and off its target (card %2, target %3)").arg(name, area(at), area(ring))
               + (covered.isEmpty() ? QString() : QString(", over %1% of a target too large to avoid").arg(100 * share, 0, 'f', 0)));

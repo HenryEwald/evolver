@@ -16,7 +16,8 @@ struct Entry;
 struct Located {
     QPointer<QWidget> widget;   // the control; an unexposed one when no other matches
     QRect rect;                 // its visible part, in its top-level window's coordinates
-    QString where;              // "Design > Properties"; the workspace alone when there is no widget
+    QString where;              // "Design > Properties"; without a widget its place in the menus, else the workspace alone
+    bool menuOnly = false;      // the command is in a menu and has no widget
     bool visible = false;
 };
 
@@ -39,6 +40,8 @@ QList<QAction *> findActions(QWidget *window, const Entry &);
 bool exposed(QWidget *);
 // The visible part in its top-level window's coordinates; null when none.
 QRect exposedRect(QWidget *);
+// "Design menu > Fluid setup"; empty when no menu of the menu bar has the action.
+QString menuPathOf(QAction *);
 // The workspace, then each dock, tab and dialog the control is in.
 QString whereOf(QWidget *window, QWidget *widget, const QString &workspace);
 

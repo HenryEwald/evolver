@@ -41105,6 +41105,26 @@
       "since": "D-297"
     },
     {
+      "id": "global.makerTryPattern",
+      "object": "makerTryPattern",
+      "workspace": "global",
+      "title": "Pattern of the command",
+      "short": "Which commands count.",
+      "what": "A regular expression for the command that has to finish. It starts as the recorded command. The line below says whether it still matches that command.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerTryPattern",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Replace the part the learner may choose with .*. A pattern that matches every command, or is no regular expression, is not used. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.makerTryName",
       "object": "makerTryName",
       "workspace": "global",
