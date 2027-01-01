@@ -34,3 +34,4 @@ After: 41/42; the one failure is check 42 (the cursor position, which a separate
   Radio button: selects the model as one Design Undo step; refuses when disabled or given the name of another choice.
 --verify-ui-real-input: the two new radio button checks pass; "cursor and active window stayed in place" fails on the separate desktop.
 agent-attach 92/92, learn-agent 41/41, test-mode 22/22, acceleration-ui 26/26. Unit suites: 509, 0 bad (mcpDrift with catalog 1.73.0).
+Final binary in bin/ (gui, unit, mcp): agent-drive 41/42 again with only check 42; MCP, chatQueue and controlHelp suites pass.
