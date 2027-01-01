@@ -2429,7 +2429,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             // declaration (src/lexinit.c DEFINE_): any section spelling of
             // the element type, the name as written, the datatype in any case
             // and one `[n]` per dimension (spaces allowed, measured).  The
-            // `function` form is refused like the engine.
+            // author document does not hold the `function` form (FIX-747).
             if(first=="define" && fields.size()>=5 && canonicalKeyword(fields[2].first)=="attribute") {
                 static const QHash<QByteArray,QString> elementWords={{"vertices","vertex"},{"edges","edge"},
                     {"faces","facet"},{"bodies","body"},{"facet_edges","facetedge"}};
@@ -2444,8 +2444,8 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                     const auto tail=match.captured(3).trimmed();
                     if(tail.section(QRegularExpression("\\s"),0,0).toLower()=="function") {
                         issue(result,file,"attribute_function","Extra attribute "+name+" is a function attribute: "
-                              "this engine refuses a braced function body in a datafile (DATAFILE ERROR 2099, "
-                              "measured) and a bare expression reads 0; set it with a command in the read section",
+                              "the engine reads it, but the model editor cannot hold it; edit the datafile "
+                              "text and run that",
                               fields[4].second.first);
                         continue;
                     }

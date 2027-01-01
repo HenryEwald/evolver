@@ -9986,3 +9986,35 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2027-01-01 (open issues relay, task 46)
 - Triage: cause not proven. `Engine::launch()` gives the engine 5 s to connect (`gui/engine.cpp`, "Engine startup timed out"), which is the probable limit. Log the failure text in the walk to confirm it.
 - Status: Verified | (ee4f7cfb, [checks](validation/open-issues/late/checks.txt))
+
+### FIX-747: the model editor does not hold an attribute with a function
+
+- Date: 2027-01-01
+- Build: 76feb9d0
+- Kind: limitation
+- Class: application
+- Origin: existing
+- Tried: a datafile with `define vertex attribute fz real function {self.fz := 7;}`, imported into the model editor.
+- Observed: the engine loads it and prints `vertex[1].fz` = 7 (since FIX-473); the model editor reports `attribute_function` and does not accept the document.
+- Expected: the editor keeps the declaration and writes it back.
+- Evidence: gui/authoring/sourceimport.cpp (`attribute_function`), route `ide-port-attributes`, probe `f_function`; [summary](validation/open-issues/summary.md)
+- Workaround: edit the datafile text and run that.
+- Session: Claude Code, 2027-01-01 (open issues relay, task 48)
+- Triage: reproduced
+- Status: Reported
+
+### FIX-748: route `platform-toggles` failed twice after `debug off`, then passed
+
+- Date: 2027-01-01
+- Build: 76feb9d0
+- Kind: flaky
+- Class: intermittent
+- Origin: unknown
+- Tried: route `platform-toggles` in the full run of all routes, and alone a minute later; then 11 runs alone, 8 of them at once.
+- Observed: the two first runs fail 18 and 17 checks, all from `debug off: owner flag published in both` on: the platform settings of the window's engine and of the second engine differ. All 11 later runs pass 144 of 144.
+- Expected: 144 of 144 in every run.
+- Evidence: gui/verify_platformtoggles.cpp; [summary](validation/open-issues/summary.md)
+- Workaround: run the route again.
+- Session: Claude Code, 2027-01-01 (open issues relay, task 48)
+- Triage: cause not known. The checks with the YACC trace on stderr come just before; the route does not log which setting differs.
+- Status: Reported
