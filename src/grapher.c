@@ -497,6 +497,7 @@ void init_view()
   int i;
 
   view = dmatrix(0,SDIM,0,SDIM); 
+  HOMDIM = SDIM + 1;  /* resize() can run while the datafile loads */
 
   if ( identmat == NULL )
   { /* first time set-up */

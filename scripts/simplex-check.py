@@ -374,6 +374,35 @@ def orders(name, dim, steps, want, film=False, **model):
     return check
 
 
+def counts(name, model, before, after, exact=True):
+    """The commands 'after' give the same vertices, area and C report in a session and from a dump made first."""
+    def check():
+        folder = fresh(name)
+        (folder/'m.fe').write_text(model)
+        say = ['printf "@n=%d\\n@a=%.15g\\n",count(vertex,1),total_area', 'C']
+        code, whole = run(folder, 'm.fe', [*before, 'dump "a.dmp"', *after, 'recalc', *say])
+        again, loaded = run(folder, 'a.dmp', [*after, 'recalc', *say])
+        n, a = (live(whole, k) for k in 'na')
+        good = [code == again == 0, len(n) == 1, live(loaded, 'n') == n, len(a) == 1,
+                near(a, live(loaded, 'a'), 1, 1e-12 if exact else 1e-6), 'ERROR' not in whole + loaded,
+                set(re.findall(r'Vertex (\d+) has no edges', whole + loaded)) <= {'5'}]
+        return all(good), (good, n, live(loaded, 'n'), a, live(loaded, 'a'), loaded[-400:])
+    return check
+
+
+def dissolved(name, model, commands):
+    """dissolve vertices takes the two vertices on nothing, 5 and 9, and no other."""
+    def check():
+        folder = fresh(name)
+        (folder/'m.fe').write_text(model)
+        say = 'printf "@n=%d\\n",count(vertex,1)'
+        code, out = run(folder, 'm.fe', [*commands, say, 'dissolve vertices', say, 'dissolve vertices', say])
+        n = live(out, 'n')
+        good = [code == 0, len(n) == 3 and n[0] - n[1] == 2 and n[1] == n[2], 'ERROR' not in out]
+        return all(good), (good, n, out[-300:])
+    return check
+
+
 def popped(name, order, which, model, gone, film=True):
     """Pop leaves control points alone and still takes a vertex on nothing. The dump of the result loads."""
     def check():
@@ -460,6 +489,18 @@ for order in (3, 4):
         cases[name] = popped(name, order, which, pair(2, film=True), 0 if which else 1)
 STRING = 'string\nspace_dimension 2\nvertices\n1 0 0\n2 1 0\n3 2 1\n4 5 5\nedges\n1 1 2\n2 2 3\n'
 cases['pop, string'] = popped('pop, string', 3, '', STRING, 1, film=False)
+BARE = pair(2).replace('vertices\n', 'vertices\n9 5 5 5\n', 1)
+for title, steps in (('linear', []), ('refined', ['r']), ('order 3', ['lagrange 3']),
+                     ('after a deleted order', ['lagrange 3', 'lagrange 1'])):
+    cases[f'dissolve, simplex {title}'] = dissolved(f'dissolve, simplex {title}', BARE, steps)
+for old, new in ((2, 3), (2, 1), (3, 2)):
+    for kind, model in (('simplex', pair(2)), ('tetrahedra', pair(3)), ('film', pair(2, film=True))):
+        name = f'reload, {kind}, order {old} to {new}'
+        cases[name] = counts(name, model, [f'lagrange {old}'], [f'lagrange {new}'])
+SHORT = STRING.replace('4 5 5\n', '')
+for order in (1, 2, 4):
+    name = f'reload, plane string, order {order}'
+    cases[name] = counts(name, SHORT, [f'lagrange {order}'], [])
 
 
 def attempt(name):

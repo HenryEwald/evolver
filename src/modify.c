@@ -2023,7 +2023,13 @@ int dissolve_vertex(vertex_id v_id)
 { edge_id e_id;
 
   if ( !valid_element(v_id) ) return 0;
-  if ( ( web.representation == SIMPLEX ) || ( web.modeltype == LAGRANGE ) )
+  if ( web.representation == SIMPLEX )
+  { /* the link is filled when first asked for; it can name a freed facet */
+    facet_id f_id = get_vertex_first_facet(v_id);
+    if ( valid_id(f_id) && valid_element(f_id) )
+      return 0;
+  }
+  else if ( web.modeltype == LAGRANGE )
   { if ( valid_id(get_vertex_facet(v_id)) ) 
       return 0;
   }

@@ -3270,7 +3270,7 @@ void read_faces()
            kb_error(1163,"Too few vertices for facet.\n",DATAFILE_ERROR);
       }
     } 
-    if ( (web.modeltype == LAGRANGE) && (web.representation == SOAPFILM) )
+    if ( (web.modeltype == LAGRANGE) && (web.representation != STRING) )
     { vertex_id *v = get_facet_vertices(this_facet_id);
       for ( i = 0 ; i < numv ; i++ ) 
         if ( !(get_vattr(v[i]) & Q_MIDEDGE ) )

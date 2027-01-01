@@ -3748,6 +3748,8 @@ void make_vfacet_lists()
   /* set all facet vertices */
   facet_verts = web.skel[FACET].ctrlpts;
   expand_attribute(FACET,F_NEXT_VFACET_ATTR,&facet_verts);
+  if ( web.representation == SIMPLEX ) /* no old link of a free vertex */
+    FOR_ALL_VERTICES(v_id) set_vertex_facet(v_id,NULLID);
   if ( web.representation == SOAPFILM ) /* set up facet vertex lists */
   { if ( web.modeltype != LAGRANGE )
     { FOR_ALL_FACETS(f_id)
