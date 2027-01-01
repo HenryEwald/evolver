@@ -2075,15 +2075,34 @@ typedef void SYM_WRAP();      /* points to user-defined wrap function */
 typedef WRAPTYPE SYM_COMP(); /* points to group composition function */
 typedef WRAPTYPE SYM_INV (); /* points to group inverse function      */
 typedef void SYM_FORM();      /* points to form pullback function      */
+typedef void SYM_HESS();      /* points to second derivative function  */
 #else
 typedef void SYM_WRAP(REAL*,REAL*,WRAPTYPE);
 typedef WRAPTYPE SYM_COMP(WRAPTYPE,WRAPTYPE);
 typedef WRAPTYPE SYM_INV (WRAPTYPE);
 typedef void SYM_FORM(REAL*,REAL*,REAL*,WRAPTYPE);
+typedef void SYM_HESS(REAL*,REAL (*)[MAXCOORD],REAL*,WRAPTYPE);
 #endif
+/* What these functions get and give.  Let F be the action of wrap, so that
+   (*sym_wrap)(x,y,wrap) sets y = F(x).
+
+   (*sym_form_pullback)(x,xform,yform,wrap):  the chain rule for gradients.
+     x      input: the stored point, before the wrap.  Never F(x).
+     yform  input: the gradient of a function E(y) at y = F(x).
+     xform  output: the gradient of E(F(x)) by x,
+              xform[i] = sum over k of yform[k]*dF_k/dx_i.
+   (*sym_form_hessian)(x,hess,yform,wrap):  what the curvature of F adds to
+     the second derivatives of E(F(x)).  x and yform as above.
+     hess   output: hess[i][j] = sum over k of yform[k]*d2F_k/dx_i dx_j.
+     sym_form_hessian is NULL if F is affine for every wrap of the group.
+
+   Inputs are not changed, and may not overlap the output.  Every wrap is
+   valid, with 0 for the identity.  The functions may be the first ones of
+   the group that are called, and worker threads call them, too. */
 extern SYM_WRAP *sym_wrap;
 extern int         sym_flags;
 extern SYM_FORM *sym_form_pullback;
+extern SYM_HESS *sym_form_hessian;
 extern SYM_INV  *sym_inverse;
 extern SYM_COMP *sym_compose;
 /* structure for registry.c */
@@ -2094,6 +2113,7 @@ struct sym_registry {
     SYM_COMP *compose; /* group composition function */
     SYM_INV  *inverse; /* group inverse function */
     SYM_FORM *pullback; /* form pullback function */
+    SYM_HESS *second;   /* second derivative function, NULL if affine */
     };
  extern struct sym_registry sym_register[]; /* actual in registry.c */
 /* flag bits */

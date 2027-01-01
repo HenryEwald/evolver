@@ -325,6 +325,7 @@ void reset_web()
   symmetry_name = NULL;
   sym_wrap = identity_wrap;
   sym_form_pullback = identity_form_pullback;
+  sym_form_hessian = NULL;
   sym_inverse = identity_inverse;
   sym_compose = identity_compose;
   web.modeltype = LINEAR;
@@ -890,6 +891,7 @@ define_exit:
                { symmetry_name = reg->name;
                  sym_wrap = reg->wrapper;
                  sym_form_pullback = reg->pullback;
+                 sym_form_hessian = reg->second;
                  sym_inverse = reg->inverse;
                  sym_compose = reg->compose;
                  sym_flags = reg->flags;
@@ -914,6 +916,7 @@ define_exit:
              web.symmetry_flag = 1;
              sym_wrap = torus_wrap;
              sym_form_pullback = torus_form_pullback;
+             sym_form_hessian = NULL;
              sym_inverse = torus_inverse;
              sym_compose = torus_compose;
              torus_period_init();
@@ -927,6 +930,7 @@ define_exit:
              web.symmetry_flag = 1;
              sym_wrap = torus_wrap;
              sym_form_pullback = torus_form_pullback;
+             sym_form_hessian = NULL;
              sym_inverse = torus_inverse;
              sym_compose = torus_compose;
              sym_flags = 0;

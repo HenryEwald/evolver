@@ -1557,6 +1557,7 @@ void detorus_string_cleanup()
     symmetry_name = NULL;
     sym_wrap = identity_wrap;
     sym_form_pullback = identity_form_pullback;
+    sym_form_hessian = NULL;
     sym_inverse = identity_inverse;
     sym_compose = identity_compose;
     transform_gen_count -= 3;
@@ -1657,6 +1658,7 @@ void detorus_soapfilm_cleanup()
     symmetry_name = NULL;
     sym_wrap = identity_wrap;
     sym_form_pullback = identity_form_pullback;
+    sym_form_hessian = NULL;
     sym_inverse = identity_inverse;
     sym_compose = identity_compose;
     transform_gen_count -= 3;

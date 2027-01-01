@@ -2160,7 +2160,7 @@ static void calc_quant_grad_runs(int type /* element type */,
          REAL *ff = q_info->grad[i];
          vertex_id v = q_info->v[i];
          if ( q_info->wraps[i] )
-         { (*sym_form_pullback)(q_info->x[i],wforce,q_info->grad[i],
+         { (*sym_form_pullback)(get_coord(q_info->v[i]),wforce,q_info->grad[i],
                               q_info->wraps[i]);
            ff = wforce;
          }
@@ -2411,13 +2411,7 @@ void calc_quant_grads(
             mi->newvalue += sign*value;
             mi->abstotal += fabs(value);
             if ( mi->flags & Q_COMPOUND ) 
-            {
-              for ( i = 0 ; i < q_info->vcount ; i++ )
-              { for ( j = 0 ; j < SDIM ; j++ )
-                  mi->grad[i][j] = sign*mi->modulus*q_info->grad[i][j];
-              }
               mi->stamp = comp_quant_stamp;
-            }
 
 
             for ( i = 0 ; i < q_info->vcount ; i++ )
@@ -2426,11 +2420,14 @@ void calc_quant_grads(
               REAL *ff;
               v = q_info->v[i];
               if ( q_info->wraps[i] )
-              { (*sym_form_pullback)(q_info->x[i],wforce,q_info->grad[i],
+              { (*sym_form_pullback)(get_coord(q_info->v[i]),wforce,q_info->grad[i],
                                  q_info->wraps[i]);
                 ff = wforce;
               }
               else ff = q_info->grad[i];
+              if ( mi->flags & Q_COMPOUND ) /* for eval_all() */
+                for ( j = 0 ; j < SDIM ; j++ )
+                  mi->grad[i][j] = sign*mi->modulus*ff[j];
               for ( j = 0 ; j < MMAXQUANTS ; j++ )
               { if ( mi->quants[j] < 0 )
                   continue;
@@ -2715,9 +2712,15 @@ static void quant_hess_element(
         if ( sym_flags & NEED_FORM_UNWRAPPING )
         { /* gradient */
           REAL grad[MAXCOORD];
+          REAL curve[MAXVCOUNT][MAXCOORD][MAXCOORD]; /* of nonlinear wraps */
+          int curved = hess_mode && sym_form_hessian;
           for ( i = 0 ; i < q_info->vcount ; i++ )
           { if ( q_info->wraps[i] )
-            { (*sym_form_pullback)(q_info->x[i],grad,q_info->grad[i],
+            { REAL *x = get_coord(q_info->v[i]); /* before the wrap */
+              if ( curved )
+                (*sym_form_hessian)(x,curve[i],q_info->grad[i],
+                              q_info->wraps[i]);
+              (*sym_form_pullback)(x,grad,q_info->grad[i],
                               q_info->wraps[i]);
               for ( j = 0 ; j < SDIM ; j++ ) q_info->grad[i][j] = grad[j];
             }
@@ -2730,18 +2733,25 @@ static void quant_hess_element(
                 { REAL tmp[MAXCOORD];
                   for ( j = 0 ; j < SDIM ; j++ ) 
                         tmp[j]=q_info->hess[i][ii][j][jj];
-                  (*sym_form_pullback)(q_info->x[i],grad,tmp,q_info->wraps[i]);
+                  (*sym_form_pullback)(get_coord(q_info->v[i]),grad,tmp,
+                       q_info->wraps[i]);
                   for ( j = 0 ; j < SDIM ; j++ )
                     q_info->hess[i][ii][j][jj] = grad[j];
                 }
               if ( q_info->wraps[ii] )
                 for ( j = 0 ; j < SDIM ; j++ )
-                { (*sym_form_pullback)(q_info->x[ii],grad,
+                { (*sym_form_pullback)(get_coord(q_info->v[ii]),grad,
                        q_info->hess[i][ii][j],q_info->wraps[ii]);
                   for ( jj = 0 ; jj < SDIM ; jj++ )
                      q_info->hess[i][ii][j][jj] = grad[jj];
                 }
              }
+            if ( curved )
+              for ( i = 0 ; i < q_info->vcount ; i++ )
+                if ( q_info->wraps[i] )
+                  for ( j = 0 ; j < SDIM ; j++ )
+                    for ( jj = 0 ; jj < SDIM ; jj++ )
+                      q_info->hess[i][i][j][jj] += curve[i][j][jj];
            }
          }
 
@@ -3107,6 +3117,7 @@ void q_vertex_setup(
   v_info->vcount = 1;
   v_info->v[0] = v_info->id;
   v_info->x[0] = get_coord(v_info->v[0]);
+  v_info->wraps[0] = 0;  /* facets and edges use the same array */
   if ( needs & NEED_WINGS ) /* pair of adjacent vertices */
   { facetedge_id right_fe;
     edge_id e_id[3];
@@ -3131,7 +3142,8 @@ void q_vertex_setup(
     {
       v_info->x[i] = get_coord(v_info->v[i]);
       if ( web.symmetry_flag )
-      { (*sym_wrap)(v_info->x[i],v_info->xx[i],get_edge_wrap(e_id[i]));
+      { v_info->wraps[i] = get_edge_wrap(e_id[i]);
+         (*sym_wrap)(v_info->x[i],v_info->xx[i],v_info->wraps[i]);
          v_info->x[i] = v_info->xx[i];
       }
       for ( j = 0 ; j < SDIM ; j++ )
@@ -3167,7 +3179,8 @@ void q_vertex_setup(
         {
           v_info->x[i] = get_coord(v_info->v[i]);
           if ( web.symmetry_flag )
-          { (*sym_wrap)(v_info->x[i],v_info->xx[i],get_edge_wrap(e_id[i]));
+          { v_info->wraps[i] = get_edge_wrap(e_id[i]);
+             (*sym_wrap)(v_info->x[i],v_info->xx[i],v_info->wraps[i]);
              v_info->x[i] = v_info->xx[i];
           }
           for ( j = 0 ; j < SDIM ; j++ )
@@ -3302,6 +3315,7 @@ void q_edge_setup(
   { WRAPTYPE wrap = get_edge_wrap(e_info->id);
     (*sym_wrap)(e_info->x[1],e_info->xx[1],wrap);
     e_info->x[1] = e_info->xx[1];
+    e_info->wraps[0] = 0;  /* facets use the same array */
     e_info->wraps[1] = wrap;
   }
   if ( needs & NEED_SIDE )
@@ -3344,7 +3358,8 @@ void q_edge_setup(
         e_info->marked[i] = *EINT(ee_id,sqtor_marked_edge_attr);
         e_info->x[i] = get_coord(e_info->v[i]);
         if ( web.symmetry_flag )
-        { (*sym_wrap)(e_info->x[i],e_info->xx[i],get_edge_wrap(ee_id));
+        { e_info->wraps[i] = get_edge_wrap(ee_id);
+          (*sym_wrap)(e_info->x[i],e_info->xx[i],e_info->wraps[i]);
           e_info->x[i] = e_info->xx[i];
         }
         for ( j = 0 ; j < SDIM ; j++ )
@@ -3371,7 +3386,8 @@ void q_edge_setup(
         e_info->marked[i] = *EINT(ee_id,sqtor_marked_edge_attr);      
         e_info->x[i] = get_coord(e_info->v[i]);
         if ( web.symmetry_flag )
-        { (*sym_wrap)(e_info->x[i],e_info->xx[i],get_edge_wrap(inverse_id(ee_id)));
+        { e_info->wraps[i] = get_edge_wrap(inverse_id(ee_id));
+          (*sym_wrap)(e_info->x[i],e_info->xx[i],e_info->wraps[i]);
           e_info->x[i] = e_info->xx[i];
         }
         for ( j = 0 ; j < SDIM ; j++ )
@@ -3441,6 +3457,7 @@ void q_edge_setup_q(
   e_info->x[2] = get_coord(e_info->v[2]);
   if ( web.symmetry_flag )
   { WRAPTYPE wrap = get_edge_wrap(e_info->id);
+    e_info->wraps[0] = e_info->wraps[1] = e_info->wraps[2] = 0;
     if ( inverted(e_info->id) )
     { wrap = (*sym_inverse)(wrap);
       (*sym_wrap)(e_info->x[0],e_info->xx[2],wrap);
@@ -3517,6 +3534,7 @@ void q_edge_setup_lagrange(
   }
   if ( web.symmetry_flag )
   { WRAPTYPE wrap = get_edge_wrap(e_info->id);
+    for ( i = 0 ; i < ctrl ; i++ ) e_info->wraps[i] = 0;
     (*sym_wrap)(e_info->x[ctrl-1],e_info->xx[ctrl-1],wrap);
     e_info->x[ctrl-1] = e_info->xx[ctrl-1];
     e_info->wraps[ctrl-1] = wrap;

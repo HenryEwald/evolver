@@ -160,12 +160,11 @@ void edge_force_l(edge_id e_id)
   force[1] = OWNED_FORCE(hv);
   if ( web.symmetry_flag )
   { REAL wforce[MAXCOORD];  /* unwrapped forces */
-    REAL *t = get_coord(tv);
 
     for ( j = 0 ; j < SDIM ; j++ )
       force[0][j] += forces[0][j];
     wraps[1] = get_edge_wrap(e_id);
-    (*sym_form_pullback)(t,wforce,forces[1],wraps[1]);
+    (*sym_form_pullback)(get_coord(hv),wforce,forces[1],wraps[1]);
     for ( j = 0 ; j < SDIM ; j++ )
       force[1][j] += wforce[j];
   }

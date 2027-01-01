@@ -662,12 +662,9 @@ static int twist_var = -1;
 #define TWISTNAME "screw_angle"
  static long screw_stamp  = -1; /* when global variables checked */
 
- void screw_wrap(
-   REAL *x,   /* original coordinates */
-   REAL *y,   /* wrapped coordinates  */
-   WRAPTYPE wrap  /* encoded symmetry group element */
- )
- { REAL angle,lift;
+ /* finds the two variables in the present model, or makes them */
+ static void screw_variables(void)
+ {
    if ( screw_stamp < reset_timestamp )
    { if ((lift_var = lookup_global(LIFTNAME)) < 0)
      { lift_var = add_global(LIFTNAME);
@@ -681,6 +678,15 @@ static int twist_var = -1;
      }
      screw_stamp = reset_timestamp;
    }
+ } // end screw_variables()
+
+ void screw_wrap(
+   REAL *x,   /* original coordinates */
+   REAL *y,   /* wrapped coordinates  */
+   WRAPTYPE wrap  /* encoded symmetry group element */
+ )
+ { REAL angle,lift;
+   screw_variables();
    lift = globals(lift_var)->value.real;
    angle = globals(twist_var)->value.real * M_PI/180;
    y[0] = x[0]*cos(wrap*angle) - x[1]*sin(wrap*angle);
@@ -698,6 +704,7 @@ static int twist_var = -1;
    REAL *x, REAL *xform, REAL *yform, WRAPTYPE wrap
  )
  { REAL angle;
+   screw_variables();
    angle = globals(twist_var)->value.real * M_PI/180;
    xform[0] = yform[0]*cos(wrap*angle) + yform[1]*sin(wrap*angle);
    xform[1] = -yform[0]*sin(wrap*angle) + yform[1]*cos(wrap*angle);
@@ -848,29 +855,32 @@ WRAPTYPE quarter_turn_inverse(WRAPTYPE wrap)
  } // end quarter_turn_inverse()
 
  void quarter_turn_form_pullback(
-   REAL *x, REAL *xform, REAL *yform, WRAPTYPE wrap
+   REAL *x,   /* original coordinates */
+   REAL *xform,  /* result pullback */
+   REAL *yform,   /* original form input  */
+   WRAPTYPE wrap  /* encoded symmetry group element */
  )
  { int zwrap;
    zwrap = (wrap >> 2*TWRAPBITS) & WRAPMASK;
-   yform[2] = xform[2];
-   switch ( (zwrap + 20) % 4 )
+   if ( zwrap & 0x10 ) zwrap -= 0x20;
+   switch ( (zwrap + 20) % 4 ) /* turn back */
    { case 0:
-        yform[0] = xform[0];
-        yform[1] = xform[1];
+        xform[0] = yform[0];
+        xform[1] = yform[1];
         break;
      case 1:
-        yform[0] = xform[1];
-        yform[1] = -xform[0];
+        xform[0] = yform[1];
+        xform[1] = -yform[0];
         break;
      case 2:
-        yform[0] = -xform[0];
-        yform[1] = -xform[1];
+        xform[0] = -yform[0];
+        xform[1] = -yform[1];
         break;
      case 3:
-        yform[0] = -xform[1];
-        yform[1] = xform[0];
-        break;
+        xform[0] = -yform[1];
+        xform[1] = yform[0];
         break;
    }
+   xform[2] = yform[2];
  } // end quarter_turn_form_pullback()
 

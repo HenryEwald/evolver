@@ -1513,6 +1513,7 @@ char *symmetry_name;
 SYM_WRAP *sym_wrap;
 int       sym_flags;
 SYM_FORM *sym_form_pullback;
+SYM_HESS *sym_form_hessian;
 SYM_INV  *sym_inverse;
 SYM_COMP *sym_compose;
 

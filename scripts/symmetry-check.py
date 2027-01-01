@@ -10,6 +10,8 @@ py -3 scripts/symmetry-check.py <evolver> [--only TEXT]
   order      rotation_order must be a whole number from 1 on, in the datafile and when it is changed; other groups may use the name
   isolated   wrap_vertex moves a vertex without edges; with edges it also changes their wraps
   sequence   groups loaded one after another in one process
+  forces     edges and facets across wraps of every group, in linear, quadratic and Lagrange models, as named quantities, a function of them
+             and facets together with edges: forces against differences of the energy, the Hessian against differences of the forces
 Exit code 0: all pass. A few seconds.
 """
 import argparse
@@ -373,6 +375,146 @@ def sequence(e):
         del lines[:6*len(cases)]
 
 
+# Forces and Hessians across wraps. A string is a closed curve of three edges with any wraps, and an edge from vertex 1 to itself. A film is
+# a tetrahedron; the edges that leave the side from 2 to 3 have a wrap or its inverse, so that the wraps close around each facet.
+
+KINDS = {   # name: (film, datafile lines, loop edge, whether there is a Hessian)
+    'length': (False, '', True, True),
+    'integral': (False, 'quantity qq energy method edge_scalar_integral scalar_integrand x^2*y+sin(x+2*y)', True, True),
+    'function': (False, 'method_instance mm method edge_length\nquantity qq energy function mm.value^2+sin(mm.value)', True, True),
+    'curvature': (False, 'quantity qq energy method sqcurve_string global', False, False),
+    'marked': (False, 'define edge attribute sqcurve_string_mark integer\nquantity qq energy method sqcurve_string_marked global', False, False),
+    'area': (True, '', False, True),
+    'film-integral': (True, 'quantity qq energy method facet_scalar_integral scalar_integrand x^2*y+sin(x+2*y)', False, True),
+    'film-function': (True, 'method_instance mm method facet_area\nquantity qq energy function mm.value^2+sin(mm.value)', False, True),
+    'both': (True, 'quantity qq energy method edge_length global', False, True),
+    'hinge': (True, 'quantity qq energy method dihedral_hooke global', False, False)}
+
+
+def far(g, p, w, q):
+    """Whether p and the image of q are apart (for dodecahedron, without a formula: always, as images leave the cell)"""
+    return bool(g.image is None and w) or math.dist(p, g.image(w, q) if w else q) > 0.1*g.size
+
+
+def fat(a, b, c, limit):
+    """Whether a triangle is far from a straight line"""
+    u, v = ([y - x for x, y in zip(a, p)] for p in (b, c))
+    uu, vv, uv = (sum(x*y for x, y in zip(p, q)) for p, q in ((u, u), (v, v), (u, v)))
+    return math.sqrt(max(uu*vv - uv*uv, 0)) > limit*max(uu, vv, uu + vv - 2*uv)
+
+
+def wrapped_model(e, g, kind, r):
+    """The datafile"""
+    film, declaration, loop, _ = KINDS[kind]
+    code = lambda: r.choice(g.codes[1:]) if g.code is None else g.code(r)
+    uses = '' if 'global' in declaration or not declaration else ' tension 0 ' + ('mm' if 'function' in kind else 'qq')
+    uses += ' sqcurve_string_mark 1' if kind == 'marked' else ''
+    codes = [w for w in (code() for _ in range(40)) if w]
+    back = {}
+    if film:
+        lines = e.run(g.text() + 'vertices\n1 0 0 0\n2 0.1 0 0\nedges\n1 1 2 wrap 0\n', [f'printf "@%1.17g\\n",wrap_inverse({w})' for w in codes])
+        lines = list(zip(codes, lines))
+        if g.image:    # long translations make thin facets
+            shift = {w: math.dist(g.image(w, p), p) for p in [g.point(r)] for w in codes}
+            codes = sorted((w for w in codes if shift[w] > 0.1*g.size), key=shift.get)[:8] or codes
+        back = {w: int(line[0]) for w, line in lines}
+    for tries in range(10000):
+        points = [g.point(r) for _ in range(4 if film else 3)]
+        pairs = [(0, 1), (1, 2), (2, 0), (0, 3), (1, 3), (2, 3)] if film else [(0, 1), (1, 2), (2, 0)]
+        w = r.choice(codes)
+        wraps = [w, 0, back[w], 0, back[w], back[w]] if film else [w, code(), code()]
+        if loop and far(g, points[0], w, points[0]):
+            pairs, wraps = pairs + [(0, 0)], wraps + [w]
+        corners = [g.image(w, p) if i in (1, 2) else p for i, p in enumerate(points)] if film and g.image else []
+        if all(far(g, points[a], x, points[b]) for (a, b), x in zip(pairs, wraps)) and all(fat(*c, 0.4*0.999**tries) for c in itertools.combinations(corners, 3)):
+            break
+    else:
+        raise Failure('no points found')
+    text = (g.text().replace('string\n', '') if film else g.text()) + declaration + '\nvertices\n'
+    text += ''.join(f'{i + 1} ' + ' '.join(map(repr, p)) + '\n' for i, p in enumerate(points)) + 'edges\n'
+    text += ''.join(f'{i + 1} {a + 1} {b + 1} wrap {x}{"" if film else uses}\n' for i, ((a, b), x) in enumerate(zip(pairs, wraps)))
+    if film:
+        text += 'faces\n' + ''.join(f'{i + 1} {f}{uses}\n' for i, f in enumerate(('1 2 3', '-1 4 -5', '-2 5 -6', '-3 6 -4')))
+    return text
+
+
+def slopes(lines, step):
+    """Derivative from values at -2, -1, 1 and 2 steps"""
+    return [(a - 8*b + 8*c - d)/(12*step) for a, b, c, d in zip(*lines)]
+
+
+def agree(what, got, want, tol):
+    scale = max([1.0] + [abs(x) for x in want])
+    worst = max(range(len(want)), key=lambda i: math.inf if math.isnan(got[i]) else abs(got[i] - want[i]))
+    if not abs(got[worst] - want[worst]) <= tol*scale:
+        raise Failure(f'{what}, number {worst}: {got[worst]:.10g}, differences give {want[worst]:.10g}')
+
+
+def forces(e, g, kind, mode, seed):
+    r = random.Random(f'{g.name} {g.head} {kind} {mode} {seed}')
+    text, start = wrapped_model(e, g, kind, r), [] if mode == 'linear' else ['convert_to_quantities', mode]
+    numbers = ' '.join(['%1.17g']*g.dim)
+    look = lambda name: f'foreach vertex vv do printf "@{numbers}\\n",' + ','.join(f'{name}[{k + 1}]' for k in range(g.dim))
+    energy = 'printf "@%1.17g\\n",total_energy'
+    jiggle = [f'vertex[{i}].x[{k + 1}] += {0.02*r.uniform(-1, 1)!r}' for i in range(4, 30) for k in range(g.dim)] if mode != 'linear' else []
+    first = e.run(text, [*start, 'printf "@%g\\n",vertex_count'])
+    count = int(first[0][0])
+    start += [c for c in jiggle if int(re.search(r'\d+', c)[0]) <= count]
+    points = e.run(text, [*start, look('x')])
+    equal('number of vertices', len(points), count)
+    hess, step = KINDS[kind][3], g.size/16000
+    tol = 1e-7 if g.image else 1e-6      # the images in dodecahedron make facets of 1:30
+    file = f'h{next(e.count)}.txt'
+    commands = [*start, 'm 0; g', look('__force')]
+    for v, p in enumerate(points):
+        for k in range(g.dim):
+            at = f'vertex[{v + 1}].x[{k + 1}]'
+            for n in (-2, -1, 1, 2):
+                commands += [f'{at} := {p[k] + n*step!r}', 'recalc', energy, *(['g', look('__force')] if hess else [])]
+            commands.append(f'{at} := {p[k]!r}')
+    if hess:
+        commands += ['recalc', 'function_quantity_sparse off', 'hessian_normal off', 'hessian_menu', '1', '8', file, 'q']
+    lines = e.run(text, commands)
+    size, each = count*g.dim, 1 + count*hess
+    equal('number of lines', len(lines), count + 4*size*each)
+    flat = lambda rows: [x for row in rows for x in row]
+    base, rest = flat(lines[:count]), lines[count:]
+    found = [[rest[(4*c + n)*each:(4*c + n + 1)*each] for n in range(4)] for c in range(size)]
+    agree('force', [-x for x in base], [slopes([at[0] for at in four], step)[0] for four in found], tol)
+    if hess:
+        want = [[-x for x in slopes([flat(at[1:]) for at in four], step)] for four in found]
+        agree('Hessian', flat(read_matrix(e.folder/file, points, g.dim)), flat(want), tol)
+
+
+def read_matrix(file, points, dim):
+    lines = [line.split() for line in file.read_text(encoding='ascii').splitlines()]
+    rows, entries, where = int(lines[1][0]), int(lines[2][0]), []
+    for line in lines[6:6 + rows]:
+        x, direction = ([float(c) for c in line[i:i + dim]] for i in (1, dim + 1))
+        v = min(range(len(points)), key=lambda i: math.dist(x, points[i]))
+        k = max(range(dim), key=lambda i: direction[i])
+        if math.dist(x, points[v]) > 1e-9 or direction[k] != 1:
+            raise Failure(f'unknown row {line}')
+        where.append(v*dim + k)
+    equal('number of rows', sorted(where), list(range(len(points)*dim)))
+    matrix = [[0.0]*rows for _ in range(rows)]
+    for i, j, value in lines[6 + rows:6 + rows + entries]:
+        a, b = where[int(i)], where[int(j)]
+        matrix[a][b] = matrix[b][a] = float(value)
+    return matrix
+
+
+def force_cases():
+    for g in groups():
+        for kind, (film, _, _, _) in KINDS.items():
+            if film and g.dim != 3 or kind in ('curvature', 'marked') and g.dim > 3:
+                continue
+            modes = ['linear'] + ([] if kind in ('curvature', 'marked', 'hinge') else ['quadratic', 'lagrange 3'])
+            for mode in modes:
+                for seed in range(3 if mode == 'linear' else 1):
+                    yield forces, (g, kind, mode, seed)
+
+
 def all_cases():
     cases = [(words, (g, seed)) for g in groups() for seed in range(3)]
     cases += [(genus_table, ()), (long_words, ()), (sequence, ())]
@@ -393,7 +535,7 @@ def all_cases():
         cases += [(order_load, (name, '4', [2, -1, z])), (order_load, (name, '2', [-1, -2, z]))]
     cases += [(order_load, ('rotate', '1', [1, 2, 3])), (order_load, ('rotate', '3*(1/3)', [1, 2, 3]))]
     cases += [(order_other, (v,)) for v in ('0', '0.5', '-4')]
-    return cases + [(isolated, (m,)) for m in ('', 'string', 'quadratic')]
+    return cases + [(isolated, (m,)) for m in ('', 'string', 'quadratic')] + list(force_cases())
 
 
 def main():

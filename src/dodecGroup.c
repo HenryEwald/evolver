@@ -87,6 +87,7 @@ WRAPTYPE dodec_inverse (WRAPTYPE);
 void dodec_wrap ( REAL x[PDIM], REAL y[PDIM],WRAPTYPE);
 WRAPTYPE dodec_compose (WRAPTYPE, WRAPTYPE);
 void dodec_form_pullback (REAL *,REAL *,REAL *,WRAPTYPE );
+void dodec_form_hessian (REAL *,REAL (*)[MAXCOORD],REAL *,WRAPTYPE );
 
 /* Some local utility routines for fixed-size vectors and matrices */
 
@@ -320,7 +321,44 @@ WRAPTYPE dodec_compose(
 
 /*******************************************************************
 *
-*  function: group_form_pullback
+*  function: dodec_jacobian
+*
+*  purpose:  Derivatives of a wrap, other than the identity, at x.
+*            The wrap is y = N(x)/D(x) with linear N and D.
+*
+*/
+
+static void dodec_jacobian(
+  REAL *x,    /* original coordinates */
+  WRAPTYPE wrap,  /* encoded symmetry group element, not 0 */
+  REAL jac[PDIM][PDIM],  /* jac[i][j] = dy_i/dx_j */
+  REAL *slope  /* (dD/dx_j)/D */
+)
+{
+  int i,j;
+  REAL trans[PDIM][PDIM];
+  REAL y[PDIM];
+  REAL w[PDIM];  /* Minkowski coord of x, up to a factor */
+
+  if ( q_init_flag == 0 ) init_gen();
+
+  calcElem(wrap, trans);
+
+  /* get transformed point in Minkowski */
+  memcpy((char *)(w),(char*)x,SDIM*sizeof(REAL));
+  w[3] = 1.0;
+  matVecMult(trans,w,y);
+
+  for ( i = 0 ; i < SDIM ; i++ )
+    for ( j = 0 ; j < SDIM ; j++ )
+      jac[i][j] = (trans[j][i] - y[i]*trans[j][3]/y[3])/y[3];
+  for ( j = 0 ; j < SDIM ; j++ )
+    slope[j] = trans[j][3]/y[3];
+} // end dodec_jacobian()
+
+/*******************************************************************
+*
+*  function: dodec_form_pullback
 *
 *  purpose:  Pull back differential forms at vertices that get
 *                wrapped.
@@ -335,27 +373,15 @@ void dodec_form_pullback(
 )
 {
   int i,j;
-  REAL trans[PDIM][PDIM];
   REAL jac[PDIM][PDIM];  /* Jacobian matrix */
-  REAL y[PDIM];
-  REAL w[PDIM];  /* Minkowski coord of x */
+  REAL slope[PDIM];
 
   if ( wrap == 0 ) /* just copy */
      { memcpy((char *)xform,(char*)yform,SDIM*sizeof(REAL));
         return;
      }
 
-  calcElem(wrap, trans);
-
-  /* get transformed point in Minkowski */
-  memcpy((char *)(w),(char*)x,SDIM*sizeof(REAL));
-  w[3] = 1.0;
-  matVecMult(trans,w,y);
-
-  /* set up Jacobian */
-  for ( i = 0 ; i < SDIM ; i++ )
-    for ( j = 0 ; j < SDIM ; j++ )
-      jac[i][j] = (trans[j][i] - y[i]*trans[j][3]/y[3])/y[3];
+  dodec_jacobian(x,wrap,jac,slope);
 
   /* pull back form with transpose of jacobian */
   for ( i = 0 ; i < SDIM ; i++ )
@@ -363,3 +389,42 @@ void dodec_form_pullback(
         xform[i] += jac[j][i]*yform[j];
 
 } // end dodec_form_pullback()
+
+/*******************************************************************
+*
+*  function: dodec_form_hessian
+*
+*  purpose:  Form times the second derivatives of a wrap, as in
+*            khyp_form_hessian().
+*
+*/
+
+void dodec_form_hessian(
+  REAL *x,    /* original coordinates */
+  REAL (*hess)[MAXCOORD],  /* result */
+  REAL *yform,    /* original form input  */
+  WRAPTYPE wrap  /* encoded symmetry group element */
+)
+{
+  int i,j;
+  REAL jac[PDIM][PDIM];
+  REAL slope[PDIM];
+  REAL xform[PDIM];
+
+  if ( wrap == 0 )
+  { for ( i = 0 ; i < SDIM ; i++ )
+      for ( j = 0 ; j < SDIM ; j++ )
+        hess[i][j] = 0.0;
+    return;
+  }
+
+  dodec_jacobian(x,wrap,jac,slope);
+
+  for ( i = 0 ; i < SDIM ; i++ )
+    for ( j = 0, xform[i] = 0. ; j < SDIM ; j++ )
+      xform[i] += jac[j][i]*yform[j];
+  for ( i = 0 ; i < SDIM ; i++ )
+    for ( j = 0 ; j < SDIM ; j++ )
+      hess[i][j] = -(xform[i]*slope[j] + xform[j]*slope[i]);
+
+} // end dodec_form_hessian()

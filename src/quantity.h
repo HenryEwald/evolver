@@ -33,7 +33,7 @@ struct qinfo {
     int vcount;  /* number of vertices involved */
     vertex_id v[MAXVCOUNT];  /* vertex list */
     REAL *x[MAXVCOUNT];        /* vertex coordinates */
-    WRAPTYPE wraps[MAXVCOUNT];  /* wraps of individual vertices */
+    WRAPTYPE wraps[MAXVCOUNT];  /* x[i] is the stored point of v[i] under wraps[i] */
     REAL **xx; /* room if facet coords need unwrapping */
     REAL **u;  /* room for affine coords of vertices in torus model */
     REAL **uu[3]; /* ptrs to edge vertex coords for torus volume */

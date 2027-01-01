@@ -90,6 +90,7 @@ void khyp_wrap(REAL*,REAL*,WRAPTYPE);
 WRAPTYPE khyp_compose(WRAPTYPE,WRAPTYPE);
 WRAPTYPE khyp_inverse(WRAPTYPE);
 void khyp_form_pullback( REAL *,REAL *,REAL *,WRAPTYPE);
+void khyp_form_hessian( REAL *,REAL (*)[MAXCOORD],REAL *,WRAPTYPE);
 
 static void copy(REAL z[PDIM], REAL w[PDIM])
 {
@@ -285,31 +286,27 @@ WRAPTYPE khyp_inverse(WRAPTYPE wrap  /* the element to invert */)
   
 /*******************************************************************
 *
-*  function: khyp_form_pullback
+*  function: khyp_jacobian
 *
-*  purpose:  Pull back differential forms at vertices that get
-*                wrapped.
+*  purpose:  Derivatives of a wrap, other than the identity, at x.
+*            The wrap is y = N(x)/D(x) with linear N and D.
 *
 */
 
-void khyp_form_pullback(
+static void khyp_jacobian(
   REAL *x,    /* original coordinates */
-  REAL *xform,  /* result pullback */
-  REAL *yform,    /* original form input  */
-  WRAPTYPE wrap  /* encoded symmetry group element */
+  WRAPTYPE wrap,  /* encoded symmetry group element, not 0 */
+  REAL jac[PDIM][PDIM],  /* jac[i][j] = dy_i/dx_j */
+  REAL *slope  /* (dD/dx_j)/D */
 )
 {
   int i,j;
   REAL trans[PDIM][PDIM];
-  REAL jac[PDIM][PDIM];  /* Jacobian matrix */
   REAL y[PDIM];
   REAL w[PDIM];  /* Minkowski coord of x */
   int g1,gk,g;    /* element numbers */
 
-  if ( wrap == 0 ) /* just copy */
-     { memcpy((char *)xform,(char*)yform,SDIM*sizeof(REAL));
-        return;
-     }
+  if ( q_init_flag == 0 ) q_init();
 
   g1 = CHOP(wrap);
   gk = CHOP(wrap>>GENUS2BITS);
@@ -325,10 +322,39 @@ void khyp_form_pullback(
   w[0] = 1.0;
   matmult(trans,w,y);
 
-  /* set up Jacobian */
   for ( i = 0 ; i < SDIM ; i++ )
     for ( j = 0 ; j < SDIM ; j++ )
       jac[i][j] = (trans[i+1][j+1] - y[i+1]*trans[0][j+1]/y[0])/y[0];
+  for ( j = 0 ; j < SDIM ; j++ )
+    slope[j] = trans[0][j+1]/y[0];
+} // end khyp_jacobian()
+
+/*******************************************************************
+*
+*  function: khyp_form_pullback
+*
+*  purpose:  Pull back differential forms at vertices that get
+*                wrapped.
+*
+*/
+
+void khyp_form_pullback(
+  REAL *x,    /* original coordinates */
+  REAL *xform,  /* result pullback */
+  REAL *yform,    /* original form input  */
+  WRAPTYPE wrap  /* encoded symmetry group element */
+)
+{
+  int i,j;
+  REAL jac[PDIM][PDIM];  /* Jacobian matrix */
+  REAL slope[PDIM];
+
+  if ( wrap == 0 ) /* just copy */
+     { memcpy((char *)xform,(char*)yform,SDIM*sizeof(REAL));
+        return;
+     }
+
+  khyp_jacobian(x,wrap,jac,slope);
 
   /* pull back form with transpose of jacobian */
   for ( i = 0 ; i < SDIM ; i++ )
@@ -336,4 +362,44 @@ void khyp_form_pullback(
         xform[i] += jac[j][i]*yform[j];
 
 } // end khyp_form_pullback()
+
+/*******************************************************************
+*
+*  function: khyp_form_hessian
+*
+*  purpose:  Form times the second derivatives of a wrap.  For y = N/D
+*            the second derivatives of y_k by x_i and x_j are
+*            -(dy_k/dx_i*dD/dx_j + dy_k/dx_j*dD/dx_i)/D.
+*
+*/
+
+void khyp_form_hessian(
+  REAL *x,    /* original coordinates */
+  REAL (*hess)[MAXCOORD],  /* result */
+  REAL *yform,    /* original form input  */
+  WRAPTYPE wrap  /* encoded symmetry group element */
+)
+{
+  int i,j;
+  REAL jac[PDIM][PDIM];
+  REAL slope[PDIM];
+  REAL xform[PDIM];
+
+  if ( wrap == 0 )
+  { for ( i = 0 ; i < SDIM ; i++ )
+      for ( j = 0 ; j < SDIM ; j++ )
+        hess[i][j] = 0.0;
+    return;
+  }
+
+  khyp_jacobian(x,wrap,jac,slope);
+
+  for ( i = 0 ; i < SDIM ; i++ )
+    for ( j = 0, xform[i] = 0. ; j < SDIM ; j++ )
+      xform[i] += jac[j][i]*yform[j];
+  for ( i = 0 ; i < SDIM ; i++ )
+    for ( j = 0 ; j < SDIM ; j++ )
+      hess[i][j] = -(xform[i]*slope[j] + xform[j]*slope[i]);
+
+} // end khyp_form_hessian()
 
