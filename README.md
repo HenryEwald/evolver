@@ -1,10 +1,10 @@
 # Surface Evolver 2.70a — Windows desktop edition
 
-**[Download the Windows beta (64-bit)](https://github.com/HenryEwald/evolver/releases/download/v2.70a-beta.4/SurfaceEvolver-2.70a-win64-setup.exe)**
+**[Download the Windows beta (64-bit)](https://github.com/HenryEwald/evolver/releases/download/v2.70a-beta.5/SurfaceEvolver-2.70a-win64-setup.exe)**
 · [All releases](https://github.com/HenryEwald/evolver/releases)
 
-**Beta 1.4** is the current installer. It replaces earlier betas in the same application folder.
-Check the SHA-256 hash in the [beta release notes](https://github.com/HenryEwald/evolver/releases/tag/v2.70a-beta.4)
+**Beta 1.5** is the current installer. It replaces earlier betas in the same application folder.
+Check the SHA-256 hash in the [beta release notes](https://github.com/HenryEwald/evolver/releases/tag/v2.70a-beta.5)
 before installing it.
 
 Model soap films, liquid bridges and capillary surfaces in tanks and channels.
@@ -38,7 +38,7 @@ from Windows Explorer.
 
 ### Learn
 
-Beta 1.4 includes **67 tutorials** covering 42 tools, 17 problem types and
+Beta 1.5 includes **67 tutorials** covering 42 tools, 17 problem types and
 8 troubleshooting guides. Press **Ctrl+Alt+G** to open Learn.
 
 - **Find a lesson** by tool, problem, topic or symptom. Check the estimated

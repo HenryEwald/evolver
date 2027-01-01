@@ -173,7 +173,7 @@ if(NOT EVOLVER_RELEASE_VERSION MATCHES "^[0-9]+\\.[0-9]+[a-z]?$")
 endif()
 target_sources(evolver-gui PRIVATE github.cpp bugreport.cpp reportlog.cpp verify_github.cpp)
 # Keep the installer base VERSION separate from the GitHub prerelease tag.
-set(EVOLVER_DESKTOP_SUFFIX "-beta.4")
+set(EVOLVER_DESKTOP_SUFFIX "-beta.5")
 set_property(SOURCE main.cpp APPEND PROPERTY COMPILE_DEFINITIONS
   EVOLVER_RELEASE_VERSION="${EVOLVER_RELEASE_VERSION}${EVOLVER_DESKTOP_SUFFIX}")
 target_sources(evolver-gui-unit PRIVATE tests/test_originplanes.cpp)
