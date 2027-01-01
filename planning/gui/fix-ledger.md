@@ -6539,6 +6539,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Error text: none
 - Workaround: a coarser mesh length; refine in the engine.
 - Session: Claude Code, 2026-12-29 (Learn Task 62)
+- Progress: commit a2e1c6fd removes the 35 s (drawing the datafile text 32.6 s to 0.34 s, generating 3.2 s to 0.49 s).
+  Still open: both run on the interface thread, so Design stops for about 0.8 s. See [checks](validation/open-issues/speed/checks.txt).
 - Triage: not profiled. Probably the preview or the checks of the generated mesh, whose time grows faster than the number of facets.
 - Recorded: Class "product"; Origin "D-297 Task 62"; Status "Observed"
 - Status: Reported
@@ -7032,9 +7034,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Observed: Selection still reads All facets and the preview is empty for more than 8 s (8.4 s after the tour's last stop). Then the read ends and Body 1 is selected.
 - Expected: A surface this small is read in well under a second, or the panel says what it waits for.
 - Workaround: Wait. The tutorial says the read can take a few seconds.
-- Triage: cause not examined. `StlExportController::pump` waits for `engineIdle`, so another reader may hold the engine.
+- Cause: 225 pages of about three elements, and each page refreshed the whole window. First triage: cause not examined. `StlExportController::pump` waits for `engineIdle`, so another reader may hold the engine.
 - Recorded: Class "product"; Origin "Learn Task 25 (export-solid tutorial)"
-- Status: open
+- Status: Verified | (dfd7cf07, [checks](validation/open-issues/speed/checks.txt))
 
 ### FIX-474: unit suite mcpPoolLaunchFailure fails now and then
 
