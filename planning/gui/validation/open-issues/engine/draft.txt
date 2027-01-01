@@ -1,0 +1,18 @@
+Engine checkpoint before the application groups (task 34). Last src commit: 6eebc4b8. Baseline: build-baseline/ (ae5874ac).
+Draft: the speed comparison with bench.ps1 is still missing. Rename to checks.txt when it is added.
+
+Clean build of engine, CLI, GUI and unit programs: ok.
+scripts/*-check.py: all pass, except channel-generator-check and channel-seed-check (need fixtures; not run in this session).
+  hess-reuse-check: 51 of 51 without --base.
+Smoke, threaded Hessian, test_real_engine: pass. Unit suites: 505 suites, 18602 passed, 0 failed.
+determinism.ps1 -Values -Threads 1,2,3,4,8,16: identical on all 11 models.
+gate.ps1 -Level phase: 39 of 40 parts pass (gate.ps1 now runs the eight checks added to AGENTS.md).
+  The failing part is parity against the baseline: catbody6, simplex3, tankex5, sleeve, dbubble, vane, tube.
+  Parity passes for baseline against 44fcd673^ and for 44fcd673 against the new build, so every difference is FIX-518 to 521.
+
+fe/ samples (g 5; r; g 5; energy, area, length, counts, bodies, quantities): 32 samples, 21 give the same digits.
+  All 11 others change at 44fcd673 (FIX-518 to 521: one residual scale and instance sums in every pass; the new value is the right one):
+  addload_example, catbody, crystal, cube, phelanc, simplex3, slidestr, tankex, vanetank-ring, vanetank-zero-thickness, vanetank.
+  crystal.fe also at fac47918 (FIX-575): total_area of a Wulff film, 3.4176 before, 5.5351 now (the new value is the Euclidean area).
+  vanetank-ring.fe also at 95b9ecbf (FIX-727): last digits of the energy (area of very thin facets; new is right).
+  Other energy differences between samples are at the 1e-5 level of the unconverged path; vanetank-ring differs by 0.002 because it depends on the path of the steps.
