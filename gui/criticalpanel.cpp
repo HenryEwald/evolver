@@ -7,6 +7,7 @@
 #include "engine.h"
 #include "shell.h"
 #include "theme.h"
+#include "responsive.h"
 #include "fluid/regime.h"
 #include "fluid/regimepanel.h"
 #include <QAbstractItemView>
@@ -16,6 +17,7 @@
 #include <QDirIterator>
 #include <QDockWidget>
 #include <QDoubleSpinBox>
+#include <QEvent>
 #include <QFile>
 #include <QFileInfo>
 #include <QFormLayout>
@@ -55,7 +57,30 @@ QLabel *note(const QString &text, const QString &name = {})
     if (!name.isEmpty()) label->setObjectName(name);
     return label;
 }
-void muted(QLabel *label) { label->setStyleSheet(QString("color: %1;").arg(Theme::tokens(Theme::current()).mutedText.name())); }
+// FIX-484: what the dock's width must not depend on. A row of buttons wraps, a
+// combo box may be narrower than its longest entry, and a plot may shrink.
+FlowLayout *wrappingRow(QVBoxLayout *page) { auto row = new FlowLayout; page->addLayout(row); return row; }
+void shrinkable(QComboBox *box) { box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); box->setMinimumContentsLength(8); }
+void shrinkable(LinePlot *plot) { plot->setMinimumWidth(200); }
+
+// A dock page that scrolls only up and down: the dock cannot be narrower than
+// the page's own minimum and the scroll bar.
+class DockPage : public QScrollArea {
+public:
+    explicit DockPage(QWidget *page) { Responsive::makeVerticalScroll(this); setWidget(page); }
+    QSize minimumSizeHint() const override
+    {
+        const int bar = style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, this);
+        return {widget()->minimumSizeHint().width() + bar + 2 * frameWidth(), QScrollArea::minimumSizeHint().height()};
+    }
+protected:
+    bool eventFilter(QObject *object, QEvent *event) override
+    {
+        if (object == widget() && event->type() == QEvent::LayoutRequest) updateGeometry();
+        return QScrollArea::eventFilter(object, event);
+    }
+};
+void muted(QLabel *label) { label->setProperty("mutedNote", true); }
 
 // ---- Convergence monitor -------------------------------------------------
 
@@ -174,15 +199,15 @@ public:
     {
         setObjectName("convergenceView");
         auto layout = new QVBoxLayout(this);
-        auto top = new QHBoxLayout; layout->addLayout(top);
+        auto top = wrappingRow(layout);
         source = new QComboBox; source->setObjectName("convergenceSource"); source->setAccessibleName("Convergence source");
-        top->addWidget(new QLabel("Source")); top->addWidget(source, 1);
+        top->addWidget(new QLabel("Source")); shrinkable(source); source->setMinimumContentsLength(20); top->addWidget(source);
         follow = new QCheckBox("Follow newest"); follow->setObjectName("convergenceFollow"); follow->setChecked(true);
         follow->setToolTip("Show the source and point that last gained a step"); top->addWidget(follow);
         show = new QComboBox; show->setObjectName("convergenceShow"); show->addItems({"All points in sequence", "Selected point"});
         top->addWidget(show);
         summary = note("", "convergenceSummary"); layout->addWidget(summary);
-        plot = new LinePlot; plot->setObjectName("convergencePlot"); plot->setMinimumHeight(240); plot->setLogY(true);
+        plot = new LinePlot; plot->setObjectName("convergencePlot"); plot->setMinimumHeight(240); shrinkable(plot); plot->setLogY(true);
         plot->setAxisLabels("relax step", "relative change"); plot->setTitle("Convergence");
         plot->setEmptyText("No relax steps yet: run a sweep, a regime map or g");
         layout->addWidget(plot, 2);
@@ -193,14 +218,13 @@ public:
         table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
         for (int c = 1; c < 5; ++c) table->horizontalHeader()->setSectionResizeMode(c, QHeaderView::ResizeToContents);
         table->setMinimumHeight(160); layout->addWidget(table, 1);
-        auto settings = new QHBoxLayout; layout->addLayout(settings);
+        auto settings = wrappingRow(layout);
         tolerance = new QLineEdit("1e-7"); tolerance->setObjectName("convergenceTolerance"); tolerance->setMaximumWidth(90);
         tolerance->setToolTip("A point counts as converged when its last relative energy change is below this");
         flat = new QSpinBox; flat->setObjectName("convergenceFlat"); flat->setRange(10, 100000); flat->setValue(100);
         flat->setToolTip("A point counts as stalled when this many steps in a row stay above the tolerance but move the energy less than tolerance × steps in total");
         settings->addWidget(new QLabel("Converged below")); settings->addWidget(tolerance);
         settings->addWidget(new QLabel("Stalled after")); settings->addWidget(flat); settings->addWidget(new QLabel("flat steps"));
-        settings->addStretch(1);
         auto clear = new QPushButton("Clear"); clear->setObjectName("convergenceClear"); settings->addWidget(clear);
         Theme::setRole(clear, "caution", "trash-2");
         auto hint = note("Reads the relax steps the engine already prints. The relative energy change comes from every relax; "
@@ -355,14 +379,14 @@ public:
     QWidget *classifyTab()
     {
         auto page = new QWidget; auto layout = new QVBoxLayout(page);
-        verdict = new QLabel("Not classified"); verdict->setObjectName("stabilityVerdict");
+        verdict = new QLabel("Not classified"); verdict->setObjectName("stabilityVerdict"); verdict->setWordWrap(true);
         auto f = verdict->font(); f.setPointSizeF(f.pointSizeF() + 4); f.setBold(true); verdict->setFont(f);
         layout->addWidget(verdict);
         certificate = note("", "stabilityCertificate"); layout->addWidget(certificate);
         explanation = note("Classify point runs a few Newton steps, counts the Hessian's negative, zero and positive "
                            "eigenvalues and finds the lowest ones, then puts the surface back exactly.", "stabilityExplanation");
         layout->addWidget(explanation);
-        auto box = new QGroupBox("Check"); auto form = new QFormLayout(box);
+        auto box = new QGroupBox("Check"); auto form = new QFormLayout(box); form->setRowWrapPolicy(QFormLayout::WrapLongRows);
         linear = new QCheckBox("Use linear_metric"); linear->setObjectName("stabilityLinearMetric"); linear->setChecked(true);
         linear->setToolTip("Eigenvalues with the linear interpolation metric, so they approximate the smooth surface's (Evolver manual, linear_metric)");
         normalModes = new QCheckBox("Normal modes only (hessian_normal)"); normalModes->setObjectName("stabilityNormalModes"); normalModes->setChecked(true);
@@ -371,13 +395,12 @@ public:
         ritzCount = new QSpinBox; ritzCount->setObjectName("stabilityRitzCount"); ritzCount->setRange(1, 20); ritzCount->setValue(5);
         form->addRow(linear); form->addRow(normalModes); form->addRow("Newton steps", newton); form->addRow("Lowest eigenvalues", ritzCount);
         layout->addWidget(box);
-        auto buttons = new QHBoxLayout; layout->addLayout(buttons);
+        auto buttons = wrappingRow(layout);
         classify = new QPushButton("Classify point"); classify->setObjectName("stabilityClassify"); buttons->addWidget(classify);
         putBack = new QPushButton("Put surface back"); putBack->setObjectName("stabilityPutBack");
         putBack->setToolTip("The last check stopped before it restored the surface; this puts back the copy it saved"); buttons->addWidget(putBack);
         Theme::setRole(classify, "primary", "play");
         Theme::setRole(putBack, "caution", "rotate-ccw");
-        buttons->addStretch(1);
         ready = note("", "stabilityReady"); muted(ready); layout->addWidget(ready);
         classifyStatus = note("", "stabilityClassifyStatus"); layout->addWidget(classifyStatus);
         results = new QTableWidget; results->setObjectName("stabilityResults"); results->setColumnCount(2);
@@ -396,18 +419,17 @@ public:
                                "by how far they move along their normal: blue inward, red outward. Restore puts the saved surface "
                                "and its colours back."));
         modes = new QListWidget; modes->setObjectName("stabilityModeList"); modes->setMinimumHeight(110); layout->addWidget(modes);
-        auto form = new QFormLayout; layout->addLayout(form);
+        auto form = new QFormLayout; form->setRowWrapPolicy(QFormLayout::WrapLongRows); layout->addLayout(form);
         amplitude = new QDoubleSpinBox; amplitude->setObjectName("stabilityAmplitude"); amplitude->setRange(0.001, 2); amplitude->setDecimals(3);
         amplitude->setSingleStep(0.01); amplitude->setValue(0.05); amplitude->setSuffix(" mean edges");
         amplitude->setToolTip("The largest vertex move, in mean edge lengths");
         direction = new QComboBox; direction->setObjectName("stabilityDirection"); direction->addItems({"+ (along the eigenvector)", "− (against it)"});
-        form->addRow("Largest move", amplitude); form->addRow("Direction", direction);
-        auto buttons = new QHBoxLayout; layout->addLayout(buttons);
+        shrinkable(direction); form->addRow("Largest move", amplitude); form->addRow("Direction", direction);
+        auto buttons = wrappingRow(layout);
         showMode = new QPushButton("Show mode"); showMode->setObjectName("stabilityShowMode"); buttons->addWidget(showMode);
         restore = new QPushButton("Restore surface"); restore->setObjectName("stabilityRestore"); buttons->addWidget(restore);
         Theme::setRole(showMode, "command", "eye");
         Theme::setRole(restore, "caution", "rotate-ccw");
-        buttons->addStretch(1);
         modeStatus = note("", "stabilityModeStatus"); layout->addWidget(modeStatus);
         layout->addStretch(1);
         connect(showMode, &QPushButton::clicked, this, [this] { runMode(); });
@@ -421,8 +443,8 @@ public:
         layout->addWidget(note("Pushes the surface a little along a mode, both ways, relaxes each push with plain g, and "
                                "reports whether it comes back or falls away. The surface is put back afterwards; Load shows "
                                "a side's relaxed result."));
-        auto form = new QFormLayout; layout->addLayout(form);
-        perturbMode = new QComboBox; perturbMode->setObjectName("stabilityPerturbMode"); form->addRow("Mode", perturbMode);
+        auto form = new QFormLayout; form->setRowWrapPolicy(QFormLayout::WrapLongRows); layout->addLayout(form);
+        perturbMode = new QComboBox; perturbMode->setObjectName("stabilityPerturbMode"); shrinkable(perturbMode); form->addRow("Mode", perturbMode);
         auto sides = new QHBoxLayout;
         plus = new QCheckBox("+"); plus->setObjectName("stabilityPerturbPlus"); plus->setChecked(true);
         minus = new QCheckBox("−"); minus->setObjectName("stabilityPerturbMinus"); minus->setChecked(true);
@@ -432,7 +454,7 @@ public:
         maxSteps = new QSpinBox; maxSteps->setObjectName("stabilityPerturbSteps"); maxSteps->setRange(10, 100000); maxSteps->setValue(500);
         classifySides = new QCheckBox("Count negative eigenvalues of each result"); classifySides->setObjectName("stabilityPerturbClassify"); classifySides->setChecked(true);
         form->addRow("Stop below", perturbTolerance); form->addRow("At most", maxSteps); form->addRow(classifySides);
-        auto buttons = new QHBoxLayout; layout->addLayout(buttons);
+        auto buttons = wrappingRow(layout);
         perturbRun = new QPushButton("Perturb and relax"); perturbRun->setObjectName("stabilityPerturbRun"); buttons->addWidget(perturbRun);
         Theme::setRole(perturbRun, "primary", "play");
         // D-253: the two loads are one joined box of commands.
@@ -444,10 +466,9 @@ public:
         buttons->addWidget(loads);
         perturbRestore = new QPushButton("Restore"); perturbRestore->setObjectName("stabilityPerturbRestore"); buttons->addWidget(perturbRestore);
         Theme::setRole(perturbRestore, "caution", "rotate-ccw");
-        buttons->addStretch(1);
         perturbNote = note("", "stabilityPerturbNote"); muted(perturbNote); layout->addWidget(perturbNote);
         perturbStatus = note("", "stabilityPerturbStatus"); layout->addWidget(perturbStatus);
-        perturbPlot = new LinePlot; perturbPlot->setObjectName("stabilityPerturbPlot"); perturbPlot->setMinimumHeight(200);
+        perturbPlot = new LinePlot; perturbPlot->setObjectName("stabilityPerturbPlot"); perturbPlot->setMinimumHeight(200); shrinkable(perturbPlot);
         perturbPlot->setAxisLabels("relax step", "energy"); perturbPlot->setTitle("Energy while each side relaxes");
         perturbPlot->setEmptyText("Run Perturb and relax to see each side");
         layout->addWidget(perturbPlot, 1);
@@ -461,16 +482,16 @@ public:
     QWidget *lambdaTab()
     {
         auto page = new QWidget; auto layout = new QVBoxLayout(page);
-        auto top = new QHBoxLayout; layout->addLayout(top);
+        auto top = wrappingRow(layout);
         lambdaSource = new QComboBox; lambdaSource->setObjectName("stabilityLambdaSource");
         lambdaSource->addItems({"This surface: one sample per Classify", "Regime map points"});
-        top->addWidget(lambdaSource, 1);
+        shrinkable(lambdaSource); lambdaSource->setMinimumContentsLength(20); top->addWidget(lambdaSource);
         lambdaTheta = new QComboBox; lambdaTheta->setObjectName("stabilityLambdaTheta"); top->addWidget(lambdaTheta);
         lambdaFamily = new QComboBox; lambdaFamily->setObjectName("stabilityLambdaFamily"); top->addWidget(lambdaFamily);
         lambdaClear = new QPushButton("Clear samples"); lambdaClear->setObjectName("stabilityLambdaClear"); top->addWidget(lambdaClear);
         Theme::setRole(lambdaClear, "caution", "trash-2");
         lambdaStatus = note("", "stabilityLambdaStatus"); layout->addWidget(lambdaStatus);
-        lambdaPlot = new LinePlot; lambdaPlot->setObjectName("stabilityLambdaPlot"); lambdaPlot->setMinimumHeight(220); lambdaPlot->setZeroLine(true);
+        lambdaPlot = new LinePlot; lambdaPlot->setObjectName("stabilityLambdaPlot"); lambdaPlot->setMinimumHeight(220); shrinkable(lambdaPlot); lambdaPlot->setZeroLine(true);
         layout->addWidget(lambdaPlot, 2);
         lambdaTable = new QTableWidget; lambdaTable->setObjectName("stabilityLambdaTable"); lambdaTable->verticalHeader()->hide();
         lambdaTable->setEditTriggers(QAbstractItemView::NoEditTriggers); lambdaTable->setMinimumHeight(140);
@@ -865,7 +886,7 @@ QDockWidget *stabilityDock(Shell &s)
     auto dock = new QDockWidget("Stability", &s); dock->setObjectName("stabilityDock");
     auto p = new Panel(s); s.setProperty("criticalPanel", QVariant::fromValue<QObject *>(p));
     QObject::connect(p, &QObject::destroyed, &s, [&s] { s.setProperty("criticalPanel", QVariant()); });
-    auto scroll = new QScrollArea; scroll->setWidgetResizable(true); scroll->setWidget(p); dock->setWidget(scroll);
+    dock->setWidget(new DockPage(p));
     return placeDock(s, dock);
 }
 
@@ -873,7 +894,7 @@ QDockWidget *convergenceDock(Shell &s)
 {
     if (auto dock = s.findChild<QDockWidget *>("convergenceDock")) return dock;
     auto dock = new QDockWidget("Convergence", &s); dock->setObjectName("convergenceDock");
-    auto scroll = new QScrollArea; scroll->setWidgetResizable(true); scroll->setWidget(new MonitorView(s)); dock->setWidget(scroll);
+    dock->setWidget(new DockPage(new MonitorView(s)));
     return placeDock(s, dock);
 }
 

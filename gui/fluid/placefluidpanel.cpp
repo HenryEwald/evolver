@@ -40,6 +40,12 @@ QString shapeLabel(const QString &key)
     for (const auto &c : shapeCards) if (key == c.key) return c.label;
     return key;
 }
+// The cards keep the plain text ink, not the muted one of a segment button.
+void drawCard(QAbstractButton *card)
+{
+    const QString key = card->property("shapeKey").toString();
+    card->setIcon(Theme::icon(key == "solid" ? QString("ev-extrude") : "ev-shape-" + key));
+}
 }
 
 PlaceFluidPanel::PlaceFluidPanel(QWidget *viewportCentre, Shell *owner, const Fluid::Id &hostId)
@@ -69,7 +75,6 @@ PlaceFluidPanel::PlaceFluidPanel(QWidget *viewportCentre, Shell *owner, const Fl
         card->setObjectName(c.object);
         card->setText(c.label);
         card->setToolTip(c.text);
-        card->setIcon(Theme::icon(QString(c.key) == "solid" ? QString("ev-extrude") : QString("ev-shape-") + c.key));
         card->setProperty("shapeKey", QString(c.key));
         card->setIconSize(QSize(24, 24));
         card->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
@@ -78,6 +83,7 @@ PlaceFluidPanel::PlaceFluidPanel(QWidget *viewportCentre, Shell *owner, const Fl
         card->setMinimumSize(56, 52);
         card->setChecked(controller.request.shape == c.key);
         cards->addButton(card);
+        drawCard(card);
         row->addWidget(card);
         const QString key = c.key;
         connect(card, &QToolButton::toggled, this, [this, key](bool on) {
@@ -395,6 +401,13 @@ void PlaceFluidPanel::finish(bool accepted)
     if (finished) finished(accepted);
     hide();
     deleteLater();
+}
+
+void PlaceFluidPanel::changeEvent(QEvent *event)
+{
+    QFrame::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange && cards)
+        for (auto *card : cards->buttons()) drawCard(card);
 }
 
 void PlaceFluidPanel::keyPressEvent(QKeyEvent *event)

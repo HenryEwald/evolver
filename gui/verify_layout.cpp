@@ -5,15 +5,20 @@
 #include "engine.h"
 #include "shell.h"
 #include "viewport.h"
+#include "criticalpanel.h"
 #include <QAbstractButton>
 #include <QDir>
 #include <QDockWidget>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMenuBar>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QTabWidget>
 #include <QScreen>
 #include <QTabBar>
 #include <QTextStream>
@@ -113,6 +118,32 @@ int verifyLayout(Shell &shell,Engine &active,const QString &,const QString &dire
     check(menuWidth<=shell.menuBar()->width(),"menu bar fits every menu");
     check(shell.viewport->isVisible() && shell.viewport->width()>100 && shell.viewport->height()>100,"viewport keeps a usable size");
     check(shell.grab().save(out.filePath("layout.png")),"layout screenshot saved");
+    // FIX-484: every page of the Stability and Convergence docks fits the dock, at its
+    // usual width and at the smallest one; nothing is cut and nothing scrolls sideways.
+    for(const auto &[action,name,pages] : {std::tuple{"stability.perturb","stabilityDock",4},std::tuple{"stability.convergence","convergenceDock",1}}) {
+        Critical::runAction(shell,action); QTest::qWait(200);
+        auto dock=shell.findChild<QDockWidget *>(name);
+        auto scroll=dock?qobject_cast<QScrollArea *>(dock->widget()):nullptr;
+        auto tabs=dock?dock->findChild<QTabWidget *>("stabilityTabs"):nullptr;
+        if(!scroll) { check(false,QString("%1 opens").arg(name)); continue; }
+        for(const int asked : {330,1}) {
+            shell.resizeDocks({dock},{asked},Qt::Horizontal); QTest::qWait(200);
+            for(int page=0;page<pages;++page) {
+                if(tabs) { tabs->setCurrentIndex(page); QTest::qWait(150); }
+                QStringList cut;
+                for(auto w : scroll->widget()->findChildren<QWidget *>()) {
+                    if(!w->isVisible() || !(qobject_cast<QAbstractButton *>(w) || qobject_cast<QLabel *>(w) || qobject_cast<QComboBox *>(w))) continue;
+                    const int right=w->mapTo(scroll->viewport(),QPoint(w->width(),0)).x();
+                    const bool narrow=qobject_cast<QPushButton *>(w) && w->width()<w->sizeHint().width();
+                    if(right>scroll->viewport()->width() || narrow) cut<<(w->objectName().isEmpty()?QString(w->metaObject()->className()):w->objectName());
+                }
+                log<<name<<" page "<<page<<" asked "<<asked<<" width "<<dock->width()<<" sideways "<<scroll->horizontalScrollBar()->maximum()<<" cut "<<cut.join(' ')<<'\n';
+                dock->grab().save(out.filePath(QString("%1-%2-%3.png").arg(name).arg(page).arg(asked)));
+                check(dock->isVisible() && dock->width()<=360 && scroll->horizontalScrollBar()->maximum()==0 && cut.isEmpty(),
+                      QString("%1 page %2 fits at %3 width").arg(name).arg(page).arg(asked==1?"the smallest":"the usual"));
+            }
+        }
+    }
     log<<"checks "<<count<<"\nRESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;
 }

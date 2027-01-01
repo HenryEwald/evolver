@@ -233,6 +233,7 @@ QWidget *RibbonBar::buildGroup(const QString &tab, const RibbonGroup &group)
     auto row = new QHBoxLayout;
     row->setSpacing(2);
     auto menu = new QMenu(expanded);
+    menu->setToolTipsVisible(true);   // FIX-630: a folded group shows the guidance of its commands too
     QGridLayout *grid = nullptr;
     if (group.name == "CONSTRAINTS") {
         grid = new QGridLayout;

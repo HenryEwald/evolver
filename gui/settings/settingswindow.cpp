@@ -90,7 +90,7 @@ void SettingsWindow::build()
     search->setAccessibleName("Search settings");
     search->setPlaceholderText("Search settings…");
     search->setClearButtonEnabled(true);
-    search->addAction(Theme::icon("search"),QLineEdit::LeadingPosition);
+    Theme::themed(search->addAction(QIcon(),QLineEdit::LeadingPosition),"search");
     top->addWidget(search,1);
     auto chip=[&](const QString &name,const QString &text,const QString &icon,const QString &tip) {
         auto button=new QToolButton;
@@ -120,18 +120,12 @@ void SettingsWindow::build()
     restartBanner=new QFrame;
     restartBanner->setObjectName("settingsRestartBanner");
     restartBanner->setFrameShape(QFrame::StyledPanel);
-    {
-        const auto fill=Theme::selectedFill(Theme::current());
-        QPalette p=restartBanner->palette();
-        p.setColor(QPalette::Window,fill);
-        p.setColor(QPalette::WindowText,Theme::readableOn(fill));
-        restartBanner->setPalette(p);
-        restartBanner->setAutoFillBackground(true);
-    }
+    restartBanner->setAutoFillBackground(true);
+    recolour();
     auto bannerLine=new QHBoxLayout(restartBanner);
     bannerLine->setContentsMargins(10,6,8,6);
     auto bannerIcon=new QLabel;
-    bannerIcon->setPixmap(Theme::icon("refresh-cw").pixmap(16,16));
+    Theme::themed(bannerIcon,"refresh-cw");
     bannerLine->addWidget(bannerIcon);
     restartBannerText=new QLabel;
     restartBannerText->setObjectName("settingsRestartBannerText");
@@ -176,7 +170,8 @@ void SettingsWindow::build()
             categoriesList->addItem(divider);
             divided=true;
         }
-        auto item=new QListWidgetItem(Theme::icon(category.icon),category.title);
+        auto item=new QListWidgetItem(category.title);
+        Theme::themed(item,category.icon);
         item->setData(categoryRole,category.id);
         categoriesList->addItem(item);
 
@@ -241,13 +236,16 @@ void SettingsWindow::build()
     exportMenu=new QMenu(this);
     exportMenu->setObjectName("engineSettingsExport");
     {
-        auto copy=exportMenu->addAction(Theme::icon("copy"),"Copy changes as commands");
+        auto copy=exportMenu->addAction("Copy changes as commands");
+        Theme::themed(copy,"copy");
         copy->setObjectName("engineSettingsCopy");
         connect(copy,&QAction::triggered,this,[this] { copyEngineChanges(); });
-        auto save=exportMenu->addAction(Theme::icon("save"),"Save as command file…");
+        auto save=exportMenu->addAction("Save as command file…");
+        Theme::themed(save,"save");
         save->setObjectName("engineSettingsSave");
         connect(save,&QAction::triggered,this,[this] { saveEngineChanges(); });
-        auto editor=exportMenu->addAction(Theme::icon("file-code"),"Open in Editor");
+        auto editor=exportMenu->addAction("Open in Editor");
+        Theme::themed(editor,"file-code");
         editor->setObjectName("engineSettingsOpenEditor");
         connect(editor,&QAction::triggered,this,[this] {
             const auto text=engineChangeText();
@@ -551,6 +549,27 @@ bool SettingsWindow::eventFilter(QObject *watched,QEvent *event)
         if(key==Qt::Key_Escape && !search->text().isEmpty()) { search->clear();return true; }
     }
     return QDialog::eventFilter(watched,event);
+}
+
+// FIX-479: the colours that are set by hand; Theme::apply() renews the icons.
+void SettingsWindow::recolour()
+{
+    const auto fill=Theme::selectedFill(Theme::current());
+    QPalette p=restartBanner->palette();
+    p.setColor(QPalette::Window,fill);
+    p.setColor(QPalette::WindowText,Theme::readableOn(fill));
+    restartBanner->setPalette(p);
+    refreshAutomation();
+}
+
+void SettingsWindow::changeEvent(QEvent *event)
+{
+    QDialog::changeEvent(event);
+    // Later: the new style sheet still puts the old palettes of the parts back.
+    if((event->type()==QEvent::PaletteChange || event->type()==QEvent::StyleChange) && restartBanner && !recolourQueued) {
+        recolourQueued=true;
+        QTimer::singleShot(0,this,[this] { recolourQueued=false;recolour(); });
+    }
 }
 
 QString SettingsWindow::currentCategory() const

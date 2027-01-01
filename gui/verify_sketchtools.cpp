@@ -251,7 +251,15 @@ int verifySketchTools(Shell &shell, Engine &engine, const QString &directory)
         check(control && control->isVisible() && !control->icon().isNull() && control->defaultAction()->isCheckable(), "SKETCH ribbon shows tool " + name);
     }
     auto curvature = shell.ribbon->button("design.sketch_constraint_curvature");
-    check(curvature && curvature->isVisible() && curvature->isEnabled() && curvature->toolTip().contains("spline"), "curvature constraint available before selecting geometry with guidance");
+    // FIX-630: a compact ribbon (a screen lower than 650 logical px, as at 200%) keeps CONSTRAINTS in the group's menu.
+    auto foldedGroup = shell.ribbon->findChild<QToolButton *>("ribbonCollapsed_SKETCH_CONSTRAINTS");
+    const bool folded = shell.ribbon->property("collapsedGroups").toStringList().contains("CONSTRAINTS");
+    auto command = curvature ? curvature->defaultAction() : nullptr;
+    log << "CONSTRAINTS " << (folded ? "in its menu" : "on the ribbon") << '\n';
+    const bool reachable = folded ? foldedGroup && foldedGroup->isVisible() && foldedGroup->isEnabled() && foldedGroup->menu()
+                                        && foldedGroup->menu()->toolTipsVisible() && foldedGroup->menu()->actions().contains(command)
+                                  : curvature && curvature->isVisible() && curvature->isEnabled();
+    check(reachable && command && command->isVisible() && command->isEnabled() && command->toolTip().contains("spline"), "curvature constraint available before selecting geometry with guidance");
     capture("ribbon-sketch");
 
     // Context menu lists the new tools.

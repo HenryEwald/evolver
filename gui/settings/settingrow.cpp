@@ -63,6 +63,7 @@ SettingRow::SettingRow(const Spec &spec,SettingsStore *store,QWidget *parent)
     bar->setObjectName("settingModifiedBar");
     bar->setFixedWidth(barWidth);
     bar->setAutoFillBackground(true);
+    bar->setBackgroundRole(QPalette::Highlight);   // the theme's accent, also after a theme change
     auto keep=bar->sizePolicy();
     keep.setRetainSizeWhenHidden(true);
     bar->setSizePolicy(keep);
@@ -227,8 +228,8 @@ void SettingRow::buildControl(QHBoxLayout *line)
     case Type::Choice: {
         auto combo=new QComboBox;
         for(const auto &c : spec.choices) {
-            if(c.icon.isEmpty()) combo->addItem(c.label,c.value);
-            else combo->addItem(Theme::icon(c.icon),c.label,c.value);
+            combo->addItem(c.label,c.value);
+            if(!c.icon.isEmpty()) Theme::themed(combo,combo->count()-1,c.icon);
         }
         combo->setAccessibleName(spec.title);
         connect(combo,&QComboBox::currentIndexChanged,this,[this,combo](int i) {
@@ -411,10 +412,6 @@ void SettingRow::refresh()
 void SettingRow::recolour()
 {
     if(!bar || !scopeMark) return;
-    const auto tokens=Theme::tokens(Theme::current());
-    QPalette p=bar->palette();
-    p.setColor(QPalette::Window,tokens.accent);
-    bar->setPalette(p);
     if(!setting.icon.isEmpty()) icon->setPixmap(Theme::icon(setting.icon).pixmap(iconSize,iconSize));
     scopeMark->setPixmap(Theme::icon(Settings::scopeIcon(setting.scope)).pixmap(badgeSize,badgeSize));
     renderText();

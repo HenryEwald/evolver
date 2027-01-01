@@ -73,7 +73,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
         setProperty("annotationSession",shell->engine->session);
     }
     setWindowTitle(action.title);
-    if(!action.icon.isEmpty())setWindowIcon(Theme::icon(action.icon));
+    if(!action.icon.isEmpty()){setProperty("themeIcon",action.icon);setWindowIcon(Theme::icon(action.icon));}
     auto layout=new QVBoxLayout(this);
     auto summary=new QLabel(action.summary);
     summary->setObjectName("actionSummary");
@@ -520,7 +520,7 @@ ActionSearch::ActionSearch(Shell *owner,QWidget *parent)
             auto item=new QListWidgetItem(QString("%1   [%2]   %3")
                 .arg(action->title,availabilityWord(status.state),
                      action->id.startsWith("viewport.")?action->summary:preview.isEmpty()?action->commandTemplate:preview));
-            if(!action->icon.isEmpty())item->setIcon(Theme::icon(action->icon));
+            if(!action->icon.isEmpty())Theme::themed(item,action->icon);
             item->setData(Qt::UserRole,action->id);
             item->setToolTip(describe(*action));
             results->addItem(item);
@@ -576,7 +576,7 @@ ActionSearch::ActionSearch(Shell *owner,QWidget *parent)
                     auto item=new QListWidgetItem(text);
                     item->setData(Qt::UserRole,"setting:"+spec.key);
                     item->setData(Qt::UserRole+1,choice);
-                    if(!spec.icon.isEmpty()) item->setIcon(Theme::icon(spec.icon));
+                    if(!spec.icon.isEmpty()) Theme::themed(item,spec.icon);
                     item->setToolTip(spec.summary);
                     results->addItem(item);
                     return item;
@@ -588,7 +588,7 @@ ActionSearch::ActionSearch(Shell *owner,QWidget *parent)
                 } else if(spec.type==Settings::Type::Choice) {
                     for(const auto &choice : spec.choices) {
                         auto item=add(QString("%1: %2   [Setting]   %3").arg(spec.title,choice.label,badge),choice.value);
-                        if(!choice.icon.isEmpty()) item->setIcon(Theme::icon(choice.icon));
+                        if(!choice.icon.isEmpty()) Theme::themed(item,choice.icon);
                         if(value.toString()==choice.value) {
                             auto font=item->font();
                             font.setBold(true);

@@ -510,6 +510,7 @@ void Shell::watchDockTabs(QDockWidget *dock)
     connect(dock,&QDockWidget::dockLocationChanged,this,&Shell::queueDockTabs);
     connect(dock,&QDockWidget::topLevelChanged,this,&Shell::queueDockTabs);
     connect(dock,&QDockWidget::visibilityChanged,this,&Shell::queueDockTabs);
+    connect(dock,&QWidget::windowIconChanged,this,&Shell::queueDockTabs);   // FIX-479: a theme change
 }
 
 void Shell::requestStop()

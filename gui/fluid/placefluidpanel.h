@@ -35,6 +35,7 @@ public:
     QString seedVolumeText() const;
 protected:
     void keyPressEvent(QKeyEvent *) override;
+    void changeEvent(QEvent *) override;
     bool eventFilter(QObject *, QEvent *) override;
 private:
     Shell *shell;
