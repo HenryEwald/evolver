@@ -26,3 +26,22 @@ simplex 197, meshcache 24, hess-reuse 51, content 591, curvature 159, arc 321, i
 fe/crystal.fe (octa.wlf), g 3, r, g 3: the same energies as the build of 1d81241e (task 17); area is now geometric (5.24 instead of 4.22 after one step).
 GUI routes (GUI not rebuilt, new engine): quantity-tools 161/161, second-order 344/344, ide-port-legacy-energies 54/54.
 Found and recorded: FIX-729 (converted films lose the energy of edge tensions), on both builds.
+
+Group 17, second part. Task 28: FIX-571, 572 and 573 (Wulff files). Engine sources at 1d76016d, 2026-12-31.
+scripts/wulff-check.py: 335 cases, 102 of them new (classic, converted and named form). New: 0 fail. Baseline: 77 of the new cases fail.
+Unit right triangle, normal up and down; the energies are half of the largest third component.
+FIX-571: `0 0 -1`, `0 0 5` and then `load` of a model with only `0 0 1`: 5/2, 1/2, and 5/2 again for the first. Also after 100 vectors, and to and from "lens".
+  The baseline also took the unused places of the table as vectors 0 0 0: file `0 0 1`, normal down, gives 0 there and -1/2 now.
+  Refused with ERROR 5910 and the line number: two or six numbers on a line, commas, `1x`, a single slash, nan, 1e999, an empty file, a blank first line,
+  only comments, a line over 1000 characters, 101 vectors. 100 vectors load.
+FIX-572: `0 0 1`, blank line, `0 0 7`: 1/2. The same with CRLF, with spaces and tabs on the blank line, without a last newline, and with text after the blank line.
+  Comments from // to the end of the line, also alone on a line, do not change the energy.
+FIX-573: files lens-test.wlf, lens2, lens.wlf, hemisphere.wlf, hemispheres and hemi.wlf with `0 0 2`: energy 1 and -1. Missing lens-missing.wlf and hemisphere2: ERROR 1386.
+fe/OCTA.WLF is the only Wulff file in fe/. crystal.fe, g 3, r, g 3: 3.4329056895913217, the same digits as the build of 1d81241e (task 17).
+  The baseline of this relay gives 3.4327805463411663: the step sizes changed in an earlier task, not the Wulff energy.
+
+Other checks on the new build: smoke, threaded-hessian, determinism (1, 2, 3, 4, 8 threads), test_real_engine, unit suite manualindex:
+pass. method-check, all groups: 950 models, 0 fail. hessian-check against the baseline 104 cases, 0 differ. settings 418, dump 101 (with write faults),
+solve, simplex 197, meshcache 24, hess-reuse 51, content 591, curvature 159, arc 321, iterate 52: 0 fail.
+GUI routes (GUI not rebuilt, new engine): quantity-tools 161/161, second-order 344/344, ide-port-legacy-energies 54/54.
+Found and recorded: FIX-730 (long Wulff file names in dumps), FIX-731 (question for the Wulff name), on both builds.

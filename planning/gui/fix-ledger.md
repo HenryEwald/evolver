@@ -8070,8 +8070,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/wulff.c:87-103,123-135, src/extern.h:1486-1487, src/variable.c:749, src/lexinit.c:355, src/filml.c:95-101
 - Workaround: Start a fresh process for each file. This avoids inherited rows, though the reader still counts unused slots.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The reader works line by line and counts only complete vectors of the current file. A wrong line, a file without vectors and more than 100 vectors give ERROR 5910 with the line number.
+- Status: Verified | (1d76016d, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-572: The Wulff reader consumes vectors beyond the documented blank-line terminator
 
@@ -8086,8 +8087,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/datafile.htm:992-997, src/wulff.c:87-102,128-135, src/filml.c:95-101
 - Workaround: Remove all data after the first blank line before loading the file.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The first blank line (also one with only spaces) ends the file. Each line must hold exactly three numbers. `//` comments are allowed; a line with only a comment is not blank.
+- Status: Verified | (1d76016d, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-573: Wulff filenames starting with `lens` or `hemisphere` select a built-in shape
 
@@ -8102,8 +8104,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/datafile.htm:989-1004, src/wulff.c:63-85,178-188,242-245
 - Workaround: Rename files so their paths start with neither reserved prefix.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: Only the exact names `lens`, `hemisphere` and `hemi` are special. Longer names are files, and a missing one gives ERROR 1386.
+- Status: Verified | (1d76016d, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-574: Changing a classic Wulff film to quadratic silently replaces crystalline energy with ordinary area
 
@@ -9678,5 +9681,37 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit2.c, `convert_to_quantities()` makes `default_length` an energy only for strings. [checks](validation/open-issues/wulff/checks.txt)
 - Workaround: Do not convert such a surface.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 27)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-730: A dump names the wrong Wulff file if the name has 60 characters or more
+
+- Date: 2026-12-31
+- Build: 1d76016d, and the baseline
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: `WULFF` with a file name of 74 characters, then `dump "long.dmp"` and `load "long.dmp"`.
+- Observed: The dump has only the first 60 characters of the name, and loading it gives ERROR 1386 on both builds. The stored name has no end mark, so the dump can also print bytes that follow it.
+- Expected: The dump has the whole name and loads.
+- Evidence: src/web.h (`wulff_name[60]`), the `strncpy` in `wulff_initialize()` (src/wulff.c), src/dump.c:719. [checks](validation/open-issues/wulff/checks.txt)
+- Workaround: Use a shorter name or path.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 28)
+- Triage: reproduced on both builds
+- Status: Reported
+
+### FIX-731: The question for the Wulff name can read from the datafile instead of the user
+
+- Date: 2026-12-31
+- Build: 1d76016d, and the baseline
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: A datafile without `WULFF` and with `quantity wq info_only method wulff_energy global`, one facet, file name `ok.wlf` as input. Once the last line is `1 1 2 3`, once `1 1 2 3 tension 1.0`.
+- Observed: With the first last line no question is shown: ERROR 2857 (missing Wulff file name) and the load stops. With the second the question is shown and the value is right. Both builds.
+- Expected: The question goes to the user for every datafile, as doc/quants.htm says.
+- Evidence: src/userio.c, `prompt_part()` reads from `commandfd` while the datafile is open; `wulff_method_init()` (src/wulff.c) does not check the end-of-file result. [checks](validation/open-issues/wulff/checks.txt)
+- Workaround: Put `WULFF "name"` in the top section.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 28)
 - Triage: reproduced on both builds
 - Status: Reported
