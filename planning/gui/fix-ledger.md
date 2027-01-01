@@ -7955,8 +7955,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/filml.c:76-82,108-130,187-200,265-305, doc/model.htm:341-353
 - Workaround: Omit the identity metric for this case.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (162680a9, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-565: Quantity workers share a writable metric tensor across different facets
 
@@ -7971,8 +7971,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/variable.c:1507-1508, src/lexinit.c:857-875, src/lexinit2.c:2365-2369, src/runs.c:185-188,215-229, src/quantity.c:1376-1412,1539-1541,2182-2186,2844-2851, src/metric.c:587-644
 - Workaround: Use serial evaluation for named general-metric quantities.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (162680a9, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-566: A second metric area quantity adds its area to the model total again
 
@@ -7987,8 +7987,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit2.c:2365-2377,2484, src/metric.c:713-724, src/method2.c:80-85, src/calcforc.c:158-165,320-329
 - Workaround: Read the unit-density default area quantity separately from the extra energy.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (162680a9, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-567: A negative tangent determinant silently removes a facet after metric conversion
 
@@ -8003,8 +8003,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/metric.c:305-318,621-630,713-724, src/lexinit2.c:2365-2369
 - Workaround: Check positive definiteness over the model domain before conversion.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (162680a9, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-568: A dump omits an enabled `metric_conversion` setting
 
@@ -8148,8 +8148,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/syntax.htm:1480-1491, src/calcforc.c:158-174,320-329, src/lexinit2.c:2260-2282,2338-2364,2484, src/method2.c:78-87,371-394, src/klein.c:203-211,254-284, src/wulff.c:228-246, src/command.c:980-990
 - Workaround: Compute the measure independently. For the unit-tension conformal and Klein examples the default energy gives the metric measure.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (162680a9, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-577: Reading an edge length after metric conversion can return a stale cached value
 
@@ -8164,8 +8164,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evaltree.c:2117-2122, src/skeleton.c:884-889, src/utility.c:1313-1335, src/quantity.c:1884-1893, src/lexinit2.c:2260-2282, src/method1.c:267-271,517-532, src/klein.c:203-211
 - Workaround: For this constant metric use twice the Euclidean endpoint distance. For general linear metric strings read the length before conversion in classic mode.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (162680a9, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-578: `metric_edge_length` can evaluate without preparing an edge tangent
 
@@ -8180,8 +8180,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:121-124,1088-1091,1217-1228,1381-1412,3212-3214,3314-3320, src/matrix.c:107-111, src/metric.c:581-585,621-630
 - Workaround: For the identity tensor use `edge_length`.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (162680a9, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-579: On a soap film `metric_edge_length` integrates an edge as a two-dimensional facet
 
@@ -8196,8 +8196,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:121-124,3212-3214,3314-3320, src/metric.c:506-513,544-549,563-576,581-585,621-630,713-719, src/model.c:936-947,1025-1027
 - Workaround: Use `edge_length` for the identity tensor or a one-dimensional `edge_general_integral` for a general tensor.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (162680a9, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-580: `quarter_turn` composition loses whole vertical periods
 
