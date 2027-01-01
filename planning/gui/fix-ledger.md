@@ -8525,8 +8525,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:47-48,319-320,1381-1412,3202-3214,3297-3319, src/method1.c:258-275, src/quantblk.c:78-79, src/method4.c:449-465, doc/quants.htm:2272-2283
 - Workaround: Use explicitly unwrapped coordinates for local comparisons.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced: the chain of the entry had length 0.8 and third derivative value 320
+- Resolution: All four points are in the image of the tail, and the wrap of the neighbor at the head is composed with that of the edge. The chain of the entry has length 0.2 and third derivative 0. The neighbors come after the wing vertices, so they no longer replace data of `dihedral_hooke` or `sq_torsion` on the same edge, and `string_gravity` no longer counts them as vertices of the edge.
+- Status: Verified | (4a94d837, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-599: The `ddd_gamma_sq` manual identifies the wrong element for local application
 
@@ -8541,8 +8542,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:2272-2284, src/quantity.c:319-320,3297-3312, src/method4.c:438-465
 - Workaround: Attach the quantity to the central edge or use the global declaration.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed by reading
+- Resolution: The manual has the element edge, the four points, the formula with the middle length, the rule for the ends of an open curve, and an example with interior edges. It also has an entry for `sq_torsion`, which was missing.
+- Status: Verified | (4a94d837, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-600: `sq_torsion` measures its outgoing segment in a different periodic image from its head
 
@@ -8557,8 +8559,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:321-322,3204-3214,3269-3285, src/knot2.c:397-414,457-493
 - Workaround: Place the marked triple in one explicit image.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced; FIX-734 has the numbers
+- Resolution: The same rule as for FIX-598 places the marked neighbors. 80 models with two curves and every direction of the edges agree with the unwrapped curve.
+- Status: Verified | (4a94d837, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-601: `sq_torsion` divides by zero for a right-angle twist with nonzero segment lengths
 
@@ -8573,8 +8576,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot2.c:397-410,475-496,537-550
 - Workaround: Avoid starting exactly at a right-angle twist when using this method for gradients.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced: forces NaN at a right angle; value and forces NaN with an edge in line with the middle one
+- Resolution: The angle is `atan2(|Q-(P.Q)P|, |P.Q|)`, still from 0 to a right angle, so energies are the same. At exactly a right angle the value is pi^2/4 and the force is that of the side with the smaller twist. An edge in line with the middle one gives 0. The sum along a helix tends to the exact torsion with an error of second order.
+- Status: Verified | (4a94d837, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-602: `sq_torsion` accepts a mark from the wrong element type
 
@@ -8589,8 +8593,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot2.c:412-414,426-442, src/skeleton.c:1540-1554, src/quantity.c:3244-3250,3271-3277, src/sqcurve2.c:1328-1334
 - Workaround: Declare `define edge attribute sq_torsion_mark integer` and avoid reusing the name on other element types.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced: the initializer accepts a mark on vertices or facets, or a real one; the edge setup then reads other data and gives ERROR 6589 or 6590
+- Resolution: The mark is looked up on edges only. Without it there: ERROR 2184. A real or array attribute: ERROR 5916. The same name on two element types is refused by the datafile reader (ERROR 1067).
+- Status: Verified | (4a94d837, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-603: A dump loses `parameter_2` and changes which edges enter marked curvature
 
@@ -8639,8 +8644,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit2.c:1006-1011, src/knot2.c:420-442,457-473, src/quantity.c:3238-3295, src/sqcurve2.c:1355-1368
 - Workaround: Mark only one chain at a time and clear all other branch marks.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced
+- Resolution: The setup lists all marked edges at both ends, and each instance takes the one that matches its `parameter_2`; 0 or none takes every mark. An edge that does not match itself has the value 0. More or less than one match at an end: ERROR 6589 or 6590, now with the right vertex. The manual describes the mask.
+- Status: Verified | (4a94d837, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-606: A runtime phase assignment bypasses the phase table's range check
 
@@ -9781,7 +9787,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Use `wrap_vertex` so that the edges with the method have no wrap.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 30)
 - Triage: reproduced
-- Status: Reported
+- Resolution: Fixed with FIX-600. The three files of the entry give 2.39334828309778. The case `chains` of `symmetry-check.py` tests both methods for an edge in every symmetry group.
+- Status: Verified | (4a94d837, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-735: `sq_mean_curv_cyl` depends on the edge direction at the axis and divides by a zero side
 

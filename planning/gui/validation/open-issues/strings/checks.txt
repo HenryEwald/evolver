@@ -44,3 +44,27 @@ content 591, arc 321, iterate 52, orientation 75: 0 fail. Unit suite manualindex
 crash-check: fails only in `approx`, one-sided (FIX-733).
 GUI route ide-port-quantity-methods 20/21: editor and engine agree on all 234 models, among them the new plane string for sqcurve2_string.
   The failure is the old one: gui/authoring/methodcatalog.inc is out of date since T20.
+
+Group 19, third part. Task 33: FIX-598 to 602 and 605, with FIX-734 (torsion and third derivative). Engine sources at 4a94d837, 2026-12-31.
+scripts/curvature-check.py: 785 cases, 20 s, 0 fail; 189 cases are new.
+  A middle edge with its neighbors in a torus: 10 choices of image for the vertices x 8 directions of the edges, once with one curve (sq_torsion with and
+  without parameter_2, ddd_gamma_sq, edge_length) and once with two curves that share the edge (parameter_2 1 and 2, edge_length). Each method alone and all
+  together: energy and every force component against Python formulas of the unwrapped points and their five-point differences, 1e-8 of the largest number.
+  The reference for the torsion uses cross products, the engine does not.
+scripts/symmetry-check.py, new case `chains` (both methods and the length, 81 cases over all groups): 0 fail; baseline 74 fail. Products of two wraps of
+  genus2 may have no code (warning 1305), so there only one edge has a wrap.
+scripts/method-check.py, group 19: 29 models, 5 new, 0 fail. scripts/dump-check.py: 75 checks, parameter_2 of sq_torsion after a reload.
+
+FIX-598: points at x 0.7, 0.9, 0.1, 0.3 in period 1, wrap on the middle edge: length 0.2 and third derivative 0. Baseline: 0.8 and 320.
+  Film edges with dihedral_hooke, ddd_gamma_sq and edge_length: the sum of the three alone; differs by 2.1 on the baseline.
+FIX-600 and 734: build-native/t30/t0.fe, t1.fe, t2.fe give 2.39334828309778. Baseline: 0.10 for t1.
+FIX-601: edges along x, y and z: pi^2/4 and a force of length pi on the last vertex; finite and correct at 1e-7 and 1e-3 to both sides. Baseline: NaN at the right angle. Plane arc, plane
+  zigzag, straight chain and a side of length 0: value and forces 0. Helix with rise 0.3, 1 and -2, 40, 80 and 160 edges a turn: the error of the sum
+  against torsion^2 times length falls by 3.9 to 4.1 each time, and is below 0.002 at 160.
+FIX-602: mark on vertices, facets or nowhere: ERROR 2184. Real or integer[2]: ERROR 5916.
+FIX-605: masks 1, 2 and 0, marks with several bits, a neighbor without the bit (ERROR 6589, 6590), a middle edge without it (0).
+
+Other checks on the new build: smoke, threaded-hessian, determinism (1, 2, 3, 4, 8 threads), test_real_engine, unit suite manualindex: pass. method-check 979
+models, hessian-check against the baseline 104 cases, symmetry 1404, metric 89, wulff 335, settings 418, solve, simplex 197, meshcache 24, hess-reuse 51,
+content 591, arc 321, iterate 52, orientation 75: 0 fail. fe/symtest.fe: same output as the baseline. crash-check: fails only as before (FIX-733).
+GUI route ide-port-quantity-methods 20/21; the failure is the old one (gui/authoring/methodcatalog.inc is out of date since T20).
