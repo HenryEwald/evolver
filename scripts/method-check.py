@@ -957,6 +957,40 @@ class Broken(Exception):
     """No number at all: the model did not load or a command failed."""
 
 
+
+# Group 17: crystalline integrands
+def wulff(shape, name, geometry, named, tension=1, **rest):
+    """named: the faces give a part of the energy, and the method, which takes their tension 1/2, the rest"""
+    def energy(v):
+        total = Decimal(0)
+        for f in geometry.faces:
+            a, b, c = (v[i - 1] for i in f)
+            n = cross(sub(b, a), sub(c, a))
+            flat, size = (n[0]*n[0] + n[1]*n[1]).sqrt(), dot(n, n).sqrt()
+            if shape == 'hemisphere':
+                total += size if n[2] > 0 else flat
+            else:
+                total += size - abs(n[2])/2 if flat*flat < 3*n[2]*n[2] else flat*Decimal('0.75').sqrt()
+        return total*Decimal(tension)/2
+    g = Geometry(geometry.vertices, geometry.faces, face_text=f'tension {0.5 if named else tension}')
+    decl = f'quantity wq energy modulus {2*tension - 1} method wulff_energy global' if named else ''
+    with localcontext() as c:
+        c.prec = 60
+        exact = float(energy([tuple(map(Decimal, v)) for v in geometry.vertices]))
+    return Model(f'wulff-{shape}-{name}-{"named" if named else "classic"}-{tension}', g, decl, 17, head=f'wulff "{shape}"\n', axis=(0, 0, 1),
+                 reverse=1 if shape == 'lens' else None, power=2, energy=energy, exact={'E': exact},
+                 skip=('hessian', *(() if named else ('modulus',))), **rest)
+
+
+# Facets with normals up, down, near the plane, and more than 60 degrees from the axis on both sides
+WULFF_FACETS = Geometry([(0, 0, 0), (1, 0.1, 0.2), (0.2, 1, -0.1), (2, 0, 0), (2.2, 1, 0.3), (3, 0.1, -0.2), (0, 3, 0), (1, 3.2, 0.1), (0.1, 3.1, 1.2),
+                         (4, 0, 0), (4.1, 0.2, 1), (4.3, 1.1, 0.2)], [(1, 2, 3), (4, 5, 6), (7, 8, 9), (10, 11, 12)])
+MODELS += [wulff(shape, name, g, named, tension, fix=fix) for shape, fix in (('lens', 569), ('hemisphere', None)) for named in (True, False)
+           for name, g in (('tet', TET), ('facets', WULFF_FACETS)) for tension in (1, 3)]
+MODELS += [Model(f'wulff-{start}-{len(decl)}', TET if decl else Geometry(TET_V, TET_F, face_text=''), decl, 17, fix=574, head='wulff "lens"\n', start=(start,), error='2859')
+           for start in ('quadratic', 'lagrange 1', 'lagrange 2') for decl in ('', 'quantity wq info_only method wulff_energy global')]
+
+
 class Runner:
     def __init__(self, exe, model, folder):
         self.exe, self.model, self.folder = exe, model, folder

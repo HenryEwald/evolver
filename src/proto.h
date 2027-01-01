@@ -1233,6 +1233,7 @@ void initialize(void);
 void read_periods (void );
 void read_display_periods (void );
 void wulff_initialize (char *);
+void wulff_model_check (int);
 int  read_boundary(void);
 int  read_constraint(void);
 void read_surface_energy(void);

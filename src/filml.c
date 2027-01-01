@@ -79,6 +79,7 @@ void facet_energy_l(
     else energy = simplex_energy_metric(x);
     set_facet_area(f_id,energy);
     if ( mode == AREA_ONLY ) return;
+    add_total_area(energy);
     goto skip_from_metric;
   }
 
@@ -93,7 +94,9 @@ void facet_energy_l(
 
   if ( mode == AREA_ONLY ) return;
 
-  if ( web.wulff_flag ) 
+  add_total_area(energy);
+
+  if ( web.wulff_flag )   /* changes the energy, not the area */
   {
     /* calculate normal */ 
     cross_prod(side[0],side[1],normal);
@@ -107,8 +110,6 @@ void facet_energy_l(
 
 
 skip_from_metric:
-
-  add_total_area(energy);
 
   if ( get_fattr(f_id) & DENSITY )
      energy = energy * get_facet_density(f_id);  /* Borland C bug */

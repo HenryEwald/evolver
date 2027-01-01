@@ -165,7 +165,12 @@ void hemi_wulff(
 *
 *  Function: lens_wulff
 *
-*  Purpose:  Provide Wulff vector for lens-shaped Wulff shape.
+*  Purpose:  Provide Wulff vector for lens-shaped Wulff shape: two caps
+*            of thickness 1/2 of unit spheres, glued together at z = 0.
+*            The spheres have their centers at z = -1/2 (upper cap) and
+*            z = 1/2 (lower cap), and the rim has the radius sqrt(3)/2.
+*            A zero normal has no direction; it gets the center of the
+*            lens, and so energy and force 0.
 */
 
 void lens_wulff(
@@ -173,24 +178,33 @@ void lens_wulff(
   REAL *wulff
 )
 {
+  REAL n[3];   /* normal with largest component 1, against underflow */
+  REAL scale = 0.0;
   REAL norm;
+  int i;
+
+  for ( i = 0 ; i < 3 ; i++ )
+    if ( fabs(normal[i]) > scale ) scale = fabs(normal[i]);
+  if ( scale == 0.0 )
+  { wulff[0] = wulff[1] = wulff[2] = 0.0;
+    return;
+  }
+  for ( i = 0 ; i < 3 ; i++ ) n[i] = normal[i]/scale;
 
   /* test whether interior or edge Wulff vector */  
-  norm = dot(normal,normal,2);     /* x and y only */
-  if ( norm < 3*normal[2]*normal[2] )
+  norm = dot(n,n,2);     /* x and y only */
+  if ( norm < 3*n[2]*n[2] )
      { /* interior */
-        norm = sqrt(norm + normal[2]*normal[2]);
-        if ( norm > 0.0 )
-          { wulff[0] = normal[0]/norm;
-             wulff[1] = normal[1]/norm;
-             wulff[2] = normal[2]/norm - 0.5;
-          }
+        norm = sqrt(norm + n[2]*n[2]);
+        wulff[0] = n[0]/norm;
+        wulff[1] = n[1]/norm;
+        wulff[2] = n[2]/norm - (n[2] > 0.0 ? 0.5 : -0.5);
      }
   else
      { /* edge */
         norm = sqrt(norm/0.75);
-        wulff[0] = normal[0]/norm;
-        wulff[1] = normal[1]/norm;
+        wulff[0] = n[0]/norm;
+        wulff[1] = n[1]/norm;
         wulff[2] = 0.0;
      }
 } // end lens_wulff()
@@ -200,6 +214,25 @@ void lens_wulff(
                  Wulff energy as method
 
 **************************************************************************/
+
+/************************************************************************
+* function:  wulff_model_check()
+* purpose: Refuse a crystalline integrand where the facets would silently
+*          get their ordinary area as energy: in the quadratic and Lagrange
+*          models, and in string and simplex models. Called before a change
+*          of the model and after loading a datafile. The named method also
+*          sets wulff_flag.
+* input:   new type of the model: LINEAR, QUADRATIC or LAGRANGE
+*/
+void wulff_model_check(int modeltype)
+{
+  if ( !web.wulff_flag ) return;
+  if ( (web.representation != SOAPFILM) || (SDIM != 3) )
+     kb_error(1385,"Can only do Wulff energy for 2D surface in 3D.\n",RECOVERABLE);
+  if ( modeltype != LINEAR )
+    kb_error(2859,"Wulff energy can only be done in LINEAR model.\n",
+     RECOVERABLE);
+} // end wulff_model_check()
 
 /************************************************************************
 * function:  wulff_method_init()

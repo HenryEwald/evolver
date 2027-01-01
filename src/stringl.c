@@ -53,11 +53,6 @@ void edge_energy_l(edge_id e_id)
   { /* calculate length energy */
     energy = sqrt(SDIM_dot(side,side));
     set_edge_length(e_id,energy);
-    if ( web.wulff_flag ) 
-    { REAL wulff[MAXCOORD];    /* energy covector to side vector */
-      (*get_wulff)(side,wulff);
-      energy = SDIM_dot(side,wulff);
-    }
   }
   if ( web.representation == STRING )
       web.total_area    += energy;    /* don't count triple junction as area */

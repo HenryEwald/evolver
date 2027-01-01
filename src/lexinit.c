@@ -1701,6 +1701,7 @@ define_exit:
   if ( parse_errors ) return;
 
   klein_model_check(1);
+  wulff_model_check(web.modeltype);
 
   datafile_flag = 1;  /* got zeroed by pop_commandfd; need to read x1 */
   if ( option_q || everything_quantities_flag )

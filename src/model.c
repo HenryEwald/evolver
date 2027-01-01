@@ -109,6 +109,7 @@ void linear_to_lagrange(int l_order)
   vertex_id *v;
 
   klein_model_check(0);
+  wulff_model_check(LAGRANGE);
 
   if ( web.skel[VERTEX].count > 0 )
     if ( !everything_quantities_flag )
@@ -698,6 +699,7 @@ void linear_to_quad()
   if ( web.modeltype == QUADRATIC ) return;
 
   klein_model_check(0);
+  wulff_model_check(QUADRATIC);
 
   if ( square_curvature_flag )
       kb_error(1827,"Cannot do square curvature in quadratic model.\n",
