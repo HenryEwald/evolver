@@ -1052,6 +1052,49 @@ MODELS += [
       for start in ('quadratic', 'lagrange 2') for decl, head in (('', 'klein_metric\n'), ('quantity area_q info_only method klein_area global', ''))],
 ]
 
+def arctan(x):
+    """Decimal arc tangent: halve the angle, then the series"""
+    n = 0
+    while abs(x) > Decimal('0.05'):
+        x = x/(1 + (1 + x*x).sqrt())
+        n += 1
+    total = term = x
+    k = 1
+    while abs(term) > abs(x)*Decimal('1e-82'):
+        term = -term*x*x
+        k += 2
+        total += term/k
+    return total*2**n
+
+
+def klein_area(p, q, r):
+    """From the hyperbolic cosines of the sides, by the determinant of the three points on the hyperboloid"""
+    c = [(1 - dot(x, y))/((1 - dot(x, x))*(1 - dot(y, y))).sqrt() for x, y in ((q, r), (r, p), (p, q))]
+    vv = 1 - c[0]**2 - c[1]**2 - c[2]**2 + 2*c[0]*c[1]*c[2]
+    return 2*arctan(max(vv, Decimal(0)).sqrt()/(1 + sum(c)))
+
+
+def klein_facet(name, vertices):
+    """One facet with the method klein_area"""
+    with localcontext() as ctx:
+        ctx.prec = 80
+        at = [tuple(map(Decimal, map(float, v))) for v in vertices]
+
+        def energy(v):
+            return klein_area(*v)
+        exact = {'E': float(energy(at))}
+    return Model(f'klein-area-{name}', Geometry(vertices, [(1, 2, 3)]), 'quantity area_e energy method klein_area global', 16, fix=728,
+                 head='', shift=None, axis=None, energy=energy, exact=exact,
+                 skip=[t for t in ALL if t not in ('value', 'derivatives')])
+
+
+MODELS += [klein_facet(f'{place}-{s}', [o, (o[0] + s*(1 - dot(o, o)), o[1]), (o[0], o[1] + s*(1 - dot(o, o)))])
+           for place, o in (('centre', (0.0, 0.0)), ('inside', (0.3, -0.2)), ('outer', (0.6*0.999, 0.8*0.999)))
+           for s in (0.3, 1e-3, 1e-4, 1e-5)]
+MODELS += [klein_facet(name, v) for name, v in (
+    ('large', [(0.9, 0.1), (-0.5, 0.8), (-0.4, -0.9)]), ('ball', KLEIN_BALL), ('ball-small', [(0.3, 0.2, 0.1), (0.3001, 0.2, 0.1), (0.3, 0.2001, 0.10005)]),
+    ('four', [(0.1, 0.2, 0.3, -0.2), (0.6, -0.3, -0.1, 0.1), (-0.5, -0.4, 0.6, 0.3)]))]
+
 # A metric that depends on the position: the methods for edges and facets, in every model.
 METRIC = 'metric\n1+x^2 0.2*x*y 0\n0.2*x*y 1+y^2/2 0.1*z\n0 0.1*z 1.5+0.3*x\n'
 
