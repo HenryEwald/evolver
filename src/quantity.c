@@ -3131,6 +3131,9 @@ void q_vertex_setup(
 { /* struct vertex *v_ptr = (struct vertex *)elptr(v_info->id); */
   int i,j;
   vertex_id q_id;
+  vertex_id pair[3];  /* the ordinary pair of edges, by far vertex */
+  WRAPTYPE pair_wrap[3];
+  int paired = 0;
 
   /* W A R N I N G */
   /* Be sure to place all data consistently for all methods !!! */
@@ -3197,6 +3200,13 @@ void q_vertex_setup(
       }
       for ( j = 0 ; j < SDIM ; j++ )
         v_info->sides[0][i-1][j] = v_info->x[i][j] - v_info->x[0][j];
+    }
+    if ( (needs & NEED_WINGS) && (v_info->wings == 2) )
+    { paired = 1;
+      for ( i = 1 ; i <= 2 ; i++ )
+      { pair[i] = v_info->v[i];
+        pair_wrap[i] = web.symmetry_flag ? v_info->wraps[i] : 0;
+      }
     }
   }
 
@@ -3292,6 +3302,24 @@ void q_vertex_setup(
        } while ( !equal_id(fe,startfe) );
      }
      v_info->wings = (k < 2) ? k : 2;
+
+     /* The star has replaced the list of neighbors, so the methods for a
+        pair of edges need the same pair at the start of it. */
+     if ( paired )
+     { int found = 0;
+       for ( i = 1 ; i <= v_info->wings ; i++ )
+       { WRAPTYPE w = web.symmetry_flag ? v_info->wraps[i] : 0;
+         for ( j = 1 ; j <= 2 ; j++ )
+           if ( equal_id(v_info->v[i],pair[j]) && (w == pair_wrap[j]) )
+           { found |= j; break; }
+       }
+       if ( found != 3 )
+       { sprintf(errmsg,
+"Vertex %s: a method for a pair of edges cannot be used with a star method here, as the star takes other edges. Use sqcurve_string_marked.\n",
+              ELNAME(v_info->id));
+         kb_error(5921,errmsg,RECOVERABLE);
+       }
+     }
 nostar: ;
   }
 } // end q_vertex_setup()

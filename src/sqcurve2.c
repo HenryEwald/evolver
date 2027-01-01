@@ -1965,14 +1965,13 @@ REAL sq_mean_curv_cyl_all(
   REAL root;
   int i,j;
   int sign; /* of curvature */
+  REAL h0; /* at a pole */
 
 
   if ( (v_info->wings == 1)  &&
           (fabs(v_info->x[0][1]) < 1e-10) )
   { /* assume this is an endpoint on the axis, so we do special
        concentrated squared curvature */
-    edge_id e_id = get_vertex_edge(v_info->id);
-    int sign = inverted(e_id) ? 1 : -1; /* in case of h0 */
     REAL ss = SDIM_dot(side1,side1);
     REAL dx = v_info->x[1][0] - v_info->x[0][0];
     REAL prod; /* full power */
@@ -1999,7 +1998,13 @@ REAL sq_mean_curv_cyl_all(
     REAL dprod_dx1_dy1;
     REAL dprod_dy1_dy1;
        
-    hterm = sign*2*dx/ss - h0_value;
+    if ( ss == 0.0 ) return 0.0; /* collapsed side */
+    /* Positive at a pole from either side, as the derivative of the area
+       by the radius is there */
+    sign = ( dx < 0 ) ? -1 : 1;
+    h0 = (h0_flag == H0_IN_ATTR) ? *VREAL(v_info->id,h0_attr) :
+              (h0_flag == H0_IN_GLOBAL) ? h0_value : 0.0;
+    hterm = sign*2*dx/ss - h0;
     for ( prod = 1.0, k = 0 ; k < power ; k++ )
     { hessprod = gradprod;
       gradprod = prod;
@@ -2125,6 +2130,7 @@ REAL sq_mean_curv_cyl_all(
   r2 = v_info->x[2][1];
   s1 = sqrt(SDIM_dot(side1,side1));
   s2 = sqrt(SDIM_dot(side2,side2));
+  if ( (s1 == 0.0) || (s2 == 0.0) ) return 0.0; /* collapsed side */
   area = s1*(r0 + r1)/2 + s2*(r1 + r2)/2;
 
   dadx[0] = -side1[0]*(r0+r1)/2/s1 - side2[0]*(r1+r2)/2/s2;

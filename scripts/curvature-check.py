@@ -591,6 +591,68 @@ def shared_film():
 
 cases['film edges, three methods'] = shared_film
 
+def poles(name, points, h0, attribute):
+    """FIX-735: sq_mean_curv_cyl on a chain with both ends on the axis, in both directions."""
+    def energy(p):
+        total = 0.0
+        for i, (x, y) in enumerate(p):
+            near = [p[j] for j in (i - 1, i + 1) if 0 <= j < len(p)]
+            s = [math.hypot(a - x, b - y) for a, b in near]
+            if not all(s):
+                continue
+            if len(near) == 1:
+                total += math.pi*s[0]**2/4*(2*abs(near[0][0] - x)/s[0]**2 - h0)**2
+                continue
+            r0, r2 = near[0][1], near[1][1]
+            area = s[0]*(r0 + y)/2 + s[1]*(y + r2)/2
+            dx = (x - near[0][0])*(r0 + y)/2/s[0] + (x - near[1][0])*(y + r2)/2/s[1]
+            dr = (y*y - r0*r0)/s[0]/2 + s[0]/2 + (y*y - r2*r2)/s[1]/2 + s[1]/2
+            total += math.pi*(math.copysign(math.hypot(dx, dr), dr)/area - h0)**2*area
+        return total
+
+    def check():
+        got = []
+        for order in (range(len(points)), range(len(points))[::-1]):
+            text = 'string\n' + ('define vertex attribute h_zero real\n' if attribute else f'parameter h_zero = {h0}\n')
+            text += 'quantity qq energy method sq_mean_curv_cyl global\nvertices\n'
+            text += ''.join(f"{i} {x!r} {y!r}{f' h_zero {h0}' if attribute else ''}\n" for i, (x, y) in enumerate(points, 1))
+            text += 'edges\n' + ''.join(f'{n} {i + 1} {j + 1} tension 0\n' for n, (i, j) in enumerate(zip(order, order[1:]), 1))
+            code, out = run(f'{name} {"back" if order.step < 0 else "forth"}', text, ['recalc', 'printf "@v=%.15g\\n",total_energy'])
+            got += values(out)
+            if code or 'ERROR' in out:
+                return False, out[-300:]
+        wanted = energy(points)
+        return len(got) == 2 and all(abs(v - wanted) < 1e-11*wanted for v in got), (got, wanted)
+    return check
+
+
+CAPS = [(0.0, 0.0), (0.5, 0.9), (1.5, 0.9), (2.0, 0.0)]
+for attribute in (False, True):
+    tag = 'attribute' if attribute else 'parameter'
+    cases[f'cylinder poles h_zero {tag}'] = poles(f'poles {tag}', CAPS, 0.5, attribute)
+    cases[f'cylinder collapsed side {tag}'] = poles(f'collapsed {tag}', [*CAPS[:2], CAPS[1], *CAPS[2:]], 0.5, attribute)
+    cases[f'cylinder collapsed pole side {tag}'] = poles(f'collapsed pole {tag}', [CAPS[0], *CAPS], 0.5, attribute)
+
+
+def star_pair():
+    """FIX-736: a star method at a film vertex does not change the pair of sqcurve_string without an error."""
+    got = {}
+    for turn in range(4):
+        corners = [(1.0, 0.0, 0.3), (0.2, 1.0, 0.0), (-1.0, 0.1, 0.2), (0.0, -1.0, -0.1)]
+        corners = corners[turn:] + corners[:turn]
+        text = 'quantity qq energy method sqcurve_string\nquantity ss info_only method star_sq_mean_curvature\nvertices\n'
+        text += '1 0.1 0.05 0.4 qq ss\n' + ''.join(f'{i} {x!r} {y!r} {z!r}\n' for i, (x, y, z) in enumerate(corners, 2))
+        text += 'edges\n1 1 2\n2 1 3\n3 1 4\n4 1 5\n5 2 3\n6 3 4\n7 4 5\n8 5 2\nfaces\n1 1 5 -2\n2 2 6 -3\n3 3 7 -4\n4 4 8 -1\n'
+        alone = run(f'pair {turn}', text.replace('quantity ss info_only method star_sq_mean_curvature\n', '').replace(' qq ss\n', ' qq\n'),
+                    ['recalc', 'printf "@v=%.15g\\n",qq.value'])[1]
+        both = run(f'star {turn}', text, ['recalc', 'printf "@v=%.15g\\n",qq.value'])[1]
+        got[turn] = (values(alone), 'ERROR 5921' in both, values(both))
+    good = all(a and (refused or a == b) for a, refused, b in got.values()) and any(r for _, r, _ in got.values())
+    return good, got
+
+
+cases['star method with sqcurve_string'] = star_pair
+
 with ThreadPoolExecutor(12) as pool:
     results = {n: pool.submit(c) for n, c in cases.items()}
 failed = 0

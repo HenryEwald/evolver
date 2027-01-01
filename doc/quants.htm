@@ -788,6 +788,8 @@ Also see <a href="#sqcurve2_string">sqcurve2_string</a> for a version
 with intrinsic curvature, and <a href="#sqcurve3_string">sqcurve3_string</a>
 for a version that uses a slightly different formula to encourage
 equal length edges.
+A film vertex that also has a star method must have this pair of edges
+first in its star, or ERROR 5921 is given; use sqcurve_string_marked there.
 Element: vertex.
 Parameters: parameter_1.
 Models: linear.
@@ -912,6 +914,8 @@ applied to its edges.  The axis of rotation is the x-axis.
 This method will do intrinsic curvature by means either
 of a global variable <tt>h_zero</tt> or a real-valued
 vertex attribute <tt>h_zero</tt>.
+At an end of the curve on the axis the curvature is positive from either
+side. A vertex with a side of length zero has value 0.
 Element: edge.
 Models: linear string.
 Ambient dimension:  2
