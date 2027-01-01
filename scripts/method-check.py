@@ -342,6 +342,14 @@ VOLUMES += [Model(f'body-{tag}-reversed', BODY, '', 12, fix=726, reorder=True, r
             for tag, head in (('volume', ''), ('symmetric-content', 'symmetric_content\n'))]
 
 
+# A facet too thin for the determinant of the dot products of its sides still has its area, before and after
+# conversion.  (One force component is then below the rounding of the other, so only the values are compared.)
+THIN = [Model(f'thin-facet-{tag}{state}', Geometry([(0, 0, 0), (1024, 0, 0), (1024*x, 2.0**-20, 0)], [(1, 2, 3)], face_text=''),
+              '', 12, fix=727, exact={'E': 2.0**-11}, shift=None, axis=None, reverse=1, start=start,
+              skip=('force', 'hessian', 'modulus', 'reload', 'threads', 'passes', 'convert'))
+        for tag, x in (('upright', 1), ('sheared', 0)) for state, start in (('', ()), ('-converted', ('convert_to_quantities',)))]
+
+
 def components(dim): return range(dim + 1, dim*(dim + 1)//2 + 1)
 
 
@@ -459,7 +467,7 @@ quantity len energy modulus 2 volconst 5 function part.value^2''', 9, fix=521, s
     Model('edge_scalar-zero-length', Geometry([(0, 0, 0), (0, 0, 0)], edges=[(1, 2)]),
           'quantity es energy method edge_scalar_integral global\nscalar_integrand: x^2', 10, fix=527,
           exact={'es': 0, 'E': 0}, shift=None, axis=None, power=3, skip=('hessian',)),
-    *INTEGRALS, *K_VECTOR, *CLASSIC, *VOLUMES, *SQUARES,
+    *INTEGRALS, *K_VECTOR, *CLASSIC, *VOLUMES, *THIN, *SQUARES,
     *EXACT_TRACERS, *HIGH, *HIGH_EXACT,
     Model('2form_sq-cancels', UNIT4, """
 integral_order_2d 2
@@ -909,7 +917,7 @@ MODELS += [
       for name, y, one, two in (('one', 0.5, 9/16, 0), ('two', 2, 0, 9/8))],
     # FIX-555 and FIX-558. The modulus makes the integrals about 1
     *[Model(f'stress-{name}-{c}', Geometry(at, [(1, 2, 3)], face_text='tension 1'), f'quantity s_q info_only modulus {m} method stress_integral global\nscalar_integrand: {c}',
-            15, fix=fix, exact={'s_q': x}, axis=(1, 2, 3) if c == 40 else None, skip=('force', 'hessian', 'passes', *(('convert',) if fix == 555 else ())))   # the area energy of a thin facet has its own rounding (FIX-727)
+            15, fix=fix, exact={'s_q': x}, axis=(1, 2, 3) if c == 40 else None, skip=('force', 'hessian', 'passes'))
       for name, at, m, fix, values in (
           ('unit', UPRIGHT, 1, 558, {11: 0.5, 12: 0, 33: 0, 40: 1, 10: 0.5, 30: 0, 130: 0.5, 3: 0}),
           ('ledger', [(0, 0, 0), (1, 0, 0), (1, 2.0**-30, 0)], 2**30, 555, {11: 0.5, 22: 0.5, 33: 0, 40: 1}),

@@ -14,6 +14,62 @@
 #include "include.h"
 REAL wee_area = 0.0;
 
+/*************************************************************************
+*
+*  Function: facet_gram_det()
+*
+*  Purpose: Determinant ss*tt - st*st of two sides of a facet, whose dot
+*           products are given. That difference loses the height of a very
+*           thin facet in the rounding of the long side, so then the height
+*           is computed from the sides. Other facets keep their digits.
+*/
+
+REAL facet_gram_det(
+  REAL *a, REAL *b,   /* the sides */
+  REAL ss, REAL st, REAL tt
+)
+{ REAL det = ss*tt-st*st;
+  REAL r,h,sum = 0.0;
+  int i;
+
+  if ( det >= 1e-7*ss*tt ) return det;
+  if ( ss <= 0.0 ) return 0.0;
+  r = st/ss;
+  for ( i = 0 ; i < SDIM ; i++ )
+  { h = b[i] - r*a[i];
+    sum += h*h;
+  }
+  return ss*sum;
+} /* end facet_gram_det() */
+
+/*************************************************************************
+*
+*  Function: facet_thin_slopes()
+*
+*  Purpose: u = tt*a - st*b and w = ss*b - st*a, which divided by twice the
+*           root of the determinant are the derivatives of the facet area by
+*           its sides a and b.  For a facet as thin as in facet_gram_det()
+*           they are computed as parts of one side across the other.
+*/
+
+void facet_thin_slopes(
+  REAL *a, REAL *b,   /* the sides */
+  REAL ss, REAL st, REAL tt,
+  REAL *u, REAL *w
+)
+{ int i;
+
+  for ( i = 0 ; i < SDIM ; i++ )
+    if ( ss*tt-st*st >= 1e-7*ss*tt || ss <= 0.0 || tt <= 0.0 )
+    { u[i] = a[i]*tt - st*b[i];
+      w[i] = ss*b[i] - st*a[i];
+    }
+    else
+    { u[i] = tt*(a[i] - st/tt*b[i]);
+      w[i] = ss*(b[i] - st/ss*a[i]);
+    }
+} /* end facet_thin_slopes() */
+
 /* With symmetry the wraps are needed, so the facetedges are read in any case
    and the topology cache would only cost time.  So the functions below use it
    only without symmetry. */
@@ -87,7 +143,7 @@ void facet_energy_l(
   ss = SDIM_dot(side[0],side[0]);
   st = SDIM_dot(side[0],side[1]);
   tt = SDIM_dot(side[1],side[1]);
-  det = ss*tt-st*st;
+  det = facet_gram_det(side[0],side[1],ss,st,tt);
   if ( det > 0.0 ) energy = sqrt(det)/2;
   else energy = 0.0;
   set_facet_area(f_id,energy);
@@ -204,7 +260,7 @@ void facet_force_l(facet_id f_id)
   ss = SDIM_dot(side[0],side[0]);
   st = SDIM_dot(side[0],side[1]);
   tt = SDIM_dot(side[1],side[1]);
-  area = ss*tt-st*st;
+  area = facet_gram_det(side[0],side[1],ss,st,tt);
   if ( area < 0.0 ) area = 0.0; /* stupid inaccurate computers! */
   area = sqrt(area)/2;
   set_facet_area(f_id,area);
@@ -252,11 +308,13 @@ void facet_force_l(facet_id f_id)
   else
   { REAL coeff = density/4/area;
      int k;
+     REAL u[MAXCOORD],w[MAXCOORD];
+     facet_thin_slopes(side[0],side[1],ss,st,tt,u,w);
      for ( k = 0 ; k < SDIM ; k++ )
-     { forces[0][k] += coeff*(side[0][k]*tt - st*side[1][k]);
-       forces[1][k] -= coeff*(side[0][k]*tt - st*side[1][k]);
-       forces[1][k] += coeff*(ss*side[1][k] - st*side[0][k]);
-       forces[2][k] -= coeff*(ss*side[1][k] - st*side[0][k]);
+     { forces[0][k] += coeff*u[k];
+       forces[1][k] -= coeff*u[k];
+       forces[1][k] += coeff*w[k];
+       forces[2][k] -= coeff*w[k];
      }
   }
   
@@ -417,7 +475,7 @@ void facet_volume_energy_l(
   ss = SDIM_dot(side[0],side[0]);
   st = SDIM_dot(side[0],side[1]);
   tt = SDIM_dot(side[1],side[1]);
-  det = ss*tt-st*st;
+  det = facet_gram_det(side[0],side[1],ss,st,tt);
   if ( det > 0.0 ) energy = sqrt(det)/2;
   else energy = 0.0;
   set_facet_area(f_id,energy);

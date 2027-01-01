@@ -1195,6 +1195,8 @@ void calc_simplex_energy (facet_id,int);
 void calc_simplex_volume (facet_id);
 void facet_force_l (facet_id );
 void facet_energy_l (facet_id,int);
+REAL facet_gram_det (REAL *,REAL *,REAL,REAL,REAL);
+void facet_thin_slopes (REAL *,REAL *,REAL,REAL,REAL,REAL *,REAL *);
 void facet_force_l_hi_d (facet_id );
 void facet_energy_l_hi_d (facet_id);
 void facet_volume_l (facet_id );

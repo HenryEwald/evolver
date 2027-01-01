@@ -95,6 +95,8 @@ REAL q_facet_tension_gradient(struct qinfo *f_info)
 { REAL area;
   int i,j;
   REAL fudge;
+  REAL ss = 0.0,st = 0.0,tt = 0.0;
+  int thin = 0;
   struct method_instance *mi = METH_INSTANCE(f_info->method);
 
   if ( web.modeltype == QUADRATIC ) return q_facet_tension_q_grad(f_info); 
@@ -104,7 +106,16 @@ REAL q_facet_tension_gradient(struct qinfo *f_info)
 #define OLDWAY
 #ifdef OLDWAY
   mat_tsquare(f_info->sides[0],f_info->ss,web.dimension,SDIM);
+  if ( web.dimension == 2 )
+  { /* a thin facet, see facet_gram_det() */
+    ss = f_info->ss[0][0];
+    st = f_info->ss[0][1];
+    tt = f_info->ss[1][1];
+    thin = ss*tt-st*st < 1e-7*ss*tt;
+  }
   area = det_adjoint(f_info->ss,web.dimension);
+  if ( thin )
+    area = facet_gram_det(f_info->sides[0][0],f_info->sides[0][1],ss,st,tt);
   if ( area > 0.0 )
   { area = sqrt(area);
     fudge = 1/(area*web.simplex_factorial);
@@ -120,6 +131,14 @@ REAL q_facet_tension_gradient(struct qinfo *f_info)
         f_info->ss[i][j] *= fudge;
   mat_mult(f_info->ss,f_info->sides[0],f_info->grad+1,web.dimension,
          web.dimension, SDIM); /* head forces */
+  if ( thin )
+  { REAL u[MAXCOORD],w[MAXCOORD];
+    facet_thin_slopes(f_info->sides[0][0],f_info->sides[0][1],ss,st,tt,u,w);
+    for ( j = 0 ; j < SDIM ; j++ )
+    { f_info->grad[1][j] = fudge*u[j];
+      f_info->grad[2][j] = fudge*w[j];
+    }
+  }
   memset((char*)f_info->grad[0],0,SDIM*sizeof(REAL));
   for ( i = 0 ; i < web.dimension ; i++ )  /* tail forces */
      vector_sub(f_info->grad[0],f_info->grad[i+1],SDIM);
