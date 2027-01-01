@@ -9419,7 +9419,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: do not use `dissolve vertices` in the simplex model
 - Session: Claude Code, 2026-12-31 (open issues relay, task 11)
 - Triage: reproduced on both builds; the unfilled link is the likely cause, not yet proven
-- Status: Reported
+- Status: Verified | (0ad486a5, [checks](validation/open-issues/lagrange/checks.txt))
 
 ### FIX-712: A change of order after loading a simplex Lagrange dump leaves the old control points
 
@@ -9435,7 +9435,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: change the order before the dump, or delete the old points by hand
 - Session: Claude Code, 2026-12-31 (open issues relay, task 11)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (0ad486a5, [checks](validation/open-issues/lagrange/checks.txt))
 
 ### FIX-713: A Lagrange dump of a string in the plane crashes on load
 
@@ -9451,7 +9451,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: dump the linear model and change the order after the load
 - Session: Claude Code, 2026-12-31 (open issues relay, task 11)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (0ad486a5, [checks](validation/open-issues/lagrange/checks.txt))
 
 ### FIX-714: `C` reports interior Lagrange control points of a film as vertices without edges
 
@@ -9467,7 +9467,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: ignore the lines for vertices with `mid_facet`
 - Session: Claude Code, 2026-12-31 (open issues relay, task 11)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (0ad486a5, [checks](validation/open-issues/lagrange/checks.txt))
 
 ### FIX-715: An energy quantity loses its force when a function quantity uses the same method instance
 

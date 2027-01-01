@@ -32,3 +32,9 @@ FIX-711 dissolve vertices, simplex model of 5 vertices: "Vertices dissolved: 5"
 FIX-712 simplex dump of order 2 loaded, then lagrange 3: 22 vertices, 17 without the reload
 FIX-713 string dump of order 2 in the plane: segmentation fault on load (resize, matcopy)
 FIX-714 film, lagrange 3, C: "Vertex 5 has no edges.", an interior control point
+
+Fixed in 0ad486a5 (checks: simplex-check 213/213, dump-check 75/75, smoke; engine and CLI of 0ad486a5).
+FIX-711 dissolve_vertex() fills the simplex vertex-facet links before it reads them: only free vertices go.
+FIX-712 control points of a loaded simplex datafile are marked mid_facet, so a new order removes them.
+FIX-713 init_view() sets HOMDIM with the view matrix; plane string dumps of order 1, 2, 4 reload with the same length.
+FIX-714 C leaves out control points that a facet lists.
