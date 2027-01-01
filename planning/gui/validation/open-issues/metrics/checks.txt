@@ -45,3 +45,4 @@ Not changed: total_area of Wulff films that are not converted is still the Wulff
 Other checks on the new build: smoke, threaded-hessian, determinism (1, 2, 3, 4, 8 threads), test_real_engine: pass. hessian-check against the
 baseline 104 cases, 0 differ. settings 418, dump 66, solve, simplex 197, meshcache 24, hess-reuse 51, content 591, curvature 159, arc 321,
 iterate 52: 0 fail.
+GUI routes (GUI not rebuilt, new engine): ide-port-metric-view 39/39, flow-models 269/269, second-order 344/344.
