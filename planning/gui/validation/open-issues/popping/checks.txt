@@ -115,3 +115,11 @@ topology-settings 275/275, ide-port-evolution-settings 16/16 (its expected line 
 
 New entry FIX-710: octa.fe, autopop on, r, m 0.02, g 7. WARNING 1311 for facet 197, ERROR 1299, 399 facetedges out of 398.
 Same on the baseline.
+
+FIX-708, 709 fixed in 5d844338; FIX-710 in 2b1fb1ff (checks: pop-check 208/208, simplex-check 213/213).
+FIX-708 versplit(): the new vertex keeps the wall constraints and boundaries that one of its edges still has, and
+one-sided and NONWALL constraints, and constraints that no edge of the old vertex had.
+FIX-709 vertex_degfree(), edge_degfree(), facet_degfree(): a boundary is a wall unless it is NONWALL.
+FIX-710 autopop_pop() skips freed facets; the line counts the edges deleted, and a second line the facets deleted.
+octa.fe, autopop on, r, m 0.02, g 6, C, g 1, C: no warning or error, both checks complete.
+

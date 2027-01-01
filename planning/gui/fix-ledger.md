@@ -9371,7 +9371,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: `unset` the constraint on the new vertices after the pop
 - Session: Claude Code, 2026-12-31 (open issues relay, task 7)
 - Triage: reproduced on both builds. Since FIX-621 two films less than 90 degrees apart come off as a Y and show it too: after `g 5` the new edge and film lie in the wall plane.
-- Status: Reported
+- Status: Verified | (5d844338, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-709: Edge popping treats a boundary as a wall only when it is marked `NONWALL`
 
@@ -9387,7 +9387,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: declare the wall as a level-set constraint
 - Session: Claude Code, 2026-12-31 (open issues relay, task 7)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (5d844338, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-710: autopop deletes facets that an earlier deletion of the same pass already freed
 
@@ -9403,7 +9403,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: delete short edges and small facets by hand, with autopop off
 - Session: Claude Code, 2026-12-31 (open issues relay, task 10)
 - Triage: reproduced on both builds; the missing check is the likely cause, not yet proven
-- Status: Reported
+- Status: Verified | (2b1fb1ff, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-711: `dissolve vertices` deletes every vertex of a simplex model
 
