@@ -9307,7 +9307,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none known
 - Session: Claude Code, 2026-12-31 (open issues relay, task 5)
 - Triage: reproduced on the baseline
-- Status: Reported
+- Status: Verified | (cf38c735, [checks](validation/open-issues/dump/checks.txt))
 
 ### FIX-705: stress_integral crashes when its integrand uses a coordinate
 

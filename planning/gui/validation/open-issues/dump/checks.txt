@@ -55,3 +55,11 @@ FIX-707 (task 34, part B):
 - A parameter file line without both a number and a value is skipped, and a number outside 0 to 999 gives WARNING 1677.
   doc/misc.htm says so. scripts/input-check.py; the baseline stores the previous value again or writes out of the array.
 - The FLOAT128 branch was changed in the same way; it does not compile on Windows and was not run.
+
+FIX-704 (task 34, part B):
+- Linear model: an edge uses the edge quadrature (src/simplex.c); k_vector_order 2 gives ERROR 5919, and the
+  linear simplex model of dimension 3 or more gives 5918. The quadratic model stays refused (ERROR 1553).
+- Lagrange model: the crash was get_fattr() of an edge (src/lagrange.c). Its Hessian had no term between two rows
+  of the integrand, which also changed Newton steps of facet k-vector integrals of codimension 2 or more.
+- scripts/method-check.py --only 704: 9 models, 0 fail (value against the exact integral, forces, Hessian,
+  conversion, dump and reload, facets in 4D).
