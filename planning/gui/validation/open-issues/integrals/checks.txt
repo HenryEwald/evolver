@@ -52,3 +52,8 @@ usr1 in the integrand in 5D: eigenprobe stopped with ERROR 1009 | new: works; in
 
 Other checks on the new build: dump 66, integrand 145, manualindex 11, solve, thread-error, test_real_engine: pass.
 GUI routes (GUI not rebuilt, new engine): quantity-tools 161/161, second-order 344/344.
+
+FIX-721 (3a032317): constraint integrands (linear, quadratic) and metric / conformal_metric now give every quadrature
+point its number, so vertex attributes are interpolated there, with the same value before and after conversion.
+method-check.py --only 721: 6 models, 0 fail. A quadratic model needs a positive metric at its midpoints, whose large id
+numbers made the first test formula negative (ERROR 2170, correct).

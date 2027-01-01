@@ -54,3 +54,13 @@ Found and recorded: FIX-726 (sign of facet_volume after a reversal: 1.5 becomes 
 GUI routes (GUI not rebuilt, new engine): quantity-tools 161/161, second-order 344/344, element-orientation 306/306.
 ide-port-quantity-methods 20/21: methodcatalog.inc is out of date, as in task 23. ide-port-attributes 17/18: the probe f_function expects
 DATAFILE ERROR 2099, but function attributes load since an earlier task; the engine from before this task gives the same.
+
+FIX-726 (cd395af1): facet_volume, facet_torus_volume and facet_vector_integral change sign with NEGBOUNDARY, except as
+the volume method of a body, which already follows a reversal (facet_method_sign). This also repairs the volume of a
+converted body under symmetric_content, which was -1 for a cube after `reverse_orientation facets` on both builds.
+method-check.py --only 726: 3 models, 0 fail; on the baseline the global quantity and the symmetric content body fail.
+
+FIX-727 (95b9ecbf): below sin^2 = 1e-7 of the facet angle the Gram determinant and the area derivatives are computed
+from the part of one side across the other (classic linear model and facet_tension gradient). Other facets keep their
+digits. method-check.py --only 727: 4 models, 0 fail (baseline: one fails). The facets of the entry both have 2^-31,
+before and after conversion. A force component 1e-9 of the other is still lost in rounding in some vertex orders.

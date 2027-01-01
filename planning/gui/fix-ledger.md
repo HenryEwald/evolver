@@ -9579,7 +9579,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: convert_to_quantities.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 18)
 - Triage: reproduced; cause read in the source
-- Status: Reported
+- Status: Verified | (3a032317, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-722: The Hessian of a fixed function quantity ignores its Lagrange multiplier and squares its modulus
 
@@ -9659,7 +9659,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: use `facet_vector_integral` with the integrand (0, 0, z), or do not reverse facets.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 24)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (cd395af1, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-727: The area of a very thin facet can be 0
 
@@ -9675,7 +9675,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none is needed unless facets are thinner than about 1e-8 of their length.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 24)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (95b9ecbf, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-728: The Klein area of a small facet is 0 or negative
 
