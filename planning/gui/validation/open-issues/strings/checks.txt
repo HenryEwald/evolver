@@ -23,3 +23,24 @@ meshcache 24, hess-reuse 51, content 591, arc 321, iterate 52, orientation 75: 0
 GUI routes: curvature-settings 403/403, quantity-tools 161/161. ide-port-quantity-methods 20/21: gui/authoring/methodcatalog.inc is out of date since T20.
 crash-check: fails only in `approx`, one-sided (FIX-733).
 Found and recorded: FIX-735 (sq_mean_curv_cyl at the axis, and with a zero side), FIX-736 (sqcurve_string with a star method on a film vertex).
+
+Group 19, second part. Task 32: FIX-594 to 597 (limits and manual of string curvature). Engine sources at 1eaec2c2, 2026-12-31.
+scripts/curvature-check.py: 596 cases, 18 s, 0 fail; 59 cases are new, 38 of them fail on the baseline.
+  Manual formulas for sqcurve_string (power 2 and 3), sqcurve_string_marked (power 2 and 1.5), sqcurve3_string and sqcurve2_string at exterior
+  angles 0, 1, 30, -60, 90, 120, 150 and 179 degrees, with sides 1 1, 2 2, 1 3 and 0.25 2; relative difference below 1e-12.
+  The examples are read from doc/quants.htm and run; that of sqcurve2_string with h_zero 0, 0.5 and -0.7 as attribute and as global.
+scripts/solve-check.py: all pass; the new case curvature_power has 11 models, and 12 of its 22 checks fail on the baseline.
+
+FIX-594: one right angle with sides 1: baseline energy 1 in the xy plane, 0 in the xz plane, 0.2304 tilted. Now ERROR 5915 in 1, 3 and 4 dimensions,
+  also with -q.
+FIX-595: right angle, sides 1: 7/3 for the three methods. Sides 1 and 3: sqcurve3_string differs from the others by the mean of 1/s.
+FIX-596: left turn of 90 degrees, sides 1, h_zero 0.5: 2.25 = (-1 - 0.5)^2; with the old attribute name 1, as without an attribute.
+FIX-597: powers 3 and 1.5 by parameter_1, and 3 by curvature_power in the file or at run time: solve converges with gradient steps (status 1). Power 2,
+  and a modulus of 0: Newton steps (status 0). The hessian command still gives ERROR 1763 or 1762 for other powers, and the surface can be used after it.
+
+Other checks on the new build: smoke, threaded-hessian, determinism (1, 2, 3, 4, 8 threads), test_real_engine: pass. method-check 974 models,
+hessian-check against the baseline 104 cases, symmetry 1323, metric 89, wulff 335, settings 418, dump 66, simplex 197, meshcache 24, hess-reuse 51,
+content 591, arc 321, iterate 52, orientation 75: 0 fail. Unit suite manualindex: 11 of 11 alone; its 300 ms limit failed once (503 ms) beside a route.
+crash-check: fails only in `approx`, one-sided (FIX-733).
+GUI route ide-port-quantity-methods 20/21: editor and engine agree on all 234 models, among them the new plane string for sqcurve2_string.
+  The failure is the old one: gui/authoring/methodcatalog.inc is out of date since T20.

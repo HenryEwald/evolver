@@ -8457,8 +8457,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:791-806, src/sqcurve2.c:1596-1623,1643-1657,1683-1705
 - Workaround: Use this signed-curvature method only in two coordinates. For unsigned spatial bending consider `sqcurve_string`.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline: a right angle with sides 1 has energy 1 in the xy plane, 0 in the xz plane and 0.2304 when tilted, so the value depends on the axes
+- Resolution: The signed curvature has no meaning in space, so the method refuses every space dimension except 2 (ERROR 5915) at loading. The manual names `sqcurve_string` for the other dimensions, and the model editor reports the limit.
+- Status: Verified | (1eaec2c2, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-595: The manual gives obsolete energies for three string curvature methods
 
@@ -8473,8 +8474,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:763-775,814-825,834-849, src/sqcurve2.c:1124-1135,1377-1388,1767-1778
 - Workaround: Use the implemented expressions for numerical reference values.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed with numbers: a right angle with sides 1 gives 7/3 for the three methods; the manual gave 2, 2 and 4
+- Resolution: The manual has the formulas as coded, also for other powers, and no longer names an intrinsic curvature for `sqcurve3_string`. `curvature-check.py` compares the formulas with the engine at 8 angles and 4 pairs of lengths.
+- Status: Verified | (1eaec2c2, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-596: The `sqcurve2_string` example declares an unused attribute and omits the length weight
 
@@ -8489,8 +8491,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:791-811, src/sqcurve.c:34-60, src/sqcurve2.c:1620-1623,1647-1659,1691-1697
 - Workaround: Use `h_zero` and multiply the squared residual by the mean adjacent length.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed: with the attribute `intrinsic_curvature` the example gives the same energy as without it
+- Resolution: The example declares `h_zero`, and the formula has the length weight and the sign of the angle. `curvature-check.py` reads the example from the manual and runs it with the attribute and with a global `h_zero`.
+- Status: Verified | (1eaec2c2, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-597: The Hessian availability check accepts unsupported string curvature powers
 
@@ -8505,8 +8508,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:772-788,848-855, src/solve.c:1353-1365, src/quantity.c:155-158,3757-3780, src/sqcurve.c:601-610, src/sqcurve2.c:1228-1236,1513-1521
 - Workaround: Use first-order evolution for other powers.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline: `solve` stops with ERROR 1763 or 1762 for powers other than 2
+- Resolution: `quant_hessian_refusal()` looks at the power in use (`parameter_1`, else the present `curvature_power`), so `solve` names the reason and takes gradient steps. Power 2 still takes Newton steps. The manual limits the Hessian to power 2.
+- Status: Verified | (1eaec2c2, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-598: `ddd_gamma_sq` discards periodic images for every method sharing its edge setup
 
