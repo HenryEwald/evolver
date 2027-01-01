@@ -41,7 +41,7 @@ UNIT_SUITE(learnRecorder)
        {"evolve.refine engine.refineSucceeded"}, "also when the press is seen first");
     is({command(1, "go 5", "Run"), use(1, "evolve.run"), finished()}, {"evolve.run engine.runSucceeded"}, "a run");
     is({command(1, "g 10", "Console"), finished(), command(2, "go 5", "Console"), finished()},
-       {"evolve.consoleInput engine.commandSucceeded", "evolve.consoleInput engine.runSucceeded"}, "each command typed is a step");
+       {"evolve.consoleInput engine.runSucceeded", "evolve.consoleInput engine.runSucceeded"}, "each command typed is a step");
     is({use(1, "evolve.consoleInput", "g 1")}, {}, "what is typed in the console and not sent is none");
 
     // Fields.
