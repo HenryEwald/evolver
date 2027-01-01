@@ -8,6 +8,7 @@
 // page at a time at a ready boundary, and hands them to the pure StlExport
 // core. Coordinates are the engine's decimal strings, never display buffers.
 #include "stlexport.h"
+#include <QElapsedTimer>
 #include <QObject>
 #include <QPointer>
 #include <functional>
@@ -36,6 +37,9 @@ public:
     bool acknowledged() const { return ack; }
     QString status() const { return message; }
     int pagesRead() const { return pages; }
+    // FIX-480: whole-window refreshes that this read caused or met, and its time.
+    int refreshesWhileReading() const { return publishedWhileReading; }
+    qint64 readMilliseconds() const { return readTook; }
 
     // Reads the current revision of the loaded model. Refused (with the
     // reason in status()) when no model is loaded.
@@ -88,7 +92,8 @@ private:
     void pump();
     void finishRead(const QString &problem);
     void replan();
-    bool engineIdle() const;
+    QString waitReason() const;
+    void receivePage(const QJsonObject &page);
     void pumpRetained();
     void retainedState(const QJsonObject &values, const QString &error);
     void retainedPage(const QJsonObject &page, const QString &error);
@@ -106,10 +111,14 @@ private:
     bool ack = false;
     QString message;
     QString pageType;          // "vertex" or "facet" while reading
-    qint64 offset = 0;
+    StlExport::ElementWalk walk;
     quint64 request = 0;
+    QElapsedTimer shownProgress;
     quint64 attempt = 0;       // increments per read; stale timers check it
     int pages = 0, waits = 0;
+    qint64 readTook = 0;
+    QElapsedTimer readClock;
+    int publishedWhileReading = 0;   // window refreshes during this read
     QString modelKey;          // label#generation of the last completed read
     // Retained-mesh reader: a disposable headless engine in a scratch folder.
     Mcp::HeadlessWorkspace *headless = nullptr;

@@ -77,6 +77,11 @@ public:
     // (D-042); an engine that does not know the field simply answers without
     // one, and `elementPage` stays empty.
     bool queryElements(const QJsonObject &request,bool retainReply=true);
+    using PageReceiver=std::function<void(const QJsonObject &)>;
+    // FIX-480: one page for `receiver` alone. Like the editor binding's pages it is not
+    // published, so a walk over the mesh does not refresh the window once per page.
+    // An empty page means the surface changed or no answer came.
+    bool queryElementsFor(const QJsonObject &request,PageReceiver receiver);
     // Background binding has its own delivery. An empty page ends a read
     // that could not supply entries at the requested boundary.
     bool bindingPagePending() const { return bindingPageDeadline.isValid(); }
@@ -204,6 +209,7 @@ private:
     void finishBindingPage(const QJsonObject &page={});
     QElapsedTimer bindingPageDeadline;
     quint64 transientElementRequest=0,bindingGeneration=0,bindingRevision=0;
+    PageReceiver pageReceiver;
     QSet<quint64> expiredBindingRequests,expiredElementRequests;
     // Retired IDs are kept only until their late reply or a bound.
     static void rememberExpired(QSet<quint64> &set,quint64 id);

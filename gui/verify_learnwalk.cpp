@@ -393,6 +393,8 @@ void Walk::expect(const QString &name, QJsonObject values)
             return readPlace(place, &text) && (place.startsWith("field:") ? text == wanted : text.contains(wanted));
         }, 20000);
         if (t.elapsed() > 1000) note(QString("%1 took %2 s").arg(place).arg(t.elapsed() / 1000.0, 0, 'f', 1));
+        if (place.startsWith("field:stlExport_selection"))
+            if (auto *c = StlExportController::of(&shell)) note(QString("Export STL read %1 pages in %2 ms").arg(c->pagesRead()).arg(c->readMilliseconds()));
         if (ok && place.startsWith("label:")) note(place + " measured " + text.left(300));
         check(ok, QString("%1: %2 holds \"%3\"").arg(name, place, wanted) + (ok ? QString() : ", but reads \"" + text.left(200) + "\""));
     }

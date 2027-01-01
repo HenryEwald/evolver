@@ -78,6 +78,7 @@ class QMenuBar;
 class Shell : public QMainWindow
 {
     friend class ShellWorkspace;
+    friend class StlExportController;   // lets a queued selection read go between two pages
 public:
     Shell();
     ~Shell() override;
