@@ -104,7 +104,7 @@ UNIT_SUITE(learnStepChoices)
     QStringList seen = Tutorial::outcomesOf("g 10; ") + Tutorial::outcomesOf("r") + Tutorial::outcomesOf("go 5") + Tutorial::outcomesOf("go 5") + Tutorial::outcomesOf("load \"C:/me/a.fe\"");
     QStringList outcomes;
     for (const auto &o : outcomeChoices(seen)) outcomes << o.label;
-    u.check(outcomes == QStringList({"\"g 10\" finished", "\"r\" finished", "The mesh was refined", "\"go 5\" finished", "A run finished", "A model was loaded"}),
+    u.check(outcomes == QStringList({"\"g 10\" finished", "A run finished", "\"r\" finished", "The mesh was refined", "\"go 5\" finished", "A model was loaded"}),
             "outcomes are offered once, and no file of this computer: " + outcomes.join(", "));
     const QString odd = "print total_energy*(1+2) >> \"a.txt\"";
     const QRegularExpression finds(outcomePattern(odd + ";"));

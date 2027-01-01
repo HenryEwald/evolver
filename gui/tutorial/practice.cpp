@@ -231,8 +231,8 @@ Observed classifyCommand(const QString &origin, const QString &command)
     if (origin.contains("startup prompt") || command.trimmed().startsWith("load ")) { o.event = "model.loaded"; return o; }
     if (origin == "Refine" || refine.match(command).hasMatch()) { o.event = "engine.refineSucceeded"; return o; }
     const auto m = go.match(command);
-    if (origin == "Step" || origin == "Run" || m.hasMatch()) {
-        const int n = m.hasMatch() && m.capturedLength(1) > 0 ? m.captured(1).toInt() : 1;
+    const int n = m.hasMatch() && m.capturedLength(1) > 0 ? m.captured(1).toInt() : 1;
+    if (origin == "Step" || origin == "Run" || (m.hasMatch() && n > 0)) {   // "g 0" iterates nothing
         o.iterations = qMax(1, n);
         o.event = origin == "Step" || o.iterations == 1 ? "engine.stepSucceeded" : "engine.runSucceeded";
         return o;
@@ -243,14 +243,12 @@ Observed classifyCommand(const QString &origin, const QString &command)
 
 bool isStepCommand(const QString &origin, const QString &command)
 {
-    static const QRegularExpression one("^\\s*(go\\s+1|'g'(\\s+1)?)\\s*;?\\s*$");
-    return origin == "Step" || one.match(command).hasMatch();
+    return classifyCommand(origin, command).event == "engine.stepSucceeded";
 }
 bool isRunCommand(const QString &origin, const QString &command)
 {
-    static const QRegularExpression many("^\\s*(go|'g')\\s+([0-9]+)\\s*;?\\s*$");
-    const auto m = many.match(command);
-    return origin == "Run" || (m.hasMatch() && m.captured(2).toInt() > 1);
+    // The Run button counts as a run, also with the count at 1.
+    return origin == "Run" || classifyCommand(origin, command).event == "engine.runSucceeded";
 }
 bool isLoadCommand(const QString &origin, const QString &command)
 {

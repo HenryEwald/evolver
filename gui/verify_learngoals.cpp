@@ -139,6 +139,13 @@ void verifyLearnGoals(Shell &shell, Engine &engine, const QDir &out, const std::
     click("makerTryRemove", 1);
     check(draft.step(maker->step()).value("try").toObject().value("criteria").toArray().size() == 1, "it can be removed");
 
+    // FIX-491: the console's short spelling is a run too.
+    maker->watchOutcomes(true);
+    send("g 5");
+    check(maker->goals.seen == QStringList({"engine.commandSucceeded\tg 5", "engine.runSucceeded\tg 5"}), "g 5 in the console counts as a run: " + maker->goals.seen.join(", "));
+    maker->watchOutcomes(false);
+    maker->goals.seen.clear();
+
     // Outcomes: only what is seen while Test or Record watches.
     send("g 1");
     check(maker->goals.seen.isEmpty(), "nothing is noted before Test or Record starts");

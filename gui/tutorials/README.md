@@ -134,8 +134,8 @@ Unknown fields are errors, so a misspelt field is caught before the lesson start
 | `workspace.Evolve`, `workspace.Editor`, `workspace.Design` | That workspace is shown. |
 | `model.loaded` | A model load sent during the step succeeds. |
 | `engine.commandSucceeded` | Any command sent during the step finishes without error. |
-| `engine.stepSucceeded` | A one-iteration command (`go 1`, Step, F10) finishes without error. |
-| `engine.runSucceeded` | A multi-iteration `go n` (Run, F5) finishes without error. |
+| `engine.stepSucceeded` | A one-iteration command (`g`, `g 1`, `go 1`, Step, F10) finishes without error. |
+| `engine.runSucceeded` | A multi-iteration `g n` or `go n` (Run, F5) finishes without error. |
 | `evolve.appliedDocumentShown` | Apply and open Evolve loads the document and shows Evolve. |
 | `exercise.passed` | The step's exercise check passes and the learner chooses Continue. |
 | `design.detachedDocumentOpened` | Detach opens the lesson's practice design as an Editor document. Needs `practice.design`. |

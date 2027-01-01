@@ -316,7 +316,8 @@ target_sources(evolver-gui PRIVATE tutorial/coachplace.cpp tutorial/activity.cpp
 target_sources(evolver-gui-unit PRIVATE tutorial/lesson.cpp tutorial/session.cpp tutorial/placement.cpp
     tutorial/exercise.cpp tests/test_tutorial.cpp tests/test_tutorialexercise.cpp
     tutorial/practice.cpp tutorial/schema.cpp tests/test_tutorialpractice.cpp)   # milestone 5
-target_sources(evolver-gui-unit PRIVATE tutorial/coachplace.cpp tutorial/activity.cpp tutorial/designvalue.cpp tests/test_tutorialcoach.cpp)   # overlay coach
+target_sources(evolver-gui-unit PRIVATE tutorial/coachplace.cpp tutorial/activity.cpp tutorial/designvalue.cpp tutorial/targetwatch.cpp
+    tests/test_targetwatch.cpp tests/test_tutorialcoach.cpp)   # overlay coach
 include(tutorials/files.cmake)   # EVOLVER_TUTORIAL_FILES
 qt_add_resources(evolver-gui tutorials PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})
 qt_add_resources(evolver-gui-unit tutorials-unit PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})

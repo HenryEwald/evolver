@@ -127,6 +127,11 @@ bool TargetWatch::eventFilter(QObject *o, QEvent *e)
         if (w && w->isVisibleTo(w->window())) committing_ = true;
     } else if (e->type() == QEvent::FocusIn) {
         committing_ = false;
+        // A value that code set with the signals blocked, as a dialog does that
+        // fills its fields before it opens, is seen only here (FIX-478). Typed
+        // text and a value still being judged keep the base.
+        auto *line = lineOf(field_);
+        if (line && !line->isModified() && !pending_) base_ = valueOf(field_);
     }
     return QObject::eventFilter(o, e);
 }
