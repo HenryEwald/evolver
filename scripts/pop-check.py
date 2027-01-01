@@ -541,6 +541,57 @@ def reload(name, model, *flags, pop='pop edges[1]'):
     report(name, bad)
 
 
+def released(name, wall):
+    """Three films on a floor z = 0 and the side wall x = 0: the edge that a pop takes off the floor has neither
+    vertex on it, its end at the side wall stays there, and g can move it out of the floor plane. A NONWALL boundary
+    is no wall: three films on such an edge stay, as on an interior one."""
+    if only not in name:
+        return
+    angles = (50, 90, 130)
+    ends = [f'{cos(radians(a)):.15g} {sin(radians(a)):.15g}' for a in angles]
+    if wall == 'constraint':
+        top = 'constraint 1\nformula: z = 0\nconstraint 2\nformula: x = 0\n'
+        head, edge = ['1 0 0 0 constraints 1 2', '2 1 0 0 constraint 1'], 'constraint 1'
+    else:
+        top = (f'boundary 1 parameters 2{" nonwall" if wall == "nonwall" else ""}\nx1: p1\nx2: p2\nx3: 0\n'
+               'constraint 2\nformula: x = 0\n')
+        head, edge = ['1 0 0 boundary 1', '2 1 0 boundary 1'], 'boundary 1'
+    model = top + 'vertices\n' + '\n'.join(head) + '\n'
+    for i, e in enumerate(ends):
+        model += f'{i + 3} 0 {e} fixed\n'
+    model += f'edges\n1 1 2 {edge}\n'
+    side = 'constraint 2' if wall == 'constraint' else ''
+    for i in range(3):
+        model += f'{2*i + 2} 2 {i + 3}\n{2*i + 3} {i + 3} 1 {side}\n'
+    model += 'faces\n' + ''.join(f'{i + 1} 1 {2*i + 2} {2*i + 3}\n' for i in range(3))
+    walls = 'sum(vertex where not fixed and on_boundary 1,1)' if wall != 'constraint' else \
+        'sum(vertex where not fixed and on_constraint 1,1)'
+    show = ('foreach vertex vv where not fixed do printf "@w %d %.15g %.15g\\n",vv.id,vv.x,vv.z\n'
+            + ('foreach vertex vv where on_constraint 2 and not fixed do printf "@s %d\\n",vv.id\n'
+               if wall == 'constraint' else ''))
+    try:
+        text = session(name, model, f'pop edges[1]\nprintf "@n %d\\n",{walls}\n{show}g 3\nprintf "@@g\\n"\n{show}')
+        first, last = [{int(r.split()[0]): float(r.split()[2]) for r in re.findall(r'^@w (.*)$', t, re.M)}
+                       for t in text.split('@@g', 1)]
+        left = int(re.search(r'^@n (\d+)', text, re.M)[1])
+        off = [v for v, z in last.items() if abs(z) > 1e-6]
+        bad = []
+        if wall == 'nonwall':
+            if re.search(r'Edges popped: [1-9]', text):
+                bad.append('three films popped as on a wall')
+        elif left != 2 or not off:
+            # the wall edge keeps its two vertices; the released edge leaves
+            bad.append(f'{left} vertices on the floor, expected 2; off it after g 3: {off}')
+        if wall == 'constraint':
+            side = {int(v) for v in re.findall(r'^@s (\d+)', text, re.M)}
+            moved = [float(r.split()[1]) for r in re.findall(r'^@w (.*)$', text, re.M) if int(r.split()[0]) in side]
+            if len(side) != 2 or any(abs(x) > 1e-12 for x in moved):
+                bad.append(f'side wall vertices {side} at x = {moved}')
+    except (RuntimeError, ValueError, TypeError, subprocess.TimeoutExpired) as e:
+        bad = [repr(e)]
+    report(name, bad)
+
+
 def iterations(name, model, command):
     """after iterations with autopop the counters are the sums of what each one printed, and so are the last lines"""
     if only not in name:
@@ -642,6 +693,8 @@ PAIRS = 'string\nspace_dimension 2\nvertices\n' + ''.join(
 added += [(iterations, ('FIX-615 autopop in iterations, string', PAIRS, 'm 0.001\ng 10')),
           (iterations, ('FIX-615 autopop in iterations, film', OCTA, 'g 5')),
           (bare, ('FIX-626 vertices of bare edges',))]
+added += [(released, ('FIX-708 constraint walls', 'constraint')), (released, ('FIX-708, 709 boundary', 'boundary')),
+          (released, ('FIX-709 NONWALL boundary', 'nonwall'))]
 # FIX-619: an edge that comes off a wall leaves the energy and the content of the wall behind
 PAID = WALLS.replace('formula: z = 0', 'formula: z = 0\nenergy:\ne1: 3 + x\ne2: 0\ne3: 0\ncontent:\nc1: 0.3*(1 + y) + z\nc2: 0\nc3: 0', 1)
 FAN = (20, 60, 100, 160)

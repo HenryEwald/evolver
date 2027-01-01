@@ -138,7 +138,7 @@ int vertex_degfree(vertex_id v_id)
   if ( vattr & FIXED ) degfree = 0;
   else if ( vattr & BOUNDARY )
   { vbdry = get_boundary(v_id);
-    if ( (vbdry->attr & NONWALL) )
+    if ( !(vbdry->attr & NONWALL) )
       degfree = vbdry->pcount;
   }
   else if ( vattr & CONSTRAINT )
@@ -171,7 +171,7 @@ int edge_degfree(edge_id e_id)
   if ( eattr & FIXED ) degfree = 0;
   else if ( eattr & BOUNDARY )
   { ebdry = get_edge_boundary(e_id);
-    if ( (ebdry->attr & NONWALL) )
+    if ( !(ebdry->attr & NONWALL) )
       degfree = ebdry->pcount;
   }
   else if ( eattr & CONSTRAINT )
@@ -204,7 +204,7 @@ int facet_degfree(facet_id f_id)
   if ( fattr & FIXED ) degfree = 0;
   else if ( fattr & BOUNDARY )
   { fbdry = get_facet_boundary(f_id);
-    if ( (fbdry->attr & NONWALL) )
+    if ( !(fbdry->attr & NONWALL) )
       degfree = fbdry->pcount;
   }
   else if ( fattr & CONSTRAINT )
@@ -712,6 +712,83 @@ static void release_edge(edge_id e_id, facet_id f_id)
 
 /**********************************************************************
 *
+*  Functions: note_walls(), release_vertex()
+*
+*  Purpose:  A vertex that moves off with released edges leaves the walls and
+*            boundaries that none of its edges is on any more. note_walls()
+*            lists, before the split, what the edges of the old vertex are on,
+*            so a constraint of the vertex alone stays. One-sided and NONWALL
+*            constraints stay too.
+*/
+
+#define MAXWALLS (2*MAXCONPER)
+struct walls { int count; conmap_t con[MAXWALLS]; int bdry; };
+
+static void note_walls(vertex_id v_id, struct walls *w)
+{ edge_id e_id,start_e;
+  int i,k;
+
+  w->count = w->bdry = 0;
+  e_id = start_e = get_vertex_edge(v_id);
+  do
+  { conmap_t *map = get_e_constraint_map(e_id);
+    for ( i = 1 ; i <= (int)map[0] ; i++ )
+    { for ( k = 0 ; k < w->count ; k++ )
+        if ( w->con[k] == (map[i] & CONMASK) ) break;
+      if ( (k == w->count) && (w->count < MAXWALLS) )
+        w->con[w->count++] = map[i] & CONMASK;
+    }
+    if ( (get_eattr(e_id) & BOUNDARY) && (get_vattr(v_id) & BOUNDARY)
+           && (get_edge_boundary_num(e_id) == get_vertex_boundary_num(v_id)) )
+      w->bdry = 1;
+    e_id = get_next_tail_edge(e_id);
+  } while ( !equal_id(e_id,start_e) );
+} // end note_walls()
+
+static void release_vertex(
+  vertex_id v_id,
+  edge_id septum,  /* new edge from the old vertex, or NULLID */
+  struct walls *w
+)
+{ edge_id e_id,start_e;
+  int i,used,bdry;
+
+  for ( i = 0 ; i < w->count ; i++ )
+  { int c = w->con[i];
+    if ( !v_on_constraint(v_id,c) ) continue;
+    if ( get_constraint(c)->attr & (NONPOSITIVE|NONNEGATIVE|NONWALL) )
+      continue;
+    used = 0;
+    e_id = start_e = get_vertex_edge(v_id);
+    do
+    { if ( !equal_element(e_id,septum) && e_on_constraint(e_id,c) ) used = 1;
+      e_id = get_next_tail_edge(e_id);
+    } while ( !equal_id(e_id,start_e) );
+    if ( used ) continue;
+    unset_v_constraint_map(v_id,c);
+    if ( valid_id(septum) ) unset_e_constraint_map(septum,c);
+  }
+
+  if ( !w->bdry || !(get_vattr(v_id) & BOUNDARY) ) return;
+  bdry = get_vertex_boundary_num(v_id);
+  if ( get_boundary(v_id)->attr & NONWALL ) return;
+  e_id = start_e = get_vertex_edge(v_id);
+  do
+  { if ( !equal_element(e_id,septum) && (get_eattr(e_id) & BOUNDARY)
+           && (get_edge_boundary_num(e_id) == bdry) )
+      return;
+    e_id = get_next_tail_edge(e_id);
+  } while ( !equal_id(e_id,start_e) );
+  set_vertex_boundary_num(v_id,0);
+  unset_attr(v_id,BOUNDARY);
+  if ( valid_id(septum) )
+  { set_edge_boundary_num(septum,0);
+    unset_attr(septum,BOUNDARY);
+  }
+} // end release_vertex()
+
+/**********************************************************************
+*
 *  Function: versplit()
 *
 *  Purpose:  Split a wedge of facets off a vertex along two edges.
@@ -747,6 +824,9 @@ void versplit(
   int valence = get_edge_valence(old_a);
   int valence_b = 0;
   conmap_t *vmap;
+  struct walls walls;
+
+  note_walls(old_v,&walls);
 
   /* create a new vertex, which will be split away with wedge */
   new_v = dup_vertex(old_v);
@@ -1018,6 +1098,7 @@ void versplit(
   { fixup_edge_content_meths(old_b);
     fixup_edge_content_meths(new_b);
   }
+  release_vertex(new_v,new_e,&walls);
 } // end versplit()
 
 /***************************************************************************
