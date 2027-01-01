@@ -50,3 +50,6 @@ Digits and speed against a build of the parent f680eec1 (tetrahedron across a wr
 
 - Bisected (Linux builds) to 44fcd673, the one residual scale of FIX-518. The test, not the engine, was wrong: `m 0; g 8` now stops with a volume error of 5e-7, which the measured step also removes and the estimate does not contain.
 - With `target_tolerance := 1e-10`, change/estimate of the one-sided model is 0.9999998. `scripts/crash-check.py` has that tolerance and no FAIL line.
+
+FIX-732 (2804218c): torus_period_init() makes the period matrices again when space_dimension changes the size.
+input-check.py: models of dimensions 2 and 4 with symmetry_group "torus" first give the right length.

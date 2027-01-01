@@ -9723,7 +9723,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Use a shorter name or path.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 28)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (2804218c, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-731: The question for the Wulff name can read from the datafile instead of the user
 
@@ -9739,7 +9739,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Put `WULFF "name"` in the top section.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 28)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (2804218c, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-732: A torus symmetry group before `space_dimension` crashes the engine
 
@@ -9755,7 +9755,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Put `space_dimension` before `symmetry_group`.
 - Session: Claude Code, 2026-12-31 (open issues relay, task 29)
 - Triage: reproduced on both builds
-- Status: Reported
+- Status: Verified | (2804218c, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-733: `crash-check.py` fails: `approx_curv` steps with one-sided constraints miss their energy estimate
 

@@ -51,3 +51,7 @@ Found and recorded: FIX-730 (long Wulff file names in dumps), FIX-731 (question 
 - Film edges with a tension get the quantity default_edge_tension (apply_edge_tension_quantity(), lexinit2.c), also when the tension is set after the conversion; unset removes it.
 - Total energy of a triangle is the same converted and not converted after set, unset, attribute assignment, refine, g, hessian and edge refinement.
 - Checks: `scripts/iterate-check.py` "edge tension of a film after conversion"; `scripts/wulff-check.py` now tests edges in the converted form too (335 cases, 0 fail).
+
+FIX-730, FIX-731 (2804218c): web.wulff_name holds PATHSIZE characters with an end mark; prompt_user() (src/userio.c) asks
+the input below the loaded datafile. wulff-check.py: 339 cases, 0 fail (new: a long name through dump and load, and the
+question with no text after the last facet).
