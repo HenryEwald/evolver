@@ -6578,7 +6578,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: probable cause, not proven: Walk::operate() (gui/verify_learnwalk.cpp) waits 60 ms after Enter and then for an idle engine, and any engine.commandSucceeded after the mark ends the wait, also that of the History dump of the command before. It could wait for the text of its own command.
 - Recorded: Origin "D-297 Task 64"
 - Seen again: 2026-12-30, Learn Task 70: with eight windows open in `tank`, `layers`, `channel`, `corner` and `spinning`, and with three in `spinning`; each passed alone or with fewer windows.
-- Status: Reproduced
+- Status: Verified | (02d1b6cd, [checks](validation/open-issues/tools/checks.txt))
 
 ### FIX-510: Design draws the running model inside a practice design that is a datafile
 
@@ -6694,7 +6694,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: [Task 56](validation/learn/task-56.txt), run 20261229-150406-755784de checks 33 and 174. Base 55cf114c passed on a separate run.
 - Triage: open
 - Seen again: 2026-12-30, Learn Task 70: twice with other windows open; alone the lesson passed three times of three.
-- Status: Reported
+- Status: Verified | (02d1b6cd, [checks](validation/open-issues/tools/checks.txt))
 
 ### FIX-500: makerTryOutcome cannot generalize a recorded command
 
@@ -6883,7 +6883,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: cause not known. The route passed in the Task 36 check, so it may be a setting of this PC.
 - Recorded: Origin "route `crash-capture`"
 - Seen again: 2026-12-30, Learn Task 70. crash-capture and hang-capture fail two checks each, also on the build of 65b38a1c, before Learn. The runner adds "child resolved another engine than the run's".
-- Status: open
+- Status: Verified | (02d1b6cd, [checks](validation/open-issues/tools/checks.txt))
 
 ### FIX-488: Vertices slide along a Pinned edge and collapse the mesh in a long solve
 
@@ -7054,7 +7054,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27
 - Triage: not investigated; the cause is unknown.
 - Recorded: Origin "MCP engine pool"
-- Status: open
+- Status: Verified | (02d1b6cd, [checks](validation/open-issues/tools/checks.txt))
 
 ### FIX-346: the Play row was drawn over the frame list
 
@@ -9054,7 +9054,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none.
 - Session: Claude Code, 2026-12-30 (Learn Task 70)
 - Triage: reproduced on both builds. The causes were not examined; the engine speed work of 2026-12-27 is likely.
-- Status: Reproduced
+- Status: Verified | (02d1b6cd, [checks](validation/open-issues/tools/checks.txt))
 
 ### FIX-630: sketch-tools: the curvature command is not available at QT_SCALE_FACTOR 2
 
@@ -9969,4 +9969,20 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: send a command, or press Refresh state.
 - Session: Claude Code, 2027-01-01 (open issues relay, task 44)
 - Triage: read in the source: `Viewport::setCameraMode()` calls `cancelSection()`, which renews the control, before it changes the mode, and does not renew it after. A call of `notifySection()` at its end should do.
+- Status: Reproduced
+
+### FIX-746: the engine can fail while a design is applied on a loaded PC
+
+- Date: 2027-01-01
+- Build: 02d1b6cd
+- Kind: flaky
+- Class: intermittent
+- Origin: unknown
+- Tried: ten runs of `learn-walk-problems` (lessons layers, channel, corner, spinning) at once, with 20 windows and 16 unit processes.
+- Observed: in one run the apply of layers never showed the document; the window then read "No engine" and "Failed", and every later lesson of that run waited for the engine. Nine runs passed.
+- Expected: the engine starts, however busy the PC is, and the walk stops when it has failed.
+- Evidence: [checks](validation/open-issues/late/checks.txt)
+- Workaround: run fewer windows.
+- Session: Claude Code, 2027-01-01 (open issues relay, task 46)
+- Triage: cause not proven. `Engine::launch()` gives the engine 5 s to connect (`gui/engine.cpp`, "Engine startup timed out"), which is the probable limit. Log the failure text in the walk to confirm it.
 - Status: Reproduced
