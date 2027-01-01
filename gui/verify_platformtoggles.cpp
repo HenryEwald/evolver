@@ -42,8 +42,14 @@ int verifyPlatformToggles(Shell &shell,Engine &active,const QString &executable,
         return condition();
     };
     auto settle=[&](Engine &e) {
-        return wait([&] { return e.ready && !e.busy() && e.inputContext().isEmpty(); }) &&
-               (QTest::qWait(120),e.ready && !e.busy());
+        // A queued display request can start during the quiet interval. Keep
+        // waiting within the original deadline instead of skipping the peer command.
+        QElapsedTimer quiet;
+        return wait([&] {
+            if(!e.ready || e.busy() || !e.inputContext().isEmpty()) quiet.invalidate();
+            else if(!quiet.isValid()) quiet.start();
+            return quiet.isValid() && quiet.elapsed()>=120;
+        });
     };
     auto typed=[&](Engine &e,const QString &text) { return e.submit(text) && settle(e); };
     check(settle(active),"real engine ready");
@@ -89,7 +95,12 @@ int verifyPlatformToggles(Shell &shell,Engine &active,const QString &executable,
         check(form->command()==word+" "+state,word+" "+state+": exact preview");
         QTest::mouseClick(form->findChild<QPushButton *>("runButton"),Qt::LeftButton);
         script<<word+" "+state;
-        const bool ok=settle(active) && typed(second,word+" "+state);
+        const bool settled=settle(active);
+        const bool ok=settled && typed(second,word+" "+state);
+        if(!ok || platform(active)!=platform(second))
+            log<<"NOTE "<<word<<" "<<state<<" settled="<<settled
+               <<" gui="<<QJsonDocument(platform(active)).toJson(QJsonDocument::Compact)
+               <<" peer="<<QJsonDocument(platform(second)).toJson(QJsonDocument::Compact)<<'\n';
         check(ok && platform(active).value(word).toBool()==(state=="on") && platform(active)==platform(second),word+" "+state+": owner flag published in both");
         check(shell.findChild<QLabel *>("platformState_"+word)->text()==state,word+" "+state+": dock shows published state");
         return ok;
@@ -183,7 +194,7 @@ int verifyPlatformToggles(Shell &shell,Engine &active,const QString &executable,
     script<<"q"<<"q";
     check(save("replay.cmd",script.join('\n').toUtf8()+"\n"),"CLI replay saved");
     QProcess cli; cli.setWorkingDirectory(root.absolutePath());
-    cli.start(root.filePath("bin/evolver.exe"),{"-p1",root.filePath("fe/cube.fe")});
+    cli.start(QFileInfo(executable).dir().filePath("evolver.exe"),{"-p1",root.filePath("fe/cube.fe")});
     check(cli.waitForStarted(5000),"fresh CLI at identical p1");
     cli.write(script.join('\n').toUtf8()+"\n"); cli.closeWriteChannel();
     const bool ended=wait([&] { return cli.state()==QProcess::NotRunning; },180000);

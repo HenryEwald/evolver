@@ -351,6 +351,7 @@ int verifyEarlyFixes(Shell &shell, Engine &engine, const QString &directory)
             const auto &t = Theme::tokens(Theme::current());
             check((Theme::current() == Theme::Scheme::Light) == light, "the system theme is " + name);
             findRows();
+            // Off-desktop native screen grabs can be blank (FIX-749). Render the window as above.
             // A checked box and an unchecked one, as the user sees them.
             for (int state = 0; state < 2; ++state) {
                 if (!rows[1]) break;
@@ -358,7 +359,7 @@ int verifyEarlyFixes(Shell &shell, Engine &engine, const QString &directory)
                 QTest::qWait(100);
                 findRows();
                 if (!rows[1]) break;
-                const QImage image = shell.screen()->grabWindow(shell.winId()).toImage();
+                const QImage image = shell.grab().toImage();
                 const double dpr = shell.devicePixelRatioF();
                 const QRect cell = tree->visualRect(tree->indexFromItem(rows[1]));
                 const QPoint corner = tree->viewport()->mapTo(&shell, cell.topLeft());
@@ -389,7 +390,7 @@ int verifyEarlyFixes(Shell &shell, Engine &engine, const QString &directory)
             if (rows[1]) rows[1]->setCheckState(0, Qt::Checked);
             QTest::qWait(200);
             // FIX-437: the coloured icons beside the names, right of the check box.
-            const QImage screen = shell.screen()->grabWindow(shell.winId()).toImage();
+            const QImage screen = shell.grab().toImage();
             findRows();
             for (int i = 0; i < 2; ++i) {
                 if (!rows[i]) continue;
