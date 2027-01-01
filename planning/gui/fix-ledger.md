@@ -6539,11 +6539,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Error text: none
 - Workaround: a coarser mesh length; refine in the engine.
 - Session: Claude Code, 2026-12-29 (Learn Task 62)
-- Progress: commit a2e1c6fd removes the 35 s (drawing the datafile text 32.6 s to 0.34 s, generating 3.2 s to 0.49 s).
-  Still open: both run on the interface thread, so Design stops for about 0.8 s. See [checks](validation/open-issues/speed/checks.txt).
 - Triage: not profiled. Probably the preview or the checks of the generated mesh, whose time grows faster than the number of facets.
 - Recorded: Class "product"; Origin "D-297 Task 62"; Status "Observed"
-- Status: Reported
+- Status: Verified | (d939aa10, [checks](validation/open-issues/speed/checks.txt))
 
 ### FIX-512: `solve` crashes the engine when `linear_metric` is on
 

@@ -89,7 +89,7 @@
  {"ids":"496 499 502","owner":"MCP tools","routes":"agent-drive agent-attach learn-agent"},
  {"ids":"479","owner":"Settings","routes":"settings visual-styles"},
  {"ids":"480","owner":"Exports","routes":"stl-export learn-walk-split"},
- {"ids":"481 507 508 510","owner":"Fluid modeler","routes":"design-workspace fluid-walls learn-walk-problems"},
+ {"ids":"481 507 508 510","owner":"Fluid modeler","routes":"design-preparation design-workspace fluid-walls learn-walk-problems"},
  {"ids":"503","owner":"Fluid modeler","routes":"fluid-sweep learn-walk-study"},
  {"ids":"483 484","owner":"Stability","routes":"critical-point"},
  {"ids":"485 486","owner":"Evolve panels","routes":"evolution state optimization"},
