@@ -278,7 +278,7 @@ void Shell::buildEvolutionPanel()
         Theme::bindApply(field,button);
         auto send=[this,actionId,parameter,field,fieldName,origin] {
             const auto published=field->property("published").toString();
-            if(Settings::EngineSettings::samePublished(field->text(),published)) {
+            if(Settings::EngineSettings::alreadySet(actionId,field->text(),published,publishedValues())) {
                 transcript->appendPlainText("[No change: "+QString(fieldName)+
                     " is already "+published+
                     " at published precision; no command sent]");

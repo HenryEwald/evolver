@@ -83,6 +83,15 @@ UNIT_SUITE(engineSettings)
         const auto p=ES::prepare(*row(pair.first),pair.second,state,true);
         u.check(p.command.isEmpty() && p.error.startsWith("No change: "),"equal value sends nothing: "+pair.first+" ("+p.error+")");
     }
+    // FIX-486: `optimize` also sets the scale mode, so a fixed scale needs it at the same bound.
+    {
+        auto fixed=state;auto solver=fixed["solver"].toObject();
+        solver["scale_mode"]="fixed";fixed["solver"]=solver;
+        u.check(ES::prepare(*row("evolve.optimize"),QStringLiteral("1"),fixed,true).command=="optimize 1",
+                "a fixed scale: optimize is sent with the bound unchanged");
+        u.check(ES::alreadySet("evolve.scale_limit","1","1",fixed) && !ES::alreadySet("evolve.optimize","1","1",QJsonObject()),
+                "the bound alone ignores the mode; an unknown mode is not already set");
+    }
     // Published precision: a different spelling of the same number is sent, as the panel does.
     u.check(!ES::prepare(*row("evolve.jiggle_temperature"),QStringLiteral("0.05"),state,true).command.isEmpty(),
             "0.05 differs from the published text 0.050000000000000003 and is sent");

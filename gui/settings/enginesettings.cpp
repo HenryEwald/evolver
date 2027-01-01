@@ -42,6 +42,13 @@ bool samePublished(const QString &text,const QString &published)
     return !published.isEmpty() && text==published;
 }
 
+bool alreadySet(const QString &actionId,const QString &text,const QString &published,const QJsonObject &state)
+{
+    if(!samePublished(text,published)) return false;
+    return actionId!="evolve.optimize" ||
+        state.value("solver").toObject().value("scale_mode").toString()=="optimizing";
+}
+
 QString valueText(const Spec &spec,const QVariant &value)
 {
     return shown(spec,value);
@@ -60,7 +67,7 @@ Actions::Preparation prepare(const Spec &spec,const QVariant &value,const QJsonO
     const QString text=shown(spec,value);
     const bool same=spec.type==Type::Bool?
         (current.isValid() && current.toBool()==value.toBool()):
-        samePublished(text,current.toString());
+        alreadySet(spec.actionId,text,current.toString(),state);
     if(same)
         return refused(capability,"No change: "+title+" is already "+shown(spec,current)+
                        " at published precision; no command sent");

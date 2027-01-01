@@ -695,6 +695,7 @@
                 "source": {
                     "enum": [
                         "engine-error",
+                        "engine-warning",
                         "load-error",
                         "editor-problem",
                         "design-check"

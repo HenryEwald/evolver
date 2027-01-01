@@ -282,6 +282,23 @@ int verifyEvolution(Shell &shell, Engine &engine, const QString &directory)
         check(solverText("scale_mode") == "optimizing" &&
               solverText("scale_limit") == "1",
               "the scale is optimizing again, with the bound it was given");
+        // FIX-486: the same bound again, with only the scale mode to change.
+        const int fixAgain = historyCount();
+        button("solverFixScale")->click();
+        check(ready(), "Fix the scale completes again");
+        settle();
+        check(succeeded(fixAgain, "optimize off") && solverText("scale_mode") == "fixed" &&
+              field("solverOptimizeField")->text() == "1", "the scale is fixed and the bound is still 1");
+        const int sameBound = historyCount();
+        button("solverOptimizeApply")->click();
+        check(ready(), "Optimize with the same bound completes");
+        settle();
+        check(succeeded(sameBound, "optimize 1") && solverText("scale_mode") == "optimizing",
+              "a fixed scale: `optimize 1` is sent although the bound is already 1");
+        const int nothing = historyCount();
+        button("solverOptimizeApply")->click();
+        QTest::qWait(80);
+        check(historyCount() == nothing, "once it optimizes with that bound, Apply sends nothing");
         const int ribiere = historyCount();
         box("solverRibiereBox")->click();
         check(ready(), "the Polak-Ribiere box completes");

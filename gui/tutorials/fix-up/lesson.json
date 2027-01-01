@@ -27,6 +27,12 @@
     "practice",
     "own"
   ],
+  "offer_on": [
+    {
+      "source": "engine-warning",
+      "match": "^Motion would have increased energy"
+    }
+  ],
   "practice": {
     "model": "jump.fe"
   },

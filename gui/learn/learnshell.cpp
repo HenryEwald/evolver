@@ -4,6 +4,7 @@
 #include "assist/chatpanel.h"
 #include "automation.h"
 #include "engine.h"
+#include "feedback.h"
 #include "learn/makerstage.h"
 #include "learn/index.h"
 #include "learn/learnpages.h"
@@ -258,6 +259,15 @@ std::function<void()> Shell::fixGuide(const QString &source, const QString &text
         showLearn("fix");
         learnWindow->showEntry(entry);
     };
+}
+
+void Shell::offerWarningGuide(const QString &code, const QString &text)
+{
+    if (offeredWarnings.contains(code)) return;   // a run repeats it at every step
+    const auto guide = fixGuide("engine-warning", text);
+    if (!guide) return;
+    offeredWarnings.insert(code);
+    notify(text, 4000, int(Feedback::Kind::Warning), "Fix guide", guide);
 }
 
 bool Shell::openLearnLink(const QString &url)

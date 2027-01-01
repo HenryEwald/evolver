@@ -575,6 +575,8 @@ public:
     // D-297 Task 24: opens in Learn the details of the guide for this notice;
     // empty when no guide fits. `source` is an `offer_on` source.
     std::function<void()> fixGuide(const QString &source,const QString &text);
+    // A notice with the guide for an engine warning, once for each command.
+    void offerWarningGuide(const QString &code,const QString &text);
     const Learn::Index *fixGuides=nullptr;   // a check's own guides; the bundled ones when null
     // D-275 Task 29: restartPendingChip counts Engine startup changes that wait for a restart.
     void refreshRestartPending();
@@ -633,6 +635,7 @@ public:
     class ConsoleJump *consoleJump=nullptr;
     class SkeletonRows *inspectorSkeleton=nullptr;
     QString lastErrorDiagnostic;
+    QSet<QString> offeredWarnings;   // codes whose guide this command has offered (FIX-487)
     // Loads a model, honouring the two places the engine accepts one: the
     // startup file-name prompt and an ordinary `load` at READY_MAIN.
     bool openModel(const QString &path,const QString &origin=QStringLiteral("Open"),bool share=false);

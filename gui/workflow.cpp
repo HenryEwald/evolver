@@ -663,6 +663,7 @@ bool Shell::dispatchInput(const QString &command,const QString &origin,CommandHi
     // followed. Nothing reads it back as engine state.
     lastDispatched=command;
     lastErrorDiagnostic.clear();
+    offeredWarnings.clear();
     if(modelHistory) modelHistory->beforeCommand();
     if(tutorial) tutorial->commandSent(origin,command);
     // The maker offers what the author sent, not answers to prompts or the app's own.
