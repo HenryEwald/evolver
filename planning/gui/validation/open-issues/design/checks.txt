@@ -119,3 +119,34 @@ channel-physics by group (EVOLVER_CC_GROUP), all with a CLI replay equal to 1e-1
   20-add1, 20-add2, 40-add1 and 60-add1 had no result in 45 min at the baseline; now each takes 2 to 4 min.
   drop-flat-60 (gradient schedule, unchanged) passes. The other groups were not run; their code path is unchanged.
 ledger.py check --run smoke solve iterate: all pass.
+
+Group 21a, designs. Task 38: FIX-481, FIX-503, FIX-507, FIX-510. Code at fb177043, 2027-01-01.
+
+FIX-481 Tube wall. Cause: the generator gave a wall only to a liquid in contact with it, and Checks skipped every Tube
+wall. Now a liquid that starts inside a Tube wall without touching it gets the wall as a one-sided constraint on all its
+vertices, edges and facets. No contact angle acts on it, and a warning says so. A liquid across the wall or just outside
+it is not held: guard_missing stays, without the Tube fix. Generator and Checks use prismHolds() (prismwall.cpp).
+CLI, practice design unguarded.evfd, mesh 0.2, the drop grown in place. Datafile units: the wall is at r = 0.886227.
+                  target volume 3.6       target volume 7
+not a Tube wall   max r 1.042605          max r 1.279324      (through the wall)
+Tube wall         max r 0.886215          max r 0.886215      (volume reached in both)
+Permanent check: unit tubeGuard (16 checks).
+
+FIX-503 Run sweep. Cause: after Apply without Generate the study is made when the applied wall is drawn, and the Study
+panel was not refreshed then. The panel also took a missing study for a missing sweep. Route fluid-sweep, last 4 checks:
+without the refresh "Apply alone enables Run sweep" fails (54/55), with it 55/55.
+
+FIX-507 names. nameCollisions() (datafiledoc.cpp) is the one list for renaming and refusal. A name local to the generated
+procedures is renamed, and Apply adds a note. A name of the model (parameter, quantity, attribute, macro, procedure,
+command) is still refused, because the program reads the model by it; the message says to change the user's own text.
+Strings and comments keep their text, since the program reads the printed reports. Upper and lower case are the same.
+CLI, a user procedure with "local ang" and a wall drop: generated, loaded with -x, tilt() and fluid_report() run.
+Permanent check: unit datafileNames (9 checks).
+
+FIX-510 drawing. It was not the running model: Design kept the drawing of the datafile opened before (cube.fe) until
+the text of the new design was generated, and for good if that text could not be drawn. Opening a document now clears it.
+Route design-datafile, corner.fe and tilted.fe opened after cube.fe: 78/80 without the fix, 80/80 with it.
+
+All 507 unit suites pass. Routes: fluid-sweep 55/55, design-datafile 80/80, fluid-core 102/102, cad-convert 51/51,
+cad-body 28/28, learn-walk-first (fix-wall) 68/68, learn-walk-problems (corner, inclined) 121/121.
+fluid-core ran before the last edit, which changed only a lesson text and the user guide.

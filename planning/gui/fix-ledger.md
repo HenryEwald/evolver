@@ -6524,7 +6524,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 62)
 - Triage: renameCollisions() (gui/fluid/datafiledoc.cpp) puts a note in the list that Apply treats as errors. Not checked: whether the refusal is meant.
 - Recorded: Class "product"; Origin "D-297 Task 62"
-- Status: Reproduced
+- Status: Verified | (fb177043, [checks](validation/open-issues/design/checks.txt))
 
 ### FIX-508: opening a two-liquid design with a fine mesh holds up Design for about 35 seconds
 
@@ -6594,7 +6594,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 64)
 - Triage: not investigated.
 - Recorded: Class "product"; Origin "D-297 Task 64"
-- Status: Reproduced
+- Status: Verified | (fb177043, [checks](validation/open-issues/design/checks.txt))
 
 ### FIX-509: a plug in a tube with sharp corners settles at a wrong shape, and liquid does not run along the corners
 
@@ -6660,7 +6660,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 60)
 - Evidence: [Task 60](validation/learn/task-60.txt)
 - Triage: Shell::previewDesignStudy applies the generated file but does not set generatedStudy, which canRunSweep and designFacts().sweepConfigured read (gui/fluid/designpanel.cpp, gui/fluid/sweeppanel.cpp).
-- Status: Reproduced
+- Status: Verified | (fb177043, [checks](validation/open-issues/design/checks.txt))
 
 ### FIX-502: ui_act cannot select the orbital gravity gradient radio button
 
@@ -7019,7 +7019,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 33)
 - Triage: `designChecks` skips a Tube wall when it looks for `guard_missing`; `generator.cpp` adds the guard only for a wall in contact. The guide `fix-wall` teaches the workaround and reads the constraint count.
 - Recorded: Class "product"; Origin "Design checks"
-- Status: open
+- Status: Verified | (fb177043, [checks](validation/open-issues/design/checks.txt))
 
 ### FIX-480: Export STL can take seconds to read a small surface
 
